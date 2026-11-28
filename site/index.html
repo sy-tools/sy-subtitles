@@ -2625,8 +2625,8 @@ function renderIndex(el) {
       badge = '<a href="' + href + '" target="_blank" class="review-badge ' + bc + '">' + bt + '</a>';
     }
     // Which action links to show. View (preview) needs subtitles on a playable
-    // video; Review needs EN+UK transcripts and shows even with no subtitles
-    // yet (review opens in transcript mode). See js/talk_actions.js.
+    // video; Review needs any transcript or subtitles; "Take" needs EN+UK
+    // transcripts. See js/talk_actions.js.
     var actions = talkActionVisibility(tk);
     var videoLinks = '';
     if (actions.preview) {
@@ -2645,7 +2645,7 @@ function renderIndex(el) {
     // "Take for review" — signed-in reviewers claim an unassigned talk right
     // from the card (id is bound via addEventListener below, not inline HTML).
     var takeBtn = '';
-    if (authLogin && actions.review && reviewStatusOf !== 'approved' && !(st && st.reviewer)) {
+    if (authLogin && actions.take && reviewStatusOf !== 'approved' && !(st && st.reviewer)) {
       // Busy comes from state, not from the node: a repaint mid-claim builds a new button.
       takeBtn = '<button class="btn btn--sm btn--ghost take-review-btn"' + (claimsInFlight[tk.id] ? ' disabled' : '') + '>' + esc(t('btn.take_review')) + '</button>';
     }
@@ -6754,11 +6754,10 @@ function showReview(talkId) {
   SyncPlayer.destroy();
   reviewState = { talkId: talkId, leftLang: 'en', rightLang: 'uk', leftParas: [], rightParas: [], marks: {}, edits: {}, rightParsed: null, mode: 'transcript', videoSlug: '', alignedRows: null, srtLeftLang: 'en', srtRightLang: 'uk' };
 
-  var langs = parseReviewLangs(location.hash, talkId);
+  var talk = manifest ? manifest.talks.find(function(t) { return t.id === talkId; }) : null;
+  var langs = reviewColumnLangs(parseReviewLangs(location.hash, talkId), talk && talk.transcripts);
   reviewState.leftLang = langs.left;
   reviewState.rightLang = langs.right;
-
-  var talk = manifest ? manifest.talks.find(function(t) { return t.id === talkId; }) : null;
   reviewState.talk = talk;
   document.getElementById('r-title').textContent = talk ? talk.title : talkId;
   document.title = 'Review: ' + (talk ? talk.title : talkId);
@@ -6783,6 +6782,8 @@ function showReview(talkId) {
   if (modeSel && talk) {
     var saved = localStorage.getItem('sy_review_mode_' + talkId);
     try { savedObj = JSON.parse(saved); } catch(e) {}
+    var srtOnlyVideo = subtitlesOnlyReviewVideo(talk);
+    if (srtOnlyVideo && !(savedObj && savedObj.mode === 'srt')) savedObj = { mode: 'srt', video: srtOnlyVideo };
     var opts = '<option value="transcript">' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
     var srtOptCount = 0;
     (talk.videos || []).forEach(function(v) {

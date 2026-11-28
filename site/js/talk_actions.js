@@ -5,9 +5,15 @@
 //   preview ("View translation")   — needs subtitles on a playable video
 //                                     (a video with both an SRT and a source a
 //                                     player can play — js/video_player.js).
-//   review  ("Review translation") — needs EN+UK transcripts; shown even when
-//                                     the talk has no subtitles yet (review runs
-//                                     in transcript mode by default).
+//   review  ("Review")             — offered when there is anything to review: an
+//                                     EN or a UK transcript, or subtitles on any
+//                                     video (playable or not). A talk with only
+//                                     the English text is reviewed before it is
+//                                     translated; review runs in transcript mode
+//                                     by default.
+//   take    ("Take for review")    — keeps the old rule, EN+UK transcripts: a
+//                                     translator can only take what has a
+//                                     translation to review.
 function talkActionVisibility(tk) {
   tk = tk || {};
   var videos = tk.videos || [];
@@ -17,8 +23,31 @@ function talkActionVisibility(tk) {
   });
   return {
     preview: hasPlayableSrt,
-    review: !!(tk.hasEn && tk.hasUk),
+    review: !!(tk.hasEn || tk.hasUk || videos.some(function (v) { return v && v.hasSrt; })),
+    take: !!(tk.hasEn && tk.hasUk),
   };
+}
+
+// The review screen defaults to English | Ukrainian. A talk that lacks one of
+// them would show an empty column of editable cells that could only create a
+// transcript nobody asked for, so a missing language falls back to the first
+// transcript the talk has (English first). `available` empty/unknown = the
+// manifest says nothing, so the pair is left as asked.
+function reviewColumnLangs(langs, available) {
+  var have = available || [];
+  if (!have.length) return { left: langs.left, right: langs.right };
+  var fallback = have.indexOf('en') !== -1 ? 'en' : have.slice().sort()[0];
+  function pick(lang) { return have.indexOf(lang) !== -1 ? lang : fallback; }
+  return { left: pick(langs.left), right: pick(langs.right) };
+}
+
+// A talk with subtitles but no transcript at all has nothing to show in the
+// review's transcript mode, so it opens on the subtitles of its first video
+// that has them. null = the transcript mode has something to show.
+function subtitlesOnlyReviewVideo(tk) {
+  if (!tk || (tk.transcripts || []).length) return null;
+  var withSrt = (tk.videos || []).filter(function (v) { return v && v.hasSrt; });
+  return withSrt.length ? withSrt[0].slug : null;
 }
 
 // A preview link to a text-only talk (no counted video) has no
@@ -32,5 +61,10 @@ function previewRedirect(tk) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { talkActionVisibility: talkActionVisibility, previewRedirect: previewRedirect };
+  module.exports = {
+    talkActionVisibility: talkActionVisibility,
+    previewRedirect: previewRedirect,
+    reviewColumnLangs: reviewColumnLangs,
+    subtitlesOnlyReviewVideo: subtitlesOnlyReviewVideo,
+  };
 }
