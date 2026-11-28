@@ -11,6 +11,7 @@ import subprocess
 import yaml
 
 from tools.source_check import (
+    DECIDING,
     MIN_WHISPER_WORDS,
     VideoSummary,
     check_talk,
@@ -34,7 +35,7 @@ _ENDINGS = ("ta", "ren", "dis", "mo", "kel", "vu", "shan", "pit", "zor", "lea")
 _VOCAB = [stem + ending for stem in _STEMS for ending in _ENDINGS]
 
 
-def paragraph(seed, words=24):
+def paragraph(seed, words=3 * BLOCK_WORDS):
     rng = random.Random(seed)
     picked = [rng.choice(_VOCAB) for _ in range(words)]
     half = words // 2
@@ -56,30 +57,50 @@ def speak(texts, start_ms=1000) -> list[tuple[str, int]]:
     return [(word, start_ms + index * WORD_MS) for index, word in enumerate(words)]
 
 
+def _blocks(speech):
+    block = []
+    for word, ms in speech:
+        if block and (len(block) == BLOCK_WORDS or ms - block[-1][1] > WORD_MS):
+            yield block
+            block = []
+        block.append((word, ms))
+    if block:
+        yield block
+
+
 def srt_of(speech):
-    blocks = []
-    for number, first in enumerate(range(0, len(speech), BLOCK_WORDS), 1):
-        chunk = speech[first : first + BLOCK_WORDS]
-        start, end = chunk[0][1], chunk[-1][1] + WORD_MS
-        text = " ".join(word for word, _ in chunk)
-        blocks.append(f"{number}\n{ms_to_time(start)} --> {ms_to_time(end)}\n{text}\n")
-    return "\n".join(blocks)
+    return "\n".join(
+        f"{number}\n{ms_to_time(block[0][1])} --> {ms_to_time(block[-1][1] + WORD_MS)}\n"
+        f"{' '.join(word for word, _ in block)}\n"
+        for number, block in enumerate(_blocks(speech), 1)
+    )
 
 
 def whisper_of(speech, language="en"):
-    segments = []
-    for number, first in enumerate(range(0, len(speech), BLOCK_WORDS)):
-        chunk = speech[first : first + BLOCK_WORDS]
-        segments.append(
-            {
-                "id": number,
-                "start": chunk[0][1] / 1000,
-                "end": (chunk[-1][1] + WORD_MS) / 1000,
-                "text": " ".join(word for word, _ in chunk),
-                "words": [{"start": ms / 1000, "end": (ms + WORD_MS) / 1000, "word": word} for word, ms in chunk],
-            }
-        )
+    segments = [
+        {
+            "id": number,
+            "start": block[0][1] / 1000,
+            "end": (block[-1][1] + WORD_MS) / 1000,
+            "text": " ".join(word for word, _ in block),
+            "words": [{"start": ms / 1000, "end": (ms + WORD_MS) / 1000, "word": word} for word, ms in block],
+        }
+        for number, block in enumerate(_blocks(speech))
+    ]
     return {"language": language, "segments": segments}
+
+
+def word_count(texts):
+    return sum(len(text.split()) for text in texts)
+
+
+def spoken_ms(spoken, nth, start_ms=1000):
+    return start_ms + word_count(spoken[:nth]) * WORD_MS
+
+
+def without_text(speech, spoken, nth):
+    first = word_count(spoken[:nth])
+    return speech[:first] + speech[first + word_count(spoken[nth : nth + 1]) :]
 
 
 def video(slug="Talk", srt=None, final_srt=None, whisper=None, sync=None):
@@ -235,7 +256,9 @@ def test_nearly_empty_whisper_against_the_subtitles_fails(tmp_path):
     talk = make_talk(tmp_path, texts, [video(srt=srt_of(speak(texts)), whisper=whisper_of(heard))])
     report = check_talk(talk)
     assert report.verdict == "failed"
-    assert report.reasons == [f"Talk: whisper has {MIN_WHISPER_WORDS - 1} words against 960 in the subtitles"]
+    assert report.reasons == [
+        f"Talk: whisper has {MIN_WHISPER_WORDS - 1} words against {word_count(texts)} in the subtitles"
+    ]
 
 
 def test_a_short_recording_with_short_whisper_is_not_failed(tmp_path):
@@ -292,3 +315,344 @@ def test_a_failed_report_still_records_what_it_read(tmp_path):
 
 def test_git_blob_sha_of_empty_content():
     assert git_blob_sha(b"") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+
+
+def one_video_talk(tmp_path, written, spoken, **overrides):
+    speech = speak(spoken)
+    sources = {"srt": srt_of(speech), "whisper": whisper_of(speech)} | overrides
+    return make_talk(tmp_path, written, [video(**sources)])
+
+
+def paragraphs_5_to_7_spoken_after_20(texts):
+    return texts[:4] + texts[7:20] + texts[4:7] + texts[20:]
+
+
+def test_moved_paragraph_is_one_order_finding(tmp_path):
+    texts = paragraphs(30)
+    spoken = paragraphs_5_to_7_spoken_after_20(texts)
+    report = check_talk(one_video_talk(tmp_path, texts, spoken))
+    assert report.verdict == "attention"
+    [finding] = report.findings
+    assert (finding.kind, finding.video, finding.witness) == ("order", "Talk", "srt+whisper")
+    assert (finding.line, finding.line_end) == (body_line(5), body_line(7))
+    assert finding.at_ms == spoken_ms(spoken, 17)
+    assert finding.text.startswith(f"spoken after lines {body_line(8)}-{body_line(20)}: {texts[4][:40]}")
+
+
+def test_a_paragraph_spoken_earlier_than_written_names_the_lines_it_precedes(tmp_path):
+    texts = paragraphs(30)
+    spoken = texts[:4] + [texts[20]] + texts[4:20] + texts[21:]
+    [finding] = check_talk(one_video_talk(tmp_path, texts, spoken)).findings
+    assert (finding.kind, finding.line, finding.line_end) == ("order", body_line(21), None)
+    assert finding.at_ms == spoken_ms(spoken, 4)
+    assert finding.text.startswith(f"spoken before lines {body_line(5)}-{body_line(20)}: ")
+
+
+def test_passage_missing_from_the_recording_is_not_in_video(tmp_path):
+    texts = paragraphs(30)
+    spoken = texts[:11] + texts[12:]
+    report = check_talk(one_video_talk(tmp_path, texts, spoken))
+    assert report.verdict == "attention"
+    [finding] = report.findings
+    assert (finding.kind, finding.line, finding.line_end) == ("not_in_video", body_line(12), None)
+    assert finding.witness == "srt+whisper"
+    assert finding.text == texts[11]
+    last_block_before_the_gap = spoken_ms(spoken, 11) - BLOCK_WORDS * WORD_MS
+    assert (finding.video, finding.at_ms) == ("Talk", last_block_before_the_gap)
+
+
+def test_speech_both_witnesses_carry_is_not_in_transcript(tmp_path):
+    texts = paragraphs(30)
+    written = texts[:11] + texts[12:]
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert report.verdict == "attention"
+    [finding] = report.findings
+    assert (finding.kind, finding.video, finding.witness) == ("not_in_transcript", "Talk", "srt+whisper")
+    assert finding.at_ms == spoken_ms(texts, 11)
+    assert (finding.line, finding.line_end) == (body_line(11), None)
+    assert finding.text == texts[11]
+
+
+def test_speech_the_subtitles_carry_but_whisper_does_not_raises_nothing(tmp_path):
+    texts = paragraphs(30)
+    written = texts[:11] + texts[12:]
+    speech = speak(texts)
+    talk = one_video_talk(tmp_path, written, texts, whisper=whisper_of(without_text(speech, texts, 11)))
+    assert check_talk(talk).findings == []
+
+
+def test_speech_only_whisper_hears_raises_nothing(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(texts, start_ms=60_000)
+    during_the_intro = speak(paragraphs(2, start=900), start_ms=2_000)
+    after_the_talk = speak(paragraphs(2, start=950), start_ms=speech[-1][1] + 5_000)
+    talk = make_talk(
+        tmp_path,
+        texts,
+        [video(srt=srt_of(speech), whisper=whisper_of(during_the_intro + speech + after_the_talk))],
+    )
+    report = check_talk(talk)
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def with_a_whisper_loop(speech):
+    phrase = speech[210:217]
+    squeezed_into_the_pause = [(word, phrase[-1][1] + 10 * (index + 1)) for index, (word, _) in enumerate(phrase * 5)]
+    return speech[:217] + squeezed_into_the_pause + speech[217:]
+
+
+def test_whisper_loop_raises_nothing(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(texts)
+    talk = make_talk(tmp_path, texts, [video(srt=srt_of(speech), whisper=whisper_of(with_a_whisper_loop(speech)))])
+    report = check_talk(talk)
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_whisper_loop_without_subtitles_raises_nothing(tmp_path):
+    texts = paragraphs(30)
+    talk = make_talk(tmp_path, texts, [video(whisper=whisper_of(with_a_whisper_loop(speak(texts))))])
+    assert check_talk(talk).findings == []
+
+
+def test_repeated_passage_in_the_recording_raises_nothing(tmp_path):
+    texts = paragraphs(30)
+    spoken = texts[:10] + [texts[9]] + texts[10:]
+    report = check_talk(one_video_talk(tmp_path, texts, spoken))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_a_paragraph_written_twice_is_reported_once(tmp_path):
+    texts = paragraphs(30)
+    written = texts[:20] + [texts[9]] + texts[20:]
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert report.verdict == "attention"
+    [finding] = report.findings
+    assert (finding.kind, finding.line, finding.line_end) == ("order", body_line(21), None)
+    assert finding.at_ms == spoken_ms(texts, 9)
+    assert finding.text.startswith(
+        f"spoken before lines {body_line(11)}-{body_line(20)}, written again at line {body_line(10)}: {texts[9][:40]}"
+    )
+    assert len(finding.text) <= 200
+
+
+def test_a_short_passage_that_only_resembles_speech_elsewhere_is_not_in_video(tmp_path):
+    texts = paragraphs(30)
+    echoed = texts[3].split()[:9]
+    echoed[4], echoed[7] = "quite", "otherwise"
+    written = texts[:20] + [" ".join(echoed)] + texts[20:]
+    [finding] = check_talk(one_video_talk(tmp_path, written, texts)).findings
+    assert (finding.kind, finding.line) == ("not_in_video", body_line(21))
+
+
+def test_a_passage_moved_inside_one_paragraph_is_an_order_finding(tmp_path):
+    texts = paragraphs(30)
+    written_as_one_paragraph = [" ".join(texts)]
+    spoken = paragraphs_5_to_7_spoken_after_20(texts)
+    report = check_talk(one_video_talk(tmp_path, written_as_one_paragraph, spoken))
+    [finding] = report.findings
+    assert (finding.kind, finding.line, finding.line_end) == ("order", body_line(1), None)
+    assert finding.at_ms == spoken_ms(spoken, 17)
+    assert finding.text.startswith(f"spoken away from its place: {texts[4][:40]}")
+
+
+def test_an_interjection_spoken_inside_the_next_paragraph_is_not_an_order_finding(tmp_path):
+    texts = paragraphs(30)
+    interjection = paragraph(900, words=10)
+    written = texts[:10] + [interjection] + texts[10:]
+    interrupted = texts[10].split()
+    spoken = texts[:10] + [" ".join(interrupted[:5]), interjection, " ".join(interrupted[5:])] + texts[11:]
+    report = check_talk(one_video_talk(tmp_path, written, spoken))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_a_stage_direction_in_brackets_is_not_expected_in_the_recording(tmp_path):
+    texts = paragraphs(30)
+    written = list(texts)
+    written[5] = f"{texts[5]} [{paragraph(900, words=12)}]"
+    written.insert(12, f"({paragraph(901)})")
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_an_aside_written_in_parentheses_and_spoken_is_not_missing_from_the_transcript(tmp_path):
+    texts = paragraphs(30)
+    written = texts[:11] + [f"({texts[11]})"] + texts[12:]
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_a_speakers_name_before_a_colon_is_not_expected_in_the_recording(tmp_path):
+    texts = paragraphs(30)
+    unheard_exchange = "Sahaja Yogi: Balta corren dunta. Shri Mataji: Felmo gimkel holvu. Another Sahaja Yogi: Jarpit."
+    written = texts[:12] + [unheard_exchange] + [f"Shri Mataji: {text}" for text in texts[12:]]
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_an_unspoken_passage_is_reported_whole_around_a_stage_direction(tmp_path):
+    texts = paragraphs(30)
+    unspoken = f"{paragraph(900, words=9)} (laughter) {paragraph(901, words=9)}"
+    written = texts[:12] + [unspoken] + texts[12:]
+    [finding] = check_talk(one_video_talk(tmp_path, written, texts)).findings
+    assert (finding.kind, finding.line, finding.text) == ("not_in_video", body_line(13), unspoken)
+
+
+def test_a_passage_whisper_hears_only_a_snatch_of_is_one_finding(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(texts)
+    first, last = word_count(texts[:12]), word_count(texts[:15])
+    snatch = speech[first + 4 * BLOCK_WORDS : first + 5 * BLOCK_WORDS]
+    talk = one_video_talk(
+        tmp_path,
+        texts,
+        texts,
+        srt=srt_of(speech[:first] + speech[last:]),
+        whisper=whisper_of(speech[:first] + snatch + speech[last:]),
+    )
+    [finding] = check_talk(talk).findings
+    assert (finding.kind, finding.line, finding.line_end) == ("not_in_video", body_line(13), body_line(15))
+    assert finding.witness == "srt"
+
+
+def test_transcript_passage_missing_from_subtitles(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(texts)
+    talk = one_video_talk(tmp_path, texts, texts, srt=srt_of(without_text(speech, texts, 12)))
+    report = check_talk(talk)
+    assert report.verdict == "attention"
+    [finding] = report.findings
+    assert (finding.kind, finding.video, finding.witness) == ("not_in_subtitles", "Talk", "whisper")
+    assert (finding.line, finding.line_end) == (body_line(13), None)
+    assert finding.at_ms == spoken_ms(texts, 12)
+    assert finding.text == texts[12]
+
+
+def test_subtitles_that_stop_before_the_recording_does(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(texts)
+    talk = one_video_talk(tmp_path, texts, texts, srt=srt_of(speech[: word_count(texts[:18])]))
+    [finding] = check_talk(talk).findings
+    assert (finding.kind, finding.line, finding.line_end) == ("not_in_subtitles", body_line(19), body_line(30))
+    assert finding.at_ms == spoken_ms(texts, 18)
+    assert len(finding.text) <= 200
+    assert finding.text.startswith(texts[18])
+
+
+def test_without_srt_a_missing_passage_is_witnessed_by_whisper_only(tmp_path):
+    texts = paragraphs(30)
+    spoken = texts[:11] + texts[12:]
+    talk = make_talk(tmp_path, texts, [video(whisper=whisper_of(speak(spoken)))])
+    report = check_talk(talk)
+    assert report.verdict == "attention"
+    assert report.videos == [VideoSummary(slug="Talk", srt=None, whisper=True)]
+    [finding] = report.findings
+    assert (finding.kind, finding.line, finding.witness) == ("not_in_video", body_line(12), "whisper")
+
+
+def test_without_srt_a_moved_paragraph_is_order_witnessed_by_whisper(tmp_path):
+    texts = paragraphs(30)
+    spoken = paragraphs_5_to_7_spoken_after_20(texts)
+    talk = make_talk(tmp_path, texts, [video(whisper=whisper_of(speak(spoken)))])
+    [finding] = check_talk(talk).findings
+    assert (finding.kind, finding.witness) == ("order", "whisper")
+    assert (finding.line, finding.line_end) == (body_line(5), body_line(7))
+
+
+def test_slices_share_one_transcript(tmp_path):
+    texts = paragraphs(30)
+    first, second = speak(texts[:15]), speak(texts[15:22] + texts[23:])
+    talk = make_talk(
+        tmp_path,
+        texts,
+        [
+            video(slug="Part-1", srt=srt_of(first), whisper=whisper_of(first), sync="independent"),
+            video(slug="Part-2", srt=srt_of(second), whisper=whisper_of(second), sync="independent"),
+        ],
+    )
+    [finding] = check_talk(talk).findings
+    assert (finding.kind, finding.line, finding.line_end) == ("not_in_video", body_line(23), None)
+    assert finding.video == "Part-2"
+
+
+def test_a_full_recording_and_its_shorter_cut_agree_with_one_transcript(tmp_path):
+    texts = paragraphs(30)
+    talk_only = speak(texts)
+    with_the_ceremony = speak(texts, start_ms=600_000)
+    talk = make_talk(
+        tmp_path,
+        texts,
+        [
+            video(slug="Puja", srt=srt_of(with_the_ceremony), whisper=whisper_of(with_the_ceremony), sync="primary"),
+            video(slug="Puja-Talk", srt=srt_of(talk_only), whisper=whisper_of(talk_only), sync="derived"),
+        ],
+    )
+    report = check_talk(talk)
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def reworded(texts, nth, first_word, replacement):
+    words = texts[nth].split()
+    words[first_word : first_word + len(replacement)] = replacement
+    return texts[:nth] + [" ".join(words)] + texts[nth + 1 :]
+
+
+def test_two_word_difference_is_wording_and_keeps_the_talk_clean(tmp_path):
+    texts = paragraphs(30)
+    written = reworded(texts, 7, 5, ["quite", "otherwise"])
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert report.verdict == "clean"
+    [finding] = report.findings
+    assert (finding.kind, finding.video, finding.witness) == ("wording", "Talk", "srt+whisper")
+    assert (finding.line, finding.line_end) == (body_line(8), None)
+    assert finding.at_ms == spoken_ms(texts, 7)
+    spoken_words = " ".join(texts[7].split()[5:7])
+    assert finding.text == f"quite otherwise -> {spoken_words}"
+
+
+def test_a_difference_whisper_does_not_share_is_not_listed(tmp_path):
+    texts = paragraphs(30)
+    subtitled = reworded(texts, 7, 5, ["quite", "otherwise"])
+    talk = one_video_talk(tmp_path, texts, texts, srt=srt_of(speak(subtitled)))
+    report = check_talk(talk)
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_a_non_english_talk_is_compared_with_its_srt_only(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(paragraphs_5_to_7_spoken_after_20(texts))
+    unrelated_whisper = whisper_of(speak(paragraphs(30, start=500)), language="hi")
+    talk = make_talk(
+        tmp_path, texts, [video(srt=srt_of(speech), whisper=unrelated_whisper)], meta_extra={"language": "hi"}
+    )
+    report = check_talk(talk)
+    assert report.verdict == "attention"
+    [finding] = report.findings
+    assert (finding.kind, finding.witness) == ("order", "srt")
+    assert (finding.line, finding.line_end) == (body_line(5), body_line(7))
+
+
+def test_a_non_english_passage_absent_from_the_subtitles_is_witnessed_by_the_srt(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(texts[:11] + texts[12:])
+    talk = make_talk(tmp_path, texts, [video(srt=srt_of(speech))], meta_extra={"language": "hi"})
+    [finding] = check_talk(talk).findings
+    assert (finding.kind, finding.line, finding.witness) == ("not_in_video", body_line(12), "srt")
+
+
+def test_subtitles_and_whisper_of_different_recordings_fail(tmp_path):
+    texts = paragraphs(30)
+    talk = one_video_talk(tmp_path, texts, texts, whisper=whisper_of(speak(paragraphs(30, start=500))))
+    report = check_talk(talk)
+    assert report.verdict == "failed"
+    assert report.reasons == ["Talk: whisper hears 0% of the subtitles' words at their times"]
+    assert report.findings == []
+
+
+def test_only_deciding_findings_make_attention(tmp_path):
+    texts = paragraphs(30)
+    written = reworded(texts[:11] + texts[12:], 3, 5, ["quite", "otherwise"])
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert report.verdict == "attention"
+    assert sorted(finding.kind for finding in report.findings) == ["not_in_transcript", "wording"]
+    assert [finding.kind for finding in report.findings if finding.kind in DECIDING] == ["not_in_transcript"]
