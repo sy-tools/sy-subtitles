@@ -68,7 +68,8 @@ These would make the feature a failure even if it works as specified.
 
 - **An unearned `clean`.** A talk must never read as clean because a source was
   missing, empty, in another language, or belonged to a different recording.
-  Those are `failed`.
+  Those are `failed` — except a missing EN SRT, which is checked against
+  whisper alone and always says so (see "No EN captions").
 - **Attention fatigue.** If nearly every talk is `attention`, the verdict
   carries no information. See "Evidence" — the naive rule does exactly that.
 - **The tool editing sources.** It reports. It never changes a transcript, an
@@ -196,11 +197,51 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
     SRT only, without whisper (**owner**): "not in video", "order" and "not in
     subtitles" are judged between the two translations, and nothing is judged
     against the sound. No new state is needed.
+- **Whisper as a witness (owner).** Whisper alone never raises a finding where
+  an SRT exists; anchoring is on the SRT, whisper confirms. What it does wrong
+  and what follows:
+  - invented text in silence or music — raises nothing (whisper alone);
+  - a loop repeating a real phrase — must not move an anchor; anchors come
+    from the SRT, and a repeated whisper phrase counts once;
+  - speech it does not hear (VAD, quiet audio) — the real risk, on a video
+    without an SRT, where a transcript passage would read "not in video".
+    Such a finding is marked "witness: whisper only" in the report and has its
+    own thresholds, set from the corpus;
+  - another language than the talk's (`1993-09-19_Ganesha-Puja-Cabella` has
+    whisper with `language: uk`) — `failed` with that reason.
 - **Every finding is located twice**: by transcript line (the file's own line
   numbers) with a short quote, and by video slug and time.
 - **Output.** A machine-readable report and a Markdown rendering of it, plus
   the verdict and the blob shas of every input read (`transcript_en.txt`, each
   video's SRT and `whisper.json`, `meta.yaml`).
+
+### Getting out of `attention` (owner)
+
+Every way out is a change on `main`; the report names the ones that apply to
+each finding.
+
+- **The transcript is wrong** — correct `transcript_en.txt` in place.
+- **The subtitles are wrong** — the check reads the SRT the build is timed
+  from (`timing_en_srt`: `final/en.srt` when present, else `source/en.srt`)
+  and the report says which file it read. `source/en.srt` is never edited; a
+  correction is a `final/en.srt` for that video (every video, derived ones
+  included, has its own). Small corrections are made in the SPA's subtitle
+  editor, which already writes `final/en.srt` through a PR. Nothing syncs the
+  EN transcript with the EN SRT (`sync-subtitles.yml` handles Ukrainian only);
+  keeping them consistent is this check's job.
+- **A large passage is missing from the subtitles** (one talk's SRT ends at 48
+  minutes of a longer recording) — not fixable by hand. Its exits: build the
+  missing part of `final/en.srt` from the transcript and whisper by a
+  monolingual alignment script, reviewed in a PR; or time that video from
+  whisper (`timing_source=whisper`); or declare the gap when it is legitimate
+  (the subtitles deliberately cover only the talk). The alignment tool is a
+  separate piece of work, decided after the corpus run shows how many videos
+  need it.
+- **Whisper is wrong** — re-run whisper for the video (`whisper.yml` has
+  `force`), or declare the difference.
+- **The difference is legitimate** — declare it (below). The report gives, for
+  each finding, a ready-to-paste `meta.yaml` fragment that names the content;
+  the operator adds the reason.
 
 ### Declaring a known difference
 
@@ -229,16 +270,16 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   arrival is itself an input change that reruns the check.
 - A video whisper cannot be produced for on a runner ends as `failed` with that
   reason, until a hand-committed `whisper.json` reruns the check.
-- **Late EN captions (owner).** amruta publishes the captions of a YouTube
-  video with a delay, so `new-talk.yml` often finds none, and today the next
-  request is the translation pipeline's, which commits `source/en.srt` together
-  with the translation — after the moment the check is for. So for a counted
-  YouTube video without `source/en.srt` the check workflow asks
-  `tools.amruta_captions` itself; captions it finds reach `main` as
-  `source/en.srt` through a bot PR (`.github/scripts/bot-pr.sh`), as whisper's
-  results do, and that merge reruns the check. Until then the video is checked
-  without an SRT. How often the workflow asks again for a talk still waiting
-  (a schedule, or only on the next run) is the builder's.
+- **No EN captions (owner).** The check never fetches captions and never
+  writes to `main`; it works with what `main` holds. Since the move to YouTube
+  (2026-11-20) every `source/en.srt` arrived with the talk itself, and the
+  pipeline's second request ("Fetch late EN captions") has not brought one: 15
+  counted videos have no EN SRT, 12 of them already through the pipeline. A
+  video without an EN SRT is checked against whisper alone: "not in video" and
+  "order" are judged, "not in transcript" and "not in subtitles" cannot be (they
+  need the SRT), and the report and the SPA node say "no EN subtitles", so
+  the result never reads as a full check. Captions that arrive later are an
+  input change on `main` and rerun the check.
 - A run whose inputs are unchanged produces identical records and therefore no
   commit.
 - Publishes to `state`: one index file with a record per talk (verdict, counts
