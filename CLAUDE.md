@@ -285,6 +285,9 @@ that live nowhere else.
 - `slice_paragraphs` — which transcript paragraphs a slice speaks, recorded in
   its build manifest at build time. Edit-sync reads it instead of matching
   on-screen text, which short lines repeated across tapes defeat.
+- `source_check` — whether a talk's English sources agree: the transcript, the
+  EN SRT and whisper. It reports and never edits; a known difference is
+  declared in the talk's `meta.yaml` under `source_check:`, naming the passage.
 
 **Glossary and corpus**
 - `glossary_check` — scan an EN transcript for glossary term candidates.
