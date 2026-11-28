@@ -294,7 +294,9 @@ def check_text(text: str, *, uk: bool) -> list[str]:
                     issues.append(f"U+{ord(ch):04X} {label} (use the glossary form)")
             # Not a banned CHARACTER — a hyphen is legitimate inside words and
             # numbers — so it gets its own positional check.
-            if _HYPHEN_DASH_RE.search(cleaned):
+            # Searched without the BOM: the fixer reads the text as starting
+            # after it, so a hyphen right behind it is at a line start.
+            if _HYPHEN_DASH_RE.search(cleaned.removeprefix("\ufeff")):
                 issues.append("hyphen standing in for a dash (use – U+2013)")
             if _ELLIPSIS_SPACE_RE.search(cleaned):
                 issues.append("space before an ellipsis")

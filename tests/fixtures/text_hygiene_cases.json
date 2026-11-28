@@ -368,6 +368,13 @@
       "input": " \"Привіт",
       "expected": " «Привіт",
       "why": "same for U+2029; typing and saving must not disagree on the direction"
+    },
+    {
+      "fn": "sanitize_edited_text",
+      "lang": "uk",
+      "input": "\ufeff-",
+      "expected": "–",
+      "why": "a BOM is deleted before typography runs, so the hyphen is at the start of the text and becomes a dash"
     }
   ]
 }
