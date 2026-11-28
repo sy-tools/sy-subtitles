@@ -26,6 +26,7 @@ from tests.spa_sources import sources_mentioning
 
 SITE = Path(__file__).parent.parent / "site"
 INDEX = (SITE / "index.html").read_text(encoding="utf-8")
+I18N_STRINGS = (SITE / "js" / "i18n_strings.js").read_text(encoding="utf-8")
 COMPONENTS = (SITE / "css" / "components.css").read_text(encoding="utf-8")
 STYLEGUIDE = (SITE / "styleguide.html").read_text(encoding="utf-8")
 
@@ -44,17 +45,17 @@ NEW_KEYS = PENDING_KEYS + ["modal.view_on_github"]
 
 def _i18n_dicts() -> tuple[set[str], set[str]]:
     """The key sets of the uk and en dictionaries in the I18N literal."""
-    start = INDEX.index("var I18N =")
-    open_brace = INDEX.index("{", start)
+    start = I18N_STRINGS.index("var I18N =")
+    open_brace = I18N_STRINGS.index("{", start)
     depth = 0
-    for end in range(open_brace, len(INDEX)):
-        if INDEX[end] == "{":
+    for end in range(open_brace, len(I18N_STRINGS)):
+        if I18N_STRINGS[end] == "{":
             depth += 1
-        elif INDEX[end] == "}":
+        elif I18N_STRINGS[end] == "}":
             depth -= 1
             if depth == 0:
                 break
-    blob = INDEX[open_brace : end + 1]
+    blob = I18N_STRINGS[open_brace : end + 1]
     uk_at, en_at = blob.index("uk: {"), blob.index("en: {")
     keys = lambda seg: set(re.findall(r"'([a-zA-Z0-9_.]+)':", seg))  # noqa: E731
     return keys(blob[uk_at:en_at]), keys(blob[en_at:])

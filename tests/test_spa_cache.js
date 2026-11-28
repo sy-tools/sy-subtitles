@@ -1,6 +1,8 @@
 const { describe, it, beforeEach, mock } = require('node:test');
 const assert = require('node:assert');
 const { spaSources, loadedScripts, sourcesMentioning, linesInLoadOrder } = require('./spa_sources');
+const { I18N } = require('../site/js/i18n_strings');
+const I18N_MODULE = 'js/i18n_strings.js';
 
 // ============================================================
 // Extract and test SPA cache/freshness logic
@@ -1254,14 +1256,8 @@ describe('issue URL length fallback', () => {
 });
 
 describe('issue URL: i18n keys exist', () => {
-  var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
-
   it('alert.issue_body_copied key exists in both languages', () => {
-    assert.ok(html.includes("'alert.issue_body_copied'"), 'key not found in I18N');
-    // Count occurrences (should be at least 2: uk + en)
-    var count = (html.match(/'alert\.issue_body_copied'/g) || []).length;
-    assert.ok(count >= 2, 'should be in both uk and en, found: ' + count);
+    assert.deepStrictEqual(languagesMissing('alert.issue_body_copied'), []);
   });
 });
 
@@ -1505,20 +1501,19 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
   });
 
   it('add.video_title i18n key exists in both languages', () => {
-    var ukMatch = (html.match(/'add\.video_title'/g) || []).length;
-    assert.ok(ukMatch >= 2, 'add.video_title should be in uk and en, found: ' + ukMatch);
+    assert.deepStrictEqual(languagesMissing('add.video_title'), []);
   });
 
   // The field takes a Vimeo or a YouTube link, so neither the key nor the
   // label names a provider any more.
   it('add.video_url i18n key exists in both languages', () => {
-    var matches = (html.match(/'add\.video_url'/g) || []).length;
-    assert.ok(matches >= 2, 'add.video_url should be in uk and en, found: ' + matches);
+    assert.deepStrictEqual(languagesMissing('add.video_url'), []);
   });
 
   it('the unsupported-link messages exist in both languages', () => {
+    var table = i18nTableSource();
     ['add.video_url_unsupported', 'add.preview_blocked'].forEach(function (key) {
-      var n = (html.match(new RegExp("'" + key.replace('.', '\\.') + "':", 'g')) || []).length;
+      var n = (table.match(new RegExp("'" + key.replace('.', '\\.') + "':", 'g')) || []).length;
       assert.strictEqual(n, 2, key + ' should be in uk and en, found: ' + n);
     });
   });
@@ -1545,7 +1540,7 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
     assert.ok(html.includes("t('add.video_url')"), 'dynamic row should use t(add.video_url)');
     assert.deepStrictEqual(sourcesMentioning('add.vimeo_url'), [], 'stale add.vimeo_url key');
     assert.deepStrictEqual(sourcesMentioning(/'add\.video_url': 'Vimeo URL'/), [], 'label still says Vimeo URL');
-    assert.ok(html.includes("'add.video_url': 'Video URL'"), 'EN label should be "Video URL"');
+    assert.strictEqual(I18N.en['add.video_url'], 'Video URL', 'EN label should be "Video URL"');
     var guide = fs.readFileSync('site/styleguide.html', 'utf8');
     assert.ok(!guide.includes('Vimeo URL'), 'styleguide form row still says Vimeo URL');
     assert.ok(guide.includes('>Video URL<'), 'styleguide form row should say Video URL');
@@ -1634,8 +1629,7 @@ describe('Add Talk: SPA code integrity', () => {
   });
 
   it('add.title i18n key in both languages', () => {
-    var matches = (html.match(/'add\.title'/g) || []).length;
-    assert.ok(matches >= 2, 'add.title should be in uk and en');
+    assert.deepStrictEqual(languagesMissing('add.title'), []);
   });
 
   it('meta.yaml generation is single-sourced in add_talk_data.js', () => {
@@ -2077,17 +2071,17 @@ describe('refresh result messaging', () => {
 // Tests: Internationalization (i18n)
 // ============================================================
 
-// --- Extract I18N object from index.html ---
-function extractI18N() {
-  var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
-  // Extract the I18N object definition
-  var m = html.match(/var I18N = (\{[\s\S]*?\n\};)/);
-  if (!m) throw new Error('I18N object not found in index.html');
-  // Evaluate the object (safe for static object literals)
-  var obj;
-  eval('obj = ' + m[1]);
-  return obj;
+function languagesMissing(key) {
+  return ['uk', 'en'].filter(lang => !I18N[lang].hasOwnProperty(key));
+}
+
+// The declaration as it is written. The parsed table cannot show a key spelled
+// twice in one language, nor where the table ends and other code begins.
+function i18nTableSource() {
+  var text = require('fs').readFileSync('site/' + I18N_MODULE, 'utf8');
+  var m = text.match(/^var I18N = \{[\s\S]*?\n\};/m);
+  assert.ok(m, 'the I18N declaration was not found in ' + I18N_MODULE);
+  return m[0];
 }
 
 // --- Extract detectLang logic ---
@@ -2104,7 +2098,7 @@ function tFunction(key, currentLang, i18nObj) {
 }
 
 describe('i18n: all keys defined in both languages', () => {
-  var i18n = extractI18N();
+  var i18n = I18N;
   var ukKeys = Object.keys(i18n.uk).sort();
   var enKeys = Object.keys(i18n.en).sort();
 
@@ -2127,6 +2121,25 @@ describe('i18n: all keys defined in both languages', () => {
 
   it('at least 30 keys defined (sanity check)', () => {
     assert.ok(ukKeys.length >= 30, 'Expected >= 30 keys, got ' + ukKeys.length);
+  });
+});
+
+describe('i18n: where the table lives', () => {
+  it('comes from js/i18n_strings.js, with no second declaration', () => {
+    assert.ok(loadedScripts().some(s => s.name === I18N_MODULE), 'index.html must load ' + I18N_MODULE);
+    assert.deepStrictEqual(sourcesMentioning(/\bI18N\s*=(?!=)/, [I18N_MODULE]), [],
+      'a table declared a second time would replace this one');
+  });
+
+  it('is declared before the first line that reads it', () => {
+    // t() runs while the inline script loads, so a tag moved below that
+    // script, or given `defer`, leaves it reading a table that is not there yet.
+    var lines = linesInLoadOrder();
+    var declared = lines.findIndex(l => l.source === I18N_MODULE && /^var I18N = \{/.test(l.line));
+    var read = lines.findIndex(l => l.source !== I18N_MODULE && /\bI18N\[/.test(l.line));
+    assert.ok(declared !== -1, 'the declaration was not found in ' + I18N_MODULE);
+    assert.ok(read !== -1, 'no line reading the table was found');
+    assert.ok(declared < read, lines[read].source + ' line ' + lines[read].n + ' reads I18N before it is declared');
   });
 });
 
@@ -2174,7 +2187,7 @@ describe('i18n: auto-detect logic', () => {
 });
 
 describe('i18n: t() function', () => {
-  var i18n = extractI18N();
+  var i18n = I18N;
 
   it('returns uk translation when lang is uk', () => {
     assert.strictEqual(tFunction('index.loading', 'uk', i18n), i18n.uk['index.loading']);
@@ -2215,7 +2228,7 @@ describe('i18n: data-i18n coverage in HTML', () => {
   // Markup carries a key whether it is written in the page or built by a
   // script the page loads.
   var app = spaSources().map(s => s.text).join('\n');
-  var i18n = extractI18N();
+  var i18n = I18N;
 
   it('all data-i18n keys exist in I18N', () => {
     var keys = [];
@@ -2452,18 +2465,15 @@ describe('SW version independence', () => {
 // Deploy workflow stamps
 // ============================================================
 describe('Pipeline DAG labels and i18n', () => {
-  var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
-
   it('i18n has pipe keys in uk', () => {
-    assert.ok(html.includes("'pipe.added'"));
-    assert.ok(html.includes("'pipe.ai_transcribed'"));
-    assert.ok(html.includes("'pipe.ai_translated'"));
-    assert.ok(html.includes("'pipe.ai_reviewed'"));
-    assert.ok(html.includes("'pipe.issue'"));
-    assert.ok(html.includes("'pipe.srt'"));
-    assert.ok(html.includes("'pipe.review'"));
-    assert.ok(html.includes("'pipe.approved'"));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.added'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.ai_transcribed'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.ai_translated'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.ai_reviewed'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.issue'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.srt'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.review'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.approved'));
   });
 });
 
@@ -2999,13 +3009,7 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
     var m;
     while ((m = tRe.exec(script)) !== null) tCalls.add(m[1]);
 
-    // Extract ALL I18N keys (from any quoted key in the I18N block)
-    var i18nMatch = script.match(/var I18N\s*=\s*\{([\s\S]*?)\n\s*\};/);
-    if (!i18nMatch) { assert.ok(false, 'I18N object not found'); return; }
-    var i18nBlock = i18nMatch[1];
-    var allKeys = new Set();
-    var keyRe = /'([\w.]+)'\s*:/g;
-    while ((m = keyRe.exec(i18nBlock)) !== null) allKeys.add(m[1]);
+    var allKeys = new Set(Object.keys(I18N.uk).concat(Object.keys(I18N.en)));
 
     var missing = [...tCalls].filter(k => !allKeys.has(k));
     assert.strictEqual(missing.length, 0, 't() calls with undefined keys: ' + missing.join(', '));
@@ -3049,10 +3053,11 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
   // { name: [literal, …] } for every app script holding a Cyrillic literal.
   function cyrillicLiterals() {
     var found = {};
+    var table = i18nTableSource();
     appScripts().forEach(function(src) {
-      // The I18N dictionary is the one place Cyrillic literals legitimately live.
-      var i18nMatch = src.text.match(/var I18N\s*=\s*\{[\s\S]*?\n\s*\};/);
-      var scanned = i18nMatch ? src.text.replace(i18nMatch[0], '') : src.text;
+      // The I18N table is the one place Cyrillic literals legitimately live,
+      // and it is excused in its own file only.
+      var scanned = src.name === I18N_MODULE ? src.text.replace(table, '') : src.text;
       var litRe = /(['"])((?:\\.|(?!\1).)*?)\1/g;
       var m;
       while ((m = litRe.exec(scanned)) !== null) {
@@ -3153,12 +3158,11 @@ describe('burn video wiring', () => {
     // which is the one that still holds the whole video in memory. It has to
     // name that cost — it is why a large render can fail here and not in
     // Chrome — and it must not borrow the streaming path's behaviour.
-    const en = html.slice(html.indexOf("\n  en:"));
-    const line = en.match(/'burn\.memory_fallback':\s*'([^']*)'/);
-    assert.ok(line, 'burn.memory_fallback must exist');
-    assert.ok(/memory/i.test(line[1]),
+    const text = I18N.en['burn.memory_fallback'];
+    assert.ok(text, 'burn.memory_fallback must exist');
+    assert.ok(/memory/i.test(text),
       'this path buffers the whole file — the message must say so');
-    assert.ok(!/stream/i.test(line[1]),
+    assert.ok(!/stream/i.test(text),
       'the path that streams is the one that never shows this message');
   });
 
@@ -3212,10 +3216,9 @@ describe('burn video wiring', () => {
     // control's worth of keys under one prefix, and the retired btn.burn_* names
     // are only provably gone if this guard still looks for them.
     const KEY = '(?:burn\\.[a-z_.]+|export\\.[a-z_.]+|history\\.[a-z_.]+|clip\\.[a-z_.]+|btn\\.burn[a-z_]*)';
-    const i18n = html.match(/var I18N\s*=\s*\{([\s\S]*?)\n\};/);
-    assert.ok(i18n, 'I18N table not found');
-    const uk = i18n[1].slice(i18n[1].indexOf('uk:'), i18n[1].indexOf('\n  en:'));
-    const en = i18n[1].slice(i18n[1].indexOf('\n  en:'));
+    const table = i18nTableSource();
+    const uk = table.slice(table.indexOf('uk:'), table.indexOf('\n  en:'));
+    const en = table.slice(table.indexOf('\n  en:'));
     // Harvest from the CODE with the tables cut out, so the tables cannot
     // vouch for themselves. Three call shapes count: t('…'), the data-i18n
     // attributes applyI18N paints, and bare key literals — the title key is
@@ -3224,12 +3227,13 @@ describe('burn video wiring', () => {
     // The site/js modules are scanned too: they carry no burn key today, but a
     // key used from one later must not fail the "no unused key" clause below for
     // the wrong reason.
-    const at = html.indexOf(i18n[0]);
     const modules = fs.readdirSync('site/js')
       .filter((f) => f.endsWith('.js'))
       .map((f) => fs.readFileSync('site/js/' + f, 'utf8'))
       .join('\n');
-    const code = html.slice(0, at) + html.slice(at + i18n[0].length) + '\n' + modules;
+    const at = modules.indexOf(table);
+    assert.ok(at !== -1, 'the tables must be found among the modules to be cut out');
+    const code = html + '\n' + modules.slice(0, at) + modules.slice(at + table.length);
     const found = new Set([
       ...[...code.matchAll(new RegExp("'(" + KEY + ")'", 'g'))].map((m) => m[1]),
       ...[...code.matchAll(new RegExp('data-i18n(?:-[a-z-]+)?="(' + KEY + ')"', 'g'))].map((m) => m[1])
@@ -8221,7 +8225,7 @@ describe('video player adapter wiring', () => {
 
   it('names no provider in the player-unavailable toast', () => {
     assert.deepStrictEqual(sourcesMentioning(/toast\.vimeo_unavailable/), []);
-    var en = html.match(/'toast\.player_unavailable': '([^']*)'/g) || [];
+    var en = i18nTableSource().match(/'toast\.player_unavailable': '([^']*)'/g) || [];
     assert.strictEqual(en.length, 2, 'both languages carry toast.player_unavailable');
     en.forEach(function(line) { assert.ok(!/Vimeo|YouTube/.test(line), line); });
   });
