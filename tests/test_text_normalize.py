@@ -443,6 +443,11 @@ class TestCheckFixAgreement:
     def test_clean_iff_unchanged(self, text, uk):
         assert (check_text(text, uk=uk) == []) == (fix_text(text, uk=uk) == text)
 
+    def test_lone_hyphen_after_leading_bom_is_fixed_and_flagged(self):
+        text = "\ufeff-"
+        assert fix_text(text, uk=True) == "\ufeff–"
+        assert check_text(text, uk=True) != []
+
 
 class TestCli:
     def test_check_exits_1_and_names_the_file(self, tmp_path):
