@@ -542,13 +542,37 @@ def test_subtitles_that_stop_before_the_recording_does(tmp_path):
 
 def test_without_srt_a_missing_passage_is_witnessed_by_whisper_only(tmp_path):
     texts = paragraphs(30)
-    spoken = texts[:11] + texts[12:]
+    spoken = texts[:11] + texts[13:]
     talk = make_talk(tmp_path, texts, [video(whisper=whisper_of(speak(spoken)))])
     report = check_talk(talk)
     assert report.verdict == "attention"
     assert report.videos == [VideoSummary(slug="Talk", srt=None, whisper=True)]
     [finding] = report.findings
-    assert (finding.kind, finding.line, finding.witness) == ("not_in_video", body_line(12), "whisper")
+    assert (finding.kind, finding.witness) == ("not_in_video", "whisper")
+    assert (finding.line, finding.line_end) == (body_line(12), body_line(13))
+
+
+def with_an_unspoken_paragraph(texts, words):
+    return texts[:12] + [paragraph(900, words=words)] + texts[12:]
+
+
+def test_a_passage_counts_from_eight_words(tmp_path):
+    texts = paragraphs(30)
+    seven = check_talk(one_video_talk(tmp_path / "seven", with_an_unspoken_paragraph(texts, 7), texts))
+    eight = check_talk(one_video_talk(tmp_path / "eight", with_an_unspoken_paragraph(texts, 8), texts))
+    assert (seven.verdict, seven.findings) == ("clean", [])
+    assert [(finding.kind, finding.witness) for finding in eight.findings] == [("not_in_video", "srt+whisper")]
+
+
+def test_without_srt_an_absence_counts_from_thirty_words(tmp_path):
+    texts = paragraphs(30)
+    heard = whisper_of(speak(texts))
+    just_under = make_talk(tmp_path / "under", with_an_unspoken_paragraph(texts, 29), [video(whisper=heard)])
+    just_over = make_talk(tmp_path / "over", with_an_unspoken_paragraph(texts, 30), [video(whisper=heard)])
+    assert (check_talk(just_under).verdict, check_talk(just_under).findings) == ("clean", [])
+    assert [(finding.kind, finding.witness) for finding in check_talk(just_over).findings] == [
+        ("not_in_video", "whisper")
+    ]
 
 
 def test_without_srt_a_whisper_that_heard_nothing_is_never_clean(tmp_path):

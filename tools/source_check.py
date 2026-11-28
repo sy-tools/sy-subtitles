@@ -54,7 +54,7 @@ SRT_TO_WHISPER_WORDS = 10
 MIN_PASSAGE_WORDS = 8
 # Whisper does not hear everything that is spoken. Where it is the only witness
 # of a recording, an absence has to be this long before it is reported.
-MIN_WHISPER_ONLY_PASSAGE_WORDS = 8
+MIN_WHISPER_ONLY_PASSAGE_WORDS = 30
 WORDING_MAX_WORDS = 3
 ANCHOR_N = 4
 MIN_ANCHORS = 2
