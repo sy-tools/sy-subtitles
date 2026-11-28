@@ -174,6 +174,7 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   | not in video | a transcript passage no counted video carries | yes |
   | not in transcript | speech both the SRT and whisper carry that the transcript lacks | yes |
   | order | the transcript's order differs from the order spoken | yes |
+  | not in subtitles | a passage the transcript and whisper both carry that the video's EN SRT lacks — the build would time it from an SRT that does not contain it (**owner**) | yes; resolved by correcting `final/en.srt` |
   | wording | SRT and whisper agree against the transcript on a few words | no — listed only |
   | whisper only | a passage only whisper hears | no — not reported as a finding |
 
@@ -183,6 +184,18 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   Which missing input is tolerable (for example an SRT that has not been
   published yet, with whisper present) is the builder's to settle from the
   corpus, under the anti-goal "an unearned `clean`".
+- **Talks the check does not apply to.** (**owner**)
+  - A talk with no counted video (text-only — a letter) has no whisper and no
+    check: no record, no node. The rule is the existing `text_only`
+    (`tools/video_roles.py`, `site/js/pipeline_stages.js`).
+  - A talk whose `meta.yaml` declares a `language:` other than `en` (two today,
+    both `hi`) is spoken in another language: its EN transcript and EN SRT are
+    translations, and whisper cannot witness them. The owner's rule: use an
+    existing signal if there is one, else a new state. `language:` is that
+    signal. For such a talk the check compares the EN transcript with the EN
+    SRT only, without whisper (**owner**): "not in video", "order" and "not in
+    subtitles" are judged between the two translations, and nothing is judged
+    against the sound. No new state is needed.
 - **Every finding is located twice**: by transcript line (the file's own line
   numbers) with a short quote, and by video slug and time.
 - **Output.** A machine-readable report and a Markdown rendering of it, plus
@@ -216,6 +229,16 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   arrival is itself an input change that reruns the check.
 - A video whisper cannot be produced for on a runner ends as `failed` with that
   reason, until a hand-committed `whisper.json` reruns the check.
+- **Late EN captions (owner).** amruta publishes the captions of a YouTube
+  video with a delay, so `new-talk.yml` often finds none, and today the next
+  request is the translation pipeline's, which commits `source/en.srt` together
+  with the translation — after the moment the check is for. So for a counted
+  YouTube video without `source/en.srt` the check workflow asks
+  `tools.amruta_captions` itself; captions it finds reach `main` as
+  `source/en.srt` through a bot PR (`.github/scripts/bot-pr.sh`), as whisper's
+  results do, and that merge reruns the check. Until then the video is checked
+  without an SRT. How often the workflow asks again for a talk still waiting
+  (a schedule, or only on the next run) is the builder's.
 - A run whose inputs are unchanged produces identical records and therefore no
   commit.
 - Publishes to `state`: one index file with a record per talk (verdict, counts
@@ -238,6 +261,30 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
    subtitles — today it needs both transcripts (`site/js/talk_actions.js`).
    Choosing and editing English there already works; where the screen assumes a
    Ukrainian side that is not there yet, it is polished until it does not.
+   "Take for review" is keyed to the same flag today (`talk_actions.js`); it
+   stays on the old rule (both transcripts), so the non-goal "no change to what
+   a translator can take" holds. (**call**)
+
+5. **Operator mode shows the verdict on the card face**, and offers a filter for
+   talks that need attention, alongside the existing stage chips. A new
+   component, so it gets its styleguide entry. (**owner**)
+6. **"New" keeps meaning "nothing done yet".** Operator mode calls a talk "New"
+   while it has no artifact (`site/js/operator.js`, `anyArtifact`), and
+   `whisper.json` counts as one. Once whisper starts by itself on every added
+   talk, that would empty "New". Whisper and the check stop counting as
+   artifacts for that chip. (**owner**)
+
+### The operator lifecycle
+
+An English correction made in the SPA goes out as a
+`sync/{login}/{talk_id}--transcript-en` branch, and `tools/talk_operator.py`
+reads every ready `sync/` PR as the translator's: it moves the Operator issue
+to `op:review`, and on merge to `op:qa`, after which the pipeline's
+`review-created` event can no longer move the talk to `op:translator`.
+`talk_operator` learns that a PR touching only English sources is not the
+translator's and leaves the stage where it is. (**owner**) Which files count as
+"English sources" is the builder's, from the sync branch naming and the PR's
+changed files.
 
 ### Later, not in this version
 
@@ -253,6 +300,8 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
 3. The SPA: the Review action rule, the pipeline node, the link to the report.
 
 Step 3's Review action rule does not depend on steps 1–2 and may land first.
+`site/js/pipeline_view.js`, which draws the pipeline row, reached `main` with
+#1910.
 
 ## Left to the builder
 
