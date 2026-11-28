@@ -10,28 +10,48 @@ const video = (over) => Object.assign({ slug: 'v1', hasSrt: true, source: VIMEO 
 describe('talkActionVisibility', () => {
   it('shows both when there are playable subtitles AND EN+UK transcripts', () => {
     const v = talkActionVisibility({ hasEn: true, hasUk: true, videos: [video()] });
-    assert.deepStrictEqual(v, { preview: true, review: true });
+    assert.deepStrictEqual(v, { preview: true, review: true, take: true });
   });
 
   it('shows Review (not View) when there is only a transcript, no subtitles', () => {
     // The requested behaviour: a translated talk not yet built into subtitles.
     const v = talkActionVisibility({ hasEn: true, hasUk: true, videos: [] });
-    assert.deepStrictEqual(v, { preview: false, review: true });
+    assert.deepStrictEqual(v, { preview: false, review: true, take: true });
   });
 
   it('still shows Review when transcripts exist but the video has no SRT', () => {
     const v = talkActionVisibility({ hasEn: true, hasUk: true, videos: [video({ hasSrt: false })] });
-    assert.deepStrictEqual(v, { preview: false, review: true });
+    assert.deepStrictEqual(v, { preview: false, review: true, take: true });
   });
 
-  it('shows View (not Review) when subtitles exist but transcripts do not', () => {
+  it('shows Review for a talk with only subtitles', () => {
     const v = talkActionVisibility({ hasEn: false, hasUk: false, videos: [video()] });
-    assert.deepStrictEqual(v, { preview: true, review: false });
+    assert.deepStrictEqual(v, { preview: true, review: true, take: false });
   });
 
-  it('requires both EN and UK transcripts for Review', () => {
-    assert.strictEqual(talkActionVisibility({ hasEn: true, hasUk: false, videos: [] }).review, false);
-    assert.strictEqual(talkActionVisibility({ hasEn: false, hasUk: true, videos: [] }).review, false);
+  it('review shows for a talk with only an EN transcript', () => {
+    const v = talkActionVisibility({ hasEn: true, videos: [] });
+    assert.strictEqual(v.review, true);
+    assert.strictEqual(v.take, false);
+  });
+
+  it('review shows for a talk with only a UK transcript', () => {
+    assert.strictEqual(talkActionVisibility({ hasUk: true, videos: [] }).review, true);
+  });
+
+  it('review shows for subtitles on a video nobody can play', () => {
+    assert.strictEqual(talkActionVisibility({ videos: [video({ source: null })] }).review, true);
+  });
+
+  it('review hidden for a talk with nothing', () => {
+    assert.strictEqual(talkActionVisibility({}).review, false);
+    assert.strictEqual(talkActionVisibility({ videos: [video({ hasSrt: false })] }).review, false);
+  });
+
+  it('take keeps the both-transcripts rule', () => {
+    assert.strictEqual(talkActionVisibility({ hasEn: true, hasUk: true }).take, true);
+    assert.strictEqual(talkActionVisibility({ hasUk: true }).take, false);
+    assert.strictEqual(talkActionVisibility({ hasEn: true }).take, false);
   });
 
   it('requires a source (not just an SRT) for View', () => {
@@ -48,8 +68,51 @@ describe('talkActionVisibility', () => {
   });
 
   it('shows nothing for an empty / missing talk', () => {
-    assert.deepStrictEqual(talkActionVisibility({}), { preview: false, review: false });
-    assert.deepStrictEqual(talkActionVisibility(null), { preview: false, review: false });
+    assert.deepStrictEqual(talkActionVisibility({}), { preview: false, review: false, take: false });
+    assert.deepStrictEqual(talkActionVisibility(null), { preview: false, review: false, take: false });
+  });
+});
+
+describe('reviewColumnLangs', () => {
+  const { reviewColumnLangs } = require('../site/js/talk_actions');
+
+  it('keeps the pair when both transcripts exist', () => {
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: 'uk' }, ['en', 'uk']), { left: 'en', right: 'uk' });
+  });
+
+  it('puts English in the right column when there is no Ukrainian transcript', () => {
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: 'uk' }, ['en']), { left: 'en', right: 'en' });
+  });
+
+  it('puts Ukrainian in the left column when there is no English transcript', () => {
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: 'uk' }, ['uk']), { left: 'uk', right: 'uk' });
+  });
+
+  it('keeps a chosen language that exists and replaces only the missing one', () => {
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'hi', right: 'uk' }, ['en', 'hi']), { left: 'hi', right: 'en' });
+  });
+
+  it('leaves the pair alone when the talk lists no transcripts', () => {
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: 'uk' }, []), { left: 'en', right: 'uk' });
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: 'uk' }, undefined), { left: 'en', right: 'uk' });
+  });
+});
+
+describe('subtitlesOnlyReviewVideo', () => {
+  const { subtitlesOnlyReviewVideo } = require('../site/js/talk_actions');
+
+  it('names the first video with subtitles when the talk has no transcript', () => {
+    const tk = { transcripts: [], videos: [video({ slug: 'a', hasSrt: false }), video({ slug: 'b' })] };
+    assert.strictEqual(subtitlesOnlyReviewVideo(tk), 'b');
+  });
+
+  it('is null when the talk has a transcript', () => {
+    assert.strictEqual(subtitlesOnlyReviewVideo({ transcripts: ['en'], videos: [video()] }), null);
+  });
+
+  it('is null when no video has subtitles', () => {
+    assert.strictEqual(subtitlesOnlyReviewVideo({ transcripts: [], videos: [video({ hasSrt: false })] }), null);
+    assert.strictEqual(subtitlesOnlyReviewVideo(null), null);
   });
 });
 
