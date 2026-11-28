@@ -260,6 +260,9 @@ each finding.
   with a short reason. Editorial lines in the transcript ("end of side one of
   tape") and speech that is legitimately not transcribed (a recitation after
   the talk) are the two cases seen so far.
+- An English translation, in the transcript, of a part spoken in another
+  language is declared too; the check does not try to recognise it.
+  (**owner**, after the corpus run)
 - An order finding is not something to declare away by default; whether a talk
   whose tapes are legitimately out of order needs a declaration is the
   builder's to raise with the owner if the corpus shows such a talk.
