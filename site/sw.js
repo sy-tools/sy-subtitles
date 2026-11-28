@@ -88,7 +88,8 @@ var SHELL_ASSETS = [
   'js/html_escape.js',
   'js/srt_align.js',
   'js/transcript_text.js',
-  'js/pipeline_view.js'
+  'js/pipeline_view.js',
+  'js/i18n_strings.js'
 ];
 
 // Scripts that load inside the typo-hints Worker rather than through a <script>
