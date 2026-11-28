@@ -575,6 +575,70 @@ def test_without_srt_an_absence_counts_from_thirty_words(tmp_path):
     ]
 
 
+HEADER_REPEATED = "Made-Up Talk. Nowhere Hall, Nowhere, 1 January 1990."
+
+
+def test_a_first_body_line_that_repeats_the_header_is_not_expected_in_the_recording(tmp_path):
+    texts = paragraphs(30)
+    report = check_talk(one_video_talk(tmp_path, [HEADER_REPEATED, *texts], texts))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_a_first_body_line_three_quarters_made_of_the_header_repeats_it(tmp_path):
+    texts = paragraphs(30)
+    two_words_of_eight_are_new = "Made-Up Talk. Old Borough, Nowhere Hall, 1990."
+    report = check_talk(one_video_talk(tmp_path, [two_words_of_eight_are_new, *texts], texts))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_a_first_body_line_with_more_words_of_its_own_is_still_expected(tmp_path):
+    texts = paragraphs(30)
+    three_words_of_eight_are_new = "Made-Up Talk in Old Borough, Nowhere, 1990."
+    [finding] = check_talk(one_video_talk(tmp_path, [three_words_of_eight_are_new, *texts], texts)).findings
+    assert (finding.kind, finding.line, finding.text) == ("not_in_video", body_line(1), three_words_of_eight_are_new)
+
+
+def test_real_speech_that_names_the_talk_is_still_expected(tmp_path):
+    texts = paragraphs(30)
+    opening = "Today we celebrate the Made-Up Talk here in Nowhere Hall with great joy."
+    [finding] = check_talk(one_video_talk(tmp_path, [opening, *texts], texts)).findings
+    assert (finding.kind, finding.line, finding.text) == ("not_in_video", body_line(1), opening)
+
+
+def test_the_header_is_also_the_title_and_date_in_meta_yaml(tmp_path):
+    texts = paragraphs(30)
+    speech = speak(texts)
+    line = "“Balta corren dunta”, Made-Up Talk, Nowhere Hall, 01 January 1990."
+    sources = [video(srt=srt_of(speech), whisper=whisper_of(speech))]
+    named_in_meta = make_talk(
+        tmp_path / "named", [line, *texts], sources, meta_extra={"title": "Made-Up Talk: Balta Corren Dunta"}
+    )
+    not_named = make_talk(tmp_path / "not-named", [line, *texts], sources)
+    assert check_talk(named_in_meta).findings == []
+    assert [finding.kind for finding in check_talk(not_named).findings] == ["not_in_video"]
+
+
+def test_a_date_written_another_way_is_still_the_headers_date(tmp_path):
+    texts = paragraphs(30)
+    line = "Made-Up Talk. Nowhere Hall, Nowhere, January 1st, 1990."
+    report = check_talk(one_video_talk(tmp_path, [line, *texts], texts))
+    assert (report.verdict, report.findings) == ("clean", [])
+
+
+def test_only_the_first_body_line_can_repeat_the_header(tmp_path):
+    texts = paragraphs(30)
+    written = [texts[0], HEADER_REPEATED, *texts[1:]]
+    [finding] = check_talk(one_video_talk(tmp_path, written, texts)).findings
+    assert (finding.kind, finding.line, finding.text) == ("not_in_video", body_line(2), HEADER_REPEATED)
+
+
+def test_an_unspoken_line_after_the_repeated_header_is_still_reported(tmp_path):
+    texts = paragraphs(30)
+    aside = paragraph(900, words=10)
+    [finding] = check_talk(one_video_talk(tmp_path, [HEADER_REPEATED, aside, *texts], texts)).findings
+    assert (finding.kind, finding.line, finding.line_end, finding.text) == ("not_in_video", body_line(2), None, aside)
+
+
 def test_without_srt_a_whisper_that_heard_nothing_is_never_clean(tmp_path):
     texts = paragraphs(12)
     talk = make_talk(tmp_path, texts, [video(whisper={"language": "en", "segments": []})])

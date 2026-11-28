@@ -68,6 +68,12 @@ CLOCK_SLACK_MS = 3000
 # whisper are not of the same recording, and neither can confirm the other.
 MIN_SUBTITLES_HEARD = 0.2
 
+# load_transcript looks for the end of the header within this many lines.
+HEADER_MAX_LINES = 5
+# A first body line is the header written once more when this share of its
+# words is the header's own.
+HEADER_REPEAT_SHARE = 0.75
+
 MIN_DECLARED_WORDS = 3
 TEXT_MAX_CHARS = 200
 
@@ -125,6 +131,8 @@ class _Sources:
     language: str
     transcript_path: Path | None = None
     declared: object = None
+    title: str = ""
+    date: str = ""
     paragraphs: list[str] = field(default_factory=list)
     videos: list[_Video] = field(default_factory=list)
     inputs: dict[str, str] = field(default_factory=dict)
@@ -200,6 +208,8 @@ def _read_sources(talk_dir: Path) -> _Sources:
         talk_id=talk_dir.name,
         language=meta.get("language") or "en",
         declared=meta.get("source_check"),
+        title=str(meta.get("title") or ""),
+        date=str(meta.get("date") or ""),
         inputs=files.shas,
     )
 
@@ -356,13 +366,48 @@ def _line_numbers(path: Path, paragraphs: list[str]) -> list[tuple[int | None, i
     return numbers
 
 
+_NUMBER = re.compile(r"0*(\d+)(?:st|nd|rd|th)?")
+
+
+def _header_word(word: str) -> str:
+    """A word as the header is compared: "07" and "7th" are both the day "7"."""
+    number = _NUMBER.fullmatch(word)
+    return number.group(1) if number else word
+
+
+def _repeated_header(sources: _Sources, text: _Text, first_line: int | None) -> range:
+    """The words of the first body line when it is the talk's header written once more.
+
+    Many transcripts open their body with the title, place and date again, as
+    in "Shri Fatima Puja. Istanbul (Turkey), 18 May 1993." Nobody says that
+    line. Only the first body line can be it, and only when its words are the
+    header's own: the lines load_transcript strips, and the title and date in
+    meta.yaml. An opening sentence that merely names the talk brings too many
+    words of its own to pass.
+    """
+    if first_line is None:
+        return range(0)
+    file_lines = sources.transcript_path.read_text(encoding="utf-8").split("\n")
+    header = file_lines[: min(first_line - 1, HEADER_MAX_LINES)]
+    known = {_header_word(word) for word in tokens(" ".join([*header, sources.title, sources.date]))}
+    line_end = len(sources.paragraphs[0].split("\n")[0])
+    in_line = [index for index, (unit, start, _) in enumerate(text.origin) if unit == 0 and start < line_end]
+    speech = [index for index in in_line if not text.unspoken[index]]
+    repeated = [index for index in speech if _header_word(text.words[index]) in known]
+    repeats = speech and len(repeated) >= HEADER_REPEAT_SHARE * len(speech)
+    return range(len(in_line)) if repeats else range(0)
+
+
 def _transcript(sources: _Sources) -> _Transcript:
     text = _Text(sources.paragraphs)
     paragraphs = [tokens(paragraph) for paragraph in sources.paragraphs]
     starts = [0]
     for words in paragraphs[:-1]:
         starts.append(starts[-1] + len(words))
-    return _Transcript(text, paragraphs, starts, _line_numbers(sources.transcript_path, sources.paragraphs))
+    lines = _line_numbers(sources.transcript_path, sources.paragraphs)
+    for index in _repeated_header(sources, text, lines[0][0]):
+        text.unspoken[index] = True
+    return _Transcript(text, paragraphs, starts, lines)
 
 
 def _subtitles(blocks: list[dict]) -> _Subtitles:
