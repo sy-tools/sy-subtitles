@@ -120,6 +120,7 @@ describe('operatorStep — the operator chips', () => {
   });
   it('new without any artifact, pipeline with some', () => {
     assert.strictEqual(operatorStep(null, NONE), 'new');
+    assert.strictEqual(operatorStep(null, { nWhisper: 1, nVideos: 1 }), 'new', 'a talk with only whisper is still new');
     assert.strictEqual(operatorStep(st({ operator_stage: 'pipeline', issue_number: null }), NONE), 'new');
     assert.strictEqual(operatorStep(null, PART), 'pipeline');
   });
