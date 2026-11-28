@@ -17,8 +17,9 @@ A real case, found by a rough measurement and then confirmed by reading the
 files: in `1982-07-11_From-Heart-to-Sahasrara` a sentence stops at the end of
 transcript line 38 ("If you read in the newspaper") and resumes at the start of
 line 49 ("morning till evening one good news will come…"). The ten paragraphs
-between them are spoken later in the video (line 39 at 38:53, the resumed
-sentence at 36:37). The Ukrainian translation was made from that text.
+between them (lines 39–48) are a copy of lines 52–61, where they are spoken
+(at 38:53; the resumed sentence at 36:37). The Ukrainian translation was made
+from that text.
 
 The EN source check is a stage that runs before a talk is ready for the
 translator and tells the operator whether the English sources agree, so the
@@ -207,8 +208,9 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
     without an SRT, where a transcript passage would read "not in video".
     Such a finding is marked "witness: whisper only" in the report and has its
     own thresholds, set from the corpus;
-  - another language than the talk's (`1993-09-19_Ganesha-Puja-Cabella` has
-    whisper with `language: uk`) — `failed` with that reason.
+  - another language than the talk's — `failed` with that reason. (No whisper
+    in the corpus is in another language today; the rule is pinned by a
+    synthetic test.)
 - **Every finding is located twice**: by transcript line (the file's own line
   numbers) with a short quote, and by video slug and time.
 - **Output.** A machine-readable report and a Markdown rendering of it, plus
