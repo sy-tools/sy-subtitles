@@ -64,8 +64,10 @@ function pipelineDone(stages) {
   return !!stages.translated && (!!stages.textOnly || !!stages.srt);
 }
 
+// Whisper is deliberately not counted: it starts by itself for every added
+// talk, so it says nothing about the operator having started the pipeline.
 function anyArtifact(stages) {
-  return stages.nWhisper > 0 || !!stages.translated || !!stages.reviewed || stages.nSrt > 0;
+  return !!stages.translated || !!stages.reviewed || stages.nSrt > 0;
 }
 
 // Expert chips: who has the talk, in words without the operator in them.
