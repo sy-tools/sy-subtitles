@@ -2,7 +2,8 @@ name: Talk Operator
 
 # Drives a talk's `Operator: {talk_id}` issue (tools/talk_operator.py):
 # a new talk's meta.yaml on main → op:pipeline (subtitle-pipeline.yml moves
-# it to op:translator when it opens `Review:`), translator sync PR ready → op:review, merged → op:qa, the operator adds
+# it to op:translator when it opens `Review:`), translator sync PR ready → op:review, merged → op:qa (a sync PR targeting English
+# is the operator's source fix and moves nothing), the operator adds
 # op:qa-passed → Amruta package committed → op:ready, the operator closes the
 # issue after sending the e-mail → delivery recorded in meta.yaml. A talk
 # whose edits landed without a translator PR: the operator adds op:take
