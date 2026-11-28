@@ -551,6 +551,17 @@ def test_without_srt_a_missing_passage_is_witnessed_by_whisper_only(tmp_path):
     assert (finding.kind, finding.line, finding.witness) == ("not_in_video", body_line(12), "whisper")
 
 
+def test_without_srt_a_whisper_that_heard_nothing_is_never_clean(tmp_path):
+    texts = paragraphs(12)
+    talk = make_talk(tmp_path, texts, [video(whisper={"language": "en", "segments": []})])
+    report = check_talk(talk)
+    assert report.verdict == "attention"
+    [finding] = report.findings
+    assert (finding.kind, finding.witness) == ("not_in_video", "whisper")
+    assert (finding.line, finding.line_end) == (body_line(1), body_line(12))
+    assert (finding.video, finding.at_ms) == (None, None)
+
+
 def test_without_srt_a_moved_paragraph_is_order_witnessed_by_whisper(tmp_path):
     texts = paragraphs(30)
     spoken = paragraphs_5_to_7_spoken_after_20(texts)

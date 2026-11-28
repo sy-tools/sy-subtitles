@@ -74,6 +74,15 @@ TEXT_MAX_CHARS = 200
 
 @dataclass(frozen=True)
 class Finding:
+    """One difference between the sources.
+
+    `line` is the transcript file's own line number. `video` and `at_ms` say
+    where to look in a recording — for a passage no video carries, where it
+    would have been. `witness` names what the finding stands on besides the
+    transcript: "srt+whisper", "srt" or "whisper". `accepted` holds the reason
+    of the declaration that accepts it.
+    """
+
     kind: str
     video: str | None
     line: int | None
@@ -259,7 +268,7 @@ class _Text:
                 self.origin.append((unit_index, start, end))
                 self.unspoken.append(any(low <= start < high for low, high in marked))
 
-    def quote(self, start: int, end: int, limit: int = TEXT_MAX_CHARS) -> str:
+    def quote(self, start: int, end: int, limit: int) -> str:
         pieces = []
         for unit_index, group in groupby(self.origin[start:end], key=lambda origin: origin[0]):
             unit, spans = self.units[unit_index], list(group)
@@ -567,7 +576,7 @@ def _not_in_subtitles(transcript: _Transcript, view: _View) -> list[tuple[int, i
             line=line,
             line_end=line_end,
             at_ms=view.whisper.ms[on_whisper[heard[0]]],
-            text=transcript.text.quote(start, end),
+            text=transcript.text.quote(start, end, TEXT_MAX_CHARS),
             witness="whisper",
         )
         found.append((start, end, finding))
@@ -647,7 +656,7 @@ def _not_in_video(transcript: _Transcript, views: list[_View], reported: list[tu
                 line=line,
                 line_end=line_end,
                 at_ms=at_ms,
-                text=transcript.text.quote(start, end),
+                text=transcript.text.quote(start, end, TEXT_MAX_CHARS),
                 witness=_absence_witness(views, start, end),
             )
         )
@@ -683,7 +692,7 @@ def _not_in_transcript(transcript: _Transcript, view: _View, transcript_position
                 line=_line_spoken_at(transcript, placement, start),
                 line_end=None,
                 at_ms=subtitles.timeline.ms[start],
-                text=subtitles.text.quote(start, end),
+                text=subtitles.text.quote(start, end, TEXT_MAX_CHARS),
                 witness="srt+whisper",
             )
         )
@@ -706,8 +715,8 @@ def _wording(transcript: _Transcript, view: _View) -> list[Finding]:
         heard = _heard(view.whisper, subtitles.timeline.ms[start], subtitles.ends[end - 1])
         if not _contains(heard, in_context):
             continue
-        written = transcript.text.quote(written_start, written_end)
-        spoken = subtitles.text.quote(start, end)
+        written = transcript.text.quote(written_start, written_end, TEXT_MAX_CHARS)
+        spoken = subtitles.text.quote(start, end, TEXT_MAX_CHARS)
         findings.append(
             Finding(
                 kind=WORDING,
