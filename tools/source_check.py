@@ -13,11 +13,14 @@ only witness and is said so in the report.
     python -m tools.source_check --talk-dir talks/1990-01-01_Some-Talk
 """
 
+import argparse
 import hashlib
 import json
 import re
+import sys
 from bisect import bisect_left, bisect_right
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from itertools import chain, groupby
 from pathlib import Path
@@ -65,6 +68,7 @@ CLOCK_SLACK_MS = 3000
 # whisper are not of the same recording, and neither can confirm the other.
 MIN_SUBTITLES_HEARD = 0.2
 
+MIN_DECLARED_WORDS = 3
 TEXT_MAX_CHARS = 200
 
 
@@ -111,6 +115,7 @@ class _Sources:
     talk_id: str
     language: str
     transcript_path: Path | None = None
+    declared: object = None
     paragraphs: list[str] = field(default_factory=list)
     videos: list[_Video] = field(default_factory=list)
     inputs: dict[str, str] = field(default_factory=dict)
@@ -182,7 +187,12 @@ def _read_video(files: _RecordedFiles, slug: str, language: str) -> _Video:
 def _read_sources(talk_dir: Path) -> _Sources:
     files = _RecordedFiles(talk_dir)
     meta = yaml.safe_load(files.open("meta.yaml").read_text(encoding="utf-8")) or {}
-    sources = _Sources(talk_id=talk_dir.name, language=meta.get("language") or "en", inputs=files.shas)
+    sources = _Sources(
+        talk_id=talk_dir.name,
+        language=meta.get("language") or "en",
+        declared=meta.get("source_check"),
+        inputs=files.shas,
+    )
 
     if (talk_dir / "transcript_en.txt").is_file():
         sources.transcript_path = files.open("transcript_en.txt")
@@ -737,11 +747,62 @@ def _compare(sources: _Sources) -> tuple[list[Finding], list[str]]:
     return findings, []
 
 
-def _verdict(reasons: list[str], findings: list[Finding]) -> str:
-    if reasons:
-        return "failed"
-    undecided = [finding for finding in findings if finding.kind in DECIDING and finding.accepted is None]
-    return "attention" if undecided else "clean"
+@dataclass(frozen=True)
+class _Declaration:
+    kind: str
+    text: str
+    video: str | None
+    reason: str
+
+    def __str__(self) -> str:
+        return f'{self.kind} "{self.text}"'
+
+    def accepts(self, finding: Finding) -> bool:
+        if self.kind != finding.kind or self.video not in (None, finding.video):
+            return False
+        named, found = " ".join(tokens(self.text)), " ".join(tokens(finding.text))
+        return f" {named} " in f" {found} "
+
+
+def _declarations(declared) -> tuple[list[_Declaration], list[str]]:
+    """The declarations that can accept a finding, and a note for each that cannot.
+
+    A declaration names the content it accepts. One with too few words to name
+    a passage, or with no reason, would work as a switch, and is not honoured.
+    """
+    entries = declared.get("accept") if isinstance(declared, dict) else None
+    usable, notes = [], []
+    for entry in entries if isinstance(entries, list) else []:
+        entry = entry if isinstance(entry, dict) else {}
+        declaration = _Declaration(
+            kind=str(entry.get("kind") or ""),
+            text=str(entry.get("text") or ""),
+            video=entry.get("video"),
+            reason=str(entry.get("reason") or "").strip(),
+        )
+        if declaration.kind not in DECIDING:
+            why = f"{declaration.kind or 'no kind'} is not a deciding kind"
+        elif len(tokens(declaration.text)) < MIN_DECLARED_WORDS:
+            why = f"it names fewer than {MIN_DECLARED_WORDS} words"
+        elif not declaration.reason:
+            why = "it gives no reason"
+        else:
+            usable.append(declaration)
+            continue
+        notes.append(f"declaration ignored, {why}: {declaration}")
+    return usable, notes
+
+
+def _accept_declared(findings: list[Finding], declared) -> tuple[list[Finding], list[str]]:
+    declarations, notes = _declarations(declared)
+    used = set()
+    judged = []
+    for finding in findings:
+        accepting = [declaration for declaration in declarations if declaration.accepts(finding)]
+        used.update(accepting)
+        judged.append(replace(finding, accepted=accepting[0].reason) if accepting else finding)
+    notes += [f"stale declaration: {declaration}" for declaration in declarations if declaration not in used]
+    return judged, notes
 
 
 def check_talk(talk_dir: Path) -> Report | None:
@@ -751,13 +812,17 @@ def check_talk(talk_dir: Path) -> Report | None:
         return None
     sources = _read_sources(talk_dir)
     findings: list[Finding] = []
-    if not sources.reasons:
-        findings, reasons = _compare(sources)
-        sources.reasons.extend(reasons)
+    failures = sources.reasons
+    if not failures:
+        findings, failures = _compare(sources)
+    notes: list[str] = []
+    if not failures:
+        findings, notes = _accept_declared(findings, sources.declared)
+    undecided = [finding for finding in findings if finding.kind in DECIDING and finding.accepted is None]
     return Report(
         talk_id=sources.talk_id,
-        verdict=_verdict(sources.reasons, findings),
-        reasons=sources.reasons,
+        verdict="failed" if failures else "attention" if undecided else "clean",
+        reasons=failures or notes,
         videos=[
             VideoSummary(slug=video.slug, srt=video.srt_rel, whisper=video.whisper is not None)
             for video in sources.videos
@@ -765,3 +830,54 @@ def check_talk(talk_dir: Path) -> Report | None:
         findings=findings,
         inputs=sources.inputs,
     )
+
+
+def _verdict_line(talk_id: str, report: Report | None) -> str:
+    if report is None:
+        return f"{talk_id}: not checked (no video)"
+    if report.verdict == "failed":
+        return f"{talk_id}: failed ({'; '.join(report.reasons)})"
+    open_kinds = [finding.kind for finding in report.findings if finding.kind in DECIDING and finding.accepted is None]
+    counted = ", ".join(f"{open_kinds.count(kind)} {kind}" for kind in sorted(set(open_kinds)))
+    return f"{talk_id}: {report.verdict}" + (f" ({counted})" if counted else "")
+
+
+def main(argv: list[str] | None = None) -> int:
+    # Imported here: the report module is built on this one's model.
+    from . import source_report
+
+    parser = argparse.ArgumentParser(description="Check that a talk's EN transcript, EN subtitles and whisper agree")
+    parser.add_argument("--talk-dir", action="append", required=True, type=Path, help="talks/{id}; repeatable")
+    parser.add_argument("--json", type=Path, help="write the report as JSON (one talk)")
+    parser.add_argument("--md", type=Path, help="write the report as Markdown (one talk)")
+    parser.add_argument(
+        "--state-dir",
+        type=Path,
+        help="a checkout of the state branch: write every talk's report and merge the index under source-check/",
+    )
+    args = parser.parse_args(argv)
+    if (args.json or args.md) and (args.state_dir or len(args.talk_dir) > 1):
+        parser.error("--json and --md write one talk's report; they go with a single --talk-dir and no --state-dir")
+    # A talk removed from main is still named by the push that removed it, and
+    # its record has to go; anywhere else a missing directory is a typo.
+    missing = [talk_dir for talk_dir in args.talk_dir if not (talk_dir / "meta.yaml").is_file()]
+    if missing and not args.state_dir:
+        parser.error(f"not a talk directory: {missing[0]}")
+
+    reports = {talk_dir.name: None if talk_dir in missing else check_talk(talk_dir) for talk_dir in args.talk_dir}
+    for talk_id, report in reports.items():
+        print(_verdict_line(talk_id, report))
+    if args.state_dir:
+        source_report.publish(args.state_dir, reports, datetime.now(UTC))
+    for path, render in ((args.json, source_report.report_json), (args.md, source_report.report_markdown)):
+        report = next(iter(reports.values()))
+        if path and report is not None:
+            rendered = render(report)
+            text = rendered if isinstance(rendered, str) else json.dumps(rendered, ensure_ascii=False, indent=1) + "\n"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

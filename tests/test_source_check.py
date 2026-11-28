@@ -16,6 +16,7 @@ from tools.source_check import (
     VideoSummary,
     check_talk,
     git_blob_sha,
+    main,
 )
 from tools.srt_utils import ms_to_time
 
@@ -647,6 +648,147 @@ def test_subtitles_and_whisper_of_different_recordings_fail(tmp_path):
     assert report.verdict == "failed"
     assert report.reasons == ["Talk: whisper hears 0% of the subtitles' words at their times"]
     assert report.findings == []
+
+
+def talk_with_an_unspoken_line(tmp_path, accept, slug="Talk"):
+    texts = paragraphs(30)
+    spoken = texts[:11] + texts[12:]
+    speech = speak(spoken)
+    return make_talk(
+        tmp_path,
+        texts,
+        [video(slug=slug, srt=srt_of(speech), whisper=whisper_of(speech))],
+        meta_extra={"source_check": {"accept": accept}},
+    )
+
+
+def unspoken_words(first=3, count=6):
+    return " ".join(paragraph(11).split()[first : first + count])
+
+
+def test_declaration_accepts_its_finding_and_the_talk_is_clean(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "reason": "tape note, not spoken"}
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, [entry]))
+    assert (report.verdict, report.reasons) == ("clean", [])
+    [finding] = report.findings
+    assert (finding.kind, finding.accepted) == ("not_in_video", "tape note, not spoken")
+
+
+def test_declaration_is_matched_on_words_not_on_punctuation_or_case(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words().upper().replace(" ", ",  "), "reason": "tape note"}
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, [entry]))
+    assert report.verdict == "clean"
+
+
+def test_declaration_naming_its_video_accepts_the_finding_there(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "video": "Talk", "reason": "tape note"}
+    assert check_talk(talk_with_an_unspoken_line(tmp_path, [entry])).verdict == "clean"
+
+
+def test_declaration_for_another_video_accepts_nothing(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "video": "Puja", "reason": "tape note"}
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, [entry]))
+    assert report.verdict == "attention"
+    assert report.findings[0].accepted is None
+    assert report.reasons == [f'stale declaration: not_in_video "{unspoken_words()}"']
+
+
+def test_declaration_of_another_kind_accepts_nothing(tmp_path):
+    entry = {"kind": "order", "text": unspoken_words(), "reason": "tape note"}
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, [entry]))
+    assert report.verdict == "attention"
+    assert report.reasons == [f'stale declaration: order "{unspoken_words()}"']
+
+
+def test_stale_declaration_is_reported_and_does_not_change_the_verdict(tmp_path):
+    entry = {"kind": "not_in_video", "text": "end of side one of tape", "reason": "tape note"}
+    texts = paragraphs(12)
+    speech = speak(texts)
+    talk = make_talk(
+        tmp_path,
+        texts,
+        [video(srt=srt_of(speech), whisper=whisper_of(speech))],
+        meta_extra={"source_check": {"accept": [entry]}},
+    )
+    report = check_talk(talk)
+    assert report.verdict == "clean"
+    assert report.reasons == ['stale declaration: not_in_video "end of side one of tape"']
+
+
+def test_declaration_without_reason_is_ignored(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words()}
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, [entry]))
+    assert report.verdict == "attention"
+    assert report.findings[0].accepted is None
+    assert report.reasons == [f'declaration ignored, it gives no reason: not_in_video "{unspoken_words()}"']
+
+
+def test_declaration_that_names_no_passage_is_ignored(tmp_path):
+    accept = [
+        {"kind": "not_in_video", "text": "", "reason": "accept everything"},
+        {"kind": "not_in_video", "text": unspoken_words(count=2), "reason": "two words could be anywhere"},
+    ]
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, accept))
+    assert report.verdict == "attention"
+    assert report.reasons == [
+        'declaration ignored, it names fewer than 3 words: not_in_video ""',
+        f'declaration ignored, it names fewer than 3 words: not_in_video "{unspoken_words(count=2)}"',
+    ]
+
+
+def test_declaration_of_a_kind_that_does_not_decide_is_ignored(tmp_path):
+    entry = {"kind": "wording", "text": unspoken_words(), "reason": "just in case"}
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, [entry]))
+    assert report.verdict == "attention"
+    assert report.reasons == [f'declaration ignored, wording is not a deciding kind: wording "{unspoken_words()}"']
+
+
+def test_a_failed_check_says_nothing_about_declarations(tmp_path):
+    entry = {"kind": "not_in_video", "text": "end of side one of tape", "reason": "tape note"}
+    texts = paragraphs(12)
+    talk = make_talk(
+        tmp_path, texts, [video(srt=srt_of(speak(texts)))], meta_extra={"source_check": {"accept": [entry]}}
+    )
+    report = check_talk(talk)
+    assert (report.verdict, report.reasons) == ("failed", ["Talk: no whisper"])
+
+
+def test_cli_prints_the_verdict_and_exits_zero_for_attention(tmp_path, capsys):
+    talk = talk_with_an_unspoken_line(tmp_path, [])
+    assert main(["--talk-dir", str(talk)]) == 0
+    assert capsys.readouterr().out == f"{TALK_ID}: attention (1 not_in_video)\n"
+
+
+def test_cli_prints_why_a_check_failed(tmp_path, capsys):
+    assert main(["--talk-dir", str(agreeing_talk(tmp_path, whisper=None))]) == 0
+    assert capsys.readouterr().out == f"{TALK_ID}: failed (Talk: no whisper)\n"
+
+
+def test_cli_says_a_text_only_talk_is_not_checked(tmp_path, capsys):
+    assert main(["--talk-dir", str(make_talk(tmp_path, paragraphs(3), []))]) == 0
+    assert capsys.readouterr().out == f"{TALK_ID}: not checked (no video)\n"
+
+
+def test_cli_writes_the_report_in_both_forms(tmp_path, capsys):
+    talk = talk_with_an_unspoken_line(tmp_path, [])
+    as_json, as_markdown = tmp_path / "out" / "report.json", tmp_path / "out" / "report.md"
+    assert main(["--talk-dir", str(talk), "--json", str(as_json), "--md", str(as_markdown)]) == 0
+    assert json.loads(as_json.read_text(encoding="utf-8"))["verdict"] == "attention"
+    assert as_markdown.read_text(encoding="utf-8").startswith(f"# EN source check: {TALK_ID}\n")
+
+
+def test_cli_rejects_bad_arguments_with_exit_code_2(tmp_path, capsys):
+    for argv in (
+        [],
+        ["--talk-dir", str(tmp_path / "talks" / "No-Such-Talk")],
+        ["--talk-dir", "a", "--talk-dir", "b", "--json", "out.json"],
+        ["--state-dir", str(tmp_path / "state")],
+    ):
+        try:
+            code = main(argv)
+        except SystemExit as exit_:
+            code = exit_.code
+        assert code == 2, argv
 
 
 def test_only_deciding_findings_make_attention(tmp_path):

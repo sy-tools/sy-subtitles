@@ -77,6 +77,7 @@ sy-subtitles/
 │   ├── builder_data.py             # Whisper / EN-SRT timing query interface
 │   ├── validate_subtitles.py       # SRT validation (text, CPS, overlaps, gaps)
 │   ├── validate_artifacts.py       # Phase-boundary contract enforcement
+│   ├── source_check.py             # EN source check: transcript vs EN SRT vs whisper (source_align, source_report)
 │   ├── optimize_srt.py             # Timing optimizer (splits/merges)
 │   ├── sync_pr.py                  # Two-pass sync driver for sync-subtitles.yml
 │   ├── sync_transcript_to_srt.py   # Forward sync (transcript → SRT)
