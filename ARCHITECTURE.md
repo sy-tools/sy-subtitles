@@ -373,6 +373,42 @@ published on the `state` branch by a direct push, not on `main` — why, and
 how the push survives a race: "Review Tracking" below.
 Auto-updates labels: assign → `review:in-progress`, close → `review:approved`.
 
+### source-check.yml
+The EN source check (`tools/source_check.py`, design in
+`docs/en-source-check-design.md`). It runs on every push to `main` that
+touches one of its inputs — a talk's `transcript_en.txt`, `meta.yaml`, an EN
+SRT (`source/` or `final/`) or a `whisper.json` — and on dispatch, for one
+talk or, with no `talk_id`, for all. A push names the talks its diff touched;
+a push with no commit to compare against (a new branch, an old head a force
+push took away) names every talk rather than guess.
+
+**Where the verdict goes.** Reports and the index land on the `state` branch
+through `push-state.sh`, as review statuses do ("Where the statuses live"
+below), never on `main`: the verdict is derived, nobody reviews it, and a PR
+per talk would cost a `gate` run for a file that is not code. The check reads
+`main` and writes nothing else, so its own result cannot start it again. A
+talk that is gone, or has no counted video left, loses its record.
+
+**The whisper hand-off.** `--plan` sends a talk to the reusable `whisper.yml`
+first when it is in English, a video the check counts lacks `whisper.json`,
+and a runner can fetch that video — the same question `whisper.yml`'s own
+discovery asks, so a talk is sent there exactly when it would be given work.
+The talks that need nothing are checked at once; the others after whisper,
+however it ended: where it landed (with the bot App, `whisper.yml` waits for
+its PR to merge) they get their verdict, where it did not they record
+`failed: no whisper`, which names `tools.local_whisper` as the way out. The
+merge of whisper's bot PR is itself a push of a `whisper.json`, so it starts
+another run, which finds the file and only checks. That cannot go round: a
+talk returns to whisper only while a video still lacks the file, and
+`whisper.yml` opens a PR only when it has a new file to add.
+
+**Serializing.** Only the two publishing jobs share the concurrency group,
+without cancelling the running one: on the workflow it would hold a run for
+as long as whisper takes. Correctness does not rest on it — a refused push is
+regenerated — and a pending job GitHub replaces costs only freshness: each
+record carries the blob shas of its inputs, so a reader can tell it is behind
+them.
+
 ### whisper.yml
 Reusable workflow. Downloads video, runs Whisper for word-level timestamps.
 Also `workflow_dispatch` callable with a `force` flag.
@@ -457,8 +493,9 @@ Manual `workflow_dispatch` — runs `tests/test_golden_talks.py` with
 
 ### new-talk.yml
 Triggered when a PR adds a new talk directory; bootstraps metadata.
-It does **not** run whisper: the subtitle pipeline runs it for any video that
-still lacks a `whisper.json`, and talks timed from the EN SRT never need it.
+It does **not** run whisper: once the talk lands on `main`, `source-check.yml`
+asks for it, and the subtitle pipeline runs it for any video that still lacks
+a `whisper.json`.
 EN subtitles come from the video's provider: a Vimeo video's from Vimeo, a
 YouTube video's from amruta's captions repository (`tools/amruta_captions.py`).
 That repository is filled daily, so a talk added before its captions landed

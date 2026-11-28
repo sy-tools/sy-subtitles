@@ -1,0 +1,230 @@
+name: EN Source Check
+
+# Compares each talk's English sources — transcript, EN subtitles, whisper —
+# and publishes a verdict per talk on the `state` data branch, where the SPA
+# reads it. Nothing here writes to main or edits a source.
+# Design: docs/en-source-check-design.md
+# Why each line is the way it is: tests/test_source_check_workflow.py
+on:
+  push:
+    branches: [main]
+    # The check's inputs and nothing else. Its own results go to `state`, so
+    # it cannot wake itself. The whisper it asks for does come back through
+    # here, as a new whisper.json, and that run checks the talk with it.
+    paths:
+      - 'talks/*/transcript_en.txt'
+      - 'talks/*/meta.yaml'
+      - 'talks/*/*/source/en.srt'
+      - 'talks/*/*/final/en.srt'
+      - 'talks/*/*/source/whisper.json'
+  # A merge made with GITHUB_TOKEN (the bot App not configured) starts no push
+  # run, and a check job GitHub cancelled while it queued checked nothing:
+  # this is how a person makes up for either.
+  workflow_dispatch:
+    inputs:
+      talk_id:
+        description: 'Talk directory name (e.g., 1983-07-24_guru-puja). Leave empty to check every talk.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      whisper: ${{ steps.plan.outputs.whisper }}
+      check: ${{ steps.plan.outputs.check }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml
+
+      - name: Plan the talks
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          INPUT_TALK_ID: ${{ inputs.talk_id }}
+        run: |
+          set -euo pipefail
+          # The trigger's own list. `:(glob)` keeps `*` inside one path
+          # segment, the way GitHub reads the filter above.
+          INPUTS=(
+            ':(glob)talks/*/transcript_en.txt'
+            ':(glob)talks/*/meta.yaml'
+            ':(glob)talks/*/*/source/en.srt'
+            ':(glob)talks/*/*/final/en.srt'
+            ':(glob)talks/*/*/source/whisper.json'
+          )
+          NO_COMMIT=0000000000000000000000000000000000000000
+
+          # The checkout is one commit deep, so the commit before the push is
+          # asked for by name. A branch just created has none, and after a
+          # force push the remote may no longer hand the old one out.
+          have_commit_before_push() {
+            [ -n "$BEFORE" ] && [ "$BEFORE" != "$NO_COMMIT" ] || return 1
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null && return 0
+            git fetch --quiet --no-tags --depth=1 origin "$BEFORE" 2>/dev/null
+          }
+
+          set --
+          if [ "$EVENT_NAME" = "push" ] && have_commit_before_push; then
+            # --no-renames: a renamed talk must name the id it left as well,
+            # or that id's record would stay published.
+            CHANGED=$(git diff --name-only --no-renames "$BEFORE" "$SHA" -- "${INPUTS[@]}" | cut -d/ -f2 | sort -u)
+            while IFS= read -r talk; do
+              if [ -n "$talk" ]; then
+                set -- "$@" --talk-id "$talk"
+              fi
+            done <<< "$CHANGED"
+            if [ $# -eq 0 ]; then
+              echo "No input of the check changed between $BEFORE and $SHA"
+              {
+                echo "whisper=[]"
+                echo "check=[]"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif [ "$EVENT_NAME" = "push" ]; then
+            echo "::notice::No commit to compare this push with, so every talk is checked"
+            set -- --all
+          elif [ -n "$INPUT_TALK_ID" ]; then
+            python -m tools.workflow_validation_cli --talk-id "$INPUT_TALK_ID"
+            set -- --talk-id "$INPUT_TALK_ID"
+          else
+            set -- --all
+          fi
+
+          PLAN=$(python -m tools.source_check --plan "$@")
+          echo "$PLAN" | jq .
+          {
+            echo "whisper=$(jq -c .whisper <<< "$PLAN")"
+            echo "check=$(jq -c .check <<< "$PLAN")"
+          } >> "$GITHUB_OUTPUT"
+
+  # Talks with a video the check would read that has no whisper.json yet, and
+  # that a runner can fetch. whisper.yml lands its result on main as a bot PR;
+  # that merge is a push to the paths above, and the run it starts checks the
+  # talk with whisper in place. It cannot go round again: the talk is planned
+  # for whisper only while a video still lacks the file, and whisper.yml opens
+  # a PR only when it has a new file to add.
+  whisper:
+    needs: discover
+    if: needs.discover.outputs.whisper != '[]'
+    strategy:
+      # One talk whose video cannot be downloaded must not stop the rest.
+      fail-fast: false
+      # A dispatch for every talk can name dozens. whisper.yml runs up to
+      # three videos of a talk at once itself, and every talk that lands is a
+      # bot PR waiting for `gate` on the same pool of runners.
+      max-parallel: 4
+      matrix:
+        talk_id: ${{ fromJson(needs.discover.outputs.whisper) }}
+    # What whisper.yml asks for: a called workflow gets at most this much.
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/whisper.yml
+    # Without `inherit` the called workflow cannot mint the bot App token and
+    # opens its PR with GITHUB_TOKEN — whose CI waits for a person.
+    # tests/test_bot_pr_app_token.py
+    secrets: inherit
+    with:
+      talk_id: ${{ matrix.talk_id }}
+
+  # Talks that need no whisper are checked at once, not after the others'
+  # whisper.
+  check:
+    needs: discover
+    if: needs.discover.outputs.check != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Runs queue here so that an older reading of a talk cannot land after a
+    # newer one, and so that they do not spend their push attempts on each
+    # other. On the job, not the workflow: a run holding the group while
+    # whisper works would keep every other run waiting for hours. A job in
+    # mid-push is never cut off. GitHub keeps ONE pending job per group and
+    # cancels the one it replaces — a talk dropped that way stays "being
+    # computed" in the SPA until its inputs change or the workflow is
+    # dispatched for it.
+    concurrency:
+      group: source-check-state
+      cancel-in-progress: false
+    steps:
+      # The live main tip, not the commit that started the run: a job that
+      # waited in the queue, or for whisper, must not publish what main said
+      # back then. The default token on purpose: a push made with GITHUB_TOKEN
+      # starts no workflow.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml
+
+      # The check is handed to push-state.sh rather than run before it: a push
+      # the remote refuses is answered by checking again on top of what
+      # landed, so another run's talks are never overwritten. A talk that is
+      # gone from main, or has no video left, loses its record.
+      - name: Publish the reports on the state branch
+        env:
+          TALK_IDS: ${{ needs.discover.outputs.check }}
+        run: |
+          set -euo pipefail
+          set --
+          while IFS= read -r talk; do
+            set -- "$@" --talk-dir "talks/$talk"
+          done < <(jq -r '.[]' <<< "$TALK_IDS")
+          # SC2016: $STATE_DIR is push-state.sh's, so the inner shell expands it.
+          # shellcheck disable=SC2016
+          .github/scripts/push-state.sh state "Update EN source check" \
+            sh -c 'python -m tools.source_check --state-dir "$STATE_DIR" "$@"' sh "$@"
+
+  # Talks that were sent to whisper are checked when it is over, however it
+  # ended. Where whisper landed, this is the verdict; where it did not — the
+  # download was refused, the PR is still waiting — the check records `failed`
+  # with "no whisper", and stays that until a whisper.json reaches main.
+  # Until this job runs such a talk has no record, and the SPA shows it as
+  # being computed.
+  # The steps are `check`'s, to the letter; only the list of talks differs.
+  check-after-whisper:
+    needs: [discover, whisper]
+    if: ${{ !cancelled() && needs.discover.result == 'success' && needs.discover.outputs.whisper != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: source-check-state
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml
+
+      - name: Publish the reports on the state branch
+        env:
+          TALK_IDS: ${{ needs.discover.outputs.whisper }}
+        run: |
+          set -euo pipefail
+          set --
+          while IFS= read -r talk; do
+            set -- "$@" --talk-dir "talks/$talk"
+          done < <(jq -r '.[]' <<< "$TALK_IDS")
+          # SC2016: $STATE_DIR is push-state.sh's, so the inner shell expands it.
+          # shellcheck disable=SC2016
+          .github/scripts/push-state.sh state "Update EN source check" \
+            sh -c 'python -m tools.source_check --state-dir "$STATE_DIR" "$@"' sh "$@"
