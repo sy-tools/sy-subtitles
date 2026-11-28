@@ -11,6 +11,10 @@ checked. The one tolerated gap is a missing EN SRT, which leaves whisper as the
 only witness and is said so in the report.
 
     python -m tools.source_check --talk-dir talks/1990-01-01_Some-Talk
+
+source-check.yml runs it in two steps: --plan sorts the talks a push touched
+into those that need whisper first and those that can be checked as they are,
+and --state-dir publishes the reports of the latter.
 """
 
 import argparse
@@ -42,6 +46,7 @@ from .source_align import (
 )
 from .srt_utils import parse_srt, timing_en_srt
 from .text_segmentation import global_omit_phrases, load_transcript, strip_omitted_phrases, talk_omit_phrases
+from .video_media import download_candidates
 
 DECIDING = frozenset({"not_in_video", "not_in_transcript", "order", "not_in_subtitles"})
 WORDING = "wording"
@@ -76,6 +81,8 @@ HEADER_REPEAT_SHARE = 0.75
 
 MIN_DECLARED_WORDS = 3
 TEXT_MAX_CHARS = 200
+
+WHISPER_REL = "source/whisper.json"
 
 
 @dataclass(frozen=True)
@@ -180,6 +187,16 @@ def _why_unusable(video: _Video, has_srt: bool, language: str) -> str | None:
     return None
 
 
+def _language(meta: dict) -> str:
+    return meta.get("language") or "en"
+
+
+def _counted_videos(talk_dir: Path, meta: dict) -> list[dict]:
+    """The videos the check reads: every one meta.yaml does not declare ignored."""
+    ignored = video_roles.declared_ignored_slugs(talk_dir)
+    return [entry for entry in meta.get("videos") or [] if entry.get("slug") and entry["slug"] not in ignored]
+
+
 def _read_video(files: _RecordedFiles, slug: str, language: str) -> _Video:
     video = _Video(slug=slug)
     video_dir = files.talk_dir / slug
@@ -188,7 +205,7 @@ def _read_video(files: _RecordedFiles, slug: str, language: str) -> _Video:
         video.srt_rel = srt_path.relative_to(video_dir).as_posix()
         video.blocks = parse_srt(files.open(f"{slug}/{video.srt_rel}"))
 
-    whisper_rel = f"{slug}/source/whisper.json"
+    whisper_rel = f"{slug}/{WHISPER_REL}"
     # Whisper transcribes the language spoken; the English sources of a talk in
     # another language are translations, which it cannot witness.
     if language == "en" and (files.talk_dir / whisper_rel).is_file():
@@ -206,7 +223,7 @@ def _read_sources(talk_dir: Path) -> _Sources:
     meta = yaml.safe_load(files.open("meta.yaml").read_text(encoding="utf-8")) or {}
     sources = _Sources(
         talk_id=talk_dir.name,
-        language=meta.get("language") or "en",
+        language=_language(meta),
         declared=meta.get("source_check"),
         title=str(meta.get("title") or ""),
         date=str(meta.get("date") or ""),
@@ -221,12 +238,8 @@ def _read_sources(talk_dir: Path) -> _Sources:
     else:
         sources.reasons.append("no transcript_en.txt")
 
-    ignored = video_roles.declared_ignored_slugs(talk_dir)
-    for entry in meta.get("videos") or []:
-        slug = entry.get("slug")
-        if not slug or slug in ignored:
-            continue
-        video = _read_video(files, slug, sources.language)
+    for entry in _counted_videos(talk_dir, meta):
+        video = _read_video(files, entry["slug"], sources.language)
         sources.videos.append(video)
         if video.unusable:
             sources.reasons.append(video.unusable)
@@ -886,6 +899,48 @@ def check_talk(talk_dir: Path) -> Report | None:
     )
 
 
+def _awaits_whisper(talk_dir: Path) -> bool:
+    """Whether a runner can still produce a whisper.json this talk's check would read.
+
+    The question whisper.yml's own discovery asks of each video, so a talk is
+    sent there exactly when it would be given work. A video no runner can fetch
+    is not waited for: its check fails with "no whisper" until a whisper.json
+    made by tools.local_whisper is committed.
+    """
+    meta_path = talk_dir / "meta.yaml"
+    if not meta_path.is_file():
+        return False
+    meta = yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
+    if _language(meta) != "en":
+        return False
+    for video in _counted_videos(talk_dir, meta):
+        if (talk_dir / video["slug"] / WHISPER_REL).is_file():
+            continue
+        try:
+            if download_candidates(video, ci=True):
+                return True
+        except ValueError:
+            # A ref that does not decode names nothing to download.
+            continue
+    return False
+
+
+def plan(talks_root: Path, talk_ids) -> dict[str, list[str]]:
+    """Sort the talks into those to send to whisper first and those to check as they are.
+
+    Every talk named lands in one of the two. A talk that is gone, or has no
+    video, is checked: that is what removes its record.
+    """
+    planned: dict[str, list[str]] = {"whisper": [], "check": []}
+    for talk_id in dict.fromkeys(talk_ids):
+        planned["whisper" if _awaits_whisper(Path(talks_root) / talk_id) else "check"].append(talk_id)
+    return planned
+
+
+def _talk_ids(talks_root: Path) -> list[str]:
+    return sorted(meta_path.parent.name for meta_path in Path(talks_root).glob("*/meta.yaml"))
+
+
 def _verdict_line(talk_id: str, report: Report | None) -> str:
     if report is None:
         return f"{talk_id}: not checked (no video)"
@@ -901,7 +956,7 @@ def main(argv: list[str] | None = None) -> int:
     from . import source_report
 
     parser = argparse.ArgumentParser(description="Check that a talk's EN transcript, EN subtitles and whisper agree")
-    parser.add_argument("--talk-dir", action="append", required=True, type=Path, help="talks/{id}; repeatable")
+    parser.add_argument("--talk-dir", action="append", type=Path, help="talks/{id}; repeatable")
     parser.add_argument("--json", type=Path, help="write the report as JSON (one talk)")
     parser.add_argument("--md", type=Path, help="write the report as Markdown (one talk)")
     parser.add_argument(
@@ -909,7 +964,27 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="a checkout of the state branch: write every talk's report and merge the index under source-check/",
     )
+    parser.add_argument(
+        "--plan",
+        action="store_true",
+        help="check nothing: print as JSON which talks need whisper first and which can be checked as they are",
+    )
+    parser.add_argument("--talk-id", action="append", help="with --plan: a talk to sort; repeatable")
+    parser.add_argument("--all", action="store_true", help="with --plan: every talk under talks/")
+    parser.add_argument("--root", type=Path, help="with --plan: the directory holding talks/ (default: current)")
     args = parser.parse_args(argv)
+    if args.plan:
+        if args.talk_dir or args.state_dir or args.json or args.md:
+            parser.error("--plan checks nothing: it goes with --talk-id or --all, and with no report option")
+        if bool(args.talk_id) == args.all:
+            parser.error("--plan sorts either the talks named by --talk-id or --all of them")
+        talks_root = (args.root or Path()) / "talks"
+        print(json.dumps(plan(talks_root, _talk_ids(talks_root) if args.all else args.talk_id)))
+        return 0
+    if args.talk_id or args.all or args.root:
+        parser.error("--talk-id, --all and --root go with --plan")
+    if not args.talk_dir:
+        parser.error("the following arguments are required: --talk-dir")
     if (args.json or args.md) and (args.state_dir or len(args.talk_dir) > 1):
         parser.error("--json and --md write one talk's report; they go with a single --talk-dir and no --state-dir")
     # A talk removed from main is still named by the push that removed it, and
