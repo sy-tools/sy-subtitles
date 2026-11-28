@@ -14,7 +14,8 @@ only witness and is said so in the report.
 
 source-check.yml runs it in two steps: --plan sorts the talks a push touched
 into those that need whisper first and those that can be checked as they are,
-and --state-dir publishes the reports of the latter.
+and --state-dir --all publishes the report of every talk, whichever the push
+touched.
 """
 
 import argparse
@@ -970,8 +971,12 @@ def main(argv: list[str] | None = None) -> int:
         help="check nothing: print as JSON which talks need whisper first and which can be checked as they are",
     )
     parser.add_argument("--talk-id", action="append", help="with --plan: a talk to sort; repeatable")
-    parser.add_argument("--all", action="store_true", help="with --plan: every talk under talks/")
-    parser.add_argument("--root", type=Path, help="with --plan: the directory holding talks/ (default: current)")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="with --plan or --state-dir: every talk under talks/, and with --state-dir every talk the index names",
+    )
+    parser.add_argument("--root", type=Path, help="with --all: the directory holding talks/ (default: current)")
     args = parser.parse_args(argv)
     if args.plan:
         if args.talk_dir or args.state_dir or args.json or args.md:
@@ -981,8 +986,17 @@ def main(argv: list[str] | None = None) -> int:
         talks_root = (args.root or Path()) / "talks"
         print(json.dumps(plan(talks_root, _talk_ids(talks_root) if args.all else args.talk_id)))
         return 0
-    if args.talk_id or args.all or args.root:
-        parser.error("--talk-id, --all and --root go with --plan")
+    if args.talk_id:
+        parser.error("--talk-id goes with --plan")
+    if args.root and not args.all:
+        parser.error("--root goes with --all")
+    if args.all:
+        if not args.state_dir or args.talk_dir or args.json or args.md:
+            parser.error("--all goes with --plan, or with --state-dir and no --talk-dir, --json or --md")
+        talks_root = (args.root or Path()) / "talks"
+        # A talk removed from main is named only by its record, which has to go.
+        published = source_report.published_talk_ids(args.state_dir)
+        args.talk_dir = [talks_root / talk_id for talk_id in sorted({*_talk_ids(talks_root), *published})]
     if not args.talk_dir:
         parser.error("the following arguments are required: --talk-dir")
     if (args.json or args.md) and (args.state_dir or len(args.talk_dir) > 1):

@@ -973,6 +973,51 @@ def test_cli_state_dir_removes_the_record_of_a_talk_whose_video_is_ignored_now(t
     ]
 
 
+def test_cli_state_dir_all_refreshes_every_talk_under_the_root(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    stale = state_index(state)["talks"][OTHER_TALK_ID]["inputs"]
+    with (other / "transcript_en.txt").open("a", encoding="utf-8") as transcript:
+        transcript.write("One more line.\n")
+
+    assert main(["--state-dir", str(state), "--all", "--root", str(tmp_path)]) == 0
+
+    assert state_index(state)["talks"][OTHER_TALK_ID]["inputs"] != stale
+
+
+def test_cli_state_dir_all_drops_a_record_whose_talk_directory_is_gone(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    shutil.rmtree(other)
+
+    assert main(["--state-dir", str(state), "--all", "--root", str(tmp_path)]) == 0
+
+    assert sorted(state_index(state)["talks"]) == [TALK_ID]
+    assert sorted(path.name for path in (state / "source-check").iterdir()) == [
+        f"{TALK_ID}.json",
+        f"{TALK_ID}.md",
+        "index.json",
+    ]
+
+
+def test_cli_state_dir_all_drops_the_record_of_a_talk_that_is_text_only_now(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    meta = yaml.safe_load((other / "meta.yaml").read_text(encoding="utf-8"))
+    meta["videos"] = []
+    (other / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
+
+    assert main(["--state-dir", str(state), "--all", "--root", str(tmp_path)]) == 0
+
+    assert sorted(state_index(state)["talks"]) == [TALK_ID]
+
+
 def test_cli_state_dir_removes_the_record_of_a_talk_that_is_gone(tmp_path):
     talk = agreeing_talk(tmp_path)
     other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
@@ -1121,6 +1166,9 @@ def test_cli_plan_rejects_bad_arguments_with_exit_code_2(tmp_path, capsys):
         ["--all"],
         ["--talk-dir", str(talk), "--talk-id", TALK_ID],
         ["--talk-dir", str(talk), "--root", str(tmp_path)],
+        ["--state-dir", str(tmp_path / "state"), "--all", "--talk-dir", str(talk)],
+        ["--state-dir", str(tmp_path / "state"), "--talk-id", TALK_ID],
+        ["--all", "--json", str(tmp_path / "out.json")],
     ):
         try:
             code = main(argv)

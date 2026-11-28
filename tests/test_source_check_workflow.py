@@ -65,20 +65,30 @@ runs_the_steps = pytest.mark.skipif(
     shutil.which("git") is None or shutil.which("jq") is None, reason="git and jq required"
 )
 
-# `python` as the steps call it. With MEET_AT set, a publisher's generator waits
-# there until the other publisher has read the branch too, so that both write on
-# top of the same commit and one push has to be refused.
+# With MEET_AT set, a publisher's generator waits there until the other
+# publisher has read the branch too, so that both write on top of the same
+# commit and one push has to be refused.
+MEET = """#!/usr/bin/env bash
+[ -n "${MEET_AT:-}" ] || exit 0
+: > "$MEET_AT/$PUBLISHER"
+waited=0
+while [ "$(ls "$MEET_AT" | wc -l)" -lt 2 ] && [ "$waited" -lt 600 ]; do
+  sleep 0.1
+  waited=$((waited + 1))
+done
+"""
+# `python` as the steps call it.
 PYTHON_ON_PATH = """#!/usr/bin/env bash
-if [ -n "${{MEET_AT:-}}" ] && [[ " $* " == *" --state-dir "* ]]; then
-  : > "$MEET_AT/$PUBLISHER"
-  waited=0
-  while [ "$(ls "$MEET_AT" | wc -l)" -lt 2 ] && [ "$waited" -lt 600 ]; do
-    sleep 0.1
-    waited=$((waited + 1))
-  done
+if [[ " $* " == *" --state-dir "* ]]; then
+  meet
 fi
 exec "{python}" "$@"
 """
+OTHER_WRITERS_FILE = "review-status.json"
+OTHER_WRITER = (
+    '.github/scripts/push-state.sh state "Update review status" '
+    f"sh -c 'meet && echo {{}} > \"$STATE_DIR/{OTHER_WRITERS_FILE}\"'"
+)
 
 
 def _workflow() -> dict:
@@ -165,7 +175,6 @@ def test_an_empty_list_starts_no_job():
 
 def test_talks_that_need_no_whisper_are_checked_without_waiting_for_it():
     assert _job("check")["needs"] == "discover"
-    assert "needs.discover.outputs.check" in _step_running("check", "push-state.sh")["env"]["TALK_IDS"]
 
 
 def test_talks_sent_to_whisper_are_checked_when_it_is_over_however_it_ended():
@@ -176,17 +185,21 @@ def test_talks_sent_to_whisper_are_checked_when_it_is_over_however_it_ended():
     assert "!cancelled()" in job["if"]
     assert "needs.whisper" not in job["if"]
     assert "needs.discover.result == 'success'" in job["if"], "`!cancelled()` alone would run it after a failed plan"
-    assert "needs.discover.outputs.whisper" in _step_running("check-after-whisper", "push-state.sh")["env"]["TALK_IDS"]
 
 
 def test_both_publishing_jobs_run_the_same_steps():
-    def steps(job: str) -> list[dict]:
-        return [
-            {**step, "env": None} if "push-state.sh" in str(step.get("run", "")) else step
-            for step in _job(job)["steps"]
-        ]
+    assert _job("check")["steps"] == _job("check-after-whisper")["steps"]
 
-    assert steps("check") == steps("check-after-whisper")
+
+@pytest.mark.parametrize("job", PUBLISHING_JOBS)
+def test_every_publish_checks_every_talk_not_the_talks_its_run_named(job):
+    """GitHub keeps one pending job per concurrency group and cancels the one
+    it replaces; a publish that checked only its own run's talks would leave
+    those of every cancelled run unchecked until their inputs changed again."""
+    script = _publish_script(job)
+    generator = script[script.index("push-state.sh") :]
+    assert '--state-dir "$STATE_DIR" --all\'' in generator
+    assert "env" not in _step_running(job, "push-state.sh")
 
 
 @pytest.mark.parametrize("job", PUBLISHING_JOBS)
@@ -262,8 +275,9 @@ class Main:
         shutil.copytree(SCRIPTS, self.work / ".github" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
         self.bin = tmp_path / "bin"
         self.bin.mkdir()
-        (self.bin / "python").write_text(PYTHON_ON_PATH.format(python=sys.executable), encoding="utf-8")
-        (self.bin / "python").chmod(0o755)
+        for name, script in (("python", PYTHON_ON_PATH.format(python=sys.executable)), ("meet", MEET)):
+            (self.bin / name).write_text(script, encoding="utf-8")
+            (self.bin / name).chmod(0o755)
 
     def talk(self, talk_id: str, **video_overrides) -> Path:
         return agreeing_talk(self.work, talk_id=talk_id, **{"ref": VIMEO_REF} | video_overrides)
@@ -314,18 +328,24 @@ class Main:
         outputs = dict(line.split("=", 1) for line in self.output.read_text(encoding="utf-8").splitlines())
         return {name: sorted(json.loads(value)) for name, value in outputs.items()}
 
-    def start_publish(self, checkout: Path, talk_ids: list[str], job: str = "check", **env: str) -> subprocess.Popen:
+    def _start(self, checkout: Path, script: str, **env: str) -> subprocess.Popen:
         return subprocess.Popen(
-            ["bash", "-e", "-o", "pipefail", "-c", _publish_script(job)],
+            ["bash", "-e", "-o", "pipefail", "-c", script],
             cwd=checkout,
-            env=self._env(TALK_IDS=json.dumps(talk_ids), **env),
+            env=self._env(**env),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
         )
 
-    def publish(self, checkout: Path, talk_ids: list[str], job: str = "check") -> None:
-        process = self.start_publish(checkout, talk_ids, job)
+    def start_publish(self, checkout: Path, job: str = "check", **env: str) -> subprocess.Popen:
+        return self._start(checkout, _publish_script(job), **env)
+
+    def start_other_writer(self, checkout: Path, **env: str) -> subprocess.Popen:
+        return self._start(checkout, OTHER_WRITER, **env)
+
+    def publish(self, checkout: Path, job: str = "check") -> None:
+        process = self.start_publish(checkout, job)
         stdout, stderr = process.communicate(timeout=120)
         assert process.returncode == 0, f"publish step failed:\n{stdout}\n{stderr}"
 
@@ -533,20 +553,19 @@ def test_a_talk_is_sent_to_whisper_exactly_when_whisper_yml_would_queue_one_of_i
 
 
 @runs_the_steps
-def test_first_publish_creates_the_state_branch_with_the_talks_named(main):
+def test_first_publish_creates_the_state_branch_with_every_talk(main):
     for talk_id in ALL_TALKS:
         main.talk(talk_id)
     main.commit()
 
-    main.publish(main.checkout(), [TALK_ID, OTHER_TALK_ID])
+    main.publish(main.checkout())
 
-    assert {talk_id: record["verdict"] for talk_id, record in main.index()["talks"].items()} == {
-        TALK_ID: "clean",
-        OTHER_TALK_ID: "clean",
-    }
+    assert {talk_id: record["verdict"] for talk_id, record in main.index()["talks"].items()} == dict.fromkeys(
+        ALL_TALKS, "clean"
+    )
     assert main.state_files() == sorted(
         ["source-check/index.json"]
-        + [f"source-check/{talk_id}.{form}" for talk_id in (TALK_ID, OTHER_TALK_ID) for form in ("json", "md")]
+        + [f"source-check/{talk_id}.{form}" for talk_id in ALL_TALKS for form in ("json", "md")]
     )
     assert main.state_commits() == 1
     assert _git("log", "-1", "--format=%s", "state", cwd=main.origin) == "Update EN source check"
@@ -556,40 +575,56 @@ def test_first_publish_creates_the_state_branch_with_the_talks_named(main):
 def test_a_run_over_unchanged_inputs_publishes_no_commit(main):
     main.talk(TALK_ID)
     main.commit()
-    main.publish(main.checkout(), [TALK_ID])
+    main.publish(main.checkout())
     first = main.index()
 
-    main.publish(main.checkout(), [TALK_ID])
+    main.publish(main.checkout())
 
     assert main.state_commits() == 1
     assert main.index() == first
 
 
 @runs_the_steps
-def test_a_later_publish_for_another_talk_keeps_the_first(main):
+def test_a_publish_refreshes_a_stale_record_and_leaves_the_others_as_they_were(main):
+    """GitHub keeps one pending job per concurrency group and cancels the one
+    it replaces, so a talk named only by a cancelled run is made up for by
+    whichever run publishes next."""
     main.talk(TALK_ID)
     main.talk(OTHER_TALK_ID)
     main.commit()
+    main.publish(main.checkout())
+    before = main.index()["talks"]
+    with (main.work / "talks" / OTHER_TALK_ID / "transcript_en.txt").open("a", encoding="utf-8") as transcript:
+        transcript.write("One more line.\n")
+    main.commit()
 
-    main.publish(main.checkout(), [TALK_ID])
-    main.publish(main.checkout(), [OTHER_TALK_ID])
+    main.publish(main.checkout())
 
-    assert sorted(main.index()["talks"]) == sorted([TALK_ID, OTHER_TALK_ID])
+    after = main.index()["talks"]
+    assert after[OTHER_TALK_ID]["inputs"] != before[OTHER_TALK_ID]["inputs"]
+    assert after[TALK_ID] == before[TALK_ID]
     assert main.state_commits() == 2
 
 
 @runs_the_steps
-def test_concurrent_publishes_for_different_talks_keep_both(main):
+def test_concurrent_publishes_keep_both_writers_files(main):
+    """Two jobs of this workflow never publish at once — they share a
+    concurrency group — but the `state` branch has other writers
+    (sync-review-status.yml), and a refused push must not drop either side."""
     for talk_id in ALL_TALKS:
         main.talk(talk_id)
     main.commit()
-    main.publish(main.checkout(), [THIRD_TALK_ID])
+    main.publish(main.checkout())
+    with (main.work / "talks" / OTHER_TALK_ID / "transcript_en.txt").open("a", encoding="utf-8") as transcript:
+        transcript.write("One more line.\n")
+    main.commit()
+    stale = main.index()["talks"][OTHER_TALK_ID]["inputs"]
     meet_at = main.tmp / "meet"
     meet_at.mkdir()
 
     racers = [
-        main.start_publish(main.checkout(f"runner-{name}"), [talk_id], MEET_AT=str(meet_at), PUBLISHER=name)
-        for name, talk_id in (("a", TALK_ID), ("b", OTHER_TALK_ID))
+        main.start_publish(main.checkout("runner-check"), MEET_AT=str(meet_at), PUBLISHER="check"),
+        main.start_other_writer(main.checkout("runner-other"), MEET_AT=str(meet_at), PUBLISHER="other"),
     ]
     outputs = [racer.communicate(timeout=180) for racer in racers]
 
@@ -598,6 +633,8 @@ def test_concurrent_publishes_for_different_talks_keep_both(main):
     refused = [stdout for stdout, _ in outputs if "Push to state refused" in stdout]
     assert refused, "the two publishers never overlapped, so nothing was put to the test"
     assert sorted(main.index()["talks"]) == ALL_TALKS
+    assert main.index()["talks"][OTHER_TALK_ID]["inputs"] != stale
+    assert OTHER_WRITERS_FILE in main.state_files()
     assert main.state_commits() == 3
 
 
@@ -606,11 +643,11 @@ def test_a_talk_gone_from_main_loses_its_record_and_its_reports(main):
     main.talk(TALK_ID)
     main.talk(OTHER_TALK_ID)
     main.commit()
-    main.publish(main.checkout(), [TALK_ID, OTHER_TALK_ID])
+    main.publish(main.checkout())
     shutil.rmtree(main.work / "talks" / TALK_ID)
     main.commit()
 
-    main.publish(main.checkout(), [TALK_ID])
+    main.publish(main.checkout())
 
     assert sorted(main.index()["talks"]) == [OTHER_TALK_ID]
     assert main.state_files() == sorted(
@@ -623,7 +660,7 @@ def test_a_talk_whose_whisper_never_came_is_recorded_as_failed(main):
     main.talk(TALK_ID, whisper=None)
     main.commit()
 
-    main.publish(main.checkout(), [TALK_ID], job="check-after-whisper")
+    main.publish(main.checkout(), job="check-after-whisper")
 
     assert main.index()["talks"][TALK_ID]["verdict"] == "failed"
     report = _git("show", f"state:source-check/{TALK_ID}.md", cwd=main.origin)
@@ -636,7 +673,7 @@ def test_main_is_never_touched(main):
     main_before = main.commit()
     checkout = main.checkout()
 
-    main.publish(checkout, [TALK_ID])
+    main.publish(checkout)
 
     assert _git("rev-parse", "main", cwd=main.origin) == main_before
     assert _git("status", "--porcelain", cwd=checkout) == ""
