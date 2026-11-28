@@ -211,6 +211,13 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   - another language than the talk's — `failed` with that reason. (No whisper
     in the corpus is in another language today; the rule is pinned by a
     synthetic test.)
+- **Text that is not expected in the recording (owner, after the corpus
+  run).** Transcript text marked as not speech — in brackets or parentheses,
+  or a speaker's name before a colon — and a first body line that repeats the
+  talk's header (title, place, date) are not looked for in the video. Both
+  were the most frequent false `attention` on the corpus.
+- **Thresholds (owner, after the corpus run).** A passage is at least 8 words;
+  a finding witnessed by whisper alone is at least 30 words.
 - **Every finding is located twice**: by transcript line (the file's own line
   numbers) with a short quote, and by video slug and time.
 - **Output.** A machine-readable report and a Markdown rendering of it, plus
