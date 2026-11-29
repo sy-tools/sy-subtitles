@@ -1,6 +1,5 @@
 // The preview screen's resize handles: player height, embedded subtitle height,
-// and the top edge of the fullscreen subtitle band. Single source for the
-// browser (script tag) and the Node tests.
+// and the top edge of the fullscreen subtitle band.
 //
 // index.html makes the one instance at the top of <body>, before the markup it
 // measures exists — hence start()'s DOMContentLoaded wait, and
@@ -26,11 +25,6 @@ function createPreviewResizers(deps) {
   const storage = deps.storage;
   const t = deps.t;
 
-  // --- Preview player + subtitles resize ---
-  // Two drag handles under the preview chrome:
-  //   1) Player height (width follows aspect ratio)
-  //   2) Subtitle overlay height
-  // Both persist per-talk so returning to the same video keeps your layout.
   const PREVIEW_PLAYER_MIN = 18, PREVIEW_PLAYER_MAX = 88, PREVIEW_PLAYER_DEF = 54; // vh
   const PREVIEW_SUBS_MIN_PX = 60, PREVIEW_SUBS_MAX_PX = 720, PREVIEW_SUBS_DEF_PX = 120;
 
@@ -65,9 +59,8 @@ function createPreviewResizers(deps) {
   // embedded overlay's height is held to what its own width allows, and that
   // limit must not reach the scale fullscreen and the burn draw with.
   function applySubsPx(v, scaleFromPx) {
-    // Reject non-finite input: writing "NaNpx" silently re-creates the
-    // "tiny on fullscreen" bug: the fullscreen band's font-size multiplies
-    // by the scale, turns invalid, and drops to the inherited size.
+    // "NaNpx" would make the fullscreen band's font-size (which multiplies by
+    // the scale) invalid, and it would drop to the inherited size.
     if (!Number.isFinite(v)) {
       console.warn('[preview] applySubsPx ignored non-finite value:', v);
       return;
@@ -75,8 +68,8 @@ function createPreviewResizers(deps) {
     const root = doc.documentElement.style;
     const scalePx = Number.isFinite(scaleFromPx) ? scaleFromPx : v;
     const scale = clamp(PREVIEW_SUBS_SCALE_MIN, scalePx / PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_SCALE_MAX);
-    // Skip cascade work on no-op drag pixels — at the clamp boundaries
-    // (e.g. h ≥ 480) every mousemove would rewrite the same scale value.
+    // Skip cascade work on no-op drag pixels: at the clamp boundaries every
+    // mousemove would rewrite the same scale value.
     if (v !== _lastSubsH) { root.setProperty(CSS_SUBS_H, v + 'px'); _lastSubsH = v; }
     if (scale !== _lastSubsScale) { root.setProperty(CSS_SUBS_SCALE, String(scale)); _lastSubsScale = scale; }
     const vp = doc.getElementById('view-preview');
@@ -84,8 +77,7 @@ function createPreviewResizers(deps) {
   }
 
   // The max useful subtitle height is whatever lets the font grow to the
-  // width-limited ceiling — pulling higher just adds whitespace. Compute
-  // it from the live overlay width so we stop drag-resize exactly there.
+  // width-limited ceiling — pulling higher just adds whitespace.
   function computeSubsMaxPx() {
     const overlay = doc.getElementById('subtitle-overlay');
     const w = overlay ? overlay.clientWidth : 960;
@@ -242,7 +234,6 @@ function createPreviewResizers(deps) {
     const overlay = doc.getElementById('subtitle-overlay');
     if (!wrap || !overlay) return;
 
-    // Player handle: between wrap and overlay
     if (!doc.getElementById('preview-player-resize')) {
       const h = makeDragHandle({
         id: 'preview-player-resize',
@@ -265,7 +256,6 @@ function createPreviewResizers(deps) {
       wrap.parentNode.insertBefore(h, wrap.nextSibling);
     }
 
-    // Subs handle: between overlay and controls
     if (!doc.getElementById('preview-subs-resize')) {
       const h = makeDragHandle({
         id: 'preview-subs-resize',
@@ -273,8 +263,8 @@ function createPreviewResizers(deps) {
         titleKey: 'preview.resize_subs',
         onMove: {
           getStart: () => {
-            // Prefer the live overlay height so first drag picks up the
-            // visual reality, even if no CSS var has been set yet.
+            // The live height, so a first drag starts from what is drawn
+            // even before any CSS var is set.
             const h = overlay.offsetHeight;
             const max = computeSubsMaxPx();
             return clamp(PREVIEW_SUBS_MIN_PX, h || loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, max), max);
@@ -293,9 +283,8 @@ function createPreviewResizers(deps) {
       overlay.parentNode.insertBefore(h, overlay.nextSibling);
     }
 
-    // Apply stored values — but subs ONLY if the user actually set a
-    // custom height before. Otherwise keep the original auto-height +
-    // 40px behavior.
+    // Subs only if the user set a height before; otherwise the overlay keeps
+    // its auto height.
     applyPlayerVh(loadNum(keyPlayer(), PREVIEW_PLAYER_DEF, PREVIEW_PLAYER_MIN, PREVIEW_PLAYER_MAX));
     const savedSubs = (() => { try { return storage.getItem(keySubs()); } catch(_) { return null; } })();
     if (savedSubs != null) {
@@ -308,8 +297,7 @@ function createPreviewResizers(deps) {
       _lastSubsH = NaN; _lastSubsScale = NaN;
     }
 
-    // Measure the view header + freshness bar so the sticky top offset is
-    // always correct (values change with language toggle, mobile wrap, etc.).
+    // Re-measured each time: the heights change with language toggle and wrap.
     const fresh = doc.getElementById('freshness-bar');
     const header = doc.querySelector('#view-preview .header');
     if (fresh)  doc.documentElement.style.setProperty('--freshness-h',    fresh.offsetHeight + 'px');
