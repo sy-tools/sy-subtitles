@@ -1,9 +1,7 @@
 {
  "talk_id": "1988-06-18_Seminar-Day-1-Introspection-and-Meditation",
- "verdict": "failed",
- "reasons": [
-  "Talk: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Meditation",
@@ -13,22 +11,164 @@
   {
    "slug": "Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Meditation",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 896050,
+   "text": "Now could you show that photograph round to see for people how they are saints. Where’s the photograph, who has got the photographs? Yes, show it round, let people see, how you are all certified…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Meditation",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 695460,
+   "text": "Kaliutra, Kaliutra…get down. Get down. Sit down with them.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Meditation",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 847700,
+   "text": "hand [straight]All right? Good.The steps [unsure] done it.Beautiful.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Meditation",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 41700,
+   "text": "He’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Meditation",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 167620,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Meditation",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 237940,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Meditation",
+   "line": 68,
+   "line_end": null,
+   "at_ms": 656140,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 720340,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1580260,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1590300,
+   "text": "behaviour. -> behavior?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1832980,
+   "text": "realise. -> realize.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1841540,
+   "text": "Realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 1922260,
+   "text": "Realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 1926340,
+   "text": "Realisation. -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/meta.yaml": "34c7c341f586143d000541e3bbbc2009b8c89b1d",
   "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/transcript_en.txt": "2e6e639a9b1dc14501c8f0823b8afca339ccb80f",
   "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Meditation/source/en.srt": "d249c1210fad3755974de37aa7aedcf53a94ba38",
   "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Meditation/source/whisper.json": "1b6d7f57304e314c598c020b90ff1c9790e08f8f",
-  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Talk/source/en.srt": "4df5094007dba0c724566f238b7c1a2b5aecae89"
+  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Talk/source/en.srt": "4df5094007dba0c724566f238b7c1a2b5aecae89",
+  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Talk/source/whisper.json": "2851edaba0a8a5a47ea08b05119c780bbfd1aa39"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 2,
   "not_in_transcript": 0,
   "order": 0,
-  "not_in_subtitles": 0,
-  "wording": 0
+  "not_in_subtitles": 1,
+  "wording": 11
  }
 }

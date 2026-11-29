@@ -3,7 +3,6 @@
  "verdict": "failed",
  "reasons": [
   "Birthday-Puja-CAM1-Delhi-NITL: no whisper",
-  "Birthday-Puja-CAM2-Delhi-NITL: no whisper",
   "Birthday-Puja-Delhi-India-DP: no whisper",
   "Birthday-Puja-Talk-Delhi-India-DP: no whisper"
  ],
@@ -16,7 +15,7 @@
   {
    "slug": "Birthday-Puja-CAM2-Delhi-NITL",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Birthday-Puja-Delhi-India-DP",
@@ -35,6 +34,7 @@
   "talks/1993-03-21_Birthday-Puja-Satya-Yuga/transcript_en.txt": "686eef93f53286e200d51fc8626d4b3d5175a32a",
   "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM1-Delhi-NITL/source/en.srt": "0e4c047ccec916f4f52d449778a77d45f7bafb69",
   "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM2-Delhi-NITL/source/en.srt": "68b5f2a1042f5106ee45bc05f3f7de5c0b522d73",
+  "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM2-Delhi-NITL/source/whisper.json": "05e197bc61d01920771ac4943835ae28b97efef2",
   "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Delhi-India-DP/source/en.srt": "3173c51b519514fa6b7b427e685a624942dc24d9",
   "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Talk-Delhi-India-DP/source/en.srt": "903ca4d8daa40c11bd73f9fccfc522d3230c7e49"
  },

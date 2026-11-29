@@ -2,8 +2,7 @@
  "talk_id": "1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas",
  "verdict": "failed",
  "reasons": [
-  "Ganesha-Puja: no whisper",
-  "Shri-Ganesha-Puja: no whisper"
+  "Ganesha-Puja: no whisper"
  ],
  "videos": [
   {
@@ -14,7 +13,7 @@
   {
    "slug": "Shri-Ganesha-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
  "findings": [],
@@ -22,7 +21,8 @@
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/meta.yaml": "c7ea97561bd9d31964b225b6abcda2f285c8339f",
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/transcript_en.txt": "f5cf6d073f00209091ba5b3b1670978441cdad11",
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Ganesha-Puja/source/en.srt": "a19e5c9a915b2becbe482c62a90a6243ea233551",
-  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/en.srt": "c0cc962181cabb9385a90f97d92bd187b023d7eb"
+  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/en.srt": "c0cc962181cabb9385a90f97d92bd187b023d7eb",
+  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/whisper.json": "6190f39923e9b9a45c18ef21a6086614457d9fea"
  },
  "counts": {
   "not_in_video": 0,

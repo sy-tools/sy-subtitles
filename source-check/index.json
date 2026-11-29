@@ -1433,23 +1433,24 @@
    "verdict": "clean"
   },
   "1988-06-18_Seminar-Day-1-Introspection-and-Meditation": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:33:22Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 1,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 2,
     "order": 0,
-    "wording": 0
+    "wording": 11
    },
    "inputs": {
     "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Meditation/source/en.srt": "d249c1210fad3755974de37aa7aedcf53a94ba38",
     "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Meditation/source/whisper.json": "1b6d7f57304e314c598c020b90ff1c9790e08f8f",
     "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Talk/source/en.srt": "4df5094007dba0c724566f238b7c1a2b5aecae89",
+    "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Talk/source/whisper.json": "2851edaba0a8a5a47ea08b05119c780bbfd1aa39",
     "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/meta.yaml": "34c7c341f586143d000541e3bbbc2009b8c89b1d",
     "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/transcript_en.txt": "2e6e639a9b1dc14501c8f0823b8afca339ccb80f"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1988-07-20_How-to-become-a-realized-soul": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1849,7 +1850,7 @@
    "verdict": "clean"
   },
   "1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:33:22Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -1860,6 +1861,7 @@
    "inputs": {
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Ganesha-Puja/source/en.srt": "a19e5c9a915b2becbe482c62a90a6243ea233551",
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/en.srt": "c0cc962181cabb9385a90f97d92bd187b023d7eb",
+    "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/whisper.json": "6190f39923e9b9a45c18ef21a6086614457d9fea",
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/meta.yaml": "c7ea97561bd9d31964b225b6abcda2f285c8339f",
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/transcript_en.txt": "f5cf6d073f00209091ba5b3b1670978441cdad11"
    },
@@ -2147,7 +2149,7 @@
    "verdict": "attention"
   },
   "1993-03-21_Birthday-Puja-Satya-Yuga": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:33:22Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -2158,6 +2160,7 @@
    "inputs": {
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM1-Delhi-NITL/source/en.srt": "0e4c047ccec916f4f52d449778a77d45f7bafb69",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM2-Delhi-NITL/source/en.srt": "68b5f2a1042f5106ee45bc05f3f7de5c0b522d73",
+    "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM2-Delhi-NITL/source/whisper.json": "05e197bc61d01920771ac4943835ae28b97efef2",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Delhi-India-DP/source/en.srt": "3173c51b519514fa6b7b427e685a624942dc24d9",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Talk-Delhi-India-DP/source/en.srt": "903ca4d8daa40c11bd73f9fccfc522d3230c7e49",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/meta.yaml": "f41de994833e9faecc285cf9404dfd1474e45c24",
@@ -2424,7 +2427,7 @@
    "verdict": "clean"
   },
   "1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:33:22Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -2435,6 +2438,7 @@
    "inputs": {
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja-Talk-Cabella-DP-RAW/source/en.srt": "eadab87ea12d04d6eed99b0957ce0703027ec23e",
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja/source/en.srt": "0d96679d9bc0493afdafa13feed811d93b99105e",
+    "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja/source/whisper.json": "86cb9bcc8cf9d15963d5262b598170a916cca070",
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/meta.yaml": "a01c922baac20ab1bbf6740dfef953e5abcded33",
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/transcript_en.txt": "5890cf073bc9e0098bd49872ec73ae6aa92c5338"
    },
@@ -2664,23 +2668,24 @@
    "verdict": "attention"
   },
   "1998-07-12_Guru-Puja-Humility-Complete-Obedience": {
-   "computed_at": "2026-11-29T09:27:36Z",
+   "computed_at": "2026-11-29T09:33:22Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 103
    },
    "inputs": {
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja-Talk-Humility-Complete-Obedience/source/en.srt": "847bdd424d000932940a70aa5dc430e288d85acf",
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja-Talk-Humility-Complete-Obedience/source/whisper.json": "b40e99c7d61676e8b71263af7c0880fbef37b449",
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja/source/en.srt": "7cabc5dd5c6585014443df0adde9ef551cf60062",
+    "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja/source/whisper.json": "60fcfe3b84e1473746f7023853c3d3cb37dde970",
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/meta.yaml": "b3c5d5c6c94072afa8abbcea6ef94540a1678fd8",
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/transcript_en.txt": "0fd696475176395d400234a0855681a11b2cd450"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3111,5 +3116,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-11-29T09:27:36Z"
+ "updated_at": "2026-11-29T09:33:22Z"
 }
