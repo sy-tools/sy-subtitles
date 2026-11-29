@@ -113,7 +113,7 @@ def test_a_pr_carrying_both_is_both(two_commits, tmp_path):  # noqa: F811
 
 
 def test_a_pr_outside_the_watched_paths_is_neither(two_commits, tmp_path):  # noqa: F811
-    repo, base, head = two_commits("review-status.json", "README.md")
+    repo, base, head = two_commits("LICENSE", "README.md")
     outputs = _detect(repo, tmp_path, "pull_request", base, head)
     assert (outputs["code"], outputs["data"]) == ("false", "false")
 

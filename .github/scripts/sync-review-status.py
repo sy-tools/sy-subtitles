@@ -12,8 +12,8 @@ Preserves manually-set entries for talk_ids not covered by any issue.
 
 Run from a checkout of `main`: `talks/` there says which talks exist. The file
 itself is published on a data branch (.github/scripts/push-state.sh), so
-`--status-file` names it; `--seed` is what a status file that does not exist
-yet starts from.
+`--status-file` names it, and has no default: one in the current directory
+would put the statuses back into a checkout of `main`.
 
 Requires GH_TOKEN in env (for `gh issue list`).
 """
@@ -27,7 +27,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-STATUS_FILE = Path("review-status.json")
 GATE_LABEL = "talk-review"
 TITLE_PREFIX = "Review: "
 OPERATOR_LABEL = "talk-operator"
@@ -42,8 +41,8 @@ OPERATOR_STAGES = (
 )
 
 
-def read_status(path: Path | None) -> dict:
-    if path is None or not path.exists():
+def read_status(path: Path) -> dict:
+    if not path.exists():
         return {}
     try:
         document = json.loads(path.read_text())
@@ -191,15 +190,14 @@ def apply_issues(talks: dict, issues: list[dict], talk_exists: Callable[[str], b
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Rebuild review-status.json from GitHub review-tracking issues.")
-    parser.add_argument("--status-file", type=Path, default=STATUS_FILE, help="the file to rebuild")
-    parser.add_argument("--seed", type=Path, help="statuses to start from while --status-file does not exist")
+    parser.add_argument("--status-file", type=Path, required=True, help="the file to rebuild")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or [])
     published = args.status_file.exists()
-    base = read_status(args.status_file if published else args.seed)
+    base = read_status(args.status_file)
 
     talks = copy.deepcopy(base.get("talks", {}))
     issues = fetch_issues()

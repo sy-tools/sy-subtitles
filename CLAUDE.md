@@ -375,9 +375,10 @@ See `ARCHITECTURE.md` at the project root for the full system architecture overv
 ## Review Tracking
 
 `review-status.json` tracks per-talk review state, rebuilt from GitHub issue
-labels by `sync-review-status.yml`. **The live file is on the `state` branch**
-— a data branch the workflow pushes to directly — not on `main`: statuses are
-derived data nobody reviews, and a bot PR plus a `gate` run per label change
-was the price of keeping them next to the code. The copy in a checkout of
-`main` is frozen, so never read a talk's status from it. Why the read and the
-push have the shape they have: `ARCHITECTURE.md` "Review Tracking".
+labels by `sync-review-status.yml`. **It lives only on the `state` branch** —
+a data branch the workflow pushes to directly — and never on `main`: statuses
+are derived data nobody reviews, and a bot PR plus a `gate` run per label
+change was the price of keeping them next to the code. A checkout of `main`
+has no copy; read a talk's status with
+`git show origin/state:review-status.json`. Why the read and the push have the
+shape they have: `ARCHITECTURE.md` "Where the statuses live".

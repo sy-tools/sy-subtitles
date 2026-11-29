@@ -841,20 +841,17 @@ describe('refresh: covers all data sources', () => {
     assert.ok(fnBody, 'refreshManifest not found');
     assert.ok(fnBody[0].includes('loadReviewStatus'), 'refreshManifest should call loadReviewStatus()');
     assert.ok(fnBody[0].includes('loadManifest'), 'refreshManifest should call loadManifest()');
-    // The order itself is exercised in TestRefreshReadsStatusesOfTheNewTree.
     assert.ok(!fnBody[0].includes('Promise.all'),
-      'refreshManifest must read statuses after the new tree, not alongside it');
+      'refreshManifest must read statuses after the new tree, not alongside it: the live overlay keys them by its talks');
   });
 
-  it('loadReviewStatus reads the data branch, and its fallback copy at the manifest commit', () => {
+  it('loadReviewStatus reads the data branch', () => {
     // The behaviour is exercised in test_spa_review_status_state_branch_e2e.py.
     var fs = require('fs');
     var html = fs.readFileSync('site/index.html', 'utf8');
     var fnBody = html.match(/function loadReviewStatus[\s\S]*?^}/m);
     assert.ok(fnBody, 'loadReviewStatus not found');
     assert.ok(fnBody[0].includes('stateUrl: stateStatusUrl(RAW_ROOT)'), 'loadReviewStatus should read the data branch');
-    assert.ok(fnBody[0].includes('_reviewSha'), 'the fallback copy should be tagged with _reviewSha');
-    assert.ok(fnBody[0].includes("fallbackUrl: rawPin('review-status.json'"), 'the fallback URL should be built with rawPin');
   });
 
   it('no versioned raw URL is assembled by hand', () => {
@@ -863,43 +860,6 @@ describe('refresh: covers all data sources', () => {
     // only rawPin (js/manifest_fetch.js rawFileUrl) pins the commit first.
     var byHand = sourcesMentioning(/'\?v='/, ['js/manifest_fetch.js']);
     assert.deepStrictEqual(byHand, [], byHand.join(', ') + " builds a '?v=' URL itself; use rawPin(path, sha)");
-  });
-
-  it('review-status.json sha extracted in buildManifest', () => {
-    var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
-    assert.ok(html.includes('_reviewSha'), 'manifest should have _reviewSha field');
-    assert.ok(html.includes("entry.path === 'review-status.json'"), 'should extract review-status.json sha');
-  });
-});
-
-// --- extractReviewSha (extracted logic) ---
-function extractReviewSha(treeEntries) {
-  var sha = '';
-  treeEntries.forEach(function(entry) {
-    if (entry.path === 'review-status.json') sha = entry.sha || '';
-  });
-  return sha;
-}
-
-describe('extractReviewSha', () => {
-  it('returns sha when review-status.json present', () => {
-    assert.strictEqual(extractReviewSha([
-      { path: 'review-status.json', sha: 'abc123' },
-      { path: 'talks/foo/meta.yaml', sha: 'xxx' },
-    ]), 'abc123');
-  });
-
-  it('returns empty when not present', () => {
-    assert.strictEqual(extractReviewSha([
-      { path: 'talks/foo/meta.yaml', sha: 'xxx' },
-    ]), '');
-  });
-
-  it('returns empty when sha missing', () => {
-    assert.strictEqual(extractReviewSha([
-      { path: 'review-status.json' },
-    ]), '');
   });
 });
 

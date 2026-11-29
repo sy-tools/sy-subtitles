@@ -2,12 +2,15 @@
 
 The file is read from raw.githubusercontent by branch name, so a page load
 spends no API request on it — and the raw CDN may answer with a copy up to
-five minutes old. Three things follow, and each is held here in a browser:
+five minutes old. What follows is held here in a browser:
 
-* the data branch wins over the copy the viewed branch carries;
-* while the data branch does not exist, that copy is what is shown;
+* the data branch is the only place the statuses are read from: no other ref
+  is asked when it fails;
+* a failed read keeps the statuses this browser already holds, and shows no
+  error: an empty set would zero the whole index, and a toast on every load
+  would only report an outage the visitor cannot act on;
 * an answer older than the statuses this browser already holds — a lagging
-  CDN, or the fallback copy during an outage — never replaces them.
+  CDN — never replaces them.
 """
 
 import base64
@@ -40,7 +43,7 @@ def _statuses(status, updated_at):
     }
 
 
-COPY_ON_MAIN = _statuses("pending", "2026-11-28T06:11:38.128059+00:00")
+STATUS_ON_ANY_OTHER_REF = _statuses("pending", "2026-11-28T06:11:38.128059+00:00")
 PUBLISHED_EARLIER = _statuses("in-progress", "2026-11-28T09:00:00.000000+00:00")
 PUBLISHED_LATER = _statuses("approved", "2026-11-28T09:30:00.000000+00:00")
 
@@ -70,7 +73,7 @@ class DataBranch:
 def anonymous_page(browser):
     ctx = browser.new_context()
     pg = ctx.new_page()
-    _wire(pg, [], COPY_ON_MAIN)
+    _wire(pg, [], STATUS_ON_ANY_OTHER_REF)
     yield pg
     ctx.close()
 
@@ -84,7 +87,17 @@ def _shown_status(pg):
     return pg.evaluate("t => reviewStatus.talks[t].status", TALK)
 
 
-def test_index_shows_the_data_branch_over_the_copy_on_main(server, anonymous_page):  # noqa: F811
+def _status_file_requests(pg):
+    asked = []
+    pg.on("request", lambda req: asked.append(req.url) if "review-status.json" in req.url else None)
+    return asked
+
+
+def _toast_shown(pg):
+    return pg.evaluate("() => document.getElementById('toast').classList.contains('show')")
+
+
+def test_index_shows_the_statuses_on_the_data_branch(server, anonymous_page):  # noqa: F811
     data_branch = DataBranch(anonymous_page)
     data_branch.holds(PUBLISHED_EARLIER)
 
@@ -111,12 +124,26 @@ def test_an_anonymous_load_spends_no_api_request_on_statuses(server, anonymous_p
     assert [u for u in api_requests if "/git/trees/" in u], "the tree listing is the one request a load is allowed"
 
 
-def test_missing_data_branch_shows_the_copy_on_main(server, anonymous_page):  # noqa: F811
-    DataBranch(anonymous_page).answers(404)
+@pytest.mark.parametrize("http_status", [404, 503])
+def test_a_failed_read_asks_no_other_ref(server, anonymous_page, http_status):  # noqa: F811
+    asked = _status_file_requests(anonymous_page)
+    DataBranch(anonymous_page).answers(http_status)
+
+    _open_index(anonymous_page, server)
+    anonymous_page.wait_for_timeout(500)
+
+    assert asked, "the data branch was never read"
+    assert all("/state/review-status.json" in url for url in asked), asked
+
+
+def test_a_first_visit_during_an_outage_lists_the_talks_without_statuses(server, anonymous_page):  # noqa: F811
+    DataBranch(anonymous_page).answers(503)
 
     _open_index(anonymous_page, server)
 
-    assert _shown_status(anonymous_page) == "pending"
+    assert anonymous_page.evaluate("() => manifest.talks.map(t => t.id)") == [TALK]
+    assert anonymous_page.evaluate("() => reviewStatus.talks") == {}
+    assert not _toast_shown(anonymous_page)
 
 
 def test_a_lagging_cdn_answer_does_not_roll_statuses_back(server, anonymous_page):  # noqa: F811
@@ -133,8 +160,6 @@ def test_a_lagging_cdn_answer_does_not_roll_statuses_back(server, anonymous_page
 
 
 def test_an_outage_of_the_data_branch_keeps_the_statuses_already_read(server, anonymous_page):  # noqa: F811
-    """The copy on main is the fallback, and it is the oldest of all: shown
-    during an outage it would undo every status published since it froze."""
     data_branch = DataBranch(anonymous_page)
     data_branch.holds(PUBLISHED_LATER)
     _open_index(anonymous_page, server)
@@ -144,6 +169,7 @@ def test_an_outage_of_the_data_branch_keeps_the_statuses_already_read(server, an
     anonymous_page.wait_for_selector(".stat-card", timeout=10000)
 
     assert _shown_status(anonymous_page) == "approved"
+    assert not _toast_shown(anonymous_page)
 
 
 def test_a_later_publication_replaces_what_the_browser_holds(server, anonymous_page):  # noqa: F811
@@ -173,7 +199,7 @@ def test_operator_poll_reads_the_data_branch_through_the_api_when_signed_in(serv
     its answer back for five minutes, the API cannot."""
     ctx = browser.new_context()
     pg = ctx.new_page()
-    _wire(pg, [], COPY_ON_MAIN)
+    _wire(pg, [], STATUS_ON_ANY_OTHER_REF)
     pg.add_init_script(
         "localStorage.setItem('sy_gh_token', 'gho_e2e');"
         "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'tester', avatar_url: 'icon.png'}));"
@@ -194,5 +220,37 @@ def test_operator_poll_reads_the_data_branch_through_the_api_when_signed_in(serv
     fetched = pg.evaluate("t => fetchFreshReviewStatus().then(d => d.talks[t].status)", TALK)
 
     assert fetched == "approved"
+    assert asked_refs == ["state"]
+    ctx.close()
+
+
+def test_operator_poll_asks_no_other_ref_when_the_data_branch_is_missing(server, browser):  # noqa: F811
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    _wire(pg, [], STATUS_ON_ANY_OTHER_REF)
+    pg.add_init_script(
+        "localStorage.setItem('sy_gh_token', 'gho_e2e');"
+        "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'tester', avatar_url: 'icon.png'}));"
+    )
+    DataBranch(pg).holds(PUBLISHED_EARLIER)
+    asked_refs = []
+
+    def contents(route):
+        ref = route.request.url.split("ref=")[1]
+        asked_refs.append(ref)
+        if ref == "state":
+            route.fulfill(status=404, content_type="application/json", body=json.dumps({"message": "Not Found"}))
+            return
+        encoded = base64.b64encode(json.dumps(STATUS_ON_ANY_OTHER_REF).encode()).decode()
+        route.fulfill(
+            status=200, content_type="application/json", body=json.dumps({"content": encoded, "sha": "blob0"})
+        )
+
+    pg.route(STATUS_CONTENTS_API, contents)
+    _open_index(pg, server)
+
+    outcome = pg.evaluate("() => fetchFreshReviewStatus().then(() => 'resolved', e => 'rejected: ' + e.message)")
+
+    assert outcome.startswith("rejected"), outcome
     assert asked_refs == ["state"]
     ctx.close()

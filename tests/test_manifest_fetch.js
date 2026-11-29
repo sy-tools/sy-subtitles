@@ -145,8 +145,8 @@ describe('rawFileUrl — content is read at the manifest commit, never at the br
   it('without a known commit reads the branch and claims no version', () => {
     // A ?v= on a branch URL would be cached as immutable while the CDN may
     // still hold the previous bytes under that path.
-    assert.strictEqual(rawFileUrl(ROOT, '', 'main', 'review-status.json', 'ab12cd34'), ROOT + '/main/review-status.json');
-    assert.strictEqual(rawFileUrl(ROOT, 'abc1234', 'main', 'review-status.json', 'ab12cd34'), ROOT + '/main/review-status.json');
+    assert.strictEqual(rawFileUrl(ROOT, '', 'main', 'talks/x/meta.yaml', 'ab12cd34'), ROOT + '/main/talks/x/meta.yaml');
+    assert.strictEqual(rawFileUrl(ROOT, 'abc1234', 'main', 'talks/x/meta.yaml', 'ab12cd34'), ROOT + '/main/talks/x/meta.yaml');
   });
   it('pins the commit even when the blob sha is unknown', () => {
     assert.strictEqual(rawFileUrl(ROOT, C, 'main', 'talks/x/transcript_uk.txt', ''), ROOT + '/' + C + '/talks/x/transcript_uk.txt');

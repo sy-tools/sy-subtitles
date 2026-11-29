@@ -77,8 +77,10 @@ def test_issues_are_read_by_the_command_a_refused_push_reruns():
     )
 
 
-def test_first_run_is_seeded_from_the_copy_on_main():
-    assert "--seed review-status.json" in _publish_step()["run"]
+def test_main_carries_no_copy_of_the_statuses():
+    """A copy next to the code goes stale with the first label change, and
+    whatever still reads it would show statuses from the day it froze."""
+    assert not (ROOT / "review-status.json").exists()
 
 
 def test_script_and_talk_list_come_from_the_live_main_tip():

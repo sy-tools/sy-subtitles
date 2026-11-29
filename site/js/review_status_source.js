@@ -51,19 +51,14 @@ function fetchStatusDocument(url, init, fetchImpl) {
   });
 }
 
-// The statuses on the data branch; `fallbackUrl`, when given, is asked only if
-// that read fails — the branch does not exist until the workflow's first run.
-// Rejects with the data branch's error when neither answers.
+// The statuses on the data branch. No other ref carries them, so a failed read
+// rejects and the caller keeps what it already holds.
 //
-// opts: { stateUrl, fallbackUrl, fetchImpl }
+// opts: { stateUrl, fetchImpl }
 function fetchReviewStatusFile(opts) {
-  var f = opts.fetchImpl || fetch;
   // no-store: raw answers `max-age=300`, and the browser's HTTP cache would
   // add its own five minutes to whatever the CDN is already behind.
-  return fetchStatusDocument(opts.stateUrl, { cache: 'no-store' }, f).catch(function (stateError) {
-    if (!opts.fallbackUrl) throw stateError;
-    return fetchStatusDocument(opts.fallbackUrl, undefined, f).catch(function () { throw stateError; });
-  });
+  return fetchStatusDocument(opts.stateUrl, { cache: 'no-store' }, opts.fetchImpl || fetch);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

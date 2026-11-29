@@ -41,7 +41,7 @@ describe('isImmutable — versioned/static assets safe to cache-first', () => {
 describe('isApiOrRaw — exact host match, never a substring', () => {
   it('matches the GitHub API and raw hosts', () => {
     assert.strictEqual(isApiOrRaw('https://api.github.com/git/trees/main?recursive=1'), true);
-    assert.strictEqual(isApiOrRaw('https://raw.githubusercontent.com/sy-tools/sy-subtitles/main/review-status.json'), true);
+    assert.strictEqual(isApiOrRaw('https://raw.githubusercontent.com/sy-tools/sy-subtitles/state/review-status.json'), true);
   });
   it('does NOT match github.com or other github subdomains', () => {
     assert.strictEqual(isApiOrRaw('https://github.com/sy-tools/sy-subtitles'), false);
@@ -78,7 +78,6 @@ describe('hasImmutableVersion — sha-pinned (?v=) content is immutable by URL',
   it('detects a non-empty v query param', () => {
     assert.strictEqual(hasImmutableVersion('https://raw.githubusercontent.com/o/r/main/talks/x/uk/final/uk.srt?v=ab12cd34'), true);
     assert.strictEqual(hasImmutableVersion('https://raw.githubusercontent.com/o/r/main/talks/x/transcript_uk.txt?v=deadbee'), true);
-    assert.strictEqual(hasImmutableVersion('https://raw.githubusercontent.com/o/r/main/review-status.json?v=cafe123'), true);
   });
   it('detects the full blob sha the app tags a commit-pinned meta.yaml with', () => {
     assert.strictEqual(hasImmutableVersion(pinned(C1, 'talks/x/meta.yaml', 'b'.repeat(40))), true);
@@ -130,14 +129,12 @@ describe('pickStrategy — the routing the fetch handler applies', () => {
   it('commit-pinned (?v=) raw content is cache-first — instant offline, no redundant refetch', () => {
     assert.strictEqual(pickStrategy(pinned(C1, 'talks/x/uk/final/uk.srt', 'ab12cd34')), 'cache-first');
     assert.strictEqual(pickStrategy(pinned(C1, 'talks/x/transcript_uk.txt', 'deadbee')), 'cache-first');
-    assert.strictEqual(pickStrategy(pinned(C1, 'review-status.json', 'cafe123')), 'cache-first');
   });
   it('a ?v= on a BRANCH raw URL is not trusted: the CDN ignores the query', () => {
     // raw.githubusercontent keys its cache on the path alone, so right after a
     // push main/x.srt?v=<new blob> still returns the OLD bytes (measured).
     // Cached as immutable, that old copy would be served for good.
     assert.strictEqual(pickStrategy('https://raw.githubusercontent.com/o/r/main/talks/x/uk/final/uk.srt?v=ab12cd34'), 'network-first');
-    assert.strictEqual(pickStrategy('https://raw.githubusercontent.com/o/r/main/review-status.json?v=cafe123'), 'network-first');
     // a 40-hex segment that is not the ref position does not count
     assert.strictEqual(pickStrategy('https://raw.githubusercontent.com/o/r/main/' + C1 + '/x.srt?v=ab'), 'network-first');
   });

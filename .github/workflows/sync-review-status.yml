@@ -95,12 +95,9 @@ jobs:
       # The generator is handed to push-state.sh rather than run before it: a
       # push the remote refuses is answered by reading the issues again, so
       # what lands is never older than the commit it lands on.
-      # --seed is main's own copy of the file: what the first run starts from
-      # while the data branch does not exist, so entries no issue covers are
-      # carried over.
       - name: Publish review-status.json on the state branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           .github/scripts/push-state.sh state "Update review status" \
-            sh -c 'python3 .github/scripts/sync-review-status.py --status-file "$STATE_DIR/review-status.json" --seed review-status.json'
+            sh -c 'python3 .github/scripts/sync-review-status.py --status-file "$STATE_DIR/review-status.json"'
