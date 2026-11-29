@@ -45,7 +45,9 @@ describe('burn driver: wiring', () => {
 
   it('is loaded before the inline script, whose handlers call it', () => {
     const html = indexHtml();
-    assert.ok(html.indexOf(TAG) < html.indexOf('\n<script>\n'),
+    const appScript = html.lastIndexOf('\n<script>\n', html.indexOf('\nvar SPA = {};\n'));
+    assert.ok(appScript > -1, 'found the inline script that creates SPA');
+    assert.ok(html.indexOf(TAG) < appScript,
       'the inline script registers handlers that call the driver');
   });
 

@@ -4,40 +4,288 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { loadedScripts, sourcesMentioning } = require('./spa_sources');
+const { fsScaleBand, fsBandLines, fsScaleForDrag } = require('../site/js/fs_subs_scale');
+const BURN_GEOMETRY = require('../site/js/burn_geometry');
 
-// showPreview() reaches the handles only through `if (window.maybeInstallResize)`,
-// so a page that stops loading the module loses every handle without an error.
+// The preview's resize handles (js/preview_resizers.js). The module defines
+// createPreviewResizers(deps); index.html makes the one instance at the top of
+// <body> and exposes its maybeInstallResize, which showPreview() reaches only
+// through `if (window.maybeInstallResize)` — so a page that stops making the
+// instance loses every handle without an error.
 
 const MODULE = 'js/preview_resizers.js';
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'site', MODULE), 'utf8');
+const SITE = path.join(__dirname, '..', 'site');
+const SRC = fs.readFileSync(path.join(SITE, MODULE), 'utf8');
+const HTML = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
+const { createPreviewResizers, previewTalkKey } = require('../site/js/preview_resizers');
 
-function loadAtTopOfBody() {
-  const listeners = { window: [], document: [] };
-  const timers = [];
-  const win = { addEventListener: (type) => listeners.window.push(type) };
-  const doc = {
-    readyState: 'loading',
-    addEventListener: (type) => listeners.document.push(type),
-    getElementById: () => null,
+function fakeStyle() {
+  const map = new Map();
+  const writes = [];
+  return {
+    map,
+    writes,
+    setProperty(name, value) { writes.push(name); map.set(name, String(value)); },
+    removeProperty(name) { map.delete(name); },
+    getPropertyValue(name) { return map.has(name) ? map.get(name) : ''; },
   };
-  vm.runInNewContext(SRC, { window: win, document: doc, setTimeout: (fn, ms) => timers.push(ms) });
-  return { win, listeners, timers };
+}
+
+function fakeListeners() {
+  const byType = {};
+  return {
+    byType,
+    addEventListener(type, fn) { (byType[type] = byType[type] || []).push(fn); },
+    removeEventListener(type, fn) { byType[type] = (byType[type] || []).filter((f) => f !== fn); },
+    dispatch(type, ev) { (byType[type] || []).slice().forEach((fn) => fn(ev || {})); },
+    count(type) { return (byType[type] || []).length; },
+  };
+}
+
+function fakeClassList() {
+  const set = new Set();
+  return {
+    set,
+    add(c) { set.add(c); },
+    remove(c) { set.delete(c); },
+    contains(c) { return set.has(c); },
+  };
+}
+
+function fakeEl(page, props) {
+  const attrs = new Map();
+  const ev = fakeListeners();
+  const el = Object.assign({
+    id: '',
+    className: '',
+    title: '',
+    tabIndex: -1,
+    style: fakeStyle(),
+    classList: fakeClassList(),
+    offsetHeight: 0,
+    clientWidth: 0,
+    parentNode: null,
+    nextSibling: null,
+    children: [],
+    computedFontSize: '',
+    rect: { left: 0, top: 0, width: 0, height: 0 },
+    captured: [],
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
+    addEventListener: ev.addEventListener,
+    removeEventListener: ev.removeEventListener,
+    dispatch: ev.dispatch,
+    listenerCount: ev.count,
+    setPointerCapture(id) { el.captured.push(id); },
+    releasePointerCapture(id) { el.captured = el.captured.filter((c) => c !== id); },
+    getBoundingClientRect() {
+      const r = el.rect;
+      return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.left + r.width, bottom: r.top + r.height };
+    },
+    insertBefore(node, ref) {
+      const i = ref ? el.children.indexOf(ref) : -1;
+      if (i === -1) el.children.push(node); else el.children.splice(i, 0, node);
+      node.parentNode = el;
+      page.attached.add(node);
+      return node;
+    },
+  }, props);
+  return el;
+}
+
+function fakePage(opts = {}) {
+  const page = { attached: new Set(), timers: [], warnings: [], observers: { resize: [], mutation: [] } };
+  const root = fakeEl(page, { tagName: 'HTML' });
+  const body = fakeEl(page, { tagName: 'BODY' });
+  const preview = opts.withPreview === false ? null : fakeEl(page, { id: 'view-preview' });
+  const container = fakeEl(page, { id: 'player-container' });
+  const wrap = fakeEl(page, { className: 'video-wrap' });
+  const overlay = fakeEl(page, {
+    id: 'subtitle-overlay',
+    clientWidth: opts.overlayWidth === undefined ? 960 : opts.overlayWidth,
+    offsetHeight: opts.overlayHeight === undefined ? 100 : opts.overlayHeight,
+    computedFontSize: '40px',
+  });
+  const fsHandle = opts.withFsHandle ? fakeEl(page, { id: 'fs-subs-resize' }) : null;
+  const fresh = fakeEl(page, { id: 'freshness-bar', offsetHeight: 25 });
+  const header = fakeEl(page, { className: 'header', offsetHeight: 48 });
+  if (preview) {
+    container.insertBefore(wrap, null);
+    if (fsHandle) container.insertBefore(fsHandle, null);
+    container.insertBefore(overlay, null);
+    if (opts.active !== false) preview.classList.add('active');
+    if (opts.fsMode) preview.classList.add('fs-mode');
+  }
+  page.attached.add(fresh);
+  if (preview) page.attached.add(preview);
+  [wrap, overlay, fsHandle].filter(Boolean).forEach((el) => {
+    Object.defineProperty(el, 'nextSibling', {
+      get() { const kids = el.parentNode ? el.parentNode.children : []; return kids[kids.indexOf(el) + 1] || null; },
+    });
+  });
+
+  const docEv = fakeListeners();
+  const document = {
+    readyState: opts.readyState || 'complete',
+    documentElement: root,
+    body,
+    addEventListener: docEv.addEventListener,
+    createElement: (tag) => fakeEl(page, { tagName: tag.toUpperCase() }),
+    getElementById: (id) => [...page.attached].find((el) => el.id === id) || null,
+    querySelector: (sel) => {
+      if (!preview) return null;
+      if (sel === '#view-preview .video-wrap') return wrap;
+      if (sel === '#view-preview .header') return header;
+      return null;
+    },
+  };
+  const winEv = fakeListeners();
+  const window = {
+    innerHeight: opts.innerHeight === undefined ? 800 : opts.innerHeight,
+    addEventListener: winEv.addEventListener,
+    removeEventListener: winEv.removeEventListener,
+    setTimeout: (fn, ms) => { page.timers.push({ fn, ms }); return page.timers.length; },
+    getComputedStyle: (el) => ({
+      getPropertyValue: (name) => el.style.getPropertyValue(name),
+      fontSize: el.computedFontSize,
+    }),
+    ResizeObserver: class { constructor(cb) { this.cb = cb; page.observers.resize.push(this); } observe(el) { this.target = el; } },
+    MutationObserver: class { constructor(cb) { this.cb = cb; page.observers.mutation.push(this); } observe(el, o) { this.target = el; this.options = o; } },
+  };
+  const storage = opts.storage === undefined ? fakeStorage() : opts.storage;
+  const env = { hash: opts.hash === undefined ? '#/preview/1990-01-01_talk/main' : opts.hash };
+  Object.assign(page, { root, body, preview, container, wrap, overlay, fsHandle, fresh, header, document, window, storage, env, docEv, winEv });
+  page.deps = {
+    document,
+    window,
+    storage,
+    talkKey: () => previewTalkKey(env.hash),
+    t: (key) => 'T(' + key + ')',
+  };
+  page.css = (name) => root.style.getPropertyValue(name);
+  page.byId = (id) => document.getElementById(id);
+  return page;
+}
+
+function fakeStorage(entries = {}) {
+  const map = new Map(Object.entries(entries));
+  return {
+    map,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: (k) => { map.delete(k); },
+  };
+}
+
+function throwingStorage() {
+  const boom = () => { throw new Error('SecurityError'); };
+  return { getItem: boom, setItem: boom, removeItem: boom };
+}
+
+const KEY = '1990-01-01_talk.main';
+
+function buildFromFakes(page) {
+  const realWarn = console.warn;
+  const r = createPreviewResizers(page.deps);
+  return Object.assign({}, r, {
+    applySubsPx: (...args) => {
+      console.warn = (...a) => page.warnings.push(a);
+      try { return r.applySubsPx(...args); } finally { console.warn = realWarn; }
+    },
+  });
+}
+
+function installed(opts) {
+  const page = fakePage(opts);
+  const r = buildFromFakes(page);
+  r.maybeInstallResize();
+  return { page, r };
+}
+
+function press(handle, clientY, extra = {}) {
+  handle.dispatch('pointerdown', Object.assign({ button: 0, clientY, pointerId: 7, preventDefault() {} }, extra));
+}
+function key(handle, k, shiftKey = false) {
+  let prevented = false;
+  handle.dispatch('keydown', { key: k, shiftKey, preventDefault() { prevented = true; } });
+  return prevented;
 }
 
 describe('preview resizers: wiring', () => {
   it('index.html loads the module as a classic script', () => {
     assert.ok(loadedScripts().some((s) => s.name === MODULE), 'index.html must load ' + MODULE);
-    const html = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
-    assert.match(html, /<script src="js\/preview_resizers\.js"><\/script>/,
+    assert.match(HTML, /<script src="js\/preview_resizers\.js"><\/script>/,
       'a defer/async tag would run it after showPreview() may already have asked for the handles');
   });
 
-  it('is the one source that defines window.maybeInstallResize', () => {
-    assert.deepStrictEqual(sourcesMentioning(/window\.maybeInstallResize\s*=(?!=)/), [MODULE]);
+  it('the module exports the factory and touches no page global itself', () => {
+    assert.strictEqual(typeof createPreviewResizers, 'function');
+    assert.doesNotMatch(SRC, /(^|[^.\w])(window|document|localStorage|location)\s*\./m);
+    assert.doesNotMatch(SRC, /(^|[^.\w])(setTimeout|getComputedStyle|ResizeObserver|MutationObserver)\s*\(/m);
+    assert.doesNotMatch(SRC, /window\.maybeInstallResize/);
+  });
+
+  it('index.html is the one source that defines window.maybeInstallResize', () => {
+    assert.deepStrictEqual(sourcesMentioning(/window\.maybeInstallResize\s*=(?!=)/), ['index.html']);
+  });
+
+  it('index.html makes the one instance right after loading the module', () => {
+    assert.deepStrictEqual(sourcesMentioning(/createPreviewResizers\(\{/), ['index.html']);
+    assert.strictEqual(HTML.match(/createPreviewResizers\(\{/g).length, 1);
+    const tag = HTML.indexOf('<script src="js/preview_resizers.js"></script>');
+    const make = HTML.indexOf('createPreviewResizers({');
+    const between = HTML.slice(tag, make);
+    assert.ok(tag !== -1 && make > tag, 'the instance is made after the module tag');
+    assert.strictEqual((between.match(/<script\b/g) || []).length, 2,
+      'in the inline script that follows the module tag, so it runs where the IIFE did');
   });
 });
 
-describe('preview resizers: what loading the module does', () => {
+function inlineScriptAfterModuleTag() {
+  const tag = '<script src="js/preview_resizers.js"></script>';
+  const after = HTML.slice(HTML.indexOf(tag) + tag.length);
+  // Cut by markers rather than an HTML regex (CodeQL js/bad-tag-filter).
+  const open = '<script>';
+  const rest = after.trimStart();
+  assert.ok(rest.startsWith(open), 'an inline <script> follows the module tag');
+  const body = rest.slice(open.length);
+  const end = body.indexOf('</' + 'script>');
+  assert.ok(end !== -1, 'the inline script is closed');
+  return body.slice(0, end);
+}
+
+function loadAtTopOfBody(readyState = 'loading') {
+  const listeners = { window: [], document: [] };
+  const timers = [];
+  const win = {
+    addEventListener: (type) => listeners.window.push(type),
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    innerHeight: 800,
+  };
+  const doc = {
+    readyState,
+    addEventListener: (type) => listeners.document.push(type),
+    getElementById: () => null,
+    querySelector: () => null,
+  };
+  const storage = fakeStorage();
+  const ctx = {
+    window: win,
+    document: doc,
+    location: { hash: '#/preview/a/b' },
+    setTimeout: (fn, ms) => timers.push(ms),
+    console,
+  };
+  win.setTimeout = ctx.setTimeout;
+  Object.defineProperty(win, 'localStorage', { get: () => storage });
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  vm.runInContext(inlineScriptAfterModuleTag(), ctx);
+  return { win, listeners, timers };
+}
+
+describe('preview resizers: what the top of <body> does', () => {
   it('exposes maybeInstallResize for showPreview()', () => {
     assert.strictEqual(typeof loadAtTopOfBody().win.maybeInstallResize, 'function');
   });
@@ -55,5 +303,457 @@ describe('preview resizers: what loading the module does', () => {
   it('does nothing while the preview view is not in the page', () => {
     const { win } = loadAtTopOfBody();
     assert.doesNotThrow(() => win.maybeInstallResize());
+  });
+
+  it('survives a browser that refuses localStorage', () => {
+    const ctx = { window: {}, document: { readyState: 'complete', getElementById: () => null, addEventListener() {} } };
+    ctx.window.addEventListener = () => {};
+    ctx.window.setTimeout = () => {};
+    Object.defineProperty(ctx.window, 'localStorage', { get: () => { throw new Error('SecurityError'); } });
+    ctx.setTimeout = () => {};
+    ctx.location = { hash: '' };
+    vm.createContext(ctx);
+    vm.runInContext(SRC, ctx);
+    assert.doesNotThrow(() => vm.runInContext(inlineScriptAfterModuleTag(), ctx));
+    assert.strictEqual(typeof ctx.window.maybeInstallResize, 'function');
+  });
+});
+
+describe('previewTalkKey', () => {
+  it('is talk.video for a preview hash', () => {
+    assert.strictEqual(previewTalkKey('#/preview/1990-01-01_talk/main'), '1990-01-01_talk.main');
+    assert.strictEqual(previewTalkKey('#/preview/T/V/extra'), 'T.V');
+    assert.strictEqual(previewTalkKey('#/preview/T/V?x=1'), 'T.V');
+  });
+
+  it('is __default for anything else', () => {
+    for (const h of ['', undefined, null, '#/', '#/review/T/V', '#/preview/T', '#/preview//V']) {
+      assert.strictEqual(previewTalkKey(h), '__default', String(h));
+    }
+  });
+});
+
+describe('start()', () => {
+  it('adopts the fullscreen handle on DOMContentLoaded while the page is still loading', () => {
+    const page = fakePage({ readyState: 'loading', withFsHandle: true });
+    buildFromFakes(page).start();
+    assert.strictEqual(page.docEv.count('DOMContentLoaded'), 1);
+    assert.strictEqual(page.fsHandle.getAttribute('role'), null);
+    page.docEv.dispatch('DOMContentLoaded');
+    assert.strictEqual(page.fsHandle.getAttribute('role'), 'separator');
+  });
+
+  it('adopts it at once when the document is already parsed', () => {
+    const page = fakePage({ readyState: 'interactive', withFsHandle: true });
+    buildFromFakes(page).start();
+    assert.strictEqual(page.docEv.count('DOMContentLoaded'), 0);
+    assert.strictEqual(page.fsHandle.getAttribute('role'), 'separator');
+  });
+
+  it('re-installs 50ms after a hash change or a resize, and once 400ms after start', () => {
+    const page = fakePage();
+    buildFromFakes(page).start();
+    assert.deepStrictEqual(page.timers.map((t) => t.ms), [400]);
+    assert.strictEqual(page.byId('preview-player-resize'), null);
+    page.timers[0].fn();
+    assert.ok(page.byId('preview-player-resize'), 'the 400ms timer installs');
+    page.winEv.dispatch('hashchange');
+    page.winEv.dispatch('resize');
+    assert.deepStrictEqual(page.timers.map((t) => t.ms), [400, 50, 50]);
+  });
+
+  it('a hash change re-keys the layout to the new talk', () => {
+    const page = fakePage();
+    page.storage.setItem('sy.preview_player.B.v', '30');
+    buildFromFakes(page).start();
+    page.timers[0].fn();
+    assert.strictEqual(page.css('--preview-player-h'), '54vh');
+    page.env.hash = '#/preview/B/v';
+    page.winEv.dispatch('hashchange');
+    page.timers[1].fn();
+    assert.strictEqual(page.css('--preview-player-h'), '30vh');
+  });
+});
+
+describe('maybeInstallResize', () => {
+  it('does nothing unless the preview is the active view, out of fullscreen', () => {
+    for (const opts of [{ active: false }, { fsMode: true }, { withPreview: false }]) {
+      const { page } = installed(opts);
+      assert.strictEqual(page.byId('preview-player-resize'), null, JSON.stringify(opts));
+      assert.deepStrictEqual(page.root.style.writes, [], JSON.stringify(opts));
+    }
+  });
+
+  it('puts the player handle after the video and the subtitle handle after the overlay', () => {
+    const { page } = installed();
+    assert.deepStrictEqual(page.container.children.map((el) => el.id || el.className),
+      ['video-wrap', 'preview-player-resize', 'subtitle-overlay', 'preview-subs-resize']);
+  });
+
+  it('builds each handle as a labelled, focusable separator', () => {
+    const { page } = installed();
+    for (const [id, titleKey] of [['preview-player-resize', 'preview.resize_player'], ['preview-subs-resize', 'preview.resize_subs']]) {
+      const h = page.byId(id);
+      assert.strictEqual(h.className, id);
+      assert.strictEqual(h.tagName, 'DIV');
+      assert.strictEqual(h.getAttribute('role'), 'separator');
+      assert.strictEqual(h.getAttribute('aria-orientation'), 'horizontal');
+      assert.strictEqual(h.getAttribute('data-i18n-title'), titleKey);
+      assert.strictEqual(h.getAttribute('data-i18n-aria-label'), titleKey);
+      assert.strictEqual(h.getAttribute('aria-label'), 'T(' + titleKey + ')');
+      assert.strictEqual(h.title, 'T(' + titleKey + ')');
+      assert.strictEqual(h.tabIndex, 0);
+    }
+  });
+
+  it('installs each handle once however often it is asked', () => {
+    const { page, r } = installed();
+    r.maybeInstallResize();
+    r.maybeInstallResize();
+    assert.strictEqual(page.container.children.length, 4);
+  });
+
+  it('without a stored layout: default player height, auto subtitle height', () => {
+    const { page } = installed();
+    assert.strictEqual(page.css('--preview-player-h'), '54vh');
+    assert.strictEqual(page.css('--preview-subs-h'), '');
+    assert.strictEqual(page.css('--preview-subs-scale'), '');
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+  });
+
+  it('clears a subtitle scale left by another talk', () => {
+    const page = fakePage();
+    page.root.style.setProperty('--preview-subs-scale', '2');
+    page.preview.setAttribute('data-subs-tuned', '1');
+    buildFromFakes(page).maybeInstallResize();
+    assert.strictEqual(page.css('--preview-subs-scale'), '');
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+  });
+
+  it('measures the freshness bar and the view header for the sticky offset', () => {
+    const { page } = installed();
+    assert.strictEqual(page.css('--freshness-h'), '25px');
+    assert.strictEqual(page.css('--view-header-h'), '48px');
+  });
+});
+
+describe('stored player height', () => {
+  const cases = [
+    ['30', '30vh'],
+    ['30.5', '30.5vh'],
+    ['5', '18vh'],
+    ['200', '88vh'],
+    ['abc', '54vh'],
+    ['', '54vh'],
+    ['Infinity', '54vh'],
+  ];
+  for (const [stored, css] of cases) {
+    it(`"${stored}" -> ${css}`, () => {
+      const { page } = installed({ storage: fakeStorage({ ['sy.preview_player.' + KEY]: stored }) });
+      assert.strictEqual(page.css('--preview-player-h'), css);
+    });
+  }
+
+  it('is read per talk and video', () => {
+    const storage = fakeStorage({ 'sy.preview_player.other.main': '30' });
+    const { page } = installed({ storage });
+    assert.strictEqual(page.css('--preview-player-h'), '54vh');
+  });
+
+  it('outside a preview hash it is the __default slot', () => {
+    const { page } = installed({ hash: '#/', storage: fakeStorage({ 'sy.preview_player.__default': '40' }) });
+    assert.strictEqual(page.css('--preview-player-h'), '40vh');
+  });
+
+  it('a storage that throws falls back to the defaults', () => {
+    const { page } = installed({ storage: throwingStorage() });
+    assert.strictEqual(page.css('--preview-player-h'), '54vh');
+    assert.strictEqual(page.css('--preview-subs-h'), '');
+  });
+
+  it('no storage at all falls back to the defaults too', () => {
+    const { page } = installed({ storage: null });
+    assert.strictEqual(page.css('--preview-player-h'), '54vh');
+  });
+});
+
+describe('stored subtitle height', () => {
+  // Overlay 960px wide: font limit (960-48)/15.3 -> height ceil(f/0.32)+40 = 227.
+  const cases = [
+    ['240', '227px', '2'],
+    ['150', '150px', '1.25'],
+    ['10', '60px', '0.5'],
+    ['1000', '227px', '4'],
+    ['abc', '120px', '1'],
+    ['', '120px', '1'],
+  ];
+  for (const [stored, h, scale] of cases) {
+    it(`"${stored}" -> height ${h}, scale ${scale}`, () => {
+      const { page } = installed({ storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: stored }) });
+      assert.strictEqual(page.css('--preview-subs-h'), h);
+      assert.strictEqual(page.css('--preview-subs-scale'), scale);
+      assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    });
+  }
+
+  it('the height limit follows the overlay width, within 60..720', () => {
+    const at = (w) => installed({ overlayWidth: w, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '1000' }) }).page.css('--preview-subs-h');
+    assert.strictEqual(at(0), '115px');      // font floor 24px -> 24/0.32 + 40
+    assert.strictEqual(at(1920), '423px');
+    assert.strictEqual(at(4000), '720px');
+  });
+});
+
+describe('applySubsPx', () => {
+  it('writes the height and the scale (height / 120, within 0.5..4)', () => {
+    const { page, r } = installed();
+    r.applySubsPx(240);
+    assert.strictEqual(page.css('--preview-subs-h'), '240px');
+    assert.strictEqual(page.css('--preview-subs-scale'), '2');
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    r.applySubsPx(30);
+    assert.strictEqual(page.css('--preview-subs-scale'), '0.5');
+    r.applySubsPx(900);
+    assert.strictEqual(page.css('--preview-subs-scale'), '4');
+  });
+
+  it('reads the scale from a second value when one is given', () => {
+    const { page, r } = installed();
+    r.applySubsPx(200, 300);
+    assert.strictEqual(page.css('--preview-subs-h'), '200px');
+    assert.strictEqual(page.css('--preview-subs-scale'), '2.5');
+    r.applySubsPx(200, NaN);
+    assert.strictEqual(page.css('--preview-subs-scale'), String(200 / 120));
+  });
+
+  it('refuses a non-finite height and says so', () => {
+    for (const bad of [NaN, Infinity, -Infinity, undefined, '120']) {
+      const { page, r } = installed();
+      const before = page.root.style.writes.length;
+      r.applySubsPx(bad);
+      assert.strictEqual(page.root.style.writes.length, before, String(bad));
+      assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+      assert.deepStrictEqual(page.warnings, [['[preview] applySubsPx ignored non-finite value:', bad]]);
+    }
+  });
+
+  it('skips rewriting a value that did not change', () => {
+    const { page, r } = installed();
+    r.applySubsPx(600);
+    const n = page.root.style.writes.length;
+    r.applySubsPx(600);
+    assert.strictEqual(page.root.style.writes.length, n);
+    r.applySubsPx(700); // same clamped scale 4: only the height is written
+    assert.deepStrictEqual(page.root.style.writes.slice(n), ['--preview-subs-h']);
+  });
+});
+
+describe('player handle', () => {
+  it('drags in vh of the window height and stores the result on release', () => {
+    const { page } = installed();
+    const h = page.byId('preview-player-resize');
+    press(h, 100);
+    assert.ok(h.classList.contains('dragging'));
+    assert.ok(page.body.classList.contains('preview-player-resize-active-body'));
+    assert.deepStrictEqual(h.captured, [7]);
+    page.winEv.dispatch('pointermove', { clientY: 180 });
+    assert.strictEqual(page.css('--preview-player-h'), '64vh');
+    assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), null, 'not stored mid-drag');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), '64');
+    assert.ok(!h.classList.contains('dragging'));
+    assert.ok(!page.body.classList.contains('preview-player-resize-active-body'));
+    assert.deepStrictEqual(h.captured, []);
+    for (const type of ['pointermove', 'pointerup', 'pointercancel']) assert.strictEqual(page.winEv.count(type), 0, type);
+  });
+
+  it('starts from the live CSS height and clamps to 18..88vh', () => {
+    const { page } = installed({ storage: fakeStorage({ ['sy.preview_player.' + KEY]: '80' }) });
+    const h = page.byId('preview-player-resize');
+    press(h, 0);
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    assert.strictEqual(page.css('--preview-player-h'), '88vh');
+    page.winEv.dispatch('pointermove', { clientY: -2000 });
+    assert.strictEqual(page.css('--preview-player-h'), '18vh');
+    page.winEv.dispatch('pointercancel');
+    assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), '18');
+  });
+
+  it('a press that never moved stores nothing', () => {
+    const { page } = installed();
+    const h = page.byId('preview-player-resize');
+    press(h, 100);
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), null);
+  });
+
+  it('ignores any button but the primary one', () => {
+    const { page } = installed();
+    const h = page.byId('preview-player-resize');
+    press(h, 100, { button: 2 });
+    assert.strictEqual(page.winEv.count('pointermove'), 0);
+    assert.ok(!h.classList.contains('dragging'));
+  });
+
+  it('arrow keys step 2vh (6vh with Shift) and store at once', () => {
+    const { page } = installed();
+    const h = page.byId('preview-player-resize');
+    assert.strictEqual(key(h, 'ArrowDown'), true);
+    assert.strictEqual(page.css('--preview-player-h'), '56vh');
+    assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), '56');
+    key(h, 'ArrowUp', true);
+    assert.strictEqual(page.css('--preview-player-h'), '50vh');
+    assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), '50');
+    assert.strictEqual(key(h, 'Enter'), false);
+  });
+
+  it('a double click goes back to 54vh and stores it', () => {
+    const { page } = installed({ storage: fakeStorage({ ['sy.preview_player.' + KEY]: '30' }) });
+    page.byId('preview-player-resize').dispatch('dblclick');
+    assert.strictEqual(page.css('--preview-player-h'), '54vh');
+    assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), '54');
+  });
+});
+
+describe('subtitle handle', () => {
+  it('drags in px from the live overlay height and stores the result on release', () => {
+    const { page } = installed({ overlayHeight: 100 });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 350 });
+    assert.strictEqual(page.css('--preview-subs-h'), '150px');
+    assert.strictEqual(page.css('--preview-subs-scale'), '1.25');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '150');
+  });
+
+  it('clamps to 60px and to the width-limited height', () => {
+    const { page } = installed({ overlayHeight: 100 });
+    const h = page.byId('preview-subs-resize');
+    press(h, 0);
+    page.winEv.dispatch('pointermove', { clientY: 1000 });
+    assert.strictEqual(page.css('--preview-subs-h'), '227px');
+    page.winEv.dispatch('pointermove', { clientY: -1000 });
+    assert.strictEqual(page.css('--preview-subs-h'), '60px');
+  });
+
+  it('with an overlay of no height, starts from the stored value', () => {
+    const { page } = installed({ overlayHeight: 0, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '200' }) });
+    const h = page.byId('preview-subs-resize');
+    press(h, 0);
+    page.winEv.dispatch('pointermove', { clientY: 10 });
+    assert.strictEqual(page.css('--preview-subs-h'), '210px');
+  });
+
+  it('arrow keys step 12px (32px with Shift)', () => {
+    const { page } = installed({ overlayHeight: 100 });
+    const h = page.byId('preview-subs-resize');
+    key(h, 'ArrowDown');
+    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '112');
+    key(h, 'ArrowUp', true);
+    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '68');
+  });
+
+  it('a double click forgets the subtitle layout', () => {
+    const { page } = installed({ storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '200' }) });
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    page.byId('preview-subs-resize').dispatch('dblclick');
+    assert.strictEqual(page.css('--preview-subs-h'), '');
+    assert.strictEqual(page.css('--preview-subs-scale'), '');
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), null);
+  });
+});
+
+describe('fullscreen subtitle handle', () => {
+  function fsPage(opts = {}) {
+    const page = fakePage(Object.assign({ withFsHandle: true, overlayHeight: 120 }, opts));
+    page.container.rect = { left: 0, top: 0, width: 1920, height: 1080 };
+    page.preview.style.setProperty('--preview-aspect', '16 / 9');
+    const r = buildFromFakes(page);
+    r.start();
+    return { page, r };
+  }
+
+  it('adopts the markup element as a separator whose ArrowUp grows', () => {
+    const { page } = fsPage();
+    const h = page.fsHandle;
+    assert.strictEqual(h.className, 'fs-subs-resize');
+    assert.strictEqual(h.getAttribute('role'), 'separator');
+    assert.strictEqual(h.getAttribute('data-i18n-title'), 'preview.resize_subs');
+    assert.strictEqual(h.title, 'T(preview.resize_subs)');
+    assert.strictEqual(h.tabIndex, 0);
+  });
+
+  it('follows the band height into --fs-band-h on its container', () => {
+    const { page } = fsPage();
+    const ro = page.observers.resize[0];
+    assert.strictEqual(ro.target, page.overlay);
+    page.overlay.offsetHeight = 140;
+    ro.cb();
+    assert.strictEqual(page.container.style.getPropertyValue('--fs-band-h'), '140px');
+  });
+
+  it('re-installs the embedded layout when the view leaves fullscreen', () => {
+    const { page } = fsPage();
+    const mo = page.observers.mutation[0];
+    assert.strictEqual(mo.target, page.preview);
+    assert.strictEqual(JSON.stringify(mo.options), JSON.stringify({ attributes: true, attributeFilter: ['class'] }));
+    page.preview.classList.add('fs-mode');
+    mo.cb();
+    assert.strictEqual(page.byId('preview-player-resize'), null);
+    page.preview.classList.remove('fs-mode');
+    mo.cb();
+    assert.ok(page.byId('preview-player-resize'));
+  });
+
+  it('a press that never left its spot changes and stores nothing', () => {
+    const { page } = fsPage();
+    const before = page.root.style.writes.length;
+    press(page.fsHandle, 500);
+    page.winEv.dispatch('pointermove', { clientY: 500 });
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.root.style.writes.length, before);
+    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), null);
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+  });
+
+  it('dragging up grows the scale by the burn arithmetic and stores it as px', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    press(page.fsHandle, 500);
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    page.winEv.dispatch('pointerup');
+    const range = fsScaleBand(1920, 1080, BURN_GEOMETRY, 0.5, 4);
+    const scale = fsScaleForDrag({
+      startScale: 1, dyUp: 100, videoW: 1920, videoH: 1080, range, geometry: BURN_GEOMETRY,
+      lines: fsBandLines(120, 40, 1080, BURN_GEOMETRY), scaleMin: 0.5, scaleMax: 4,
+    });
+    assert.ok(scale > 1, 'the drag grew the font');
+    assert.strictEqual(page.css('--preview-subs-h'), scale * 120 + 'px');
+    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), String(scale * 120));
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+  });
+
+  it('ArrowUp grows and ArrowDown shrinks', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    key(page.fsHandle, 'ArrowUp');
+    const up = parseFloat(page.storage.getItem('sy.preview_subs_h.' + KEY));
+    assert.strictEqual(up, 126);
+    key(page.fsHandle, 'ArrowDown', true);
+    assert.strictEqual(parseFloat(page.storage.getItem('sy.preview_subs_h.' + KEY)), 126 - 18);
+  });
+
+  it('a double click forgets the subtitle layout', () => {
+    const { page } = fsPage({ storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '200' }) });
+    page.fsHandle.dispatch('dblclick');
+    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), null);
+  });
+
+  it('without its markup, nothing is adopted or observed', () => {
+    const page = fakePage({ withFsHandle: false });
+    buildFromFakes(page).start();
+    assert.deepStrictEqual(page.observers, { resize: [], mutation: [] });
   });
 });
