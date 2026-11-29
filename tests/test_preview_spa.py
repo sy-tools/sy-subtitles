@@ -5264,6 +5264,55 @@ class TestStickyHeaders:
         assert rect["bottom"] > 0
         assert rect["top"] < 100  # near the top of viewport
 
+    def _list_summary_vs_player(self, page):
+        page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        page.wait_for_timeout(150)
+        return page.evaluate("""(() => {
+          const p = document.querySelector('#view-preview .player-container').getBoundingClientRect();
+          const s = document.querySelector('#view-preview .preview-list summary').getBoundingClientRect();
+          return {scroll_y: scrollY, player_bottom: p.bottom, summary_top: s.top,
+                  summary_bottom: s.bottom, viewport: innerHeight};
+        })()""")
+
+    def test_preview_list_summary_clear_of_player_with_empty_list(self, server, page):
+        self._goto_preview(server, page)
+        info = self._list_summary_vs_player(page)
+        assert info["summary_top"] >= info["player_bottom"] - 1, f"summary under the player: {info}"
+
+    def test_preview_list_summary_pinned_under_player_with_long_list(self, server, page):
+        self._goto_preview(server, page)
+        page.evaluate("""
+          const list = [...document.querySelectorAll('#marker-list, #edit-list')]
+            .find((l) => getComputedStyle(l).display !== 'none');
+          for (let i = 0; i < 100; i++) {
+            const li = document.createElement('li'); li.textContent = 'Row ' + i; list.appendChild(li);
+          }
+        """)
+        info = self._list_summary_vs_player(page)
+        assert info["scroll_y"] > 500, f"page failed to scroll: {info}"
+        assert info["summary_top"] >= info["player_bottom"] - 1, f"summary under the player: {info}"
+        assert info["summary_bottom"] <= info["viewport"], f"summary scrolled off-screen: {info}"
+
+    def test_preview_list_stays_centred_under_player_as_edits_arrive(self, server, page):
+        self._goto_preview(server, page)
+        info = page.evaluate("""(() => {
+          const centre = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+          const label = document.getElementById('preview-list-label');
+          const player = centre(document.querySelector('#view-preview .player-container'));
+          const empty = centre(label);
+          const lang = previewState.srtLang || 'uk';
+          previewState.edits = previewState.edits || {};
+          previewState.edits[lang] = {0: 'A short edit', 1: 'A somewhat longer edit of the second block'};
+          renderEditList();
+          const list = document.getElementById('edit-list');
+          return {player, empty, with_rows: centre(label), rows: list.children.length,
+                  list: centre(list)};
+        })()""")
+        assert info["rows"] > 0, f"no edit rows rendered: {info}"
+        assert abs(info["empty"] - info["player"]) < 10, f"summary off-centre: {info}"
+        assert abs(info["with_rows"] - info["empty"]) < 1, f"summary moved with rows: {info}"
+        assert abs(info["list"] - info["player"]) < 2, f"rows off-centre: {info}"
+
     def test_freshness_bar_above_view_header(self, server, page):
         """When both are pinned, freshness-bar must sit above the view header."""
         self._goto_review(server, page)

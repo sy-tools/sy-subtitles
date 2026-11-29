@@ -229,10 +229,22 @@ function createPreviewResizers(deps) {
     });
   }
 
+  // The list summary pins itself under the sticky player, whose height moves
+  // with the video, every cue and both handles — so it is observed, not read.
+  let chromeObserved = false;
+  function trackChromeHeight(container) {
+    const sync = () => doc.documentElement.style.setProperty('--preview-chrome-h', container.offsetHeight + 'px');
+    sync();
+    if (chromeObserved) return;
+    chromeObserved = true;
+    new win.ResizeObserver(sync).observe(container);
+  }
+
   function ensurePreviewResizers() {
     const wrap    = doc.querySelector('#view-preview .video-wrap');
     const overlay = doc.getElementById('subtitle-overlay');
     if (!wrap || !overlay) return;
+    trackChromeHeight(wrap.parentNode);
 
     if (!doc.getElementById('preview-player-resize')) {
       const h = makeDragHandle({
