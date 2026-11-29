@@ -85,10 +85,20 @@ describe('renderPipelineDAG', () => {
 
   it('labels every node through t()', () => {
     var html = dag(stagesOf(), null);
-    ['pipe.added', 'pipe.ai_transcribed', 'pipe.ai_translated', 'pipe.ai_reviewed',
+    ['pipe.ai_transcribed', 'pipe.ai_translated', 'pipe.ai_reviewed',
       'pipe.srt', 'pipe.issue', 'pipe.review', 'pipe.approved'].forEach((k) => {
       assert.ok(html.includes('>' + k + '<'), k + ' node missing');
     });
+  });
+
+  it('has no "added" node: a card exists only for a talk that was added', () => {
+    assert.ok(!dag(stagesOf(), null).includes('pipe.added'));
+    assert.ok(!dag(stagesOf({ textOnly: true }), null).includes('pipe.added'));
+  });
+
+  it('starts a text-only talk at its translation', () => {
+    var html = dag(stagesOf({ textOnly: true, translated: true }), null);
+    assert.ok(html.startsWith('<div class="pipe-dag"><span class="pipe-node done">pipe.ai_translated</span>'), html);
   });
 
   it('links the issue node to the review issue', () => {
@@ -107,10 +117,21 @@ describe('renderPipelineDAG', () => {
     assert.ok(html.includes('/issues/1&quot;&gt;&lt;b&gt;" class="pipe-node done"'));
   });
 
-  it('adds per-video progress once the talk has several videos', () => {
+  it('puts the subtitles count of a talk with several videos on its own line', () => {
+    var html = dag(stagesOf({ nVideos: 2, whisperProgress: '1/2', srtProgress: '0/2', srt: true }), null);
+    assert.ok(html.includes('<span class="pipe-node pipe-node--lines done" title="pipe.srt 0/2">'
+      + '<span class="pipe-node__line">pipe.srt</span><span class="pipe-node__line">0/2</span></span>'), html);
+  });
+
+  it('keeps the transcription count on the same line as its label', () => {
     var html = dag(stagesOf({ nVideos: 2, whisperProgress: '1/2', srtProgress: '0/2' }), null);
-    assert.ok(html.includes('>pipe.ai_transcribed 1/2<'));
-    assert.ok(html.includes('>pipe.srt 0/2<'));
+    assert.ok(html.includes('<span class="pipe-node">pipe.ai_transcribed 1/2</span>'), html);
+  });
+
+  it('keeps a one-video talk\'s nodes on one line, without a count', () => {
+    var html = dag(stagesOf({ whisperProgress: '1/1', srtProgress: '1/1' }), null);
+    assert.ok(html.includes('<span class="pipe-node">pipe.ai_transcribed</span>'), html);
+    assert.ok(html.includes('<span class="pipe-node">pipe.srt</span>'), html);
   });
 
   it('marks the review node by how far the review has got', () => {
@@ -136,45 +157,56 @@ describe('renderPipelineDAG: the EN source check node', () => {
   const stagesOf = (over) => Object.assign(
     { nVideos: 1, sourceCheck: 'pending', sourceCheckNoSrt: [], sourceCheckHasRecord: true }, over);
   const dag = (stages) => renderPipelineDAG({ id: ID }, stages, null, key, esc, safeHref, REPO);
-  const checkNode = (html) => (html.match(/<(a|span) [^>]*data-src-check="[^"]*"[^>]*>[^<]*<\/(a|span)>/) || [''])[0];
+  const checkNode = (html) => (html.match(
+    /<(a|span) [^>]*data-src-check="[^"]*"[^>]*>(?:<span class="pipe-node__line">[^<]*<\/span>)+<\/(a|span)>/) || [''])[0];
+  const lines = (node) => [...node.matchAll(/<span class="pipe-node__line">([^<]*)<\/span>/g)].map((m) => m[1]);
 
   it('node shows attention and opens the findings on the review screen, in the same tab', () => {
     var node = checkNode(dag(stagesOf({ sourceCheck: 'attention' })));
     assert.ok(node.startsWith('<a href="' + FINDINGS + '"'), node);
     assert.ok(!node.includes('target='), node);
-    assert.ok(node.includes('pipe-node src-attention'), node);
-    assert.ok(node.includes('>pipe.src_check: src_check.attention<'), node);
+    assert.ok(node.includes('pipe-node pipe-node--lines src-attention'), node);
+    assert.deepStrictEqual(lines(node), ['pipe.src_check', 'src_check.attention']);
+  });
+
+  it('stacks its label one part per line, so the row stays one line wide', () => {
+    var node = checkNode(dag(stagesOf({ sourceCheck: 'attention', sourceCheckNoSrt: ['Video-B'] })));
+    assert.deepStrictEqual(lines(node), ['pipe.src_check', 'src_check.attention', 'src_check.no_srt']);
+  });
+
+  it('keeps the whole label, as one sentence, in the tooltip', () => {
+    var node = checkNode(dag(stagesOf({ sourceCheck: 'attention', sourceCheckNoSrt: ['Video-B'] })));
+    assert.ok(node.includes('title="pipe.src_check: src_check.attention · src_check.no_srt"'), node);
   });
 
   it('draws clean as done and failed in its own colour, both linked', () => {
     var clean = checkNode(dag(stagesOf({ sourceCheck: 'clean' })));
-    assert.ok(clean.includes('class="pipe-node done"') && clean.includes(FINDINGS), clean);
+    assert.ok(clean.includes('class="pipe-node pipe-node--lines done"') && clean.includes(FINDINGS), clean);
     var failed = checkNode(dag(stagesOf({ sourceCheck: 'failed' })));
-    assert.ok(failed.includes('pipe-node src-failed') && failed.includes(FINDINGS), failed);
+    assert.ok(failed.includes('pipe-node pipe-node--lines src-failed') && failed.includes(FINDINGS), failed);
   });
 
   it('links pending too while a record exists: the findings pane says it is being recomputed', () => {
     var node = checkNode(dag(stagesOf({ sourceCheck: 'pending' })));
     assert.ok(node.startsWith('<a href="' + FINDINGS + '"'), node);
-    assert.ok(node.includes('>pipe.src_check: src_check.pending<'), node);
+    assert.deepStrictEqual(lines(node), ['pipe.src_check', 'src_check.pending']);
   });
 
   it('draws pending without a link when there is no record to open', () => {
     var node = checkNode(dag(stagesOf({ sourceCheck: 'pending', sourceCheckHasRecord: false })));
     assert.ok(node.startsWith('<span'), node);
-    assert.ok(node.includes('>pipe.src_check: src_check.pending<'), node);
+    assert.deepStrictEqual(lines(node), ['pipe.src_check', 'src_check.pending']);
   });
 
   it('node says no EN subtitles', () => {
     var node = checkNode(dag(stagesOf({ sourceCheck: 'clean', sourceCheckNoSrt: ['Video-B'] })));
-    assert.ok(node.includes('>pipe.src_check: src_check.clean · src_check.no_srt<'), node);
+    assert.deepStrictEqual(lines(node), ['pipe.src_check', 'src_check.clean', 'src_check.no_srt']);
   });
 
-  it('sits right after "added", before the translation', () => {
+  it('is the first node, before the translation', () => {
     var html = dag(stagesOf({ sourceCheck: 'clean' }));
-    var added = html.indexOf('>pipe.added<');
-    var check = html.indexOf('data-src-check');
-    assert.ok(added !== -1 && added < check && check < html.indexOf('>pipe.ai_translated<'));
+    assert.ok(/^<div class="pipe-dag"><(a|span) [^>]*data-src-check/.test(html), html);
+    assert.ok(html.indexOf('data-src-check') < html.indexOf('>pipe.ai_translated<'));
   });
 
   it('node absent for text-only', () => {

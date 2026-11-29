@@ -456,7 +456,10 @@ branch. <em>Pending</em> is dashed: the record was computed from other files tha
 the findings pane says it is being recomputed. With no record at all it links nowhere. A check made
 without EN subtitles says so.
 A talk without video has neither. On the card face the mark may break between the verdict and that
-note (<code>.src-check__part</code>), never inside either.</p>
+note (<code>.src-check__part</code>), never inside either. In the pipeline row, where it is the first node,
+its label stacks one part per line (<code>.pipe-node--lines</code>, <code>.pipe-node__line</code>), so it
+adds height rather than width and the row stays on one line; the whole label is its tooltip. The
+subtitles node of a talk with several videos puts its count on a second line the same way.</p>
 <div class="sg-row">
   <a href="#" class="src-check src-check--clean">EN check: clean</a>
   <a href="#" class="src-check src-check--attention">EN check: attention</a>
@@ -465,10 +468,11 @@ note (<code>.src-check__part</code>), never inside either.</p>
   <a href="#" class="src-check src-check--clean"><span class="src-check__part">EN check: clean</span> <span class="src-check__part">· no EN subtitles</span></a>
 </div>
 <div class="sg-row">
-  <a href="#" class="pipe-node done">EN check: clean</a>
-  <a href="#" class="pipe-node src-attention">EN check: attention</a>
-  <a href="#" class="pipe-node src-failed">EN check: failed</a>
-  <span class="pipe-node src-pending">EN check: pending</span>
+  <a href="#" class="pipe-node pipe-node--lines done" title="EN check: clean"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">clean</span></a>
+  <a href="#" class="pipe-node pipe-node--lines src-attention" title="EN check: attention · no EN subtitles"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">attention</span><span class="pipe-node__line">no EN subtitles</span></a>
+  <a href="#" class="pipe-node pipe-node--lines src-failed" title="EN check: failed"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">failed</span></a>
+  <span class="pipe-node pipe-node--lines src-pending" title="EN check: pending"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">pending</span></span>
+  <span class="pipe-node pipe-node--lines done" title="ai-subtitles 4/4"><span class="pipe-node__line">ai-subtitles</span><span class="pipe-node__line">4/4</span></span>
 </div>
 <div class="talk-item sg-card">
   <div class="talk-date"><span>1982-07-11 <a href="#" class="src-check src-check--attention">EN check: attention</a></span> <span class="review-badge in-progress">New</span></div>

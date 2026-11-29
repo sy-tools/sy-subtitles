@@ -9,20 +9,27 @@
 
 var _sourceCheck = typeof module !== 'undefined' && module.exports
   ? require('./source_check_view')
-  : { sourceCheckFindingsHref: sourceCheckFindingsHref, sourceCheckLabel: sourceCheckLabel };
+  : { sourceCheckFindingsHref: sourceCheckFindingsHref, sourceCheckLabel: sourceCheckLabel,
+      sourceCheckLabelLines: sourceCheckLabelLines };
 
 var SOURCE_CHECK_NODE_CLASS = { clean: 'done', attention: 'src-attention', failed: 'src-failed', pending: 'src-pending' };
 
 // Opens the talk's findings on the review screen, whose header links the full
-// report. Only a talk with no record at all links nowhere.
+// report. Only a talk with no record at all links nowhere. Its label is the
+// longest in the row, so it stacks one part per line rather than push the row
+// onto a second line.
 function sourceCheckNode(tk, stages, t, esc, safeHref) {
   var state = stages.sourceCheck;
   if (!state) return '';
   var label = _sourceCheck.sourceCheckLabel(state, stages.sourceCheckNoSrt, t);
-  var attrs = 'class="pipe-node ' + SOURCE_CHECK_NODE_CLASS[state] + '" data-src-check="' + esc(state) + '"';
+  var lines = _sourceCheck.sourceCheckLabelLines(state, stages.sourceCheckNoSrt, t).map(function(line) {
+    return '<span class="pipe-node__line">' + esc(line) + '</span>';
+  }).join('');
+  var attrs = 'class="pipe-node pipe-node--lines ' + SOURCE_CHECK_NODE_CLASS[state] + '" data-src-check="' + esc(state)
+    + '" title="' + esc(label) + '"';
   var href = stages.sourceCheckHasRecord ? safeHref(_sourceCheck.sourceCheckFindingsHref(tk.id)) : '';
-  if (href) return '<a href="' + href + '" ' + attrs + '>' + esc(label) + '</a>';
-  return '<span ' + attrs + '>' + esc(label) + '</span>';
+  if (href) return '<a href="' + href + '" ' + attrs + '>' + lines + '</a>';
+  return '<span ' + attrs + '>' + lines + '</span>';
 }
 
 function renderStatusBadge(status, reviewSt, t, esc, safeHref, REPO) {
@@ -40,18 +47,23 @@ function renderStatusBadge(status, reviewSt, t, esc, safeHref, REPO) {
 }
 
 function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
-  function node(label, done, href, extraCls) {
-    var cls = 'pipe-node' + (done ? ' done' : '') + (extraCls ? ' ' + extraCls : '');
+  // `count` (the subtitles node's per-video progress, "3/4") goes on a line of
+  // its own, so the node grows taller rather than wider.
+  function node(label, done, href, extraCls, count) {
+    var cls = 'pipe-node' + (count ? ' pipe-node--lines' : '') + (done ? ' done' : '') + (extraCls ? ' ' + extraCls : '');
+    var attrs = 'class="' + cls + '"' + (count ? ' title="' + esc(label + ' ' + count) + '"' : '');
+    var body = count
+      ? '<span class="pipe-node__line">' + esc(label) + '</span><span class="pipe-node__line">' + esc(count) + '</span>'
+      : esc(label);
     var sh = safeHref(href);
-    if (sh) return '<a href="' + sh + '" class="' + cls + '">' + esc(label) + '</a>';
-    return '<span class="' + cls + '">' + esc(label) + '</span>';
+    if (sh) return '<a href="' + sh + '" ' + attrs + '>' + body + '</a>';
+    return '<span ' + attrs + '>' + body + '</span>';
   }
   function arrow(done) {
     return '<span class="pipe-arrow' + (done ? ' done' : '') + '">&rarr;</span>';
   }
 
-  var wLabel = t('pipe.ai_transcribed') + (stages.nVideos > 1 ? ' ' + stages.whisperProgress : '');
-  var sLabel = t('pipe.srt') + (stages.nVideos > 1 ? ' ' + stages.srtProgress : '');
+  var several = stages.nVideos > 1;
   var reviewHref = st && st.issue_number ? 'https://github.com/' + REPO + '/issues/' + st.issue_number : '';
   var reviewNode = node(t('pipe.review'), stages.review || stages.approved, '', stages.approved ? 'approved' : (stages.review ? 'in-review' : ''))
     + arrow(stages.approved)
@@ -61,7 +73,6 @@ function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
   // whole build, and the issue follows it.
   if (stages.textOnly) {
     return '<div class="pipe-dag">'
-      + node(t('pipe.added'), true) + arrow(true)
       + node(t('pipe.ai_translated'), stages.translated) + arrow(stages.translated)
       + node(t('pipe.ai_reviewed'), stages.reviewed) + arrow(stages.translated && stages.hasIssue)
       + node(t('pipe.issue'), stages.hasIssue, reviewHref) + arrow(stages.hasIssue)
@@ -69,7 +80,7 @@ function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
       + '</div>';
   }
 
-  var topBranch = node(wLabel, stages.whisper);
+  var topBranch = node(t('pipe.ai_transcribed') + (several ? ' ' + stages.whisperProgress : ''), stages.whisper);
   var bottomBranch = node(t('pipe.ai_translated'), stages.translated)
     + arrow(stages.translated) + node(t('pipe.ai_reviewed'), stages.reviewed);
 
@@ -79,13 +90,12 @@ function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
     + '</div>';
 
   var joinFork = '<div class="pipe-fork">'
-    + '<div class="pipe-row">' + aiFork + arrow(stages.whisper && stages.reviewed) + node(sLabel, stages.srt) + '</div>'
+    + '<div class="pipe-row">' + aiFork + arrow(stages.whisper && stages.reviewed) + node(t('pipe.srt'), stages.srt, '', '', several ? stages.srtProgress : '') + '</div>'
     + '<div class="pipe-row">' + node(t('pipe.issue'), stages.hasIssue, reviewHref) + '</div>'
     + '</div>';
 
   var checkNode = sourceCheckNode(tk, stages, t, esc, safeHref);
   return '<div class="pipe-dag">'
-    + node(t('pipe.added'), true) + arrow(true)
     + (checkNode ? checkNode + arrow(stages.sourceCheck === 'clean') : '')
     + joinFork + arrow(stages.srt && stages.hasIssue)
     + reviewNode

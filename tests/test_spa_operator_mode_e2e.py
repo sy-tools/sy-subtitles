@@ -617,3 +617,37 @@ def test_an_index_that_cannot_be_read_leaves_every_mark_pending_without_a_toast(
     assert _chip(pg, "op-attention") == "0"
     assert not pg.evaluate("document.getElementById('toast').classList.contains('show')")
     ctx.close()
+
+
+TWO_VIDEO_META = (
+    "title: 'Test Talk: Subtitle Preview'\ndate: '2001-01-01'\nlocation: Test Location\nvideos:\n"
+    "- slug: Test-Video\n  title: Test Video\n- slug: Test-Video-2\n  title: Test Video 2\n"
+)
+
+
+def _lines_stack(locator):
+    return locator.evaluate(
+        "n => { const ls = [...n.querySelectorAll('.pipe-node__line')].map(l => l.getBoundingClientRect());"
+        " return ls.length > 1 && ls.every((r, i) => i === 0 || r.top >= ls[i - 1].bottom - 1); }"
+    )
+
+
+def test_the_pipeline_row_stacks_the_check_and_the_subtitles_count_and_has_no_added_node(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
+    pg.route(
+        f"**/raw.githubusercontent.com/**/{QA_TALK}/meta.yaml",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=TWO_VIDEO_META),
+    )
+    pg.goto(f"{server}{SPA_URL}")
+    _card(pg, QA_TALK).locator(".talk-title").click()
+    dag = _card(pg, QA_TALK).locator(".pipe-dag")
+    dag.wait_for(timeout=10000)
+    assert _lines_stack(dag.locator(".pipe-node[data-src-check]"))
+    subtitles = dag.locator(".pipe-node--lines:not([data-src-check])")
+    assert subtitles.count() == 1
+    assert subtitles.locator(".pipe-node__line").all_text_contents()[1] == "1/2"
+    assert _lines_stack(subtitles)
+    assert dag.locator(".pipe-node:not(.pipe-node--lines)", has_text="0/2").count() == 1
+    labels = [s.strip().lower() for s in dag.locator(".pipe-node").all_text_contents()]
+    assert "added" not in labels and "додано" not in labels
+    ctx.close()
