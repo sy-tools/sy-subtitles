@@ -517,6 +517,62 @@
 <script src="js/sync_player.js"></script>
 <script src="js/burn_driver.js"></script>
 <script>
+// The burn driver (js/burn_driver.js). Most of what it reads is defined by the
+// inline script below, so each of those is a getter or a wrapper, called only
+// once a handler runs — by when it exists. The entry points are page globals of
+// their own names, as the module's functions were.
+var burnDriver = (function() {
+  var storage = null;
+  try { storage = window.localStorage; } catch (_) {}
+  return createBurnDriver({
+    document: document,
+    window: window,
+    storage: storage,
+    fetch: function(url, opts) { return fetch(url, opts); },
+    previewState: function() { return previewState; },
+    editSync: function() { return editSync; },
+    manifest: function() { return manifest; },
+    currentLang: function() { return currentLang; },
+    t: function(key) { return t(key); },
+    pluralFor: function(n, key) { return pluralFor(n, key); },
+    showToast: function(msg) { return showToast(msg); },
+    confirm: function(opts) { return SPA.confirm(opts); },
+    ghWriteUser: function() { return ghWriteUser(); },
+    getAuthToken: function() { return getAuthToken(); },
+    github: {
+      api: function() { return API; },
+      repo: function() { return REPO; },
+      dispatchWorkflow: dispatchWorkflow,
+      listWorkflowRuns: listWorkflowRuns,
+      getRunJobs: getRunJobs,
+      listRunArtifacts: listRunArtifacts,
+      listBurnRuns: listBurnRuns,
+    },
+  });
+})();
+var burnFullVideo = burnDriver.burnFullVideo;
+var burnMakeHover = burnDriver.burnMakeHover;
+var clipPanelDragStart = burnDriver.clipPanelDragStart;
+var closeClipPanel = burnDriver.closeClipPanel;
+var createClip = burnDriver.createClip;
+var downloadSrt = burnDriver.downloadSrt;
+var onBurnDocumentClick = burnDriver.onBurnDocumentClick;
+var onBurnKeydown = burnDriver.onBurnKeydown;
+var onClipInput = burnDriver.onClipInput;
+var openClipPanel = burnDriver.openClipPanel;
+var placeClipPanel = burnDriver.placeClipPanel;
+var refreshBurnHistory = burnDriver.refreshBurnHistory;
+var resumeBurnWatch = burnDriver.resumeBurnWatch;
+var retranslateBurnPanel = burnDriver.retranslateBurnPanel;
+var setBurnFollowing = burnDriver.setBurnFollowing;
+var setClipFromPlayer = burnDriver.setClipFromPlayer;
+var stopBurnTimer = burnDriver.stopBurnTimer;
+var syncBurnFollowing = burnDriver.syncBurnFollowing;
+var toggleExportMenu = burnDriver.toggleExportMenu;
+var updateExportUi = burnDriver.updateExportUi;
+var videoItemAction = burnDriver.videoItemAction;
+</script>
+<script>
 // ============================================================
 // SRT Parser — timeToMs / parseSRT / findActiveSubtitle(Idx) live in
 // js/preview_srt_parser.js (loaded in <head>), the same module the Node
@@ -3924,7 +3980,8 @@ SPA.openPreviewEditor = function() {
   }
 };
 
-// Declared in js/burn_driver.js. Wired here, not there: SPA does not exist
+// The burn driver's entry points (js/burn_driver.js, its instance made right
+// after the module's tag). Wired here, not there: SPA does not exist
 // until this script creates it, and the listeners keep their place among the
 // page's other document listeners.
 SPA.toggleExportMenu = toggleExportMenu;
