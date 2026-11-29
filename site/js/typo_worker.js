@@ -1,14 +1,8 @@
 // The dictionary lives here, off the main thread.
 //
-// Parsing the Ukrainian hunspell dictionary costs ~4 seconds and ~290 MB — on
-// the main thread that is four seconds of frozen editor. Here it costs the user
-// nothing but a wait before the first hints appear, and the page stays live
-// throughout. Lookups afterwards are sub-microsecond, so a whole subtitle block
-// is judged faster than the next keystroke arrives.
-//
-// The main thread starts this worker only when the hints preference is on, and
-// terminates it when the preference goes off — that is what gives the memory
-// back.
+// Parsing the Ukrainian hunspell dictionary costs ~4 seconds and ~290 MB —
+// four seconds of frozen editor on the main thread. The main thread terminates
+// the worker when the hints preference goes off; that gives the memory back.
 //
 // Protocol:
 //   in   { seq, texts }       every visible field, in order
@@ -16,9 +10,9 @@
 //   out  { seq, spans }       per field, the spans of words neither source knows
 //   out  { failed: reason }   the dictionary could not be loaded
 //
-// A whole talk is judged at once rather than a cell at a time: a lookup is
-// sub-microsecond, so the batch costs milliseconds, and it spares the main
-// thread from tracking which cell changed across re-renders.
+// A whole talk is judged at once rather than a cell at a time: lookups are
+// sub-microsecond, and it spares the main thread from tracking which cell
+// changed across re-renders.
 //
 // `seq` is echoed back so the main thread can drop a reply that arrives after
 // the user has typed on — its offsets would no longer describe the screen.
@@ -26,12 +20,9 @@
 importScripts('vendor/typo.js', 'typo_hints.js');
 
 var dictionary = null;
-// Words the general dictionary does not know but this project uses anyway —
-// the Sahaja Yoga vocabulary and its transliterations. Built by
-// tools/build_wordlist.py from the talks and the glossary.
+// Built by tools/build_wordlist.py.
 var ownWords = null;
 
-// The two sources composed into one question; see js/typo_hints.js.
 var isKnown = null;
 
 self.onmessage = function (e) {
@@ -70,8 +61,7 @@ Promise.all([
     self.postMessage({ ready: true });
   })
   .catch(function (err) {
-    // Offline, or the assets are missing. Say so once: the main thread turns
-    // the hints off rather than leaving the user waiting for underlines that
-    // will never come.
+    // The main thread turns the hints off rather than leave the user waiting
+    // for underlines that will never come.
     self.postMessage({ failed: String((err && err.message) || err) });
   });

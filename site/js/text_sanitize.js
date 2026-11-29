@@ -8,16 +8,11 @@
 //     glossary/AGENTS.md. Ukrainian ONLY: English prose legitimately uses a
 //     straight double quote and an em dash, and applying these to it corrupts it.
 //
-// This exists because `contenteditable` injects &nbsp; on its own — when a space
-// is typed at the end of a text node, or two spaces in a row. The SPA commits
-// edited text straight to GitHub (js/edit_sync.js), so this is the last place
-// the characters can be stopped.
+// `contenteditable` injects &nbsp; on its own, and the SPA commits edited text
+// straight to GitHub, so this is the last place the characters can be stopped.
 //
 // Keep byte-for-byte equivalent to tools/text_normalize.py; both are tested
 // against tests/fixtures/text_hygiene_cases.json.
-//
-// Single source: loaded by the browser via <script src="js/text_sanitize.js">
-// in site/index.html AND require()d by the Node test suite — no inline mirror.
 //
 // Every invisible character is written as an escape: this repository bans
 // literal NBSP in source, and a literal here would be unreadable anyway.
@@ -91,10 +86,8 @@ var HYPHEN_DASH_LIVE_RE = /(^|[ \t\n])-(?=[ \t\n])/g;
 // would glue the ellipsis onto a preceding dash. The word character is captured
 // and re-emitted rather than matched in a lookbehind, which older Safari lacks.
 //
-// The class is spelled out instead of using \w: in JavaScript \w is ASCII-only,
-// so it would miss every Cyrillic letter and silently leave the rule inert on
-// exactly the text it exists for. Python's \w is Unicode-aware, so the twins
-// would have disagreed -- the shared fixture caught it.
+// The class is spelled out instead of using \w: in JavaScript \w is ASCII-only
+// and would miss every Cyrillic letter, while Python's \w is Unicode-aware.
 var ELLIPSIS_SPACE_RE = /([\p{L}\p{N}_])[ \t]+\.\.\./gu;
 
 // A straight quote following one of these opens; anything else closes. The
@@ -102,10 +95,9 @@ var ELLIPSIS_SPACE_RE = /([\p{L}\p{N}_])[ \t]+\.\.\./gu;
 // alternate, and every odd space: the typing-time pass leaves whitespace
 // alone, so the character before a just-typed quote is often the NBSP
 // contenteditable injected for the space before it.
-// FIELD_BREAKS is spelled out here rather than left implicit: sanitizeFieldText
-// folds every one of them to a space, so a quote after one opens once the value
-// is stored. Missing U+2028 made the typing-time pass close it instead, and the
-// field then showed the opposite of what saving produced.
+// FIELD_BREAKS are included because sanitizeFieldText folds each to a space,
+// so a quote after one opens once the value is stored; the typing-time pass
+// must agree with what saving produces.
 var FIELD_BREAKS = '\t\n\r\u2028\u2029';
 var QUOTE_OPENS_AFTER = ' ([{«–' + FIELD_BREAKS + ODD_SPACES;
 
