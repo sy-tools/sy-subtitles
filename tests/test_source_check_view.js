@@ -236,7 +236,8 @@ describe('renderSourceCheckMark', () => {
   });
 
   it('says no EN subtitles, so a partial check never reads as a full one', () => {
-    const text = mark('clean', ['A']).replace(/<[^>]+>/g, '');
+    const parts = mark('clean', ['A']).match(/<span class="src-check__part">([^<]*)<\/span>/g);
+    const text = parts.map((p) => p.slice(p.indexOf('>') + 1, p.lastIndexOf('<'))).join(' ');
     assert.strictEqual(text, 'pipe.src_check: src_check.clean · src_check.no_srt');
   });
 
