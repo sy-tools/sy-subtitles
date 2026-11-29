@@ -1589,7 +1589,7 @@ function createBurnDriver(deps) {
     placeClipPanel();
     paintClipProblem();
     if (start.focus) start.focus();
-    var player = deps.previewState().player;
+    var player = deps.previewState() && deps.previewState().player;
     if (!player || !player.getDuration) return Promise.resolve();
     return player.getDuration().then(function(sec) {
       if (!clipPanelOpenFor(talkId, videoSlug)) return;

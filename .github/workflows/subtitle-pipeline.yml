@@ -213,9 +213,8 @@ jobs:
           whisper_talk_ids = set()
 
           def runner_can_fetch(video):
-              # Same question whisper.yml's discover asks. A video with no
-              # link, or a ref that does not decode, is left for whisper.yml
-              # to judge, as before.
+              # Same question whisper.yml's discover asks. No link, or a ref
+              # that does not decode, is left for whisper.yml to judge.
               if not video.get("video_ref"):
                   return True
               try:
@@ -248,8 +247,7 @@ jobs:
                   slugs_seen.add(slug)
                   video_includes.append({"talk_id": talk_id, "video_slug": slug})
                   whisper_path = f"talks/{talk_id}/{slug}/source/whisper.json"
-                  # Same rule as whisper.yml's own discover: a video declared
-                  # `sync: ignored` is not sent to whisper, so a missing
+                  # As in whisper.yml's discover: an ignored video's missing
                   # whisper.json must not send its talk there on every run.
                   if slug in ignored:
                       print(f"IGNORED: {talk_id}/{slug}")
@@ -259,9 +257,8 @@ jobs:
                       whisper_talk_ids.add(talk_id)
                       print(f"WHISPER NEEDED: {talk_id}/{slug}")
                   else:
-                      # whisper.yml would only skip it. Sending the talk there
-                      # anyway makes the run look as if whisper ran for this
-                      # video, and sends it back on every later run.
+                      # whisper.yml would only skip it, while the run would look
+                      # as if whisper ran, and send it back on every later run.
                       print(
                           f"::warning::{talk_id}/{slug}: no whisper.json, and a runner cannot fetch this video "
                           "(no Bunny or Drive mirror in media_refs; YouTube refuses GitHub's runners). It builds on "
@@ -364,8 +361,7 @@ jobs:
         env:
           TALK_ID: ${{ matrix.talk_id }}
         run: |
-          # Snapshot has transcript_uk.txt at the video level; any video in
-          # the talk will do (they all share the talk-level transcript).
+          # Any video's snapshot will do: all hold the talk's one transcript.
           snap=$(ls -d tests/fixtures/pipeline_snapshots/"${TALK_ID}"/*/ 2>/dev/null | head -1)
           if [ -z "$snap" ]; then
             echo "::error::no snapshot for ${TALK_ID}"; exit 1
@@ -617,8 +613,7 @@ jobs:
           ls -la translation__*/ 2>/dev/null || echo "No translation__* dirs found"
           find . -maxdepth 3 -name "transcript_uk.txt" 2>/dev/null || true
 
-          # Prepare-build only processes ONE talk at a time, so copy the
-          # contents of whichever translation__* directory is present.
+          # One talk per run, so whichever translation__* dir is present is its.
           for dir in translation__*/; do
             [ -d "$dir" ] || continue
             echo "Processing: $(basename "$dir")"
@@ -631,7 +626,7 @@ jobs:
             done
           done
 
-          # Fallback: check if files were extracted flat
+          # download-artifact extracts a lone matching artifact flat.
           if [ ! -f "talks/${TALK_ID}/transcript_uk.txt" ]; then
             echo "=== Fallback: searching workspace ==="
             src=$(find . -name "transcript_uk.txt" -not -path "./talks/*" -type f | head -1)
@@ -691,12 +686,9 @@ jobs:
           TALK_ID="${{ needs.discover.outputs.talk_id }}"
           TALK="talks/$TALK_ID"
 
-          # Which videos get a build of their own is declared in meta.yaml
-          # under `sync:` and read through tools.video_roles — the one
-          # interpreter of that key: the primary, if the talk has one, then
-          # every independent video. A talk of equal parts (a workshop on
-          # several tapes) has no primary; each part is built as its slice of
-          # the one transcript.
+          # The primary, if the talk has one, then every independent video. A
+          # talk of equal parts (a workshop on several tapes) has no primary;
+          # each part is built as its slice of the one transcript.
           BUILD_VIDEOS=$(python -m tools.video_roles --talk-dir "$TALK" --build-videos)
           if [ -z "$BUILD_VIDEOS" ]; then
             echo "::error::${TALK_ID}: no video to build — meta.yaml declares neither 'sync: primary' nor 'sync: independent'"
@@ -1032,11 +1024,9 @@ jobs:
           SLICE: ${{ matrix.slice }}
         run: |
           N=$(python3 -c "import json; print(len(json.load(open('talks/${TALK_ID}/${VIDEO_SLUG}/work/uk_blocks.json'))))")
-          # WHISPER mode: every uk_block must have a timecode — exact count.
-          # EN-SRT mode: the builder agent is allowed to SKIP UK blocks with no EN
-          # counterpart, so count is an upper bound; IDs must still be
-          # strictly ascending. A SLICE skips every block another video
-          # speaks, in either mode.
+          # Whisper mode times every UK block. In en-srt mode the builder may
+          # skip blocks with no EN counterpart, and a slice skips every block
+          # another video speaks: the count is then only an upper bound.
           if [ "$TIMING_SOURCE" = "en-srt" ] || [ "$SLICE" = "true" ]; then
             python -m tools.validate_artifacts \
               --timecodes "talks/${TALK_ID}/${VIDEO_SLUG}/work/timecodes.txt" \
@@ -1063,9 +1053,8 @@ jobs:
           VIDEO_SLUG: ${{ matrix.video_slug }}
         run: |
           # Word timings let the merge phases tell "timecodes touch" apart from
-          # "speech is continuous" — without them a block inherited from a
-          # padded EN SRT gets merged with its neighbour across a pause. The
-          # whisper job is conditional, so pass the file only when it exists.
+          # "speech is continuous": without them a block inherited from a
+          # padded EN SRT gets merged with its neighbour across a pause.
           WHISPER="talks/${TALK_ID}/${VIDEO_SLUG}/source/whisper.json"
           WHISPER_FLAG=""
           if [ -f "${WHISPER}" ]; then
@@ -1076,11 +1065,7 @@ jobs:
           # Without a budget the phases that borrow reading time from neighbours
           # carry blocks seconds away from the speech they translate. 2s is where
           # tightening stops paying across the corpus: 1.5s and 1s buy no better
-          # sync and start adding blocks above the hard CPS ceiling. The budget
-          # needs the builder's anchors, and gives way to that ceiling in dense
-          # passages rather than make a block unreadable. Its cost is comfort,
-          # not readability: more blocks sit between the 15 CPS target and the
-          # ceiling.
+          # sync and start adding blocks above the hard CPS ceiling.
           python -m tools.optimize_srt \
             --srt "talks/${TALK_ID}/${VIDEO_SLUG}/final/uk.srt" \
             --output "talks/${TALK_ID}/${VIDEO_SLUG}/final/uk.srt" \
@@ -1154,9 +1139,8 @@ jobs:
           TALK="talks/${TALK_ID}"
           FIRST="${VIDEO_SLUG}"
 
-          # This leg's own video, plus — on the primary leg — the derived
-          # videos it just built. Other legs validate their own videos; an
-          # SRT this run did not make is not this leg's to judge.
+          # On the primary leg, also the derived videos it just built. An SRT
+          # another leg made, or this run did not, is not this leg's to judge.
           LEG_VIDEOS="${VIDEO_SLUG}"
           if [ "${ROLE}" = "primary" ]; then
             LEG_VIDEOS="${LEG_VIDEOS} $(python -m tools.video_roles --talk-dir "${TALK}" --role derived | tr '\n' ' ')"
@@ -1170,25 +1154,19 @@ jobs:
             fi
             EXTRA_FLAGS=""
             if [ "${slug}" != "${FIRST}" ]; then
-              # Secondary is derivative: text comes from primary (already
-              # passed text check), timing comes from offset/resync (may
-              # produce occasional high-CPS blocks unfixable without silence).
+              # Derived: the text passed its check on the primary, and the
+              # offset/resync timing can leave high-CPS blocks no silence fixes.
               EXTRA_FLAGS="--skip-text-check --skip-time-check --skip-cps-check"
             elif [ "${TIMING_SOURCE}" = "en-srt" ]; then
-              # Primary in en-srt mode: the builder agent is instructed to DROP UK blocks
-              # with no EN counterpart (trailing signatures, stage
-              # directions), so transcript ↔ SRT word equality no longer
-              # holds. Replace text-preservation with a block-count sanity
-              # check against EN SRT; time range still enforced.
+              # The builder drops UK blocks with no EN counterpart, so word
+              # equality with the transcript cannot hold; a block count
+              # against the EN SRT stands in for it.
               EXTRA_FLAGS="--skip-text-check --compare-block-count"
             elif [ "${SLICE}" = "true" ]; then
               # A slice holds only its own recording's part of the
               # transcript; coverage across the slices is checked in commit.
               EXTRA_FLAGS="--skip-text-check"
             fi
-            # Anchor matches the builder's timing source:
-            #   whisper mode → --whisper-json (whisper words)
-            #   en-srt mode  → --en-srt       (EN SRT blocks)
             ANCHOR_FLAG=""
             if [ "${TIMING_SOURCE}" = "en-srt" ]; then
               EN_SRT=$(python -c "import sys; from tools.srt_utils import timing_en_srt; print(timing_en_srt(sys.argv[1]) or '')" "${VIDEO}")
@@ -1299,10 +1277,8 @@ jobs:
           TALK_ID: ${{ needs.discover.outputs.talk_id }}
           TRANSLATED: ${{ needs.translate-and-review.result }}
         run: |
-          # Each build video is verified against its own snapshot; derived
-          # videos come from the primary through offset_srt apply, so they
-          # are trivially so. A build video without a snapshot is not
-          # verified — but at least one must be.
+          # Derived videos come from the primary through offset_srt apply, so
+          # only build videos are verified; at least one must have a snapshot.
           videos=$(python -m tools.video_roles --talk-dir "talks/${TALK_ID}" --build-videos)
           if [ -z "$videos" ]; then
             echo "::error::${TALK_ID}: no video to build — meta.yaml declares neither 'sync: primary' nor 'sync: independent'"
@@ -1427,7 +1403,6 @@ jobs:
           TRANSLATE_RESULT: ${{ needs.translate-and-review.result }}
           TALK_ID: ${{ needs.discover.outputs.talk_id }}
         run: |
-          # Translation — only when translate-and-review passed verification.
           if [ "$TRANSLATE_RESULT" = "failure" ]; then
             echo "=== Translation artifacts SKIPPED (translate-and-review=$TRANSLATE_RESULT) ==="
           elif [ -d /tmp/translation ]; then
@@ -1442,9 +1417,8 @@ jobs:
             done
           fi
 
-          # Subtitles — per video, only from a leg that passed every step
-          # (the video's directory carries `leg_ok`). A talk built as several
-          # slices keeps the parts that passed when one part fails.
+          # Per video, only from a leg that passed (its dir carries `leg_ok`):
+          # a talk built as slices keeps the parts that passed.
           SHIPPED=false
           if [ -d /tmp/subtitles ]; then
             echo "=== Subtitle artifacts (build-timecodes=$BUILD_RESULT) ==="
@@ -1468,9 +1442,8 @@ jobs:
             done
           fi
           echo "shipped=$SHIPPED" >> "$GITHUB_OUTPUT"
-          # Every leg passed, so every leg's videos must be here. Shipping none
-          # of them while reporting success is how a broken placement would
-          # otherwise hide.
+          # Every leg passed, so every leg's videos must be here, or a broken
+          # placement hides behind a success.
           if [ "$BUILD_RESULT" = "success" ] && [ "$SHIPPED" != "true" ]; then
             echo "::error::build-timecodes succeeded but no video carried a leg_ok marker — nothing was placed"
             exit 1
@@ -1572,9 +1545,8 @@ jobs:
             echo "Review issue #$EXISTING already exists and this run built nothing — leaving its status"
           elif [ -n "$EXISTING" ]; then
             # A rebuild invalidates an approval, but never a claim: an
-            # assigned issue stays review:in-progress. Resetting it to
-            # review:pending left the assignee in place while the SPA
-            # advertised the talk as needing a reviewer (issue #895).
+            # assigned issue stays review:in-progress, or the SPA would
+            # advertise a claimed talk as needing a reviewer.
             CLAIMED=$(gh issue view "$EXISTING" --json assignees --jq '.assignees | length')
             if [ "$CLAIMED" -gt 0 ]; then
               NEXT_LABEL="review:in-progress"

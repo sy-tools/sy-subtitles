@@ -85,7 +85,6 @@ jobs:
               except InvalidWorkflowInput as e:
                   die(str(e))
 
-          # Find meta.yaml files
           if talk_id_input:
               meta_paths = [f"talks/{talk_id_input}/meta.yaml"]
           else:
@@ -110,10 +109,9 @@ jobs:
                   meta = yaml.safe_load(f)
 
               videos = meta.get("videos", [])
-              # A video declared `sync: ignored` is never read, so it needs
-              # no timestamps. Without this a wordless video is re-queued on
-              # every run: its empty whisper.json fails the contract and is
-              # never committed, so the file this loop looks for never exists.
+              # A `sync: ignored` video is never read, so it needs no timestamps.
+              # Queued, a wordless one would come back every run: its empty
+              # whisper.json fails the contract and is never committed.
               ignored = declared_ignored_slugs(f"talks/{talk_id}")
               for video in videos:
                   slug = video["slug"]
@@ -132,9 +130,6 @@ jobs:
                       fetchable = bool(download_candidates(video, ci=True))
                   except (InvalidWorkflowInput, ValueError) as e:
                       die(f"{meta_path}: {e}")
-                  # A YouTube video with no mirror (Bunny or Drive) cannot be fetched by
-                  # a runner (YouTube refuses them); queueing it would only
-                  # fail at the download.
                   if not fetchable:
                       print(
                           f"::warning::{talk_id}/{slug}: no download mirror (media_refs) and YouTube refuses "
@@ -210,10 +205,8 @@ jobs:
       - name: Download video (temporary)
         run: |
           set -euo pipefail
-          # The resolver masks each source before trying it and, when all
-          # fail, says why and points at tools.local_whisper. --ci: YouTube
-          # refuses GitHub's runners, so a YouTube video comes from its Bunny or Drive
-          # mirrors here.
+          # --ci: YouTube refuses GitHub's runners, so a YouTube video comes
+          # from its Bunny or Drive mirror.
           mkdir -p /tmp/whisper_work
           python3 -m tools.video_media download --ci \
             --talk-id "$TALK_ID" --video-slug "$VIDEO_SLUG" \
@@ -302,7 +295,7 @@ jobs:
           ls -d whisper-downloads/whisper__*/ 2>/dev/null || echo "No whisper__ subdirs"
 
           placed=0
-          # Strategy 1: subdirectories (merge-multiple: false creates dirs)
+          # merge-multiple: false extracts each artifact into its own dir.
           for dir in whisper-downloads/whisper__*/; do
             [ -d "$dir" ] || continue
             name="$(basename "$dir")"
@@ -322,8 +315,8 @@ jobs:
             fi
           done
 
-          # Strategy 2: flat extraction fallback — download-artifact@v6 sometimes
-          # extracts a single artifact flat (no subdir). Recover names via gh API.
+          # A single artifact is sometimes extracted flat, with no dir to name
+          # it; recover the name through the API.
           if [ "$placed" -eq 0 ] && [ -f "whisper-downloads/whisper.json" ]; then
             echo "WARN: flat extraction detected, resolving via gh API"
             artifact_name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
