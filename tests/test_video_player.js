@@ -402,6 +402,33 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     assert.deepStrictEqual(seen.map((e) => e[0]), ['seeked'], 'the viewer never saw it play');
   });
 
+  it('the start a seek makes is silent, and the sound is back once it is stopped', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    await player.setCurrentTime(60);
+    await settle();
+    assert.deepStrictEqual(Array.from(mock()._startsMuted), [true], 'not a moment of the talk is heard');
+    assert.strictEqual(mock().isMuted(), false);
+  });
+
+  it('a viewer who muted the player finds it still muted after the stopped start', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().mute();
+    await player.setCurrentTime(60);
+    await settle();
+    assert.strictEqual(mock().isMuted(), true);
+  });
+
+  it('the stopped start announces the frame it left showing, so the poster can step aside', async () => {
+    const { player } = ytPlayer();
+    const seen = record(player, ['frame', 'play']);
+    await player.ready();
+    await player.setCurrentTime(60);
+    await settle();
+    assert.deepStrictEqual(seen, [['frame', { seconds: 60 }]]);
+  });
+
   it("the start it stops still has YouTube's captions unloaded (they would sit under ours, paused)", async () => {
     const { player, mock } = ytPlayer();
     await player.ready();
@@ -460,8 +487,8 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     assert.strictEqual(seen.length, 1);
   });
 
-  it('play() right behind a seek plays', async () => {
-    const { player } = ytPlayer();
+  it('play() right behind a seek plays, with sound', async () => {
+    const { player, mock } = ytPlayer();
     const seen = record(player, ['play']);
     await player.ready();
     await player.setCurrentTime(60);
@@ -469,6 +496,7 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     await settle();
     assert.strictEqual(await player.getPaused(), false);
     assert.strictEqual(seen.length, 1);
+    assert.strictEqual(mock().isMuted(), false);
   });
 
   it("after the stop, YouTube's own play button plays", async () => {
@@ -494,6 +522,7 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     mock().playVideo();
     assert.strictEqual(await player.getPaused(), false);
     assert.strictEqual(seen.length, 1);
+    assert.deepStrictEqual(Array.from(mock()._startsMuted), [false], 'the sound the seek took is back for the viewer\'s play');
   });
 
   it('the hold lasts through a slow buffer', async () => {
@@ -620,6 +649,12 @@ describe('video poster', () => {
     poster.el.dispatch('click');
     poster.el.dispatch('click');
     assert.strictEqual(player.plays, 1);
+  });
+
+  it('a frame left showing away from the start takes the poster away: it stands only for the start', () => {
+    const { player, poster } = setup();
+    player.emit('frame', { seconds: 120 });
+    assert.strictEqual(poster.el.parentNode, null);
   });
 
   it('playback started elsewhere (keyboard, sync) takes the poster away too', () => {
