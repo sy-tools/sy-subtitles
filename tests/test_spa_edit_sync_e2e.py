@@ -59,7 +59,7 @@ VIDEO_SLUG = "Test-Video"
 SYNC_TARGET = "transcript-uk"
 SYNC_BRANCH = f"sync/{LOGIN}/{TALK_ID}--{SYNC_TARGET}"
 STATE_PATH = f".review-sync/{TALK_ID}/{SYNC_TARGET}.json"
-REVIEW_KEY = f"review_{TALK_ID}"
+REVIEW_KEY = f"review_transcript_{TALK_ID}_uk"
 SYNC_BASE_KEY = f"sy_sync_base_{TALK_ID}__{SYNC_TARGET}"
 
 PR_NUMBER = 88

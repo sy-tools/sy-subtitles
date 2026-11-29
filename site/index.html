@@ -6496,7 +6496,8 @@ function showReview(talkId) {
   document.getElementById('r-title').textContent = talk ? talk.title : talkId;
   document.title = 'Review: ' + (talk ? talk.title : talkId);
 
-  var skey = 'review_' + talkId;
+  migrateLegacyTranscriptDrafts(talkId, localStorage);
+  var skey = transcriptReviewKey(talkId, reviewState.rightLang);
   try { var s = JSON.parse(localStorage.getItem(skey) || '{}'); reviewState.marks = s.marks || {}; reviewState.edits = s.edits || {}; } catch(e) {}
 
   updateColHeaders();
@@ -7006,7 +7007,7 @@ function reviewStorageKey() {
     return 'review_srt_' + reviewState.talkId + '_' + reviewState.videoSlug
       + '_' + reviewState.srtLeftLang + '_' + reviewState.srtRightLang;
   }
-  return 'review_' + reviewState.talkId;
+  return transcriptReviewKey(reviewState.talkId, reviewState.rightLang);
 }
 
 // After a failed mode/talk load the in-memory rows/edits still belong to the
@@ -7345,6 +7346,8 @@ function ensureEditSync() {
     buildFiles: buildSyncFiles,
     filePath: tgt.filePath,
     editsKey: tgt.editsKey,
+    legacyEditsKeys: tgt.legacyEditsKeys,
+    editsLang: tgt.editsLang,
     parseFile: syncFileTexts(tgt.fileKind),
     // Invisible characters only -- these are whole rebuilt files.
     sanitize: sanitizeInvisible,
@@ -8713,34 +8716,16 @@ SPA.switchTranscript = function(side, lang) {
   var current = side === 'left' ? reviewState.leftLang : reviewState.rightLang;
   if (lang === current) { document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); }); return; }
 
-  function doSwitch() {
-    document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
-    var left = side === 'left' ? lang : reviewState.leftLang;
-    var right = side === 'right' ? lang : reviewState.rightLang;
-    // Save per-talk language choice
-    localStorage.setItem('sy_review_langs_' + reviewState.talkId, JSON.stringify({ left: left, right: right }));
-    var base = '#/review/' + reviewState.talkId;
-    if (left !== 'en' || right !== 'uk') base += '?left=' + left + '&right=' + right;
-    location.hash = base;
-  }
-
-  if (Object.keys(reviewState.edits).length > 0) {
-    SPA.confirm({
-      title: t('confirm.unsaved_edits'),
-      body: t('modal.clear_edits_body'),
-      confirmLabel: t('modal.discard'),
-      cancelLabel: t('modal.cancel'),
-      danger: true,
-    }).then(function(ok) {
-      if (!ok) return;
-      reviewState.edits = {};
-      reviewState.marks = {};
-      saveReview();
-      doSwitch();
-    });
-    return;
-  }
-  doSwitch();
+  // Each language keeps its own draft (transcriptReviewKey), so a switch leaves
+  // the one on screen saved for when that language is opened again.
+  document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
+  var left = side === 'left' ? lang : reviewState.leftLang;
+  var right = side === 'right' ? lang : reviewState.rightLang;
+  // Save per-talk language choice
+  localStorage.setItem('sy_review_langs_' + reviewState.talkId, JSON.stringify({ left: left, right: right }));
+  var base = '#/review/' + reviewState.talkId;
+  if (left !== 'en' || right !== 'uk') base += '?left=' + left + '&right=' + right;
+  location.hash = base;
 };
 
 document.addEventListener('click', function(e) {

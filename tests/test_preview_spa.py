@@ -1895,7 +1895,7 @@ class TestReviewEditing:
         cell.type(" edited")
         cell.press("Tab")
         page.wait_for_timeout(200)
-        data = page.evaluate("localStorage.getItem('review_2001-01-01_Test-Talk')")
+        data = page.evaluate("localStorage.getItem('review_transcript_2001-01-01_Test-Talk_uk')")
         assert data is not None
         state = json.loads(data)
         assert "edits" in state
@@ -2873,8 +2873,7 @@ class TestTranscriptSelector:
         )
         assert "left=hi" in page.url
 
-    def test_edit_warning_on_language_switch(self, server, page):
-        """Confirm dialog shown when switching language with unsaved edits."""
+    def test_language_switch_keeps_the_draft_without_asking(self, server, page):
         self._goto_review(server, page)
         cell = page.locator(".cell.uk").first
         cell.click()
@@ -2885,26 +2884,12 @@ class TestTranscriptSelector:
         page.locator("#col-header-left").click()
         page.wait_for_selector("#transcript-dropdown-left.open", timeout=5000)
         page.locator("#transcript-dropdown-left div", has_text="Hindi").click()
-        spa_confirm_accept(page)
         page.wait_for_function(
             "document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
             timeout=10000,
         )
-
-    def test_edit_warning_cancel_keeps_language(self, server, page):
-        """Cancelling confirm keeps current language."""
-        self._goto_review(server, page)
-        cell = page.locator(".cell.uk").first
-        cell.click()
-        cell.press_sequentially(" test", delay=20)
-        cell.press("Tab")
-        page.wait_for_timeout(300)
-        page.locator("#col-header-left").click()
-        page.wait_for_selector("#transcript-dropdown-left.open", timeout=5000)
-        page.locator("#transcript-dropdown-left div", has_text="Hindi").click()
-        spa_confirm_dismiss(page)
-        page.wait_for_timeout(200)
-        assert page.evaluate("reviewState.leftLang") == "en"
+        assert page.locator(".sy-modal").count() == 0
+        assert "(1)" in (page.locator("#btn-revert-all").text_content() or "")
 
     def test_no_warning_without_edits(self, server, page):
         """No confirm dialog when switching language without edits."""
@@ -2918,25 +2903,6 @@ class TestTranscriptSelector:
         )
         # No SPA modal should have appeared during the switch.
         assert page.locator(".sy-modal").count() == 0
-
-    def test_edits_cleared_after_switch(self, server, page):
-        """Edits are cleared after confirmed language switch."""
-        self._goto_review(server, page)
-        cell = page.locator(".cell.uk").first
-        cell.click()
-        cell.press_sequentially(" test", delay=20)
-        cell.press("Tab")
-        page.wait_for_timeout(300)
-        assert "(1)" in (page.locator("#btn-revert-all").text_content() or "")
-        page.locator("#col-header-left").click()
-        page.wait_for_selector("#transcript-dropdown-left.open", timeout=5000)
-        page.locator("#transcript-dropdown-left div", has_text="Hindi").click()
-        spa_confirm_accept(page)
-        page.wait_for_function(
-            "document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
-            timeout=10000,
-        )
-        assert not page.locator("#btn-revert-all").is_visible()
 
     def test_close_dropdown_on_outside_click(self, server, page):
         """Clicking outside closes dropdown."""
@@ -6395,7 +6361,9 @@ class TestRevertAllConfirmation:
         self._goto_review_with_edit(server, page)
         page.click("#btn-revert-all")
         spa_confirm_dismiss(page)
-        edits = page.evaluate("JSON.parse(localStorage.getItem('review_2001-01-01_Test-Talk') || '{}').edits || {}")
+        edits = page.evaluate(
+            "JSON.parse(localStorage.getItem('review_transcript_2001-01-01_Test-Talk_uk') || '{}').edits || {}"
+        )
         assert len(edits) == 1, "Cancelling confirm must keep edits intact"
         assert page.locator("#btn-revert-all").is_visible()
 
@@ -6403,7 +6371,9 @@ class TestRevertAllConfirmation:
         self._goto_review_with_edit(server, page)
         page.click("#btn-revert-all")
         spa_confirm_accept(page)
-        edits = page.evaluate("JSON.parse(localStorage.getItem('review_2001-01-01_Test-Talk') || '{}').edits || {}")
+        edits = page.evaluate(
+            "JSON.parse(localStorage.getItem('review_transcript_2001-01-01_Test-Talk_uk') || '{}').edits || {}"
+        )
         assert edits == {}
         assert page.locator("#btn-revert-all").is_visible() is False
 
@@ -7081,7 +7051,7 @@ class TestLocalEditsSurviveReload:
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
         page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         page.evaluate("reviewState.edits[0] = 'PERSIST_ME'; reviewState.marks[1] = 'note'; saveReview()")
-        raw = page.evaluate("localStorage.getItem('review_2001-01-01_Test-Talk')")
+        raw = page.evaluate("localStorage.getItem('review_transcript_2001-01-01_Test-Talk_uk')")
         assert raw and "PERSIST_ME" in raw, f"edit not written to localStorage: {raw!r}"
         page.reload()
         page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
@@ -7189,7 +7159,7 @@ class TestSrtReviewEditsPersist:
         page.evaluate("reviewState.edits[0] = 'SRT_EDIT'; saveReview()")
         keys = page.evaluate(
             """() => {
-                var transcript = localStorage.getItem('review_2001-01-01_Test-Talk') || '';
+                var transcript = localStorage.getItem('review_transcript_2001-01-01_Test-Talk_uk') || '';
                 var srtKey = Object.keys(localStorage).find(
                     k => k.indexOf('srt_edits_2001-01-01_Test-Talk_Test-Video') === 0);
                 return { transcript, srtKey, srtVal: srtKey ? localStorage.getItem(srtKey) : null };

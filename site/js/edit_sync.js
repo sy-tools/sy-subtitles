@@ -54,24 +54,95 @@ function srtSyncTarget(talkId, videoSlug, lang) {
   };
 }
 
+function editStore() {
+  return typeof transcriptReviewKey === 'function'
+    ? { transcriptReviewKey: transcriptReviewKey, legacyTranscriptReviewKey: legacyTranscriptReviewKey,
+      migrateLegacyTranscriptDraft: migrateLegacyTranscriptDraft, draftLanguage: draftLanguage }
+    : require('./edit_store');
+}
+
 function transcriptSyncTarget(talkId, lang) {
-  var reviewKey = 'review_' + talkId;
+  var store = editStore();
+  var reviewKey = store.transcriptReviewKey(talkId, lang);
   return {
-    // The transcript review key is rightLang-agnostic (a pre-existing SPA
-    // quirk); the slug carries the active lang so the branch/file are named
-    // for the transcript actually being committed.
     slug: 'transcript-' + lang,
     filePath: 'talks/' + talkId + '/transcript_' + lang + '.txt',
     editsKey: reviewKey,
+    editsLang: lang,
+    // A state file written before drafts were keyed by language holds its
+    // draft under the shared key; the file is this language's, so is the draft.
+    legacyEditsKeys: [store.legacyTranscriptReviewKey(talkId)],
     fileKind: 'transcript',
     filter: function (key) { return key === reviewKey; },
   };
 }
 
+function isTranscriptReviewKey(key, talkId) {
+  var prefix = editStore().transcriptReviewKey(talkId, '');
+  return key.indexOf(prefix) === 0 && /^[a-z]{2,3}$/.test(key.slice(prefix.length));
+}
+
+// What `editsKey` already holds wins over the folded-in entry, item by item.
+// An entry whose text is written in another language than `lang` is left where
+// it is: the shared key let one language's draft reach another's file, and
+// folding it would keep it there.
+function foldLegacyEntries(entries, legacyKeys, editsKey, lang) {
+  var draftLanguage = editStore().draftLanguage;
+  var present = (legacyKeys || []).filter(function (k) {
+    if (!entries || !entries[k]) return false;
+    var written = draftLanguage(entries[k].edits);
+    return !written || !lang || written === lang;
+  });
+  if (!editsKey || !present.length) return entries;
+  var out = Object.assign({}, entries);
+  present.forEach(function (legacyKey) {
+    var legacy = out[legacyKey], current = out[editsKey] || {};
+    out[editsKey] = {
+      marks: Object.assign({}, legacy.marks || {}, current.marks || {}),
+      edits: Object.assign({}, legacy.edits || {}, current.edits || {}),
+    };
+    delete out[legacyKey];
+  });
+  return out;
+}
+
+// Move a talk's transcript drafts off the key every language shared: the
+// device's own draft by its text (edit_store.js), then each sync base's copy
+// by the transcript the base was synced to. The device's draft for that
+// language must hold the base's copy too: absent there, the next sync reads the
+// absence as a deletion and takes the edits out of the open pull request. The
+// device's draft goes first so that the base never stands in for it.
+function migrateLegacyTranscriptDrafts(talkId, storage) {
+  var store = editStore();
+  var result = store.migrateLegacyTranscriptDraft(talkId, storage);
+  var legacyKey = store.legacyTranscriptReviewKey(talkId);
+  var prefix = syncBaseKey(talkId, 'transcript-');
+  var baseKeys = [];
+  for (var i = 0; i < storage.length; i++) {
+    var k = storage.key(i);
+    if (k && k.indexOf(prefix) === 0) baseKeys.push(k);
+  }
+  baseKeys.forEach(function (baseKey) {
+    try {
+      var meta = JSON.parse(storage.getItem(baseKey));
+      if (!meta || !meta.doc || !meta.doc[legacyKey]) return;
+      var lang = baseKey.slice(prefix.length);
+      var key = store.transcriptReviewKey(talkId, lang);
+      meta.doc = foldLegacyEntries(meta.doc, [legacyKey], key, lang);
+      if (!meta.doc[key]) return;
+      if (storage.getItem(key) == null) storage.setItem(key, JSON.stringify(meta.doc[key]));
+      storage.setItem(baseKey, JSON.stringify(meta));
+    } catch (e) { /* this base stays as it was; the next open retries it */ }
+  });
+  return result;
+}
+
 // The sync-space predicate: ONLY the edit-bearing keys. UI-state keys
-// (sy_review_*, sy.preview_pos.*, sy.sync_player.*) never sync.
+// (sy_review_*, sy.preview_pos.*, sy.sync_player.*) never sync. The shared
+// pre-language transcript key stays in it so "Copy backup" still carries it.
 function isSyncSpaceKey(key, talkId) {
   return key === 'review_' + talkId
+    || isTranscriptReviewKey(key, talkId)
     || key.indexOf('review_srt_' + talkId + '_') === 0
     || key.indexOf('preview_' + talkId + '_') === 0
     || key.indexOf('srt_edits_' + talkId + '_') === 0
@@ -404,6 +475,8 @@ function createSyncEngine(opts) {
   // giving the file's text at each index.
   var editsKey = opts.editsKey || null;
   var parseFile = opts.parseFile || null;
+  var legacyEditsKeys = opts.legacyEditsKeys || null;
+  var editsLang = opts.editsLang || null;
 
   // Last gate before rebuilt file bytes reach GitHub. Collaborators still hold
   // edits containing NBSP in localStorage from before the input fields were
@@ -448,7 +521,7 @@ function createSyncEngine(opts) {
     var doc = null;
     try { doc = JSON.parse(file.content); } catch (e) { /* treat as empty */ }
     return {
-      entries: (doc && doc.entries) || {},
+      entries: foldLegacyEntries((doc && doc.entries) || {}, legacyEditsKeys, editsKey, editsLang),
       revision: (doc && doc.revision) || 0,
       writtenAt: Date.parse(doc && doc.updatedAt),
       sha: file.sha,
@@ -1275,6 +1348,8 @@ if (typeof module !== 'undefined' && module.exports) {
     srtSyncTarget: srtSyncTarget,
     transcriptSyncTarget: transcriptSyncTarget,
     isSyncSpaceKey: isSyncSpaceKey,
+    foldLegacyEntries: foldLegacyEntries,
+    migrateLegacyTranscriptDrafts: migrateLegacyTranscriptDrafts,
     entryIsEmpty: entryIsEmpty,
     collectSyncEntries: collectSyncEntries,
     applySyncEntries: applySyncEntries,
