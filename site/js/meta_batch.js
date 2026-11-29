@@ -1,13 +1,7 @@
-// Reading the talks' meta.yaml files for the index: which ones need reading at
-// all, one GraphQL request for many of them, and the mapping from YAML text to
-// the manifest's talk fields. Single source: loaded by the browser via
-// <script src="js/meta_batch.js"> in site/index.html AND required by the Node
-// test suite — no inline mirror.
-
 // GitHub documents no alias limit, only a node budget and a ~10 s execution
 // timeout per query. A hundred meta.yaml blobs measured ~16 KB of request and
-// ~50 KB of reply, well inside both, and it keeps the whole corpus to a couple
-// of requests; a failed chunk also costs at most a hundred raw fetches.
+// ~50 KB of reply, well inside both; a failed chunk also costs at most a
+// hundred raw fetches.
 var META_BATCH_SIZE = 100;
 
 function chunkList(list, size) {
@@ -36,14 +30,12 @@ function metaBatchQuery(owner, name, ref, talkIds) {
   return { query: query, variables: variables, aliases: aliases };
 }
 
-// { talkId: yamlText }, holding only the talks whose whole text came back. A
-// truncated blob gets NO key, because its text is not the file. Neither does a
-// null (or textless) object: every talk asked for comes from a tree that lists
-// its meta.yaml, so "no such blob" says something about the read, not the file
-// — a ref GraphQL cannot resolve answers all-null with no `errors`. The caller
-// reads the keyless talks another way.
-// Throws on a reply that answers nothing, including one that carries errors
-// beside partial data: a half-answered chunk is re-read whole.
+// A truncated blob gets NO key, because its text is not the file. Neither does
+// a null (or textless) object: every talk asked for comes from a tree that
+// lists its meta.yaml, so "no such blob" says something about the read, not the
+// file — a ref GraphQL cannot resolve answers all-null with no `errors`.
+// Throws on errors beside partial data too: a half-answered chunk is re-read
+// whole.
 function parseMetaBatch(body, aliases) {
   if (body && body.errors && body.errors.length) {
     throw new Error(body.errors[0].message || 'GraphQL error');
@@ -59,7 +51,6 @@ function parseMetaBatch(body, aliases) {
   return out;
 }
 
-// { talkId: blob sha of talks/<id>/meta.yaml } from a Trees API listing.
 function metaShaIndex(tree) {
   var index = {};
   (tree || []).forEach(function (entry) {
@@ -69,17 +60,12 @@ function metaShaIndex(tree) {
   return index;
 }
 
-// A new tree rebuilds every talk empty. A talk whose meta.yaml blob is the one
-// the cached manifest was hydrated from needs no fetch: same sha, same file.
 // A cached title is what marks a talk as hydrated — the cache is persisted
 // with the new sha BEFORE its meta arrives, so the sha alone proves nothing.
-// commitPinned says whether this manifest's raw reads are pinned to a commit
-// (js/manifest_fetch.js isCommitSha). When they are not, the text comes from
-// the branch URL, whose CDN copy may predate the push: no sha is recorded, or
-// that old text would be reused for as long as the blob stays the same.
-// The fields copied are the ones applyMetaText sets; a test holds the two
-// together.
-// Returns how many talks were reused.
+// When raw reads are not pinned to a commit (!commitPinned), the text comes
+// from the branch URL, whose CDN copy may predate the push: no sha is
+// recorded, or that old text would be reused for as long as the blob stays the
+// same.
 function reuseHydratedMeta(talks, cachedTalks, shaIndex, commitPinned) {
   var cachedById = {};
   (cachedTalks || []).forEach(function (c) { cachedById[c.id] = c; });
@@ -98,21 +84,17 @@ function reuseHydratedMeta(talks, cachedTalks, shaIndex, commitPinned) {
   return reused;
 }
 
-// deps: { parseYaml, decodeVideoSource, warn }. Returns whether the talk was filled.
-// What this sets is persisted in the manifest cache and copied forward by
-// reuseHydratedMeta. Changing the mapping (a new field, a new meaning for an
-// old one) requires bumping CACHE_SCHEMA in site/index.html: a talk whose
-// meta.yaml did not change is never read again, so it would keep the old shape.
+// deps: { parseYaml, decodeVideoSource, warn }.
+// Changing the mapping (a new field, a new meaning for an old one) requires
+// bumping CACHE_SCHEMA in site/index.html: a talk whose meta.yaml did not
+// change is never read again, so it would keep the old shape.
 function applyMetaText(talk, text, deps) {
   if (!text) return false;
   try {
-    // Assigned last: an empty title marks "not hydrated", so a throw midway
-    // must not leave a titled, half-filled talk to be reused by sha.
+    // Title assigned last: an empty title marks "not hydrated", so a throw
+    // midway must not leave a titled, half-filled talk to be reused by sha.
     var meta = deps.parseYaml(text);
     var videos = (meta.videos || []).map(function (v) {
-      // Links are stored obfuscated as video_ref (js/vimeo_codec.js). Decoded
-      // here at the read edge into the typed {provider, id, watchUrl} the
-      // players take (js/video_player.js); null when there is none to play.
       var source = null;
       if (v.video_ref) {
         try { source = deps.decodeVideoSource(v.video_ref); }
