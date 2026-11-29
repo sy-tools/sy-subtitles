@@ -24,17 +24,11 @@ from .build_srt import build_srt_from_blocks
 from .srt_utils import load_media_end_ms, load_whisper_json, time_to_ms
 from .text_segmentation import build_blocks_from_paragraphs, load_transcript
 
-# Regex for parsing timecodes output from the LLM
 TC_RE = re.compile(r"#(\d+)\s*\|\s*(\d{2}:\d{2}:\d{2},\d{3})\s*\|\s*(\d{2}:\d{2}:\d{2},\d{3})")
 
 
 def _normalize(word):
     return re.sub(r"[^\w]", "", word.lower())
-
-
-# ---------------------------------------------------------------------------
-# prepare command — split UK text into subtitle blocks
-# ---------------------------------------------------------------------------
 
 
 def _timecodes_name(lang):
@@ -66,13 +60,8 @@ def cmd_prepare(args):
         json.dump(blocks, f, ensure_ascii=False, indent=2)
 
     print(f"  {len(blocks)} blocks → {blocks_file}", file=sys.stderr)
-    # Emit empty matrix (no chunks needed) — kept for workflow compatibility
+    # Empty matrix: the workflow still reads one.
     print("{}")
-
-
-# ---------------------------------------------------------------------------
-# prepare-timing command — build compact timing.json
-# ---------------------------------------------------------------------------
 
 
 def cmd_prepare_timing(args):
@@ -119,11 +108,6 @@ def cmd_prepare_timing(args):
     print(f"  timing.json: {size_kb} KB → {timing_file}", file=sys.stderr)
 
 
-# ---------------------------------------------------------------------------
-# assemble command — timecodes.txt + uk_blocks.json → uk.srt (in-memory merge)
-# ---------------------------------------------------------------------------
-
-
 def cmd_assemble(args):
     """Merge LLM timecodes with the {lang} blocks in memory, run build_srt."""
     lang = getattr(args, "lang", "uk")
@@ -146,12 +130,9 @@ def cmd_assemble(args):
         if m:
             all_timecodes[int(m.group(1))] = (m.group(2), m.group(3))
 
-    # UK blocks may legitimately skip timecodes in en-srt mode — the builder agent is
-    # instructed to drop UK blocks without an EN SRT counterpart (closing
-    # signatures, trailing stage directions, transcript content past the
-    # last EN block). Whisper mode still produces timecodes for every id,
-    # but the validator step already enforced that upstream, so here we
-    # just skip any uk_block whose id is absent and log the count.
+    # A missing timecode is legitimate: in en-srt mode the builder drops UK blocks
+    # with no EN counterpart (closing signatures, content past the last EN block);
+    # whisper mode's completeness is enforced upstream by the validator.
     expected = {b["id"] for b in uk_blocks}
     missing = sorted(expected - set(all_timecodes.keys()))
     if missing:
@@ -180,11 +161,6 @@ def cmd_assemble(args):
     Path(output_srt).parent.mkdir(parents=True, exist_ok=True)
     media_end_ms = load_media_end_ms(video / "source" / "whisper.json")
     build_srt_from_blocks(blocks, output_srt, report, media_end_ms=media_end_ms)
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 
 def main():
