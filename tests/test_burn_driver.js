@@ -919,6 +919,19 @@ describe('burn driver factory: downloads', () => {
     assert.strictEqual(rowPart(page, 7, 'burn-panel__error').textContent, 'Download failed (500)');
   });
 
+  it('downloads a listed video when there is no preview state to read', async () => {
+    const page = historyPage([historyRun(7)]);
+    page.artifacts = [{ id: 9, size_in_bytes: ZIP.length, expired: false }];
+    page.respond = () => Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, body: bodyOf(ZIP) });
+    driverOn(page);
+    page.driver.toggleExportMenu();
+    await settle();
+    page.preview = null;
+    await page.driver.downloadBurned(7);
+    assert.deepStrictEqual(page.calls.artifacts.map((c) => c.runId), [7]);
+    assert.deepStrictEqual(page.toasts, ['T:burn.memory_fallback']);
+  });
+
   it('starts no second transfer while one is running', async () => {
     const page = historyPage([historyRun(7), historyRun(8)]);
     page.artifacts = [{ id: 9, size_in_bytes: 100, expired: false }];
