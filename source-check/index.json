@@ -616,23 +616,24 @@
    "verdict": "attention"
   },
   "1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan": {
-   "computed_at": "2026-11-29T09:42:21Z",
+   "computed_at": "2026-11-29T10:50:55Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 2,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 3
    },
    "inputs": {
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja-Talk-Desire-Within/source/en.srt": "113fc7fd173e3876660d59e8f515262ace648f92",
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja-Talk-Desire-Within/source/whisper.json": "2bce35ef07f909cf44ab27c6ec7727e39e97119f",
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja/source/en.srt": "4f78484cccad794e5ea6de5f3b029417591b92fc",
+    "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja/source/whisper.json": "d21b3c844964598dff74e7ad2c9fad9671b76dc0",
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/meta.yaml": "859e746280774195a0185cc3a6e5c52907f56ebf",
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/transcript_en.txt": "a2677a66b6fe0191de34ec20366a169cd9db9fed"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3125,5 +3126,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-11-29T10:04:18Z"
+ "updated_at": "2026-11-29T10:50:55Z"
 }
