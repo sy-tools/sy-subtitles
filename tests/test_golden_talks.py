@@ -97,7 +97,6 @@ MIN_TALKS = int(os.environ.get("GOLDEN_MIN_TALKS", "3"))
 # Add a reason when adding an entry. Remove the entry the moment the talk is fixed.
 KNOWN_BROKEN_VALIDATION: dict[str, str] = {
     "1979-02-25_Puja-In-Pune-Marathi/Mahashivaratri-Puja": "text preservation drift",
-    "1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/The-Incarnation-Of-Christ": "text preservation drift",
     "1980-03-23_Birthday-Puja/Birthday-Puja": "duration > 21s",
     "1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja": "text preservation drift",
     "1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja-Talk": "text preservation drift",
@@ -115,7 +114,6 @@ KNOWN_NON_IDEMPOTENT: dict[str, str] = {
     # entries where the drift is in text preservation, not duration (the
     # duration-only talks now pass because the test uses skip_duration_check).
     "1979-02-25_Puja-In-Pune-Marathi/Mahashivaratri-Puja": "legacy SRT still contains stage-direction-only blocks that validate now strips from the transcript",
-    "1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/The-Incarnation-Of-Christ": "text preservation drift",
     "1980-03-23_Birthday-Puja/Birthday-Puja": "text preservation drift",
     "1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja-Talk": "text preservation drift",
     "1982-07-11_From-Heart-To-Sahastrar-Derby/From-Heart-to-Sahasrara": "text preservation drift",
