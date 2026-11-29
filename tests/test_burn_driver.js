@@ -29,8 +29,12 @@ function loadWithNothingAround() {
 }
 
 function withoutComments(text) {
-  return text.replace(/<!--[\s\S]*?-->/g, '')
-    .split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n');
+  const [head, ...rest] = text.split('<!--');
+  const uncommented = head + rest.map((part) => {
+    const end = part.indexOf('-->');
+    return end === -1 ? '' : part.slice(end + 3);
+  }).join('');
+  return uncommented.split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n');
 }
 
 describe('burn driver: wiring', () => {
