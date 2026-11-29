@@ -82,6 +82,23 @@
 <body>
 
 <script src="js/preview_resizers.js"></script>
+<script>
+// The preview's resize handles (js/preview_resizers.js). `t` is defined further
+// down the page and is read only when a handle is built, by when it exists.
+(function() {
+  var storage = null;
+  try { storage = window.localStorage; } catch (_) {}
+  var resizers = createPreviewResizers({
+    document: document,
+    window: window,
+    storage: storage,
+    talkKey: function() { return previewTalkKey(location.hash); },
+    t: function(key) { return t(key); },
+  });
+  resizers.start();
+  window.maybeInstallResize = resizers.maybeInstallResize;
+})();
+</script>
 
 <!-- === FRESHNESS BAR (global, all views) === -->
 <div id="freshness-bar" style="background:var(--bg2);border-bottom:1px solid var(--border);padding:4px 20px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--fg6);position:sticky;top:0;z-index:30;">
