@@ -45,6 +45,7 @@ var SHELL_ASSETS = [
   'js/index_url_state.js',
   'js/manifest_fetch.js',
   'js/review_status_source.js',
+  'js/source_check_view.js',
   'js/offline_fallback.js',
   'js/talk_slug.js',
   'js/text_sanitize.js',

@@ -91,6 +91,7 @@ function reuseHydratedMeta(talks, cachedTalks, shaIndex, commitPinned) {
     t.title = c.title;
     t.date = c.date;
     t.amrutaUrl = c.amrutaUrl;
+    t.language = c.language;
     t.videos = (c.videos || []).map(function (v) { return Object.assign({}, v); });
     reused++;
   });
@@ -127,6 +128,9 @@ function applyMetaText(talk, text, deps) {
     var amrutaUrl = meta.amruta_url || '';
     talk.date = date;
     talk.amrutaUrl = amrutaUrl;
+    // The EN source check reads no whisper for a talk spoken in another
+    // language (tools/source_check.py), so neither may the inputs it expects.
+    talk.language = String(meta.language || 'en');
     talk.videos = videos;
     talk.title = meta.title || talk.id;
     return true;

@@ -7,6 +7,24 @@
 // `safeHref` (js/html_escape.js) and `REPO` (owner/name) are arguments, so
 // nothing here reads a global the page defines.
 
+var _sourceCheck = typeof module !== 'undefined' && module.exports
+  ? require('./source_check_view')
+  : { sourceCheckReportUrl: sourceCheckReportUrl, sourceCheckLabel: sourceCheckLabel };
+
+var SOURCE_CHECK_NODE_CLASS = { clean: 'done', attention: 'src-attention', failed: 'src-failed', pending: 'src-pending' };
+
+// Pending links nowhere: the report on `state` describes other inputs than the
+// tree lists now, or there is none yet.
+function sourceCheckNode(tk, stages, t, esc, safeHref, REPO) {
+  var state = stages.sourceCheck;
+  if (!state) return '';
+  var label = _sourceCheck.sourceCheckLabel(state, stages.sourceCheckNoSrt, t);
+  var attrs = 'class="pipe-node ' + SOURCE_CHECK_NODE_CLASS[state] + '" data-src-check="' + esc(state) + '"';
+  var href = state === 'pending' ? '' : safeHref(_sourceCheck.sourceCheckReportUrl(REPO, tk.id));
+  if (href) return '<a href="' + href + '" target="_blank" rel="noopener" ' + attrs + '>' + esc(label) + '</a>';
+  return '<span ' + attrs + '>' + esc(label) + '</span>';
+}
+
 function renderStatusBadge(status, reviewSt, t, esc, safeHref, REPO) {
   var labels = {
     'approved': t('badge.approved'),
@@ -65,8 +83,10 @@ function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
     + '<div class="pipe-row">' + node(t('pipe.issue'), stages.hasIssue, reviewHref) + '</div>'
     + '</div>';
 
+  var checkNode = sourceCheckNode(tk, stages, t, esc, safeHref, REPO);
   return '<div class="pipe-dag">'
     + node(t('pipe.added'), true) + arrow(true)
+    + (checkNode ? checkNode + arrow(stages.sourceCheck === 'clean') : '')
     + joinFork + arrow(stages.srt && stages.hasIssue)
     + reviewNode
     + '</div>';

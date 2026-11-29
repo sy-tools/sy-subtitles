@@ -1,0 +1,143 @@
+// The EN source check's verdict as the SPA shows it. The check itself runs in
+// source-check.yml (tools/source_check.py) and publishes one index to the
+// `state` branch; this reads it and decides, per talk, whether the record on
+// it still describes the files the tree lists now.
+//
+// Single source: loaded via <script src="js/source_check_view.js"> in
+// site/index.html AND required by the Node test suite — no inline mirror.
+
+var SOURCE_CHECK_DIR = 'source-check';
+var SOURCE_CHECK_VERDICTS = ['clean', 'attention', 'failed'];
+
+var _stateBranch = typeof module !== 'undefined' && module.exports
+  ? require('./review_status_source').STATE_BRANCH
+  : STATE_BRANCH;
+
+var _countedVideos = typeof module !== 'undefined' && module.exports
+  ? require('./pipeline_stages').countedVideos
+  : countedVideos;
+
+// By branch name, as review-status.json is read (js/review_status_source.js):
+// raw costs no API request, at the price of a copy up to five minutes old.
+function sourceCheckUrl(rawRoot) {
+  return rawRoot + '/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/index.json';
+}
+
+function sourceCheckReportUrl(repo, talkId) {
+  return 'https://github.com/' + repo + '/blob/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + talkId + '.md';
+}
+
+function _has(obj, key) {
+  return !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+// The inputs tools/source_check.py records for this talk, as {repo path: blob
+// sha} from the tree listing: what it would read if it ran now. Its rules,
+// mirrored: every video not declared `sync: ignored`; final/en.srt before
+// source/en.srt (tools/srt_utils.py timing_en_srt); whisper only for a talk
+// spoken in English; a file that does not exist is not an input.
+function expectedInputs(tk) {
+  var base = 'talks/' + tk.id + '/';
+  var out = {};
+  out[base + 'meta.yaml'] = tk._metaBlobSha || '';
+  if (_has(tk._transcriptSha, 'en')) out[base + 'transcript_en.txt'] = tk._transcriptSha.en;
+  var spokenInEnglish = (tk.language || 'en') === 'en';
+  _countedVideos(tk).forEach(function (v) {
+    if (!v.slug) return;
+    var key = v.slug + '/en';
+    if (_has(tk._srtSha, key)) out[base + v.slug + '/final/en.srt'] = tk._srtSha[key];
+    else if (_has(tk._srcSrtSha, key)) out[base + v.slug + '/source/en.srt'] = tk._srcSrtSha[key];
+    if (spokenInEnglish && _has(tk._whisperSha, v.slug)) out[base + v.slug + '/source/whisper.json'] = tk._whisperSha[v.slug];
+  });
+  return out;
+}
+
+function _sameInputs(a, b) {
+  var keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every(function (k) { return _has(b, k) && a[k] === b[k]; });
+}
+
+// null: the talk has no counted video, so there is nothing to check and no
+// node to draw. 'pending': no record, or one computed from other inputs than
+// the tree lists now — a stale verdict must never look current. Until its
+// meta.yaml is read a talk's videos are unknown, so it is pending too.
+function sourceCheckState(record, tk) {
+  if (!tk) return null;
+  if (!tk.title) return 'pending';
+  if (_countedVideos(tk).length === 0) return null;
+  if (!record || !record.inputs || typeof record.inputs !== 'object') return 'pending';
+  if (!_sameInputs(record.inputs, expectedInputs(tk))) return 'pending';
+  return SOURCE_CHECK_VERDICTS.indexOf(record.verdict) === -1 ? 'pending' : record.verdict;
+}
+
+function sourceCheckNoSrt(record) {
+  return record && Array.isArray(record.no_srt) ? record.no_srt : [];
+}
+
+// What a talk's pipeline stages carry (js/pipeline_stages.js). Which videos
+// lacked subtitles is the record's word, true only of the inputs it was
+// computed from, so a stale record says nothing of them.
+function sourceCheckOf(record, tk) {
+  var state = sourceCheckState(record, tk);
+  return { state: state, noSrt: state && state !== 'pending' ? sourceCheckNoSrt(record) : [] };
+}
+
+function sourceCheckRecord(index, talkId) {
+  return (index && _has(index.talks, talkId) && index.talks[talkId]) || null;
+}
+
+function _isIndex(data) {
+  return !!data && typeof data === 'object' && !Array.isArray(data)
+    && !!data.talks && typeof data.talks === 'object' && !Array.isArray(data.talks);
+}
+
+// Never rejects: an index that cannot be read leaves every node pending, and
+// says nothing to the viewer — the check informs, it gates nothing.
+function fetchSourceCheckIndex(url, fetchImpl) {
+  var f = fetchImpl || fetch;
+  return Promise.resolve()
+    .then(function () { return f(url, { cache: 'no-store' }); })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) { return _isIndex(data) ? data : null; })
+    .catch(function () { return null; });
+}
+
+function _labelParts(state, noSrt, t) {
+  var parts = [t('pipe.src_check') + ': ' + t('src_check.' + state)];
+  if (noSrt && noSrt.length) parts.push('· ' + t('src_check.no_srt'));
+  return parts;
+}
+
+function sourceCheckLabel(state, noSrt, t) {
+  return _labelParts(state, noSrt, t).join(' ');
+}
+
+// On a phone the card face is narrower than verdict and note together: the
+// mark may break between them, never inside either.
+function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, repo) {
+  if (!state) return '';
+  var label = _labelParts(state, noSrt, t).map(function (part) {
+    return '<span class="src-check__part">' + esc(part) + '</span>';
+  }).join(' ');
+  var cls = 'class="src-check src-check--' + state + '" data-src-check="' + esc(state) + '"';
+  var href = state === 'pending' ? '' : safeHref(sourceCheckReportUrl(repo, talkId));
+  if (!href) return '<span ' + cls + ' title="' + esc(t('src_check.pending_title')) + '">' + label + '</span>';
+  return '<a href="' + href + '" target="_blank" rel="noopener" ' + cls
+    + ' title="' + esc(t('src_check.report_title')) + '">' + label + '</a>';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    sourceCheckLabel: sourceCheckLabel,
+    renderSourceCheckMark: renderSourceCheckMark,
+    sourceCheckUrl: sourceCheckUrl,
+    sourceCheckReportUrl: sourceCheckReportUrl,
+    expectedInputs: expectedInputs,
+    sourceCheckState: sourceCheckState,
+    sourceCheckNoSrt: sourceCheckNoSrt,
+    sourceCheckRecord: sourceCheckRecord,
+    sourceCheckOf: sourceCheckOf,
+    fetchSourceCheckIndex: fetchSourceCheckIndex,
+  };
+}

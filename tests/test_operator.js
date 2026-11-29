@@ -45,7 +45,22 @@ describe('operatorStageOf', () => {
 describe('operator filters', () => {
   it('lists the chips in order', () => {
     assert.deepStrictEqual(OPERATOR_FILTERS, ['op-all', 'op-new', 'op-pipeline', 'op-translator',
-      'op-review', 'op-qa', 'op-ready', 'op-delivered']);
+      'op-review', 'op-qa', 'op-ready', 'op-delivered', 'op-attention']);
+  });
+  it('"needs attention" lists the talks whose EN source check needs a person, at any step', () => {
+    ['new', 'translator', 'delivered', null].forEach((s) =>
+      assert.strictEqual(matchesOperatorFilter(s, 'op-attention', 'attention'), true, String(s)));
+    ['clean', 'failed', 'pending', null, undefined].forEach((c) =>
+      assert.strictEqual(matchesOperatorFilter('new', 'op-attention', c), false, String(c)));
+  });
+  it('the step chips ignore the check', () => {
+    assert.strictEqual(matchesOperatorFilter('new', 'op-new', 'attention'), true);
+    assert.strictEqual(matchesOperatorFilter('qa', 'op-new', 'attention'), false);
+  });
+  it('counts the talks that need attention beside the steps', () => {
+    var c = countOperatorStages(['new', 'qa', null], ['attention', 'clean', 'attention']);
+    assert.strictEqual(c.attention, 2);
+    assert.strictEqual(c.all, 2);
   });
   it('"all" is the operator\'s own work: not the translator\'s, not what was sent', () => {
     ['new', 'pipeline', 'review', 'qa', 'ready'].forEach((s) =>
@@ -61,7 +76,7 @@ describe('operator filters', () => {
   });
   it('counts steps', () => {
     assert.deepStrictEqual(countOperatorStages(['new', 'pipeline', 'translator', 'translator', 'qa', 'ready', 'delivered', null, 'review']),
-      { all: 5, new: 1, pipeline: 1, translator: 2, review: 1, qa: 1, ready: 1, delivered: 1 });
+      { all: 5, new: 1, pipeline: 1, translator: 2, review: 1, qa: 1, ready: 1, delivered: 1, attention: 0 });
   });
 });
 

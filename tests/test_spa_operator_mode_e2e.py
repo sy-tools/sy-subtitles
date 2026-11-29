@@ -3,6 +3,7 @@
 page.route on top of the signed-in wiring of test_spa_auth_actions_e2e."""
 
 import base64
+import hashlib
 import json
 
 import pytest
@@ -80,10 +81,10 @@ def _json(route, status, payload):
     route.fulfill(status=status, content_type="application/json", body=json.dumps(payload))
 
 
-def _page(browser, calls, user, roles=ROLES):
+def _page(browser, calls, user, roles=ROLES, tree=TREE):
     ctx = browser.new_context(accept_downloads=True)
     pg = ctx.new_page()
-    _wire(pg, calls, STATUS, tree=TREE)
+    _wire(pg, calls, STATUS, tree=tree)
     pg.route(
         "**/raw.githubusercontent.com/**/roles.yaml",
         lambda r: (
@@ -152,6 +153,7 @@ def test_operator_sees_stage_chips_and_the_switch(server, browser):  # noqa: F81
         "op-qa",
         "op-ready",
         "op-delivered",
+        "op-attention",
     ]
     assert pg.evaluate("!document.getElementById('prefs-operator-row').hidden")
     assert pg.evaluate("!document.getElementById('operator-flag').hidden")
@@ -499,4 +501,85 @@ def test_a_packaged_talk_offers_back_to_qa_beside_the_mail(server, browser):  # 
     card.locator(".op-close-btn").wait_for(timeout=10000)
     assert card.locator(".op-back-qa-btn").count() == 1
     assert _card(pg, QA_TALK).locator(".op-back-qa-btn").count() == 0
+    ctx.close()
+
+
+def _made_up_sha(path):
+    return hashlib.sha1(path.encode()).hexdigest()
+
+
+CHECK_TREE = {"sha": TREE["sha"], "tree": [dict(e, sha=_made_up_sha(e["path"])) for e in TREE["tree"]]}
+CHECKED_INPUTS = ("meta.yaml", "transcript_en.txt", "Test-Video/source/en.srt")
+
+
+def _inputs(talk_id, **override):
+    paths = [f"talks/{talk_id}/{rel}" for rel in CHECKED_INPUTS]
+    listed = {e["path"] for e in CHECK_TREE["tree"]}
+    inputs = {path: _made_up_sha(path) for path in paths if path in listed}
+    return inputs | {f"talks/{talk_id}/{rel}": sha for rel, sha in override.items()}
+
+
+SOURCE_CHECK_INDEX = {
+    "updated_at": "2026-11-29T00:00:00Z",
+    "talks": {
+        QA_TALK: {"verdict": "attention", "counts": {"order": 1}, "no_srt": [], "inputs": _inputs(QA_TALK)},
+        TRANSLATOR_TALK: {"verdict": "clean", "counts": {}, "no_srt": [], "inputs": _inputs(TRANSLATOR_TALK)},
+        READY_TALK: {
+            "verdict": "attention",
+            "counts": {"order": 1},
+            "no_srt": [],
+            "inputs": _inputs(READY_TALK, **{"meta.yaml": "0" * 40}),
+        },
+    },
+}
+REPORT = "https://github.com/sy-tools/sy-subtitles/blob/state/source-check/{}.md"
+
+
+def _check_page(browser, index):
+    ctx, pg = _page(browser, [], OPERATOR, tree=CHECK_TREE)
+    if index is not None:
+        pg.route(
+            "**/raw.githubusercontent.com/**/state/source-check/index.json",
+            lambda r: _json(r, 200, index),
+        )
+    return ctx, pg
+
+
+def _mark(pg, talk_id):
+    return _card(pg, talk_id).locator(".talk-date .src-check")
+
+
+def test_operator_card_face_shows_the_check_and_the_filter_lists_attention_only(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    _mark(pg, QA_TALK).wait_for(timeout=10000)
+    assert _mark(pg, QA_TALK).get_attribute("data-src-check") == "attention"
+    assert _mark(pg, QA_TALK).get_attribute("href") == REPORT.format(QA_TALK)
+    assert _mark(pg, NEW_TALK).get_attribute("data-src-check") == "pending"
+    assert _chip(pg, "op-attention") == "1"
+
+    pg.click(".stat-card[data-filter='op-attention']")
+    pg.wait_for_selector(".stat-card.active[data-filter='op-attention']", timeout=5000)
+    shown = pg.eval_on_selector_all(".talk-item[data-talk-id]", "els => els.map(e => e.dataset.talkId)")
+    assert shown == [QA_TALK]
+    ctx.close()
+
+
+def test_a_record_from_before_the_meta_changed_shows_pending(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    _mark(pg, READY_TALK).wait_for(timeout=10000)
+    assert _mark(pg, READY_TALK).get_attribute("data-src-check") == "pending"
+    assert _mark(pg, READY_TALK).get_attribute("href") is None
+    ctx.close()
+
+
+def test_an_index_that_cannot_be_read_leaves_every_mark_pending_without_a_toast(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, None)
+    pg.goto(f"{server}{SPA_URL}")
+    _mark(pg, QA_TALK).wait_for(timeout=10000)
+    states = pg.eval_on_selector_all(".talk-date .src-check", "els => els.map(e => e.dataset.srcCheck)")
+    assert states and set(states) == {"pending"}
+    assert _chip(pg, "op-attention") == "0"
+    assert not pg.evaluate("document.getElementById('toast').classList.contains('show')")
     ctx.close()

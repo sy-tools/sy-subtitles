@@ -447,6 +447,32 @@ The talk is fixed by the card and gets no control.</p>
   <div class="sy-modal-actions"><button type="button" class="sy-modal-btn">Cancel</button><button type="button" class="sy-modal-btn primary">Run</button></div>
 </div>
 
+<h2>EN source check</h2>
+<p>The verdict of <code>source-check.yml</code> for a talk: on an operator's card face
+(<code>.src-check</code>, <code>renderSourceCheckMark</code>) and as a node in the pipeline row
+(<code>.pipe-node</code>, <code>renderPipelineDAG</code>). A verdict links to the report on the
+<code>state</code> branch. <em>Pending</em> is dashed and links nowhere: there is no record yet, or the
+record was computed from other files than the tree lists now. A check made without EN subtitles says so.
+A talk without video has neither. On the card face the mark may break between the verdict and that
+note (<code>.src-check__part</code>), never inside either.</p>
+<div class="sg-row">
+  <a href="#" class="src-check src-check--clean">EN check: clean</a>
+  <a href="#" class="src-check src-check--attention">EN check: attention</a>
+  <a href="#" class="src-check src-check--failed">EN check: failed</a>
+  <span class="src-check src-check--pending">EN check: pending</span>
+  <a href="#" class="src-check src-check--clean"><span class="src-check__part">EN check: clean</span> <span class="src-check__part">· no EN subtitles</span></a>
+</div>
+<div class="sg-row">
+  <a href="#" class="pipe-node done">EN check: clean</a>
+  <a href="#" class="pipe-node src-attention">EN check: attention</a>
+  <a href="#" class="pipe-node src-failed">EN check: failed</a>
+  <span class="pipe-node src-pending">EN check: pending</span>
+</div>
+<div class="talk-item sg-card">
+  <div class="talk-date"><span>1982-07-11 <a href="#" class="src-check src-check--attention">EN check: attention</a></span> <span class="review-badge in-progress">New</span></div>
+  <div class="talk-title">Public Program: From Heart to Sahasrara</div>
+</div>
+
 <h2>Cards</h2>
 <div class="talk-item sg-card">
   <div class="talk-date">1975-03-29 <span class="review-badge needs-review">needs review</span></div>

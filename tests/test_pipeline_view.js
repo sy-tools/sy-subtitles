@@ -128,3 +128,55 @@ describe('renderPipelineDAG', () => {
     assert.ok(html.includes('<span class="pipe-node done">pipe.ai_translated</span>'));
   });
 });
+
+describe('renderPipelineDAG: the EN source check node', () => {
+  const key = (k) => k;
+  const ID = '2001-01-01_Talk';
+  const REPORT = 'https://github.com/sy-tools/sy-subtitles/blob/state/source-check/' + ID + '.md';
+  const stagesOf = (over) => Object.assign({ nVideos: 1, sourceCheck: 'pending', sourceCheckNoSrt: [] }, over);
+  const dag = (stages) => renderPipelineDAG({ id: ID }, stages, null, key, esc, safeHref, REPO);
+  const checkNode = (html) => (html.match(/<(a|span) [^>]*data-src-check="[^"]*"[^>]*>[^<]*<\/(a|span)>/) || [''])[0];
+
+  it('node shows attention with a link to the report', () => {
+    var node = checkNode(dag(stagesOf({ sourceCheck: 'attention' })));
+    assert.ok(node.startsWith('<a href="' + REPORT + '"'), node);
+    assert.ok(node.includes('target="_blank"'), node);
+    assert.ok(node.includes('pipe-node src-attention'), node);
+    assert.ok(node.includes('>pipe.src_check: src_check.attention<'), node);
+  });
+
+  it('draws clean as done and failed in its own colour, both linked', () => {
+    var clean = checkNode(dag(stagesOf({ sourceCheck: 'clean' })));
+    assert.ok(clean.includes('class="pipe-node done"') && clean.includes(REPORT), clean);
+    var failed = checkNode(dag(stagesOf({ sourceCheck: 'failed' })));
+    assert.ok(failed.includes('pipe-node src-failed') && failed.includes(REPORT), failed);
+  });
+
+  it('draws pending without a link: no report describes the current inputs', () => {
+    var node = checkNode(dag(stagesOf({ sourceCheck: 'pending' })));
+    assert.ok(node.startsWith('<span'), node);
+    assert.ok(node.includes('>pipe.src_check: src_check.pending<'), node);
+  });
+
+  it('node says no EN subtitles', () => {
+    var node = checkNode(dag(stagesOf({ sourceCheck: 'clean', sourceCheckNoSrt: ['Video-B'] })));
+    assert.ok(node.includes('>pipe.src_check: src_check.clean · src_check.no_srt<'), node);
+  });
+
+  it('sits right after "added", before the translation', () => {
+    var html = dag(stagesOf({ sourceCheck: 'clean' }));
+    var added = html.indexOf('>pipe.added<');
+    var check = html.indexOf('data-src-check');
+    assert.ok(added !== -1 && added < check && check < html.indexOf('>pipe.ai_translated<'));
+  });
+
+  it('node absent for text-only', () => {
+    var html = dag(stagesOf({ textOnly: true, sourceCheck: null }));
+    assert.ok(!html.includes('data-src-check'));
+    assert.ok(!html.includes('pipe.src_check'));
+  });
+
+  it('node absent when the stages carry no check state', () => {
+    assert.ok(!dag(stagesOf({ sourceCheck: null })).includes('data-src-check'));
+  });
+});
