@@ -16,9 +16,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js"></script>
 <script src="https://player.vimeo.com/api/player.js"></script>
-<!-- Shared app logic — single source, also exercised by the Node test suite.
-     Classic (non-deferred) scripts, so globals are defined before the inline
-     app script below runs. -->
+<!-- Classic (non-deferred) scripts, so their globals are defined before the
+     inline app script below runs. -->
 <script src="js/preferences.js"></script>
 <script src="js/i18n_strings.js"></script>
 <script src="js/typo_hints.js"></script>
@@ -83,8 +82,8 @@
 
 <script src="js/preview_resizers.js"></script>
 <script>
-// The preview's resize handles (js/preview_resizers.js). `t` is defined further
-// down the page and is read only when a handle is built, by when it exists.
+// `t` is defined further down the page; it is read only once a handle is
+// built, by when it exists.
 (function() {
   var storage = null;
   try { storage = window.localStorage; } catch (_) {}
@@ -142,15 +141,12 @@
     </span>
     <span id="last-updated"></span>
     <button id="refresh-btn" onclick="SPA.refreshManifest()" style="background:none;color:var(--fg5);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;display:none;" data-i18n-title="title.refresh">&#x21bb;</button>
-    <!-- Expert mode changes what the index shows — extra badges, pipeline
-         links — so it says so, beside the control that switches it off. The
-         gear alone looks identical in both states, and someone who left the
-         mode on last session would have no cue why their screen differs. -->
+    <!-- Expert mode changes what the index shows, so it says so beside the
+         control that switches it off: the gear looks the same in both states and
+         would leave no cue why the screen differs. -->
     <span id="expert-flag" class="expert-flag" data-i18n="prefs.expert" hidden>Expert mode</span>
     <span id="operator-flag" class="expert-flag" data-i18n="prefs.operator" hidden>Operator mode</span>
-    <!-- Preferences. Language, theme and expert mode used to be three separate
-         buttons — two here and one injected into the footer — with no room for
-         a fourth. The rows are rendered from js/preferences.js so the menu and
+    <!-- Preferences. The rows are rendered from js/preferences.js so the menu and
          the stored values can never disagree. -->
     <!-- A disclosure, not a menu: aria-expanded + aria-controls. `aria-haspopup`
          would announce "menu button" and promise arrow-key navigation, but this
@@ -197,11 +193,10 @@
     <input id="search-input" type="text" class="input" data-i18n-placeholder="search.placeholder" style="margin-bottom:6px">
     <div id="stats-bar" class="stats-bar"></div>
   </div>
-  <!-- Boot state: the app's mark, centred and breathing, instead of a bare
-       "Loading…" line in the top-left corner. Whether it is ever painted is
-       js/boot_loader.js's call, not this markup's — a warm cache goes straight
-       to the list. The same element carries a load failure (.status-error), so
-       "not the index yet" has one home. -->
+  <!-- Boot state: the app's mark, centred and breathing. Whether it is ever
+       painted is js/boot_loader.js's call — a warm cache goes straight to the
+       list. The same element carries a load failure (.status-error), so "not
+       the index yet" has one home. -->
   <div id="index-status" class="app-loader" role="status" aria-live="polite" hidden>
     <span class="app-loader__mark" aria-hidden="true">
       <span class="app-loader__ring"></span>
@@ -296,12 +291,11 @@
                each open with a single request — the run name carries every field
                a row shows — so the spinner is only ever that one wait. -->
           <div id="export-history" class="export-history" data-gh-only>
-            <!-- The spinner rides IN the heading line, a space after the text: a
-                 block of its own pushed the rows down as it appeared and pulled
-                 them back up as it went, so one request in flight shifted the
-                 menu under the pointer twice. The text needs its own element
-                 because translatePage() writes textContent on every [data-i18n]
-                 node — on the <p> that write would delete the spinner. -->
+            <!-- The spinner rides IN the heading line, a space after the text: as a
+                 block of its own it would shift the rows under the pointer as it comes
+                 and goes. The text needs its own element because translatePage() writes
+                 textContent on every [data-i18n] node — on the <p> that write would
+                 delete the spinner. -->
             <p class="export-history__title"><span data-i18n="history.title">Videos with subtitles already created</span>
               <span id="burn-history-spinner" class="spinner" role="status"
                  aria-label="Looking for created videos" data-i18n-aria-label="history.loading" hidden></span></p>
@@ -516,9 +510,8 @@
 
 <script src="js/sync_player.js"></script>
 <script>
-// The review screen's docked player (js/sync_player.js). reviewState, manifest,
-// t and showToast are defined in the inline script further down, and are read
-// only once a caller has run init(), by when they exist.
+// reviewState, manifest, t and showToast are defined by the inline script
+// below and read only once a caller has run init(), by when they exist.
 var SyncPlayer = (function() {
   var storage = null;
   try { storage = window.localStorage; } catch (_) {}
@@ -538,10 +531,9 @@ var SyncPlayer = (function() {
 </script>
 <script src="js/burn_driver.js"></script>
 <script>
-// The burn driver (js/burn_driver.js). Most of what it reads is defined by the
-// inline script below, so each of those is a getter or a wrapper, called only
-// once a handler runs — by when it exists. The entry points are page globals of
-// their own names, as the module's functions were.
+// Most of what the driver reads is defined by the inline script below, so each
+// is a getter or a wrapper, called only once a handler runs. Its entry points
+// are re-exported below as page globals of the same names.
 var burnDriver = (function() {
   var storage = null;
   try { storage = window.localStorage; } catch (_) {}
@@ -594,30 +586,12 @@ var updateExportUi = burnDriver.updateExportUi;
 var videoItemAction = burnDriver.videoItemAction;
 </script>
 <script>
-// ============================================================
-// SRT Parser — timeToMs / parseSRT / findActiveSubtitle(Idx) live in
-// js/preview_srt_parser.js (loaded in <head>), the same module the Node
-// test suite exercises; matchParagraphsToSrt lives in js/paragraph_timing.js
-// and alignSubtitlesByTime in js/srt_align.js the same way.
-// ============================================================
-
-// findActiveSubtitleIdx lives in js/preview_srt_parser.js.
-// defaultPreviewState / loadPreviewState / applyEditsToSrt / msToSrtTime live
-// in js/preview_state.js. Both are loaded in <head> and exercised by the Node
-// test suite — no inline mirror.
-
-// ============================================================
-// Config
-// ============================================================
-// Derive owner/repo so the app is org-agnostic — a repo transfer needs no
-// code change. In production the app is served from <owner>.github.io/<repo>/
-// and the slug comes straight from the host (owner is case-insensitive for the
-// GitHub API/raw/web, so the lowercase host owner works everywhere). Off Pages
-// (local dev, tests) there is no host to read it from, so an explicit override
-// is required — ?repo=owner/name in the URL, or window.__SY_REPO for test
-// harnesses. We never hardcode an owner: an unresolvable host is a loud error.
-// Inputs default to the live `location` in production; tests pass them
-// explicitly to exercise each branch without a real host.
+// === Config ===
+// Owner/repo come from the Pages host (<owner>.github.io/<repo>/), so a repo
+// transfer needs no code change; the lowercase host owner works because GitHub
+// owners are case-insensitive. Off Pages there is no host, so ?repo=owner/name
+// or window.__SY_REPO is required. Never hardcode an owner: an unresolvable host
+// is a loud error. Arguments default to the live `location`; tests pass them.
 function deriveRepo(hostname, pathname, search) {
   hostname = hostname != null ? hostname : location.hostname;
   pathname = pathname != null ? pathname : location.pathname;
@@ -637,19 +611,16 @@ function deriveRepo(hostname, pathname, search) {
 }
 // The OAuth callback returns to the BARE app URL (a GitHub App redirect_uri
 // must exactly match a registered callback, so ?repo/?branch cannot ride
-// along). Restore the app params saved by SPA.ghLogin BEFORE deriveRepo needs
-// them. Runs only on a callback (GitHub always sends `state` back — on both
-// the success and the error path).
+// along). Restore the params SPA.ghLogin saved BEFORE deriveRepo needs them.
+// GitHub sends `state` back on both the success and the error path.
 (function() {
   try {
     var saved = sessionStorage.getItem('sy_gh_return');
     if (saved == null) return;
     var cbState = new URLSearchParams(location.search).get('state');
-    // Only OUR callback may consume the stash: GitHub echoes back the exact
-    // state we generated (on both the success and the error path), so a
-    // foreign ?state= URL (pasted link, unrelated App-install callback after
-    // an abandoned login) must not teleport the user to a stale pre-login
-    // route. On mismatch the stash is left intact for the real callback.
+    // Only OUR callback may consume the stash: a foreign ?state= (pasted link,
+    // unrelated App-install callback) must not teleport the user to a stale
+    // route. On mismatch the stash is left for the real callback.
     if (!cbState || cbState !== sessionStorage.getItem('sy_gh_state')) return;
     sessionStorage.removeItem('sy_gh_return');
     var savedHash = sessionStorage.getItem('sy_gh_return_hash');
@@ -678,9 +649,7 @@ function rawPin(path, blobSha) {
 var API = 'https://api.github.com/repos/' + REPO;
 var PAGES_BASE = location.pathname.replace(/\/[^/]*$/, '');
 
-// ============================================================
-// Deploy info — stamped by deploy-pages.yml at build time
-// ============================================================
+// === Deploy info: stamped by deploy-pages.yml at build time ===
 var APP_SHELL_VERSION = ''; // app-shell fingerprint at deploy (js/shell_version.js)
 var APP_DEPLOY_COMMIT = ''; // full SHA of the commit this deploy was built from
 var APP_DEPLOY_DATE = ''; // deploy date YYYY-MM-DD
@@ -692,9 +661,7 @@ var APP_GH_EXCHANGE_URL = 'https://sy-subtitles-oauth.sy-tools.workers.dev/excha
 function ghClientId() { return window.__SY_GH_CLIENT_ID || APP_GH_CLIENT_ID; }
 function ghExchangeUrl() { return window.__SY_GH_EXCHANGE_URL || APP_GH_EXCHANGE_URL; }
 
-// ============================================================
-// Cache — schema versioned, auto-migrates on format change
-// ============================================================
+// === Cache ===
 // Bump when the cache format changes. That includes the talk fields
 // applyMetaText (js/meta_batch.js) fills from meta.yaml: a talk whose meta.yaml
 // blob is unchanged is reused from this cache and never read again.
@@ -715,10 +682,7 @@ var CACHE_KEY = 'sy_tree_cache__' + BRANCH;
   localStorage.removeItem('sy_app_version');
 })();
 
-// ============================================================
-// Internationalization (i18n)
-// ============================================================
-// The I18N string table is provided by js/i18n_strings.js (loaded in <head>).
+// === Internationalization (i18n) ===
 
 // Language is the one preference with no default to fall back TO: readPref
 // reports "unset" and the browser decides, so a Ukrainian browser opens in
@@ -750,8 +714,7 @@ function pluralWord(n, forms) {
   return n === 1 ? forms.one : (forms.many || forms.one);
 }
 
-// Canonical word-form tables. Add languages/keys here as more plural-
-// sensitive strings appear; avoid sprinkling forms across call sites.
+// The one home for plural word forms: don't sprinkle forms across call sites.
 var PLURALS = {
   uk: {
     edits:   { one: '\u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043D\u043D\u044F', few: '\u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043D\u043D\u044F', many: '\u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043D\u044C' },
@@ -782,7 +745,6 @@ function translatePage() {
   document.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
     el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label')));
   });
-  // Update html lang attribute
   document.documentElement.lang = currentLang;
   // The burn panel's status line is composed at render time ("done in 21 min"),
   // so no data-i18n attribute above can reach it — it has to be drawn again.
@@ -792,21 +754,16 @@ function translatePage() {
   updateExportUi();
 }
 
-// ============================================================
-// SPA Router
-// ============================================================
+// === SPA Router ===
 var SPA = {};
 
-// ----- Styled confirm dialog + toast -----
-// Replaces native confirm()/alert() so the app's voice carries through to
-// destructive actions ("clear 14 edits?") and transient feedback.
+// ----- Styled confirm dialog + toast (instead of native confirm()/alert()) -----
 SPA.confirm = function(opts) {
   // opts = { title, body, confirmLabel, cancelLabel, danger, singleButton }
-  // singleButton: true hides the Cancel button (for informational dialogs
-  // that need acknowledgement but have no "reject" branch).
-  // Test hook: window.__spa_auto_info_confirm auto-resolves singleButton
-  // info dialogs so Playwright stubs for window.open keep their original
-  // flow. The flag is never set in production.
+  // singleButton hides Cancel (an informational dialog with no "reject" branch).
+  // Test hook, never set in production: window.__spa_auto_info_confirm
+  // auto-resolves singleButton dialogs so Playwright stubs for window.open keep
+  // their flow.
   if (opts.singleButton && window.__spa_auto_info_confirm) {
     return Promise.resolve(true);
   }
@@ -819,16 +776,14 @@ SPA.confirm = function(opts) {
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
 
-    // Corner close (X): a dismiss affordance present on every dialog. It
-    // resolves the promise with `false` — same as Escape/Cancel — so callers
-    // that guard on the resolved value never treat a dismiss as a confirm.
+    // Corner close resolves `false`, like Escape/Cancel, so a caller never reads a
+    // dismiss as a confirm.
     var closeBtn = document.createElement('button');
     closeBtn.className = 'sy-modal-close';
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', t('modal.close') || 'Close');
-    // Self-synced: translatePage() re-applies this on a language toggle, so the
-    // label doesn't stick in the old language if the UI language changes while
-    // a dialog is open. (tests/test_spa_i18n_guard.py)
+    // translatePage() re-applies this, so a language toggle while the dialog is
+    // open relabels it.
     closeBtn.setAttribute('data-i18n-aria-label', 'modal.close');
     closeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
     modal.appendChild(closeBtn);
@@ -841,7 +796,7 @@ SPA.confirm = function(opts) {
     if (opts.body) {
       var b = document.createElement('div');
       b.className = 'sy-modal-body';
-      // Allow basic emphasis via <strong>
+      // `body` is HTML (links, <strong>): callers escape anything untrusted.
       b.innerHTML = opts.body;
       modal.appendChild(b);
     }
@@ -905,9 +860,9 @@ SPA.toast = function(msg) {
   setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 3000);
 };
 
-// ----- Passphrase gate (soft, client-side) -----
-// Expected hash: test/dev override first, then the deploy-injected value.
-// Empty => gate disabled (fail-open). See site/js/passphrase_gate.js.
+// ----- Passphrase gate (soft, client-side; js/passphrase_gate.js) -----
+// Test/dev override first, then the deploy-injected hash. Empty => gate
+// disabled (fail-open).
 function gateExpectedHash() {
   if (typeof window !== 'undefined' && typeof window.__SY_GATE_HASH === 'string') {
     return window.__SY_GATE_HASH;
@@ -1082,7 +1037,6 @@ window.addEventListener('hashchange', function() {
   }
 });
 
-// --- Subtitle language switching ---
 function loadSubtitleLang(lang) {
   var s = previewState;
   if (!s) return Promise.resolve(false);
@@ -1142,17 +1096,16 @@ function ensureManifest() {
 function route() {
   var hash = location.hash.slice(1) || '/';
 
-  // Persist the preview playback position before any navigation tears down or
-  // pauses the player. No-op when not on a preview (guards on talkId).
+  // Persist the playback position before any navigation tears down or pauses
+  // the player.
   flushPreviewPos();
 
-  // Stop the burn poll on every navigation, including the gated redirect below:
-  // off the preview the panel is not on screen, so the 5s loop would keep
-  // hitting the API for up to ~30 min and write into hidden DOM. burnWatch and
-  // its persisted state are deliberately kept — entering a preview calls
-  // resumeBurnWatch(), which picks the recorded run straight back up.
-  // setBurnFollowing(false) as well, so an already-issued poll request that
-  // resolves after this point gives up instead of re-arming the loop.
+  // Stop the burn poll on every navigation, the gated redirect included: off the
+  // preview the panel is hidden, and the 5s loop would keep hitting the API for
+  // up to ~30 min. burnWatch and its persisted state are kept on purpose —
+  // resumeBurnWatch() picks the run back up on entering a preview.
+  // setBurnFollowing(false) makes an already-issued poll give up instead of
+  // re-arming the loop.
   stopBurnTimer();
   setBurnFollowing(false);
 
@@ -1172,7 +1125,6 @@ function route() {
     }
   }
 
-  // Pause video when leaving preview
   if (previewState && previewState.player) {
     try { previewState.player.pause(); } catch(e) {}
   }
@@ -1210,7 +1162,6 @@ function route() {
   } else if (HelpVideos.linkedFile('#' + hash)) {
     openHelpLink(HelpVideos.linkedFile('#' + hash));
   } else {
-    // Clean URL: remove #/ so index page has no hash
     if (location.hash && location.hash !== '') {
       history.replaceState(null, '', location.pathname + location.search);
     }
@@ -1223,9 +1174,7 @@ function route() {
   ensureMarkerSync();
 }
 
-// ============================================================
-// Manifest (talks discovery via Trees API)
-// ============================================================
+// === Manifest (talk discovery via Trees API) ===
 function loadManifest() {
   var cache = null;
   try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch(e) {}
@@ -1239,7 +1188,6 @@ function loadManifest() {
 
   // Serve the cached manifest (flagged stale) instead of a blank index when the
   // API is rate-limited (unauthenticated REST is ~60 req/h) or unreachable.
-  // rateLimitInfo/makeManifestError live in js/manifest_fetch.js (Node-tested).
   function staleCache(reason, rlReset) {
     cache._stale = true;
     cache._staleReason = reason;
@@ -1258,9 +1206,8 @@ function loadManifest() {
         return loadManifest();
       }
       if (r.status === 304 && cache) {
-        // Defensive: stale flags live only on the in-memory object today (never
-        // persisted), but clear them on revalidation so a future persisted-stale
-        // cache couldn't leak a stale marker into a fresh 304.
+        // Stale flags are in-memory only; clear them so a revalidated 304 never
+        // carries one.
         delete cache._stale; delete cache._staleReason; delete cache._rlReset;
         return hydrateManifestMeta(cache);
       }
@@ -1291,18 +1238,16 @@ function loadManifest() {
           });
       });
     }, function(networkErr) {
-      // Only the fetch() promise's OWN rejection reaches this handler: offline /
-      // DNS / CORS. A TypeError thrown later in the chain (e.g. a bug in
-      // buildManifest) cannot land here, so we never misclassify a code defect as
-      // "offline". Degrade to the stale cache if we have one, else surface it.
+      // Only fetch()'s own rejection lands here (offline / DNS / CORS); a TypeError
+      // thrown later in the chain cannot, so a code defect is never misread as
+      // "offline".
       if (cache) return staleCache('network', null);
       throw networkErr;
     })
     .catch(function(err) {
-      // Reached only for errors AFTER a response arrived: a surfaced rate-limit/
-      // HTTP error (re-throw as-is), or a genuine processing failure (malformed
-      // JSON, a throw in buildManifest). Log loudly and surface it — never
-      // disguise a code/data defect as a benign "offline" fallback.
+      // Errors after a response arrived: a surfaced rate-limit/HTTP error (re-throw
+      // as-is) or a processing failure (malformed JSON, a throw in buildManifest).
+      // Surface it loudly; never disguise a defect as an "offline" fallback.
       if (err && err.status) throw err;
       console.error('[SPA] loadManifest processing error:', err);
       throw err;
@@ -1322,11 +1267,9 @@ function fetchCommitDate(sha, headers) {
 }
 
 // Read meta.yaml for any talk still missing its title, re-sync hasSrt and
-// persist. Runs for freshly-built and 304-revalidated manifests. The stale/
-// offline fallbacks bypass it: their per-talk meta refetches would also fail, and
-// the cached manifest they return is already hydrated.
-// The reading itself is js/meta_batch.js (Node-tested): one GraphQL request per
-// batch when signed in, a raw fetch per talk otherwise or when that fails.
+// persist; for fresh and 304-revalidated manifests. The stale/offline
+// fallbacks skip it: their per-talk meta refetches would fail too, and the
+// cached manifest they return is already hydrated.
 function hydrateManifestMeta(m) {
   var repo = REPO.split('/');
   return hydrateTalkMeta(m.talks, {
@@ -1405,9 +1348,7 @@ function buildManifest(tree) {
     if (m && talks[m[1]]) {
       var srtSlug = m[2], srtLang = m[3];
       if (talks[m[1]]._srtSlugs.indexOf(srtSlug) === -1) talks[m[1]]._srtSlugs.push(srtSlug);
-      // Store sha per slug+lang key
       talks[m[1]]._srtSha[srtSlug + '/' + srtLang] = entry.sha || '';
-      // Store available subtitle languages per slug
       if (!talks[m[1]]._srtLangs) talks[m[1]]._srtLangs = {};
       if (!talks[m[1]]._srtLangs[srtSlug]) talks[m[1]]._srtLangs[srtSlug] = [];
       if (talks[m[1]]._srtLangs[srtSlug].indexOf(srtLang) === -1) talks[m[1]]._srtLangs[srtSlug].push(srtLang);
@@ -1425,7 +1366,6 @@ function buildManifest(tree) {
   var result = [];
   for (var tid in talks) {
     var t = talks[tid];
-    // _srtSlugs already an array
     result.push(t);
   }
   result.sort(function(a, b) { return a.id < b.id ? -1 : 1; });
@@ -1433,9 +1373,7 @@ function buildManifest(tree) {
   return { talks: result };
 }
 
-// ============================================================
-// Review Status (static JSON, zero API cost)
-// ============================================================
+// === Review Status (static JSON, zero API cost) ===
 // Expert chips count by talkPhase (js/operator.js); the chip ids keep their
 // old names so saved filters and ?f= links still land on a chip.
 var EXPERT_PHASE_STATUS = { 'operator': 'in-progress', 'needs-review': 'ready-for-review', 'in-review': 'in-review', 'sent': 'approved' };
@@ -1452,16 +1390,14 @@ function computeStats(talks, statuses, query) {
     var isMine = !!(authLogin && ((st && st.reviewer === authLogin)
       || myWorkItemsFor(myWork, t.id, expertMode).length));
     // Completed talks stay out of the normal-mode mine set even with open
-    // PRs/issues (spec decision); expert mode keeps them.
+    // PRs/issues; expert mode keeps them.
     var mineVisible = isMine && (expertMode || status !== 'approved');
-    // Total counts
     total.talks++;
     if (status === 'ready-for-review') total.needs_review++;
     if (status === 'in-review') total.in_review++;
     if (status === 'approved') total.approved++;
     if (status === 'in-progress') total.pending++;
     if (mineVisible) total.mine++;
-    // Filtered counts (by search)
     if (matchesSearch) {
       filtered.talks++;
       if (status === 'ready-for-review') filtered.needs_review++;
@@ -1555,8 +1491,7 @@ function loadSourceCheck() {
 function loadReviewStatus() {
   // On any failure (offline / rate-limited refresh / HTTP error) fall back to the
   // current or last-persisted statuses instead of an empty set — empties zero the
-  // whole index (filters + stat counts key off review status). reviewStatusFallback
-  // lives in js/manifest_fetch.js (Node-tested).
+  // whole index (filters + stat counts key off review status).
   function onFail(err) {
     console.warn('[SPA] review-status refresh failed, keeping cached statuses:', err);
     reviewStatus = reviewStatusFallback(reviewStatus, cachedReviewStatus());
@@ -1624,12 +1559,9 @@ function repaintIndexOnLiveStatus() {
   });
 }
 
-// ============================================================
-// INDEX VIEW
-// ============================================================
-// Reflect / restore the index search + filter in real URL query params (?q=, ?f=).
-// readIndexQuery/readIndexFilter/buildIndexSearch live in js/index_url_state.js
-// (single source, Node-tested). branch and any other params are preserved.
+// === INDEX VIEW ===
+// Reflect / restore the index search + filter in URL query params (?q=, ?f=);
+// branch and any other params are preserved.
 function applyIndexUrlState() {
   var searchEl = document.getElementById('search-input');
   var urlQuery = readIndexQuery(location.search);
@@ -1668,11 +1600,8 @@ function maybeStaleToast() {
 }
 
 // ----- The index's boot state (.app-loader) -----
-//
-// Three moves, and only three: arm the mark, paint it, settle into the screen
-// that was being waited for. The timing policy — a warm cache never sees the
-// mark, a mark that appeared is not blinked away — lives in js/boot_loader.js
-// and is unit-tested there; these functions only touch the DOM.
+// DOM only: the timing policy (a warm cache never sees the mark, a mark that
+// appeared is not blinked away) is js/boot_loader.js.
 
 // Must match the .app-loader fade in css/components.css.
 var LOADER_FADE_MS = 240;
@@ -1823,7 +1752,6 @@ function renderIndex(el) {
     var phase = talkPhase(st, stages);
     var reviewStatusOf = status;  // the translator's own state, for review-only controls
     if (expertMode && !opMode) status = EXPERT_PHASE_STATUS[phase];
-    // Filter by status
     if (opMode) {
       if (!matchesOperatorFilter(opStep, activeFilter, stages.sourceCheck)) return;
     } else if (activeFilter === 'all' && !expertMode) {
@@ -1836,17 +1764,16 @@ function renderIndex(el) {
       if (activeFilter === 'approved' && status !== 'approved') return;
       if (activeFilter === 'mine') {
         if (!isMine) return;
-        // Completed talks stay out of the normal-mode mine list even with
-        // open PRs/issues (spec decision); expert mode shows them.
+        // Completed talks stay out of the normal-mode mine list even with open
+        // PRs/issues; expert mode shows them.
         if (!expertMode && status === 'approved') return;
       }
     }
 
-    // Search
     var searchText = ((tk.title || '') + ' ' + (tk.date || '') + ' ' + tk.id).toLowerCase();
     if (query && searchText.indexOf(query) === -1) return;
 
-    // Build card — all data is from trusted manifest, escaped with esc()
+    // Build card: every manifest value is escaped (esc(), safeHref() for URLs).
     var div = document.createElement('div');
     div.className = 'talk-item' + (isMine ? ' talk-item--mine' : '');
     var dateStr = tk.date || tk.id.substring(0, 10);
@@ -1953,7 +1880,6 @@ function renderIndex(el) {
         div.addEventListener('click', function(e) {
           if (e.target.closest('a')) return;
           var wasOpen = dd.style.display !== 'none';
-          // Close all
           el.querySelectorAll('.talk-item').forEach(function(c) {
             c.classList.remove('selected');
             var d = c.querySelector('.pipe-detail');
@@ -1984,10 +1910,8 @@ function renderIndex(el) {
     }
     el.appendChild(mineGroups.started);
   }
-  // Show/hide expert-only elements based on current mode
   if (typeof applyExpertMode === 'function') applyExpertMode();
   if (expertOn() && authLogin) refreshPipelineRuns();
-  // Restore expanded card after re-render
   if (expandedTalkId && expertOn()) {
     var card = el.querySelector('[data-talk-id="' + expandedTalkId + '"]');
     if (card) card.click();
@@ -2051,9 +1975,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 
-// ============================================================
-// PIPELINE RUNS (expert mode, signed in with write access)
-// ============================================================
+// === PIPELINE RUNS (expert mode, signed in with write access) ===
 // The newest subtitle-pipeline run per talk, as GitHub lists them. Shown on the
 // card, and the guard against starting a second run for a talk while one is on.
 var pipelineRuns = {};
@@ -2180,17 +2102,7 @@ function openPipelineDialog(talkId, stages) {
   }).catch(pipelineError).then(done, done);
 }
 
-
-// ============================================================
-// PIPELINE VIEW
-// ============================================================
-// getPipelineStages() and getOverallStatus() are provided by js/pipeline_stages.js,
-// renderStatusBadge() and renderPipelineDAG() by js/pipeline_view.js (both loaded in <head>).
-
-
-// ============================================================
-// PREVIEW VIEW
-// ============================================================
+// === PREVIEW VIEW ===
 var previewState = {};
 // Bumped whenever a web font finishes loading. The fullscreen band's text is
 // laid out in the subtitle face, which may land after a cue was already pinned
@@ -2202,12 +2114,9 @@ function showPreview(talkId, videoSlug) {
   document.getElementById('view-preview').classList.add('active');
 
   document.getElementById('subtitle-overlay').textContent = '';
-  // We just blanked the overlay; clear the renderOverlayAt change-detector cache
-  // too, otherwise a sameVideo re-entry (e.g. the freshness-bar refresh re-running
-  // showPreview) keeps lastText === the current subtitle, so the rAF loop sees "no
-  // change" and never repaints — the subtitle stays blank until the next one's
-  // time comes. (Fresh entries replace previewState below, so this only matters on
-  // re-entry.)
+  // Clear renderOverlayAt's change detector with the overlay: on a same-video
+  // re-entry (e.g. the freshness-bar refresh re-running showPreview) lastText
+  // would still equal the current subtitle, and the rAF loop would never repaint.
   if (previewState) { previewState.lastText = ''; previewState.lastSec = null; }
   if (previewState && previewState.player) {
     try { previewState.player.pause(); } catch(e) {}
@@ -2351,7 +2260,7 @@ function showPreview(talkId, videoSlug) {
 
   // The view is active and its DOM is rendered — install the resize handles now
   // rather than waiting for the 400ms timer, which can lose the race against a
-  // slow page load (and did, once an extra <script> was added to <head>).
+  // slow page load.
   if (window.maybeInstallResize) window.maybeInstallResize();
 
   // previewState (video + srtLang) is now set — re-key the sync engine onto
@@ -2375,13 +2284,10 @@ function showPreview(talkId, videoSlug) {
     if (ok && stillOnSameVideo() && previewState.mode === 'edit') renderEditList();
   });
 
-  // Hot-path DOM nodes, cached once: the overlay is rewritten from a
-  // requestAnimationFrame loop (~60fps) that polls the player's true position,
-  // NOT the player's `timeupdate` event. timeupdate fires only ~4×/sec (~250ms) —
-  // too coarse to render the deliberate 80ms gaps between subtitles, so the
-  // overlay jumped block-to-block and never went blank. player.getCurrentTime()
-  // is a local page↔iframe postMessage (~0.5ms, monotonic), so reading it every
-  // frame gives smooth, flicker-free sync that shows the gaps.
+  // Hot-path DOM nodes: the overlay is rewritten from a requestAnimationFrame
+  // loop polling player.getCurrentTime() (a ~0.5ms page↔iframe postMessage), NOT
+  // from `timeupdate`, which fires only ~4×/sec — too coarse to show the
+  // deliberate 80ms gaps between subtitles.
   var overlayEl = document.getElementById('subtitle-overlay');
   var timeEl = document.getElementById('time-display');
   var viewEl = document.getElementById('view-preview');
@@ -2482,13 +2388,12 @@ function showPreview(talkId, videoSlug) {
       player.on('play', function() {
         if (stillOnSameVideo()) previewState._ended = false;
       });
-      // The end-freeze threshold needs where the media really ends. getDuration()
-      // asked at ready (as below), before playback has loaded the media, answers
-      // with the metadata length (Vimeo's and YouTube's alike): the true length rounded to whole seconds.
-      // Rounded up (1591 for a video that ends at 1590.741) it leaves the freeze
-      // a window too short to hit or none at all. 'durationchange' first repeats
-      // the metadata, then brings the true length once playback loads the media
-      // — so the latest event wins, and over getDuration() whichever lands first.
+      // The end-freeze threshold needs where the media really ends. getDuration() at
+      // ready, before the media loads, answers with the metadata length (Vimeo and
+      // YouTube alike), rounded to whole seconds — 1591 for a video that ends at
+      // 1590.741 leaves the freeze a window too short or none. 'durationchange'
+      // repeats the metadata, then brings the true length once the media loads: the
+      // latest event wins, and wins over getDuration() whichever lands first.
       player.on('durationchange', function(data) {
         var d = data && data.duration;
         if (!isCurrentPlayer() || typeof d !== 'number' || !isFinite(d) || d <= 0) return;
@@ -2588,13 +2493,12 @@ function showPreview(talkId, videoSlug) {
   }
 }
 
-// The video's shape, on #view-preview: the embedded .video-wrap boxes the
-// player in it, and fullscreen draws the subtitle band on the displayed
-// video's box from it (components.css) — the box the burn's ratios describe.
-// Replaced only once the new shape is known: the previous video's shape is a
-// better guess meanwhile than the fallback, which would snap a 4:3 player to
-// 16:9 and back on every switch. When the shape cannot be had (no player, or
-// it will not say) the fallback is 16:9 — what burnGeometry dispatches then.
+// The video's shape, on #view-preview: .video-wrap boxes the player in it, and
+// fullscreen draws the subtitle band on that box (components.css) — the box
+// the burn's ratios describe. Replaced only once the new shape is known: the
+// previous one is a better guess than the fallback, which would snap a 4:3
+// player to 16:9 and back on every switch. Unknown shape → 16:9, which is what
+// burnGeometry dispatches then.
 function setPreviewAspect(player, stillCurrent) {
   var view = document.getElementById('view-preview');
   if (!view) return;
@@ -2642,10 +2546,8 @@ function savePreviewState() {
 }
 
 // Playback position is persisted under its own key (sy.preview_pos.*) on a 2s
-// throttle so the ~60fps overlay loop doesn't thrash storage. flush writes
-// immediately (tab hide / route leave); both swallow quota errors via the
-// module helper. previewPosKey/loadPreviewPos/savePreviewPos live in
-// js/preview_state.js (single source, Node-tested).
+// throttle so the ~60fps overlay loop doesn't thrash storage; flush writes
+// immediately (tab hide / route leave). Both swallow quota errors.
 var _previewPosTimer = null;
 function writePreviewPosNow() {
   // previewPosToPersist (js/preview_state.js) gates out the sentinels — the
@@ -2663,9 +2565,7 @@ function flushPreviewPos() {
   writePreviewPosNow();
 }
 
-// ============================================================
-// Preview · Review switcher + amruta.org link (both screens' headers)
-// ============================================================
+// === Preview · Review switcher + amruta.org link (both screens' headers) ===
 var screenHandoff = makeScreenHandoff();
 
 function screenVideoSlug(screen) {
@@ -3147,17 +3047,13 @@ var fsCursorIdle = (function() {
   return { playerEvent: playerEvent };
 })();
 
-// --- Edit-field input guards -------------------------------------------------
-//
+// --- Edit-field input guards ---
 // Both editing surfaces are contenteditable: `.edited` in the preview edit list
-// and `.cell-text` in the review grid. A line break in either is damage -- a
-// subtitle block is single-line by project rule and a transcript paragraph is
-// one line -- and rich paste carries NBSP and smart quotes from its source.
-//
-// Delegated at the document, capture phase, because the review grid builds
-// `.cell-text` in two places (renderReviewParas and renderReviewSrt) and
-// SyncPlayer's own Enter guard only runs while the video panel is open, leaving
-// the break unblocked with the panel closed.
+// and `.cell-text` in the review grid. A line break in either is damage (a block
+// and a transcript paragraph are single-line), and rich paste carries NBSP and
+// smart quotes. Delegated at the document, capture phase: the grid builds
+// `.cell-text` in two places, and SyncPlayer's own Enter guard runs only while
+// the video panel is open.
 
 // The review grid's editable column follows the user's column choice
 // (?right=<lang>, the header dropdown, or the first available final SRT
@@ -3315,9 +3211,7 @@ document.addEventListener('focusout', function(e) {
   if (el.innerText !== clean) el.textContent = clean;
 });
 
-// ============================================================
-// Typo hints
-// ============================================================
+// === Typo hints ===
 // Underlines words that neither a Ukrainian dictionary nor this project's own
 // vocabulary knows. Both live in a worker (js/typo_worker.js) because parsing
 // the dictionary costs seconds and hundreds of megabytes; it is started only
@@ -3392,10 +3286,8 @@ function paintTypoHints(fields, spansPerField) {
       if (span.latin && span.latin.length) {
         script.push(r);
         typoScriptMarks.push({ range: r, latin: span.latin });
-        // And the letters themselves. Naming one in words cannot work here:
-        // `T` and `Т` are the same shape, so a sentence about them shows the
-        // reader two glyphs they cannot tell apart. The mark has to sit ON the
-        // letter, where the eye can go straight to it.
+        // And the letters themselves: `T` and `Т` are the same shape, so only a mark
+        // sitting ON the letter shows which one is Latin.
         span.latin.forEach(function(l) {
           var lr = typoRange(fields[i], span.start + l.at, span.start + l.at + 1);
           if (lr) letters.push(lr);
@@ -3429,13 +3321,10 @@ function clearTypoHints() {
   }
 }
 
-// ---- the tip ---------------------------------------------------------------
-//
-// A word wearing a Latin lookalike reads as perfectly correct, so the underline
-// alone sends the writer to stare at it and find nothing. The tip names the
-// letter. It lives outside the editable text — a floating element, positioned
-// from the painted Range — so the feature's one rule still holds: the document
-// being edited is never touched.
+// ---- the tip ----
+// A word wearing a Latin lookalike reads as correct, so the underline alone
+// finds nothing; the tip names the letter. It floats outside the editable text,
+// positioned from the painted Range, so the edited document is never touched.
 
 function typoTipPhrases() {
   return {
@@ -3447,10 +3336,8 @@ function typoTipPhrases() {
 
 function hideTypoTip() {
   var tip = document.getElementById('typo-tip');
-  // Only when it is actually showing. Assigning `hidden = true` to an already
-  // hidden element is an attribute write like any other, and the browser
-  // recalculates style for it — measured at one recalc per mousemove anywhere
-  // on the page, hints on or off, which is the cost of nothing happening.
+  // Only when showing: assigning `hidden = true` to a hidden element still
+  // costs a style recalc — one per mousemove anywhere on the page.
   if (tip && !tip.hidden) tip.hidden = true;
 }
 
@@ -3473,12 +3360,10 @@ function showTypoTip(mark) {
   tip.style.top = (above >= 4 ? above : word.bottom + 6) + 'px';
 }
 
-// Where the pointer last was inside an editable cell — null when it was
-// elsewhere on the page, and null when it left the window. The tip is placed
-// from a Range, and every Range is replaced on the next paint, so the paint has
-// to be able to re-ask what the pointer is over. By then no mousemove is
-// coming: the writer's hands are on the keyboard, and once the last mistake is
-// fixed there is no mark left for a mousemove to land on either.
+// Where the pointer last was inside an editable cell; null elsewhere or off
+// the window. Every Range is replaced on the next paint, so the paint must be
+// able to re-ask what the pointer is over: no mousemove comes while the writer
+// types.
 var typoPointer = null;
 
 // The single answer to "should a tip be showing, and about what". Everything
@@ -3584,14 +3469,9 @@ function startTypoWorker() {
     }
     if (msg.ready) { scheduleTypoScan(); return; }
     // A reply for text the user has already typed past: its offsets no longer
-    // describe what is on screen, so painting it would underline the wrong
-    // letters. The next scan is already scheduled.
-    //
-    // The sequence number alone does not catch this. It advances when a request
-    // is SENT, so an edit made between the send and the reply leaves the two
-    // equal — and the stale offsets were painted onto the new text. Offsets
-    // describe the string they were measured on, so that is what must still be
-    // on screen; the edit has already scheduled the scan that replaces this.
+    // describe what is on screen. The sequence number alone does not catch this —
+    // it advances when a request is SENT, so an edit between send and reply leaves
+    // the two equal. The edit has already scheduled the scan that replaces this.
     if (msg.seq !== typoSeq) return;
     if (!typoTextIsUnchanged()) return;
     paintTypoHints(typoFieldsInFlight, msg.spans);
@@ -3761,8 +3641,7 @@ function renderEditList() {
     edited.addEventListener('input', function() { SPA.onEditInput(idx, edited); });
     edited.addEventListener('keydown', function(e) {
       // Enter always commits, Shift or not: a subtitle block is single-line by
-      // project rule, so a break here is damage, never intent. Shift+Enter used
-      // to fall through and insert one.
+      // project rule, so a break here is damage, never intent.
       if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       edited.blur();
@@ -4048,9 +3927,7 @@ document.addEventListener('keydown', function(e) {
   if (e.key === ' ') { e.preventDefault(); SPA.togglePlay(); return; }
 });
 
-// ============================================================
-// REVIEW VIEW
-// ============================================================
+// === REVIEW VIEW ===
 var LANG_NAMES = {
   en: 'English', uk: 'Ukrainian', hi: 'Hindi',
   hi_corrected: 'Hindi (corrected)', hi_corrected_whisperx: 'Hindi (WhisperX)'
@@ -4067,7 +3944,6 @@ function parseReviewLangs(hash, talkId) {
     if (params.get('left')) left = params.get('left');
     if (params.get('right')) right = params.get('right');
   } else if (talkId) {
-    // Restore saved per-talk choice
     try {
       var saved = JSON.parse(localStorage.getItem('sy_review_langs_' + talkId));
       if (saved && saved.left) left = saved.left;
@@ -4257,8 +4133,7 @@ function updateTranscriptSyncBtn() {
 SPA.onSyncBtnClick = function() {
   if (reviewState.mode !== 'transcript') { SyncPlayer.toggle(); return; }
   // Transcript mode. Visible player → this click hides it. Otherwise fall
-  // through to the picker so the user can choose (or re-choose) a video —
-  // without this, there was no way to switch to a different video without
+  // through to the picker: the only way to choose (or re-choose) a video without
   // leaving review.
   if (SyncPlayer.isActive() && SyncPlayer.isOpen()) { SyncPlayer.hide(); return; }
   var videos = playableVideosForTalk(reviewState.talk);
@@ -4484,7 +4359,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'transcript' }));
     updateColHeaders();
     ensureEditSync();   // re-key: transcript target
-    // Reload transcripts
     statusEl.textContent = t('review.loading');
     statusEl.style.display = 'block';
     renderReviewSkeleton();
@@ -4527,7 +4401,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     return;
   }
 
-  // SRT mode
   reviewState.mode = 'srt';
   reviewState.videoSlug = videoSlug || '';
   localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'srt', video: videoSlug }));
@@ -4588,8 +4461,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     statusEl.classList.add('status-error');
   });
 };
-
-// msToSrtTime lives in js/preview_state.js (loaded in <head>).
 
 function renderReview() {
   var grid = document.getElementById('review-grid');
@@ -4696,7 +4567,6 @@ function renderReviewSrt(grid) {
       }
     }
 
-    // EN cell
     if (enKey && !enUsed[enKey]) {
       enUsed[enKey] = true;
       var leftDiv = document.createElement('div');
@@ -4712,7 +4582,6 @@ function renderReviewSrt(grid) {
       grid.appendChild(leftDiv);
     }
 
-    // UK cell
     if (ukKey && !ukUsed[ukKey]) {
       ukUsed[ukKey] = true;
       var rightDiv = document.createElement('div');
@@ -4740,10 +4609,9 @@ function renderReviewSrt(grid) {
 }
 
 function onReviewEdit(idx, el) {
-  // Sanitizing on READ keeps the store clean without disturbing the caret;
-  // sanitizeEditedText already trims, so the explicit .trim() is gone. The
-  // language follows the column (see reviewRightLang) -- typography must not
-  // touch an English or Hindi right column.
+  // Sanitizing on READ keeps the store clean without disturbing the caret. The
+  // language follows the column (see reviewRightLang): typography must not touch
+  // an English or Hindi right column.
   var text = sanitizeEditedText(el.innerText, reviewRightLang());
   var orig = reviewState.rightParas[idx] || '';
   var cell = el.closest('.cell.uk');
@@ -4753,10 +4621,9 @@ function onReviewEdit(idx, el) {
 }
 
 // SRT edits are keyed by aligned-row index, which depends on the video and the
-// chosen source/final languages — so they need their own storage key, separate
-// from transcript edits (keyed by paragraph index). Sharing one key let SRT and
-// transcript edits clobber each other and made SRT edits vanish on reload / mode
-// switch (switchReviewMode reset reviewState.edits to {} after each load).
+// chosen source/final languages, so they need their own storage key, separate
+// from transcript edits (keyed by paragraph index): a shared key lets the two
+// clobber each other.
 function reviewStorageKey() {
   if (reviewState.mode === 'srt') {
     return 'review_srt_' + reviewState.talkId + '_' + reviewState.videoSlug
@@ -4882,9 +4749,9 @@ function reviewFilePath() {
 }
 
 // One lock for every signed-in write action. These are chains of sequential
-// GitHub calls — seconds of wall clock — and the trigger used to stay live, so
-// a second click really did create a second branch and a second PR. Keys are
-// per action, so Finalize and Create-PR never block each other.
+// GitHub calls — seconds of wall clock — so a second click would create a
+// second branch and a second PR. Keys are per action, so Finalize and
+// Create-PR never block each other.
 var actionLock = createActionLock();
 
 // withBusyButton(btn, key, fn): dress the trigger for the length of the action
@@ -4972,12 +4839,11 @@ function submitIssueViaApi(issueTitle, issueBody) {
     .catch(ghWriteError);
 }
 
-// ============================================================
-// Edit auto-sync (signed-in): review/preview edits replicate in the
-// background to a state file on a deterministic branch with a draft PR.
-// Pure logic lives in js/edit_sync.js + js/github_api.js (Node-tested);
-// this block wires lifecycle (route/auth), the status chip and re-renders.
-// ============================================================
+// === Edit auto-sync (signed-in) ===
+// Review/preview edits replicate in the background to a state file on a
+// deterministic branch with a draft PR. Logic: js/edit_sync.js +
+// js/github_api.js; this block wires lifecycle (route/auth), the status chip and
+// re-renders.
 var editSync = null;
 var markerSync = null;
 
@@ -5064,9 +4930,7 @@ function ensureEditSync() {
   if (editSync && editSync.talkId === talkId && editSync.target === tgt.slug) {
     // Same target, engine kept — but the VIEW/mode may have changed (preview and
     // review-SRT share the <video>-<lang> target). Re-render so the marker-mode
-    // gate applies: hide the edit chip in preview marker mode, restore it in edit
-    // mode / review. This is the single choke-point every view/mode/lang switch
-    // calls, so it fixes the stale-chip transitions with no extra hooks.
+    // gate applies: every view/mode/lang switch passes through here.
     renderSyncStatus(editSync.getInfo().status, editSync.getInfo());
     return;
   }
@@ -5199,11 +5063,10 @@ function renderSyncStatus(status, info) {
   // chip takes over) and whenever there is no engine attached.
   paintSyncChip('sync', (!editSync || previewMarkerModeActive()) ? 'idle' : status);
   // The export control reads the same engine (burnSourceRef), and every status
-  // transition, engine attach and teardown funnels through this paint — so the
-  // export writer runs here too. Without it the download button, disabled with
-  // "wait for the sync" while edits were pushing, stayed dead after the cloud
-  // turned green. (Safe to call from here: updateExportUi() never paints the
-  // chip back, so there is no cycle.)
+  // transition, engine attach and teardown funnels through this paint, so the
+  // export writer runs here too — otherwise a download button disabled to "wait
+  // for the sync" stays dead after the cloud turns green. No cycle:
+  // updateExportUi() never paints the chip back.
   updateExportUi();
 }
 
@@ -5426,11 +5289,9 @@ function markerNotifySoon() { if (markerSync) { markerSync.notifyEdit(); markerS
 // Rebuilds the real edited file(s) for the sync engine — only the OPEN view
 // has the data (rows/blocks) to rebuild its transcript/SRT; other modes'
 // edits live in the state file until their view is opened. The file is rebuilt
-// whenever the view's SOURCE data is loaded, NOT only when edits currently
-// exist: after a PARTIAL revert the file must be re-committed with the
-// remaining edits (guarding on "edits exist" once left the committed file stuck
-// with a stale edit). A revert to ZERO edits never reaches here — the engine
-// intercepts it in doFlush and tears the PR down instead of committing.
+// whenever the view's SOURCE data is loaded, NOT only when edits exist: after a
+// PARTIAL revert it must be re-committed with the remaining edits. A revert to
+// ZERO edits never reaches here — the engine tears the PR down in doFlush.
 function buildSyncFiles() {
   if (!editSync) return [];
   try {
@@ -5500,7 +5361,7 @@ function buildReviewIssueContent() {
 }
 
 // Prefilled-URL issue flow with the ~8k URL-length clipboard fallback — the
-// signed-OUT path, byte-identical to the pre-auth behaviour.
+// signed-OUT path.
 function openIssuePage(issueTitle, issueBody) {
   var gh = 'https://github.com/' + REPO;
   var url = gh + '/issues/new?title=' + encodeURIComponent(issueTitle) + '&labels=review:pending&body=' + encodeURIComponent(issueBody);
@@ -5589,9 +5450,7 @@ SPA.openEditor = function() {
   }
 };
 
-// ============================================================
-// Helpers
-// ============================================================
+// === Helpers ===
 // The index page this SPA is served from, without query or hash.
 function spaIndexUrl() {
   return location.origin + location.pathname.replace(/\/[^/]*$/, '/');
@@ -5605,11 +5464,7 @@ function fmtTime(sec) {
   return String(Math.floor(sec/3600)).padStart(2,'0') + ':' + String(Math.floor((sec%3600)/60)).padStart(2,'0') + ':' + String(Math.floor(sec%60)).padStart(2,'0');
 }
 
-// ============================================================
-// GitHub sign-in (auth core). Pure logic lives in js/github_auth.js and
-// js/github_api.js (Node-tested); this block only wires URL, storage,
-// header UI and toasts together.
-// ============================================================
+// === GitHub sign-in (logic: js/github_auth.js, js/github_api.js) ===
 // Effective user for write-gated UI: null while the no-write flag is set, so
 // a signed-in user WITHOUT repo write access gets exactly the signed-out
 // feature set (prefilled-issue / editor-buffer fallbacks) — only the avatar
@@ -5618,11 +5473,9 @@ function ghWriteUser() {
   return hasNoWrite() ? null : getAuthUser();
 }
 
-// ============================================================
-// Operator mode — stage chips + card actions for an operator (roles.yaml).
-// Pure logic in js/operator.js; the state is the Operator: issue's labels,
-// read back through review-status.json (operator_stage / operator_issue).
-// ============================================================
+// === Operator mode: stage chips + card actions for an operator (roles.yaml) ===
+// The state is the Operator: issue's labels, read back through
+// review-status.json (operator_stage / operator_issue).
 var operatorRoles = null;      // parsed roles.yaml, null = nobody is operator
 var operatorRolesPromise = null;
 var operatorMailLinks = {};    // issue number → Gmail URL | null (none) | 'loading'
@@ -6038,12 +5891,10 @@ function pollOperatorStatus() {
     });
 }
 
-// ============================================================
-// "My work" — the viewer's PRs/issues mapped onto talks (mine filter).
-// One /issues?creator= query, classified by js/my_work.js; normal mode
-// counts open items only, expert mode all states (filtering happens at
-// read time via myWorkItemsFor, so an expert toggle needs no refetch).
-// ============================================================
+// === "My work": the viewer's PRs/issues mapped onto talks (mine filter) ===
+// One /issues?creator= query, classified by js/my_work.js. Normal mode counts
+// open items only, expert mode all states — filtered at read time by
+// myWorkItemsFor, so an expert toggle needs no refetch.
 var myWork = null;         // { talkId: item[] } or null before first load
 var myWorkPromise = null;  // in-flight dedup
 var myWorkLogin = '';      // login the cache belongs to
@@ -6067,8 +5918,8 @@ function loadMyWork() {
       renderIndex(document.getElementById('index-content'));
     }
   }).catch(function(err) {
-    // Silent fallback: assigned-only behaviour (the pre-feature UX). A dead
-    // token is handled by the existing checkWriteAccess/Trees 401 paths.
+    // Silent fallback: assigned-only behaviour. A dead token is handled by the
+    // checkWriteAccess/Trees 401 paths.
     myWorkPromise = null;
     console.warn('my-work load failed', err);
   });
@@ -6140,17 +5991,13 @@ function checkWriteAccess() {
     if (p.push && had) {
       clearNoWrite();
       updateAuthUI();
-      // The write-access rule has two halves, and only the stop half travels
-      // with a paint: updateExportUi() drops the poll when the session can no
-      // longer call the API. The start half belongs HERE, at the transition,
-      // and nowhere else — a re-arm on every paint fires in windows where it
-      // must not (the dispatch window, where the run is not recorded yet, and
-      // showBurnError()'s, before the error line is on screen).
-      //
-      // Without it a surface left open over a run keeps showing the offer to
-      // render, burnFollowing stays false, and the next click dispatches a
-      // SECOND run over the first — what startBurn()'s one-at-a-time guard is
-      // there to prevent. syncBurnFollowing() re-arms only while a surface is
+      // The write-access rule has two halves, and only the stop half travels with a
+      // paint (updateExportUi() drops the poll when the session can no longer call
+      // the API). The start half belongs HERE, at the transition: a re-arm on every
+      // paint fires where it must not (the dispatch window, before the run is
+      // recorded; showBurnError()'s, before the error line is on screen). Without it
+      // a surface left open over a run offers to render again, and the next click
+      // dispatches a SECOND run. syncBurnFollowing() re-arms only while a surface is
       // open; opening one later picks the run up on its own.
       syncBurnFollowing();
       // And the section this access has just revealed: whatever the last look
@@ -6180,20 +6027,19 @@ var WRITE_RECHECK_MS = 30 * 60 * 1000;
 // "Take for review": assign the talk's review issue to the signed-in user,
 // creating the issue first when none exists (title/label contract of
 // .github/scripts/sync-review-status.py: "Review: <talk_id>" + talk-review).
-// The workflow then flips labels/review-status.json; the UI updates
-// optimistically so the badge doesn't lag behind the bot commit.
+// The UI updates optimistically so the badge doesn't lag behind the bot commit.
 //
-// Creating a SECOND issue for a talk is never harmless: sync-review-status.py
-// keeps one entry per talk, so the duplicate takes the talk's status over — or
-// loses to the stale one and drops the reviewer (#957 vs #954). The cached
-// review-status is therefore only a fast path; when it carries no issue number
-// we ask GitHub (list API, immediately consistent) before creating anything.
-// talkId → the promise of a claim that has not settled yet. The index is
-// rebuilt under a claim (a live status answer, a filter click), so "busy"
+// A SECOND issue for a talk is never harmless: sync-review-status.py keeps one
+// entry per talk, so the duplicate takes the talk's status over — or loses to
+// the stale one and drops the reviewer. The cached review-status is only a
+// fast path; without an issue number in it we ask GitHub (list API,
+// immediately consistent) before creating anything.
+//
+// claimsInFlight: talkId → the promise of a claim not settled yet. The index
+// is rebuilt under a claim (a live status answer, a filter click), so "busy"
 // cannot live on the button: the rebuilt one would be clickable again, and a
-// second click on the create-issue path is a second `Review:` issue (#957).
-// renderIndex disables the button for these talks; a second call joins the
-// first instead of sending anything.
+// second create is a second `Review:` issue. renderIndex disables the button
+// for these talks; a second call joins the first.
 var claimsInFlight = {};
 function setTakeButtonBusy(talkId, busy) {
   document.querySelectorAll('#index-content .talk-item').forEach(function(card) {
@@ -6359,13 +6205,10 @@ function handleAuthCallback() {
     });
 }
 
-// ============================================================
-// Transcript Language Selector
-// ============================================================
+// === Transcript Language Selector ===
 SPA.toggleTranscriptDropdown = function(side) {
   var dd = document.getElementById('transcript-dropdown-' + side);
   if (!dd) return;
-  // If this dropdown is already open, toggle it closed and bail out.
   var wasOpen = dd.classList.contains('open');
   document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
   if (wasOpen) return;
@@ -6391,7 +6234,6 @@ SPA.toggleTranscriptDropdown = function(side) {
     return;
   }
 
-  // Transcript mode
   var langs = (talk && talk.transcripts) || [];
   if (!langs.length) { showToast(t('no_transcripts')); return; }
   var current = side === 'left' ? reviewState.leftLang : reviewState.rightLang;
@@ -6408,7 +6250,6 @@ SPA.toggleTranscriptDropdown = function(side) {
 
 SPA.switchSrtLang = function(side, lang) {
   document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
-  // Reload SRT with the new language for this side
   var talkId = reviewState.talkId;
   var videoSlug = reviewState.videoSlug;
   var talk = reviewState.talk;
@@ -6474,7 +6315,6 @@ SPA.switchTranscript = function(side, lang) {
   document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
   var left = side === 'left' ? lang : reviewState.leftLang;
   var right = side === 'right' ? lang : reviewState.rightLang;
-  // Save per-talk language choice
   localStorage.setItem('sy_review_langs_' + reviewState.talkId, JSON.stringify({ left: left, right: right }));
   var base = '#/review/' + reviewState.talkId;
   if (left !== 'en' || right !== 'uk') base += '?left=' + left + '&right=' + right;
@@ -6491,9 +6331,7 @@ document.addEventListener('click', function(e) {
   }
 });
 
-// ============================================================
-// Branch Selector
-// ============================================================
+// === Branch Selector ===
 (function() {
   var btn = document.getElementById('branch-btn');
   if (btn) {
@@ -6502,9 +6340,7 @@ document.addEventListener('click', function(e) {
   }
 })();
 
-// ============================================================
-// Last-updated indicator + refresh
-// ============================================================
+// === Last-updated indicator + refresh ===
 function updateLastModifiedUI() {
   var el = document.getElementById('last-updated');
   var btn = document.getElementById('refresh-btn');
@@ -6529,11 +6365,10 @@ function updateLastModifiedUI() {
   updateStaleIndicator();
 }
 
-// Persistent companion to the one-time stale toast: a small pill in the freshness
-// bar that lingers while the manifest is stale (offline / rate-limited), since the
-// 2s toast is a weak signal for an outage that can last up to an hour. staleNotice
-// (js/manifest_fetch.js) computes the message; dismissal hides it until the
-// manifest goes fresh again (then re-arms).
+// Persistent companion to the one-time stale toast: a pill in the freshness
+// bar while the manifest is stale (offline / rate-limited), since a 2s toast
+// is a weak signal for an outage that can last an hour. Dismissal hides it
+// until the manifest goes fresh again.
 var _staleDismissed = false;
 function updateStaleIndicator() {
   var el = document.getElementById('stale-indicator');
@@ -6675,10 +6510,7 @@ document.addEventListener('click', function(e) {
   }
 });
 
-// ============================================================
-// ============================================================
-// Add Talk
-// ============================================================
+// === Add Talk ===
 (function() {
   var spaBase = spaIndexUrl();
   // The saved bookmark is a thin LOADER that injects the current scraper
@@ -6693,9 +6525,6 @@ document.addEventListener('click', function(e) {
   if (el) el.href = 'javascript:' + loader;
 })();
 
-// parseAddTalkHash() is provided by js/add_talk_data.js (loaded in <head>),
-// the same module the Node test suite exercises — no inline mirror.
-
 function showAddTalk(hash) {
   document.title = t('add.title') + ' — SY Subtitles';
   translatePage();
@@ -6707,22 +6536,18 @@ function showAddTalk(hash) {
 
   var parsed = parseAddTalkHash(hash);
   if (parsed.state === 'setup') {
-    // State 1: no data — show setup instructions
     document.getElementById('add-state-setup').style.display = 'block';
     return;
   }
   if (parsed.state === 'parse_error') {
-    // State 3b: data param present but unreadable
     document.getElementById('add-state-parse-error').style.display = 'block';
     return;
   }
   if (parsed.state === 'wrong_site') {
-    // State 3a: valid payload but not an amruta.org page
     document.getElementById('add-state-error').style.display = 'block';
     return;
   }
 
-  // State 2: valid data — show form
   var data = parsed.data;
   document.getElementById('add-form').style.display = 'block';
   if (data.t) document.getElementById('add-title').value = data.t;
@@ -6819,9 +6644,8 @@ SPA.addVideoRow = function() {
   updateAddPreview();
 };
 
-// slugify() is provided by the global from js/talk_slug.js (loaded above),
-// the single source shared with tools/talk_slug.py (Python twin). Do not
-// re-inline it here — that copy was the folder-name divergence root cause.
+// slugify() is js/talk_slug.js, the twin of tools/talk_slug.py. Never re-inline
+// it: a second copy lets the SPA and the downloader disagree on folder names.
 
 function updateAddPreview() {
   var title = document.getElementById('add-title').value.trim();
@@ -6963,14 +6787,11 @@ SPA.submitAddTalk = function() {
   return false;
 };
 
-// Also add link to Add page from index
 (function() {
-  // Will be rendered by showIndex
+  // Empty: the index's Add link is rendered by showIndex.
 })();
 
-// ============================================================
-// Theme: auto / dark / light
-// ============================================================
+// === Theme: auto / dark / light ===
 (function() {
   // Apply what is already stored before anything renders: readPref turns an
   // unknown value into 'auto', so a stale key cannot leave data-theme pinned.
@@ -6987,16 +6808,13 @@ SPA.submitAddTalk = function() {
   };
 })();
 
-// ============================================================
-// Preferences menu
-// ============================================================
-// Rows are drawn from PREFS, so a preference cannot appear in the menu with a
-// value the storage layer would reject \u2014 the menu and js/preferences.js read
-// the same table.
+// === Preferences menu ===
+// Rows are drawn from PREFS, the table js/preferences.js reads too, so the menu
+// cannot offer a value the storage layer would reject.
 // Buttons are created once and updated in place. Rebuilding them would detach
 // the very button being clicked before the event bubbles to the document — the
-// outside-click handler would then see a node with no .prefs ancestor and close
-// the menu on every choice — and it would drop keyboard focus along with it.
+// outside-click handler would then see no .prefs ancestor and close the menu
+// on every choice — and drop keyboard focus with it.
 function renderPrefsSeg(id, name, current, labelKey, onPick) {
   var host = document.getElementById(id);
   if (!host) return;
@@ -7026,13 +6844,11 @@ function renderPrefsMenu() {
   renderPrefsSeg('prefs-theme', 'theme', readPref(localStorage, 'theme'), 'prefs.theme.', function(v) {
     SPA.setTheme(v);
   });
-  // The expert switch is deliberately NOT painted here. applyExpertMode() is
-  // its only painter — it draws the switch and the flag beside the gear from
-  // the same `expertMode` variable that decides what the index shows. Reading
-  // storage here instead gave one state two painters that nothing reconciled:
-  // after the value changed out of band the switch and the flag contradicted
-  // each other, and the click that followed flipped the stale variable, moving
-  // expert mode the opposite way from what the switch was showing.
+  // The expert switch is deliberately NOT painted here: applyExpertMode() is its
+  // only painter, from the same `expertMode` variable that decides what the
+  // index shows. A second painter reading storage let the switch and the flag
+  // contradict each other after an out-of-band change, and the next click moved
+  // expert mode the opposite way from what the switch showed.
   //
   // The typo switch has no such second painter: storage is its only source.
   var typo = document.getElementById('prefs-typo');
@@ -7061,9 +6877,7 @@ function closePrefsMenu() {
   if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
-// ============================================================
-// Video tutorials sheet
-// ============================================================
+// === Video tutorials sheet ===
 // The tutorials are listed by the help repository's catalog (help_videos.js),
 // fetched on the first open after the passphrase gate. A failed fetch is not
 // remembered: the next open tries again.
@@ -7515,7 +7329,7 @@ document.addEventListener('keydown', function(e) {
 });
 
 // A menu that only closes by clicking its own trigger is a trap on touch, where
-// there is no Escape key \u2014 so a tap anywhere outside dismisses it too.
+// there is no Escape key — so a tap anywhere outside dismisses it too.
 document.addEventListener('click', function(e) {
   var el = e.target;
   if (!el || typeof el.closest !== 'function' || !el.closest('.prefs')) closePrefsMenu();
@@ -7535,9 +7349,7 @@ document.addEventListener('keydown', function(e) {
   if (wasInside && btn) btn.focus();
 });
 
-// ============================================================
-// Language toggle: uk ↔ en
-// ============================================================
+// === Language toggle: uk ↔ en ===
 SPA.toggleLang = function() {
   currentLang = currentLang === 'uk' ? 'en' : 'uk';
   writePref(localStorage, 'lang', currentLang);
@@ -7546,7 +7358,6 @@ SPA.toggleLang = function() {
   // the login), so translatePage() — which only touches data-i18n* elements —
   // can't refresh it. updateAuthUI() re-applies it in the current language.
   updateAuthUI();
-  // Re-render dynamic content
   if (manifest) {
     updateLastModifiedUI();
     renderStats();
@@ -7566,9 +7377,7 @@ SPA.toggleLang = function() {
   renderPrefsMenu();
 })();
 
-// ============================================================
-// Footer
-// ============================================================
+// === Footer ===
 function updateFooter() {
   var el = document.getElementById('footer-version');
   if (!el) return;
@@ -7585,9 +7394,7 @@ function updateFooter() {
 }
 updateFooter();
 
-// ============================================================
-// Expert mode (persisted in localStorage)
-// ============================================================
+// === Expert mode (persisted in localStorage) ===
 SPA.toggleExpert = function() {
   expertMode = !expertMode;
   writePref(localStorage, 'expert', expertMode);
@@ -7600,9 +7407,8 @@ function applyExpertMode() {
   document.querySelectorAll('.expert-only').forEach(function(el) {
     el.style.display = expertOn() ? '' : 'none';
   });
-  // The switch is the only way in now, and it can be driven from elsewhere
-  // (SPA.toggleExpert, a page load with the key already set), so it is painted
-  // here rather than assumed to match.
+  // The switch can be driven from elsewhere (SPA.toggleExpert, a page load with
+  // the key already set), so it is painted here rather than assumed to match.
   // Under operator mode the switch is inactive and shows what is in effect:
   // operator mode includes expert mode. The stored choice comes back with it off.
   var box = document.getElementById('prefs-expert');
