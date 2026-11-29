@@ -314,8 +314,113 @@ function migrateReviewSrtEdits(talkId, videoSlug, leftLang, rightLang, rowToBloc
   }
 }
 
+// --- transcript review drafts -------------------------------------------------
+// The review screen's transcript mode edits whichever transcript the right
+// column shows, keyed by paragraph. Paragraph N of one language's transcript
+// is not paragraph N of another's, so the key names the language: a draft read
+// against another transcript would be shown, and synced, as an edit to it.
+function transcriptReviewKey(talkId, lang) {
+  return 'review_transcript_' + talkId + '_' + lang;
+}
+
+// The one key every language shared before; its {marks, edits} names none.
+function legacyTranscriptReviewKey(talkId) {
+  return 'review_' + talkId;
+}
+
+// The script each transcript language of the corpus is written in.
+var TRANSCRIPT_SCRIPTS = [
+  { lang: 'uk', letters: /[Ѐ-ӿ]/g },
+  { lang: 'hi', letters: /[ऀ-ॿ]/g },
+  { lang: 'en', letters: /[A-Za-zÀ-ɏ]/g },
+];
+
+// The language most of a text's letters are written in; null on a tie.
+function textLanguage(text) {
+  var best = null, most = 0, tied = false;
+  TRANSCRIPT_SCRIPTS.forEach(function (script) {
+    var n = (String(text).match(script.letters) || []).length;
+    if (n > most) { best = script.lang; most = n; tied = false; }
+    else if (n > 0 && n === most) tied = true;
+  });
+  return tied ? null : best;
+}
+
+// A draft's language, told from the text of its edits: the one language every
+// edited paragraph is written in. A paragraph with no letters (emptied, or
+// only digits) says nothing; paragraphs that disagree mean no language.
+function draftLanguage(edits) {
+  var found = null, conflict = false;
+  Object.keys(coerceEditMap(edits)).forEach(function (idx) {
+    var text = edits[idx];
+    if (!/\p{L}/u.test(text)) return;
+    var lang = textLanguage(text);
+    if (!lang || (found && lang !== found)) conflict = true;
+    found = found || lang;
+  });
+  return conflict ? null : found;
+}
+
+function objectOr(value) {
+  return value && typeof value === 'object' ? value : {};
+}
+
+// Move the old shared draft onto its language's key. What is already there
+// wins; an edit it displaces is kept under the displaced-backup key, and the
+// whole old value under its backup key.
+function moveLegacyTranscriptDraft(talkId, state, lang, storage) {
+  var legacyKey = legacyTranscriptReviewKey(talkId);
+  var key = transcriptReviewKey(talkId, lang);
+  backupOnce(storage, legacyKey);
+  var current = readJson(storage, key) || {};
+  var legacyEdits = coerceEditMap(state.edits);
+  var currentEdits = coerceEditMap(current.edits);
+  var displaced = coerceEditMap(readJson(storage, displacedKeyFor(key)));
+  var displacedNew = false;
+  Object.keys(legacyEdits).forEach(function (idx) {
+    if (currentEdits[idx] !== undefined && currentEdits[idx] !== legacyEdits[idx]) {
+      displaced[idx] = legacyEdits[idx];
+      displacedNew = true;
+    }
+  });
+  if (displacedNew) storage.setItem(displacedKeyFor(key), JSON.stringify(displaced));
+  var marks = Object.assign({}, objectOr(state.marks), objectOr(current.marks));
+  var edits = Object.assign({}, legacyEdits, currentEdits);
+  storage.setItem(key, JSON.stringify({ marks: marks, edits: edits }));
+  var written = readJson(storage, key) || {};
+  var complete = Object.keys(edits).every(function (idx) { return objectOr(written.edits)[idx] !== undefined; })
+    && Object.keys(marks).every(function (idx) { return objectOr(written.marks)[idx] !== undefined; });
+  if (!complete) return false;
+  storage.removeItem(legacyKey);
+  return true;
+}
+
+// Move the old shared transcript draft of a talk onto per-language keys. Its
+// value records no language and may hold the edits of any transcript language,
+// so the language is read from the text.
+// A draft that does not tell (marks only, or paragraphs in different scripts)
+// stays under the old key, and nothing is restored from it.
+function migrateLegacyTranscriptDraft(talkId, storage) {
+  try {
+    var state = readJson(storage, legacyTranscriptReviewKey(talkId));
+    if (!state) return { migrated: false };
+    var lang = draftLanguage(state.edits);
+    if (!lang) return { migrated: false, reason: 'language unknown' };
+    if (!moveLegacyTranscriptDraft(talkId, state, lang, storage)) {
+      return { migrated: false, error: 'verification failed' };
+    }
+    return { migrated: true, lang: lang };
+  } catch (e) {
+    return { migrated: false, error: (e && e.message) || String(e) };
+  }
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    transcriptReviewKey: transcriptReviewKey,
+    legacyTranscriptReviewKey: legacyTranscriptReviewKey,
+    draftLanguage: draftLanguage,
+    migrateLegacyTranscriptDraft: migrateLegacyTranscriptDraft,
     srtEditsKey: srtEditsKey,
     backupKeyFor: backupKeyFor,
     displacedKeyFor: displacedKeyFor,

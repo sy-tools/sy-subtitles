@@ -45,12 +45,33 @@ describe('sync targets (file-scoped)', () => {
     assert.ok(!tgt.filter('preview_' + TALK + '_video1'));
     assert.ok(!tgt.filter('review_' + TALK));
   });
-  it('transcriptSyncTarget claims only the transcript review entry', () => {
+  it('transcriptSyncTarget claims only its own language\'s transcript review entry', () => {
     const tgt = transcriptSyncTarget(TALK, 'uk');
     assert.strictEqual(tgt.slug, 'transcript-uk');
-    assert.ok(tgt.filter('review_' + TALK));
+    assert.ok(tgt.filter('review_transcript_' + TALK + '_uk'));
+    assert.ok(!tgt.filter('review_transcript_' + TALK + '_en'));
     assert.ok(!tgt.filter('srt_edits_' + TALK + '_video1_uk'));
     assert.ok(!tgt.filter('preview_' + TALK + '_video1'));
+  });
+  it('the English and the Ukrainian transcript keep separate drafts', () => {
+    const en = transcriptSyncTarget(TALK, 'en');
+    const uk = transcriptSyncTarget(TALK, 'uk');
+    assert.notStrictEqual(en.editsKey, uk.editsKey);
+    assert.ok(!en.filter(uk.editsKey));
+    assert.ok(!uk.filter(en.editsKey));
+  });
+  it('the draft kept from before drafts had a language is synced into no transcript', () => {
+    assert.ok(!transcriptSyncTarget(TALK, 'uk').filter('review_' + TALK));
+    assert.ok(!transcriptSyncTarget(TALK, 'en').filter('review_' + TALK));
+    assert.deepStrictEqual(transcriptSyncTarget(TALK, 'uk').legacyEditsKeys, ['review_' + TALK]);
+  });
+  it('every language\'s draft is in its own talk\'s sync space, the kept old one too', () => {
+    const { isSyncSpaceKey } = require('../site/js/edit_sync');
+    assert.ok(isSyncSpaceKey('review_transcript_' + TALK + '_uk', TALK));
+    assert.ok(isSyncSpaceKey('review_transcript_' + TALK + '_hi', TALK));
+    assert.ok(isSyncSpaceKey('review_' + TALK, TALK));
+    assert.ok(!isSyncSpaceKey('review_transcript_' + TALK + '_uk', '1979-09-27_Shri'));
+    assert.ok(!isSyncSpaceKey('review_transcript_' + TALK + '_uk_x', TALK));
   });
   it('each target names the one file its PR commits', () => {
     assert.strictEqual(srtSyncTarget(TALK, 'video1', 'uk').filePath, 'talks/' + TALK + '/video1/final/uk.srt');
@@ -62,7 +83,7 @@ describe('sync targets (file-scoped)', () => {
     assert.strictEqual(srt.fileKind, 'srt');
     assert.ok(srt.filter(srt.editsKey));
     const transcript = transcriptSyncTarget(TALK, 'hi');
-    assert.strictEqual(transcript.editsKey, 'review_' + TALK);
+    assert.strictEqual(transcript.editsKey, 'review_transcript_' + TALK + '_hi');
     assert.strictEqual(transcript.fileKind, 'transcript');
     assert.ok(transcript.filter(transcript.editsKey));
   });
@@ -2875,18 +2896,93 @@ describe('engine: attach', () => {
   });
 });
 
+describe('migrateLegacyTranscriptDrafts: the sync bases of the shared transcript key', () => {
+  const { migrateLegacyTranscriptDrafts } = require('../site/js/edit_sync');
+  const UK_KEY = transcriptSyncTarget(TALK, 'uk').editsKey;
+  const UK_BASE = syncBaseKey(TALK, 'transcript-uk');
+  const draft = (edits) => JSON.stringify({ marks: {}, edits: edits });
+  const read = (s, k) => JSON.parse(s.getItem(k));
+
+  it('a base records its file: its entry moves to that language, and the draft is seeded from it', () => {
+    const synced = { marks: {}, edits: { 4: 'Синхронізовано.' } };
+    const kept = draft({ 0: 'Перший абзац.', 1: 'Second paragraph.' });
+    const s = memStorage({
+      [RKEY]: kept,
+      [UK_BASE]: JSON.stringify({ doc: { [RKEY]: synced }, sha: 'sha1', revision: 3, branch: 'b' }),
+    });
+    assert.deepStrictEqual(migrateLegacyTranscriptDrafts(TALK, s), { migrated: false, reason: 'language unknown' });
+    const base = read(s, UK_BASE);
+    assert.deepStrictEqual(base.doc, { [UK_KEY]: synced });
+    assert.strictEqual(base.sha, 'sha1');
+    assert.deepStrictEqual(read(s, UK_KEY), synced);
+    assert.strictEqual(s.getItem(RKEY), kept);
+  });
+
+  it('a draft placed in the base\'s language is not replaced by the base', () => {
+    const s = memStorage({
+      [RKEY]: draft({ 4: 'Синхронізовано, і ще правка.' }),
+      [UK_BASE]: JSON.stringify({ doc: { [RKEY]: { marks: {}, edits: { 4: 'Синхронізовано.' } } }, sha: 's' }),
+    });
+    assert.deepStrictEqual(migrateLegacyTranscriptDrafts(TALK, s), { migrated: true, lang: 'uk' });
+    assert.deepStrictEqual(read(s, UK_KEY).edits, { 4: 'Синхронізовано, і ще правка.' });
+    assert.strictEqual(s.getItem(RKEY), null);
+  });
+
+  it('the base of another talk or of a subtitle file is left alone', () => {
+    const other = syncBaseKey(TALK, 'video1-uk');
+    const value = JSON.stringify({ doc: { [RKEY]: { marks: {}, edits: { 1: 'x' } } }, sha: 's' });
+    const s = memStorage({ [other]: value });
+    migrateLegacyTranscriptDrafts(TALK, s);
+    assert.strictEqual(s.getItem(other), value);
+    assert.strictEqual(s.getItem(UK_KEY), null);
+  });
+});
+
+describe('engine: a transcript state file written before drafts were keyed by language', () => {
+  const tr = transcriptSyncTarget(TALK, 'uk');
+  const transcriptEngine = (over, storageInit) => makeEngine(over, storageInit, {
+    target: tr.slug, entryFilter: tr.filter, editsKey: tr.editsKey, legacyEditsKeys: tr.legacyEditsKeys,
+    branch: 'sync/tester/' + TALK + '--' + tr.slug,
+  });
+
+  it('its entry is the draft of the language the file is for', async () => {
+    const { engine, storage } = transcriptEngine({ remote: remoteDoc({ 2: 'з PR' }) });
+    await engine.attach();
+    assert.deepStrictEqual(JSON.parse(storage.getItem(tr.editsKey)).edits, { 2: 'з PR' });
+    assert.strictEqual(storage.getItem(RKEY), null);
+  });
+
+  it('a kept old draft on this device is left as it is', async () => {
+    const kept = JSON.stringify({ marks: {}, edits: { 0: 'Перший абзац.', 1: 'Second paragraph.' } });
+    const { engine, storage } = transcriptEngine({ remote: remoteDoc({ 2: 'з PR' }) }, { [RKEY]: kept });
+    await engine.attach();
+    assert.strictEqual(storage.getItem(RKEY), kept);
+  });
+
+  it('the next push carries it under the language key only', async () => {
+    const { engine, gh, storage } = transcriptEngine({ remote: remoteDoc({ 2: 'з PR' }) });
+    await engine.attach();
+    const cur = JSON.parse(storage.getItem(tr.editsKey));
+    cur.edits[3] = 'нова правка';
+    storage.setItem(tr.editsKey, JSON.stringify(cur));
+    engine.notifyEdit();
+    await engine.flush();
+    assert.deepStrictEqual(gh.puts.at(-1).entries, { [tr.editsKey]: { marks: {}, edits: { 2: 'з PR', 3: 'нова правка' } } });
+  });
+});
+
 describe('engine: target-scoped coexistence', () => {
   // Two engines for the same talk but different targets (a video SRT and the
   // transcript) must each sync only their own keys, to their own state path,
   // without deleting the other target's local edits.
   it('two targets sync independently and never clobber each other', async () => {
     const CK = 'srt_edits_' + TALK + '_video1_uk';
-    const storage = memStorage({
-      [CK]: JSON.stringify({ 4: 'sub-edit' }),
-      ['review_' + TALK]: JSON.stringify({ marks: {}, edits: { 1: 'transcript-edit' } }),
-    });
     const srt = srtSyncTarget(TALK, 'video1', 'uk');
     const tr = transcriptSyncTarget(TALK, 'uk');
+    const storage = memStorage({
+      [CK]: JSON.stringify({ 4: 'sub-edit' }),
+      [tr.editsKey]: JSON.stringify({ marks: {}, edits: { 1: 'transcript-edit' } }),
+    });
     const shared = {
       api: 'https://api.github.com/repos/sy-tools/sy-subtitles', owner: 'sy-tools',
       token: 'gho_x', login: 'tester', talkId: TALK, base: 'main', storage,
@@ -2915,10 +3011,10 @@ describe('engine: target-scoped coexistence', () => {
     assert.ok(ghB.calls.some((c) => c[0] === 'putFile' && c[1] === '.review-sync/' + TALK + '/transcript-uk.json'));
     // Each doc carries ONLY its own target's entry.
     assert.deepStrictEqual(Object.keys(ghA.puts[0].entries), [CK]);
-    assert.deepStrictEqual(Object.keys(ghB.puts[0].entries), ['review_' + TALK]);
+    assert.deepStrictEqual(Object.keys(ghB.puts[0].entries), [tr.editsKey]);
     // Neither engine deleted the other's local edit.
     assert.ok(storage.getItem(CK));
-    assert.ok(storage.getItem('review_' + TALK));
+    assert.ok(storage.getItem(tr.editsKey));
     // Base metas are stored under distinct target-scoped keys.
     assert.ok(storage.getItem(syncBaseKey(TALK, srt.slug)));
     assert.ok(storage.getItem(syncBaseKey(TALK, tr.slug)));
