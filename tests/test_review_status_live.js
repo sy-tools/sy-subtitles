@@ -130,12 +130,7 @@ describe('shared global scope', () => {
   // Defects, not exceptions: names two classic scripts both declare today.
   // The test holds this list to exactly what it finds, so it can only shrink —
   // removing a duplicate means deleting its entry, and nothing may be added.
-  const KNOWN_CLASHES = [
-    // The same one-liner in both, kept equal by a comment ("Matches
-    // edit_sync's"). marker_sync.js loads later, so its copy is the one both
-    // modules run in the browser, while each module's Node tests see its own.
-    'markerIdentity: js/edit_sync.js, js/marker_sync.js',
-  ];
+  const KNOWN_CLASHES = [];
 
   it('declares no top-level name another classic script also declares', () => {
     const sources = spaSources();
