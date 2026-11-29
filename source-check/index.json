@@ -2152,13 +2152,13 @@
    "verdict": "attention"
   },
   "1993-03-21_Birthday-Puja-Satya-Yuga": {
-   "computed_at": "2026-11-29T09:42:21Z",
+   "computed_at": "2026-11-29T10:04:18Z",
    "counts": {
-    "not_in_subtitles": 0,
-    "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_subtitles": 1,
+    "not_in_transcript": 8,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 175
    },
    "inputs": {
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM1-Delhi-NITL/source/en.srt": "0e4c047ccec916f4f52d449778a77d45f7bafb69",
@@ -2168,11 +2168,12 @@
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Delhi-India-DP/source/en.srt": "3173c51b519514fa6b7b427e685a624942dc24d9",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Delhi-India-DP/source/whisper.json": "b083a81efe6302d050fea3a0e741b46e5b7b4921",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Talk-Delhi-India-DP/source/en.srt": "903ca4d8daa40c11bd73f9fccfc522d3230c7e49",
+    "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Talk-Delhi-India-DP/source/whisper.json": "b143f999b0d986f3e8fa9ff60eb8daf12bf67db8",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/meta.yaml": "f41de994833e9faecc285cf9404dfd1474e45c24",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/transcript_en.txt": "686eef93f53286e200d51fc8626d4b3d5175a32a"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3124,5 +3125,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-11-29T09:42:21Z"
+ "updated_at": "2026-11-29T10:04:18Z"
 }
