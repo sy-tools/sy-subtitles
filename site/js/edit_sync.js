@@ -2,9 +2,6 @@
 // state file on a deterministic GitHub branch (draft PR), so signed-in users
 // get background persistence and cross-device continuation.
 //
-// Single source: loaded via <script src="js/edit_sync.js"> in site/index.html
-// AND required by the Node test suite — no inline mirror.
-//
 // Model: the "sync document" is {version, revision, updatedAt, client, talkId,
 // entries} where entries maps the exact localStorage keys (review_<talk>,
 // review_srt_<talk>_*, preview_<talk>_*) to their parsed values. Safety comes
@@ -14,7 +11,7 @@
 // State file lives OUTSIDE talks/ on purpose: no workflow paths-filter
 // (ci.yml, sync-subtitles.yml, deploy-pages.yml) matches .review-sync/**,
 // so sync commits trigger zero CI runs. A `target` scopes the sync to one
-// edited file (v3): each target gets its own branch/state file/PR, so
+// edited file: each target gets its own branch/state file/PR, so
 // unrelated work products (a transcript vs a video's SRT) never share a PR.
 function syncFilePath(talkId, target) {
   return target ? '.review-sync/' + talkId + '/' + target + '.json'
@@ -28,10 +25,9 @@ function syncBaseKey(talkId, target) {
   return target ? 'sy_sync_base_' + talkId + '__' + target : 'sy_sync_base_' + talkId;
 }
 
-// --- file-scoped sync targets ----------------------------------------------
 // A target names ONE edited file within a talk and the localStorage keys that
 // build it. The video-SRT target is SHARED by the preview and the review-SRT
-// views of the same video+final-lang (they now write the same canonical block
+// views of the same video+final-lang (both write the same canonical block
 // store), so those two modes converge on one PR instead of fighting over the
 // file. Markers/preview-mode carry no committed file and stay out of the
 // file-scoped sync (still local + in "Copy backup").
@@ -179,9 +175,7 @@ function withoutEndedPlaceholders(entries) {
   return entries;
 }
 
-// An entry with no marks, no markers and no edits carries nothing worth
-// syncing (e.g. everything was reverted) — treated as absent. `key` selects
-// the entry's shape (canonical block map vs marks/markers/edits wrapper).
+// An empty entry (e.g. everything was reverted) is treated as absent.
 function entryIsEmpty(entry, key) {
   if (!entry) return true;
   if (isBlockMapKey(key)) return !Object.keys(entry).length;
@@ -197,10 +191,8 @@ function entryIsEmpty(entry, key) {
   return true;
 }
 
-// Read the talk's sync-space entries out of localStorage. Unparseable or
-// empty values are skipped. An optional `keyFilter` scopes the read to one
-// target (v3); without it, every sync-space key is collected (used by the
-// "Copy backup" action, which backs up the whole talk).
+// Without `keyFilter` every sync-space key is collected — the "Copy backup"
+// action backs up the whole talk.
 function collectSyncEntries(talkId, storage, keyFilter) {
   var entries = {};
   for (var i = 0; i < storage.length; i++) {
@@ -215,12 +207,11 @@ function collectSyncEntries(talkId, storage, keyFilter) {
   return withoutEndedPlaceholders(entries);
 }
 
-// Write merged entries back into localStorage; sync-space keys absent from
-// the doc are removed (a delete that won the merge). Returns the keys whose
-// stored value actually changed, so the caller can re-render only then. The
-// same optional `keyFilter` scopes BOTH the write set and the stale-deletion
-// scan to one target — critical so a target-scoped engine never deletes a
-// sibling target's local edits.
+// Sync-space keys absent from the doc are removed (a delete that won the
+// merge). Returns the keys whose stored value changed, so the caller
+// re-renders only then. `keyFilter` scopes BOTH the write set and the
+// stale-deletion scan, so a target-scoped engine never deletes a sibling
+// target's local edits.
 function applySyncEntries(talkId, entries, storage, keyFilter) {
   var changed = [];
   var present = {};
@@ -245,7 +236,6 @@ function applySyncEntries(talkId, entries, storage, keyFilter) {
   return changed;
 }
 
-// --- flatten/unflatten: entries -> a flat map of leaf items ----------------
 // Flat key = JSON array [entryKey, ...path] (JSON so arbitrary text in marker
 // identities cannot collide with a separator). Leaf value = JSON string.
 // Items: marks.<idx>, edits.<idx> (review), edits.<lang>.<idx> (preview),
@@ -414,11 +404,8 @@ function makeSyncDoc(talkId, entries, revision, client, nowIso) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Sync engine: debounce, compare-and-swap pushes, draft-PR bootstrap, pulls.
 // Everything injectable (gh client object, storage, timers, clock) so the
 // Node suite drives it without HTTP or real time.
-// ---------------------------------------------------------------------------
 function createSyncEngine(opts) {
   var api = opts.api, token = opts.token, talkId = opts.talkId;
   var storage = opts.storage, gh = opts.gh, fetchImpl = opts.fetchImpl;
@@ -432,11 +419,9 @@ function createSyncEngine(opts) {
   var baseBranch = opts.base || 'main';
   var owner = opts.owner;
   var login = opts.login;
-  var target = opts.target || null;               // v3 file-scope (or null = whole talk)
-  var entryFilter = opts.entryFilter || null;     // key predicate for this target
+  var target = opts.target || null;               // null = whole talk
+  var entryFilter = opts.entryFilter || null;
   var path = syncFilePath(talkId, target);
-  // Bind the filter into the collect/apply helpers so every call site is
-  // scoped to this engine's target.
   function collect() { return collectSyncEntries(talkId, storage, entryFilter); }
   function apply(entries) { return applySyncEntries(talkId, entries, storage, entryFilter); }
 
@@ -478,10 +463,9 @@ function createSyncEngine(opts) {
   var legacyEditsKeys = opts.legacyEditsKeys || null;
   var editsLang = opts.editsLang || null;
 
-  // Last gate before rebuilt file bytes reach GitHub. Collaborators still hold
-  // edits containing NBSP in localStorage from before the input fields were
-  // fixed, so this is not redundant with the SPA's edit handlers. The typeof
-  // guard keeps this module loadable where the twin is not present.
+  // Last gate before rebuilt file bytes reach GitHub. Not redundant with the
+  // SPA's edit handlers: older localStorage edits can still contain NBSP. The
+  // typeof guard keeps this module loadable where the twin is not present.
   var sanitize = opts.sanitize
     || (typeof sanitizeInvisible === 'function' ? sanitizeInvisible : null);
 
@@ -703,8 +687,6 @@ function createSyncEngine(opts) {
         var merged = integrate(parseRemote(file));
         saveMeta();
         if (Object.keys(merged.entries).length) {
-          // A concurrent device's edits survive on the remote — don't tear the
-          // PR down; re-arm a flush so the merged doc is pushed back.
           dirty = true;
           editSeq += 1;
           armDebounce();
@@ -728,9 +710,8 @@ function createSyncEngine(opts) {
             clearDirty();
             setStatus('idle');
           } else {
-            // A re-edit landed mid-teardown: its dirty flag + armed debounce are
-            // intact, so it re-creates from the pristine base. Keep the chip
-            // honest ('pending'), never 'idle'.
+            // A re-edit landed mid-teardown; its armed debounce re-creates
+            // from the pristine base.
             setStatus('pending');
           }
         });
@@ -1064,8 +1045,8 @@ function createSyncEngine(opts) {
   // a stale read can explain? The first such answer starts the clock, in the
   // base, so that reloads do not restart it; a base that moves on (baseMoved),
   // a branch found in place and an answer that settles end it. A stamp from
-  // the future (the clock was set back since) starts
-  // it over, as for the tombstone.
+  // the future (the clock was set back since) starts it over, as for the
+  // tombstone.
   function unsettledForTooLong() {
     var age = meta.unsettledSince === undefined ? -1 : now() - meta.unsettledSince;
     if (age < 0) {
@@ -1168,11 +1149,8 @@ function createSyncEngine(opts) {
         remote = null;
       }
       if (!remote) {
-        // No remote state yet (the sync branch/file has not been created). If we
-        // already hold un-synced local edits — e.g. the user re-opened a page
-        // they had edited in a previous session and never typed again, so no
-        // notifyEdit() fires — arm a push so the first sync still creates the
-        // branch + state file + draft PR instead of waiting for a fresh edit.
+        // Un-synced edits from a previous session fire no notifyEdit(), so a
+        // push is armed here rather than waiting for a fresh edit.
         var pending = mergeSyncDocs(meta.doc || {}, collect(), {});
         if (pending.changedVsRemote && meta.orphaned) {
           setStatus('pending');
@@ -1217,8 +1195,6 @@ function createSyncEngine(opts) {
       var merged = integrate(remote);
       saveMeta();
       if (merged.changedVsRemote) {
-        // Local still differs (dirty edits or a merge the remote lacks) —
-        // schedule a push so the other device converges.
         dirty = true;
         editSeq += 1;
         armDebounce();
@@ -1260,9 +1236,6 @@ function createSyncEngine(opts) {
     });
   }
 
-  // Finalize: push anything pending, remove the state file from the branch
-  // and flip the draft PR to ready-for-review. Fully reversible — the next
-  // edit re-drafts the PR and recreates the state (see ensureDraft).
   // The resting tone this engine should be wearing, computed from what is
   // actually true right now. A finalize that fails cannot replay a status it
   // snapshotted on the way in: its own pre-flush may have pushed everything
@@ -1275,6 +1248,8 @@ function createSyncEngine(opts) {
     return meta.prDraft === false ? 'ready' : 'synced';
   }
 
+  // Fully reversible: the next edit re-drafts the PR and recreates the state
+  // file (see ensureDraft).
   function finalize() {
     if (disposed || !meta.prNumber) return Promise.reject(new Error('no sync PR to finalize'));
     // The UI lock should prevent this, but the engine holds its own invariant:
@@ -1319,9 +1294,9 @@ function createSyncEngine(opts) {
     });
   }
 
-  // Tear down: no further timers or status emissions. Returns a promise that
-  // resolves once any in-flight flush settles — finalize awaits it so a PUT
-  // in the air cannot race its read-then-delete of the state file.
+  // Resolves once any in-flight flush settles — the app's finalize (index.html)
+  // awaits it so a PUT in the air cannot race its read-then-delete of the
+  // state file.
   function destroy() {
     disposed = true;
     if (debounceId !== null) { clearT(debounceId); debounceId = null; }
