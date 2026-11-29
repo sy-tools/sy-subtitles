@@ -170,13 +170,12 @@ function _bodyHtml(view, o) {
 
 var SOURCE_FINDING_MARKED = ['clean', 'attention', 'failed', 'pending'];
 
-// o: {t, esc, safeHref, repo, talkId}. The verdict mark links the Markdown
-// report as it does on the card face; the header names that link in words
-// too, since a mark does not look like one.
+// o: {t, esc, safeHref, repo, talkId}. The verdict mark is plain here: on the
+// card face it links to this very pane.
 function renderSourceFindings(view, o) {
   var head = '';
   if (SOURCE_FINDING_MARKED.indexOf(view.status) !== -1) {
-    head += _scv.renderSourceCheckMark(o.talkId, view.status, view.noSrt, o.t, o.esc, o.safeHref, o.repo);
+    head += _scv.renderSourceCheckMark(o.talkId, view.status, view.noSrt, o.t, o.esc, o.safeHref, false);
   }
   var href = view.status === 'pending' || view.status === 'loading'
     ? '' : o.safeHref(_scv.sourceCheckReportUrl(o.repo, o.talkId));

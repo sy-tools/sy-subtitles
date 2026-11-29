@@ -129,6 +129,49 @@ def test_an_index_that_arrives_late_offers_the_mode_without_switching_to_it(serv
     assert page.is_visible("#review-grid")
 
 
+def _mode(pg):
+    return pg.eval_on_selector("#review-mode-select", "s => s.value")
+
+
+def test_a_findings_link_opens_the_mode_in_a_browser_that_has_no_index_yet(server, page):  # noqa: F811
+    _wire(page)
+    goto_spa(page, server, f"#/review/{TALK}/findings")
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert _mode(page) == "findings"
+    assert page.is_hidden("#review-grid")
+
+
+def test_the_address_follows_the_mode_and_survives_reload_and_history(server, page):  # noqa: F811
+    _wire(page)
+    goto_spa(page, server, "#/")
+    page.evaluate(f"location.hash = '#/review/{TALK}/findings'")
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    page.select_option("#review-mode-select", "transcript")
+    page.wait_for_selector(".cell.en", timeout=WAIT_MS)
+    assert page.evaluate("location.hash") == f"#/review/{TALK}"
+    page.select_option("#review-mode-select", "findings")
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert page.evaluate("location.hash") == f"#/review/{TALK}/findings"
+    page.reload()
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert _mode(page) == "findings"
+    page.go_back()
+    page.wait_for_function("() => !location.hash || location.hash === '#/'", timeout=WAIT_MS)
+    page.go_forward()
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert _mode(page) == "findings"
+
+
+def test_a_findings_link_for_a_talk_without_a_record_opens_the_transcript(server, page):  # noqa: F811
+    _wire(page, index={"updated_at": "2026-11-29T00:00:00Z", "talks": {}})
+    goto_spa(page, server, "#/")
+    page.wait_for_function("() => sourceCheckIndex !== null", timeout=WAIT_MS)
+    page.evaluate(f"location.hash = '#/review/{TALK}/findings'")
+    page.wait_for_selector(".cell.en", timeout=WAIT_MS)
+    assert _mode(page) == "transcript"
+    assert page.evaluate("location.hash") == f"#/review/{TALK}"
+
+
 def test_findings_are_listed_by_transcript_line_with_a_link_to_the_report(server, page):  # noqa: F811
     _wire(page)
     _open_findings(page, server)

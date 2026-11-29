@@ -532,17 +532,28 @@ SOURCE_CHECK_INDEX = {
         },
     },
 }
-REPORT = "https://github.com/sy-tools/sy-subtitles/blob/state/source-check/{}.md"
+FINDINGS = "#/review/{}/findings"
 
 
 def _check_page(browser, index):
     ctx, pg = _page(browser, [], OPERATOR, tree=CHECK_TREE)
+    pg.route("**/raw.githubusercontent.com/**/state/source-check/*.json", lambda r: _json(r, 404, {}))
     if index is not None:
         pg.route(
             "**/raw.githubusercontent.com/**/state/source-check/index.json",
             lambda r: _json(r, 200, index),
         )
     return ctx, pg
+
+
+def _in_findings_mode(pg, talk_id):
+    pg.wait_for_function(
+        "id => location.hash === '#/review/' + id + '/findings'"
+        " && document.getElementById('review-mode-select').value === 'findings'"
+        " && !document.getElementById('review-findings').hidden",
+        arg=talk_id,
+        timeout=10000,
+    )
 
 
 def _mark(pg, talk_id):
@@ -554,8 +565,10 @@ def test_operator_card_face_shows_the_check_and_the_filter_lists_attention_only(
     pg.goto(f"{server}{SPA_URL}")
     _mark(pg, QA_TALK).wait_for(timeout=10000)
     assert _mark(pg, QA_TALK).get_attribute("data-src-check") == "attention"
-    assert _mark(pg, QA_TALK).get_attribute("href") == REPORT.format(QA_TALK)
+    assert _mark(pg, QA_TALK).get_attribute("href") == FINDINGS.format(QA_TALK)
+    assert _mark(pg, QA_TALK).get_attribute("target") is None
     assert _mark(pg, NEW_TALK).get_attribute("data-src-check") == "pending"
+    assert _mark(pg, NEW_TALK).get_attribute("href") is None
     assert _chip(pg, "op-attention") == "1"
 
     pg.click(".stat-card[data-filter='op-attention']")
@@ -565,12 +578,33 @@ def test_operator_card_face_shows_the_check_and_the_filter_lists_attention_only(
     ctx.close()
 
 
-def test_a_record_from_before_the_meta_changed_shows_pending(server, browser):  # noqa: F811
+def test_a_record_from_before_the_meta_changed_shows_pending_and_still_opens_its_findings(server, browser):  # noqa: F811
     ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
     pg.goto(f"{server}{SPA_URL}")
     _mark(pg, READY_TALK).wait_for(timeout=10000)
     assert _mark(pg, READY_TALK).get_attribute("data-src-check") == "pending"
-    assert _mark(pg, READY_TALK).get_attribute("href") is None
+    assert _mark(pg, READY_TALK).get_attribute("href") == FINDINGS.format(READY_TALK)
+    ctx.close()
+
+
+def test_the_card_mark_opens_the_review_screen_in_findings_mode(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    _mark(pg, QA_TALK).wait_for(timeout=10000)
+    _mark(pg, QA_TALK).locator(".src-check__part").first.click()
+    _in_findings_mode(pg, QA_TALK)
+    ctx.close()
+
+
+def test_the_pipeline_node_opens_the_review_screen_in_findings_mode(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    _card(pg, QA_TALK).locator(".talk-title").click()
+    node = _card(pg, QA_TALK).locator(".pipe-detail .pipe-node[data-src-check]")
+    node.wait_for(timeout=10000)
+    assert node.get_attribute("href") == FINDINGS.format(QA_TALK)
+    node.click()
+    _in_findings_mode(pg, QA_TALK)
     ctx.close()
 
 

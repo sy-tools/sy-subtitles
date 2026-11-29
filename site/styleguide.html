@@ -450,9 +450,11 @@ The talk is fixed by the card and gets no control.</p>
 <h2>EN source check</h2>
 <p>The verdict of <code>source-check.yml</code> for a talk: on an operator's card face
 (<code>.src-check</code>, <code>renderSourceCheckMark</code>) and as a node in the pipeline row
-(<code>.pipe-node</code>, <code>renderPipelineDAG</code>). A verdict links to the report on the
-<code>state</code> branch. <em>Pending</em> is dashed and links nowhere: there is no record yet, or the
-record was computed from other files than the tree lists now. A check made without EN subtitles says so.
+(<code>.pipe-node</code>, <code>renderPipelineDAG</code>). Both open the talk's review screen in findings
+mode (<code>#/review/{talk}/findings</code>), whose header links the full report on the <code>state</code>
+branch. <em>Pending</em> is dashed: the record was computed from other files than the tree lists now, and
+the findings pane says it is being recomputed. With no record at all it links nowhere. A check made
+without EN subtitles says so.
 A talk without video has neither. On the card face the mark may break between the verdict and that
 note (<code>.src-check__part</code>), never inside either.</p>
 <div class="sg-row">
@@ -743,7 +745,7 @@ click on the video gives the keys back.</p>
 <script src="js/source_check_findings.js"></script>
 <script>
 (function () {
-  var labels = { 'pipe.src_check': 'EN check', 'src_check.attention': 'attention', 'src_check.report_title': 'EN source check: open the report',
+  var labels = { 'pipe.src_check': 'EN check', 'src_check.attention': 'attention',
     'src_findings.report': 'Full report on GitHub', 'src_findings.open': 'Findings that need attention: {n}',
     'src_findings.declared': 'Declared differences ({n})', 'src_findings.declared_as': 'declared: {r}',
     'src_findings.wording': 'Wording ({n}) — listed only, does not decide the verdict',

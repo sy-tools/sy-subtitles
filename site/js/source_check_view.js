@@ -31,6 +31,28 @@ function sourceCheckReportUrl(repo, talkId) {
   return 'https://github.com/' + repo + '/blob/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + talkId + '.md';
 }
 
+// A path segment after the talk, not a query: route() and every reader of a
+// review hash take the talk from the third segment, and a `?` would make
+// parseReviewLangs skip the talk's saved column languages.
+var FINDINGS_SEGMENT = '/findings';
+var _REVIEW_HASH = /^(#?\/review\/[^/?]+)(\/findings)?(\?.*)?$/;
+
+function sourceCheckFindingsHref(talkId) {
+  return '#/review/' + talkId + FINDINGS_SEGMENT;
+}
+
+function reviewHashWantsFindings(hash) {
+  var m = _REVIEW_HASH.exec(hash || '');
+  return !!(m && m[2]);
+}
+
+// `hash` with the findings segment put in or taken out; any other hash as it is.
+function reviewHashInMode(hash, findings) {
+  var m = _REVIEW_HASH.exec(hash || '');
+  if (!m) return hash;
+  return m[1] + (findings ? FINDINGS_SEGMENT : '') + (m[3] || '');
+}
+
 function _has(obj, key) {
   return !!obj && Object.prototype.hasOwnProperty.call(obj, key);
 }
@@ -81,10 +103,15 @@ function sourceCheckNoSrt(record) {
 
 // What a talk's pipeline stages carry (js/pipeline_stages.js). Which videos
 // lacked subtitles is the record's word, true only of the inputs it was
-// computed from, so a stale record says nothing of them.
+// computed from, so a stale record says nothing of them. A stale record still
+// has a report to open: its findings pane says it is being recomputed.
 function sourceCheckOf(record, tk) {
   var state = sourceCheckState(record, tk);
-  return { state: state, noSrt: state && state !== 'pending' ? sourceCheckNoSrt(record) : [] };
+  return {
+    state: state,
+    noSrt: state && state !== 'pending' ? sourceCheckNoSrt(record) : [],
+    hasRecord: !!state && !!record,
+  };
 }
 
 function sourceCheckRecord(index, talkId) {
@@ -118,17 +145,18 @@ function sourceCheckLabel(state, noSrt, t) {
 }
 
 // On a phone the card face is narrower than verdict and note together: the
-// mark may break between them, never inside either.
-function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, repo) {
+// mark may break between them, never inside either. `linked`: the talk has a
+// record, and the mark is not already on its findings pane.
+function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, linked) {
   if (!state) return '';
   var label = _labelParts(state, noSrt, t).map(function (part) {
     return '<span class="src-check__part">' + esc(part) + '</span>';
   }).join(' ');
   var cls = 'class="src-check src-check--' + state + '" data-src-check="' + esc(state) + '"';
-  var href = state === 'pending' ? '' : safeHref(sourceCheckReportUrl(repo, talkId));
-  if (!href) return '<span ' + cls + ' title="' + esc(t('src_check.pending_title')) + '">' + label + '</span>';
-  return '<a href="' + href + '" target="_blank" rel="noopener" ' + cls
-    + ' title="' + esc(t('src_check.report_title')) + '">' + label + '</a>';
+  var href = linked ? safeHref(sourceCheckFindingsHref(talkId)) : '';
+  if (href) return '<a href="' + href + '" ' + cls + ' title="' + esc(t('src_check.findings_title')) + '">' + label + '</a>';
+  var title = state === 'pending' ? ' title="' + esc(t('src_check.pending_title')) + '"' : '';
+  return '<span ' + cls + title + '>' + label + '</span>';
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -138,6 +166,9 @@ if (typeof module !== 'undefined' && module.exports) {
     sourceCheckUrl: sourceCheckUrl,
     sourceCheckReportUrl: sourceCheckReportUrl,
     sourceCheckJsonUrl: sourceCheckJsonUrl,
+    sourceCheckFindingsHref: sourceCheckFindingsHref,
+    reviewHashWantsFindings: reviewHashWantsFindings,
+    reviewHashInMode: reviewHashInMode,
     expectedInputs: expectedInputs,
     sourceCheckState: sourceCheckState,
     sourceCheckNoSrt: sourceCheckNoSrt,

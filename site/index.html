@@ -1799,7 +1799,8 @@ function renderIndex(el) {
       dateHtml += ' <span class="talk-kind" title="' + esc(t('talk.kind_text_title')) + '">' + esc(t('talk.kind_text')) + '</span>';
     }
     if (opMode && stages.sourceCheck) {
-      dateHtml += ' ' + renderSourceCheckMark(tk.id, stages.sourceCheck, stages.sourceCheckNoSrt, t, esc, safeHref, REPO);
+      dateHtml += ' ' + renderSourceCheckMark(tk.id, stages.sourceCheck, stages.sourceCheckNoSrt, t, esc, safeHref,
+        stages.sourceCheckHasRecord);
     }
     // Signed in with write access, the button starts the run itself; otherwise
     // it can only hand the talk id over to GitHub's own "Run workflow" form.
@@ -1845,7 +1846,7 @@ function renderIndex(el) {
       div.dataset.talkId = tk.id;
       (function(tkRef, stagesRef, stRef, dd) {
         div.addEventListener('click', function(e) {
-          if (e.target.tagName === 'A') return;
+          if (e.target.closest('a')) return;
           var wasOpen = dd.style.display !== 'none';
           // Close all
           el.querySelectorAll('.talk-item').forEach(function(c) {
@@ -3937,6 +3938,17 @@ function showReview(talkId) {
     var saved = localStorage.getItem('sy_review_mode_' + talkId);
     try { savedObj = JSON.parse(saved); } catch(e) {}
     var findingsOffered = reviewFindingsOffered(talk);
+    // A findings link is followed even before this browser has any index: the
+    // pane's own read of the report says what there is. Only an index known to
+    // hold no record for the talk turns it down.
+    if (reviewHashWantsFindings(location.hash)) {
+      if (findingsOffered || !(sourceCheckIndex || cachedSourceCheckIndex())) {
+        findingsOffered = true;
+        savedObj = { mode: 'findings' };
+      } else {
+        replaceReviewHash(false);
+      }
+    }
     if (savedObj && savedObj.mode === 'findings' && !findingsOffered) savedObj = null;
     var srtOnlyVideo = subtitlesOnlyReviewVideo(talk);
     if (srtOnlyVideo && !(savedObj && (savedObj.mode === 'srt' || savedObj.mode === 'findings'))) savedObj = { mode: 'srt', video: srtOnlyVideo };
@@ -4167,6 +4179,13 @@ function offerSourceFindingsLate(talk) {
   modeSel.style.display = '';
 }
 
+// The address names the findings mode while it is open, so a reload or a
+// history step comes back to it. replaceState: a mode switch is not a page.
+function replaceReviewHash(findings) {
+  var next = reviewHashInMode(location.hash, findings);
+  if (next !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + next);
+}
+
 function setReviewFindingsPane(on) {
   document.getElementById('view-review').classList.toggle('review-findings', on);
   document.getElementById('review-findings').hidden = !on;
@@ -4227,6 +4246,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   SyncPlayer.destroy();
   setReviewFindingsPane(mode === 'findings');
+  replaceReviewHash(mode === 'findings');
 
   if (mode === 'findings') {
     openSourceFindings();

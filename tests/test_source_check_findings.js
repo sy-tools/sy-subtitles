@@ -56,7 +56,6 @@ const LABELS = {
   'src_check.failed': 'failed',
   'src_check.pending': 'pending',
   'src_check.no_srt': 'no EN subtitles',
-  'src_check.report_title': 'open the report',
   'src_check.pending_title': 'being computed',
   'src_findings.report': 'Full report',
   'src_findings.loading': 'Loading the check',
@@ -247,6 +246,12 @@ describe('renderSourceFindings', () => {
     const html = render(sourceFindingsView(report(talk(), { verdict: 'clean' }), talk()));
     assert.ok(html.includes('<a class="src-findings__report" href="' + MD + '" target="_blank" rel="noopener"'));
     assert.match(html, /Nothing to look at/);
+  });
+
+  it('shows the verdict mark in the header without linking the pane to itself', () => {
+    const html = render(sourceFindingsView(report(talk(), { verdict: 'clean' }), talk()));
+    assert.match(html, /<span class="src-check src-check--clean" data-src-check="clean">/);
+    assert.ok(!html.includes('/findings'), html);
   });
 
   it('renders a row with a time as a button that carries the video and the time', () => {

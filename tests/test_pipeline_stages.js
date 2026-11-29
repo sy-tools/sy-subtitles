@@ -116,14 +116,16 @@ describe('getPipelineStages: the EN source check', () => {
   const tk = () => ({ id: 'x', title: 'T', videos: [{ slug: 'A', sync: '' }], _whisperSlugs: [] });
 
   it('carries the check it is given (js/source_check_view.js sourceCheckOf)', () => {
-    var s = getPipelineStages(tk(), null, { state: 'attention', noSrt: ['A'] });
+    var s = getPipelineStages(tk(), null, { state: 'attention', noSrt: ['A'], hasRecord: true });
     assert.strictEqual(s.sourceCheck, 'attention');
     assert.deepStrictEqual(s.sourceCheckNoSrt, ['A']);
+    assert.strictEqual(s.sourceCheckHasRecord, true);
   });
 
   it('has no check when given none', () => {
     var s = getPipelineStages(tk(), null);
     assert.strictEqual(s.sourceCheck, null);
     assert.deepStrictEqual(s.sourceCheckNoSrt, []);
+    assert.strictEqual(s.sourceCheckHasRecord, false);
   });
 });
