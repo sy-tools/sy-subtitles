@@ -6,10 +6,12 @@ built in tmp_path by make_talk().
 
 import json
 import random
+import shutil
 import subprocess
 
 import yaml
 
+from tests.test_video_media import BN, VIMEO, YT
 from tools.source_check import (
     DECIDING,
     MIN_WHISPER_WORDS,
@@ -17,10 +19,21 @@ from tools.source_check import (
     check_talk,
     git_blob_sha,
     main,
+    plan,
 )
 from tools.srt_utils import ms_to_time
+from tools.vimeo_codec import encode_video_ref
 
 TALK_ID = "1990-01-01_Made-Up-Talk"
+OTHER_TALK_ID = "1980-01-01_Another-Talk"
+GONE_TALK_ID = "1970-01-01_Removed-Talk"
+# A ref nothing can decode: the check itself never reads one.
+MADE_UP_REF = "r2MadeUpRefForTests"
+# Made-up links. A runner can always try a Vimeo video; a YouTube one only
+# through a mirror, because YouTube refuses the runners.
+VIMEO_REF = encode_video_ref(VIMEO)
+YOUTUBE_REF = encode_video_ref(YT)
+MIRROR_REF = encode_video_ref(BN)
 HEADER = [
     "1 January 1990",
     "Made-Up Talk",
@@ -104,16 +117,28 @@ def without_text(speech, spoken, nth):
     return speech[:first] + speech[first + word_count(spoken[nth : nth + 1]) :]
 
 
-def video(slug="Talk", srt=None, final_srt=None, whisper=None, sync=None):
-    return {"slug": slug, "srt": srt, "final_srt": final_srt, "whisper": whisper, "sync": sync}
+def video(slug="Talk", srt=None, final_srt=None, whisper=None, sync=None, ref=MADE_UP_REF, mirrors=()):
+    return {
+        "slug": slug,
+        "srt": srt,
+        "final_srt": final_srt,
+        "whisper": whisper,
+        "sync": sync,
+        "ref": ref,
+        "mirrors": mirrors,
+    }
 
 
-def make_talk(tmp_path, transcript, videos, meta_extra=None):
-    talk = tmp_path / "talks" / TALK_ID
+def make_talk(tmp_path, transcript, videos, meta_extra=None, talk_id=TALK_ID):
+    talk = tmp_path / "talks" / talk_id
     talk.mkdir(parents=True)
     meta = {"title": "Made-Up Talk", "date": "1990-01-01", "language": "en", "videos": []}
     for entry in videos:
-        listed = {"slug": entry["slug"], "title": entry["slug"], "video_ref": "r2MadeUpRefForTests"}
+        listed = {"slug": entry["slug"], "title": entry["slug"]}
+        if entry.get("ref"):
+            listed["video_ref"] = entry["ref"]
+        if entry.get("mirrors"):
+            listed["media_refs"] = list(entry["mirrors"])
         if entry.get("sync"):
             listed["sync"] = entry["sync"]
         meta["videos"].append(listed)
@@ -133,11 +158,11 @@ def make_talk(tmp_path, transcript, videos, meta_extra=None):
     return talk
 
 
-def agreeing_talk(tmp_path, count=12, **video_overrides):
+def agreeing_talk(tmp_path, count=12, talk_id=TALK_ID, **video_overrides):
     texts = paragraphs(count)
     speech = speak(texts)
     sources = {"srt": srt_of(speech), "whisper": whisper_of(speech)} | video_overrides
-    return make_talk(tmp_path, texts, [video(**sources)])
+    return make_talk(tmp_path, texts, [video(**sources)], talk_id=talk_id)
 
 
 def input_path(rel):
@@ -897,3 +922,256 @@ def test_only_deciding_findings_make_attention(tmp_path):
     assert report.verdict == "attention"
     assert sorted(finding.kind for finding in report.findings) == ["not_in_transcript", "wording"]
     assert [finding.kind for finding in report.findings if finding.kind in DECIDING] == ["not_in_transcript"]
+
+
+def state_index(state):
+    return json.loads((state / "source-check" / "index.json").read_text(encoding="utf-8"))
+
+
+def test_cli_state_dir_writes_no_record_for_a_text_only_talk(tmp_path):
+    talk = make_talk(tmp_path, paragraphs(3), [])
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk)]) == 0
+    assert [path for path in state.rglob("*") if path.is_file()] == []
+
+
+def test_cli_state_dir_removes_the_record_of_a_talk_that_is_text_only_now(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    assert sorted(state_index(state)["talks"]) == [OTHER_TALK_ID, TALK_ID]
+
+    meta = yaml.safe_load((talk / "meta.yaml").read_text(encoding="utf-8"))
+    meta["videos"] = []
+    (talk / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
+    shutil.rmtree(talk / "Talk")
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk)]) == 0
+
+    assert sorted(state_index(state)["talks"]) == [OTHER_TALK_ID]
+    assert not (state / "source-check" / f"{TALK_ID}.json").exists()
+    assert not (state / "source-check" / f"{TALK_ID}.md").exists()
+
+
+def test_cli_state_dir_removes_the_record_of_a_talk_whose_video_is_ignored_now(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    assert sorted(state_index(state)["talks"]) == [OTHER_TALK_ID, TALK_ID]
+
+    meta = yaml.safe_load((talk / "meta.yaml").read_text(encoding="utf-8"))
+    meta["videos"][0]["sync"] = "ignored"
+    (talk / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk)]) == 0
+
+    assert sorted(state_index(state)["talks"]) == [OTHER_TALK_ID]
+    assert sorted(path.name for path in (state / "source-check").iterdir()) == [
+        f"{OTHER_TALK_ID}.json",
+        f"{OTHER_TALK_ID}.md",
+        "index.json",
+    ]
+
+
+def test_cli_state_dir_all_refreshes_every_talk_under_the_root(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    stale = state_index(state)["talks"][OTHER_TALK_ID]["inputs"]
+    with (other / "transcript_en.txt").open("a", encoding="utf-8") as transcript:
+        transcript.write("One more line.\n")
+
+    assert main(["--state-dir", str(state), "--all", "--root", str(tmp_path)]) == 0
+
+    assert state_index(state)["talks"][OTHER_TALK_ID]["inputs"] != stale
+
+
+def test_cli_state_dir_all_drops_a_record_whose_talk_directory_is_gone(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    shutil.rmtree(other)
+
+    assert main(["--state-dir", str(state), "--all", "--root", str(tmp_path)]) == 0
+
+    assert sorted(state_index(state)["talks"]) == [TALK_ID]
+    assert sorted(path.name for path in (state / "source-check").iterdir()) == [
+        f"{TALK_ID}.json",
+        f"{TALK_ID}.md",
+        "index.json",
+    ]
+
+
+def test_cli_state_dir_all_drops_the_record_of_a_talk_that_is_text_only_now(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+    meta = yaml.safe_load((other / "meta.yaml").read_text(encoding="utf-8"))
+    meta["videos"] = []
+    (other / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
+
+    assert main(["--state-dir", str(state), "--all", "--root", str(tmp_path)]) == 0
+
+    assert sorted(state_index(state)["talks"]) == [TALK_ID]
+
+
+def test_cli_state_dir_removes_the_record_of_a_talk_that_is_gone(tmp_path):
+    talk = agreeing_talk(tmp_path)
+    other = agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID)
+    state = tmp_path / "state"
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk), "--talk-dir", str(other)]) == 0
+
+    shutil.rmtree(talk)
+    assert main(["--state-dir", str(state), "--talk-dir", str(talk)]) == 0
+
+    assert sorted(state_index(state)["talks"]) == [OTHER_TALK_ID]
+    assert not (state / "source-check" / f"{TALK_ID}.md").exists()
+
+
+def planned(tmp_path, *talk_ids):
+    return plan(tmp_path / "talks", talk_ids or [TALK_ID])
+
+
+def needs_whisper(talk_id=TALK_ID):
+    return {"whisper": [talk_id], "check": []}
+
+
+def ready_to_check(talk_id=TALK_ID):
+    return {"whisper": [], "check": [talk_id]}
+
+
+def test_plan_sends_a_talk_without_whisper_to_whisper(tmp_path):
+    agreeing_talk(tmp_path, whisper=None, ref=VIMEO_REF)
+    assert planned(tmp_path) == needs_whisper()
+
+
+def test_plan_sends_a_talk_that_has_its_whisper_to_check(tmp_path):
+    agreeing_talk(tmp_path, ref=VIMEO_REF)
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_sends_a_hindi_talk_to_check(tmp_path):
+    texts = paragraphs(3)
+    make_talk(tmp_path, texts, [video(srt=srt_of(speak(texts)), ref=VIMEO_REF)], meta_extra={"language": "hi"})
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_sends_a_talk_whose_video_has_no_candidate_to_check(tmp_path):
+    agreeing_talk(tmp_path, whisper=None, ref=YOUTUBE_REF)
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_sends_a_youtube_talk_with_a_mirror_to_whisper(tmp_path):
+    agreeing_talk(tmp_path, whisper=None, ref=YOUTUBE_REF, mirrors=[MIRROR_REF])
+    assert planned(tmp_path) == needs_whisper()
+
+
+def test_plan_sends_a_talk_whose_video_has_no_link_to_check(tmp_path):
+    agreeing_talk(tmp_path, whisper=None, ref=None)
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_takes_a_ref_nothing_can_decode_for_a_video_no_runner_can_fetch(tmp_path):
+    agreeing_talk(tmp_path, whisper=None, ref=MADE_UP_REF)
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_asks_whisper_for_the_one_video_that_lacks_it(tmp_path):
+    texts = paragraphs(6)
+    heard = whisper_of(speak(texts))
+    videos = [video(slug="Part-1", whisper=heard, ref=VIMEO_REF), video(slug="Part-2", ref=VIMEO_REF)]
+    make_talk(tmp_path, texts, videos)
+    assert planned(tmp_path) == needs_whisper()
+
+
+def test_plan_judges_each_video_by_its_own_link(tmp_path):
+    texts = paragraphs(6)
+    heard = whisper_of(speak(texts))
+    videos = [video(slug="Part-1", whisper=heard, ref=VIMEO_REF), video(slug="Part-2", ref=YOUTUBE_REF)]
+    make_talk(tmp_path, texts, videos)
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_does_not_ask_whisper_for_an_ignored_video(tmp_path):
+    texts = paragraphs(6)
+    speech = speak(texts)
+    videos = [
+        video(srt=srt_of(speech), whisper=whisper_of(speech), ref=VIMEO_REF),
+        video(slug="Impressions", sync="ignored", ref=VIMEO_REF),
+    ]
+    make_talk(tmp_path, texts, videos)
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_sends_a_text_only_talk_to_check(tmp_path):
+    make_talk(tmp_path, paragraphs(3), [])
+    assert planned(tmp_path) == ready_to_check()
+
+
+def test_plan_sends_a_talk_that_is_gone_to_check(tmp_path):
+    agreeing_talk(tmp_path)
+    assert planned(tmp_path, GONE_TALK_ID) == ready_to_check(GONE_TALK_ID)
+
+
+def test_plan_names_each_talk_once_in_the_order_asked(tmp_path):
+    agreeing_talk(tmp_path, ref=VIMEO_REF)
+    agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID, whisper=None, ref=VIMEO_REF)
+    assert planned(tmp_path, TALK_ID, GONE_TALK_ID, OTHER_TALK_ID, TALK_ID) == {
+        "whisper": [OTHER_TALK_ID],
+        "check": [TALK_ID, GONE_TALK_ID],
+    }
+
+
+def test_cli_plan_prints_both_lists_as_one_line_of_json(tmp_path, capsys):
+    agreeing_talk(tmp_path, ref=VIMEO_REF)
+    agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID, whisper=None, ref=VIMEO_REF)
+    argv = ["--plan", "--root", str(tmp_path), "--talk-id", TALK_ID, "--talk-id", OTHER_TALK_ID]
+    assert main(argv) == 0
+    printed = capsys.readouterr().out
+    assert printed.count("\n") == 1
+    assert json.loads(printed) == {"whisper": [OTHER_TALK_ID], "check": [TALK_ID]}
+
+
+def test_cli_plan_all_covers_every_talk_directory_in_order(tmp_path, capsys):
+    agreeing_talk(tmp_path, ref=VIMEO_REF)
+    agreeing_talk(tmp_path, talk_id=OTHER_TALK_ID, ref=VIMEO_REF)
+    make_talk(tmp_path, paragraphs(3), [], talk_id="1985-05-05_A-Letter")
+    (tmp_path / "talks" / "not-a-talk").mkdir()
+    assert main(["--plan", "--root", str(tmp_path), "--all"]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "whisper": [],
+        "check": [OTHER_TALK_ID, "1985-05-05_A-Letter", TALK_ID],
+    }
+
+
+def test_cli_plan_reads_talks_under_the_current_directory_by_default(tmp_path, capsys, monkeypatch):
+    agreeing_talk(tmp_path, whisper=None, ref=VIMEO_REF)
+    monkeypatch.chdir(tmp_path)
+    assert main(["--plan", "--all"]) == 0
+    assert json.loads(capsys.readouterr().out) == needs_whisper()
+
+
+def test_cli_plan_rejects_bad_arguments_with_exit_code_2(tmp_path, capsys):
+    talk = agreeing_talk(tmp_path)
+    for argv in (
+        ["--plan"],
+        ["--plan", "--all", "--talk-id", TALK_ID],
+        ["--plan", "--talk-id", TALK_ID, "--talk-dir", str(talk)],
+        ["--plan", "--talk-id", TALK_ID, "--state-dir", str(tmp_path / "state")],
+        ["--plan", "--talk-id", TALK_ID, "--json", str(tmp_path / "out.json")],
+        ["--talk-id", TALK_ID],
+        ["--all"],
+        ["--talk-dir", str(talk), "--talk-id", TALK_ID],
+        ["--talk-dir", str(talk), "--root", str(tmp_path)],
+        ["--state-dir", str(tmp_path / "state"), "--all", "--talk-dir", str(talk)],
+        ["--state-dir", str(tmp_path / "state"), "--talk-id", TALK_ID],
+        ["--all", "--json", str(tmp_path / "out.json")],
+    ):
+        try:
+            code = main(argv)
+        except SystemExit as exit_:
+            code = exit_.code
+        assert code == 2, argv

@@ -65,6 +65,7 @@ kept in lockstep with `.github/workflows/` by `tests/test_claude_md_lockstep.py`
 - `deploy-worker.yml` — publish the OAuth worker to Cloudflare
 - `glossary-release.yml` — cut a glossary release
 - `sync-review-status.yml` — GitHub issue labels → `review-status.json` on the `state` branch
+- `source-check.yml` — EN source check on every change of its inputs → `source-check/` on the `state` branch
 - `new-talk.yml` — bootstrap a talk from an add-talk PR
 - `pipeline-matrix-dryrun.yml` — replay the pipeline against snapshots
 - `golden-talks.yml` — full-corpus pytest, on demand

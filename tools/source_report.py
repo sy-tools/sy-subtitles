@@ -233,6 +233,14 @@ def _as_json(data: dict, **options) -> str:
     return json.dumps(data, ensure_ascii=False, indent=1, **options) + "\n"
 
 
+def published_talk_ids(state_dir: Path) -> list[str]:
+    """The talks the index under `state_dir` holds a record for."""
+    index_path = Path(state_dir) / "source-check" / "index.json"
+    if not index_path.is_file():
+        return []
+    return sorted(json.loads(index_path.read_text(encoding="utf-8")).get("talks") or {})
+
+
 def publish(state_dir: Path, reports: dict[str, Report | None], now: datetime) -> None:
     """Write each talk's report under `state_dir` and merge its record into the index.
 
