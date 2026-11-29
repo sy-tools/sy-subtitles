@@ -651,3 +651,55 @@ def test_the_pipeline_row_stacks_the_check_and_the_subtitles_count_and_has_no_ad
     labels = [s.strip().lower() for s in dag.locator(".pipe-node").all_text_contents()]
     assert "added" not in labels and "додано" not in labels
     ctx.close()
+
+
+WHISPER_OF_BOTH = [f"talks/{QA_TALK}/{slug}/source/whisper.json" for slug in ("Test-Video", "Test-Video-2")]
+ROW_TREE = {
+    "sha": CHECK_TREE["sha"],
+    "tree": CHECK_TREE["tree"] + [{"path": p, "type": "blob", "sha": _made_up_sha(p)} for p in WHISPER_OF_BOTH],
+}
+ROW_INDEX = {
+    "updated_at": "2026-11-29T00:00:00Z",
+    "talks": {
+        QA_TALK: {
+            "verdict": "clean",
+            "counts": {},
+            "no_srt": ["Test-Video-2"],
+            "inputs": _inputs(QA_TALK, **{p.split(f"talks/{QA_TALK}/")[1]: _made_up_sha(p) for p in WHISPER_OF_BOTH}),
+        },
+    },
+}
+# Other engines set the row's monospace labels wider than Chromium: a card that
+# Chromium drew with 4px to spare wrapped its last node in another browser.
+ROW_MIN_FREE_PX = 20
+
+
+def test_a_two_video_row_fits_one_line_at_the_desktop_card_width_with_room_to_spare(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], OPERATOR, tree=ROW_TREE)
+    pg.route("**/raw.githubusercontent.com/**/state/source-check/index.json", lambda r: _json(r, 200, ROW_INDEX))
+    pg.route(
+        f"**/raw.githubusercontent.com/**/{QA_TALK}/meta.yaml",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=TWO_VIDEO_META),
+    )
+    pg.add_init_script("localStorage.setItem('sy_lang', 'uk');")
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.goto(f"{server}{SPA_URL}")
+    _card(pg, QA_TALK).locator(".talk-title").click()
+    dag = _card(pg, QA_TALK).locator(".pipe-dag")
+    dag.wait_for(timeout=10000)
+    pg.evaluate("document.fonts.ready.then(() => true)")
+    check = dag.locator(".pipe-node[data-src-check]")
+    assert check.get_attribute("data-src-check") == "clean"
+    assert check.locator(".pipe-node__line").count() == 3
+    assert dag.locator(".pipe-node", has_text="2/2").count() == 1
+    assert dag.locator(".pipe-node--lines:not([data-src-check])", has_text="1/2").count() == 1
+    row = dag.evaluate(
+        """d => { const rs = [...d.children].map(c => c.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+          let lines = 0, bottom = -Infinity;
+          for (const r of rs) { if (r.top >= bottom - 1) { lines++; bottom = r.bottom; } else bottom = Math.max(bottom, r.bottom); }
+          const last = d.lastElementChild;
+          const right = last.getBoundingClientRect().right + parseFloat(getComputedStyle(last).marginRight);
+          return { lines: lines, free: d.getBoundingClientRect().right - right }; }"""
+    )
+    assert row["lines"] == 1 and row["free"] >= ROW_MIN_FREE_PX, row
+    ctx.close()
