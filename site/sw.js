@@ -90,7 +90,8 @@ var SHELL_ASSETS = [
   'js/srt_align.js',
   'js/transcript_text.js',
   'js/pipeline_view.js',
-  'js/i18n_strings.js'
+  'js/i18n_strings.js',
+  'js/preview_resizers.js'
 ];
 
 // Scripts that load inside the typo-hints Worker rather than through a <script>
