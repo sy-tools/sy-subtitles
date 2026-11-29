@@ -1,11 +1,32 @@
 // The review screen's synced video player: the bar above the review grid, its
 // splitter (#sync-player-resize), Follow, keyboard control and the per-video
-// state it keeps in localStorage. A classic script loaded right before the
-// page's inline script; it touches nothing at load, and everything it reads
-// (reviewState, manifest, t, showToast, the js/video_player.js adapter) only
-// once a caller has run init().
+// state it keeps in storage. Single source for the browser (script tag) and the
+// Node tests.
+//
+// index.html makes the one instance, the global SyncPlayer, right after the
+// module tag. Making it reads nothing: every dep is reached only once a caller
+// has run init(), by when the app further down the page has defined it.
 
-var SyncPlayer = (function() {
+// deps:
+//   document, window — the page; the window gives innerWidth/innerHeight,
+//     scrollY, scrollTo, the scroll events, setTimeout/clearTimeout and
+//     requestAnimationFrame.
+//   storage — a localStorage, or null where the browser refuses one: every
+//     read and write is guarded, and a refusal saves nothing.
+//   reviewTalk() — the talk the review screen holds, or null.
+//   alignedRows() — that screen's aligned rows: the same array until the app
+//     replaces it, since the per-side filter is cached on its identity.
+//   manifestTalks() — the manifest's talks, or null before it has loaded.
+//   t(key) — the UI string for an i18n key.
+//   showToast(message)
+//   createVideoPlayer(iframe, source), attachPoster(container, player, source,
+//     env) — js/video_player.js, which reaches the provider SDKs on the page.
+function createSyncPlayer(deps) {
+  var doc = deps.document;
+  var win = deps.window;
+  var storage = deps.storage;
+  var t = deps.t;
+
   var state = null;
   var btnSync = null;
   var bar = null;
@@ -23,12 +44,19 @@ var SyncPlayer = (function() {
   var BAR_MIN_DESKTOP_VH = 25;
   var BAR_MIN_MOBILE_VH = 22;
   function barMinVh() {
-    return window.innerWidth <= 768 ? BAR_MIN_MOBILE_VH : BAR_MIN_DESKTOP_VH;
+    return win.innerWidth <= 768 ? BAR_MIN_MOBILE_VH : BAR_MIN_DESKTOP_VH;
   }
   // > max smooth-scroll animation duration so trailing scroll events don't
   // fool onWindowScroll into pausing Follow on its own auto-scroll.
   var SCROLL_GUARD_MS = 1000;
   var SEEK_STEP_MS = 5000;
+
+  // isPlayableSource and embedUrl are pure: require()d in Node, the globals
+  // js/video_player.js's own <script src> in <head> sets in the browser.
+  function videoLib() {
+    if (typeof module !== 'undefined' && module.exports) return require('./video_player');
+    return { isPlayableSource: isPlayableSource, embedUrl: embedUrl };
+  }
 
   function freshState(talkId, videoSlug) {
     return {
@@ -51,7 +79,7 @@ var SyncPlayer = (function() {
   }
 
   function applyBarHeight(vh) {
-    document.documentElement.style.setProperty('--sync-player-h', vh + 'vh');
+    doc.documentElement.style.setProperty('--sync-player-h', vh + 'vh');
   }
 
   function storageKey(talkId, videoSlug) {
@@ -60,7 +88,7 @@ var SyncPlayer = (function() {
 
   function loadPersisted(talkId, videoSlug) {
     try {
-      var raw = localStorage.getItem(storageKey(talkId, videoSlug));
+      var raw = storage.getItem(storageKey(talkId, videoSlug));
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
@@ -70,20 +98,20 @@ var SyncPlayer = (function() {
     try {
       var data = { open: state.open, lastTime: state.lastTime };
       if (state.barHeightVh != null) data.barHeightVh = state.barHeightVh;
-      localStorage.setItem(storageKey(state.talkId, state.videoSlug), JSON.stringify(data));
+      storage.setItem(storageKey(state.talkId, state.videoSlug), JSON.stringify(data));
     } catch (e) { /* quota / private mode — ignore */ }
   }
 
   function throttledPersist() {
     if (persistTimer) return;
-    persistTimer = setTimeout(function() { persistTimer = null; persistNow(); }, 1000);
+    persistTimer = win.setTimeout(function() { persistTimer = null; persistNow(); }, 1000);
   }
 
   function cacheDom() {
-    btnSync      = document.getElementById('btn-sync-player');
-    bar          = document.getElementById('sync-player-bar');
-    mount        = document.getElementById('sync-player-mount');
-    resizeHandle = document.getElementById('sync-player-resize');
+    btnSync      = doc.getElementById('btn-sync-player');
+    bar          = doc.getElementById('sync-player-bar');
+    mount        = doc.getElementById('sync-player-mount');
+    resizeHandle = doc.getElementById('sync-player-resize');
   }
 
   function clearMount() {
@@ -92,14 +120,17 @@ var SyncPlayer = (function() {
   }
 
   function videoHasPlayer(talkId, videoSlug) {
-    var talk = (typeof reviewState !== 'undefined' && reviewState && reviewState.talk && reviewState.talk.id === talkId)
-      ? reviewState.talk
-      : (typeof manifest !== 'undefined' && manifest
-          ? manifest.talks.find(function(t) { return t.id === talkId; })
-          : null);
+    var reviewTalk = deps.reviewTalk();
+    var talk;
+    if (reviewTalk && reviewTalk.id === talkId) {
+      talk = reviewTalk;
+    } else {
+      var talks = deps.manifestTalks();
+      talk = talks ? talks.find(function(t) { return t.id === talkId; }) : null;
+    }
     if (!talk || !talk.videos) return false;
     var v = talk.videos.find(function(x) { return x.slug === videoSlug; });
-    return !!(v && isPlayableSource(v.source));
+    return !!(v && videoLib().isPlayableSource(v.source));
   }
 
   // startMs: open the player at this position (the preview's, carried by the
@@ -119,7 +150,7 @@ var SyncPlayer = (function() {
         applyBarHeight(state.barHeightVh);
       }
     }
-    var grid = document.getElementById('review-grid');
+    var grid = doc.getElementById('review-grid');
     if (grid) {
       gridClickHandler = onGridClick;
       grid.addEventListener('click', gridClickHandler);
@@ -127,8 +158,8 @@ var SyncPlayer = (function() {
       grid.addEventListener('keydown', onGridKeydown);
     }
     if (resizeHandle) resizeHandle.addEventListener('pointerdown', onResizeStart);
-    document.addEventListener('keydown', onGlobalKeydown);
-    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    doc.addEventListener('keydown', onGlobalKeydown);
+    win.addEventListener('scroll', onWindowScroll, { passive: true });
     // Only expose the sync-player toggle when the current video actually
     // has a playable source. Without this check the button lingered with
     // stale "Hide video" text after switching to a video that has no
@@ -140,14 +171,14 @@ var SyncPlayer = (function() {
     // doesn't carry over.
     updateToggleBtn();
     // Defer one tick so the caller finishes populating reviewState before show() reads it.
-    if (playable && (startAt || (saved && saved.open === true))) setTimeout(show, 0);
+    if (playable && (startAt || (saved && saved.open === true))) win.setTimeout(show, 0);
   }
 
   function destroy() {
     if (!state) return;
     // Flush any in-flight throttled persist before we tear down, so the
     // most recent lastTime / barHeightVh isn't lost on route leave.
-    if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
+    if (persistTimer) { win.clearTimeout(persistTimer); persistTimer = null; }
     persistNow();
     // DOM-level hide: remove the bar visually without touching state.open,
     // so the saved "open" flag survives the navigation away from review.
@@ -157,16 +188,16 @@ var SyncPlayer = (function() {
       try { state.player.destroy(); } catch (_) {}
     }
     clearMount();
-    var grid = document.getElementById('review-grid');
+    var grid = doc.getElementById('review-grid');
     if (grid && gridClickHandler) grid.removeEventListener('click', gridClickHandler);
     if (grid) grid.removeEventListener('focusin', onGridFocusIn);
     if (grid) grid.removeEventListener('keydown', onGridKeydown);
     gridClickHandler = null;
     if (resizeHandle) resizeHandle.removeEventListener('pointerdown', onResizeStart);
-    if (resizePointerMove) document.removeEventListener('pointermove', resizePointerMove);
+    if (resizePointerMove) doc.removeEventListener('pointermove', resizePointerMove);
     if (resizePointerUp) {
-      document.removeEventListener('pointerup', resizePointerUp);
-      document.removeEventListener('pointercancel', resizePointerUp);
+      doc.removeEventListener('pointerup', resizePointerUp);
+      doc.removeEventListener('pointercancel', resizePointerUp);
     }
     resizePointerMove = null;
     resizePointerUp = null;
@@ -174,12 +205,12 @@ var SyncPlayer = (function() {
     // navigates away while resizing) doesn't leave the global ns-resize
     // cursor + user-select:none stuck on body for the rest of the session.
     if (resizeHandle) resizeHandle.classList.remove('dragging');
-    document.body.classList.remove('sync-player-resizing');
-    document.removeEventListener('keydown', onGlobalKeydown);
-    window.removeEventListener('scroll', onWindowScroll);
+    doc.body.classList.remove('sync-player-resizing');
+    doc.removeEventListener('keydown', onGlobalKeydown);
+    win.removeEventListener('scroll', onWindowScroll);
     // Reset the CSS var so the next talk/viewport falls back to the
     // media-query default instead of inheriting this talk's custom height.
-    document.documentElement.style.removeProperty('--sync-player-h');
+    doc.documentElement.style.removeProperty('--sync-player-h');
     state = null;
     if (btnSync) btnSync.style.display = 'none';
   }
@@ -193,13 +224,13 @@ var SyncPlayer = (function() {
     // Defensive: if a previous drag is still in flight (e.g. browser lost
     // pointerup because the window lost focus), tear it down before starting a new one.
     if (resizePointerMove) {
-      document.removeEventListener('pointermove', resizePointerMove);
-      document.removeEventListener('pointerup', resizePointerUp);
-      document.removeEventListener('pointercancel', resizePointerUp);
+      doc.removeEventListener('pointermove', resizePointerMove);
+      doc.removeEventListener('pointerup', resizePointerUp);
+      doc.removeEventListener('pointercancel', resizePointerUp);
       resizePointerMove = null;
       resizePointerUp = null;
       if (resizeHandle) resizeHandle.classList.remove('dragging');
-      document.body.classList.remove('sync-player-resizing');
+      doc.body.classList.remove('sync-player-resizing');
     }
     e.preventDefault();
     var pointerId = e.pointerId;
@@ -208,14 +239,14 @@ var SyncPlayer = (function() {
       try { resizeHandle.setPointerCapture(pointerId); } catch (_) {}
     }
     var startY = e.clientY;
-    var vpH = window.innerHeight;
+    var vpH = win.innerHeight;
     // Start from the actual rendered height rather than state.barHeightVh,
     // because the initial state is null (CSS default) until the first drag.
     var startVh = state.barHeightVh != null
       ? state.barHeightVh
       : (bar.getBoundingClientRect().height / vpH) * 100;
     if (resizeHandle) resizeHandle.classList.add('dragging');
-    document.body.classList.add('sync-player-resizing');
+    doc.body.classList.add('sync-player-resizing');
     var rafPending = false;
     resizePointerMove = function(ev) {
       if (!state) return;
@@ -226,20 +257,20 @@ var SyncPlayer = (function() {
       // pointer event rate (~60–120 Hz on modern browsers).
       if (rafPending) return;
       rafPending = true;
-      requestAnimationFrame(function() {
+      win.requestAnimationFrame(function() {
         rafPending = false;
         if (state) applyBarHeight(state.barHeightVh);
       });
     };
     resizePointerUp = function(ev) {
       if (ev && ev.pointerId !== pointerId) return;
-      document.removeEventListener('pointermove', resizePointerMove);
-      document.removeEventListener('pointerup', resizePointerUp);
-      document.removeEventListener('pointercancel', resizePointerUp);
+      doc.removeEventListener('pointermove', resizePointerMove);
+      doc.removeEventListener('pointerup', resizePointerUp);
+      doc.removeEventListener('pointercancel', resizePointerUp);
       resizePointerMove = null;
       resizePointerUp = null;
       if (resizeHandle) resizeHandle.classList.remove('dragging');
-      document.body.classList.remove('sync-player-resizing');
+      doc.body.classList.remove('sync-player-resizing');
       if (resizeHandle && resizeHandle.releasePointerCapture) {
         try { resizeHandle.releasePointerCapture(pointerId); } catch (_) {}
       }
@@ -248,15 +279,16 @@ var SyncPlayer = (function() {
       // snaps back to the current row in the new viewport geometry.
       resumeFollow();
     };
-    document.addEventListener('pointermove', resizePointerMove);
-    document.addEventListener('pointerup', resizePointerUp);
-    document.addEventListener('pointercancel', resizePointerUp);
+    doc.addEventListener('pointermove', resizePointerMove);
+    doc.addEventListener('pointerup', resizePointerUp);
+    doc.addEventListener('pointercancel', resizePointerUp);
   }
 
   function toggle() { if (!state) return; state.open ? hide() : show(); }
 
   function mountPlayer() {
-    var videos = (reviewState && reviewState.talk && reviewState.talk.videos) || [];
+    var reviewTalk = deps.reviewTalk();
+    var videos = (reviewTalk && reviewTalk.videos) || [];
     if (videos.length === 0) {
       console.warn('[SyncPlayer] mountPlayer: reviewState.talk.videos missing or empty');
       return false;
@@ -266,14 +298,14 @@ var SyncPlayer = (function() {
       console.warn('[SyncPlayer] mountPlayer: no video matches slug', state.videoSlug);
       return false;
     }
-    var src = embedUrl(video.source);
+    var src = videoLib().embedUrl(video.source);
     if (!src) {
       console.warn('[SyncPlayer] mountPlayer: video has no playable source', state.videoSlug);
       return false;
     }
 
     clearMount();
-    var iframe = document.createElement('iframe');
+    var iframe = doc.createElement('iframe');
     iframe.allow = 'autoplay; fullscreen';
     iframe.setAttribute('allowfullscreen', '');
     iframe.src = src;
@@ -281,9 +313,9 @@ var SyncPlayer = (function() {
 
     var p;
     try {
-      p = createVideoPlayer(iframe, video.source);
+      p = deps.createVideoPlayer(iframe, video.source);
       state.player = p;
-      attachPoster(mount, p, video.source, { label: t('preview.play_video') });
+      deps.attachPoster(mount, p, video.source, { label: t('preview.play_video') });
       // Box the player in the video's own shape, so the letterbox is the
       // page's colour rather than the player's black (#sync-player-mount).
       p.getAspect().then(function(aspect) {
@@ -334,7 +366,7 @@ var SyncPlayer = (function() {
     if (!state) return;
     state.open = false;
     persistNow();
-    if (typeof showToast === 'function') showToast(t('toast.player_unavailable'));
+    deps.showToast(t('toast.player_unavailable'));
   }
 
   function updateToggleBtn() {
@@ -383,7 +415,7 @@ var SyncPlayer = (function() {
   }
 
   function filteredRows(side) {
-    var src = (reviewState && reviewState.alignedRows) || [];
+    var src = deps.alignedRows() || [];
     if (state._rowsCacheSrc !== src) {
       state._rowsCacheSrc = src;
       state._rowsCache = {
@@ -443,7 +475,7 @@ var SyncPlayer = (function() {
   }
 
   function clearCurrentCell(side) {
-    var prev = document.querySelector('#review-grid .cell.' + side + '.current');
+    var prev = doc.querySelector('#review-grid .cell.' + side + '.current');
     if (prev) prev.classList.remove('current');
   }
 
@@ -466,26 +498,26 @@ var SyncPlayer = (function() {
       barBottom = bar.getBoundingClientRect().bottom;
     }
     var rect = el.getBoundingClientRect();
-    var absRowCenter = rect.top + rect.height / 2 + window.scrollY;
-    var visibleH = Math.max(1, window.innerHeight - barBottom);
+    var absRowCenter = rect.top + rect.height / 2 + win.scrollY;
+    var visibleH = Math.max(1, win.innerHeight - barBottom);
     var targetViewportCenter = barBottom + visibleH / 2;
     var targetScrollY = Math.max(0, absRowCenter - targetViewportCenter);
-    try { window.scrollTo({ top: targetScrollY, behavior: 'smooth' }); }
-    catch (e) { window.scrollTo(0, targetScrollY); }
+    try { win.scrollTo({ top: targetScrollY, behavior: 'smooth' }); }
+    catch (e) { win.scrollTo(0, targetScrollY); }
     // Prefer the scrollend event (Chrome 114+, Firefox 109+, Safari 17+)
     // so the guard releases exactly when the smooth animation finishes;
     // fall back to a generous timeout for older browsers / cases where
     // the animation is interrupted before scrollend fires.
     var clearGuard = function() {
-      window.removeEventListener('scrollend', clearGuard);
+      win.removeEventListener('scrollend', clearGuard);
       if (state) state.isAutoScrolling = false;
     };
-    window.addEventListener('scrollend', clearGuard, { once: true });
-    setTimeout(clearGuard, SCROLL_GUARD_MS);
+    win.addEventListener('scrollend', clearGuard, { once: true });
+    win.setTimeout(clearGuard, SCROLL_GUARD_MS);
   }
 
   function findCellByMs(side, ms) {
-    return document.querySelector('#review-grid .cell.' + side + '[data-ms-start="' + ms + '"]');
+    return doc.querySelector('#review-grid .cell.' + side + '[data-ms-start="' + ms + '"]');
   }
 
   function seekTo(ms) {
@@ -555,7 +587,7 @@ var SyncPlayer = (function() {
 
   function onGlobalKeydown(e) {
     if (!state || !state.open) return;
-    var ae = document.activeElement;
+    var ae = doc.activeElement;
     // Space/k yield to any focusable control (e.g. mode select); arrows/Esc yield only to text inputs.
     if (e.key === ' ' || e.key === 'k') {
       if (ae && ae.matches && ae.matches('input, select, textarea, button, [contenteditable]')) return;
@@ -612,4 +644,8 @@ var SyncPlayer = (function() {
     _binarySearchByMs: binarySearchByMs,
     _isFollowPaused: function() { return state ? state.followPaused : false; },
   };
-})();
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { createSyncPlayer: createSyncPlayer };
+}
