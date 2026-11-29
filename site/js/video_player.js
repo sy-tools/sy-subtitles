@@ -286,8 +286,11 @@ function createYouTubePlayer(iframe, source, env) {
       }, function () { return DEFAULT_ASPECT; });
   }
 
+  // A call made just before destroy() reaches the player after it (the sync
+  // player pauses, then destroys): a torn-down YouTube player throws from its
+  // own postMessage, so the call is dropped instead.
   function whenReady(fn) {
-    return readyPromise.then(function () { return fn(yt); });
+    return readyPromise.then(function () { return destroyed ? undefined : fn(yt); });
   }
 
   return {
