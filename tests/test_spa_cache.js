@@ -3100,6 +3100,7 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
 describe('burn video wiring', () => {
   const fs = require('fs');
   const html = fs.readFileSync('site/index.html', 'utf8');
+  const DRIVER = fs.readFileSync('site/js/burn_driver.js', 'utf8');
   const sw = fs.readFileSync('site/sw.js', 'utf8');
   const css = fs.readFileSync('site/css/components.css', 'utf8');
   const styleguide = fs.readFileSync('site/styleguide.html', 'utf8');
@@ -3169,11 +3170,9 @@ describe('burn video wiring', () => {
   it('warns through the house dialog, never native confirm()', () => {
     // SPA.confirm exists precisely so the app's voice and language carry
     // through; a native confirm() would be an untranslated browser chrome box.
-    const driver = html.slice(html.indexOf('var BURN_POLL_MS'),
-                              html.indexOf('SPA.toggleExportMenu = toggleExportMenu;'));
-    assert.ok(driver.includes('SPA.confirm('),
+    assert.ok(DRIVER.includes('SPA.confirm('),
       'the pending-edits warning must use the house dialog');
-    assert.ok(!/(^|[^.\w])confirm\s*\(/.test(driver.replace(/SPA\.confirm\s*\(/g, '')),
+    assert.ok(!/(^|[^.\w])confirm\s*\(/.test(DRIVER.replace(/SPA\.confirm\s*\(/g, '')),
       'no bare confirm() may survive in the burn driver');
   });
 
@@ -3200,7 +3199,7 @@ describe('burn video wiring', () => {
     // The ETA is extrapolated from a rate ffmpeg's own progress file measured,
     // so it no longer needs the italic apology — but it is still an
     // extrapolation, hence the soft "about N min to go" wording.
-    assert.ok(html.includes('burn.estimate_soft'),
+    assert.ok(DRIVER.includes('burn.estimate_soft'),
       'the item must carry the soft-worded remaining-time key');
     assert.deepStrictEqual(sourcesMentioning(/burn\.estimate'/), [],
       'burn.estimate is superseded by burn.estimate_soft — it must be gone');
@@ -3401,7 +3400,7 @@ describe('burn video wiring', () => {
 
   it('actually registers the menu dismissal handlers on the document', () => {
     // The dismissal handlers are exhaustively unit-tested — by calling them.
-    // The registrations live OUTSIDE the extracted driver block, so a mutation
+    // The registrations live OUTSIDE js/burn_driver.js, so a mutation
     // pass deleted both addEventListener lines and 1137 tests stayed green
     // while Escape and click-away were dead in the real app. The exact
     // "unit-tested but never called" failure mode this branch already shipped.
@@ -3852,7 +3851,7 @@ describe('burn video wiring', () => {
     // The two queries are complements: the driver opens on hover only where the
     // stylesheet does not unfold the choices inline. Change one alone and a
     // passing pointer shoves an inline list about, or a flyout never opens.
-    assert.ok(html.includes("window.matchMedia('(hover: hover) and (min-width: 641px)')"),
+    assert.ok(DRIVER.includes("window.matchMedia('(hover: hover) and (min-width: 641px)')"),
       'the hover query in the driver moved');
     assert.ok(css.includes('@media (max-width: 640px), (hover: none) {'),
       'the inline-choices query in the stylesheet moved');
@@ -3860,17 +3859,19 @@ describe('burn video wiring', () => {
 });
 
 // ============================================================
-// Burn driver behaviour — the REAL functions from index.html
+// Burn driver behaviour — the REAL functions from js/burn_driver.js
 //
-// The driver is inline glue (single source, no js/ mirror), so the block is
-// extracted from index.html and evaluated against stubbed collaborators. That
-// exercises the shipped code instead of a replica, which matters here: every
-// defect this suite guards (double dispatch, leaked poll loops, a blank status
-// line, a cancelled save reported as failure) is invisible to a string grep.
+// The driver is DOM glue that reads the page's globals rather than taking them
+// as arguments, so the module is evaluated with its collaborators passed in as
+// stubs. That exercises the shipped code instead of a replica, which matters
+// here: every defect this suite guards (double dispatch, leaked poll loops, a
+// blank status line, a cancelled save reported as failure) is invisible to a
+// string grep.
 // ============================================================
 describe('burn video driver behaviour', () => {
   const fs = require('fs');
   const html = fs.readFileSync('site/index.html', 'utf8');
+  const DRIVER = fs.readFileSync('site/js/burn_driver.js', 'utf8');
 
   function makeEl(id, doc) {
     const el = {
@@ -4126,9 +4127,8 @@ describe('burn video driver behaviour', () => {
     };
     Object.assign(env, over || {});
 
-    const start = html.indexOf('var BURN_POLL_MS');
-    const end = html.indexOf('SPA.toggleExportMenu = toggleExportMenu;');
-    assert.ok(start > -1 && end > start, 'burn driver block not found in index.html');
+    assert.ok(DRIVER.includes('var BURN_POLL_MS') && DRIVER.includes('function createClip('),
+      'js/burn_driver.js must hold the whole driver');
     const names = ['document', 'window', 'localStorage', 'getComputedStyle',
       'previewState', 't', 'pluralFor', 'SPA', 'API', 'REPO', 'BURN_WORKFLOW',
       'getAuthToken', 'dispatchWorkflow', 'burnRef', 'editSync', 'manifest',
@@ -4154,7 +4154,7 @@ describe('burn video driver behaviour', () => {
     const tail = '\nreturn {' + exported.map(function (n) { return n + ': ' + n; }).join(', ') +
       ', getWatch: function () { return burnWatch; }' +
       ', getHistory: function () { return burnHistory; } };';
-    env.api = new Function(names.join(','), html.slice(start, end) + tail)
+    env.api = new Function(names.join(','), DRIVER + tail)
       .apply(null, names.map(function (n) { return env[n]; }));
     return env;
   }
