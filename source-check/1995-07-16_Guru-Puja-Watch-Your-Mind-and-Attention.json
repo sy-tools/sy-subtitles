@@ -1,14 +1,12 @@
 {
  "talk_id": "1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention",
- "verdict": "failed",
- "reasons": [
-  "Guru-Puja-Talk-Cabella-DP-RAW: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Guru-Puja-Talk-Cabella-DP-RAW",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Guru-Puja",
@@ -16,11 +14,83 @@
    "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cabella-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1407814,
+   "text": "I will -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cabella-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1930109,
+   "text": "does not -> doesn't",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cabella-DP-RAW",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3129406,
+   "text": "They will -> They'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1181773,
+   "text": "Is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2003550,
+   "text": "faultfinding -> fault-finding",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2189792,
+   "text": "does not -> doesn't",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 3835206,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/meta.yaml": "a01c922baac20ab1bbf6740dfef953e5abcded33",
   "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/transcript_en.txt": "5890cf073bc9e0098bd49872ec73ae6aa92c5338",
   "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja-Talk-Cabella-DP-RAW/source/en.srt": "eadab87ea12d04d6eed99b0957ce0703027ec23e",
+  "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja-Talk-Cabella-DP-RAW/source/whisper.json": "46120ed5453376851b592d19130eb57216aee621",
   "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja/source/en.srt": "0d96679d9bc0493afdafa13feed811d93b99105e",
   "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja/source/whisper.json": "86cb9bcc8cf9d15963d5262b598170a916cca070"
  },
@@ -29,6 +99,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 7
  }
 }

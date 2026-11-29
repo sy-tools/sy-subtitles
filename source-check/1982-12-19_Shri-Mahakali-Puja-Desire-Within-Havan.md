@@ -2,11 +2,10 @@
 
 **failed** — the check could not be made:
 
-- Mahakali-Puja-Talk-Desire-Within: no whisper
 - Mahakali-Puja: no whisper
 
 ## Sources read
 
 - `transcript_en.txt`
-- `Mahakali-Puja-Talk-Desire-Within`: `source/en.srt`, without whisper
+- `Mahakali-Puja-Talk-Desire-Within`: `source/en.srt` and whisper
 - `Mahakali-Puja`: `source/en.srt`, without whisper

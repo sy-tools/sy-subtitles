@@ -1,14 +1,12 @@
 {
  "talk_id": "1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas",
- "verdict": "failed",
- "reasons": [
-  "Ganesha-Puja: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Ganesha-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Shri-Ganesha-Puja",
@@ -16,11 +14,83 @@
    "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 660317,
+   "text": "light -> lit",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 848527,
+   "text": "kinds -> kind",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 1240150,
+   "text": "I mean, -> But",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1536310,
+   "text": "enamoured -> enamored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 439239,
+   "text": "light -> lit",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 1019072,
+   "text": "I mean, -> But",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1315232,
+   "text": "enamoured -> enamored",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/meta.yaml": "c7ea97561bd9d31964b225b6abcda2f285c8339f",
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/transcript_en.txt": "f5cf6d073f00209091ba5b3b1670978441cdad11",
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Ganesha-Puja/source/en.srt": "a19e5c9a915b2becbe482c62a90a6243ea233551",
+  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Ganesha-Puja/source/whisper.json": "3d6fbbd07b705530389d9c1b496df482f4e62ea9",
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/en.srt": "c0cc962181cabb9385a90f97d92bd187b023d7eb",
   "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/whisper.json": "6190f39923e9b9a45c18ef21a6086614457d9fea"
  },
@@ -29,6 +99,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 7
  }
 }

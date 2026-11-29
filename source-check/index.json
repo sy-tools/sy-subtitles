@@ -616,7 +616,7 @@
    "verdict": "attention"
   },
   "1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:42:21Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -626,6 +626,7 @@
    },
    "inputs": {
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja-Talk-Desire-Within/source/en.srt": "113fc7fd173e3876660d59e8f515262ace648f92",
+    "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja-Talk-Desire-Within/source/whisper.json": "2bce35ef07f909cf44ab27c6ec7727e39e97119f",
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja/source/en.srt": "4f78484cccad794e5ea6de5f3b029417591b92fc",
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/meta.yaml": "859e746280774195a0185cc3a6e5c52907f56ebf",
     "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/transcript_en.txt": "a2677a66b6fe0191de34ec20366a169cd9db9fed"
@@ -960,23 +961,24 @@
    "verdict": "attention"
   },
   "1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva": {
-   "computed_at": "2026-11-29T09:27:36Z",
+   "computed_at": "2026-11-29T09:42:21Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 14
    },
    "inputs": {
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadasha-Rudra-Puja-Talk/source/en.srt": "0e82cc0ffccc4c9e93e7d4eec87dbe73dfb3fa00",
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadasha-Rudra-Puja-Talk/source/whisper.json": "ea3459d523949639e53cb73e6276bd68c9f679be",
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadesha-Rudra-Puja/source/en.srt": "df9d6479ffe9c41612c30d355bb4f352251cc975",
+    "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadesha-Rudra-Puja/source/whisper.json": "4aca931a9e9065d23a2cf30752bd9475e553f842",
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/meta.yaml": "4887283c21cda2ad7f46f1edbf3cc25a13191e69",
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/transcript_en.txt": "2a031b18df2e1bf2fcd550bd941f5ad19748ad9d"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart": {
    "computed_at": "2026-11-29T09:27:36Z",
@@ -1850,23 +1852,24 @@
    "verdict": "clean"
   },
   "1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas": {
-   "computed_at": "2026-11-29T09:33:22Z",
+   "computed_at": "2026-11-29T09:42:21Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 7
    },
    "inputs": {
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Ganesha-Puja/source/en.srt": "a19e5c9a915b2becbe482c62a90a6243ea233551",
+    "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Ganesha-Puja/source/whisper.json": "3d6fbbd07b705530389d9c1b496df482f4e62ea9",
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/en.srt": "c0cc962181cabb9385a90f97d92bd187b023d7eb",
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/whisper.json": "6190f39923e9b9a45c18ef21a6086614457d9fea",
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/meta.yaml": "c7ea97561bd9d31964b225b6abcda2f285c8339f",
     "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/transcript_en.txt": "f5cf6d073f00209091ba5b3b1670978441cdad11"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2149,7 +2152,7 @@
    "verdict": "attention"
   },
   "1993-03-21_Birthday-Puja-Satya-Yuga": {
-   "computed_at": "2026-11-29T09:33:22Z",
+   "computed_at": "2026-11-29T09:42:21Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -2159,9 +2162,11 @@
    },
    "inputs": {
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM1-Delhi-NITL/source/en.srt": "0e4c047ccec916f4f52d449778a77d45f7bafb69",
+    "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM1-Delhi-NITL/source/whisper.json": "10f6c27f16dcc872302ac24f65667c0b4057a879",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM2-Delhi-NITL/source/en.srt": "68b5f2a1042f5106ee45bc05f3f7de5c0b522d73",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-CAM2-Delhi-NITL/source/whisper.json": "05e197bc61d01920771ac4943835ae28b97efef2",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Delhi-India-DP/source/en.srt": "3173c51b519514fa6b7b427e685a624942dc24d9",
+    "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Delhi-India-DP/source/whisper.json": "b083a81efe6302d050fea3a0e741b46e5b7b4921",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/Birthday-Puja-Talk-Delhi-India-DP/source/en.srt": "903ca4d8daa40c11bd73f9fccfc522d3230c7e49",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/meta.yaml": "f41de994833e9faecc285cf9404dfd1474e45c24",
     "talks/1993-03-21_Birthday-Puja-Satya-Yuga/transcript_en.txt": "686eef93f53286e200d51fc8626d4b3d5175a32a"
@@ -2389,22 +2394,24 @@
    "verdict": "attention"
   },
   "1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:42:21Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 163
    },
    "inputs": {
     "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/Sahasrara-Puja-Talk-Achieve-Complete-Freedom/source/en.srt": "2daf2af969d1b3019df7b9352c3dc96b6202f2a6",
+    "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/Sahasrara-Puja-Talk-Achieve-Complete-Freedom/source/whisper.json": "b4448ed4aed6b638f5b3b56194d9543e1e216bfd",
     "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/Sahasrara-Puja/source/en.srt": "7bd0d3cf7b1e871c64c5f634fe6df1d786deff2f",
+    "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/Sahasrara-Puja/source/whisper.json": "d73d0fdb0a49e25a6edf82dbeb41731fb535fc74",
     "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/meta.yaml": "031b75a35317cd8c3678cda57c23d2ade06961d8",
     "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/transcript_en.txt": "ead4fe36d17e86f307ce90da04c5528897466dd8"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini": {
    "computed_at": "2026-11-29T09:27:36Z",
@@ -2427,23 +2434,24 @@
    "verdict": "clean"
   },
   "1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention": {
-   "computed_at": "2026-11-29T09:33:22Z",
+   "computed_at": "2026-11-29T09:42:21Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 7
    },
    "inputs": {
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja-Talk-Cabella-DP-RAW/source/en.srt": "eadab87ea12d04d6eed99b0957ce0703027ec23e",
+    "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja-Talk-Cabella-DP-RAW/source/whisper.json": "46120ed5453376851b592d19130eb57216aee621",
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja/source/en.srt": "0d96679d9bc0493afdafa13feed811d93b99105e",
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja/source/whisper.json": "86cb9bcc8cf9d15963d5262b598170a916cca070",
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/meta.yaml": "a01c922baac20ab1bbf6740dfef953e5abcded33",
     "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/transcript_en.txt": "5890cf073bc9e0098bd49872ec73ae6aa92c5338"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3116,5 +3124,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-11-29T09:33:22Z"
+ "updated_at": "2026-11-29T09:42:21Z"
 }

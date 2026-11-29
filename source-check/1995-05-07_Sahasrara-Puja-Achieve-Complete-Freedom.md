@@ -1,12 +1,178 @@
 # EN source check: 1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom
 
-**failed** — the check could not be made:
-
-- Sahasrara-Puja-Talk-Achieve-Complete-Freedom: no whisper
-- Sahasrara-Puja: no whisper
+**clean** — the transcript, the subtitles and whisper agree.
 
 ## Sources read
 
 - `transcript_en.txt`
-- `Sahasrara-Puja-Talk-Achieve-Complete-Freedom`: `source/en.srt`, without whisper
-- `Sahasrara-Puja`: `source/en.srt`, without whisper
+- `Sahasrara-Puja-Talk-Achieve-Complete-Freedom`: `source/en.srt` and whisper
+- `Sahasrara-Puja`: `source/en.srt` and whisper
+
+<details>
+<summary>Wording (163) — listed only, does not decide the verdict</summary>
+
+- line 6 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 0:03 · Sahaj -> Sahaja
+- line 9 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 3:16 · I have -> I've
+- line 10 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 3:47 · Realisation, -> realization.
+- line 12 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 5:09 · you are -> you're
+- line 20 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 11:22 · is -> has
+- line 25 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 13:16 · organisation -> organization
+- line 26 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 13:40 · organisations, -> organizations,
+- line 32 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 16:22 · Sahaj -> Sahaja
+- line 35 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 17:31 · he is -> he's
+- line 35 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 17:54 · Sahaj -> Sahaja
+- line 37 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 19:28 · He is -> He's
+- line 40 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 20:57 · asked -> ask
+- line 43 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 22:09 · [yet] living. -> live.
+- line 43 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 22:11 · realised-soul -> realized
+- line 44 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 22:53 · Sahaj -> Sahaja
+- line 44 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 23:29 · Sahaj -> Sahaja
+- line 49 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 26:54 · Realisation, -> realization,
+- line 49 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 27:02 · what is -> what's
+- line 49 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 27:20 · his Realisation, -> realization,
+- line 49 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 27:38 · alright, -> all right,
+- line 49 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 27:38 · realised-souls, -> realized
+- line 50 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 27:56 · Sahaj -> Sahaja
+- line 50 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 28:01 · Realisation; -> realization.
+- line 52 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 29:12 · realised-soul -> realized
+- line 52 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 29:12 · it is -> it's
+- line 52 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 29:25 · I have -> I've
+- line 54 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 30:06 · saw -> see,
+- line 54 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 30:18 · Sahaj -> Sahaja
+- line 54 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 30:24 · Sahaj -> Sahaja
+- line 56 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 32:06 · Realisation -> realization,
+- line 58 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 33:13 · Sahaj -> Sahaja
+- line 59 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 34:11 · Sahaj -> Sahaja
+- line 59 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 34:20 · such a -> so
+- line 59 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 34:31 · Sahaj -> Sahaja
+- line 60 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 34:43 · then, -> that
+- line 61 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 35:21 · I have -> I've
+- line 61 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 35:35 · Sahaj -> Sahaja
+- line 61 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 35:46 · did not -> didn't
+- line 61 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 36:12 · “Alright, -> "All right
+- line 61 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 36:24 · that -> than
+- line 62 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 37:09 · there is -> there's
+- line 64 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 39:32 · I have -> I've
+- line 64 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 39:32 · Sahaj -> Sahaja
+- line 64 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 39:52 · saying -> doing
+- line 64 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 40:10 · a Sahaj -> Sahaja
+- line 66 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 40:47 · I have -> I've
+- line 67 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 42:01 · did not -> didn't
+- line 67 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 42:57 · you -> you'll
+- line 68 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 43:16 · you -> who
+- line 68 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 43:25 · lives -> life
+- line 68 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 43:25 · Sahaj -> Sahaja
+- line 68 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 43:25 · I have -> I've
+- line 68 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 43:43 · keep -> keeps
+- line 69 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 44:08 · Sahaj -> Sahaja
+- line 69 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 44:15 · realised-souls. -> realized
+- line 69 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 44:26 · realised-souls -> realized
+- line 69 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 44:34 · realised-soul, -> realized
+- line 70 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 45:06 · realised-soul -> realized
+- line 71 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 45:38 · Sahaj -> Sahaja
+- line 71 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 45:50 · she’s -> she is
+- line 73 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 48:22 · Sahaj -> Sahaja
+- line 78 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 51:39 · Sahaj -> Sahaja
+- line 81 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 53:32 · Sahaj -> Sahaja
+- line 84 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 56:29 · a hundred -> 100
+- line 84 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 56:41 · cheque -> check
+- line 85 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 57:37 · wouldn’t -> won't
+- line 87 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 58:52 · the -> this
+- line 88 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 59:41 · Sahaj -> Sahaja
+- line 89 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:00:27 · Sahaj -> Sahaja
+- line 92 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:02:48 · are taking to. -> that take it,
+- line 93 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:04:03 · Sahaj -> Sahaja
+- line 95 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:04:48 · Sahaj -> Sahaja
+- line 95 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:04:48 · wah! -> Ma,
+- line 95 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:05:19 · Sahaj -> Sahaja
+- line 96 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:05:47 · of -> about
+- line 98 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:06:23 · Sahaj -> Sahaja
+- line 99 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:06:38 · Sahaj -> Sahaja
+- line 102 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:09:22 · of -> that
+- line 102 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:09:32 · Sahaj -> Sahaja
+- line 104 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:10:26 · Sahasrar -> Sahasrara
+- line 9 · `Sahasrara-Puja` at 13:49 · I have -> I've
+- line 10 · `Sahasrara-Puja` at 14:20 · Realisation, -> realization.
+- line 12 · `Sahasrara-Puja` at 15:42 · you are -> you're
+- line 13 · `Sahasrara-Puja` at 16:59 · programme, -> program
+- line 20 · `Sahasrara-Puja` at 21:54 · is -> has
+- line 25 · `Sahasrara-Puja` at 23:49 · organisation -> organization
+- line 26 · `Sahasrara-Puja` at 24:06 · I have -> I've
+- line 32 · `Sahasrara-Puja` at 26:55 · Sahaj -> Sahaja
+- line 35 · `Sahasrara-Puja` at 28:04 · he is -> he's
+- line 35 · `Sahasrara-Puja` at 28:27 · Sahaj -> Sahaja
+- line 37 · `Sahasrara-Puja` at 30:06 · he is -> he's
+- line 40 · `Sahasrara-Puja` at 31:30 · asked -> ask
+- line 43 · `Sahasrara-Puja` at 32:42 · [yet] living. -> live.
+- line 43 · `Sahasrara-Puja` at 32:44 · realised-soul -> realized
+- line 44 · `Sahasrara-Puja` at 33:26 · Sahaj -> Sahaja
+- line 44 · `Sahasrara-Puja` at 34:02 · Sahaj -> Sahaja
+- line 49 · `Sahasrara-Puja` at 37:27 · Realisation, -> realization,
+- line 49 · `Sahasrara-Puja` at 37:34 · what is -> what's
+- line 49 · `Sahasrara-Puja` at 37:52 · his Realisation, -> realization,
+- line 49 · `Sahasrara-Puja` at 38:11 · alright, -> all right,
+- line 49 · `Sahasrara-Puja` at 38:11 · realised-souls, -> realized
+- line 50 · `Sahasrara-Puja` at 38:29 · Sahaj -> Sahaja
+- line 50 · `Sahasrara-Puja` at 38:34 · Realisation; -> realization.
+- line 52 · `Sahasrara-Puja` at 39:45 · realised-soul -> realized
+- line 54 · `Sahasrara-Puja` at 40:39 · saw -> see,
+- line 54 · `Sahasrara-Puja` at 40:51 · Sahaj -> Sahaja
+- line 56 · `Sahasrara-Puja` at 42:38 · Realisation -> realization,
+- line 56 · `Sahasrara-Puja` at 42:56 · really -> clearly
+- line 58 · `Sahasrara-Puja` at 43:46 · Sahaj -> Sahaja
+- line 59 · `Sahasrara-Puja` at 44:44 · Sahaj -> Sahaja
+- line 59 · `Sahasrara-Puja` at 44:50 · I have -> I've
+- line 59 · `Sahasrara-Puja` at 44:53 · such a -> so
+- line 59 · `Sahasrara-Puja` at 45:04 · Sahaj -> Sahaja
+- line 60 · `Sahasrara-Puja` at 45:16 · then, -> that
+- line 61 · `Sahasrara-Puja` at 45:54 · I have -> I've
+- line 61 · `Sahasrara-Puja` at 46:19 · did not -> didn't
+- line 61 · `Sahasrara-Puja` at 46:45 · “Alright, -> "All right
+- line 61 · `Sahasrara-Puja` at 46:57 · that -> than
+- line 62 · `Sahasrara-Puja` at 47:42 · there is -> there's
+- line 64 · `Sahasrara-Puja` at 50:05 · I have -> I've
+- line 64 · `Sahasrara-Puja` at 50:05 · Sahaj -> Sahaja
+- line 64 · `Sahasrara-Puja` at 50:24 · saying -> doing
+- line 64 · `Sahasrara-Puja` at 50:42 · a Sahaj -> Sahaja
+- line 66 · `Sahasrara-Puja` at 51:20 · I have -> I've
+- line 67 · `Sahasrara-Puja` at 52:34 · did not -> didn't
+- line 67 · `Sahasrara-Puja` at 53:30 · you -> you'll
+- line 68 · `Sahasrara-Puja` at 53:49 · you -> who
+- line 68 · `Sahasrara-Puja` at 53:58 · lives -> life
+- line 68 · `Sahasrara-Puja` at 53:58 · Sahaj -> Sahaja
+- line 68 · `Sahasrara-Puja` at 54:15 · keep -> keeps
+- line 69 · `Sahasrara-Puja` at 54:41 · Sahaj -> Sahaja
+- line 69 · `Sahasrara-Puja` at 54:48 · realised-souls. -> realized
+- line 69 · `Sahasrara-Puja` at 54:59 · realised-souls -> realized
+- line 69 · `Sahasrara-Puja` at 55:07 · realised-soul, -> realized
+- line 70 · `Sahasrara-Puja` at 55:39 · realised-soul -> realized
+- line 71 · `Sahasrara-Puja` at 56:10 · Sahaj -> Sahaja
+- line 71 · `Sahasrara-Puja` at 56:23 · she’s -> she is
+- line 73 · `Sahasrara-Puja` at 58:54 · Sahaj -> Sahaja
+- line 78 · `Sahasrara-Puja` at 1:02:12 · Sahaj -> Sahaja
+- line 81 · `Sahasrara-Puja` at 1:04:04 · Sahaj -> Sahaja
+- line 83 · `Sahasrara-Puja` at 1:05:12 · are -> have
+- line 84 · `Sahasrara-Puja` at 1:07:01 · a hundred -> 100
+- line 85 · `Sahasrara-Puja` at 1:08:10 · wouldn’t -> won't
+- line 86 · `Sahasrara-Puja` at 1:08:50 · I am -> I'm
+- line 86 · `Sahasrara-Puja` at 1:08:55 · They are -> they're
+- line 87 · `Sahasrara-Puja` at 1:09:25 · the -> this
+- line 87 · `Sahasrara-Puja` at 1:09:29 · Realisation I have -> realization; I've
+- line 88 · `Sahasrara-Puja` at 1:10:14 · Sahaj -> Sahaja
+- line 89 · `Sahasrara-Puja` at 1:10:59 · Sahaj -> Sahaja
+- line 92 · `Sahasrara-Puja` at 1:13:43 · it’s -> I
+- line 93 · `Sahasrara-Puja` at 1:14:03 · Sahaj -> Sahaja
+- line 93 · `Sahasrara-Puja` at 1:14:36 · Sahaj -> Sahaja
+- line 95 · `Sahasrara-Puja` at 1:15:11 · I ‘ll -> I'll
+- line 95 · `Sahasrara-Puja` at 1:15:21 · Sahaj -> Sahaja
+- line 95 · `Sahasrara-Puja` at 1:15:36 · you’d -> you
+- line 95 · `Sahasrara-Puja` at 1:15:44 · another? -> other?
+- line 95 · `Sahasrara-Puja` at 1:15:52 · Sahaj -> Sahaja
+- line 96 · `Sahasrara-Puja` at 1:16:20 · of -> about
+- line 98 · `Sahasrara-Puja` at 1:16:56 · Sahaj -> Sahaja
+- line 99 · `Sahasrara-Puja` at 1:17:11 · Sahaj -> Sahaja
+- line 102 · `Sahasrara-Puja` at 1:19:55 · of -> that
+- line 102 · `Sahasrara-Puja` at 1:20:05 · Sahaj -> Sahaja
+- line 104 · `Sahasrara-Puja` at 1:20:59 · Sahasrar -> Sahasrara
+
+</details>
