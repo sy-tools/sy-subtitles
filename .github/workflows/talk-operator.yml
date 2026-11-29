@@ -1,14 +1,7 @@
 name: Talk Operator
 
-# Drives a talk's `Operator: {talk_id}` issue (tools/talk_operator.py):
-# a new talk's meta.yaml on main → op:pipeline (subtitle-pipeline.yml moves
-# it to op:translator when it opens `Review:`), translator sync PR ready → op:review, merged → op:qa (a sync PR targeting English
-# is the operator's source fix and moves nothing), the operator adds
-# op:qa-passed → Amruta package committed → op:ready, the operator closes the
-# issue after sending the e-mail → delivery recorded in meta.yaml. A talk
-# whose edits landed without a translator PR: the operator adds op:take
-# at op:translator → op:qa, and Review: is closed as approved. A sent talk
-# that needs fixing: the operator adds op:back-to-qa → reopened at op:qa.
+# Drives a talk's `Operator: {talk_id}` issue; the op:* stages and their
+# transitions live in tools/talk_operator.py.
 #
 # pull_request_target, not pull_request: the job needs the `main` environment
 # and runs only base-branch code — it never checks out the PR head.
@@ -182,9 +175,8 @@ jobs:
         run: |
           gh issue comment "$ISSUE" --body "Packaging did not finish: $RUN_URL — fix the cause (or merge the package PR), then remove and re-add \`op:qa-passed\`."
 
-  # The operator takes a talk to QA with no translator PR: its edits landed
-  # through ordinary PRs, so no sync-PR merge will ever move it. Same trust
-  # rule as qa-passed: talk_operator checks the sender against roles.yaml.
+  # For a talk whose edits landed through ordinary PRs: no sync-PR merge will
+  # ever move it. talk_operator checks the sender against roles.yaml.
   take:
     if: >-
       github.event_name == 'issues' && github.event.action == 'labeled' &&
@@ -224,9 +216,6 @@ jobs:
         run: |
           gh issue comment "$ISSUE" --body "Take to QA did not finish: $RUN_URL — fix the cause, then take again (the SPA clears and re-adds \`op:take\`)."
 
-  # The operator sends a delivered (or packaged) talk back to QA, to fix it and
-  # deliver again: the issue reopens at op:qa, and the usual op:qa-passed →
-  # package → close cycle rebuilds the package and records a new delivery.
   # Same trust rule as take.
   back_to_qa:
     if: >-

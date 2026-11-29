@@ -108,12 +108,9 @@ jobs:
             echo "check=$(jq -c .check <<< "$PLAN")"
           } >> "$GITHUB_OUTPUT"
 
-  # Talks with a video the check would read that has no whisper.json yet, and
-  # that a runner can fetch. whisper.yml lands its result on main as a bot PR;
-  # that merge is a push to the paths above, and the run it starts checks the
-  # talk with whisper in place. It cannot go round again: the talk is planned
-  # for whisper only while a video still lacks the file, and whisper.yml opens
-  # a PR only when it has a new file to add.
+  # whisper.yml's bot-PR merge is a push to the paths above, which re-checks
+  # the talk with whisper in place. No loop: a talk is planned for whisper only
+  # while a video lacks the file, and whisper.yml opens a PR only for a new one.
   whisper:
     needs: discover
     if: needs.discover.outputs.whisper != '[]'
@@ -144,13 +141,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    # Runs queue here so that an older reading cannot land after a newer one,
-    # and so that they do not spend their push attempts on each other. On the
-    # job, not the workflow: a run holding the group while whisper works would
-    # keep every other run waiting for hours. A job in mid-push is never cut
-    # off. GitHub keeps ONE pending job per group and cancels the one it
-    # replaces, which is why every publish checks every talk, not the talks
-    # its run named: the job that replaced it makes up for it.
+    # Queued so an older reading cannot land after a newer one. On the job, not
+    # the workflow: a run holding the group through whisper would block others
+    # for hours. GitHub keeps ONE pending job per group and cancels the one it
+    # replaces, which is why every publish checks every talk (--all), not just
+    # the ones its run named.
     concurrency:
       group: source-check-state
       cancel-in-progress: false
@@ -168,12 +163,10 @@ jobs:
           python-version: '3.12'
       - run: pip install pyyaml
 
-      # The check is handed to push-state.sh rather than run before it: a push
-      # the remote refuses is answered by checking again on top of what
-      # landed, so another writer's files are never overwritten. --all is
-      # every talk on main and every talk the index names: one that is gone
-      # from main, or has no video left, loses its record. Reports that did
-      # not change make no commit.
+      # Run inside push-state.sh, not before it: a refused push re-checks on
+      # top of what landed, so another writer's files are never overwritten.
+      # --all also covers talks the index names but main no longer has, so
+      # their records are dropped.
       - name: Publish the reports on the state branch
         run: |
           # SC2016: $STATE_DIR is push-state.sh's, so the inner shell expands it.
@@ -181,10 +174,8 @@ jobs:
           .github/scripts/push-state.sh state "Update EN source check" \
             sh -c 'python -m tools.source_check --state-dir "$STATE_DIR" --all'
 
-  # Talks that were sent to whisper are checked when it is over, however it
-  # ended. Where whisper landed, this is the verdict; where it did not — the
-  # download was refused, the PR is still waiting — the check records `failed`
-  # with "no whisper", and stays that until a whisper.json reaches main.
+  # Runs however whisper ended: where it did not land, the talk records
+  # `failed` ("no whisper") until a whisper.json reaches main.
   # The steps are `check`'s, to the letter.
   check-after-whisper:
     needs: [discover, whisper]
