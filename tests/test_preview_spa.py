@@ -1812,6 +1812,16 @@ class TestReviewModeToggle:
         html = page.locator("#review-grid").inner_html()
         assert "P1" in html
 
+    def test_select_follows_a_mode_switch_made_from_code(self, server, page):
+        self._goto_review_expert(server, page)
+        shown = "(() => { var s = document.getElementById('review-mode-select'); var o = s.options[s.selectedIndex]; return [o.value, o.dataset.video || '']; })()"
+        page.evaluate("SPA.switchReviewMode('srt', 'Test-Video-2')")
+        assert page.evaluate(shown) == ["srt", "Test-Video-2"]
+        page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+        assert page.evaluate(shown) == ["srt", "Test-Video"]
+        page.evaluate("SPA.switchReviewMode('transcript')")
+        assert page.evaluate(shown) == ["transcript", ""]
+
 
 class TestReviewCellStructure:
     """Review cell label/text separation — labels must not be editable."""

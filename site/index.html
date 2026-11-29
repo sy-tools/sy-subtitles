@@ -4446,10 +4446,21 @@ document.getElementById('review-findings').addEventListener('click', function(e)
   SPA.seekSourceFinding(row.dataset.seekVideo, Number(row.dataset.seekMs));
 });
 
+// The select's onchange is only one of switchReviewMode's callers.
+function selectReviewModeOption(mode, videoSlug) {
+  var sel = document.getElementById('review-mode-select');
+  if (!sel) return;
+  for (var i = 0; i < sel.options.length; i++) {
+    var o = sel.options[i];
+    if (o.value === mode && (mode !== 'srt' || o.dataset.video === videoSlug)) { sel.selectedIndex = i; return; }
+  }
+}
+
 SPA.switchReviewMode = function(mode, videoSlug) {
   var talkId = reviewState.talkId;
   var statusEl = document.getElementById('review-status');
 
+  selectReviewModeOption(mode, videoSlug);
   SyncPlayer.destroy();
   setReviewFindingsPane(mode === 'findings');
   replaceReviewHash(mode === 'findings');
