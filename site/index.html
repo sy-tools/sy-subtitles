@@ -46,6 +46,7 @@
 <script src="js/add_talk_data.js"></script>
 <script src="js/pipeline_stages.js"></script>
 <script src="js/source_check_view.js"></script>
+<script src="js/source_check_findings.js"></script>
 <script src="js/pipeline_view.js"></script>
 <script src="js/shell_version.js"></script>
 <script src="js/boot_loader.js"></script>
@@ -378,6 +379,7 @@
          onclick="SPA.toggleTranscriptDropdown('right')"
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SPA.toggleTranscriptDropdown('right');}">Ukrainian &#x25BE;<div class="transcript-dropdown" id="transcript-dropdown-right" role="listbox"></div></div>
   </div>
+  <div id="review-findings" class="src-findings" hidden></div>
 </div>
 
 
@@ -1431,12 +1433,13 @@ function adoptReviewStatus(fetched) {
 // only if it is not older than the copy this browser already holds: the raw
 // CDN can answer with one minutes old.
 var SOURCE_CHECK_CACHE_KEY = 'sy_source_check__' + BRANCH;
+function cachedSourceCheckIndex() {
+  try { return JSON.parse(localStorage.getItem(SOURCE_CHECK_CACHE_KEY)); } catch (e) { return null; }
+}
 function loadSourceCheck() {
   return fetchSourceCheckIndex(sourceCheckUrl(RAW_ROOT)).then(function(fetched) {
     if (!fetched) return sourceCheckIndex;
-    var cached = null;
-    try { cached = JSON.parse(localStorage.getItem(SOURCE_CHECK_CACHE_KEY)); } catch (e) {}
-    sourceCheckIndex = newerStatus(fetched, cached);
+    sourceCheckIndex = newerStatus(fetched, cachedSourceCheckIndex());
     if (sourceCheckIndex === fetched) {
       try { localStorage.setItem(SOURCE_CHECK_CACHE_KEY, JSON.stringify(fetched)); } catch (e) {}
     }
@@ -3921,6 +3924,7 @@ function showReview(talkId) {
   statusEl.textContent = t('review.loading');
   statusEl.style.display = 'block';
   renderReviewSkeleton();
+  setReviewFindingsPane(false);
 
   // Populate the mode selector and detect an SRT-mode resume BEFORE
   // firing any fetches. When resuming into SRT mode we skip the
@@ -3932,8 +3936,10 @@ function showReview(talkId) {
   if (modeSel && talk) {
     var saved = localStorage.getItem('sy_review_mode_' + talkId);
     try { savedObj = JSON.parse(saved); } catch(e) {}
+    var findingsOffered = reviewFindingsOffered(talk);
+    if (savedObj && savedObj.mode === 'findings' && !findingsOffered) savedObj = null;
     var srtOnlyVideo = subtitlesOnlyReviewVideo(talk);
-    if (srtOnlyVideo && !(savedObj && savedObj.mode === 'srt')) savedObj = { mode: 'srt', video: srtOnlyVideo };
+    if (srtOnlyVideo && !(savedObj && (savedObj.mode === 'srt' || savedObj.mode === 'findings'))) savedObj = { mode: 'srt', video: srtOnlyVideo };
     var opts = '<option value="transcript">' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
     var srtOptCount = 0;
     (talk.videos || []).forEach(function(v) {
@@ -3943,14 +3949,20 @@ function showReview(talkId) {
         opts += '<option value="srt" data-video="' + esc(v.slug) + '"' + sel + '>' + esc(v.title || v.slug) + ' [' + t('review.mode_srt') + ']</option>';
       }
     });
+    if (findingsOffered) opts += findingsOptionHtml(talk, savedObj && savedObj.mode === 'findings');
     modeSel.innerHTML = opts;
-    modeSel.style.display = srtOptCount >= 1 ? '' : 'none';
+    modeSel.style.display = srtOptCount >= 1 || findingsOffered ? '' : 'none';
+    if (!sourceCheckIndex) loadSourceCheck().then(function() { offerSourceFindingsLate(talk); });
   }
 
   if (savedObj && savedObj.mode === 'srt') {
     reviewState.mode = 'srt';
     reviewState.videoSlug = savedObj.video;
     SPA.switchReviewMode('srt', savedObj.video);
+    return;
+  }
+  if (savedObj && savedObj.mode === 'findings') {
+    SPA.switchReviewMode('findings');
     return;
   }
 
@@ -4129,11 +4141,97 @@ function applyTranscriptTimings(timings) {
   }
 }
 
+// --- Findings mode (js/source_check_findings.js) ----------------------------
+// Read-only: the pane replaces the grid and the edit actions, and writes
+// nothing but the remembered mode.
+
+// A review link opened straight from outside has no index yet: this browser's
+// last copy decides, so the screen never waits on the index to appear.
+function reviewFindingsOffered(talk) {
+  var index = sourceCheckIndex || cachedSourceCheckIndex();
+  return sourceFindingsOffered(sourceCheckRecord(index, talk.id), talk);
+}
+
+function findingsOptionHtml(talk, selected) {
+  return '<option value="findings"' + (selected ? ' selected' : '') + '>'
+    + esc(talk.title || talk.id) + ' [' + t('review.mode_findings') + ']</option>';
+}
+
+// The fresh index arrived after the screen was drawn: offer the mode now,
+// without switching to it.
+function offerSourceFindingsLate(talk) {
+  var modeSel = document.getElementById('review-mode-select');
+  if (!modeSel || reviewState.talk !== talk) return;
+  if (modeSel.querySelector('option[value="findings"]') || !reviewFindingsOffered(talk)) return;
+  modeSel.insertAdjacentHTML('beforeend', findingsOptionHtml(talk, false));
+  modeSel.style.display = '';
+}
+
+function setReviewFindingsPane(on) {
+  document.getElementById('view-review').classList.toggle('review-findings', on);
+  document.getElementById('review-findings').hidden = !on;
+}
+
+function reviewVideoPlayable(slug) {
+  var videos = (reviewState.talk && reviewState.talk.videos) || [];
+  return videos.some(function(v) { return v.slug === slug && isPlayableSource(v.source); });
+}
+
+function paintSourceFindings() {
+  var pane = document.getElementById('review-findings');
+  pane.innerHTML = renderSourceFindings(reviewState.findingsView || { status: 'loading' },
+    { t: t, esc: esc, safeHref: safeHref, repo: REPO, talkId: reviewState.talkId });
+}
+
+function openSourceFindings() {
+  var talkId = reviewState.talkId;
+  reviewState.mode = 'findings';
+  reviewState.videoSlug = '';
+  reviewState.alignedRows = null;
+  localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'findings' }));
+  document.getElementById('review-status').style.display = 'none';
+  // No player until a finding names its video; SyncPlayer.init shows the
+  // button again. destroy() leaves it alone when no player was ever made.
+  document.getElementById('btn-sync-player').style.display = 'none';
+  reviewState.findingsView = { status: 'loading' };
+  paintSourceFindings();
+  var token = bumpLoadToken(reviewState);
+  fetchSourceCheckReport(sourceCheckJsonUrl(RAW_ROOT, talkId)).then(function(report) {
+    if (!isCurrentLoad(reviewState, token)) return;
+    reviewState.findingsView = sourceFindingsView(report, reviewState.talk, reviewVideoPlayable);
+    paintSourceFindings();
+  });
+}
+
+SPA.seekSourceFinding = function(videoSlug, ms) {
+  if (reviewState.mode !== 'findings' || !reviewVideoPlayable(videoSlug)) return;
+  if (SyncPlayer.currentVideoSlug() !== videoSlug) {
+    SyncPlayer.destroy();
+    SyncPlayer.init(reviewState.talkId, videoSlug);
+  }
+  SyncPlayer.seek(ms);
+};
+
+document.getElementById('review-findings').addEventListener('click', function(e) {
+  var row = e.target.closest('[data-seek-ms]');
+  if (!row) return;
+  var prev = this.querySelector('.src-finding.is-current');
+  if (prev) prev.classList.remove('is-current');
+  row.classList.add('is-current');
+  SPA.seekSourceFinding(row.dataset.seekVideo, Number(row.dataset.seekMs));
+});
+
 SPA.switchReviewMode = function(mode, videoSlug) {
   var talkId = reviewState.talkId;
   var statusEl = document.getElementById('review-status');
 
   SyncPlayer.destroy();
+  setReviewFindingsPane(mode === 'findings');
+
+  if (mode === 'findings') {
+    openSourceFindings();
+    return;
+  }
 
   if (mode === 'transcript') {
     reviewState.mode = 'transcript';
@@ -7215,6 +7313,7 @@ SPA.toggleLang = function() {
   // The menu's own rows are composed text (option labels), not data-i18n
   // elements, so translatePage() above cannot reach them.
   renderPrefsMenu();
+  if (reviewState.mode === 'findings') paintSourceFindings();
 };
 
 // Initial i18n setup. The menu's rows are composed text, so they are painted

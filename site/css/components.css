@@ -277,6 +277,39 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 .src-check--failed { color: var(--danger-fg); background: var(--danger-bg); border-color: var(--danger-border); }
 .src-check--pending { border-style: dashed; }
 a.src-check:hover { border-color: var(--fg4); }
+/* The review screen's findings mode (js/source_check_findings.js): a read-only
+   list in the grid's place. !important because updateAuthUI and updateRevertBtn
+   set those buttons' display inline. */
+#view-review.review-findings #review-grid,
+#view-review.review-findings #btn-create-review-issue,
+#view-review.review-findings #btn-review-editor,
+#view-review.review-findings #btn-revert-all { display: none !important; }
+.src-findings { max-width: 1400px; margin: 0 auto; padding: var(--space-4) var(--space-5) var(--space-8); }
+.src-findings__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.src-findings__head .src-check { margin-left: 0; }
+.src-findings__report { color: var(--link); font-size: var(--text-base); }
+.src-findings__note { color: var(--fg3); font-size: var(--text-md); margin: var(--space-3) 0; }
+.src-findings__notes { color: var(--fg4); font-size: var(--text-base); margin: var(--space-2) 0; padding-left: var(--space-6); }
+.src-findings__section { color: var(--fg4); font-family: var(--f-sans); font-size: var(--text-md); font-weight: 600;
+  text-transform: none; letter-spacing: normal; margin: var(--space-7) 0 var(--space-2); }
+.src-findings__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--bg5); }
+.src-findings__wording { margin-top: var(--space-7); }
+.src-findings__wording > summary { cursor: pointer; color: var(--fg4); font-size: var(--text-md); padding: var(--space-2) 0; }
+.src-finding { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; box-sizing: border-box;
+  padding: var(--space-3) var(--space-4); border: 0; border-bottom: 1px solid var(--bg5); border-radius: 0;
+  background: none; color: inherit; font: inherit; text-align: left; }
+.src-finding--seek { cursor: pointer; }
+.src-finding--seek:hover { background: var(--cell-hover); }
+.src-finding.is-current { background: var(--cell-edit-bg); box-shadow: inset 3px 0 0 var(--link); }
+.src-finding__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3);
+  color: var(--fg5); font-size: var(--text-sm); }
+.src-finding__kind { padding: 0 var(--space-2); border-radius: var(--radius-pill); border: 1px solid var(--issue-border);
+  background: var(--issue-bg); color: var(--issue-fg); font-family: var(--f-mono); font-size: var(--text-2xs); }
+.src-finding__kind--wording { border-color: var(--border2); background: var(--bg3); color: var(--fg5); }
+.src-finding__time { font-family: var(--f-mono); }
+.src-finding--seek .src-finding__time { color: var(--link); }
+.src-finding__quote { color: var(--fg2); font-size: var(--text-lg); line-height: 1.5; overflow-wrap: anywhere; }
+.src-finding__witness { color: var(--fg5); font-size: var(--text-sm); }
 .ai-tag { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 10px; background: var(--bg3); color: var(--fg6); border: 1px solid var(--border2); margin-left: 4px; }
 .expert-btn { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; background: var(--bg3); color: var(--fg5); border: 1px solid var(--border2); text-decoration: none; margin-left: 6px; }
 .expert-btn:hover { background: var(--bg4); color: var(--link); }

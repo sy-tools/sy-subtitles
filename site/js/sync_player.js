@@ -496,6 +496,16 @@ var SyncPlayer = (function() {
     });
   }
 
+  // For a caller outside the grid. A player not mounted yet starts at `ms`
+  // the way it resumes a saved position, since it cannot be seeked before.
+  function seek(ms) {
+    if (!state) return;
+    state.lastTime = ms;
+    if (!state.player) { show(); return; }
+    if (!state.open) show();
+    seekTo(ms);
+  }
+
   function onGridClick(e) {
     if (!state || !state.player) return;
     if (e.target.closest('.cell-text')) return;
@@ -589,7 +599,7 @@ var SyncPlayer = (function() {
 
   return {
     init: init, destroy: destroy, toggle: toggle,
-    show: show, hide: hide,
+    show: show, hide: hide, seek: seek,
     invalidateHighlight: invalidateHighlight,
     isActive: function() { return state !== null; },
     isOpen: function() { return state ? !!state.open : false; },

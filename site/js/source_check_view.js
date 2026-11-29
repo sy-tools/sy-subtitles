@@ -23,6 +23,10 @@ function sourceCheckUrl(rawRoot) {
   return rawRoot + '/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/index.json';
 }
 
+function sourceCheckJsonUrl(rawRoot, talkId) {
+  return rawRoot + '/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + talkId + '.json';
+}
+
 function sourceCheckReportUrl(repo, talkId) {
   return 'https://github.com/' + repo + '/blob/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + talkId + '.md';
 }
@@ -133,6 +137,7 @@ if (typeof module !== 'undefined' && module.exports) {
     renderSourceCheckMark: renderSourceCheckMark,
     sourceCheckUrl: sourceCheckUrl,
     sourceCheckReportUrl: sourceCheckReportUrl,
+    sourceCheckJsonUrl: sourceCheckJsonUrl,
     expectedInputs: expectedInputs,
     sourceCheckState: sourceCheckState,
     sourceCheckNoSrt: sourceCheckNoSrt,

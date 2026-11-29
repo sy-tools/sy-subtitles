@@ -5,6 +5,7 @@ const assert = require('node:assert');
 const {
   sourceCheckUrl,
   sourceCheckReportUrl,
+  sourceCheckJsonUrl,
   expectedInputs,
   sourceCheckState,
   sourceCheckNoSrt,
@@ -41,6 +42,13 @@ describe('sourceCheckUrl / sourceCheckReportUrl', () => {
     assert.strictEqual(
       sourceCheckUrl('https://raw.githubusercontent.com/sy-tools/sy-subtitles'),
       'https://raw.githubusercontent.com/sy-tools/sy-subtitles/state/source-check/index.json'
+    );
+  });
+
+  it('reads a talk\'s JSON report from the state branch by raw, beside the index', () => {
+    assert.strictEqual(
+      sourceCheckJsonUrl('https://raw.githubusercontent.com/sy-tools/sy-subtitles', ID),
+      'https://raw.githubusercontent.com/sy-tools/sy-subtitles/state/source-check/' + ID + '.json'
     );
   });
 
