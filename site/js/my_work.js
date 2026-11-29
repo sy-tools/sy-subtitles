@@ -1,12 +1,9 @@
-// Pure helpers for the "my work" mine-filter extension: classify the
-// signed-in user's PRs/issues (one /issues?creator= query) and map them onto
-// talks. Loaded as a plain <script> by the SPA and require()d by the Node
-// test suite — single source, same pattern as talk_slug.js.
+// The signed-in user's PRs/issues (from one /issues?creator= query), mapped
+// onto talks.
 
-// Title contracts (producers): edit_sync.js draft PRs, takeForReview issues,
-// marker_sync.js issues; fallback = first date-slug token anywhere in the
-// title (manual/legacy items). Extracted ids are validated against the
-// manifest by buildMyWork, so a false-positive fallback match is harmless.
+// Titles come from edit_sync.js, takeForReview and marker_sync.js; the
+// date-slug fallback is for manual items. buildMyWork checks ids against the
+// manifest, so a false fallback match is harmless.
 function parseTalkIdFromTitle(title) {
   if (!title) return null;
   var m = /^Edit sync: (\S+) \(/.exec(title)
@@ -17,34 +14,26 @@ function parseTalkIdFromTitle(title) {
 }
 
 function classifyWorkRow(row) {
-  // "Review: <id>" issues are tracking artifacts: whoever clicks
-  // take-for-review first CREATES the issue, but the review belongs to the
-  // ASSIGNEE — and assignment is already the "mine" source via the
-  // review-status reviewer field. Counting them by creator pulled talks
-  // reviewed by OTHERS into "work I started" (live bug: issue #2).
+  // A "Review:" issue's creator may not be its reviewer: the review belongs to
+  // the assignee, already "mine" via the review-status reviewer field.
   if (row && /^Review: /.test(row.title || '')) return null;
-  // "Operator: <id>" issues are the operator view's own state, one per talk
-  // and created with the operator's token — by creator they would make the
-  // whole corpus the operator's "work".
+  // "Operator:" issues exist for every talk, all created by the operator.
   if (row && /^Operator: /.test(row.title || '')) return null;
   var talkId = parseTalkIdFromTitle(row && row.title);
   if (!talkId) return null;
   var isPr = !!(row.pull_request);
   var state;
   if (isPr) {
-    // PR states the user cares about: draft / open / merged. A closed
-    // UNMERGED PR is noise (mostly sync PRs auto-closed by edit-sync
-    // teardown after a revert) — excluded entirely.
+    // A closed unmerged PR is noise (mostly sync PRs closed by edit-sync
+    // teardown after a revert).
     if (row.pull_request.merged_at) state = 'merged';
     else if (row.state !== 'open') return null;
     else state = row.draft ? 'draft' : 'open';
   } else if (row.state === 'open') {
     state = 'open';
   } else {
-    // GitHub's two closure reasons mean opposite things: "completed" is work
-    // that landed (reads like a merged PR), "not planned" is work that was
-    // dropped — the issue-side twin of a closed-unmerged PR. A null reason
-    // is a pre-state_reason closure, which was always a plain "done".
+    // "not_planned" is dropped work; "completed" and a null reason (closed
+    // before state_reason existed) are done.
     state = row.state_reason === 'not_planned' ? 'dropped' : 'closed';
   }
   return { talkId: talkId, kind: isPr ? 'pr' : 'issue', state: state,
@@ -64,8 +53,7 @@ function buildMyWork(rows, knownIds) {
   return map;
 }
 
-// Mode filter: normal mode counts only ACTIVE items (open + draft — draft
-// sync PRs are the primary kind of ongoing work); expert counts all states.
+// Normal mode counts only active items (open, draft); expert mode counts all.
 function myWorkItemsFor(workMap, talkId, expertMode) {
   var items = (workMap && workMap[talkId]) || [];
   if (expertMode) return items;

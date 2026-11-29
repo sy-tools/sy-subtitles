@@ -1,18 +1,13 @@
-// The help sheet's admin: edits to the tutorial catalog, and uploads of new
-// recordings, written to the help repository with the signed-in user's token.
+// Catalog edits and recording uploads, written to the help repository with the
+// user's token; push access there is the only permission check.
 //
-// Who may use it is GitHub's answer, not the portal's: the sheet shows the
-// admin to a user with push access to the help repository, and a user
-// without it could not write there whatever the page showed.
+// A browser cannot upload a release asset (uploads.github.com and Git LFS
+// answer no CORS preflight), but api.github.com takes a blob of about 40 MiB.
+// So a recording goes up as 30 MiB parts on a branch inbox/<file>, with
+// inbox/entry.json, for the help repository's ingest workflow. The branch is
+// created last, so a half-finished upload never starts an ingest.
 //
-// A browser cannot upload a release asset (uploads.github.com answers no
-// CORS preflight, nor does Git LFS), but api.github.com takes a git blob of
-// up to about 40 MiB. So a recording goes up as 30 MiB parts committed to a
-// branch inbox/<file>, with inbox/entry.json saying what it is, and the help
-// repository's ingest workflow does the rest. The branch is created last, so
-// a half-finished upload never starts an ingest.
-//
-// Every edit returns a new catalog and leaves the one it was given as it was.
+// Every edit returns a new catalog and leaves its input unchanged.
 
 (function () {
   var GH = typeof module !== 'undefined' && module.exports ? require('./github_api') : window;

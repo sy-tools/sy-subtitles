@@ -1,17 +1,10 @@
-// Where the tutorial videos come from, and how the help sheet orders them.
+// The tutorials live in the help repository (sy-tools/sy-help) and are served
+// by its Pages site: catalog.json, v/<file>.mp4, subs/<file>.<lang>.vtt. Same
+// origin as the portal, so tracks need no CORS; localhost works because Pages
+// sends access-control-allow-origin: *.
 //
-// Everything about the tutorials lives in a help repository (sy-tools/sy-help)
-// and is published by its GitHub Pages site: catalog.json (sections, order,
-// titles, descriptions, notes, durations, subtitle languages), v/<file>.mp4
-// and subs/<file>.<lang>.vtt. This module only reads it. The portal and that
-// site share the origin sy-tools.github.io, so the subtitle tracks need no
-// CORS; a local portal (localhost) still gets them, because Pages answers
-// with access-control-allow-origin: *.
-//
-// Numbers are never typed into a title: a section is numbered by its
-// position, a video by its position in the section, and an update (a
-// chronological section) is titled by its date. Reordering can therefore
-// never leave a number stale.
+// Numbers are never typed into titles: they come from positions (an update
+// is titled by its date), so reordering never leaves one stale.
 
 (function () {
   var DEFAULT_HELP_REPO = 'sy-tools/sy-help';
@@ -80,17 +73,13 @@
     return h + ':' + (m < 10 ? '0' : '') + m + ':' + ss;
   }
 
-  // A link to one video opens '#/help/<file>' on the portal, behind the same
-  // passphrase gate as everything else, over the index the sharer had on
-  // screen (its search ?q= and filter ?f=); nothing else of the sharer's
-  // address (an OAuth code, say) travels with it.
+  // Only ?q= and ?f= of the sharer's address travel (never an OAuth code).
   //
-  // What is shared is the help repository's page s/<stem>/, which forwards to
-  // that route: a fragment never reaches a messenger's crawler, so only a
-  // page of its own can carry the video's title and frame for a preview.
-  // That page can lead only to the production portal on main, so an address
-  // naming ?repo= (off GitHub Pages) or ?branch= shares the portal route
-  // itself, which keeps them.
+  // The shared link is the help repository's page s/<stem>/, which forwards
+  // to '#/help/<file>': a fragment never reaches a messenger's crawler, so
+  // only a page of its own can carry a preview. That page leads only to the
+  // production portal, so an address with ?repo= or ?branch= shares the
+  // portal route itself.
   var FILE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   var LINK_PREFIX = '#/help/';
   var PORTAL_PARAMS = ['repo', 'branch'];

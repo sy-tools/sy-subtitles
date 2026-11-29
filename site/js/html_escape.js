@@ -1,6 +1,4 @@
-// Escaping for text and links written into innerHTML. Single source: loaded
-// by the browser via <script src="js/html_escape.js"> in site/index.html AND
-// required by the Node test suite — no inline mirror.
+// Escaping for text and links written into innerHTML.
 
 function esc(s) { return (s||'').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 // Allow only http(s)/hash-route/mailto hrefs (blocks javascript:, data:,
