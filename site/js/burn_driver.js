@@ -677,9 +677,6 @@ function createBurnDriver(deps) {
   // Whole minutes since our first step started, FLOORED so the counter can never
   // overstate, and null below one minute: "1 min elapsed" after ten seconds is a
   // small lie, and the phase name carries the first minute on its own.
-  // Whole minutes since the job started, floored — empty below one, because
-  // "1 min elapsed" after ten seconds is a small lie and the phase name already
-  // carries the first minute.
   //
   // A FINISHED run is measured to when it finished, never to now: Date.now()
   // keeps ticking after the run ends, so "done in N min" would grow for as long
