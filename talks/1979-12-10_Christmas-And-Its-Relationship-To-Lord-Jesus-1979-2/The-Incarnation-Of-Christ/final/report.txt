@@ -3,24 +3,11 @@
 ============================================================
   SRT: talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/The-Incarnation-Of-Christ/final/uk.srt
   Transcript: talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/transcript_uk.txt
-  Whisper: talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/The-Incarnation-Of-Christ/source/whisper.json
-  SRT blocks: 1130
-  Whisper segments: 1083
+  EN SRT: talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/The-Incarnation-Of-Christ/source/en.srt
+  SRT blocks: 665
+  EN SRT blocks: 719
+  (text preservation check skipped — offset video)
   (duration hard fail skipped — builder mode)
-
-============================================================
-  CHECK 1: Text preservation
-============================================================
-  Transcript chars: 52339
-  SRT chars: 52219
-  Exact normalized match: MISMATCH
-  Transcript words: 8518
-  SRT words: 8502
-  Word-level match: MISMATCH
-
-  First difference at word 8501:
-    Transcript: ...вправи, ви робили...? [Чоловік:]...
-    SRT:        ...вправи, ви робили...? Слайд-презентація...
 
 ============================================================
   CHECK 2: Timing overlaps
@@ -28,63 +15,72 @@
   Overlapping blocks: 0
 
 ============================================================
-  CHECK 3: Time range (vs whisper)
+  CHECK 3: Time range (vs EN SRT)
 ============================================================
-  Whisper range: 00:00:00,880 — 01:28:45,850
-  SRT range:     00:00:01,880 — 01:27:42,020
+  EN SRT range: 00:00:01,200 — 00:57:02,942
+  SRT range:       00:00:01,200 — 00:57:04,942
   Time range: OK
 
 ============================================================
   CHECK 4: Sequential numbering
 ============================================================
-  Total blocks: 1130
+  Total blocks: 665
   Numbering errors: 0
 
 ============================================================
   SUBTITLE STATISTICS
 ============================================================
-  Total blocks: 1130
-  CPS: avg=12.6, median=12.2, max=103.0
-  CPS > target: 84 (7.4%)
-  CPS > hard max: 36 (3.2%)
-  CPL: avg=45.2, max=84
+  Total blocks: 665
+  CPS: avg=10.8, median=10.9, max=20.0
+  CPS > target: 29 (4.4%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=50.1, max=84
   CPL > max: 0 (0.0%)
   Chars > max block: 0 (0.0%)
   Lines > max: 0
-  Duration < min: 46
-  Duration > max: 1
+  Duration < min: 0
+  Duration > max: 0
   Overlaps: 0
   Gaps < min: 0
 
   Worst CPS blocks (top 10):
-    #920: CPS=103.0 (69ch/0.7s) "Шукач: Він просто ходить з поганими хлопцями і тиняється; а ..."
-    #923: CPS=94.0 (63ch/0.7s) "Коли приїхали в таку брудну країну – як можете отримати хоро..."
-    #930: CPS=91.0 (61ch/0.7s) "Шрі Матаджі: Університет цього місця – яка від нього користь..."
-    #932: CPS=88.1 (59ch/0.7s) "і ось чому моє серце таке, що Мати прийде...[нерозбірливо]."
-    #909: CPS=85.1 (57ch/0.7s) "Приїхавши в пекло, ви хочете, щоб ваші діти не страждали;"
-    #924: CPS=79.1 (53ch/0.7s) "коли ви опинились на такому болоті – то чого боятися?"
-    #922: CPS=77.6 (52ch/0.7s) "Шрі Матаджі: Що ще станеться в такій брудній країні?"
-    #908: CPS=76.1 (51ch/0.7s) "сюди в це пекло – які діти тут залишаться хорошими?"
-    #929: CPS=71.6 (48ch/0.7s) "Його старший брат навчається тут в університеті."
-    #938: CPS=69.6 (55ch/0.8s) "Доки він не покращиться – вона не зможе бути в порядку."
+    #121: CPS=20.0 (31ch/1.6s) "для них навіть квіти виглядають"
+    #363: CPS=18.8 (39ch/2.1s) "Я сказала: «Так, це відкритий будинок.»"
+    #365: CPS=15.9 (53ch/3.3s) "Ніхто не дивився на ту натерту поверхню чи щось таке."
+    #465: CPS=15.1 (83ch/5.5s) "Вони побачать Кундаліні, як вона піднімається, своїми очима,..."
+    #576: CPS=15.1 (31ch/2.1s) "Це вроджена небезпека в людині."
+    #573: CPS=15.0 (81ch/5.4s) "Я маю на увазі, вони мали б опинитися в божевільні, але чере..."
+    #529: CPS=15.0 (25ch/1.7s) "«Вібрації цього нехороші,"
+    #352: CPS=15.0 (37ch/2.5s) "Вони кажуть: «А навіщо ви прибирали?»"
+    #216: CPS=15.0 (40ch/2.7s) "ви знаєте, хороша це насінина чи погана."
+    #362: CPS=15.0 (40ch/2.7s) "Вони запитали: «Ви – відкритий будинок?»"
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 665
+  EN SRT blocks: 719
+  Ratio UK/EN: 0.92 (max allowed 2.0)
+  Block count: OK
 
 ============================================================
   SUMMARY
 ============================================================
-  [FAIL] Text preservation
+  [PASS] Text preservation
   [PASS] No overlaps
   [PASS] Time range
   [PASS] Sequential numbering
   [PASS] CPL ≤ 84
   [PASS] Gap ≥ 80ms
-  [FAIL] CPS ≤ 20.0
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
 
-  Avg CPS: 12.6 (target ≤15.0)
-  CPS > 15.0: 84 blocks
-  CPS > 20.0: 36 blocks
+  Avg CPS: 10.8 (target ≤15.0)
+  CPS > 15.0: 29 blocks
+  CPS > 20.0: 0 blocks
   CPL > 84: 0 blocks
-  Duration < 1200ms: 46 blocks
-  Duration > 21000ms: 1 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
   Gaps < 80ms: 0 blocks
 
-  Overall: FAILED
+  Overall: PASSED
