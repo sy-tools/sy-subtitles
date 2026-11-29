@@ -48,8 +48,9 @@ def _issue(number, talk_id, *, labels=(), assignees=(), updated_at="2026-08-12T0
 
 def _run(sync, monkeypatch, issues):
     monkeypatch.setattr(sync, "fetch_issues", lambda: issues)
-    assert sync.main() == 0
-    return json.loads(sync.STATUS_FILE.read_text())["talks"]
+    status_file = Path("review-status.json")
+    assert sync.main(["--status-file", str(status_file)]) == 0
+    return json.loads(status_file.read_text())["talks"]
 
 
 TALK = "2004-07-04_Guru-Puja-Follow-My-Message-of-Love"

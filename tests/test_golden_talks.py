@@ -54,7 +54,8 @@ def _discover_talks() -> list[tuple[str, Path, Path]]:
 
 
 # Curated set of talks for CI: every entry below is `status: approved` in
-# `review-status.json` AND currently passes both validation and idempotency.
+# `review-status.json` (on the `state` branch) AND currently passes both
+# validation and idempotency.
 # Routine editorial drift on the rest of the corpus does not block unrelated
 # PRs from merging — the full corpus is exercised by `golden-talks.yml`
 # (manual workflow_dispatch). When a new talk reaches `approved` and is green,

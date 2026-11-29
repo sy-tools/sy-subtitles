@@ -9,7 +9,6 @@ const {
 
 const RAW_ROOT = 'https://raw.githubusercontent.com/o/r';
 const STATE_URL = RAW_ROOT + '/state/review-status.json';
-const FALLBACK_URL = RAW_ROOT + '/' + '1'.repeat(40) + '/review-status.json?v=' + 'a'.repeat(40);
 
 function doc(updatedAt, status) {
   return { version: 1, updated_at: updatedAt, talks: { 'talk-a': { status: status || 'pending' } } };
@@ -75,9 +74,9 @@ describe('newerStatus — the later updated_at wins', () => {
 });
 
 describe('fetchReviewStatusFile', () => {
-  it('reads the data branch in one request and never asks for the fallback', async () => {
+  it('reads the data branch in one request', async () => {
     const fetchImpl = fetchDouble({ [STATE_URL]: jsonResponse(200, doc('2026-11-28T07:00:00+00:00', 'approved')) });
-    const got = await fetchReviewStatusFile({ stateUrl: STATE_URL, fallbackUrl: FALLBACK_URL, fetchImpl });
+    const got = await fetchReviewStatusFile({ stateUrl: STATE_URL, fetchImpl });
     assert.strictEqual(got.talks['talk-a'].status, 'approved');
     assert.deepStrictEqual(fetchImpl.urls(), [STATE_URL]);
   });
@@ -86,57 +85,26 @@ describe('fetchReviewStatusFile', () => {
     // raw.githubusercontent answers max-age=300: the browser's own cache would
     // add five minutes on top of the five the CDN may already be behind.
     const fetchImpl = fetchDouble({ [STATE_URL]: jsonResponse(200, doc('2026-11-28T07:00:00+00:00')) });
-    await fetchReviewStatusFile({ stateUrl: STATE_URL, fallbackUrl: FALLBACK_URL, fetchImpl });
+    await fetchReviewStatusFile({ stateUrl: STATE_URL, fetchImpl });
     assert.strictEqual(fetchImpl.calls[0].init.cache, 'no-store');
   });
 
-  it('falls back when the data branch does not exist yet', async () => {
-    const fetchImpl = fetchDouble({
-      [STATE_URL]: jsonResponse(404, 'Not Found'),
-      [FALLBACK_URL]: jsonResponse(200, doc('2026-11-01T00:00:00+00:00', 'in-progress')),
-    });
-    const got = await fetchReviewStatusFile({ stateUrl: STATE_URL, fallbackUrl: FALLBACK_URL, fetchImpl });
-    assert.strictEqual(got.talks['talk-a'].status, 'in-progress');
-    assert.deepStrictEqual(fetchImpl.urls(), [STATE_URL, FALLBACK_URL]);
-  });
-
-  it('falls back when the data branch cannot be reached', async () => {
-    const fetchImpl = fetchDouble({
-      [STATE_URL]: new TypeError('Failed to fetch'),
-      [FALLBACK_URL]: jsonResponse(200, doc('2026-11-01T00:00:00+00:00', 'in-progress')),
-    });
-    const got = await fetchReviewStatusFile({ stateUrl: STATE_URL, fallbackUrl: FALLBACK_URL, fetchImpl });
-    assert.strictEqual(got.talks['talk-a'].status, 'in-progress');
-  });
-
-  it('falls back when the answer is not a status document', async () => {
+  const FAILURES = [
+    ['a missing branch', jsonResponse(404, 'Not Found'), /HTTP 404/],
+    ['a server error', jsonResponse(503, 'Unavailable'), /HTTP 503/],
+    ['no network', new TypeError('Failed to fetch'), /Failed to fetch/],
     // A captive portal answers 200 with its own page; JSON without `talks`
     // would zero every badge just as an empty set does.
-    for (const body of ['<html>sign in</html>', { message: 'hello' }, [], null]) {
-      const fetchImpl = fetchDouble({
-        [STATE_URL]: jsonResponse(200, body),
-        [FALLBACK_URL]: jsonResponse(200, doc('2026-11-01T00:00:00+00:00', 'in-progress')),
-      });
-      const got = await fetchReviewStatusFile({ stateUrl: STATE_URL, fallbackUrl: FALLBACK_URL, fetchImpl });
-      assert.strictEqual(got.talks['talk-a'].status, 'in-progress', 'body: ' + JSON.stringify(body));
-    }
-  });
-
-  it('rejects when neither copy can be read, so the caller keeps what it has', async () => {
-    const fetchImpl = fetchDouble({
-      [STATE_URL]: new TypeError('Failed to fetch'),
-      [FALLBACK_URL]: jsonResponse(404, 'Not Found'),
+    ['a page that is not JSON', jsonResponse(200, '<html>sign in</html>'), /not JSON/],
+    ['JSON without talks', jsonResponse(200, { message: 'hello' }), /not a review-status document/],
+    ['a JSON array', jsonResponse(200, []), /not a review-status document/],
+    ['JSON null', jsonResponse(200, null), /not a review-status document/],
+  ];
+  for (const [what, answer, error] of FAILURES) {
+    it('rejects on ' + what + ' after that one request, so the caller keeps what it has', async () => {
+      const fetchImpl = fetchDouble({ [STATE_URL]: answer });
+      await assert.rejects(fetchReviewStatusFile({ stateUrl: STATE_URL, fetchImpl }), error);
+      assert.deepStrictEqual(fetchImpl.urls(), [STATE_URL]);
     });
-    await assert.rejects(
-      fetchReviewStatusFile({ stateUrl: STATE_URL, fallbackUrl: FALLBACK_URL, fetchImpl }),
-      /Failed to fetch/,
-      'the data branch failure is the one worth reporting',
-    );
-  });
-
-  it('rejects without a second request when no fallback is given', async () => {
-    const fetchImpl = fetchDouble({ [STATE_URL]: jsonResponse(404, 'Not Found') });
-    await assert.rejects(fetchReviewStatusFile({ stateUrl: STATE_URL, fetchImpl }), /HTTP 404/);
-    assert.deepStrictEqual(fetchImpl.urls(), [STATE_URL]);
-  });
+  }
 });

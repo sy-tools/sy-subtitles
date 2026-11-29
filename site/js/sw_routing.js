@@ -74,8 +74,8 @@ function isNavigation(url) {
 }
 
 // Repo content is fetched with a ?v=<blob sha> tag (final/<lang>.srt,
-// transcript_<lang>.txt, source/<lang>.srt, review-status.json, and each talk's
-// meta.yaml): the URL is content-addressed, so its bytes never change. A
+// transcript_<lang>.txt, source/<lang>.srt and each talk's meta.yaml): the
+// URL is content-addressed, so its bytes never change. A
 // non-empty v param marks such an immutable-by-URL resource. The Trees API
 // (?recursive=1) carries no v, and neither does a file read from the branch
 // because the manifest commit is unknown (js/manifest_fetch.js rawFileUrl):

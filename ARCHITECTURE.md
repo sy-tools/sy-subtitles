@@ -108,13 +108,12 @@ sy-subtitles/
 │   ├── styleguide.html             # Live design-system catalog
 │   ├── sw.js                       # Service worker (offline shell precache)
 │   └── icon.png                    # Mahayantra favicon
-├── review-status.json              # Frozen copy: the live file is on the `state` branch (Review Tracking)
 ├── templates/                      # Prompt templates
 │   └── language_review_template.md
 └── .github/workflows/
     ├── subtitle-pipeline.yml       # Main pipeline (whisper→translate→review→build)
     ├── sync-subtitles.yml          # PR-based transcript ↔ SRT sync
-    ├── sync-review-status.yml      # Issues → review-status.json
+    ├── sync-review-status.yml      # Issues → review-status.json on the `state` branch
     ├── talk-operator.yml           # Operator issue: talk added → QA → Amruta package → delivery
     ├── wordlist-refresh.yml        # Rebuild site/dict/words_uk.txt on main after talks land
     ├── whisper.yml                 # Reusable whisper workflow
@@ -593,7 +592,7 @@ App shell at `site/index.html` plus plain-JS modules under `site/js/`
 under `site/css/` (`tokens.css` + `components.css`, catalogued live in
 `site/styleguide.html`), and a service worker (`site/sw.js` +
 `site/js/sw_routing.js`) that precaches the shell for offline use:
-- **Index** — talk list with search/filter, review status badges (from `review-status.json`)
+- **Index** — talk list with search/filter, review status badges (from `review-status.json` on the `state` branch)
 - **Preview** — video player (Vimeo or YouTube, behind one adapter:
   `site/js/video_player.js`) + subtitle overlay + markers
 - **Review** — side-by-side EN/UK transcript editor
@@ -750,9 +749,13 @@ and a browser replaces the copy it holds only with a later one. A signed-in
 session does not wait for any of this — it overlays the issues themselves
 (`site/js/review_status_live.js`).
 
-`main` still carries a copy of the file, no longer updated. The SPA falls back
-to it while `state` cannot be read, and the workflow's first run seeds the
-branch from it.
+**Only there.** No other ref carries the file — `main` included — and the
+script that writes it takes the path it rewrites as a required argument, so
+no run can drop a copy into a checkout of `main`. A read of `state` that
+fails leaves the SPA with the statuses it already holds, or with none on a
+first visit; it shows no error. Should the branch ever be lost, the next run
+rebuilds it from the issues alone: an entry that no issue covers is not
+recovered.
 
 ### Finalization (operator)
 
