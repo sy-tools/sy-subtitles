@@ -28,6 +28,9 @@
     this._state = STATE.UNSTARTED;
     this._rate = 1;
     this._unloaded = [];
+    this._muted = false;
+    // Whether the sound was off at each start of playback, in order.
+    this._startsMuted = [];
     this._destroyed = false;
     this._src = element && element.getAttribute ? element.getAttribute('src') : null;
     if (typeof document !== 'undefined' && element && element.parentNode) {
@@ -52,8 +55,8 @@
       else if (this._events.onError) this._events.onError({ target: this, data: 150 });
     },
     _stateTo: function (s) {
+      if (s === STATE.PLAYING && this._state !== STATE.PLAYING) this._startsMuted.push(this._muted);
       this._state = s;
-      if (s === STATE.PLAYING) this._starts = (this._starts || 0) + 1;
       if (this._events.onStateChange) this._events.onStateChange({ target: this, data: s });
     },
     getCurrentTime: function () { return this._currentTime; },
@@ -85,35 +88,9 @@
         self._stateTo(STATE.PLAYING);
       }, 0);
     },
-    // Measured in the real embed (2026-11-29): cueVideoById loads the video
-    // at startSeconds and stops there (unstarted -> cued), never playing.
-    cueVideoById: function (opts) {
-      alive(this);
-      this._seekStart = (this._seekStart || 0) + 1;
-      this._cued = opts;
-      this._currentTime = (opts && opts.startSeconds) || 0;
-      this._stateTo(STATE.UNSTARTED);
-      this._stateTo(STATE.CUED);
-    },
-    // From cued, the real player reloads before it starts: for ~0.1 s it
-    // reports unstarted/buffering at 0, then plays from the cued second.
     playVideo: function () {
       alive(this);
       this._seekStart = (this._seekStart || 0) + 1;
-      if (this._state === STATE.CUED) {
-        var self = this;
-        var from = this._currentTime;
-        var mine = this._seekStart;
-        this._currentTime = 0;
-        this._stateTo(STATE.UNSTARTED);
-        this._stateTo(STATE.BUFFERING);
-        later(function () {
-          if (self._destroyed || self._seekStart !== mine) return;
-          self._currentTime = from;
-          self._stateTo(STATE.PLAYING);
-        }, 0);
-        return;
-      }
       if (this._state !== STATE.PLAYING) this._stateTo(STATE.PLAYING);
     },
     pauseVideo: function () {
@@ -121,6 +98,9 @@
       this._seekStart = (this._seekStart || 0) + 1;
       if (this._state === STATE.PLAYING) this._stateTo(STATE.PAUSED);
     },
+    isMuted: function () { return this._muted; },
+    mute: function () { alive(this); this._muted = true; },
+    unMute: function () { alive(this); this._muted = false; },
     unloadModule: function (name) { this._unloaded.push(name); },
     getIframe: function () { return this._el || null; },
     destroy: function () { this._destroyed = true; },
