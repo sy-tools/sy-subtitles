@@ -45,9 +45,8 @@ _MIRROR_ORDER = ("bn", "gd")
 _BUNNY_FORMATS = {"whisper": "worst", "burn": "best[height<=480]/best"}
 _BUNNY_TRANSPORT = ["-N", "8"]
 
-# Measured 2026-07-31 across two talks and two networks: some newer Vimeo
-# uploads answer 401 from GitHub's Azure IPs while the SAME url+hash downloads
-# fine from a home connection, with identical yt-dlp and impersonation. So a
+# Some newer Vimeo uploads answer 401 from GitHub's Azure IPs while the SAME
+# url+hash downloads fine from a home connection, with identical yt-dlp. So a
 # failure here is usually Vimeo refusing a data-centre IP, not a bad ref.
 _VIMEO_FAILED = (
     "Vimeo refused the download (usually a 401). The url and hash are probably fine: "

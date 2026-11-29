@@ -1,8 +1,8 @@
 """Block until a detached ffmpeg encode passes a percentage of the source.
 
 Why this exists at all: the preview SPA wants a true render percentage, and a
-GitHub Actions job offers exactly one live channel to the browser. Measured on
-2026-07-31 against a running job:
+GitHub Actions job offers exactly one live channel to the browser. Measured
+against a running job:
 
   * ``GET /actions/jobs/{id}/logs``          -> 404 BlobNotFound mid-run
   * ``GET /check-runs/{id}/annotations``     -> empty until the job finalises
@@ -48,19 +48,11 @@ COMPLETE_FRACTION_FLOOR = 0.98
 
 # The floor's absolute counterpart, for renders short enough that their last
 # frames outweigh 2%; either condition passes. A complete render's final
-# out_time still falls short of its span, by an amount the ffmpeg build sets:
-#   * the runner (ubuntu-24.04, ffmpeg 6.1.1, run 34774278171) reported 14.99 s
-#     for a 15.000 s clip with audio: out_time there is the latest packet
-#     across streams, so the audio brings it within one AAC frame (~21 ms);
-#   * ffmpeg 8.1, measured locally, stopped two video frames short with or
-#     without audio: 83 ms at 24 fps, 400 ms at 5 fps.
-# 0.2 s covers the first with audio at any frame rate and the second above
-# 10 fps. A video-only source is shorter by whole frames on either build (on 6.1
-# three, from the encoder's delay: 200 ms at 15 fps), so below ~15 fps without
-# audio a complete short render can read as cut; talks carry audio. It
-# refuses what 0.5 s let through: a 1 s clip that exited 0 with half its frames
-# missing. From 10 s up the 98% floor is the looser test (2% >= 0.2 s), so only
-# shorter renders are ever decided here.
+# out_time still falls short of its span by a build-dependent amount: within one
+# AAC frame (~21 ms) with audio on ffmpeg 6.1, two video frames on 8.1 (83 ms at
+# 24 fps). 0.2 s covers both above ~10 fps (talks carry audio; video-only below
+# ~15 fps can read as cut) yet refuses a 1 s clip that exited 0 with half its
+# frames missing. From 10 s up the 98% floor is the looser test.
 COMPLETE_SLACK_SECONDS = 0.2
 
 # How much of the detached render's log to echo when a gate fails.
@@ -203,26 +195,21 @@ def wait_for(
 
         if exit_code is not None:
             # The final gate is the one place truncation is checkable: ffmpeg
-            # can hit a damaged packet partway, stop, and still exit 0 — and
-            # every threshold gate would then release on the progress already
-            # recorded, sending a 20-minute file for a 149-minute talk out as a
-            # green job. Both operands are here: the declared duration and the
-            # last out_time. No progress at all is the same verdict — a gate
-            # must not vouch for what it cannot see.
+            # can hit a damaged packet partway, stop, and still exit 0, and the
+            # threshold gates would release on the progress already recorded.
+            # No progress at all is the same verdict — a gate must not vouch
+            # for what it cannot see.
             if threshold is None and not encoded_completely(fraction, total_seconds):
                 return GateOutcome("truncated", exit_code=exit_code, fraction=fraction)
             # Zero: the render is over and this gate's threshold was simply
             # never observed. Release it rather than hang.
             return GateOutcome("reached", exit_code=exit_code, fraction=fraction)
 
-        # The stall window is progress-driven, so it only means anything while
-        # something is expected to write progress. In --await-exit mode nothing
-        # is: ffmpeg emits progress=end BEFORE `-movflags +faststart` starts
-        # rewriting the moov atom, and that rewrite — whose duration scales with
-        # output size — is silent by construction. Policing it there would fail a
-        # job whose render succeeded. The terminating condition of that wait is
-        # the exit-code file, and the job's own timeout-minutes is the right
-        # outer bound for a phase that is legitimately quiet.
+        # The stall window is progress-driven, so it only applies while progress
+        # is expected. In --await-exit mode it is not: ffmpeg emits progress=end
+        # BEFORE `-movflags +faststart` rewrites the moov atom, a silent phase
+        # that scales with output size. That wait ends on the exit-code file,
+        # bounded by the job's own timeout-minutes.
         if threshold is not None and now() - last_advance > stall_seconds:
             return GateOutcome("stalled", fraction=fraction)
 
