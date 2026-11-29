@@ -281,6 +281,8 @@ function started(opts, talkId = 'T', slug = 'main', startMs) {
 function opened(opts, slug = 'main') {
   const { page, sp } = started(opts, 'T', slug);
   withWarnings(page, () => sp.show());
+  page.runRafs();
+  page.runRafs();
   return { page, sp };
 }
 
@@ -973,6 +975,19 @@ describe('Follow', () => {
     timeupdate(page, 3.5);
     assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[3000]);
     assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('the page scrolling under a bar just shown pauses nothing, until two frames after', () => {
+    const { page, sp } = started();
+    sp.show();
+    page.winEv.dispatch('scroll');
+    page.runRafs();
+    page.winEv.dispatch('scroll');
+    page.winEv.dispatch('scrollend');
+    assert.strictEqual(sp._isFollowPaused(), false, 'the frame the bar is laid out in');
+    page.runRafs();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true, "after that, a scroll is the viewer's");
   });
 
   it('a scroll while closed changes nothing', () => {

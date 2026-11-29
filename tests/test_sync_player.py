@@ -1021,6 +1021,7 @@ class TestSeekToClearsPausedEagerly:
         _goto_review_srt(page, server)
         page.click("#btn-sync-player")
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
 
         result = page.evaluate("""
           () => {
@@ -1288,6 +1289,21 @@ class TestResizeBar:
           document.dispatchEvent(new PointerEvent('pointermove', at(160)));
           document.dispatchEvent(new PointerEvent('pointerup', at(160)));
         }""")
+        page.wait_for_timeout(300)
+
+        assert not page.evaluate("SyncPlayer._isFollowPaused()")
+
+
+class TestOpenBar:
+    def test_the_page_scrolling_under_an_opened_bar_leaves_follow_engaged(self, server, page):  # noqa: F811
+        TestFollowCenteringBelowBar._install_long_srt(page)
+        page.set_viewport_size({"width": 1280, "height": 800})
+        _goto_review_srt(page, server)
+        page.wait_for_function("document.documentElement.scrollHeight > innerHeight + 600", timeout=RENDER_WAIT_MS)
+        page.evaluate("window.scrollTo(0, 600)")
+        assert page.evaluate("scrollY") == 600
+        page.click("#btn-sync-player")
+        page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
         page.wait_for_timeout(300)
 
         assert not page.evaluate("SyncPlayer._isFollowPaused()")
