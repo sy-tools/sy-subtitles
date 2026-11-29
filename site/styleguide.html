@@ -171,6 +171,25 @@ neither a Vimeo nor a YouTube link the app can store; the add-talk form shows no
   <div class="field-error" role="alert" style="grid-column:1/-1">This link is not recognised. Use a Vimeo link (vimeo.com/…) or a YouTube link (youtube.com/watch?v=… or youtu.be/…).</div>
 </div>
 
+<h2>Talk nav in the app bar (<code>.talk-nav</code>)</h2>
+<p>On a talk's preview and review screens only, the middle of the thin app bar holds
+<code>.talk-nav</code>. The <code>.talk-nav__switch</code> moves between the two screens of the
+same talk: the screen you are on is <code>aria-current="page"</code> and has no link, the other
+is a link that carries the player's position across. It offers only what the talk's index card
+offers, and is hidden when there is nothing to switch to. Beside it,
+<code>.talk-nav__amruta</code> is the talk's page on amruta.org (the card's date-and-arrow link),
+shown only when the talk has one. The bar takes <code>.freshness-bar--talk</code> while the nav
+is shown, which centres it; the bar's height does not change. Below 600px the date drops and the
+arrow alone stays, and so does the "Updated" text — the switcher keeps its place.</p>
+<div class="freshness-bar--talk" style="background:var(--bg2);border:1px solid var(--border);padding:4px 20px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--fg6);font-family:var(--f-mono)">
+  <div style="display:flex;align-items:center;gap:8px;flex:1 1 0"><button class="branch-btn">main &#x25BE;</button></div>
+  <nav class="talk-nav" aria-label="Preview or review the talk">
+    <span class="talk-nav__switch"><a class="talk-nav__item" href="#">Preview</a><a class="talk-nav__item" aria-current="page">Review</a></span>
+    <a class="talk-nav__amruta" href="#" title="Open on amruta.org"><span class="talk-nav__date">1993-07-04</span> &#x2197;</a>
+  </nav>
+  <div style="display:flex;align-items:center;gap:8px;flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
+</div>
+
 <h2>Preferences menu</h2>
 <p>One home for the settings that follow the user across every view. The trigger
 (<code>.prefs-trigger</code>) sits in the header row; the panel (<code>.prefs-menu</code>) is

@@ -387,6 +387,10 @@ a.pipe-run:hover { border-color: var(--fg4); }
    enough breathing room, and lets each side push in when content grows. */
 .header.preview-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; }
 .header.preview-header > h1 { justify-self: start; margin: 0; }
+/* The video/mode select is named after the talk, and on a phone a long name
+   pushed the page sideways; less its inline left margin (--space-3). */
+.header h1 .select-chip { max-width: calc(100% - var(--space-3)); }
+.header > h1 { min-width: 0; }
 .header.preview-header > .preview-mode-toggle { justify-self: center; }
 .header.preview-header > .header-actions { justify-self: end; }
 .marker-list, .edit-list { list-style: none; }
@@ -783,6 +787,40 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
 }
 #freshness-bar .branch-btn { font-size: 11px; }
 #last-updated { font-style: italic; font-family: var(--f-serif); letter-spacing: 0; }
+
+/* A talk's preview and review screens carry .talk-nav in the middle of the
+   bar. The two side groups then split the rest evenly, so the nav sits at the
+   bar's true centre whatever each side holds. Off those screens the bar keeps
+   its plain space-between. */
+#freshness-bar.freshness-bar--talk > :first-child,
+#freshness-bar.freshness-bar--talk > :last-child { flex: 1 1 0; min-width: 0; }
+#freshness-bar.freshness-bar--talk > :last-child { justify-content: flex-end; }
+.talk-nav { display: inline-flex; align-items: center; gap: var(--space-3); flex: 0 0 auto;
+  margin: 0 var(--space-3); font-family: var(--f-sans); font-size: var(--text-xs); letter-spacing: 0; }
+/* Same weight as the bar's other small controls (.branch-btn, .prefs-trigger):
+   a thin --border2 outline, the active half as in .prefs-seg. */
+.talk-nav__switch { display: inline-flex; border: 1px solid var(--border2); border-radius: var(--radius-md); overflow: hidden; }
+.talk-nav__item { padding: 1px var(--space-2); color: var(--fg5); line-height: 1.4; }
+.talk-nav__item + .talk-nav__item { border-left: 1px solid var(--border2); }
+.talk-nav__item[href]:hover { color: var(--link); background: var(--bg4); text-decoration: none; }
+.talk-nav__item[aria-current="page"] { background: var(--stat-active-bg); color: var(--fg2); cursor: default; }
+.talk-nav__amruta { color: var(--fg5); white-space: nowrap; }
+.talk-nav__amruta:hover { color: var(--link); text-decoration: none; }
+/* Author displays outrank the UA's [hidden]. */
+.talk-nav[hidden], .talk-nav__switch[hidden], .talk-nav__amruta[hidden] { display: none; }
+/* No room for the date on a phone: the arrow alone still opens the page, and
+   its title says where. */
+@media (max-width: 600px) {
+  .talk-nav { margin: 0 var(--space-2); gap: var(--space-2); }
+  .talk-nav__date { display: none; }
+  /* Too narrow to centre exactly: the sides keep their own width, so the
+     nav sits between them rather than overlapping the wider one. */
+  #freshness-bar.freshness-bar--talk > :first-child,
+  #freshness-bar.freshness-bar--talk > :last-child { flex: 0 1 auto; }
+  /* And too narrow for "Updated N min ago" beside the switcher; the refresh
+     button stays. */
+  #freshness-bar.freshness-bar--talk #last-updated { display: none; }
+}
 
 /* Review badges — flatter, less candy */
 .review-badge {

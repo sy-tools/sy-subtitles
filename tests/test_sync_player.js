@@ -14,7 +14,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'site', MODULE), 'utf8');
 const TAG = '<script src="js/sync_player.js"></script>';
 
 const API = ['init', 'destroy', 'toggle', 'show', 'hide', 'seek', 'invalidateHighlight',
-  'isActive', 'isOpen', 'currentVideoSlug', '_binarySearchByMs', '_isFollowPaused'];
+  'isActive', 'isOpen', 'currentVideoSlug', 'currentTimeMs', '_binarySearchByMs', '_isFollowPaused'];
 
 function loadWithNothingAround() {
   const ctx = {};
@@ -53,6 +53,7 @@ describe('sync player: what loading the module does', () => {
     assert.strictEqual(SyncPlayer.isActive(), false);
     assert.strictEqual(SyncPlayer.isOpen(), false);
     assert.strictEqual(SyncPlayer.currentVideoSlug(), null);
+    assert.strictEqual(SyncPlayer.currentTimeMs(), null);
     assert.doesNotThrow(() => SyncPlayer.destroy(), 'destroy() runs on every route away from review');
   });
 });

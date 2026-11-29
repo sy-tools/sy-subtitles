@@ -102,12 +102,16 @@ var SyncPlayer = (function() {
     return !!(v && isPlayableSource(v.source));
   }
 
-  function init(talkId, videoSlug) {
+  // startMs: open the player at this position (the preview's, carried by the
+  // Preview · Review switcher) instead of where this player was left.
+  function init(talkId, videoSlug, startMs) {
     cacheDom();
     state = freshState(talkId, videoSlug);
     var saved = loadPersisted(talkId, videoSlug);
+    var startAt = typeof startMs === 'number';
+    if (startAt) state.lastTime = startMs;
     if (saved && typeof saved === 'object') {
-      if (typeof saved.lastTime === 'number' && saved.lastTime >= 0) {
+      if (!startAt && typeof saved.lastTime === 'number' && saved.lastTime >= 0) {
         state.lastTime = saved.lastTime;
       }
       if (typeof saved.barHeightVh === 'number') {
@@ -136,7 +140,7 @@ var SyncPlayer = (function() {
     // doesn't carry over.
     updateToggleBtn();
     // Defer one tick so the caller finishes populating reviewState before show() reads it.
-    if (playable && saved && saved.open === true) setTimeout(show, 0);
+    if (playable && (startAt || (saved && saved.open === true))) setTimeout(show, 0);
   }
 
   function destroy() {
@@ -604,6 +608,7 @@ var SyncPlayer = (function() {
     isActive: function() { return state !== null; },
     isOpen: function() { return state ? !!state.open : false; },
     currentVideoSlug: function() { return state ? state.videoSlug : null; },
+    currentTimeMs: function() { return state ? state.lastTime : null; },
     _binarySearchByMs: binarySearchByMs,
     _isFollowPaused: function() { return state ? state.followPaused : false; },
   };
