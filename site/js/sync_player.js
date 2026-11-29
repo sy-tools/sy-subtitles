@@ -62,7 +62,7 @@ function createSyncPlayer(deps) {
     return {
       open: false, followPaused: false,
       lastTime: 0, currentIdx: null, currentEnIdx: null,
-      player: null, isAutoScrolling: false,
+      player: null, isAutoScrolling: false, isResizing: false,
       talkId: talkId, videoSlug: videoSlug,
       // null = "use CSS default" (desktop 25vh / mobile 22vh) until first drag.
       barHeightVh: null,
@@ -247,6 +247,7 @@ function createSyncPlayer(deps) {
       : (bar.getBoundingClientRect().height / vpH) * 100;
     if (resizeHandle) resizeHandle.classList.add('dragging');
     doc.body.classList.add('sync-player-resizing');
+    state.isResizing = true;
     var rafPending = false;
     resizePointerMove = function(ev) {
       if (!state) return;
@@ -274,10 +275,24 @@ function createSyncPlayer(deps) {
       if (resizeHandle && resizeHandle.releasePointerCapture) {
         try { resizeHandle.releasePointerCapture(pointerId); } catch (_) {}
       }
+      if (!state) return;
+      if (state.barHeightVh != null) applyBarHeight(state.barHeightVh);
       persistNow();
       // Resize is a deliberate action — re-engage Follow so the grid
       // snaps back to the current row in the new viewport geometry.
-      resumeFollow();
+      state.followPaused = false;
+      // The page scrolls itself as the bar's height changes (scroll anchoring),
+      // and the browser reports that scroll, with a scrollend, a frame after
+      // the layout. Until then a scroll is not the viewer's, and the snap waits
+      // too: that scrollend would end its smooth scroll's guard early.
+      var owner = state;
+      win.requestAnimationFrame(function() {
+        win.requestAnimationFrame(function() {
+          if (state !== owner || resizePointerMove) return;
+          state.isResizing = false;
+          resumeFollow();
+        });
+      });
     };
     doc.addEventListener('pointermove', resizePointerMove);
     doc.addEventListener('pointerup', resizePointerUp);
@@ -619,7 +634,7 @@ function createSyncPlayer(deps) {
 
   function onWindowScroll() {
     if (!state || !state.open) return;
-    if (state.isAutoScrolling || state.followPaused) return;
+    if (state.isAutoScrolling || state.isResizing || state.followPaused) return;
     pauseFollow();
   }
 

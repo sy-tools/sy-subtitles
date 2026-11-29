@@ -1268,6 +1268,30 @@ class TestResizeBar:
         # .paused class must be cleared after pointerup.
         assert not page.evaluate("SyncPlayer._isFollowPaused()"), "resize should auto-resume Follow"
 
+    def test_the_page_scrolling_under_a_resized_bar_leaves_follow_engaged(self, server, page):  # noqa: F811
+        TestFollowCenteringBelowBar._install_long_srt(page)
+        page.set_viewport_size({"width": 1280, "height": 800})
+        _goto_review_srt(page, server)
+        page.evaluate("window.scrollTo(0, 600)")
+        page.click("#btn-sync-player")
+        page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
+        page.wait_for_timeout(100)
+        page.evaluate("window._vimeoPlayer.play()")
+        assert page.evaluate("scrollY") > 0
+        assert not page.evaluate("SyncPlayer._isFollowPaused()")
+
+        # One frame for press, move and release, so the last height lands after it.
+        page.evaluate("""() => {
+          var h = document.getElementById('sync-player-resize'), r = h.getBoundingClientRect();
+          var at = function(dy) { return {bubbles: true, pointerId: 1, button: 0, clientX: r.left + 5, clientY: r.top + dy}; };
+          h.dispatchEvent(new PointerEvent('pointerdown', at(0)));
+          document.dispatchEvent(new PointerEvent('pointermove', at(160)));
+          document.dispatchEvent(new PointerEvent('pointerup', at(160)));
+        }""")
+        page.wait_for_timeout(300)
+
+        assert not page.evaluate("SyncPlayer._isFollowPaused()")
+
 
 class TestResizeDragLifecycle:
     def test_drag_classes_active_only_during_drag(self, server, page):  # noqa: F811

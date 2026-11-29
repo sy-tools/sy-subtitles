@@ -1212,7 +1212,49 @@ describe('the splitter', () => {
     assert.deepStrictEqual(page.handle.captured, []);
     assert.deepStrictEqual(page.saved(), { open: true, lastTime: 3500, barHeightVh: 35 });
     assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 1, 'not before the new size is laid out');
+    page.runRafs();
+    page.runRafs();
     assert.strictEqual(page.scrolls.length, 2, 'snaps back to the current row');
+  });
+
+  it("the page's own scroll and scrollend around the release leave the snap guarded", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 3.5);
+    page.runTimers();
+    press(page, 300);
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
+    page.docEv.dispatch('pointerup', { pointerId: 7 });
+    page.runRafs();
+    page.winEv.dispatch('scroll');
+    page.winEv.dispatch('scrollend');
+    page.runRafs();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false, 'the snap is still scrolling');
+  });
+
+  it('the page scrolling under a resized bar pauses nothing, until the frame after the release', () => {
+    const { page, sp } = opened();
+    press(page, 300);
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false, 'mid-drag');
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
+    page.docEv.dispatch('pointerup', { pointerId: 7 });
+    assert.strictEqual(page.css('--sync-player-h'), '35vh', 'the last size is written on release');
+    page.runRafs();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false, 'the frame the new size is laid out in');
+    page.runRafs();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true, "after that, a scroll is the viewer's");
+  });
+
+  it('a press released without a move writes no size', () => {
+    const { page } = opened();
+    press(page, 300);
+    page.docEv.dispatch('pointerup', { pointerId: 7 });
+    page.runRafs();
+    assert.strictEqual(page.css('--sync-player-h'), '');
   });
 
   it('the saved size comes back on the next visit', () => {
