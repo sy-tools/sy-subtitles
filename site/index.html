@@ -9638,6 +9638,9 @@ function showHelp(file) {
   var body = document.getElementById('help-sheet-body');
   if (!sheet || !body) return;
   var drawn = (!helpAdmin.on && body.dataset.lang !== currentLang) ? renderHelpBody(body) : Promise.resolve();
+  // The edit form is composed text that translatePage() cannot reach, and the
+  // language can only change while the sheet is closed: redraw it here.
+  if (helpAdmin.on && helpAdmin.catalog && helpAdmin.lang !== currentLang) helpAdminRender();
   checkHelpAdmin();
   sheet.hidden = false;
   // The page behind must not scroll under a finger that reached the sheet's end.
@@ -9691,7 +9694,7 @@ document.getElementById('help-sheet-body').addEventListener('click', function(e)
 // GitHub decides, and a user without the right could not write anyway. The
 // catalog being edited is read from the API (main as it is now), not from
 // Pages, which trails a deploy behind.
-var helpAdmin = { on: false, catalog: null, sha: null, released: [], dirty: false, saving: false, status: null, upload: null };
+var helpAdmin = { on: false, catalog: null, sha: null, released: [], dirty: false, saving: false, status: null, upload: null, lang: null };
 
 function helpApi() { return 'https://api.github.com/repos/' + HelpVideos.helpRepo(window); }
 
@@ -9721,6 +9724,7 @@ function helpLoadReleased() {
 function helpAdminRender() {
   var body = document.getElementById('help-sheet-body');
   body.dataset.lang = '';
+  helpAdmin.lang = currentLang;
   HelpAdminView.render(body, helpAdmin, helpAdminActions);
 }
 

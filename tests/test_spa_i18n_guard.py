@@ -67,22 +67,21 @@ ALLOWLIST = {
     # ("re-composes the render button's tooltip on a language toggle").
     "btn.title = unsettled ? t('burn.wait_for_sync') : t('export.title');",
     "item.title = s.reasonKey === 'burn.wrong_lang' ? burnWrongLangText() : '';",
+    # The help sheet's edit form (help_admin_view.js) is drawn whole by
+    # helpAdminRender(), labels and all. The sheet is modal, so the language
+    # changes only while it is closed, and showHelp() draws the form again when
+    # it was drawn in another language. (test_spa_boot_smoke.py:
+    # test_the_edit_form_follows_a_language_switch_made_while_it_was_closed)
+    "where.setAttribute('aria-label', t('help.admin.section'));",
+    "input.setAttribute('aria-label', t(video ? 'help.admin.replace' : 'help.admin.file'));",
+    "if (model.dirty) go.title = t('help.admin.saveFirst');",
 }
 
 # Defects, not exceptions: (source, stripped line) of imperative translations
 # that DO stick, kept here only so the guard can watch the rest of that file.
 # The test holds this list to exactly what the scan finds, so it can only
 # shrink — fixing a line means deleting its entry, and nothing may be added.
-KNOWN_VIOLATIONS = [
-    # The help sheet's edit form is drawn by helpAdminRender() and by nothing
-    # else: showHelp() skips its redraw while edit mode is on, and
-    # SPA.toggleLang() never reaches it. Leave the sheet in edit mode, switch
-    # the language, open it again — the form is still in the old one.
-    ("js/help_admin_view.js", "where.setAttribute('aria-label', t('help.admin.section'));"),
-    ("js/help_admin_view.js", "where.setAttribute('aria-label', t('help.admin.section'));"),
-    ("js/help_admin_view.js", "input.setAttribute('aria-label', t(video ? 'help.admin.replace' : 'help.admin.file'));"),
-    ("js/help_admin_view.js", "if (model.dirty) go.title = t('help.admin.saveFirst');"),
-]
+KNOWN_VIOLATIONS = []
 
 
 def _is_imperative_translation(line: str) -> bool:

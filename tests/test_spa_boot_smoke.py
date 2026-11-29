@@ -654,6 +654,55 @@ def test_a_catalog_the_site_would_refuse_is_not_saved(smoke_server, smoke_page):
     assert calls["put"] == []
 
 
+def _admin_form_labels(page):
+    return page.evaluate(
+        """() => {
+          const q = (s) => document.querySelector('#help-sheet ' + s);
+          return {
+            save: q('.help-admin__save').textContent,
+            cardSection: q('.help-admin__video .help-admin__section').getAttribute('aria-label'),
+            newSection: q('.help-admin__new select').getAttribute('aria-label'),
+            replace: q('.help-admin__video .help-admin__file-input').getAttribute('aria-label'),
+            file: q('.help-admin__new .help-admin__file-input').getAttribute('aria-label'),
+            saveFirst: q('.help-admin__video .help-admin__send').title,
+          };
+        }"""
+    )
+
+
+def test_the_edit_form_follows_a_language_switch_made_while_it_was_closed(smoke_server, smoke_page):
+    page = smoke_page
+    _admin_page(smoke_server, page)
+    page.click("#help-sheet-edit")
+    page.wait_for_selector(".help-admin__bar")
+    # A move redraws the form dirty, so the upload button carries its tooltip.
+    page.click(".help-admin__video[data-file='intro'] .help-admin__down")
+    page.wait_for_selector(".help-admin__save:enabled")
+    assert _admin_form_labels(page) == {
+        "save": "Зберегти",
+        "cardSection": "Розділ",
+        "newSection": "Розділ",
+        "replace": "Замінити відео",
+        "file": "Файл відео",
+        "saveFirst": "Спершу збережіть або скасуйте зміни.",
+    }
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#help-sheet", state="hidden")
+
+    page.evaluate("SPA.toggleLang()")
+    _open_help(page)
+    page.wait_for_selector(".help-admin__bar")
+    assert _admin_form_labels(page) == {
+        "save": "Save",
+        "cardSection": "Section",
+        "newSection": "Section",
+        "replace": "Replace video",
+        "file": "Video file",
+        "saveFirst": "Save or discard your changes first.",
+    }, "the edit form stayed in the language it was drawn in"
+    assert page.locator(".help-admin__save").is_enabled(), "the redraw lost the unsaved edit"
+
+
 def _start_video(page, n):
     # The fixture's files 404, so "playing" is the play event the sheet hears.
     page.evaluate(f"document.querySelectorAll('#help-sheet video')[{n}].dispatchEvent(new Event('play'))")
