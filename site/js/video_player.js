@@ -225,8 +225,13 @@ function createYouTubePlayer(iframe, source, env) {
   readyPromise.catch(function () {});
 
   // cc_load_policy=0 does not keep YouTube's own captions off; the captions
-  // module loads with playback, so it is unloaded each time playback starts.
+  // module loads with playback, so it is unloaded when playback first starts.
+  // Only then: off is the default, not a rule — a viewer who turns them on
+  // (YouTube's English beside our Ukrainian) keeps them through pause and play.
+  var captionsDefaulted = false;
   function unloadCaptions() {
+    if (captionsDefaulted) return;
+    captionsDefaulted = true;
     try { yt.unloadModule('captions'); } catch (e) { /* no captions module */ }
   }
 

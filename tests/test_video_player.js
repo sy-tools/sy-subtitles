@@ -257,6 +257,29 @@ describe('createVideoPlayer — YouTube', () => {
     assert.ok(mock()._unloaded.includes('captions'));
   });
 
+  // Off is only the default: a viewer who turns them on (to set YouTube's
+  // English beside the Ukrainian) keeps them through pause and play.
+  it('leaves YouTube captions as the viewer set them on every later start', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock()._fire('play');
+    mock()._fire('pause');
+    mock()._fire('play');
+    mock()._fire('ended');
+    mock()._fire('play');
+    assert.deepStrictEqual(Array.from(mock()._unloaded), ['captions']);
+  });
+
+  it('the stopped start a seek makes is the first start: the viewer\'s play after it leaves captions alone', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    await player.setCurrentTime(60);
+    await settle();
+    await player.play();
+    await settle();
+    assert.deepStrictEqual(Array.from(mock()._unloaded), ['captions']);
+  });
+
   it('rejects ready when the player reports an error first', async () => {
     const win = loadMock('mock_youtube_player.js');
     win.__mockReadyReject = true;
