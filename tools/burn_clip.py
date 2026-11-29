@@ -20,10 +20,8 @@ CLIP_MIN_MS = 1000
 
 # Nine digits per bound: 999999999 ms is ~277 h, far past any talk, and the cap
 # the SPA's run-title parser applies, so both sides accept the same clips.
-# Unbounded, 0-9999999999999999 passed the guard, was clamped for the gates, and
-# then killed ffmpeg after the whole download. Measured on ffmpeg 8.1:
-# -t 9999999999999.999 fails "Invalid duration for option t ... Result too
-# large", while -t 999999.999 is accepted and simply stops at EOF.
+# Unbounded, a huge bound passes the guard and only then kills ffmpeg, after the
+# whole download (-t 9999999999999.999: "Invalid duration ... Result too large").
 CLIP_MAX_DIGITS = 9
 
 # [0-9], never \d: in a str pattern \d matches every Unicode decimal digit, and

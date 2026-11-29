@@ -41,7 +41,6 @@ def detect_offset(srt1_path, srt2_path, check_blocks=10, tolerance_ms=500, simil
         )
         return None
 
-    # Compare full text (joined) using similarity
     text1 = normalize_text(" ".join(b["text"] for b in blocks1))
     text2 = normalize_text(" ".join(b["text"] for b in blocks2))
     sim = text_similarity(text1, text2)
@@ -55,10 +54,8 @@ def detect_offset(srt1_path, srt2_path, check_blocks=10, tolerance_ms=500, simil
 
     print(f"Text similarity: {sim:.4f}", file=sys.stderr)
 
-    # Compute offset from first block
     offset_ms = blocks2[0]["start_ms"] - blocks1[0]["start_ms"]
 
-    # Verify consistency across first N blocks
     n = min(check_blocks, len(blocks1), len(blocks2))
     for i in range(n):
         block_offset = blocks2[i]["start_ms"] - blocks1[i]["start_ms"]
@@ -104,12 +101,10 @@ def main():
     parser = argparse.ArgumentParser(description="SRT offset detection and application")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    # detect subcommand
     detect_parser = subparsers.add_parser("detect", help="Detect offset between two EN SRTs")
     detect_parser.add_argument("--srt1", required=True, help="First (reference) SRT file")
     detect_parser.add_argument("--srt2", required=True, help="Second SRT file")
 
-    # apply subcommand
     apply_parser = subparsers.add_parser("apply", help="Apply offset to an SRT file")
     apply_parser.add_argument("--srt", required=True, help="Input SRT file")
     apply_parser.add_argument("--offset-ms", required=True, type=int, help="Offset in milliseconds")

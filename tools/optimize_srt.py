@@ -26,10 +26,6 @@ from .srt_utils import (
     write_srt,
 )
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
 
 def find_best_split_point(text, max_cpl):
     """Find the best point to split a line into two balanced lines."""
@@ -167,11 +163,6 @@ def find_block_split_point(text):
     return None
 
 
-# ---------------------------------------------------------------------------
-# Step 2: Compare with Whisper
-# ---------------------------------------------------------------------------
-
-
 def compare_with_whisper(blocks, whisper_segments, report):
     """Compare SRT timings with Whisper speech timings."""
     report.append("=" * 60)
@@ -200,11 +191,6 @@ def compare_with_whisper(blocks, whisper_segments, report):
     report.append(f"  SRT blocks ending >2s after speech: {late_ends}")
 
     return speech_intervals
-
-
-# ---------------------------------------------------------------------------
-# Step 3: Structural fixes
-# ---------------------------------------------------------------------------
 
 
 def fix_structural(blocks, config, report):
@@ -240,11 +226,6 @@ def fix_structural(blocks, config, report):
     report.append(f"  Fixed overlaps/tiny gaps: {fixes['overlaps_fixed']}")
 
     return blocks
-
-
-# ---------------------------------------------------------------------------
-# Step 4: Optimize readability (multi-phase)
-# ---------------------------------------------------------------------------
 
 
 _UNBOUNDED_MS = 10**9
@@ -397,7 +378,7 @@ def extend_cps(blocks, config):
             current_duration = b["end_ms"] - b["start_ms"]
             # Growth is capped at Phase 1b's split threshold (never shrinking
             # a block already past it): an extension beyond the cap would be
-            # split by the NEXT run — the issue #739 non-idempotency class.
+            # split by the NEXT run, so the optimizer would not be idempotent.
             needed_duration_ms = min(
                 int((chars / config.target_cps) * 1000),
                 max(current_duration, duration_split_cap_ms(config)),
@@ -442,7 +423,6 @@ def _snap_to_speech_gap(target_ms, start_ms, end_ms, seg_intervals, word_interva
     best_time = target_ms
     best_score = float("inf")
 
-    # Gaps between whisper segments
     relevant_segs = sorted(
         (max(start_ms, int(ws)), min(end_ms, int(we))) for ws, we in seg_intervals if ws < end_ms and we > start_ms
     )
@@ -459,7 +439,6 @@ def _snap_to_speech_gap(target_ms, start_ms, end_ms, seg_intervals, word_interva
                     best_score = score
                     best_time = gap_mid
 
-    # Gaps between words (finer precision)
     if word_intervals:
         relevant_words = sorted(
             (max(start_ms, int(ws)), min(end_ms, int(we))) for ws, we in word_intervals if ws < end_ms and we > start_ms
@@ -491,16 +470,13 @@ def _word_split_time(block, split_pos):
     if not words:
         return None
 
-    # Build cumulative character positions (matching "word1 word2 word3" format)
+    # Positions match the "word1 word2 word3" join of the block text.
     pos = 0
     for _i, w in enumerate(words):
         word_end_pos = pos + len(w["word"])
-        # Check if split_pos falls at or before this word's end (+ space)
         if word_end_pos >= split_pos:
-            # Split before this word: use this word's start
             if pos >= split_pos:
                 return w["start"]
-            # Split after this word: use this word's end
             return w["end"]
         pos = word_end_pos + 1  # +1 for space
 
@@ -532,7 +508,7 @@ def duration_split_cap_ms(config):
     (extend_cps / cascade recipients / absorb_large_gaps) and Step-5
     apply_chaining: growth past the cap survives its own run only to be
     dismantled by the NEXT run's split — the optimizer would not be
-    idempotent (issue #739).
+    idempotent.
     """
     return config.max_duration_ms + 1000
 
@@ -561,7 +537,6 @@ def split_blocks_by_duration(blocks, config, whisper_intervals=None, word_interv
             new_blocks.append(b)
             continue
 
-        # Find text split point: sentence > clause > word boundary
         split_pos = find_block_split_point(text)
         if not split_pos or split_pos < 3 or (len(text) - split_pos) < 3:
             new_blocks.append(b)
@@ -573,20 +548,17 @@ def split_blocks_by_duration(blocks, config, whisper_intervals=None, word_interv
             new_blocks.append(b)
             continue
 
-        # Determine split time: prefer word timestamps, fall back to proportional
         mid_time = _word_split_time(b, split_pos)
         if mid_time is None:
             ratio = len(text1) / len(text)
             mid_time = b["start_ms"] + int(dur * ratio)
             mid_time = _snap_to_speech_gap(mid_time, b["start_ms"], b["end_ms"], wi, ww)
 
-        # Ensure both halves have reasonable duration
         if mid_time - b["start_ms"] < config.min_duration_ms:
             mid_time = b["start_ms"] + config.min_duration_ms
         if b["end_ms"] - mid_time < config.min_duration_ms:
             mid_time = b["end_ms"] - config.min_duration_ms
 
-        # Split _words metadata if present
         words1, words2 = _split_words_at(b.get("_words"), split_pos)
 
         block1 = {
@@ -606,7 +578,6 @@ def split_blocks_by_duration(blocks, config, whisper_intervals=None, word_interv
         if words2:
             block2["_words"] = words2
 
-        # Add both halves to pending for potential further splitting
         pending.insert(0, block2)
         pending.insert(0, block1)
         splits += 1
@@ -811,7 +782,6 @@ def merge_sparse_blocks(blocks, config, word_intervals=None):
             is_sparse = b_cps < config.sparse_cps_threshold and b_chars < 20
 
             if is_sparse and i + 1 < len(blocks):
-                # Try merge forward (only if gap is small)
                 next_b = blocks[i + 1]
                 gap = _merge_silence_ms(b, next_b, word_intervals)
                 next_chars = len(next_b["text"].replace("\n", ""))
@@ -821,7 +791,6 @@ def merge_sparse_blocks(blocks, config, word_intervals=None):
                     combined_text = b["text"].replace("\n", " ") + " " + next_b["text"].replace("\n", " ")
                     b["end_ms"] = next_b["end_ms"]
                     b["text"] = combined_text.strip()
-                    # Concatenate _words metadata
                     w1 = b.get("_words", [])
                     w2 = next_b.get("_words", [])
                     if w1 or w2:
@@ -832,7 +801,6 @@ def merge_sparse_blocks(blocks, config, word_intervals=None):
                     continue
 
             if is_sparse and new_blocks:
-                # Try merge backward (only if gap is small)
                 prev_b = new_blocks[-1]
                 gap = _merge_silence_ms(prev_b, b, word_intervals)
                 prev_chars = len(prev_b["text"].replace("\n", ""))
@@ -842,7 +810,6 @@ def merge_sparse_blocks(blocks, config, word_intervals=None):
                     combined_text = prev_b["text"].replace("\n", " ") + " " + b["text"].replace("\n", " ")
                     prev_b["end_ms"] = b["end_ms"]
                     prev_b["text"] = combined_text.strip()
-                    # Concatenate _words metadata
                     w1 = prev_b.get("_words", [])
                     w2 = b.get("_words", [])
                     if w1 or w2:
@@ -859,8 +826,8 @@ def merge_sparse_blocks(blocks, config, word_intervals=None):
         if merged == 0:
             break
 
-    # Trim merged blocks that are still very sparse — cap to reading duration
-    # so Phase 1b doesn't re-fragment them into single-word pieces
+    # Cap still-sparse merged blocks to reading duration so Phase 1b does not
+    # re-fragment them into single-word pieces.
     if total_merged > 0:
         for i, b in enumerate(blocks):
             chars = len(b["text"].replace("\n", ""))
@@ -868,12 +835,11 @@ def merge_sparse_blocks(blocks, config, word_intervals=None):
             cps = chars / (dur / 1000.0) if dur > 0 else 999
             if cps >= config.sparse_cps_threshold:
                 continue
-            # Cap at reading time × 1.5 (give some margin for Phase 7)
+            # × 1.5 leaves Phase 7 some margin.
             reading_dur = _readable_floor_ms(chars, config.target_cps, config)
             max_dur = int(reading_dur * 1.5)
             if dur > max_dur:
                 new_end = b["start_ms"] + max_dur
-                # Don't overlap with next block
                 if i + 1 < len(blocks):
                     new_end = min(new_end, blocks[i + 1]["start_ms"] - config.min_gap_ms)
                 new_end = max(new_end, b["start_ms"] + config.min_duration_ms)
@@ -914,8 +880,7 @@ def merge_short_blocks(blocks, config, word_intervals=None):
                 max_gap = 3000 if either_sparse else 500
                 # Sparse blocks may bridge a bigger gap, but the combined
                 # duration is capped at Phase 1b's split threshold for both
-                # paths (the old sparse 2x-max allowance produced blocks the
-                # next run split differently — issue #739).
+                # paths, or the next run would split the result differently.
                 max_combined_dur = duration_split_cap_ms(config)
                 if (
                     (short_current or short_next)
@@ -926,7 +891,6 @@ def merge_short_blocks(blocks, config, word_intervals=None):
                     combined_text = b["text"].replace("\n", " ") + " " + next_b["text"].replace("\n", " ")
                     b["end_ms"] = next_b["end_ms"]
                     b["text"] = join_to_single_line(combined_text)
-                    # Concatenate _words metadata
                     w1 = b.get("_words", [])
                     w2 = next_b.get("_words", [])
                     if w1 or w2:
@@ -984,14 +948,12 @@ def _cascade_pass(
             if cps <= recipient_min_cps:
                 continue
 
-            # Same growth cap as extend_cps: never past Phase 1b's split
-            # threshold (issue #739 idempotency).
+            # Same growth cap as extend_cps: never past Phase 1b's split threshold.
             needed_dur = min(int((chars / level_cps) * 1000), max(dur, duration_split_cap_ms(config)))
             extra_needed = needed_dur - dur
             if extra_needed <= 0:
                 continue
 
-            # Search backwards
             for dist in range(1, min(search_radius + 1, i + 1)):
                 if extra_needed <= 0:
                     break
@@ -1016,7 +978,6 @@ def _cascade_pass(
                         extra_needed -= give
                         iter_redis += 1
 
-            # Search forwards
             for dist in range(1, min(search_radius + 1, len(blocks) - i)):
                 if extra_needed <= 0:
                     break
@@ -1107,14 +1068,12 @@ def absorb_large_gaps(blocks, config, report):
             if cps <= config.target_cps:
                 continue
 
-            # Same growth cap as extend_cps: never past Phase 1b's split
-            # threshold (issue #739 idempotency).
+            # Same growth cap as extend_cps: never past Phase 1b's split threshold.
             needed_dur = min(int((chars / config.target_cps) * 1000), max(dur, duration_split_cap_ms(config)))
             extra_needed = needed_dur - dur
             if extra_needed <= 0:
                 continue
 
-            # Search forwards for large gaps (> 200ms)
             for dist in range(1, min(GAP_SEARCH_RADIUS + 1, len(blocks) - i)):
                 if extra_needed <= 0:
                     break
@@ -1131,7 +1090,6 @@ def absorb_large_gaps(blocks, config, report):
                         extra_needed -= give
                         iter_abs += 1
 
-            # Search backwards for large gaps
             for dist in range(1, min(GAP_SEARCH_RADIUS + 1, i + 1)):
                 if extra_needed <= 0:
                     break
@@ -1241,7 +1199,6 @@ def optimize_readability(blocks, whisper_segments, config, report):
     if ext7:
         report.append(f"  Phase 7c - CPS extensions after redistribution: {ext7}")
 
-    # Ensure single-line for blocks created by later phases
     if config.single_line:
         lines_joined2 = 0
         for b in blocks:
@@ -1273,7 +1230,6 @@ def optimize_readability(blocks, whisper_segments, config, report):
             cps = chars / (dur / 1000.0) if dur > 0 else 999
             if cps >= 2.0:
                 continue
-            # Find the whisper segment with most overlap with this block
             best_overlap = 0
             speech_end = b["start_ms"]
             for ws, we in speech_intervals:
@@ -1283,7 +1239,6 @@ def optimize_readability(blocks, whisper_segments, config, report):
                 if overlap > best_overlap:
                     best_overlap = overlap
                     speech_end = int(we)
-            # Trim to speech_end + margin, at least reading time
             reading_dur = _readable_floor_ms(chars, config.target_cps, config)
             new_end = max(b["start_ms"] + reading_dur, int(speech_end + 500))
             if i + 1 < len(blocks):
@@ -1312,11 +1267,6 @@ def optimize_readability(blocks, whisper_segments, config, report):
     return blocks
 
 
-# ---------------------------------------------------------------------------
-# Step 5: Chaining
-# ---------------------------------------------------------------------------
-
-
 def apply_chaining(blocks, config, report):
     """Close gaps of 3-11 frames to 2 frames."""
     report.append("")
@@ -1334,10 +1284,9 @@ def apply_chaining(blocks, config, report):
         gap = blocks[i]["start_ms"] - blocks[i - 1]["end_ms"]
         if min_chain_gap <= gap <= max_chain_gap:
             new_end = blocks[i]["start_ms"] - target_gap
-            # Never chain a block past Phase 1b's split cap: the next
-            # optimize run would split what this run glued together
-            # (issue #739 — non-idempotent output). The small (3-11-frame)
-            # gap that remains is the lesser evil.
+            # Never chain a block past Phase 1b's split cap: the next run would
+            # split what this run glued together. The 3-11-frame gap that
+            # remains is the lesser evil.
             if new_end - blocks[i - 1]["start_ms"] > duration_split_cap_ms(config):
                 continue
             blocks[i - 1]["end_ms"] = new_end
@@ -1345,11 +1294,6 @@ def apply_chaining(blocks, config, report):
 
     report.append(f"  Gaps chained (3-11 frames -> 2 frames): {chained}")
     return blocks
-
-
-# ---------------------------------------------------------------------------
-# Step 6: Validation report
-# ---------------------------------------------------------------------------
 
 
 def final_validation(original_blocks, optimized_blocks, config, report):
@@ -1404,7 +1348,6 @@ def final_validation(original_blocks, optimized_blocks, config, report):
             change = fmt_change(before, after, lower_better)
             report.append(f"  {label:<30} {before:>10} {after:>10} {change:>10}")
 
-    # Worst CPS blocks
     report.append("\n  Worst CPS blocks (top 10):")
     cps_blocks = []
     for i, b in enumerate(optimized_blocks):
@@ -1416,11 +1359,6 @@ def final_validation(original_blocks, optimized_blocks, config, report):
     cps_blocks.sort(reverse=True)
     for cps, idx, chars, dur, text in cps_blocks[:10]:
         report.append(f'    #{idx}: CPS={cps:.1f} ({chars}ch/{dur:.1f}s) "{text}"')
-
-
-# ---------------------------------------------------------------------------
-# Build blocks from uk_whisper.json
-# ---------------------------------------------------------------------------
 
 
 def build_blocks_from_uk_whisper(uk_json_path):
@@ -1442,7 +1380,6 @@ def build_blocks_from_uk_whisper(uk_json_path):
             continue
         seg_start_ms = int(seg["start"] * 1000)
         seg_end_ms = int(seg["end"] * 1000)
-        # Clamp word timestamps to segment boundaries
         words_meta = []
         for w in seg.get("words", []):
             ws = max(seg_start_ms, int(w["start"] * 1000))
@@ -1461,11 +1398,6 @@ def build_blocks_from_uk_whisper(uk_json_path):
         blocks.append(block)
 
     return blocks
-
-
-# ---------------------------------------------------------------------------
-# Main pipeline
-# ---------------------------------------------------------------------------
 
 
 def tag_anchors(blocks, anchors_path):
@@ -1551,11 +1483,6 @@ def optimize(srt_path, json_path, output_path, report_path=None, config=None, uk
         report.append(f"  Report saved to: {report_path}")
 
     return report
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 
 def build_parser():

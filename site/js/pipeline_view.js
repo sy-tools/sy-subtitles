@@ -1,11 +1,6 @@
-// The talk card's review-status badge and the pipeline diagram that opens
-// under it. Single source: loaded by the browser via
-// <script src="js/pipeline_view.js"> in site/index.html AND required by the
-// Node test suite — no inline mirror.
-//
-// Both return HTML for innerHTML. `t` (the page's translator), `esc` and
-// `safeHref` (js/html_escape.js) and `REPO` (owner/name) are arguments, so
-// nothing here reads a global the page defines.
+// The talk card's review-status badge and pipeline diagram, as HTML. `t`,
+// `esc`, `safeHref` and `REPO` are arguments, so nothing here reads a global
+// the page defines.
 
 var _sourceCheck = typeof module !== 'undefined' && module.exports
   ? require('./source_check_view')

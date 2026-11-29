@@ -1,10 +1,5 @@
-// Fullscreen subtitle scale — the arithmetic behind dragging the top edge of
-// the fullscreen band. Single source for the browser (script tag) and the Node
-// tests.
-//
-// Every function takes the geometry (js/burn_geometry.js) as an argument: the
-// band's height and the font's limits are the burn's, and a second copy of
-// either here is a number the burn cannot see.
+// Dragging the fullscreen band's top edge. The geometry is passed in, never
+// copied here: the band and font limits are the burn's (js/burn_geometry.js).
 (function (root) {
   'use strict';
 
@@ -16,9 +11,8 @@
     return videoW * g.fontWidthRatio;
   }
 
-  // The scales between which the font actually changes. Outside them the CSS
-  // clamp holds the font still, so a scale stored out there is travel the
-  // pointer has to undo before anything moves.
+  // Outside this band the CSS clamp holds the font still, so a scale stored
+  // there would be pointer travel that moves nothing.
   function fsScaleBand(videoW, videoH, g, scaleMin, scaleMax) {
     var base = baseFontPx(videoW, g);
     var max = clamp(scaleMin, (g.fontRatioMax * videoH) / base, scaleMax);
@@ -33,9 +27,8 @@
   }
 
   // drag: {startScale, dyUp, lines, videoW, videoH, geometry, scaleMin, scaleMax}
-  // `lines` is the line count when the drag began. A growing font may rewrap
-  // the cue mid-drag; holding the count keeps the mapping one straight line
-  // instead of one that changes slope under the hand.
+  // `lines` is held from the drag's start: a rewrap mid-drag would otherwise
+  // change the slope under the hand.
   function fsScaleForDrag(drag) {
     var g = drag.geometry;
     var band = fsScaleBand(drag.videoW, drag.videoH, g, drag.scaleMin, drag.scaleMax);

@@ -12,10 +12,8 @@ import sys
 from tools.burn_clip import ClipError, parse_clip
 from tools.talk_slug import SLUG_MAX_LEN
 
-# [0-9], not \d, for the same reason SUBS_SCALE_RE gives below — and here it is
-# also a contract: the SPA reads this id back out of the run name with the same
-# pattern, and a browser's \d is ASCII. Under \d this accepted a date written in
-# Arabic-Indic digits, which would render a video the SPA could never list.
+# [0-9], not \d, which matches every Unicode digit. Also a contract: the SPA reads
+# this id back out of the run name with the same pattern, and a browser's \d is ASCII.
 TALK_ID_RE = re.compile(rf"^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}_[A-Za-z0-9_.-]{{1,{SLUG_MAX_LEN}}}$")
 # First char alphanumeric/underscore: rejects dot-only values (".", "..")
 # and option-like values ("-rf", "--help") that defeat path safety.

@@ -1,11 +1,5 @@
 // Service-worker routing decision — which caching strategy a request gets.
-// Single source: loaded by the worker via importScripts('js/sw_routing.js') in
-// site/sw.js AND required by the Node test suite (tests/test_sw_routing.js) — no
-// inline mirror, so the worker and the tests can never drift.
-//
-// The strategy mechanics (networkFirst/cacheFirst, which touch caches+fetch) stay
-// in sw.js; only the pure decision lives here, because that is where the bugs are
-// (host-vs-substring matching, the navigation URL forms).
+// The strategy mechanics stay in sw.js; only the pure decision lives here.
 
 // Versioned CDN bundles and static images — safe to serve cache-first.
 //
@@ -28,10 +22,8 @@ function isImmutable(url) {
 }
 
 function isApiOrRaw(url) {
-  // Match on the actual host, not a substring: "https://evil.com/?x=api.github.com"
-  // must not be treated as a GitHub API/raw request. Both hosts are used bare by
-  // the app and have no subdomain form in GitHub's infrastructure, so exact match
-  // is correct for both.
+  // The actual host, not a substring: "https://evil.com/?x=api.github.com"
+  // must not match. Neither host has a subdomain form, so exact match is right.
   try {
     var h = new URL(url).hostname;
     return h === 'api.github.com' || h === 'raw.githubusercontent.com';
@@ -41,13 +33,10 @@ function isApiOrRaw(url) {
 }
 
 function isApiHost(url) {
-  // The whole GitHub REST API host (the Trees manifest, the branch list), as
-  // opposed to raw content. Routed network-only so the worker NEVER caches it:
-  // offline, the app's fetch then genuinely fails and falls back to its own
-  // localStorage manifest while flagging staleness — which is what surfaces the
-  // "offline" badge. If the SW cached the Trees response instead, the app would
-  // get a cached 200 and wrongly believe it is online (navigator.onLine is
-  // unreliable when the link is up but the internet is not).
+  // Routed network-only so the worker NEVER caches it: offline, the app's
+  // fetch must genuinely fail so it falls back to its own manifest and shows
+  // the "offline" badge. A cached 200 would make it believe it is online
+  // (navigator.onLine is unreliable when the link is up but the internet is not).
   try {
     return new URL(url).hostname === 'api.github.com';
   } catch (e) {
@@ -69,17 +58,13 @@ function isYouTubeHost(url) {
 }
 
 function isNavigation(url) {
-  // The HTML document: directory root, index.html, or a hash deep-link.
   return url.endsWith('/') || url.endsWith('/index.html') || url.indexOf('sy-subtitles/#') !== -1;
 }
 
-// Repo content is fetched with a ?v=<blob sha> tag (final/<lang>.srt,
-// transcript_<lang>.txt, source/<lang>.srt and each talk's meta.yaml): the
-// URL is content-addressed, so its bytes never change. A
-// non-empty v param marks such an immutable-by-URL resource. The Trees API
-// (?recursive=1) carries no v, and neither does a file read from the branch
-// because the manifest commit is unknown (js/manifest_fetch.js rawFileUrl):
-// those stay network-first.
+// Repo content is fetched with a ?v=<blob sha> tag, which marks the URL as
+// content-addressed. On raw.githubusercontent that holds only for a
+// commit-pinned path (see below). A file read from the branch because the
+// manifest commit is unknown (js/manifest_fetch.js rawFileUrl) carries no v.
 function hasImmutableVersion(url) {
   try {
     return !!new URL(url).searchParams.get('v');
@@ -119,23 +104,9 @@ function cacheKeyFor(url) {
   return u.toString();
 }
 
-// The single source of truth for the fetch handler's branch.
-//  - the GitHub Trees API → network-only: never cached, so offline the app sees a
-//    real failure and shows its cached-manifest + offline badge (checked FIRST).
-//  - sha-pinned content (?v=) → cache-first: instant offline + zero redundant
-//    refetch; a new build changes the sha → the URL, so a cache miss on the new
-//    key still fetches fresh. Wins over the raw network-first.
-//  - navigation + raw without a version or not pinned to a commit (a branch
-//    read, meta.yaml's included) → network-first (prefer fresh, fall back to
-//    cache offline).
-//  - truly-immutable CDN/static assets → cache-first.
-//  - the YouTube player hosts → network-only.
-//  - everything else (app js/css, the Vimeo iframe) → network-first.
 function pickStrategy(url) {
-  // MUST stay ahead of the isApiOrRaw branch below: isApiOrRaw still matches
-  // api.github.com too, so removing this check would silently route the API
-  // network-first again and reintroduce the offline-shadowing bug (a cached
-  // 200 making the app believe it is online).
+  // MUST stay ahead of the isApiOrRaw branch below, which matches
+  // api.github.com too and would route the API network-first (see isApiHost).
   if (isApiHost(url) || isYouTubeHost(url)) return 'network-only';
   if (hasImmutableVersion(url) && (!isApiOrRaw(url) || isCommitPinnedRaw(url))) return 'cache-first';
   if (isNavigation(url) || isApiOrRaw(url)) return 'network-first';
@@ -143,12 +114,9 @@ function pickStrategy(url) {
   return 'network-first';
 }
 
-// Media never goes through the worker. A <video> fetches its file as a run of
-// range requests over minutes, and a worker standing in the middle of them
-// broke it: after a few minutes paused, Chrome's next seek died with
-// "data source error" while the same video played on with the worker blocked.
-// The Cache API cannot store a 206 either, so routing media through the worker
-// buys nothing to make up for it.
+// Media never goes through the worker: with a worker in the middle of a
+// <video>'s range requests, Chrome's next seek after a few minutes paused dies
+// with "data source error". The Cache API cannot store a 206 either.
 var MEDIA_DESTINATIONS = ['video', 'audio'];
 
 function bypassesWorker(destination, rangeHeader) {

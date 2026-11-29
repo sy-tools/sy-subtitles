@@ -882,9 +882,8 @@ click on the video gives the keys back.</p>
         + (r.error ? '<p class="burn-panel__error" role="alert">' + r.error + '</p>' : '')
         + '</li>';
     }
-    // `looking` is the one card whose heading carries the spinner — the ring
-    // rides in that line, and a card that drew it as a block of its own would
-    // teach back the layout jump the arrangement exists to prevent.
+    // `looking` is the one card whose heading carries the spinner: in that
+    // line, as in the app, not as a block of its own that jumps the layout.
     function card(name, inner, looking) {
       return '<div class="sg-card" style="max-width:320px;margin-top:var(--space-5)">'
         + '<p style="font-family:var(--f-mono);font-size:var(--text-2xs);color:var(--fg5);'
@@ -946,12 +945,8 @@ click on the video gives the keys back.</p>
   })();
 
   (function () {
-    // Built from the REAL phase model in js/burn_video.js,
+    // Built from the REAL phase model in js/burn_video.js, fractions included,
     // so these example widths cannot drift from the workflow's step weights.
-    //
-    // The fractions are summed from BURN_STEP_WEIGHTS as well: a hand-written
-    // gate weight would keep describing a granularity the workflow no longer
-    // has, in the one place that promises it cannot drift.
     function fractionThrough(stepName) {
       var sum = 0;
       for (var i = 0; i < BURN_STEP_WEIGHTS.length; i++) {

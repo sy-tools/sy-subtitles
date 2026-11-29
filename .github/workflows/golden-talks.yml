@@ -1,15 +1,11 @@
 name: Golden talks (full corpus)
 
-# Runs `tests/test_golden_talks.py` against every shipped uk.srt with
-# GOLDEN_TALKS_SCOPE=all. The default CI run uses the curated fixture
-# (5 talks) so routine editorial drift on the rest of the corpus does
-# not block unrelated PRs from merging — this workflow is the manual
-# button to verify the whole corpus on demand.
+# Manual only: CI runs the curated fixture so editorial drift elsewhere in the
+# corpus does not block unrelated PRs.
 
 on:
   workflow_dispatch:
 
-# Read-only full-corpus pytest job; needs no write scopes.
 permissions:
   contents: read
 

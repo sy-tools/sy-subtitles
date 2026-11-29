@@ -1,18 +1,5 @@
-/* =============================================================================
-   tokens.css — the design system's TOKEN layer (single source of truth).
-
-   This is the contract layer: colours, type, and scales every component is built
-   from. Consumed by components.css and styleguide.html. Edit a value here and the
-   whole app re-themes.
-
-   Consolidated from the three layered <style> blocks the app used to ship inline.
-   Only TWO palettes ever actually rendered — the warm-paper light palette and the
-   walnut dark palette (verified by computed styles across all four theme states:
-   auto-light, auto-dark, [data-theme=light], [data-theme=dark]). The original
-   cool-grey base palette and the HSL-knob layer were fully overridden, so they are
-   dropped here. The values below are byte-for-byte the palette the app rendered —
-   this split is pixel-identical (guarded by tests/test_spa_theme_tokens.py).
-   ============================================================================= */
+/* The design system's TOKEN layer: colours, type and scales every component is
+   built from. Per-theme values are guarded by tests/test_spa_theme_tokens.py. */
 
 
 /* The subtitle face: the very TTF the burn renders with (tools/burn_subtitles.py,
@@ -83,8 +70,7 @@
   --f-subtitle: 'SY Subtitle Serif', Georgia, serif;
 
   /* ===== Scales — reach for these when building new UI, so sizes stay on a grid
-     instead of being re-invented. (Existing rules still carry literal values;
-     they migrate to tokens opportunistically.) ===== */
+     instead of being re-invented. ===== */
 
   /* Font size */
   --text-2xs: 10px; --text-xs:  11px; --text-sm:  12px; --text-base: 13px;

@@ -1,7 +1,5 @@
 'use strict';
-// Which file feeds the left (source-language) column of the SRT review,
-// single-sourced for the SPA and the Node test suite
-// (tests/test_review_source_srt.js).
+// Which file feeds the left (source-language) column of the SRT review.
 //
 // source/<lang>.srt is the file as downloaded and is never edited; a corrected
 // one (re-timed to the speech, or built where none was published) lives in

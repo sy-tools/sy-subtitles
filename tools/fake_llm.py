@@ -1,6 +1,6 @@
 """Stand-in for claude-code-action during a dry-run pipeline replay.
 
-Reads canned responses from a snapshot directory (see bootstrap_snapshot)
+Reads canned responses from a snapshot directory (see TESTING.md)
 and writes them into the work tree where the real pipeline expects them.
 
 Usage:

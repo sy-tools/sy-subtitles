@@ -41,7 +41,6 @@ def run_whisper(video_path, output_path, model="medium", language="en"):
     model_obj = WhisperModel(model, device="cpu", compute_type="int8")
     print(f"Model loaded in {time.time() - t0:.1f}s", flush=True)
 
-    # Get audio duration for progress estimation
     audio_duration = 0
     try:
         probe = subprocess.run(
@@ -94,7 +93,6 @@ def run_whisper(video_path, output_path, model="medium", language="en"):
                 {"start": w.start, "end": w.end, "word": w.word.strip()} for w in seg.words if w.word.strip()
             ]
         segments.append(seg_data)
-        # Progress every 60s of audio
         mins = int(seg.end / 60)
         if mins > last_progress:
             last_progress = mins

@@ -1,11 +1,9 @@
-// OAuth code→token exchange for the review SPA (Cloudflare Worker handler).
-// The GitHub App's client_secret must never ship in the static SPA, so this
-// Worker performs the one privileged step of the login flow:
-//   POST /exchange {code} -> {token}
-// Env (wrangler vars/secrets): GH_CLIENT_ID, GH_CLIENT_SECRET, ALLOWED_ORIGINS
-// (comma-separated origins). Single source: index.mjs adapts this handler to
-// the Workers runtime; the Node test suite requires it directly. Tokens and
-// codes are never logged.
+// OAuth code→token exchange for the review SPA: the GitHub App's
+// client_secret must never ship in the static SPA, so this Worker does the one
+// privileged step, POST /exchange {code} -> {token}.
+// Env: GH_CLIENT_ID, GH_CLIENT_SECRET, ALLOWED_ORIGINS (comma-separated).
+// CommonJS so the Node tests can require it; index.mjs adapts it to Workers.
+// Never log tokens or codes.
 
 function corsHeaders(origin) {
   return {

@@ -1,8 +1,6 @@
 """Burn Ukrainian subtitles into a video, matching the SPA's fullscreen look.
 
 Converts an SRT into an ASS subtitle file and invokes ffmpeg with libass.
-Replaces the Pillow-PNG-per-subtitle workaround used when the local ffmpeg
-lacks libass.
 
 Sizing is driven by dimensionless ratios of the video frame, never by pixels:
 fullscreen draws its subtitle band on the displayed video's own box, in
@@ -27,12 +25,9 @@ from .srt_utils import parse_srt
 
 # Vendored rather than apt-installed: a silent substitution would re-wrap the
 # entire corpus. It lives under site/ because the fullscreen preview loads this
-# very file (tokens.css, `--f-subtitle`), so the preview and the burn draw the
-# same glyphs and break lines in the same places. The preview used to draw a
-# system Georgia (the SPA's serif stack, Fraunces having no Cyrillic) and PT
-# Serif stood in for it here — close, but a different face on every device, and
-# on real cues far enough off to re-wrap. Georgia itself cannot be served: its
-# licence forbids hosting it as a web font.
+# very file (tokens.css, `--f-subtitle`), so both break lines in the same places.
+# A system font would differ per device, and Georgia's licence forbids serving
+# it as a web font.
 # Source: Google Fonts PT Serif Web Regular v1.000W, OFL (LICENSE-PTSerif.txt).
 # Its Win metrics (upm 1000, ascent 1039, descent 286) are what make
 # LINE_ADVANCE correct and are pinned by tests.
@@ -77,9 +72,6 @@ def escape_ass_text(text):
     Braces would otherwise be read as an override block and disappear. Incoming
     line breaks are dropped because the generator re-wraps the text itself.
     """
-    # The literal below is U+00A0. _WS_RUN would fold it too, so this replace
-    # is redundant today and spelled out on purpose: if anyone ever narrows the
-    # regex to [ \t]+, NBSP handling must not disappear silently with it.
     if "\\" in text:
         # ASS has no escape for a backslash. Passed through, a typed \N is a
         # hard line break the wrapper never counted — the band is sized for one
@@ -87,6 +79,8 @@ def escape_ass_text(text):
         # worse: `a\{b}` becomes `a\\{b\}`, where libass reads \\ as a literal
         # backslash and {b\} as an override block that swallows the text.
         raise ValueError(f"subtitle text contains a backslash: {text!r}")
+    # Redundant with _WS_RUN on purpose: narrowing that regex to [ \t]+ must
+    # not silently drop NBSP handling.
     flat = text.replace("\u00a0", " ")
     flat = _WS_RUN.sub(" ", flat).strip()
     return flat.replace("{", r"\{").replace("}", r"\}")
@@ -200,8 +194,8 @@ def build_ass_header(width, height, font_size, font_name, margin_h, margin_v):
     ASS counterpart of the SPA's `0 0 2px rgba(0,0,0,.9)` halo; the gradient
     band behind the text does the rest of the legibility work. Its Shadow field
     is 0 on purpose, not by oversight: the soft vertical drop shadow is applied
-    per event in Task 3 through `{\blur...\xshad0\yshad...}` override tags, and
-    a style-level offset here would draw a second, unblurred copy underneath.
+    per event (dialogue_event) through `{\blur...\xshad0\yshad...}` override
+    tags, and a style-level offset here would draw a second, unblurred copy underneath.
     Band draws the gradient rectangles with no border or shadow of its own.
     """
     # The CSS halo is 0 0 2px at a ~77px font — ~2.5% of the font size, which
@@ -236,7 +230,7 @@ def build_ass_header(width, height, font_size, font_name, margin_h, margin_v):
             # OutlineColour alpha 1A ~ the CSS 0 0 2px rgba(0,0,0,.9) halo.
             # BackColour (alpha 26 ~ the 0 2px 8px rgba(0,0,0,.85) drop shadow)
             # is the shadow's colour. It draws nothing while the Shadow field
-            # below is 0, and comes alive when Task 3's per-event \yshad
+            # below is 0, and comes alive when dialogue_event's per-event \yshad
             # override gives the shadow a non-zero offset — it is not dead.
             f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H00FFFFFF,"
             f"&H1A000000,&H26000000,0,0,0,0,100,100,0,0,1,{outline},0,"
@@ -286,10 +280,8 @@ def band_event(start_ms, end_ms, width, band_top, band_height, steps=DEFAULT_GRA
     One event per strip, not one event holding every strip: libass lays each
     drawing out like a glyph and advances the pen by its bounding-box width, so
     strips packed into a single event render at x=0, W, 2W, ... and all but the
-    first fall off the frame. Rendered through libass 0.17.5 on a grey 1920x1080
-    clip, three strips in one event drew only the first, while the same three as
-    separate \\pos-ed events drew the full-width gradient correctly. Each strip
-    therefore draws from its own origin and carries its absolute frame Y in \\pos.
+    first fall off the frame. Each strip therefore draws from its own origin and
+    carries its absolute frame Y in \\pos.
 
     All strips share the given timings. The caller decides the span: the text's
     own cue timings, or a longer window that bridges the gap to the next cue —
@@ -487,9 +479,8 @@ def font_selection_error(stderr, font_name, font_file=None, require_evidence=Tru
     """Return a message if libass did not render with `font_name`, else None.
 
     Checked *positively* — the resolution line libass logs on success is stable
-    across versions, whereas the wording it uses on a miss is not: 0.17.5 says
-    "Using default font family", which contains none of the words an earlier
-    blocklist-style check looked for. Since a substituted face changes every
+    across versions, whereas the wording it uses on a miss is not. Since a
+    substituted face changes every
     measured width, and therefore every line break in every burned video, a
     result that cannot be proven correct is treated as a failure.
 
@@ -501,12 +492,9 @@ def font_selection_error(stderr, font_name, font_file=None, require_evidence=Tru
     # Sequential, because ORDER is what tells a substitution from a fallback.
     # libass selects the primary face first; only when a glyph is missing from
     # it does it log "Glyph 0x… not found, selecting one more font" and then a
-    # second resolution line for the fallback face. Twelve of the corpus's
-    # videos carry Devanagari mantras that PT Serif does not cover: their
-    # fallback resolutions are legitimate — the layout metrics all come from
-    # the primary — and condemning them made those talks unrenderable. A wrong
-    # face BEFORE any fallback marker is still the substitution this function
-    # exists to catch.
+    # second resolution line for the fallback face. Such fallbacks (Devanagari
+    # mantras PT Serif lacks) are legitimate: the layout metrics still come from
+    # the primary. A wrong face BEFORE any fallback marker is a substitution.
     faces = []
     fallback_engaged = False
     for line in stderr.splitlines():
@@ -726,9 +714,6 @@ def main(argv=None):
     print(f"[burn] {width}x{height}, FontSize {font_size}, ASS at {ass_path}")
 
     fonts_dir = os.path.dirname(os.path.abspath(args.font_file))
-    # Pre-flight: prove the font can draw *these* subtitles before spending an
-    # encode on them. Probing a fixed string would leave a stray character in
-    # one cue to be discovered twenty minutes later.
     verify_font_selection(args.font_name, fonts_dir, args.font_file, probe_text_for(cues))
 
     cmd = build_ffmpeg_command(args.video, ass_path, args.output, fonts_dir, args.progress_file, clip)
@@ -736,15 +721,12 @@ def main(argv=None):
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         raise SystemExit(f"ffmpeg failed:\n{proc.stderr[-4000:]}")
-    # Second net, now that the probe covers the content too: this catches only
-    # what a single frame of the real document could still differ on.
-    # Silence is tolerated here — see font_selection_error.
-    # ffmpeg can truncate on a damaged source and still exit 0. Its captured
-    # stderr is the only evidence; dropped here, a green job with a short file
-    # explains itself to nobody. Tail-bounded so a chatty encode cannot flood
-    # the render log.
+    # ffmpeg can truncate on a damaged source and still exit 0; its stderr is
+    # then the only evidence. Tail-bounded so a chatty encode cannot flood the log.
     if proc.stderr:
         sys.stderr.write("[burn] ffmpeg stderr (tail):\n" + proc.stderr[-4000:] + "\n")
+    # Second net after the pre-flight probe; silence is tolerated here — see
+    # font_selection_error.
     error = font_selection_error(proc.stderr, args.font_name, font_file=args.font_file, require_evidence=False)
     if error:
         # Never leave a wrongly wrapped file behind: it looks like a finished burn.

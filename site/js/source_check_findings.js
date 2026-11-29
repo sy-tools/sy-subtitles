@@ -2,9 +2,6 @@
 // (state/source-check/{talk_id}.json, written by tools/source_report.py
 // report_json) as a read-only list, each finding located by transcript line
 // and by video and time. Grouped as the Markdown report groups them.
-//
-// Single source: loaded via <script src="js/source_check_findings.js"> in
-// site/index.html AND required by the Node test suite — no inline mirror.
 
 var _scv = typeof module !== 'undefined' && module.exports
   ? require('./source_check_view')

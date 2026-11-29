@@ -55,11 +55,6 @@ def _require(obj: Any, key: str, expected_type: type, source: str, path: str) ->
     return value
 
 
-# ---------------------------------------------------------------------------
-# whisper.json
-# ---------------------------------------------------------------------------
-
-
 def validate_whisper_json(path: str) -> dict:
     """Validate a whisper.json file and return its parsed contents."""
     try:
@@ -68,12 +63,10 @@ def validate_whisper_json(path: str) -> dict:
     except (OSError, json.JSONDecodeError) as e:
         raise SchemaError("whisper.json", path, f"cannot read/parse: {e}") from None
 
-    # `language` is informational — older whisper outputs omitted it and the
-    # downstream tools tolerate absence, so we only type-check when present.
+    # `language` is optional (older whisper outputs omitted it).
     if "language" in data and not isinstance(data["language"], str):
         raise SchemaError("whisper.json", path, "language must be a string when present")
-    # `duration` (seconds of decoded audio) is missing from files written
-    # before it was recorded; consumers then leave the subtitle tail unbounded.
+    # `duration` is absent from older files; consumers then leave the subtitle tail unbounded.
     if "duration" in data:
         duration = data["duration"]
         if isinstance(duration, bool) or not isinstance(duration, (int, float)) or duration <= 0:
@@ -97,9 +90,7 @@ def validate_whisper_json(path: str) -> dict:
             raise SchemaError("whisper.json", path, f"{seg_path}.start={start} negative")
         if end < start:
             raise SchemaError("whisper.json", path, f"{seg_path}: end {end} < start {start}")
-        # Whisper legitimately produces overlapping segments (multi-speaker,
-        # silence trimming, VAD re-ordering). Only flag *catastrophic* rewinds
-        # that indicate a corrupt file.
+        # Whisper legitimately overlaps segments; only a large rewind means a corrupt file.
         if start < prev_end - 20.0:
             raise SchemaError(
                 "whisper.json",
@@ -122,10 +113,6 @@ def validate_whisper_json(path: str) -> dict:
 
     return data
 
-
-# ---------------------------------------------------------------------------
-# meta.yaml
-# ---------------------------------------------------------------------------
 
 ALLOWED_LANGUAGES = frozenset({"en", "hi", "mr", "fr", "it", "es", "de", "pt", "ru"})
 DATE_RE_LEN = 10  # YYYY-MM-DD
@@ -158,9 +145,8 @@ def validate_meta_yaml(path: str) -> dict:
             f"language {language!r} not in allowed set {sorted(ALLOWED_LANGUAGES)}",
         )
 
-    # Talk-level editorial remarks to keep out of the subtitles (see
-    # glossary/subtitle_omit.yaml). Optional, but a malformed spec must fail
-    # loudly — silently ignoring it ships the very remarks it was meant to strip.
+    # Optional, but a malformed spec must fail loudly: ignoring it would ship the
+    # very remarks it was meant to strip.
     if "subtitle_omit" in data:
         omit = data["subtitle_omit"]
         if not isinstance(omit, list):
@@ -169,8 +155,7 @@ def validate_meta_yaml(path: str) -> dict:
             if not isinstance(phrase, str) or not phrase.strip():
                 raise SchemaError("meta.yaml", path, f"subtitle_omit[{i}] must be a non-empty string")
 
-    # A talk may legitimately have no video — e.g. a letter or other text-only
-    # translation. videos may be absent or empty; validate whatever is present.
+    # A text-only talk (e.g. a letter) has no videos.
     videos = data.get("videos", [])
     if not isinstance(videos, list):
         raise SchemaError("meta.yaml", path, f"videos must be a list, got {type(videos).__name__}")
@@ -190,20 +175,15 @@ def validate_meta_yaml(path: str) -> dict:
         seen_slugs.add(slug)
 
         _require(video, "title", str, "meta.yaml", v_path)
-        # Links are stored obfuscated as `video_ref` (see tools/vimeo_codec.py).
-        # A leftover plaintext `vimeo_url` (stale bookmarklet / hand edit) must
-        # fail loudly here — the no-fallback reader would otherwise silently
-        # drop it, leaving the link both unplayable and exposed in plaintext.
+        # A leftover plaintext `vimeo_url` must fail here: the no-fallback reader would
+        # silently drop it, leaving the link unplayable and exposed in plaintext.
         if "vimeo_url" in video:
             raise SchemaError(
                 "meta.yaml",
                 path,
                 f"{v_path}.vimeo_url is plaintext — store it obfuscated as video_ref (python -m tools.mask_video_refs)",
             )
-        # validate_video_ref decodes the ref and checks it per provider: a
-        # Vimeo URL against the vimeo_url allowlist, a YouTube id against its
-        # pattern. What a viewer watches is Vimeo or YouTube, never a Drive
-        # file. A video may legitimately have no link (text-only talk).
+        # What a viewer watches is Vimeo or YouTube, never a Drive file.
         video_ref = video.get("video_ref", "")
         if video_ref:
             try:
@@ -211,9 +191,8 @@ def validate_meta_yaml(path: str) -> dict:
             except InvalidWorkflowInput as e:
                 raise SchemaError("meta.yaml", path, f"{v_path}.video_ref: {e}") from None
 
-        # Downloadable copies of a YouTube video (Drive files), in mirror
-        # order. Only a YouTube video has them: a Vimeo one downloads from
-        # Vimeo itself, and a video with no link has nothing to mirror.
+        # Downloadable Drive copies, in mirror order; only a YouTube video has them
+        # (Vimeo downloads from Vimeo itself).
         if "media_refs" in video:
             media_refs = video["media_refs"]
             if not isinstance(media_refs, list):
@@ -241,8 +220,6 @@ def validate_meta_yaml(path: str) -> dict:
                     raise SchemaError("meta.yaml", path, f"{v_path}.media_refs[{j}] is a duplicate of an earlier entry")
                 seen_media_ids.add(media_id)
 
-    # The talk_id (directory name) isn't in the file but if the caller passes
-    # a repo-relative path we can sanity-check it too.
     if "/talks/" in path or path.startswith("talks/"):
         parts = path.replace("\\", "/").split("/")
         try:

@@ -1,18 +1,10 @@
 name: Pipeline Matrix Dryrun
 run-name: "Matrix dryrun ${{ github.event_name }}"
 
-# Drives subtitle-pipeline.yml with dry_run=true over a matrix of
-# (talk, mode) cells. Zero API cost — every LLM step is replaced by
-# fake_llm pulling canned responses from tests/fixtures/pipeline_snapshots.
-#
-# Failing cells surface regressions in the pipeline YAML itself, the
-# Python build_map/build_srt/optimize_srt stack, or the fake_llm ↔
-# verify_snapshot contract — things the standalone tools.pipeline_dryrun
-# local test does NOT cover (Actions wiring, matrix-job flow, artifact
-# passing, cancellation guards).
-#
-# Trigger: workflow_dispatch or scheduled cron. Never runs on PRs so
-# the matrix isn't held hostage by unrelated PR traffic.
+# Every LLM step is replaced by fake_llm replaying
+# tests/fixtures/pipeline_snapshots, so this costs no API calls. It covers what
+# local tests cannot: Actions wiring, matrix-job flow, artifact passing,
+# cancellation guards. Never on PRs, so unrelated PR traffic cannot hold it up.
 
 on:
   workflow_dispatch:
@@ -29,9 +21,8 @@ on:
   schedule:
     - cron: "23 3 * * 1"  # Monday 03:23 UTC, weekly
 
-# Permissions must be a superset of subtitle-pipeline.yml — even though
-# dry-run never commits, GitHub validates permissions statically against
-# the reusable workflow's declared needs.
+# A superset of subtitle-pipeline.yml's even though dry-run never commits:
+# GitHub checks a reusable workflow's permissions statically.
 permissions:
   contents: write
   id-token: write
@@ -39,10 +30,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  # ── KNOWN-GOOD corpus ────────────────────────────────────────────────────
-  # These 4 talks pass validate_subtitles against shipped uk.srt. All other
-  # talks are excluded until their shipped text/SRT pairs are fixed.
-  # Source of truth: tools.bootstrap_snapshot.KNOWN_GOOD_TALKS.
+  # Only talks with a snapshot under tests/fixtures/pipeline_snapshots can run.
   full:
     if: github.event_name == 'schedule' || inputs.mode == 'full' || inputs.mode == 'all'
     strategy:

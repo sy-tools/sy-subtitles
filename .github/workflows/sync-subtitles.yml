@@ -16,28 +16,22 @@ permissions:
   # Dispatching ci.yml after the bot push — see "Commit and push".
   actions: write
 
-# Overlapping runs race on the final push: the loser's push is rejected
-# non-fast-forward, which would surface as a spurious red on a PR whose
-# sync actually succeeded. One run per PR, newest wins.
-#
-# Draft-payload runs get a group of their own. Finalizing a draft pushes
-# the last commit and then flips the PR ready; the `synchronize` run for
-# that push still carries draft=true and can be queued AFTER the
-# `ready_for_review` run. In a shared group it cancels the real run and is
-# then skipped by the draft guard below — and the sync never runs at all.
+# One run per PR, newest wins: overlapping runs race on the final push and the
+# loser goes red on a sync that succeeded.
+# Draft-payload runs get their own group: finalizing a draft pushes and then
+# flips it ready, and the push's `synchronize` run (still draft=true) can queue
+# AFTER the `ready_for_review` run, cancel it, then be skipped by the draft
+# guard — so the sync would never run.
 concurrency:
   group: sync-pr-${{ github.event.pull_request.number }}-draft-${{ github.event.pull_request.draft }}
   cancel-in-progress: true
 
 jobs:
   sync:
-    # Draft PRs are the SPA edit auto-sync's live workspace: it commits the
-    # edited files in the background every few seconds of editing. Running
-    # the reconciliation on each of those pushes would be a CI storm, and
-    # its bot commits would race the client's next push. Sync only real PRs.
-    # Bot branches carry a pipeline build: transcript and SRTs regenerated
-    # together, with no reviewer edit to reconcile. Syncing one rewrites the
-    # transcript the build was made from.
+    # Draft PRs are the SPA auto-sync's live workspace, pushed every few
+    # seconds of editing: syncing each push would storm CI and race the
+    # client's next push. Bot branches carry a pipeline build with no reviewer
+    # edit; syncing one would rewrite the transcript the build was made from.
     if: github.event.pull_request.draft == false && !startsWith(github.head_ref, 'bot/')
     runs-on: ubuntu-latest
     steps:
@@ -51,27 +45,15 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
 
-      # tools.sync_pr resolves its own baseline — the last bot sync commit
-      # on this branch, else the merge-base with main — then runs the
-      # two-pass SRT↔transcript sync (with per-video effective-old
-      # baselines for mixed PRs) against a shadow copy of each talk. It
-      # writes nothing unless every target of every talk succeeded, so a
-      # non-zero exit means the working tree is untouched and there is no
-      # partial result to preserve. Failures come out as ::error:: lines.
+      # tools.sync_pr writes nothing unless every target of every talk
+      # succeeded, so a non-zero exit leaves the tree untouched.
       - name: Sync, optimize, validate
         run: python -m tools.sync_pr
 
       - name: Refresh typo-hint wordlist
-        # A reviewer's edit is a corpus change: site/dict/words_uk.txt is
-        # generated from transcript_uk.txt and final/uk.srt, the two files this
-        # bot rewrites. Fix a transliteration and the committed list still
-        # describes the OLD spelling — so the SPA underlines the very word the
-        # reviewer just chose, and the guard in ci.yml fails whichever pull
-        # request happens to come next. Rebuild it here, where the change is
-        # made, exactly as the pipeline does for the talks it builds.
-        #
-        # Gated on success() for the same reason the commit below is: a failed
-        # sync leaves the tree untouched, so there is nothing new to describe.
+        # words_uk.txt is generated from the two files this bot rewrites; left
+        # stale, the SPA underlines the spelling the reviewer just chose and
+        # ci.yml's guard fails the next PR. A failed sync changed nothing.
         if: success()
         run: python -m tools.build_wordlist
 

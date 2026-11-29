@@ -1,7 +1,5 @@
 // Transcript-mode video sync: which stretch of the video each transcript
-// paragraph is spoken in. Single source: loaded by the browser via
-// <script src="js/paragraph_timing.js"> in site/index.html AND required by the
-// Node test suite — no inline mirror.
+// paragraph is spoken in.
 //
 // The subtitles are cut out of the transcript, so a block's text is a verbatim
 // run of it — while a paragraph need not be in the subtitles at all (a title

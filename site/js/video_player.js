@@ -1,11 +1,9 @@
 // One player interface over the Vimeo SDK and the YouTube IFrame API, for the
-// preview and the sync player. Single source: loaded by the browser via
-// <script src="js/video_player.js"> in site/index.html AND required by the
-// Node test suite (tests/test_video_player.js).
+// preview and the sync player.
 //
 // A video is a source from js/vimeo_codec.js decodeVideoSource:
-// {provider: 'vimeo' | 'yt' | 'gd', id, watchUrl}. A Drive mirror ('gd') is a
-// download for CI, never something the page plays.
+// {provider: 'vimeo' | 'yt' | 'gd' | 'bn', id, watchUrl}. Drive ('gd') and
+// Bunny ('bn') are downloads for CI, never something the page plays.
 //
 // Player: {provider, ready(), getCurrentTime(), setCurrentTime(s),
 //          getDuration(), getPaused(), getAspect(), play(), pause(),
@@ -29,8 +27,8 @@ var YT_PAUSED = 2;
 var YT_ENDED = 0;
 var YT_BUFFERING = 3;
 // seekTo starts playback from any state but playing or paused (cued,
-// unstarted, ended) — measured 2026-11-23: cued -> buffering -> playing about
-// 0.6 s after the call. Vimeo's setCurrentTime never plays, and the SPA seeks
+// unstarted, ended): cued -> buffering -> playing about 0.6 s after the
+// call. Vimeo's setCurrentTime never plays, and the SPA seeks
 // a stopped player (resume on open, a click on a row). So a start that comes
 // this soon after such a seek is the seek's, and is paused; buffering renews
 // the wait. A browser that blocks the start leaves nothing to pause, and past
@@ -53,10 +51,9 @@ function isPlayableSource(source) {
 }
 
 function vimeoEmbed(url) {
-  // A video with no/undecodable link must not crash the caller, and anything
-  // that is not a recognised Vimeo URL yields '' rather than the raw input,
-  // which would otherwise reach iframe.src (a javascript:/data:/
-  // protocol-relative link from meta.yaml would load/run in the iframe).
+  // Anything that is not a recognised Vimeo URL yields '' rather than the raw
+  // input, which would reach iframe.src (a javascript:/data:/protocol-relative
+  // link from meta.yaml would load/run in the iframe).
   if (!url || typeof url !== 'string') return '';
   var m = url.match(/vimeo\.com\/(\d+)\/([a-f0-9]+)/);
   if (m) return 'https://player.vimeo.com/video/' + m[1] + '?h=' + m[2];
@@ -215,9 +212,8 @@ function createYouTubePlayer(iframe, source, env) {
   // A rejection nobody asked about yet must not surface as unhandled.
   readyPromise.catch(function () {});
 
-  // cc_load_policy=0 does not keep YouTube's own captions off (measured
-  // 2026-11-23: they showed under ours); the captions module loads with
-  // playback, so it is unloaded each time playback starts.
+  // cc_load_policy=0 does not keep YouTube's own captions off; the captions
+  // module loads with playback, so it is unloaded each time playback starts.
   function unloadCaptions() {
     try { yt.unloadModule('captions'); } catch (e) { /* no captions module */ }
   }
@@ -343,9 +339,8 @@ function createVideoPlayer(iframe, source, env) {
 
 // The still over a YouTube player before it first plays: YouTube's own
 // unstarted embed puts the title, the channel and a large play button across
-// the middle of the picture, and none of it can be moved; amruta.org shows the
-// still with a small play button in the bottom-left corner instead, and so do
-// we. The player under it is live from the start, so seeking and the sync
+// the middle of the picture, and none of it can be moved; this shows the still
+// with a small play button bottom-left, as amruta.org does. The player under it is live from the start, so seeking and the sync
 // bar work before playback as they do without the poster.
 // A mobile browser may refuse playback the page starts (the YouTube API says
 // playVideo() does not work in every mobile environment): if the player has

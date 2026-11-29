@@ -94,8 +94,6 @@ def sanitize_file_text(text: str) -> str:
     return bom + sanitize_invisible(text)
 
 
-# --- Ukrainian typography (glossary/AGENTS.md) --------------------------------
-
 _APOSTROPHE_RE = re.compile("['‘ʼ]")
 _DASH_RE = re.compile("[—‒−―]")
 # A hyphen standing in for a dash: both sides open (space/tab or a line
@@ -114,12 +112,9 @@ _ELLIPSIS_SPACE_RE = re.compile(r"(?<=\w)[ \t]+\.\.\.")
 # the opening guillemet itself so that consecutive quotes nest rather than
 # alternate, and every odd space: the typing-time pass leaves whitespace alone,
 # so the character before a just-typed quote is often the NBSP contenteditable
-# injected for the space before it.
-#
-# _FIELD_BREAKS is spelled out here rather than left implicit: sanitize_field_text
-# folds every one of them to a space, so a quote after one opens once the value
-# is stored. Missing U+2028 made the typing-time pass close it instead, and the
-# field then showed the opposite of what saving produced.
+# injected for the space before it. Every field break is included because
+# sanitize_field_text folds them to a space, so a quote after one opens once
+# stored; the typing-time pass must agree.
 _FIELD_BREAKS = "\t\n\r\u2028\u2029"
 _QUOTE_OPENS_AFTER = set(" ([{«–") | set(_FIELD_BREAKS) | set(ODD_SPACES)
 
@@ -201,12 +196,9 @@ def sanitize_edited_text(text: str, lang: str) -> str:
     return text
 
 
-# --- Path classification -------------------------------------------------------
-
 # Ukrainian content carrying prose. Everything else -- English and Hindi
 # transcripts, meta.yaml, JSON artefacts, source code -- gets invisible-character
-# cleanup only. No Ukrainian JSON artefact is tracked under talks/ today; the
-# only uk_blocks.json files live under tests/fixtures, which is not scanned.
+# cleanup only.
 _UK_CONTENT_RE = re.compile(r"(^|/)(transcript_uk\.txt|uk\.txt|[^/]*uk[^/]*\.srt)$")
 
 # Fixtures are captured raw input -- amruta page dumps, pipeline snapshots. They
@@ -222,9 +214,6 @@ def is_uk_content_path(path: str) -> bool:
 def is_scanned_path(path: str) -> bool:
     """True when the file is subject to the hygiene guard at all."""
     return not path.replace("\\", "/").startswith(_UNSCANNED_PREFIXES)
-
-
-# --- Whole-file check / fix ----------------------------------------------------
 
 
 def _normalize_uk_file(text: str) -> str:
@@ -301,9 +290,6 @@ def check_text(text: str, *, uk: bool) -> list[str]:
             if _ELLIPSIS_SPACE_RE.search(cleaned):
                 issues.append("space before an ellipsis")
     return issues
-
-
-# --- CLI -----------------------------------------------------------------------
 
 
 def _relativize(path: str) -> str:

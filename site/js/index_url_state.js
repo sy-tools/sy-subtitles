@@ -1,17 +1,8 @@
-// Pure helpers for reflecting the index view's search/filter state in real URL
-// query params (?q=, ?f=). Single source: loaded by the browser via
-// <script src="js/index_url_state.js"> in site/index.html AND required by the
-// Node test suite — no inline mirror.
-//
-// Why query params, not the hash: the router deliberately strips the hash on the
-// index (history.replaceState to pathname + search) but PRESERVES location.search
-// — and ?branch= already lives there. So index state belongs in query params too,
-// and buildIndexSearch must round-trip every unrelated param (branch) untouched.
-//
-// There is intentionally no ?sort= — the index has no sort control to bind it to.
+// Index search/filter state as ?q= and ?f=. Query params, not the hash: the
+// router strips the hash on the index but preserves location.search, so every
+// unrelated param (?branch=) must round-trip untouched.
 
-// 'mine' = talks whose review-status reviewer is the signed-in GitHub login;
-// only meaningful when signed in, harmless (matches nothing) otherwise.
+// 'mine' matches nothing when signed out.
 var INDEX_FILTERS = ['all', 'needs-review', 'in-review', 'pending', 'approved', 'mine',
   'op-all', 'op-new', 'op-pipeline', 'op-translator', 'op-review', 'op-qa', 'op-ready', 'op-delivered',
   'op-attention'];
@@ -28,16 +19,13 @@ function readIndexQuery(search) {
   return _params(search).get('q') || '';
 }
 
-// Returns the filter only when it is one of the known values; otherwise null,
-// which the caller reads as "fall back to the saved/default filter".
+// null means "fall back to the saved/default filter".
 function readIndexFilter(search) {
   var f = _params(search).get('f');
   return f && INDEX_FILTERS.indexOf(f) !== -1 ? f : null;
 }
 
-// Build the new query string (no leading '?') from the current search plus the
-// desired index state. q is omitted when empty; f is omitted when it equals the
-// mode default or is not a known filter. All other params survive.
+// No leading '?'.
 function buildIndexSearch(currentSearch, state) {
   var params = _params(currentSearch);
   var query = (state && state.query) || '';

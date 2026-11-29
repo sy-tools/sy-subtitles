@@ -1,7 +1,6 @@
 // The review screen's synced video player: the bar above the review grid, its
 // splitter (#sync-player-resize), Follow, keyboard control and the per-video
-// state it keeps in storage. Single source for the browser (script tag) and the
-// Node tests.
+// state it keeps in storage.
 //
 // index.html makes the one instance, the global SyncPlayer, right after the
 // module tag. Making it reads nothing: every dep is reached only once a caller
@@ -37,9 +36,8 @@ function createSyncPlayer(deps) {
   var resizePointerMove = null;
   var resizePointerUp = null;
 
-  // Bar height in vh. The minimum mirrors the CSS media-query default
-  // (desktop 25vh / mobile 22vh) so dragging never snaps the bar above
-  // the rendered initial size on first interaction.
+  // Bar height in vh. The minimum mirrors the CSS default (--sync-player-h in
+  // tokens.css) so a first drag never snaps the bar above its rendered size.
   var BAR_MAX_VH = 75;
   var BAR_MIN_DESKTOP_VH = 25;
   var BAR_MIN_MOBILE_VH = 22;
@@ -51,8 +49,6 @@ function createSyncPlayer(deps) {
   var SCROLL_GUARD_MS = 1000;
   var SEEK_STEP_MS = 5000;
 
-  // isPlayableSource and embedUrl are pure: require()d in Node, the globals
-  // js/video_player.js's own <script src> in <head> sets in the browser.
   function videoLib() {
     if (typeof module !== 'undefined' && module.exports) return require('./video_player');
     return { isPlayableSource: isPlayableSource, embedUrl: embedUrl };
@@ -64,7 +60,7 @@ function createSyncPlayer(deps) {
       lastTime: 0, currentIdx: null, currentEnIdx: null,
       player: null, isAutoScrolling: false, isResizing: false,
       talkId: talkId, videoSlug: videoSlug,
-      // null = "use CSS default" (desktop 25vh / mobile 22vh) until first drag.
+      // null = the CSS default until the first drag.
       barHeightVh: null,
       _rowsCacheSrc: null, _rowsCache: { uk: [], en: [] },
     };
@@ -160,15 +156,9 @@ function createSyncPlayer(deps) {
     if (resizeHandle) resizeHandle.addEventListener('pointerdown', onResizeStart);
     doc.addEventListener('keydown', onGlobalKeydown);
     win.addEventListener('scroll', onWindowScroll, { passive: true });
-    // Only expose the sync-player toggle when the current video actually
-    // has a playable source. Without this check the button lingered with
-    // stale "Hide video" text after switching to a video that has no
-    // playable source at all.
     var playable = videoHasPlayer(talkId, videoSlug);
     if (btnSync) btnSync.style.display = playable ? '' : 'none';
-    // Refresh the button label off the fresh state so stale text from a
-    // previous video (e.g. "Hide video" after we tore down an open bar)
-    // doesn't carry over.
+    // Off the fresh state, so a previous video's "Hide video" doesn't carry over.
     updateToggleBtn();
     // Defer one tick so the caller finishes populating reviewState before show() reads it.
     if (playable && (startAt || (saved && saved.open === true))) win.setTimeout(show, 0);
@@ -176,12 +166,9 @@ function createSyncPlayer(deps) {
 
   function destroy() {
     if (!state) return;
-    // Flush any in-flight throttled persist before we tear down, so the
-    // most recent lastTime / barHeightVh isn't lost on route leave.
     if (persistTimer) { win.clearTimeout(persistTimer); persistTimer = null; }
     persistNow();
-    // DOM-level hide: remove the bar visually without touching state.open,
-    // so the saved "open" flag survives the navigation away from review.
+    // Not hide(): state.open must stay as saved across the navigation away.
     if (bar) bar.setAttribute('hidden', '');
     if (state.player) {
       try { state.player.pause(); } catch (_) {}
@@ -201,15 +188,11 @@ function createSyncPlayer(deps) {
     }
     resizePointerMove = null;
     resizePointerUp = null;
-    // Tear down any in-flight drag styles so a destroy mid-drag (e.g. user
-    // navigates away while resizing) doesn't leave the global ns-resize
-    // cursor + user-select:none stuck on body for the rest of the session.
+    // A destroy mid-drag must not leave the drag styles stuck on body.
     if (resizeHandle) resizeHandle.classList.remove('dragging');
     doc.body.classList.remove('sync-player-resizing');
     doc.removeEventListener('keydown', onGlobalKeydown);
     win.removeEventListener('scroll', onWindowScroll);
-    // Reset the CSS var so the next talk/viewport falls back to the
-    // media-query default instead of inheriting this talk's custom height.
     doc.documentElement.style.removeProperty('--sync-player-h');
     state = null;
     if (btnSync) btnSync.style.display = 'none';
@@ -221,8 +204,8 @@ function createSyncPlayer(deps) {
     // drag and then lose the release to the native context menu, stranding
     // body.sync-player-resizing globally.
     if (e.button !== 0) return;
-    // Defensive: if a previous drag is still in flight (e.g. browser lost
-    // pointerup because the window lost focus), tear it down before starting a new one.
+    // A previous drag can still be in flight when the browser lost its
+    // pointerup (e.g. the window lost focus).
     if (resizePointerMove) {
       doc.removeEventListener('pointermove', resizePointerMove);
       doc.removeEventListener('pointerup', resizePointerUp);
@@ -234,14 +217,12 @@ function createSyncPlayer(deps) {
     }
     e.preventDefault();
     var pointerId = e.pointerId;
-    // Pointer capture routes pointerup to the handle even if released off-screen.
     if (resizeHandle && resizeHandle.setPointerCapture) {
       try { resizeHandle.setPointerCapture(pointerId); } catch (_) {}
     }
     var startY = e.clientY;
     var vpH = win.innerHeight;
-    // Start from the actual rendered height rather than state.barHeightVh,
-    // because the initial state is null (CSS default) until the first drag.
+    // barHeightVh is null (CSS default) until the first drag.
     var startVh = state.barHeightVh != null
       ? state.barHeightVh
       : (bar.getBoundingClientRect().height / vpH) * 100;
@@ -254,8 +235,6 @@ function createSyncPlayer(deps) {
       if (ev.pointerId !== pointerId) return;
       var dyVh = ((ev.clientY - startY) / vpH) * 100;
       state.barHeightVh = clampBarHeight(startVh + dyVh);
-      // Coalesce DOM writes to one per animation frame regardless of
-      // pointer event rate (~60–120 Hz on modern browsers).
       if (rafPending) return;
       rafPending = true;
       win.requestAnimationFrame(function() {
@@ -278,8 +257,6 @@ function createSyncPlayer(deps) {
       if (!state) return;
       if (state.barHeightVh != null) applyBarHeight(state.barHeightVh);
       persistNow();
-      // Resize is a deliberate action — re-engage Follow so the grid
-      // snaps back to the current row in the new viewport geometry.
       state.followPaused = false;
       // The page scrolls itself as the bar's height changes (scroll anchoring),
       // and the browser reports that scroll, with a scrollend, a frame after
@@ -349,7 +326,7 @@ function createSyncPlayer(deps) {
         failOpen();
         updateToggleBtn();
       });
-      // Capture player identity so late events (after destroy+reinit) are ignored.
+      // Late events from a destroyed player are ignored by identity.
       p.on('timeupdate', function(data) {
         if (!state || state.player !== p) return;
         onTimeUpdate(data);
@@ -495,19 +472,12 @@ function createSyncPlayer(deps) {
   }
 
   function scrollRowIntoView(el) {
-    // Swallow scroll events caused by smooth scrollTo so onWindowScroll
-    // doesn't misread auto-scroll as user intent and pause Follow.
+    // So onWindowScroll doesn't misread auto-scroll as user intent.
     state.isAutoScrolling = true;
-    // Account for the sticky sync-player-bar AND the sticky freshness-bar /
-    // view-header sitting above it: native scrollIntoView({block:'center'})
-    // centers relative to the whole viewport and leaves the row behind the
-    // bar. Compute an ABSOLUTE target scroll position (idempotent across
-    // mid-animation re-entries) that puts the row's center in the middle
-    // of the area visible BELOW the bar. Use bar.bottom (viewport-space
-    // y-coordinate) rather than bar.height — at max bar height on a tall
-    // page, the ~80px gap between the viewport top and the bar's top is
-    // large enough that height alone would leave the row visually above
-    // the bar bottom.
+    // Not scrollIntoView({block:'center'}): that centers in the whole viewport
+    // and leaves the row behind the sticky bars. An ABSOLUTE target (idempotent
+    // across mid-animation re-entries) centers it in the area BELOW the bar;
+    // bar.bottom, not bar.height, because sticky headers sit above the bar.
     var barBottom = 0;
     if (bar && !bar.hasAttribute('hidden')) {
       barBottom = bar.getBoundingClientRect().bottom;
@@ -519,10 +489,8 @@ function createSyncPlayer(deps) {
     var targetScrollY = Math.max(0, absRowCenter - targetViewportCenter);
     try { win.scrollTo({ top: targetScrollY, behavior: 'smooth' }); }
     catch (e) { win.scrollTo(0, targetScrollY); }
-    // Prefer the scrollend event (Chrome 114+, Firefox 109+, Safari 17+)
-    // so the guard releases exactly when the smooth animation finishes;
-    // fall back to a generous timeout for older browsers / cases where
-    // the animation is interrupted before scrollend fires.
+    // scrollend releases the guard exactly; the timeout covers browsers
+    // without it and an animation interrupted before it fires.
     var clearGuard = function() {
       win.removeEventListener('scrollend', clearGuard);
       if (state) state.isAutoScrolling = false;
@@ -537,9 +505,8 @@ function createSyncPlayer(deps) {
 
   function seekTo(ms) {
     if (!state || !state.player) return;
-    // Clear pause state synchronously: the next timeupdate after the seek
-    // will call highlightUkRow → scrollRowIntoView with the new row, so we
-    // intentionally do NOT scroll the OLD row here (avoids a brief flash).
+    // Not resumeFollow(): the next timeupdate scrolls to the new row, and
+    // scrolling the OLD row here would flash.
     state.followPaused = false;
     var p = state.player;
     p.setCurrentTime(ms / 1000).catch(function(e) {
@@ -594,8 +561,8 @@ function createSyncPlayer(deps) {
       if (!state || state.player !== p) return;
       return paused ? p.play() : p.pause();
     }).catch(function(e) {
-      // Most often a browser autoplay-policy NotAllowedError on play().
-      // Log so it's visible in devtools; don't toast (Space is hit often).
+      // Most often an autoplay-policy NotAllowedError; no toast, since Space
+      // is hit often.
       console.warn('[SyncPlayer] togglePlayPause:', e);
     });
   }
@@ -640,8 +607,6 @@ function createSyncPlayer(deps) {
 
   function invalidateHighlight() {
     if (!state) return;
-    // Clear live DOM markers as well — callers can rely on a clean slate
-    // even without a full grid rebuild.
     clearCurrentCell('uk');
     clearCurrentCell('en');
     state.currentIdx = null;

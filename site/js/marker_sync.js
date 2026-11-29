@@ -1,37 +1,27 @@
 'use strict';
-// Marker -> GitHub issue auto-sync. Single-source module: required by
-// tests/test_marker_sync.js AND <script src> in index.html. Mirrors edit_sync.js
-// but targets an ISSUE (create / update-body / close / reopen) instead of a
-// branch/PR. The issue body carries a human marker table plus a hidden
+// The issue body carries a human marker table plus a hidden
 // <!-- sy-markers: base64 --> block holding the structured markers, so a 3-way
-// merge needs no separate file. Re-attach is by title: a `markers`-labelled
-// issue titled "Markers: <talkId> / <videoSlug>", found through the list API
-// (no Search). A number this device already knows is trusted before a list
-// that does not show the issue — see the engine's issueForWrite/issueForRead.
+// merge needs no separate file.
 var MARKER_LABEL = 'markers';
 
-// Marker identity: a marker is the same one across devices/reads when its time
-// and text match (comments/tc are mutable content). It is edit_sync's, not a
-// copy: the edit sync doc keys markers by it too, and both modules share one
-// global scope, where a second definition would silently replace the first.
+// edit_sync's, not a copy: the edit sync doc keys markers by it too, and both
+// modules share one global scope, where a second definition would silently
+// replace the first.
 var markerId = typeof markerIdentity === 'function' ? markerIdentity : require('./edit_sync').markerIdentity;
 
-// Deep(ish) copy so an in-place edit of a live marker object (the SPA mutates
-// previewState.markers[i].comment in place) can never mutate a stored `base`
-// snapshot — markers are flat objects, so a per-element Object.assign suffices.
+// The SPA mutates previewState.markers[i].comment in place; a stored `base`
+// must not follow. Markers are flat, so a per-element copy suffices.
 function snapshotMarkers(arr) {
   return (arr || []).map(function (m) { return Object.assign({}, m); });
 }
 
 function markerIssueTitle(talkId, videoSlug) { return 'Markers: ' + talkId + ' / ' + videoSlug; }
 function markerMetaKey(talkId, videoSlug) { return 'sy_marker_issue_' + talkId + '_' + videoSlug; }
-// Tombstones live under their OWN key. The meta key also carries `base`, which
-// is each tab's own view of what it has merged: two tabs legitimately hold
-// different bases, so a key that holds a base can never be a value the tabs
-// agree on — and a `storage` listener on it that answers with a write of its
-// own is a loop (two tabs traded ~15k events a second, for good). The
-// tombstone map is the one thing all tabs of a talk must share, so it is the
-// one thing the `storage` listener watches.
+// Tombstones live under their OWN key. The meta key also carries `base`, each
+// tab's own view of what it has merged: two tabs legitimately hold different
+// bases, so a `storage` listener on that key that answers with a write of its
+// own is an endless loop between tabs. The tombstone map is the one thing all
+// tabs of a talk must share, so it is the one thing the listener watches.
 function markerTombstoneKey(talkId, videoSlug) { return 'sy_marker_tombstones_' + talkId + '_' + videoSlug; }
 
 function b64encode(s) {
@@ -47,7 +37,7 @@ function b64decode(s) {
 
 // Neutralise a value before it goes into a Markdown table cell: `|` breaks the
 // column layout, newlines break the row, and a literal `<!--` would let a
-// crafted marker inject a decoy sy-markers comment (see parseMarkersBlock, I3).
+// crafted marker inject a decoy sy-markers comment (see parseMarkersBlock).
 function escapeCell(s) {
   return String(s || '')
     .replace(/\\/g, '\\\\')   // escape backslash FIRST, else it defeats the `|` escape
@@ -67,7 +57,7 @@ function renderMarkersTable(markers, heading) {
 
 // Global so parseMarkersBlock can take the LAST match: buildIssueBody always
 // appends the authoritative block last, so reading the final match ignores any
-// decoy the human table above it might contain (I3).
+// decoy the human table above it might contain.
 var BLOCK_RE = /<!-- sy-markers: ([A-Za-z0-9+/=]*) -->/g;
 
 function buildIssueBody(markers, heading) {
@@ -86,25 +76,14 @@ function parseMarkersBlock(body) {
   } catch (e) { return []; }
 }
 
-// ADDITIVE 3-way merge for markers: `local ∪ (remote \ base \ tombstones)`,
-// keyed by identity.
-//
-// Issues expose NO CAS token (unlike edit_sync's Contents-API sha), so a remote
-// read can be stale, empty or partial (GitHub eventual consistency, a truncated
-// response, a read racing our own write). Such a read must NEVER be trusted to
-// DELETE a local marker — a plain delete-by-absence merge did exactly that and
-// wiped users' markers on flaky networks. So:
-//   - every LOCAL marker is kept (a stale/empty remote can't remove it);
-//   - a remote marker is added only when its identity is NOT already local AND
-//     was NOT locally deleted (present in `base`, absent from `local`, or
-//     carrying a tombstone — see TOMBSTONE_TTL_MS);
-//   - on a same-identity content conflict LOCAL wins (mirrors edit_sync).
-// Deletions therefore propagate ONLY from an explicit local removal; a marker
-// another device deleted lingers until this device removes it too — a
-// deliberate trade (a stale marker is recoverable, a lost one is not).
-// Result is sorted by time for a stable issue body. `changedVsRemote` (merged
-// set differs from remote by identity+content) arms a push so the remote
-// converges — re-adding local-only markers and healing a stale read.
+// ADDITIVE 3-way merge: `local ∪ (remote \ base \ tombstones)`, keyed by
+// identity. Issues expose NO CAS token (unlike edit_sync's Contents-API sha),
+// so a remote read can be stale, empty or partial, and must NEVER be trusted
+// to DELETE a local marker — a delete-by-absence merge wipes markers on flaky
+// networks. On a same-identity content conflict LOCAL wins (as in edit_sync).
+// A marker another device deleted therefore lingers until this device removes
+// it too — a deliberate trade (a stale marker is recoverable, a lost one is
+// not). Sorted by time for a stable issue body.
 function mergeMarkersInfo(base, local, remote, tombstones) {
   base = base || []; local = local || []; remote = remote || []; tombstones = tombstones || {};
   var localIds = {}, baseIds = {};
@@ -113,7 +92,7 @@ function mergeMarkersInfo(base, local, remote, tombstones) {
   var out = local.slice();
   remote.forEach(function (m) {
     var id = markerId(m);
-    if (localIds[id] || baseIds[id] || hasOwn(tombstones, id)) return;   // already local, or locally deleted
+    if (localIds[id] || baseIds[id] || hasOwn(tombstones, id)) return;
     out.push(m);
   });
   out.sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
@@ -134,8 +113,8 @@ function hasOwn(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key
 // `base` alone cannot remember a deletion: once the deletion is synced, base
 // moves on and no longer holds the marker, so a later read that still shows it
 // (replica lag, a cached response, a GET that raced our PATCH) is
-// indistinguishable from another device adding it — and the marker came back,
-// in the UI and in the issue. A tombstone is the memory base lacks.
+// indistinguishable from another device adding it. A tombstone is the memory
+// base lacks.
 //
 // A tombstone is `{ deletedAt, writtenAt }`. The TTL runs from the write that
 // carried the deletion, not from the click: until it is written (writtenAt ===
@@ -197,10 +176,6 @@ function identitySet(markers) {
 // holds the serial lane, and with it every later flush.
 var MARKER_REQUEST_TIMEOUT_MS = 30000;
 
-// The engine — DI-driven, mirrors edit_sync.js createSyncEngine (timers,
-// inflight serialization, disposed guard, status callback). Targets a GitHub
-// issue: create on first marker, GET+merge+PATCH body on change, close on zero
-// (teardown), reopen on return. Re-attach is list+title only.
 function createMarkerSyncEngine(opts) {
   var api = opts.api, token = opts.token;
   var talkId = opts.talkId, videoSlug = opts.videoSlug;
@@ -227,7 +202,7 @@ function createMarkerSyncEngine(opts) {
     try {
       var stored = JSON.parse(storage.getItem(metaKey));
       return (stored && typeof stored === 'object') ? stored : null;
-    } catch (e) { return null; }   // corrupt -> as if absent
+    } catch (e) { return null; }
   }
   var meta = readStoredMeta() || { number: null, url: null, nodeId: null, base: [] };
   if (!Array.isArray(meta.base)) meta.base = [];
@@ -235,7 +210,7 @@ function createMarkerSyncEngine(opts) {
   function readStoredTombstones() {
     var raw = storage.getItem(stoneKey);
     if (raw === null || raw === undefined) return null;
-    try { return sanitiseTombstones(JSON.parse(raw)); } catch (e) { return {}; }   // corrupt -> empty
+    try { return sanitiseTombstones(JSON.parse(raw)); } catch (e) { return {}; }
   }
   // This tab's copy of the shared map. After every step that touches it, it
   // equals what is stored (see saveTombstones).
@@ -383,8 +358,8 @@ function createMarkerSyncEngine(opts) {
     var local = settleTombstones(getMarkers() || []);
     var info = mergeMarkersInfo(meta.base, local, remote, stones);
     setMarkers(info.markers);
-    // Snapshot: setMarkers made `info.markers` the SPA's live array; an in-place
-    // edit or splice would otherwise mutate base too and corrupt the merge.
+    // setMarkers made `info.markers` the SPA's live array; an in-place edit or
+    // splice would otherwise mutate base too.
     meta.base = snapshotMarkers(info.markers);
     saveMeta();
     info.carried = Object.keys(stones);
@@ -435,12 +410,11 @@ function createMarkerSyncEngine(opts) {
     });
   }
 
-  // Re-attach by title: list the markers-labelled issues and exact-match the
-  // deterministic title. GitHub's list shows a new issue at once; a BROWSER
-  // need not — the list is served `max-age=60`, and from its HTTP cache a
-  // browser answers "no such issue" for a minute after this client created
-  // one. So every page of the list is requested past that cache, and an empty
-  // list is still never the last word on an issue whose number is known.
+  // GitHub's list shows a new issue at once; a BROWSER need not — the list is
+  // served `max-age=60`, so from its HTTP cache a browser answers "no such
+  // issue" for a minute after this client created one. Hence every page is
+  // requested past that cache, and an empty list is still never the last word
+  // on an issue whose number is known.
   function findByTitle() {
     return request(function (f) {
       return gh.listIssuesByLabel(api, token, MARKER_LABEL, fresh(f));
@@ -455,8 +429,6 @@ function createMarkerSyncEngine(opts) {
   function fetchIssue(number) {
     return request(function (f) { return gh.getIssue(api, token, number, f); });
   }
-  // The issue this device last wrote, or null once GitHub says it is gone
-  // (deleted: 404/410) — and then the number is forgotten.
   function fetchKnownIssue() {
     return fetchIssue(meta.number).catch(function (e) {
       if (!e || (e.status !== 404 && e.status !== 410)) throw e;
@@ -469,8 +441,6 @@ function createMarkerSyncEngine(opts) {
   function fetchByTitle() {
     return findByTitle().then(function (row) { return row ? fetchIssue(row.number) : null; });
   }
-  // Both resolve to the issue as GitHub holds it now, or null: there is none.
-  //
   // A write goes to the number this device knows, without asking the list: a
   // flush is what CREATES an issue when it finds none, so it must not depend on
   // a list that can miss one. A read asks the list first — if two issues carry
@@ -497,15 +467,14 @@ function createMarkerSyncEngine(opts) {
       if (disposed) return;
       if (!iss) return createFromLocal();
       // A closed issue carries no active markers; reading its (possibly stale)
-      // body would resurrect just-deleted markers (C1). Treat closed as empty.
+      // body would resurrect just-deleted markers.
       var remote = (iss.state === 'closed') ? [] : parseMarkersBlock(iss.body);
       seqAtStart = editSeq;
       var info = mergeRemote(remote), merged = info.markers;
-      // Empty = teardown: clear the marker block AND close in one PATCH, so a
-      // later reopen/pull cannot resurrect the deleted markers from a stale
-      // body (C1). Otherwise reopen (if closed) AND write the body in ONE
-      // PATCH — a separate reopen then body write leaves a cross-device window
-      // where a concurrent teardown strands the body on a closed issue.
+      // Body and state in ONE PATCH: a separate reopen then body write leaves
+      // a cross-device window where a concurrent teardown strands the body on
+      // a closed issue, and a teardown that left the block could be
+      // resurrected by a later reopen.
       var fields = { body: buildIssueBody(merged, heading), state: merged.length ? 'open' : 'closed' };
       return request(function (f) { return gh.updateIssue(api, token, meta.number, fields, f); }).then(function () {
         if (disposed) return;
@@ -551,11 +520,6 @@ function createMarkerSyncEngine(opts) {
     });
   }
 
-  // Adopt the remote issue's markers on open (another device may have synced).
-  // Additive merge keeps ALL local markers (a stale/empty read can't delete
-  // one) and adds genuinely-new remote markers; `changedVsRemote` arms a push
-  // for any local-only markers so this device converges instead of stranding
-  // them (C2).
   function pull(force) {
     if (disposed) return Promise.resolve();
     if (inflight) return inflight.then(function () { return pull(force); });
@@ -569,21 +533,16 @@ function createMarkerSyncEngine(opts) {
     return issueForRead().then(function (iss) {
       if (disposed) return;
       if (!iss) {
-        // No markers issue yet. If we already hold local markers that predate
-        // this engine (page re-opened with markers from a previous session and
-        // no fresh action, so no notifyEdit fires), arm a push so the first sync
-        // still creates the issue instead of waiting for a new marker action.
+        // Local markers from a previous session fire no notifyEdit, so without
+        // this push the issue would wait for a new marker action.
         var info0 = mergeMarkersInfo(meta.base, getMarkers() || [], []);
         if (info0.changedVsRemote) { armPush(); setStatus('pending'); }
         return;
       }
-      // Closed == no active markers (C1): never seed a resurrection from a
-      // stale body.
       var remote = (iss.state === 'closed') ? [] : parseMarkersBlock(iss.body);
       var info = mergeRemote(remote);
       if (info.changedVsRemote) {
-        // Local still differs from the remote — schedule a push (do not report
-        // `synced`, which would leave local-only markers stranded).
+        // Not `synced`: that would leave local-only markers stranded.
         armPush(); setStatus('pending');
       } else if (!dirty) {
         setStatus(remote.length ? 'synced' : 'idle');

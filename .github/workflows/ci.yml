@@ -1,49 +1,38 @@
 name: CI
 
 on:
-  # Deliberately unfiltered. The one required check on `main` is `gate`, and a
-  # check can only be required if it is always reported — a `paths:` filter here
-  # would mean no run, no gate, and a pull request waiting forever on a check
-  # that is never coming. Which lanes are actually needed is decided by the
-  # `changes` job below, which owns the path list.
+  # Deliberately unfiltered: `gate` is the one required check, and a check can
+  # only be required if it is always reported — with a `paths:` filter a PR
+  # would wait forever on a check that never comes. The `changes` job owns the
+  # path list instead.
   push:
     branches: [main]
   pull_request:
-    # ready_for_review is NOT in the default set (opened, synchronize,
-    # reopened), and flipping a draft to ready pushes no commit. Without it
-    # that transition produces no run, `gate` never reports, and a PR that
-    # needs it to merge has nothing left that could nudge it. Every open PR
-    # here is a draft — the SPA's edit auto-sync works in one.
+    # ready_for_review is not a default type, and flipping a draft to ready
+    # pushes no commit: without it that transition gets no `gate`. Every
+    # SPA edit PR starts as a draft.
     types: [opened, synchronize, reopened, ready_for_review]
-  # A push made with GITHUB_TOKEN starts no workflow, so the sync bot's commit
-  # (sync-subtitles.yml) would become a PR head with no `gate` on it. Dispatch
-  # is the one event that token may trigger; the bot fires it after its push.
-  # `changes` has no range to compare for this event and runs every lane.
+  # A GITHUB_TOKEN push starts no workflow, so bot commits (sync-subtitles.yml,
+  # new-talk.yml) would be PR heads with no `gate`; dispatch is the one event
+  # that token may fire. `changes` has no range here and runs every lane.
   workflow_dispatch:
 
-# The SPA's edit auto-sync commits to a draft PR every few seconds of editing,
-# and those pushes now reach this workflow. Supersede rather than stack, so a
-# long editing session costs one run and not a hundred. `main` is left alone:
-# cancelling there would drop the record for a commit that is already merged.
+# The SPA's edit auto-sync pushes to a draft PR every few seconds: supersede
+# rather than stack. Never cancel on `main`, where it would drop the record for
+# an already-merged commit.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Least-privilege default for every job (all are read-only lint/test jobs).
 permissions:
   contents: read
 
 jobs:
-  # The single source of truth for "does this change need testing at all".
-  # It used to be the trigger's `paths:` filter; that could not coexist with a
-  # required check, so the list moved here — one copy, read by every lane.
-  #
-  # A change is classified, not just noticed:
+  # The one copy of "does this change need testing", read by every lane:
   #   code — tools, tests, the SPA, dependencies, workflows. Every lane.
-  #   data — the talk tree. The unit lane only: it holds every reader of talk
-  #          data, and lint, the JS suite and the browser shards open none of it
-  #          (tests/test_ci_change_classes.py keeps that true).
-  # A change carrying both runs every lane.
+  #   data — the talk tree. The unit lane only: lint, the JS suite and the
+  #          browser shards read no talk data (tests/test_ci_change_classes.py
+  #          keeps that true).
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -54,13 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The pull-request range is measured from the merge base, so the
-          # whole history has to be present. A shallow clone reports every
-          # commit main gained since the branch as part of this change.
+          # The PR range is measured from the merge base; a shallow clone would
+          # count every commit main gained since the branch as this change.
           fetch-depth: 0
-          # Only names are compared, never contents — so skip the blobs. The
-          # talks are the bulk of this repository; fetching them to run
-          # `git diff --name-only` would cost more than the lanes it gates.
+          # Only names are compared, and the talks' blobs are the bulk of the repo.
           filter: blob:none
       - id: detect
         env:
@@ -183,15 +169,11 @@ jobs:
       - name: Lint workflows (actionlint)
         run: actionlint -ignore 'shellcheck reported issue.*:info:' .github/workflows/*.yml
 
-  # The Python suite runs as two parallel lanes: the browser e2e tests are
-  # ~85% of its wall time, so splitting them out roughly halves CI latency
-  # and spares the unit lane the chromium install entirely.
-  #
-  # The one lane a talk-data change needs. Not a subset of it: which tests read
-  # the talk tree is not something a marker can be trusted to keep saying, and
-  # the first one it missed would be a guard that silently stopped guarding.
-  # Nor would a subset finish sooner — the lane's longest test is the hygiene
-  # scan over the talk tree itself.
+  # Split from e2e (~85% of the suite's wall time), which also spares this lane
+  # the chromium install.
+  # The whole lane runs for a talk-data change, not a marked subset: a marker
+  # that missed one reader of the talk tree would silently stop a guard, and
+  # the longest test here is the hygiene scan over that tree anyway.
   test-unit:
     needs: changes
     if: needs.changes.outputs.code == 'true' || needs.changes.outputs.data == 'true'
@@ -204,10 +186,9 @@ jobs:
           python-version: '3.12'
       - name: Compute venv cache key parts
         id: venv-key
-        # Weekly rotation: the requirements pins are floors (>=), so a pure
-        # hashFiles key would freeze dependency versions silently. The exact
-        # python version guards against a runner-image patch bump breaking
-        # the cached venv's interpreter symlinks.
+        # Weekly rotation: the pins are floors (>=), so a hashFiles-only key
+        # would silently freeze versions. The exact Python version keeps a
+        # runner-image patch bump from breaking the venv's interpreter symlinks.
         run: |
           echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
           echo "py=$(python -c 'import sys; print(sys.version.split()[0])')" >> "$GITHUB_OUTPUT"
@@ -220,15 +201,11 @@ jobs:
       - if: steps.venv.outputs.cache-hit != 'true'
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-        # Coverage is report-only (no enforced floor yet) — surfaces the tools/
-        # coverage trend in the job log; see TESTING.md for local usage. It
-        # lives in this lane because tools/ is exercised by the unit tests.
+        # Coverage is report-only: no enforced floor.
       - run: pytest tests/ -n auto -m 'not e2e' --tb=short --cov=tools --cov-report=term-missing
 
-        # The typo-hint wordlist is generated from the talks and the glossary and
-        # committed. Too slow for the test lane (a pass over the whole corpus
-        # plus the dictionary), so it runs once here — and only on a PR that
-        # touches the list or its non-talk inputs (`changes` decides which).
+        # Too slow for the test suite (a pass over the whole corpus), so only on
+        # a PR touching the list or its non-talk inputs (`changes` decides).
       - name: Typo-hint wordlist is current
         if: needs.changes.outputs.wordlist == 'true'
         run: python -m tools.build_wordlist --check
@@ -263,14 +240,12 @@ jobs:
       - if: steps.venv.outputs.cache-hit != 'true'
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-        # Headless runs use the chromium headless shell, so skip the full
-        # chromium download (--only-shell roughly halves the payload).
+        # Headless runs need only the headless shell (about half the download).
       - run: playwright install chromium --only-shell --with-deps
-        # libass renders the burned frame test_burn_preview_fidelity.py holds
-        # against the preview (the package lists are fresh from --with-deps).
+        # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
-        # strategy.job-total keeps --num-shards in lockstep with the matrix,
-        # so growing/shrinking the shard list cannot silently drop tests.
+        # strategy.job-total keeps --num-shards in lockstep with the matrix, so
+        # resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
       - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=${{ strategy.job-total }}
         env:
@@ -288,10 +263,8 @@ jobs:
           node-version: '22'
       - run: node --test tests/test_*.js
 
-  # faster-whisper pins only a floor on PyAV, so an unpinned install once
-  # broke every whisper run (PyAV 19). The set is pinned in
-  # requirements-whisper.txt; this lane proves a change to it still decodes
-  # audio, so a Dependabot bump that breaks the pairing fails here, not on a talk.
+  # faster-whisper pins only a floor on PyAV, so the set is pinned in
+  # requirements-whisper.txt; this lane proves a bump to it still decodes audio.
   test-whisper:
     needs: changes
     if: needs.changes.outputs.whisper == 'true'
@@ -312,11 +285,9 @@ jobs:
         env:
           REQUIRE_FASTER_WHISPER: '1'
 
-  # The one check to require on `main`. Every lane above can legitimately be
-  # skipped, and a skipped check is not something branch protection can wait
-  # on — so this job depends on all of them, always runs, and speaks for the
-  # lot. Requiring it means a pull request whose run never arrived stays
-  # unmergeable instead of sailing through (see #1069).
+  # The one check required on `main`: every lane above may be skipped, and
+  # branch protection cannot wait on a skipped check, so this always runs and
+  # speaks for them all. A PR whose run never arrived stays unmergeable.
   gate:
     needs: [changes, lint, test-unit, test-e2e, test-js, test-whisper]
     if: always()
@@ -344,11 +315,9 @@ jobs:
           done
           exit "$status"
 
-      # A bot push onto a PR branch (sync-subtitles.yml, new-talk.yml) gets
-      # its CI by dispatch. GitHub does not associate a dispatched check suite
-      # with any pull request, so this job's check run never reaches the PR
-      # (#1218). A commit status belongs to the SHA alone — post the verdict
-      # as one, under the required check's name.
+      # A dispatched check suite is associated with no PR, so for a bot push's
+      # dispatched CI the verdict is posted as a commit status (which belongs
+      # to the SHA alone) under the required check's name.
       - name: Report the verdict to the pull request
         if: always() && github.event_name == 'workflow_dispatch'
         env:

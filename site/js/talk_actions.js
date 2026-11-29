@@ -1,19 +1,7 @@
-// Decides which action links a talk card shows on the index. Single source:
-// loaded by the browser via <script src="js/talk_actions.js"> in site/index.html
-// AND required by the Node test suite — no inline mirror.
-//
-//   preview ("View translation")   — needs subtitles on a playable video
-//                                     (a video with both an SRT and a source a
-//                                     player can play — js/video_player.js).
-//   review  ("Review")             — offered when there is anything to review: an
-//                                     EN or a UK transcript, or subtitles on any
-//                                     video (playable or not). A talk with only
-//                                     the English text is reviewed before it is
-//                                     translated; review runs in transcript mode
-//                                     by default.
-//   take    ("Take for review")    — keeps the old rule, EN+UK transcripts: a
-//                                     translator can only take what has a
-//                                     translation to review.
+// Which action links a talk card shows on the index. Review is offered for
+// an English-only talk too (it is reviewed before it is translated); Take
+// needs both transcripts, since a translator can only take what has a
+// translation to review.
 function talkActionVisibility(tk) {
   tk = tk || {};
   var videos = tk.videos || [];

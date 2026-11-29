@@ -106,11 +106,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     script = ""
 
     def end_headers(self):
-        # NOTHING here may be cached. index.html carried no-store from the
-        # start; css/ and js/ did not, so Chrome held on to them and edits to a
-        # stylesheet simply never reached the page — three rounds of a CSS fix
-        # were "verified" against a browser still running the previous sheet.
-        # A development stand's whole job is to show the working tree.
+        # NOTHING here may be cached, css/ and js/ included: otherwise Chrome
+        # keeps an edited stylesheet's previous version and the stand no longer
+        # shows the working tree.
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
@@ -139,7 +137,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt, *args):
-        # One line per request, without the noisy default timestamp prefix.
         print(f"{self.address_string()} - {fmt % args}")
 
 

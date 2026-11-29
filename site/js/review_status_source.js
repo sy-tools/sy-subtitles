@@ -1,9 +1,8 @@
 // Where review-status.json is read from.
 //
 // The file lives on a data branch that sync-review-status.yml pushes to
-// directly, not on the branch the app is showing: statuses are derived from
-// issue labels, and a commit on `main` per label change bought a pull request
-// and a CI run for a file nobody reviews.
+// directly, not on the branch the app is showing: a commit on `main` per label
+// change would cost a pull request and a CI run for a file nobody reviews.
 //
 // It is read from raw.githubusercontent, by branch name. That costs no API
 // request — an anonymous visitor has 60 an hour, and a conditional request
@@ -12,9 +11,6 @@
 // minutes old, and nothing in a URL can make it look again. So freshness is
 // kept by never going BACKWARDS instead (newerStatus): the copy this browser
 // already holds is replaced only by a later one.
-//
-// Single source: loaded via <script src="js/review_status_source.js"> in
-// site/index.html AND required by the Node test suite — no inline mirror.
 
 // tests/test_sync_review_status_state_branch.py holds this to the branch the
 // workflow publishes on.

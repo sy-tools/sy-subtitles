@@ -1,12 +1,8 @@
-// Operator mode — pure logic. Single source: loaded by the browser via
-// <script src="js/operator.js"> in site/index.html AND required by the Node
-// test suite (tests/test_operator.js).
-//
-// The operator's state lives in GitHub labels on the `Operator: {talk_id}`
+// Operator mode. The state lives in GitHub labels on the `Operator: {talk_id}`
 // issue; sync-review-status.py derives `operator_stage` from them into
 // review-status.json. Nothing here keeps a second copy of that state.
 
-// sync-review-status.py OPERATOR_STAGES: op:pipeline|translator|review|qa|ready|delivered.
+// Mirrors OPERATOR_STAGES in sync-review-status.py.
 var OPERATOR_STAGES = ['pipeline', 'translator', 'review', 'qa', 'ready', 'delivered'];
 // The operator chips. new/pipeline are read from the artifacts, not labels.
 var OPERATOR_STEPS = ['new', 'pipeline', 'translator', 'review', 'qa', 'ready', 'delivered'];
@@ -143,9 +139,8 @@ function backToQaOffered(stage, entry) {
 
 // A wait on the bot is stored so it outlives the tab: after a reload the card
 // would otherwise offer the action again while the bot is still running, and
-// a second "QA passed" re-runs the package job. Only waits on the card stages
-// (translator, qa, ready, delivered) inside the live poll's window survive; anything
-// else is dropped.
+// a second "QA passed" re-runs the package job. Only waits on these stages
+// inside the live poll's window survive.
 var WAIT_STAGES = ['translator', 'qa', 'ready', 'delivered'];
 
 function restoreWaiting(stored, now, maxMs) {

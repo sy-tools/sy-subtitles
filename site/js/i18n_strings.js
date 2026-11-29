@@ -1,6 +1,4 @@
 // The interface strings: I18N[lang][key], read through t() in site/index.html.
-// Single source: loaded by the browser via <script src="js/i18n_strings.js">
-// in site/index.html AND required by the Node test suite — no inline mirror.
 
 var I18N = {
   uk: {
