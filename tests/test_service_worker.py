@@ -69,10 +69,16 @@ class TestServiceWorker:
         assert script_url.endswith("/sw.js"), script_url
 
     def test_immutable_asset_populates_versioned_cache(self, server, page):  # noqa: F811
+        # The install precache already holds icon.png in CACHE, so a cached
+        # entry after the fetch proves nothing unless the precached one is gone.
         _register_sw(page, server)
+        page.evaluate(
+            "async ([cache, path]) => (await caches.open(cache)).delete(location.origin + path)",
+            [CACHE, "/icon.png"],
+        )
+        assert page.evaluate(CACHED, [CACHE, "/icon.png"]) is False, "precondition: icon.png must not be cached yet"
         page.evaluate("() => fetch('icon.png')")
         _wait_until_cached(page, "/icon.png")
-        assert CACHE in page.evaluate("() => caches.keys()")
 
     def test_immutable_asset_is_served_cache_first(self, server, page):  # noqa: F811
         _register_sw(page, server)
