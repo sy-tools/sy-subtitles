@@ -1,9 +1,8 @@
 /*
-  components.css — the design system COMPONENT layer.
-  Every class/element rule for the app, built on the tokens in tokens.css
-  (loaded first). No palette/:root token definitions live here — those are
-  the token layer. Component rules that key off the theme (e.g. #bookmarklet
-  ink per data-theme) stay here because they style elements, not tokens.
+  The design system COMPONENT layer, built on tokens.css (loaded first). No
+  palette/:root token definitions live here. Component rules that key off the
+  theme (e.g. #bookmarklet ink per data-theme) stay here because they style
+  elements, not tokens.
 */
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -20,22 +19,19 @@ a { color: var(--link); text-decoration: none; }
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 a:hover { text-decoration: underline; }
-/* Header bars stay pinned while scrolling so action buttons (Clear all,
-   Create issue, mode toggle…) remain reachable from anywhere on the page.
-   --freshness-h is the measured height of #freshness-bar above; the view
+/* --freshness-h is the measured height of #freshness-bar above; the view
    header sits directly under it. */
 .header { padding: 12px 20px; background: var(--bg2); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
   position: sticky; top: var(--freshness-h); z-index: 20; }
 .header h1 { font-size: 16px; font-weight: normal; color: var(--fg4); }
 .header-actions { display: flex; gap: 8px; }
-/* Header action buttons use the .btn system (class="btn btn--issue|primary|danger").
-   Only the mobile touch-target rule for .header-actions button remains (below). */
+/* Header action buttons use the .btn system; only the mobile touch-target rule
+   for .header-actions button is here (below). */
 button:focus-visible, a:focus-visible,
 input:focus-visible, select:focus-visible, textarea:focus-visible,
 [contenteditable="true"]:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
-/* Styled native select (.select-chip) — matches button chip aesthetic.
-   Used for #review-mode-select and #srt-lang-select. */
+/* Styled native select, matching the button chips. */
 .select-chip {
   appearance: none; -webkit-appearance: none; -moz-appearance: none;
   background-color: var(--bg4); color: var(--fg);
@@ -50,8 +46,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .select-chip:hover { border-color: var(--fg4); }
 .select-chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Standard form input — consolidates the 7+ inline input/textarea styles.
-   Width defaults to 100% so .input can drop straight into narrow columns. */
+/* Standard form input. Width defaults to 100% so .input can drop straight
+   into narrow columns. */
 .input {
   width: 100%; padding: 8px 12px;
   background: var(--bg3); color: var(--fg);
@@ -77,8 +73,7 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 
 /* ── App loader: the boot state of a view ────────────────────────────────────
    The app's own mark — a Shri Yantra — centred in the empty view, breathing,
-   with vibration rings radiating out of it. It replaces a bare left-aligned
-   "Loading…" line, which read as a glitch rather than as the app waking up.
+   with vibration rings radiating out of it.
 
    Two halves, kept apart on purpose: this file decides how the wait LOOKS,
    js/boot_loader.js decides WHEN it may be seen at all (a warm cache must never
@@ -167,13 +162,11 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
   .sy-enter { animation: none; }
 }
 
-/* --- Button system — the go-forward standard for actions ------------------
+/* --- Button system — the standard for actions ------------------------------
    <button class="btn btn--primary btn--sm">Save</button>
    Variant: (default neutral) · --primary · --issue · --danger · --ghost
    Size:    --sm · (default) · --lg
-   Built entirely on tokens/scales so it re-themes and stays on the grid. New UI
-   should use this instead of re-styling a bare <button>. (The app's existing
-   header/control buttons predate it and are unchanged; migrate opportunistically.)
+   New UI should use this instead of re-styling a bare <button>.
    -------------------------------------------------------------------------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -201,13 +194,10 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 .btn--sm { padding: var(--space-2) var(--space-4); font-size: var(--text-sm); }
 .btn--lg { padding: var(--space-4) var(--space-6); font-size: var(--text-md); }
 
-/* A button that is WORKING — the signed-in write actions run a chain of
-   sequential GitHub calls, and the wait used to look like nothing happening.
-   It is disabled (one click is one PR) but must not read as dead, so it keeps
-   its full ink instead of the disabled dimming, and a breathing dot stands in
-   for the progress we cannot measure. The label narrates the phase — see
-   pendingStepKey() in js/pending_action.js. Colour is currentColor: the state
-   works on every variant and adds no palette of its own. */
+/* A button that is WORKING (js/pending_action.js). It refuses clicks but must
+   not read as dead, so it keeps its full ink instead of the disabled dimming,
+   and a breathing dot stands in for the progress we cannot measure. Colour is
+   currentColor: the state works on every variant and adds no palette. */
 .btn--busy:disabled, .btn--busy[aria-disabled="true"] { opacity: 1; cursor: progress; }
 .btn--busy::before {
   content: ""; flex: none;
@@ -364,12 +354,11 @@ a.pipe-run:hover { border-color: var(--fg4); }
   background: var(--overlay-bg); color: #fff; font-size: 40px;
   line-height: 1.4; text-align: center; border-radius: 0 0 4px 4px;
   /* box-sizing so the JS-pinned height (offsetHeight, a border-box value) is
-     interpreted consistently across modes. The hold through gaps is applied as
-     an inline `height` with `important` priority (see the render loop): only
-     that beats the fullscreen `height: auto !important` (min-height is forced to
-     0 there and does not work). On release the inline height is removed, so the
-     resized embedded mode (height: var(--preview-subs-h)) and fullscreen keep
-     their own sizing — no resize regression. */
+     interpreted consistently across modes. The hold through gaps is an inline
+     `height` with `important` priority (see the render loop): only that beats
+     the fullscreen `height: auto !important` (min-height is forced to 0 there).
+     On release the inline height is removed, so both modes keep their own
+     sizing. */
   box-sizing: border-box;
 }
 #subtitle-overlay:empty { min-height: 20px; }
@@ -391,7 +380,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .header.preview-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; }
 .header.preview-header > h1 { justify-self: start; margin: 0; }
 /* The video/mode select is named after the talk, and on a phone a long name
-   pushed the page sideways; less its inline left margin (--space-3). */
+   would push the page sideways; less its inline left margin (--space-3). */
 .header h1 .select-chip { max-width: calc(100% - var(--space-3)); }
 .header > h1 { min-width: 0; }
 .header.preview-header > .preview-mode-toggle { justify-self: center; }
@@ -408,10 +397,8 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .marker-item .comment:focus { border-color: var(--link); outline: none; }
 .edit-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px;
   display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: start; }
-/* Explicit grid placement so the × lands at the right edge (column 3),
-   mirroring the marker-item layout. Without this, auto-flow drops the ×
-   into column 3 row 1 while the edited field wraps onto column 3 row 2 —
-   which visually reads as "tc, ×, orig, edited". */
+/* Explicit grid placement so the × lands at the right edge (column 3):
+   auto-flow would put it before the wrapped edited field. */
 .edit-item .tc { grid-column: 1; grid-row: 1 / span 2; color: var(--link); cursor: pointer; font-family: monospace; align-self: center; }
 .edit-item .tc:hover { text-decoration: underline; }
 .edit-item .orig { grid-column: 2; grid-row: 1; color: var(--fg6); font-size: 12px; font-style: italic; }
@@ -433,9 +420,8 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .transcript-dropdown div { padding: 6px 12px; cursor: pointer; font-size: 13px; color: var(--fg3); }
 .transcript-dropdown div:hover { background: var(--bg4); }
 .transcript-dropdown div.active { color: var(--accent-green); }
-/* Video picker dropdown — anchored to the Show-video button, opens below it.
-   Mirrors .transcript-dropdown visually but right-aligned since the button
-   sits at the right edge of the header-actions row. */
+/* Right-aligned, unlike .transcript-dropdown, since its button sits at the
+   right edge of the header-actions row. */
 .video-picker { position: relative; display: inline-block; }
 .video-dropdown { position: absolute; top: 100%; right: 0; background: var(--bg3); border: 1px solid var(--border2);
   border-radius: 4px; max-height: 300px; overflow-y: auto; z-index: 50; min-width: 220px; display: none; margin-top: 4px; }
@@ -455,8 +441,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .cell-text:focus { background: var(--cell-edit-bg); outline: 1px solid var(--primary-border); border-radius: 3px; }
 .cell.uk.edited { background: var(--cell-edited-bg); }
 .cell.uk.marked { border-left: 3px solid var(--issue-border); background: var(--mark-bg); }
-/* Per-cell revert button — only visible on an edited cell. Sits as an
-   absolutely-positioned overlay so it doesn't push the text around. */
+/* Per-cell revert button: absolutely positioned so it doesn't push the text. */
 .cell.uk { position: relative; }
 .cell-revert {
   position: absolute; top: 4px; right: 6px;
@@ -467,9 +452,8 @@ a.pipe-run:hover { border-color: var(--fg4); }
 }
 .cell.uk.edited .cell-revert { opacity: 1; }
 .cell-revert:hover { color: var(--fg); border-color: var(--fg4); }
-/* Skeleton shimmer while the review grid is loading. Uses a distinct
-   class (not .cell) so waits on .cell.uk/.cell.en only match real
-   content. */
+/* Skeleton shimmer while the review grid is loading. A distinct class (not
+   .cell) so waits on .cell.uk/.cell.en only match real content. */
 .skeleton-cell {
   padding: 10px 16px; border-bottom: 1px solid var(--bg5);
   min-height: 56px; background: var(--bg3);
@@ -500,9 +484,8 @@ a.pipe-run:hover { border-color: var(--fg4); }
   .header-actions > button,
   .header-actions > .video-picker > button,
   .header-actions > .export-pop > .btn { min-height: 44px; padding: 8px 12px; font-size: 13px; }
-  /* The text buttons share the wrapped row evenly, as they did before the export
-     menu existed. The icon toggle is left out on purpose: it carries no label,
-     so growing it would stretch a glyph across a third of the row. */
+  /* The text buttons share the wrapped row evenly. The icon toggle is left out
+     on purpose: growing it would stretch a glyph across a third of the row. */
   .header-actions > button { flex: 1 1 auto; }
   /* The menu hangs LEFTWARD from its anchor (right: 0). When the row wraps, a
      wrapped flex item lands at the START of its new row — and a 320px surface
@@ -517,10 +500,8 @@ a.pipe-run:hover { border-color: var(--fg4); }
   .grid { grid-template-columns: 1fr; }
   .col-header.en { display: none; }
   /* Stack EN above its UK partner instead of hiding EN: a translation
-     review tool is useless without the source text. EN cell is visually
-     muted and compact so UK remains the focus. grid-row: auto !important
-     resets the inline row-span set by the SRT renderer for the 2-column
-     layout — cells now flow one per row. */
+     review tool is useless without the source text. grid-row: auto !important
+     resets the inline row-span the SRT renderer sets for the 2-column layout. */
   .cell.en {
     font-size: 13px; color: var(--fg5); padding: 8px 16px 2px;
     border-bottom: none;
@@ -540,8 +521,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 }
 .chip:hover { border-color: var(--fg4); }
 
-/* Preview-view resize handles write these live via JS. Declaring the
-   defaults here keeps the var() resolution stable on first paint. */
+/* Defaults for what the resize handles write live, stable on first paint. */
 .sync-player-bar {
   /* Sit below the freshness-bar AND the view header so both headers stay
      visible while the player is open. --view-header-h is measured by JS. */
@@ -569,8 +549,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 }
 .sync-player-resize:hover { background: var(--border3); }
 .sync-player-resize.dragging { background: var(--border3); cursor: ns-resize; }
-/* Lock cursor and suppress selection only while the user is actively
-   dragging — hover alone doesn't change the cursor, so the mouse
+/* Only while dragging: hover alone doesn't change the cursor, so the mouse
    doesn't feel "stuck" when passing over the handle. */
 body.sync-player-resizing, body.sync-player-resizing * {
   cursor: ns-resize !important;
@@ -599,7 +578,7 @@ body.sync-player-resizing, body.sync-player-resizing * {
    control bar. On the container, for the two things laid out around it: the
    idle shield's hole and the subtitle scale handle. */
 #view-preview.fs-mode .player-container { --fs-vimeo-bar-h: 64px; --fs-player-top-h: 0px; }
-/* YouTube, measured 2026-11-23 in Chrome on the 2025 embed player, at player
+/* YouTube, measured in Chrome on the 2025 embed player, at player
    heights 293–1080px: its bottom controls (time, progress bar, the share /
    logo row) reach 126px up from the player's bottom edge at every size; its
    top row (title, mute, captions, settings) is 52px. It draws them on the
@@ -670,7 +649,7 @@ body {
   transition: background-color .3s ease, color .3s ease;
 }
 
-/* Titles — serif, feels like a reading room */
+/* Titles */
 .header h1,
 #view-preview .header h1,
 #view-review .header h1,
@@ -721,7 +700,7 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
-/* Cards / inputs — square-ish, gentle paper feel */
+/* Cards / inputs */
 .talk-item {
   border-radius: 2px;
   border-color: var(--border);
@@ -769,8 +748,7 @@ body {
 }
 #search-input:not(:placeholder-shown) { font-style: normal; }
 
-/* Chips / segmented controls — square corners, quiet weight. (Header action
-   buttons get this from .btn now; only the still-bespoke controls are listed.) */
+/* Chips / segmented controls. Header action buttons get this from .btn. */
 .controls button, .chip, .select-chip, .branch-btn,
 .preview-mode-toggle button {
   border-radius: 2px;
@@ -778,11 +756,11 @@ body {
   letter-spacing: 0.01em;
 }
 
-/* Links — warm terracotta, no underline by default */
+/* Links */
 a { text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-/* Freshness bar — compact, serif-mono blend */
+/* Freshness bar */
 #freshness-bar {
   font-family: var(--f-mono);
   letter-spacing: 0.04em;
@@ -825,7 +803,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   #freshness-bar.freshness-bar--talk #last-updated { display: none; }
 }
 
-/* Review badges — flatter, less candy */
+/* Review badges */
 .review-badge {
   border-radius: 999px;
   font-family: var(--f-mono);
@@ -836,7 +814,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   font-weight: 500;
 }
 
-/* Subtitle overlay — serif reads like kavanot */
+/* Subtitle overlay */
 #subtitle-overlay {
   font-family: var(--f-serif);
   font-weight: 400;
@@ -844,14 +822,14 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   font-size: 32px;
 }
 
-/* Grid cells — tighter rule, more room */
+/* Grid cells */
 .cell { border-bottom-color: var(--border); padding: 14px 20px; font-size: 16px; }
 .cell.uk.marked { border-left-width: 3px; }
 
 /* Pipeline nodes */
 .pipe-node { border-radius: 2px; letter-spacing: 0.05em; }
 
-/* ADD-talk bookmarklet button — warm terracotta, serif label */
+/* ADD-talk bookmarklet button */
 #bookmarklet-link {
   font-family: var(--f-serif);
   font-weight: 400;
@@ -865,7 +843,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
 [data-theme="dark"] #bookmarklet-link,
 :root:not([data-theme="light"]) #bookmarklet-link { color: #14120F; }
 
-/* Subtle page texture — a breath of paper (very faint) */
+/* Subtle page texture */
 body::before {
   content: '';
   position: fixed; inset: 0;
@@ -879,18 +857,15 @@ body::before {
 [data-theme="dark"] body::before,
 :root:not([data-theme="light"]) body::before { opacity: 0.6; }
 
-/* Preserve stacking — main content above the texture */
+/* Main content above the texture */
 body > * { position: relative; z-index: 1; }
 #freshness-bar, .header, .sync-player-bar { z-index: 20; }
 
-/* Selection — saffron */
 ::selection { background: var(--mark-bg); color: var(--fg); }
 
-/* Player surfaces — blend the player area with the paper theme.
-   The actual Vimeo iframe has its own black letterbox (cross-origin,
-   can't be restyled), so we constrain the iframe to 16:9 inside a warm
-   container — the bars on the sides become our page color instead of a
-   black box pretending to be the player. */
+/* Player surfaces. The Vimeo iframe has its own black letterbox
+   (cross-origin, can't be restyled), so the iframe is boxed to the video's
+   aspect inside a warm container — the bars become our page color. */
 .player-container,
 #view-preview .player-container,
 .video-wrap,
@@ -904,9 +879,7 @@ body > * { position: relative; z-index: 1; }
   padding: 0;
 }
 #sync-player-mount {
-  /* Box the Vimeo iframe in the video's native aspect ratio (set by JS via
-     --sync-aspect once Vimeo reports the dimensions). Defaults to 16/9
-     before the player is ready. Height follows the bar, width follows. */
+  /* --sync-aspect is set by JS once the player reports the dimensions. */
   height: 100%;
   width: auto;
   aspect-ratio: var(--sync-aspect, 16 / 9);
@@ -916,8 +889,7 @@ body > * { position: relative; z-index: 1; }
   flex: 0 0 auto;
 }
 #view-preview .video-wrap {
-  /* Same idea for the preview page: override the 56.25% padding hack with
-     the real aspect once known. */
+  /* Same for the preview page: the real aspect once known. */
   padding-bottom: 0 !important;
   height: var(--preview-player-h, 54vh) !important;
   aspect-ratio: var(--preview-aspect, 16 / 9);
@@ -928,7 +900,7 @@ body > * { position: relative; z-index: 1; }
   position: absolute;
 }
 
-/* Resize handle under the preview player — mirror the review handle UX. */
+/* Resize handle under the preview player. */
 #view-preview.fs-mode .preview-player-resize,
 #view-preview.fs-mode .preview-subs-resize { display: none !important; }
 .preview-player-resize,
@@ -973,8 +945,8 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
    leaving fullscreen. A grip out in the right side margin — not in the
    middle, where the speaker's face most often is — inside a hit strip only
    a little larger than itself: stretched invisibly across the video, the
-   strip ate the click that pauses it along a whole line of the picture. The grip is white-on-video like the band's text, not a theme colour: it sits on the
-   picture, never on the page. */
+   strip would eat the click that pauses it. The grip is white-on-video like
+   the band's text, not a theme colour: it sits on the picture. */
 .fs-subs-resize {
   --fs-grip-h: 24px;
   --fs-grip-inset: 16px;
@@ -1000,11 +972,10 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
 .fs-subs-resize.dragging::before { opacity: 0.9; width: 72px; }
 #view-preview.fs-mode .fs-subs-resize {
   /* The overlay's own box formulas: the handle hangs off the video's right
-     edge and rides the band's measured height (--fs-band-h, written by installFsSubsHandle).
-     It sits --fs-grip-drop of the way down the band's top padding (1 = level
-     with the top of the text): on the
-     edge itself the gradient is still clear, and a grip there reads as a
-     mark adrift on the picture rather than as the subtitles' own. */
+     edge and rides the band's measured height (--fs-band-h, written by
+     installFsSubsHandle). It sits --fs-grip-drop of the way down the band's
+     top padding (1 = level with the top of the text): on the edge itself the
+     gradient is still clear, and a grip there reads as adrift on the picture. */
   --fs-grip-drop: 1;
   --fs-video-w: min(100cqw, 100cqh * (var(--preview-aspect, 16 / 9)));
   --fs-video-h: min(100cqh, 100cqw / (var(--preview-aspect, 16 / 9)));
@@ -1087,29 +1058,23 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
 /* The band eases between cues; under the hand it must follow at once. */
 body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transition: none; }
 
-/* Tunable subtitle overlay height (driven by its own resize handle).
-   Default = original behavior: auto-height, 40px text (24px on mobile).
-   Once the user has dragged the handle (setting --preview-subs-h), the
-   block grows to that height AND the font scales to match so the text
-   fills the space instead of leaving a white void. */
+/* Tunable subtitle overlay height. By default auto-height, 40px text (24px on
+   mobile). Once the user has dragged the handle (setting --preview-subs-h),
+   the block grows to that height AND the font scales to match. */
 #view-preview #subtitle-overlay {
   min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px 16px;
-  /* Inherit the original 40px default unless JS has populated the var. */
+  /* 40px unless JS has populated the var. */
 }
-/* Enable inline-size container queries on the player container so the
-   subtitle block can base its font-size off the real available width. */
+/* So the subtitle block can base its font-size off the real available width. */
 #view-preview .player-container { container-type: inline-size; }
 
-/* Note: --preview-subs-scale is set by JS in applySubsPx() as a unitless
-   number. Computing it from --preview-subs-h via calc(length/length) only
-   works on Safari ≥ 16.4 / Firefox ≥ 89 — and a single browser without
-   support leaves the fullscreen band's font-size, which multiplies by it,
-   invalid at computed-value time — it drops to the inherited size, and
-   fs-mode looks broken. Doing the math in JS avoids the foot-gun. */
+/* --preview-subs-scale is computed in JS (applySubsPx), not here via
+   calc(length/length): a browser without that support would leave the
+   fullscreen band's font-size, which multiplies by it, invalid. */
 
 /* Only once a custom height is set do we enable the scaling behavior — in the
    embedded player only: fullscreen has its own band (below), and this rule
@@ -1138,10 +1103,9 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
 }
 
 /* ==== Sticky top zone in the preview view ====
-   Player + subtitles + controls stay pinned; only the marker / edit lists
-   scroll underneath them. Scoped to .active so the view stays hidden on
-   the other routes (.view { display: none } would otherwise be overridden
-   by the higher-specificity rule below). */
+   Scoped to .active so the view stays hidden on the other routes
+   (.view { display: none } would otherwise be overridden by the
+   higher-specificity rule below). */
 #view-preview.active:not(.fs-mode) {
   display: flex;
   flex-direction: column;
@@ -1168,8 +1132,8 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   background: var(--bg3);
 }
 .video-wrap { border-radius: 3px; overflow: hidden; }
-/* Keep the 56.25% padding-based aspect ratio but make position:relative
-   explicit so absolute children (iframe + placeholder) anchor to the box. */
+/* position:relative so absolute children (iframe + placeholder) anchor to
+   the box. */
 .video-wrap {
   position: relative;
   background: linear-gradient(180deg,
@@ -1188,7 +1152,6 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   pointer-events: none;
 }
 
-/* Iframe sits above placeholder when loaded; hidden when no real src yet. */
 .video-wrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; z-index: 1; background: var(--player-letterbox, #fff); }
 .video-wrap iframe:not([src]),
 .video-wrap iframe[src=""],
@@ -1201,8 +1164,7 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    Vimeo effectively only supports a black or white surround.
    `color-scheme: normal` is REQUIRED: when the iframe inherits the page's
    `color-scheme: dark`, the Vimeo player paints its OWN opaque white
-   letterbox on top, which overrode this and turned the dark-theme fullscreen
-   surround white. Resetting the scheme keeps the player transparent. */
+   letterbox on top. Resetting the scheme keeps the player transparent. */
 .video-wrap iframe,
 .sync-player-video iframe { color-scheme: normal; }
 
@@ -1221,9 +1183,7 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
      of that box, which is exactly what the burn reproduces on the real frame.
      The fractions are the burn's own (js/burn_geometry.js, written onto :root
      as --fs-* by applyBurnGeometry) and deliberately have no fallback here: a
-     copy in this file is a number the burn cannot see. Sized from the screen
-     instead, a pillarboxed talk wrapped wider here than in the burn, and a
-     phone dispatched a render with giant text.
+     copy in this file is a number the burn cannot see.
      tests/test_spa_fs_subtitle_box.py holds all of it.
 
      Container units, not vw/vh: in fullscreen .player-container is a size
@@ -1260,9 +1220,8 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   padding: calc(var(--fs-video-h) * var(--fs-padtop-ratio))
            calc(var(--fs-video-w) * var(--fs-side-pad-ratio))
            calc(var(--fs-video-h) * var(--fs-padbot-ratio));
-  /* Deeper, longer gradient so the top of the text also sits on a dark
-     enough backdrop — prior version faded to transparent too early and
-     bright shots (sky, water) left the first line hard to read. */
+  /* Deep and long, so the first line also sits on a dark enough backdrop over
+     bright shots (sky, water). */
   background: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0)   0%,
@@ -1284,15 +1243,14 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   overflow: hidden;
   /* Fullscreen only: the render loop pins an explicit px height every frame
      (measured from content), so subtitle-to-subtitle size changes are px→px and
-     ease here instead of snapping. Embedded has no transition (instant), per
-     design. The inline `height: Npx !important` set by JS beats the auto above. */
+     ease here instead of snapping. Embedded is instant by design. */
   transition: height 0.2s ease;
 }
 /* One word per box (fillFullscreenSubtitle): the spaces between them are the
    only places a line may break — the burner's text.split() — never after a
    hyphen or a dash inside a word. */
 #view-preview.fs-mode #subtitle-overlay .fs-word { white-space: nowrap; }
-/* Focus ring — warm */
+/* Focus ring */
 button:focus-visible, a:focus-visible,
 input:focus-visible, select:focus-visible, textarea:focus-visible,
 [contenteditable="true"]:focus-visible {
@@ -1300,7 +1258,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 }
 
 /* ============================================================
-   Modal dialog + toast — used for confirm("clear edits"), etc.
+   Modal dialog + toast
    ============================================================ */
 .sy-modal-backdrop {
   position: fixed; inset: 0;
@@ -1400,7 +1358,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Toast — discreet feedback, bottom-center */
+/* Toast */
 .sy-toast-stack {
   position: fixed;
   bottom: 24px; left: 50%;
@@ -1431,9 +1389,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 }
 
 /* ---- Cloud sync-status chip: the reusable .sync-cloud component ----
-   One elegant cloud, three tones: blue progress, green ok, red error. Used by
-   the edit + marker chips AND documented live in styleguide.html, so the tone
-   colour + spin live on the class (not the chip ids) and can't drift. */
+   Used by the edit + marker chips AND documented live in styleguide.html, so
+   the tone colour lives on the class (not the chip ids) and can't drift. */
 .sync-cloud { line-height: 0; }
 .sync-cloud svg { display: block; }
 .sync-cloud--progress { color: var(--sync-progress); }
@@ -1485,9 +1442,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .work-badges { margin-left: auto; display: inline-flex; gap: 6px; }
 .talk-actions a.work-badge { border-radius: var(--radius-pill); font-family: var(--f-mono); }
 /* Colour carries the state, on GitHub's own reading — a merged PR in green
-   read as still-open work (PR #912). Grey = not up yet, green = live,
-   plum = landed (a merged PR or a completed issue — same meaning to whoever
-   scans the list), red = ended without landing. */
+   would read as still-open work. Grey = not up yet, green = live,
+   plum = landed (a merged PR or a completed issue), red = ended without
+   landing. */
 .talk-actions a.work-badge--draft { color: var(--fg5); border-style: dashed; }
 .talk-actions a.work-badge--open { color: var(--accent-green); }
 .talk-actions a.work-badge--merged { color: var(--accent-purple); }
@@ -1519,9 +1476,8 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
    Progress reuses --sync-progress, the same in-progress tone as the cloud-sync
    chip; no new palette token.
 
-   The menu opens directly beneath the button and floats over the page. Its
-   predecessor sat a full screen below that button — pressing Render moved
-   nothing the eye could see, and every open/close reflowed the whole preview. */
+   The menu opens directly beneath the button and floats over the page, so
+   opening it reflows nothing. */
 .export-pop { position: relative; display: inline-flex; }
 .export-menu {
   position: absolute;
@@ -1540,7 +1496,7 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
   padding: var(--space-2);
   background: var(--bg2);
   /* --shadow-md, not --shadow-lg: the large shadow is scaled for modals, and a
-     320px card wearing it read as torn off the page. On the walnut dark theme
+     320px card wearing it reads as torn off the page. On the walnut dark theme
      either shadow all but disappears, so the edge falls to the border — the
      one-step-up --border2, because the resting --border is invisible against
      the dark page behind the menu. */
@@ -1610,9 +1566,8 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 .export-item__meta { font-size: var(--text-xs); color: var(--fg4); }
 .export-item__meta[hidden] { display: none; }
 .export-item-group .burn-panel__link { display: block; font-size: var(--text-xs); }
-/* Same trap as .burn-track: the display above outranks [hidden], so the link to
-   a run the item no longer stands behind survived every attempt to take it
-   down. Scoped to the group, matching the rule it has to outrank. */
+/* The display above outranks [hidden]. Scoped to the group, matching the rule
+   it has to outrank. */
 .export-item-group .burn-panel__link[hidden] { display: none; }
 /* The link must move as one piece: a row one word too tight would otherwise
    wrap its text mid-phrase instead of keeping the whole link together. */
@@ -1622,13 +1577,10 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 .btn--icon { padding: var(--space-2); }
 .btn--icon svg { display: block; }
 /* The track is four phase segments with visible seams, widths proportional to
-   phase weight (JS sets flex-grow from the weight table). One uniform bar
-   flattened three short certainties and one twenty-minute stretch into the same
-   pixel scale; this form says "three quick things, then one patient one". */
+   phase weight (JS sets flex-grow from the weight table): one uniform bar would
+   flatten three short steps and one twenty-minute stretch into one scale. */
 .burn-track { display: flex; gap: 2px; height: 8px; }
-/* display:flex above beats the UA's [hidden]{display:none}: without this the
-   driver hid the track of a render it had disowned, faithfully and invisibly,
-   and the finished bar stayed on screen under an offer to build. */
+/* display:flex above beats the UA's [hidden]{display:none}. */
 .burn-track[hidden] { display: none; }
 .burn-seg {
   position: relative;
@@ -1647,9 +1599,9 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 /* A running phase that has earned NOTHING yet still has to look alive, and there
    the tint's extent is the phase's own extent — it claims nothing more than "we
    are somewhere inside this phase". The moment a phase has credited fill the
-   overlay comes off: two shades of the same hue read as a buffered progress bar,
-   and on the 70%-wide render segment a measured 44% looked ~78% done. From then
-   on the fill is the whole truth and the elapsed counter is the alive-signal. */
+   overlay comes off: two shades of the same hue read as a buffered progress bar.
+   From then on the fill is the whole truth and the elapsed counter is the
+   alive-signal. */
 .burn-seg--active.burn-seg--empty::after {
   content: '';
   position: absolute;
@@ -1680,8 +1632,8 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 .export-item__meta > span:first-child:not(:empty) { display: block; margin-bottom: var(--space-1); }
 .export-item__meta > span:not(:empty) ~ span:not(:empty)::before { content: none; }
 .export-item__meta > span:nth-child(2):not(:empty) ~ span:not(:empty)::before { content: '\00B7'; }
-/* The faintest AA-passing ink, and NOT italic: the italic apologised for a
-   guess, and the remaining time is now extrapolated from a measured rate. */
+/* The faintest AA-passing ink, and NOT italic: the remaining time is
+   extrapolated from a measured rate, not guessed. */
 .burn-panel__eta { color: var(--fg5); }
 .burn-panel__error { font-size: var(--text-xs); color: var(--danger-fg); }
 @media (prefers-reduced-motion: reduce) {
@@ -1759,8 +1711,8 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 .export-history[hidden] { display: none; }
 .export-history__title { margin: 0 var(--space-3); font-size: var(--text-xs); color: var(--fg4); }
 /* The loading ring rides in the heading line rather than standing between the
-   heading and the rows, where appearing and vanishing shifted everything below
-   it twice per look. To ride there it must not be able to grow the line box:
+   heading and the rows, where appearing and vanishing would shift everything
+   below it. To ride there it must not be able to grow the line box:
    measured in `em` of this very line, and pinned just below the baseline so
    its top and bottom both stay inside the strut. No height is reserved on the
    heading either — a longer translation would simply outgrow it. */
@@ -1789,30 +1741,24 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 }
 .export-history__list[hidden] { display: none; }
 .export-history__row { display: flex; flex-direction: column; border-radius: var(--radius-sm); }
-/* The highlight belongs to the ROW, not to the button inside it. The note, the
-   track and the error line are siblings of the button, so a tint that stopped
-   at the button left them sitting on the menu ground — and "Video with
-   subtitles downloaded" read as a remark about nothing in particular rather
-   than about the video directly above it. :focus-within is the keyboard's half
-   of the same sentence: the ring says where the focus is, the tint says which
-   row is the reviewer's. */
+/* The highlight belongs to the ROW, not to the button inside it: the note, the
+   track and the error line are siblings of the button and must read as about
+   it. :focus-within is the keyboard's half: the ring says where the focus is,
+   the tint says which row is the reviewer's. */
 .export-history__row:hover,
 .export-history__row:focus-within { background: var(--bg3); }
 /* A row whose bytes are moving refuses a click (paintBurnRow marks it), and a
    tint under the pointer would promise one. Same specificity as the rule
    above, so it has to come after it. */
 .export-history__row--busy:hover { background: none; }
-/* The tint makes the row's box visible, and the box was open at the bottom: the
-   button's own padding gives 6px above the first line, and the note had nothing
-   at all below it, so against --bg3 the block read as cropped short instead of
-   as the note's container. The same 6px closes it. Unconditional, not on
-   :hover — correct spacing is correct either way, and a padding that appeared
-   with the pointer would make the row jump under it. paintBurnRow adds the
-   class only when the track, the note or the error line is actually showing, so
-   a row with nothing beneath its button keeps the geometry it always had. */
+/* The tint makes the row's box visible: the button's padding gives 6px above
+   the first line, and the same 6px closes it below the note. Unconditional,
+   not on :hover — a padding that appeared with the pointer would make the row
+   jump under it. paintBurnRow adds the class only when something shows
+   beneath the button. */
 .export-history__row--continued { padding-bottom: var(--space-2); }
 /* No second tint on top of the row's: two of them stack into a darker strip
-   behind the button alone, redrawing the very seam the move removed. */
+   behind the button alone. */
 .export-history__item:hover:not(:disabled) { background: none; }
 .export-history__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 /* Tabular digits: a column of times and percentages reads as a column. */
@@ -1931,10 +1877,7 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 }
 
 /* ── Preferences menu ────────────────────────────────────────────────────────
-   One home for the settings that follow the user across every view: interface
-   language, theme, expert mode. Before this they were separate buttons carrying
-   copy-pasted inline styles — two in the header row, one injected into the
-   footer — so there was no place to put the next one.
+   One home for the settings that follow the user across every view.
 
    Anchored to the gear and right-aligned like .video-dropdown: it opens at the
    right edge of the window, where a left-aligned panel would overflow. */
@@ -2026,9 +1969,8 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
    everyone who is not an operator. */
 .prefs-row[hidden] { display: none; }
 
-/* Segmented choice. Every option is on screen, so the user picks the one they
-   want instead of clicking a single button until the right value comes round —
-   which is what the theme control used to require. */
+/* Segmented choice: every option is on screen, so the user picks the one they
+   want instead of cycling a single button. */
 .prefs-seg { display: inline-flex; border: 1px solid var(--border2);
   border-radius: var(--radius-sm); overflow: hidden; }
 .prefs-seg button { background: none; border: none; cursor: pointer; padding: 2px 8px;
