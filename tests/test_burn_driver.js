@@ -949,3 +949,29 @@ describe('burn driver factory: downloads', () => {
       'no length yet, so no counter: only that it runs');
   });
 });
+
+describe('burn driver factory: the fragment panel', () => {
+  function opened(page) {
+    return {
+      shown: !page.els['clip-panel'].hidden,
+      start: page.els['clip-start'].value,
+      end: page.els['clip-end'].value,
+    };
+  }
+
+  it('opens without a length when the preview has no player', async () => {
+    const page = fakePage();
+    driverOn(page);
+    await page.driver.openClipPanel();
+    assert.deepStrictEqual(opened(page), { shown: true, start: '00:00', end: '' });
+  });
+
+  it('opens the same way when the preview state is gone by the time the player is read', async () => {
+    const page = fakePage();
+    page.preview.player = { getDuration: () => Promise.resolve(90) };
+    page.els['clip-start'].focus = () => { page.preview = null; };
+    driverOn(page);
+    await page.driver.openClipPanel();
+    assert.deepStrictEqual(opened(page), { shown: true, start: '00:00', end: '' });
+  });
+});
