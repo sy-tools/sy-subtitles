@@ -24,7 +24,6 @@ function getPipelineStages(tk, st, sourceCheck) {
     if (v.hasSrt) nSrt++;
   });
   return {
-    added: true,
     whisper: nWhisper >= nVideos && nVideos > 0,
     whisperProgress: nVideos > 0 ? nWhisper + '/' + nVideos : '0',
     translated: tk.hasUk,

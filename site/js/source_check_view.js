@@ -144,6 +144,14 @@ function sourceCheckLabel(state, noSrt, t) {
   return _labelParts(state, noSrt, t).join(' ');
 }
 
+// The words of sourceCheckLabel without its ": " and " · ", one per line of a
+// node that stacks them (the pipeline row, js/pipeline_view.js).
+function sourceCheckLabelLines(state, noSrt, t) {
+  var lines = [t('pipe.src_check'), t('src_check.' + state)];
+  if (noSrt && noSrt.length) lines.push(t('src_check.no_srt'));
+  return lines;
+}
+
 // On a phone the card face is narrower than verdict and note together: the
 // mark may break between them, never inside either. `linked`: the talk has a
 // record, and the mark is not already on its findings pane.
@@ -162,6 +170,7 @@ function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, linked) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     sourceCheckLabel: sourceCheckLabel,
+    sourceCheckLabelLines: sourceCheckLabelLines,
     renderSourceCheckMark: renderSourceCheckMark,
     sourceCheckUrl: sourceCheckUrl,
     sourceCheckReportUrl: sourceCheckReportUrl,

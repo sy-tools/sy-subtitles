@@ -16,6 +16,8 @@ const {
   sourceCheckOf,
   fetchSourceCheckIndex,
   renderSourceCheckMark,
+  sourceCheckLabel,
+  sourceCheckLabelLines,
 } = require('../site/js/source_check_view');
 const { esc, safeHref } = require('../site/js/html_escape');
 
@@ -249,6 +251,17 @@ describe('fetchSourceCheckIndex', () => {
     assert.strictEqual(await fetchSourceCheckIndex(URL, failing), null);
     const throwing = () => { throw new Error('boom'); };
     assert.strictEqual(await fetchSourceCheckIndex(URL, throwing), null);
+  });
+});
+
+describe('sourceCheckLabelLines', () => {
+  const key = (k) => k;
+
+  it('the label split at its colon and its note, the same words sourceCheckLabel joins', () => {
+    assert.deepStrictEqual(sourceCheckLabelLines('attention', ['A'], key),
+      ['pipe.src_check', 'src_check.attention', 'src_check.no_srt']);
+    assert.deepStrictEqual(sourceCheckLabelLines('clean', [], key), ['pipe.src_check', 'src_check.clean']);
+    assert.strictEqual(sourceCheckLabel('attention', ['A'], key), 'pipe.src_check: src_check.attention · src_check.no_srt');
   });
 });
 

@@ -340,17 +340,20 @@ a.pipe-run:hover { border-color: var(--fg4); }
 /* --- Pipeline --- */
 .pipe-dag { display: flex; align-items: center; gap: 0; margin-top: 10px; flex-wrap: wrap; }
 .pipe-row { display: flex; align-items: center; }
-.pipe-node { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 12px; font-size: 11px; border: 1.5px solid var(--border2); color: var(--fg5); background: var(--bg3); text-decoration: none; white-space: nowrap; }
+.pipe-node { display: inline-flex; align-items: center; padding: 3px var(--space-3); border-radius: 12px; font-size: 11px; border: 1.5px solid var(--border2); color: var(--fg5); background: var(--bg3); text-decoration: none; white-space: nowrap; }
 .pipe-node.done { border-color: var(--accent-green); color: var(--accent-green); background: var(--primary-bg); }
 .pipe-node.in-review { border-color: var(--link); color: var(--link); background: var(--stat-active-bg); }
 .pipe-node.approved { border-color: var(--accent-green); color: var(--accent-green); background: var(--primary-bg); }
 .pipe-node.src-attention { border-color: var(--issue-border); color: var(--issue-fg); background: var(--issue-bg); }
 .pipe-node.src-failed { border-color: var(--danger-border); color: var(--danger-fg); background: var(--danger-bg); }
 .pipe-node.src-pending { border-style: dashed; }
+/* A label stacked one part per line (the source-check node, and the subtitles
+   node's per-video count), so its length adds height to the row instead of width. */
+.pipe-node--lines { flex-direction: column; align-items: flex-start; line-height: 1.3; }
 .pipe-node a { color: inherit; text-decoration: none; }
 .pipe-arrow { color: var(--border2); font-size: 10px; margin: 0 4px; }
 .pipe-arrow.done { color: var(--accent-green); }
-.pipe-fork { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 4px; align-items: center; padding: 6px 10px; border: 1px solid var(--border2); border-radius: 8px; }
+.pipe-fork { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 4px; align-items: center; padding: 6px var(--space-3); border: 1px solid var(--border2); border-radius: 8px; }
 
 /* --- Preview --- */
 .player-container { position: relative; width: 100%; max-width: 960px; margin: 20px auto; }

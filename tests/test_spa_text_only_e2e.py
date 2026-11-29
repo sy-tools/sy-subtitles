@@ -83,7 +83,7 @@ def test_expert_pipeline_of_a_text_only_talk_has_no_whisper_or_subtitle_nodes(se
     dag = card.locator(".pipe-dag")
     dag.wait_for(timeout=5000)
     labels = [s.strip().lower() for s in dag.locator(".pipe-node").all_text_contents()]
-    assert labels == ["added", "ai-translated", "ai-reviewed", "issue", "review", "approved"], labels
+    assert labels == ["ai-translated", "ai-reviewed", "issue", "review", "approved"], labels
     ctx.close()
 
 

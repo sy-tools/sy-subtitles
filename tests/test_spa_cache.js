@@ -2434,7 +2434,6 @@ describe('SW version independence', () => {
 // ============================================================
 describe('Pipeline DAG labels and i18n', () => {
   it('i18n has pipe keys in uk', () => {
-    assert.ok(I18N.uk.hasOwnProperty('pipe.added'));
     assert.ok(I18N.uk.hasOwnProperty('pipe.ai_transcribed'));
     assert.ok(I18N.uk.hasOwnProperty('pipe.ai_translated'));
     assert.ok(I18N.uk.hasOwnProperty('pipe.ai_reviewed'));
@@ -2628,10 +2627,10 @@ function countDoneStages(s) {
 }
 
 describe('Pipeline: getPipelineStages', () => {
-  it('empty talk — only added, no issue', () => {
+  it('empty talk — nothing done, no issue', () => {
     var tk = { videos: [], _whisperSlugs: [], hasUk: false, hasReviewReport: false };
     var s = getPipelineStages(tk, null);
-    assert.strictEqual(s.added, true);
+    assert.ok(!('added' in s), 'a card exists only for an added talk');
     assert.strictEqual(s.whisper, false);
     assert.strictEqual(s.translated, false);
     assert.strictEqual(s.srt, false);
