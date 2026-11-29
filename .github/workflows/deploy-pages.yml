@@ -30,10 +30,7 @@ jobs:
       - name: Stamp build info
         run: |
           DEPLOY_DATE=$(date -u +%Y-%m-%d)
-          # App-shell fingerprint over the committed blob SHAs of index.html,
-          # js/*.js and css/*.css (what the Trees API returns to the running SPA).
-          # Computed before the sed below, so the stamp is not part of the hashed
-          # input. See tools/compute_shell_version.sh.
+          # Before the sed below, so the stamp is not part of the hashed input.
           SHELL_VERSION=$(bash tools/compute_shell_version.sh)
           sed -i "s/var APP_DEPLOY_DATE = '';/var APP_DEPLOY_DATE = '${DEPLOY_DATE}';/" site/index.html
           sed -i "s/var APP_DEPLOY_COMMIT = '';/var APP_DEPLOY_COMMIT = '${GITHUB_SHA}';/" site/index.html

@@ -111,17 +111,12 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          # Pillow (font metrics for the gradient band) comes from requirements.
-          # yt-dlp comes from requirements.txt, which carries the curl-cffi
-          # extra. A bare `pip install yt-dlp` here would find the requirement
-          # already satisfied and install the extra for nobody.
+          # yt-dlp's curl-cffi extra comes only from requirements.txt: a bare
+          # `pip install yt-dlp` would find yt-dlp satisfied and skip the extra.
           pip install -r requirements.txt
-          # PT Serif stays vendored in site/fonts/ and reaches libass through
-          # fontsdir; the pre-flight probe proves it stayed the PRIMARY face.
-          # Noto is a GLYPH fallback only: twelve videos carry Sanskrit mantras
-          # in Devanagari, which PT Serif does not cover — without a fallback
-          # libass has nothing to draw them with and the probe rightly refuses
-          # to put tofu boxes in a final video.
+          # Noto is a glyph fallback only, for the Devanagari mantras PT Serif
+          # lacks; PT Serif (site/fonts/, via fontsdir) stays the primary face,
+          # which the pre-flight probe checks.
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core
 
       - name: Validate inputs
@@ -136,30 +131,24 @@ jobs:
           REQUEST_ID: ${{ inputs.request_id }}
         run: |
           set -euo pipefail
-          # --flag="$VALUE" for the scale, the clip and the request id, never
-          # two words: on the runner's Python argparse reads a clip such as
+          # --flag="$VALUE", never two words: argparse reads a clip such as
           # "-5-3000" as an option and dies with a usage error instead of the
-          # ::error:: that says what is wrong. An empty clip means the whole
-          # video and passes. The request id ends the run name, whose fields the
-          # SPA reads from the right, so an unchecked one could carry forged
-          # talk, author, scale and clip fields into the list of created videos.
+          # ::error::. The request id ends the run name the SPA reads from the
+          # right, so an unchecked one could forge the fields before it.
           python3 -m tools.workflow_validation_cli \
             --talk-id "$TALK_ID" --video-slug "$VIDEO_SLUG" \
             --subs-scale="$SUBS_SCALE" --clip="$CLIP" --request-id="$REQUEST_ID"
           test -f "content/talks/$TALK_ID/$VIDEO_SLUG/final/uk.srt" \
             || { echo "::error::no final/uk.srt for $TALK_ID/$VIDEO_SLUG"; exit 1; }
-          # Whether this video can be fetched at all, checked HERE so a video
-          # with no link — or a YouTube video with no Bunny or Drive mirror, which a
-          # runner cannot fetch — fails before the run invests in it. The
-          # resolver schema-validates meta.yaml (from a caller-chosen branch):
-          # every ref is decoded against its strict per-provider shape, so no
-          # multiline payload can reach the ::add-mask:: of the download.
+          # Checked here so a video no runner can fetch (no link, or YouTube
+          # with no Bunny or Drive mirror) fails before the run invests in it.
+          # meta.yaml comes from a caller-chosen branch; the resolver decodes
+          # every ref against its strict shape, so no multiline payload reaches
+          # the download's ::add-mask::.
           python3 -m tools.video_media check --ci --purpose burn --root content \
             --talk-id "$TALK_ID" --video-slug "$VIDEO_SLUG"
-          # The ratios are measured in the browser. Reject nonsense here, with a
-          # legible message, rather than deep inside ffmpeg. The font_ratio
-          # band is the one the browser and the burner clamp to
-          # (site/js/burn_geometry.js); the loader is stdlib-only.
+          # Browser-measured ratios: reject nonsense here, legibly, not deep
+          # inside ffmpeg. The font band is the one browser and burner clamp to.
           python3 - <<'PY'
           import os
           import sys
@@ -189,11 +178,9 @@ jobs:
           VIDEO_SLUG: ${{ inputs.video_slug }}
         run: |
           set -euo pipefail
-          # The resolver validates meta.yaml again at the point of use, masks
-          # each source before trying it, and explains a refusal (Vimeo's 401
-          # to data-centre IPs among them). --ci: YouTube refuses GitHub's
-          # runners, so a YouTube video comes from its Bunny or Drive mirrors here.
-          # The whole video is downloaded even for a clip: the render cuts it.
+          # --ci: YouTube refuses GitHub's runners, so a YouTube video comes
+          # from its Bunny or Drive mirror. A clip still downloads the whole
+          # video: the render cuts it.
           mkdir -p /tmp/burn
           python3 -m tools.video_media download --ci --purpose burn --root content \
             --talk-id "$TALK_ID" --video-slug "$VIDEO_SLUG" \
@@ -216,47 +203,34 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/burn/out
-          # The gates turn out_time_us into a percentage, which needs the
-          # duration being rendered. A non-numeric probe result fails the gates
-          # loudly rather than degrading into "release everything".
+          # The gates turn out_time_us into a percentage of this duration.
           ffprobe -v error -show_entries format=duration -of csv=p=0 \
             /tmp/burn/source.mp4 > /tmp/burn/duration_s.txt
           test -s /tmp/burn/duration_s.txt \
             || { echo "::error::could not probe the source duration"; exit 1; }
-          # A clip renders only its span, so the gates must measure that: against
-          # the whole source a clip never nears 100% and Finish render fails it
-          # as truncated. The span is min(END, file) - START, clamped to THIS
-          # file's probed duration on purpose — the SPA bounds END by the
-          # player's reported duration, which can differ from the downloaded
-          # file by a fraction of a second. A clip that starts past the end, or
-          # keeps under a second, fails here, before anything is launched.
+          # The gates measure a clip's span, or it never nears 100% and Finish
+          # render fails it as truncated. END is clamped to THIS file's probed
+          # duration: the SPA bounds it by the player's, which can differ from
+          # the downloaded file by a fraction of a second.
           if [ -n "$CLIP" ]; then
             python -m tools.burn_clip --clip="$CLIP" \
               --source-duration-file /tmp/burn/duration_s.txt > /tmp/burn/span_s.txt
             mv /tmp/burn/span_s.txt /tmp/burn/duration_s.txt
           fi
-          # Detached with stdio on files, so this step's shell can exit while the
-          # encode keeps running across the gate steps below. nohup is what keeps
-          # it alive; no `disown` is needed, and none is used — it would have to
-          # be guarded by an exit-code mask, which this workflow forbids.
+          # Detached with stdio on files, so the encode outlives this step's
+          # shell. nohup keeps it alive; `disown` would need an exit-code mask,
+          # which this workflow forbids.
           #
           # SECURITY: the body is SINGLE-quoted, so the outer shell splices
-          # nothing into it. TALK_ID, VIDEO_SLUG and CLIP arrive through `env:`
-          # above and are expanded by the inner shell as ordinary variables,
-          # which is what makes a crafted talk_id inert here.
+          # nothing into it; the inputs arrive through `env:` and the inner
+          # shell expands them as ordinary variables, inert.
           #
-          # No `set -e` inside: the wrapper must ALWAYS reach `echo $?`, so the
-          # gates get an unambiguous "the render is over" signal instead of
-          # depending on pid liveness.
+          # No `set -e` inside: the wrapper must always reach `echo $?`, the
+          # gates' "render is over" signal, rather than pid liveness.
           #
-          # Exactly ONE "[burn] ffmpeg ..." line appears in the log: the real
-          # encode. The one-frame font pre-flight that runs before it is
-          # captured, not echoed — on failure it raises with libass's own
-          # stderr attached, so its argv is not what you would need to read.
-          # A font libass cannot resolve exits non-zero and fails the first gate.
-          #
-          # SC2016 ("expressions don't expand in single quotes") is the whole
-          # point here — the inner shell expands them, this one must not.
+          # Exactly ONE "[burn] ffmpeg ..." line appears in the log, the encode:
+          # the font pre-flight is captured, not echoed, and fails with
+          # libass's own stderr attached.
           # shellcheck disable=SC2016
           nohup bash -c '
             python -m tools.burn_subtitles \
@@ -460,17 +434,15 @@ jobs:
           VIDEO_SLUG: ${{ inputs.video_slug }}
         run: |
           set -euo pipefail
-          # --await-exit ignores progress=end and adopts the process's own exit
-          # code: ffmpeg writes that marker before +faststart has finished
-          # rewriting the moov atom, so "encoder done" is not "file written".
-          # That rewrite emits no progress at all, so this wait is also exempt
-          # from the gates' stall window; timeout-minutes bounds it instead.
+          # --await-exit adopts the process's exit code, not progress=end:
+          # ffmpeg writes that marker before +faststart has finished rewriting
+          # the moov atom. The rewrite emits no progress, so the stall window
+          # does not apply here; timeout-minutes bounds it.
           python -m tools.render_gate --await-exit \
             --progress-file /tmp/burn/progress.txt \
             --duration-file /tmp/burn/duration_s.txt \
             --exit-file /tmp/burn/exit_code \
             --log-file /tmp/burn/render.log
-          # The detached render logged to a file, so surface it in the job log.
           cat /tmp/burn/render.log
           test -s "/tmp/burn/out/${TALK_ID}__${VIDEO_SLUG}__uk.mp4" \
             || { echo "::error::the render produced no output file"; exit 1; }

@@ -67,21 +67,14 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add talks/*/*/final/uk.srt talks/*/transcript_uk.txt site/dict/words_uk.txt
           git diff --cached --quiet && { echo "No changes to commit"; exit 0; }
-          # [skip ci]: this commit is the RESULT of the sync. Pushing it back
-          # re-triggers this same pull_request workflow (paths match
-          # final/uk.srt); that second run sees both transcript and SRT
-          # changed vs the PR base and runs the reverse SRT->transcript pass,
-          # which conflicts with the just-applied edit and fails red. The
-          # skip-ci token stops the bot commit from recursively triggering us.
-          # The Sync-Bot trailer is how the next run recognises this commit
-          # as its own and anchors its diff here instead of on the PR base
-          # (tools.sync_pr.resolve_baseline). Author + trailer must both
-          # match, so the user.name above is load-bearing too.
+          # [skip ci]: a re-run on this commit would see both transcript and
+          # SRT changed vs the PR base, run the reverse pass against the edit
+          # just applied, and fail red. The Sync-Bot trailer lets the next run
+          # anchor its diff here (tools.sync_pr.resolve_baseline); author and
+          # trailer must both match, so the user.name above is load-bearing.
           git commit -m "Sync subtitles and transcript edits [skip ci]" -m "Sync-Bot: v1"
           git push
-          # That commit is now the PR head, and nothing will test it: besides
-          # [skip ci], a GITHUB_TOKEN push starts no workflow at all. The
-          # required `gate` would never report and the PR would stay blocked
-          # (#1132). workflow_dispatch is the one event this token may fire,
-          # and a run on the branch reports on its head — this commit.
+          # A GITHUB_TOKEN push starts no workflow, so the required `gate`
+          # would never report on this new head. workflow_dispatch is the one
+          # event this token may fire, and it reports on the branch head.
           gh workflow run ci.yml --ref "$HEAD_REF"

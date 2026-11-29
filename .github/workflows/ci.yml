@@ -57,9 +57,8 @@ jobs:
           AFTER: ${{ github.sha }}
         run: |
           set -euo pipefail
-          # Mirrors what the trigger filter used to say. Git pathspecs are a
-          # little looser than GitHub's globs (`*` crosses `/`), which can only
-          # ever run a lane that was not strictly required — never skip one.
+          # Git pathspecs are looser than GitHub's globs (`*` crosses `/`),
+          # which can only run a lane that was not required, never skip one.
           PATHS=(
             'tools/'
             'tests/'
@@ -71,10 +70,8 @@ jobs:
             '.github/workflows/'
           )
 
-          # Shipped-data guards (no plaintext vimeo links, meta/whisper schemas,
-          # the repo-wide text-hygiene scan, the golden corpus) must run when
-          # only talk data changes. The whole tree, not a file list: the hygiene
-          # scan reads every talk file.
+          # The shipped-data guards must run when only talk data changes. The
+          # whole tree, not a file list: the hygiene scan reads every talk file.
           DATA_PATHS=(
             'talks/'
           )
@@ -86,10 +83,9 @@ jobs:
             'tests/test_whisper_deps.py'
           )
 
-          # The typo-hint wordlist's inputs, minus the talks. A talk lands
-          # without the list (wordlist-refresh.yml rebuilds it on main after
-          # the merge), so checking a talk-only PR would only measure how far
-          # its base is behind that refresh.
+          # The wordlist's inputs minus the talks: wordlist-refresh.yml rebuilds
+          # the list after a talk merges, so a talk-only PR would only measure
+          # how far its base is behind that refresh.
           WORDLIST_PATHS=(
             'site/dict/'
             'glossary/'
