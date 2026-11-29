@@ -1,0 +1,27 @@
+{
+ "talk_id": "1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups",
+ "verdict": "failed",
+ "reasons": [
+  "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/meta.yaml": "d66342329e4c3771a1fdf69732fe28f55dbae06f",
+  "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/transcript_en.txt": "e770f09d65809a9628dc36cba3ec6c57bfa050b9",
+  "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW/source/en.srt": "41bd9f8f21b4cb1bc1367227c5202062612e50c0"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

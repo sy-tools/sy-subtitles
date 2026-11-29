@@ -1,0 +1,194 @@
+{
+ "talk_id": "1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Adi-Kundalini-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 127940,
+   "text": "being -> beings",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 314596,
+   "text": "She’s -> which is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 427567,
+   "text": "kind -> kinds",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 444948,
+   "text": "complete -> complicated",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 559252,
+   "text": "they are -> were",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 623148,
+   "text": "doublefold. -> double fold.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 662423,
+   "text": "in two -> into",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 768947,
+   "text": "that is to -> as they",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1525266,
+   "text": "that -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 283930,
+   "text": "being -> beings",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 470586,
+   "text": "She’s -> which is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 583557,
+   "text": "kind -> kinds",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 715242,
+   "text": "they are -> were",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 779138,
+   "text": "doublefold. -> double fold.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 818413,
+   "text": "in two -> into",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1681256,
+   "text": "that -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini/meta.yaml": "7e260693e91591c1feb808d7b62c1145c2436587",
+  "talks/1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini/transcript_en.txt": "c261b1a5f79a37595f5247029cdd0921881cdae6",
+  "talks/1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini/Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini/source/en.srt": "010205d9296505daf35633caa65a446098ceef44",
+  "talks/1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini/Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini/source/whisper.json": "476b5486e8c44e7c0ee917bcc1b0ae5692f6293c",
+  "talks/1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini/Adi-Kundalini-Puja/source/en.srt": "f41b074666bb920bfc5b109b701e04a34fab0321",
+  "talks/1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini/Adi-Kundalini-Puja/source/whisper.json": "584c6bbe5c2292a36ace37dab7f0015dc2d1fe2d"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 16
+ }
+}

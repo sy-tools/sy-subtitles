@@ -1,0 +1,114 @@
+{
+ "talk_id": "2000-07-02_Adi-Shakti-Puja-Women-Emotional-Intelligence",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Adi-Shakti-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 2047579,
+   "text": "Cash has been given so cash they will...",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1760270,
+   "text": "Cash has been given so cash they will...",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2252380,
+   "text": "Thank you very much. May God bless you!",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1271052,
+   "text": "You see, the -> This is a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1580657,
+   "text": "now, -> how,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1834301,
+   "text": "source -> force",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1293348,
+   "text": "now, -> how,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1523551,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2000-07-02_Adi-Shakti-Puja-Women-Emotional-Intelligence/meta.yaml": "440b8f2b875eb3f23cd6f9f56307e6e2790f9fdc",
+  "talks/2000-07-02_Adi-Shakti-Puja-Women-Emotional-Intelligence/transcript_en.txt": "53728b3eec8b244b967a9a5fb39d5ac94b0e92cf",
+  "talks/2000-07-02_Adi-Shakti-Puja-Women-Emotional-Intelligence/Adi-Shakti-Puja/source/en.srt": "3c039470d1395b4c321c19a5e3e20cf6ffb6b36e",
+  "talks/2000-07-02_Adi-Shakti-Puja-Women-Emotional-Intelligence/Adi-Shakti-Puja/source/whisper.json": "8d8a676f77e6463ebc4b8eb27784670b2bbf2577",
+  "talks/2000-07-02_Adi-Shakti-Puja-Women-Emotional-Intelligence/Adi-Shakti-Puja-Talk-Emotional-Intelligence/source/en.srt": "bb0e7a3d56bdf72fa30f0486a700a356fca83c85",
+  "talks/2000-07-02_Adi-Shakti-Puja-Women-Emotional-Intelligence/Adi-Shakti-Puja-Talk-Emotional-Intelligence/source/whisper.json": "65a027933b63eee940a081f87fbb582a8bbfd885"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 3,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 5
+ }
+}

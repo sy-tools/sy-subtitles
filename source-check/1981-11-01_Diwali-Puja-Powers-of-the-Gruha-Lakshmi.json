@@ -1,0 +1,244 @@
+{
+ "talk_id": "1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Diwali-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Gruha-Lakshmi-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 48,
+   "line_end": 165,
+   "at_ms": 2946530,
+   "text": "Mother, may I ask you a question? Shri Mataji: Yes, yes, please, please. Yogi: We are often told not to resist violence, and that’s all right when someone’s being violent to you. What happens when…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Diwali-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1539319,
+   "text": "I beg your pardon? The pleasure it gives you.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1539819,
+   "text": "Sahaja Yogi: Yes, -> it gives you.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1541760,
+   "text": "Shri Mataji: -> Yes.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1543196,
+   "text": "pleasure -> power",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2145139,
+   "text": "was -> has",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2220570,
+   "text": "the -> of",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2417730,
+   "text": "growing -> grown",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2578492,
+   "text": "particular -> meticulous",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2763502,
+   "text": "every thing -> everything",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2879958,
+   "text": "it -> he",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2937789,
+   "text": "new -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1534279,
+   "text": "pleasure -> power",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2136222,
+   "text": "was -> has",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2211653,
+   "text": "the -> of",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2403077,
+   "text": "results, -> result,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2437604,
+   "text": "that -> then",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2569575,
+   "text": "particular -> meticulous",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2754585,
+   "text": "every thing -> everything",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2887890,
+   "text": "has -> we have a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2928872,
+   "text": "new -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi/meta.yaml": "22546afcfa1ff6d896b048641d958a0c2b3b1592",
+  "talks/1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi/transcript_en.txt": "93e8ba4ed083eebd03eb13faa8c116ca0098ed4c",
+  "talks/1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi/Diwali-Puja-Talk/source/en.srt": "c913089cd22a869a4daf310ce771943fe9e1a709",
+  "talks/1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi/Diwali-Puja-Talk/source/whisper.json": "619d0bf1c76a0e98c812b4e9b3c7444d7d3919da",
+  "talks/1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi/Gruha-Lakshmi-Puja/source/en.srt": "eaeedad170e75498c085b8b934ceef22b077a270",
+  "talks/1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi/Gruha-Lakshmi-Puja/source/whisper.json": "711737d33139c052184c7e1fbaeccbb38d297f7f"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 19
+ }
+}

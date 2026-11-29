@@ -1,0 +1,104 @@
+{
+ "talk_id": "1983-03-30_Celebration-Of-Birthday-In-Bombay",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Birthday-Puja-and-Havan",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Birthday-Puja-English-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 374476,
+   "text": "First Bhajan, “Bbhay kaya taya Prabhu Jyachare,” was sung. Shri Mataji remarked, “That was My father’s favorite song”.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 33,
+   "line_end": 40,
+   "at_ms": 1425857,
+   "text": "You will not find this union of so many things anywhere and after this specialty of",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 33,
+   "line_end": 40,
+   "at_ms": 1539680,
+   "text": "such places, (laughs) (sound of fireworks) they are burning crackers one after another (laughs). There are people here who have come from such",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 33,
+   "line_end": 40,
+   "at_ms": 1544363,
+   "text": "and inform people do not fall in to",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 33,
+   "line_end": 40,
+   "at_ms": 1753497,
+   "text": "which is required to be honoured or treated with deep respect.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 33,
+   "line_end": 40,
+   "at_ms": 1843844,
+   "text": "them in Maharashtra; with a big heart and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 711833,
+   "text": "such esteem -> suggestive",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1983-03-30_Celebration-Of-Birthday-In-Bombay/meta.yaml": "3db712371fc088948b6f0f3a0bc500d3ba6d775c",
+  "talks/1983-03-30_Celebration-Of-Birthday-In-Bombay/transcript_en.txt": "ae57eceded6e11463c5caee5eb3983a69d73c67e",
+  "talks/1983-03-30_Celebration-Of-Birthday-In-Bombay/Birthday-Puja-and-Havan/source/en.srt": "31c2ab830ba065257edc64dcd0a85d60464cb1c2",
+  "talks/1983-03-30_Celebration-Of-Birthday-In-Bombay/Birthday-Puja-and-Havan/source/whisper.json": "ce7585264c50c4386459bbba19efa416cc091de0",
+  "talks/1983-03-30_Celebration-Of-Birthday-In-Bombay/Birthday-Puja-English-Talk/source/en.srt": "3d2facec50a1c5525b4a20a038eefc793328a95c",
+  "talks/1983-03-30_Celebration-Of-Birthday-In-Bombay/Birthday-Puja-English-Talk/source/whisper.json": "48fb9df7b84e0584ccbc76b76a063dce5a8e0a9b"
+ },
+ "counts": {
+  "not_in_video": 6,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 1
+ }
+}

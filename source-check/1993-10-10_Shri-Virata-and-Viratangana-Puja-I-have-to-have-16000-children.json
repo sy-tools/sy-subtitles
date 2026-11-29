@@ -1,0 +1,174 @@
+{
+ "talk_id": "1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1433170,
+   "text": "Otherwise it stops when I look at it, but again it comes. That I think, the air also has got ego now. (Shri Mataji blowing into microphone) Alright, thank you very much.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1503380,
+   "text": "For example, Abraham Lincoln gave a very great idealistic idea",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1386050,
+   "text": "Otherwise it stops when I look at it, but again it comes. That I think, the air also has got ego now. (Shri Mataji blowing into microphone) Alright, thank you very much.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 73485,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 103205,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 108645,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1781125,
+   "text": "She -> “You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1835125,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 26940,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 56660,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 62100,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 855940,
+   "text": "blessings -> blessing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1734580,
+   "text": "She -> “You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2902700,
+   "text": "have -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children/meta.yaml": "6ce97a7217aaa10ab09416d5844d7431be096dd0",
+  "talks/1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children/transcript_en.txt": "c7f473ef515462f99d0bd83db800dcd5d4df9240",
+  "talks/1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children/Viratagana-Puja-Los-Angeles-USA-DP-RAW/source/en.srt": "8b7078a466a936233cbd5a76eea89df7d0d74c4d",
+  "talks/1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children/Viratagana-Puja-Los-Angeles-USA-DP-RAW/source/whisper.json": "9a3ff45bf5011f1c3276744d3b6e37e2428c8939",
+  "talks/1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children/Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW/source/en.srt": "24f61d09cc5e3a787d0778eaf53358baf6952e54",
+  "talks/1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children/Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW/source/whisper.json": "b974583945423512a60f476c28a25bfd1b15531f"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 3,
+  "wording": 11
+ }
+}

@@ -1,0 +1,164 @@
+{
+ "talk_id": "1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 809914,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 880094,
+   "text": "Sahasrara, -> Sahastrara,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 945535,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1022074,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1093555,
+   "text": "Sahasrara. -> Sahastrara.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1317115,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2414735,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2528555,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 372641,
+   "text": "Sahasrara, -> Sahastrara,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 427671,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 508262,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 879842,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2091282,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy/meta.yaml": "6acf11564b49016a468e6b218a17c51899cc4bec",
+  "talks/1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy/transcript_en.txt": "d4f3f82d6d5db7df8a68e9b0a39ccaf5841a73fa",
+  "talks/1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy/Sahasrara-Puja/source/en.srt": "07f4bc587b39de7ac3382ba0b54abed7ce878ab3",
+  "talks/1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy/Sahasrara-Puja/source/whisper.json": "cc3316d845e5485aa845230f1afc5a3239a67b6a",
+  "talks/1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy/Sahasrara-Puja-Talk/source/en.srt": "ba788308b602acd3c496eb01ad7ddbca3711d1cb",
+  "talks/1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy/Sahasrara-Puja-Talk/source/whisper.json": "f8c6bcbc74477d262d3c4b04655acbe3b46e9090"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 13
+ }
+}

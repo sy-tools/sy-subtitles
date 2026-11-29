@@ -1,0 +1,324 @@
+{
+ "talk_id": "1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Hanumana-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 880985,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1045985,
+   "text": "Hanumana -> Hanuman,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1105068,
+   "text": "electro-magnetic -> electromagnetic",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1261985,
+   "text": "adyaksha, -> adhyaksha,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1366776,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1369985,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1916110,
+   "text": "He is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2159442,
+   "text": "together. -> to that Guru.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 2303609,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2369609,
+   "text": "Hanumana. -> Hanuman.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2432985,
+   "text": "“yuppie’s-disease” -> yuppies",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2550568,
+   "text": "it, -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2550568,
+   "text": "sindhur, -> sindhura,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2722734,
+   "text": "and -> but",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2966026,
+   "text": "He is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 453635,
+   "text": "tricks -> things",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 730302,
+   "text": "Hanumana -> Hanuman,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 789385,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 789385,
+   "text": "electro-magnetic -> electromagnetic",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 946302,
+   "text": "adyaksha, -> adhyaksha,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 1843759,
+   "text": "together. -> to that Guru.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 1987926,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2053926,
+   "text": "Hanumana. -> Hanuman.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2084719,
+   "text": "you’ll -> you will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2192926,
+   "text": "baddha, -> badha",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2234885,
+   "text": "it, -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2407051,
+   "text": "and -> but",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2647177,
+   "text": "wears -> wear",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Hanumana-Puja-Talk",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2658218,
+   "text": "He is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force/meta.yaml": "71ca04abdd06308c8d3345e6f781921793cf2a1c",
+  "talks/1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force/transcript_en.txt": "60612ed7ef1e86b505d3e87cbb51bc76499cb382",
+  "talks/1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force/Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP/source/en.srt": "c005202ea2e74564aa7e2916eb7b453e5b273755",
+  "talks/1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force/Hanumana-Puja-Schwetzingen-Frankfurt-Germany-DP/source/whisper.json": "f38968edc071e209160503b8dd85ef0b1e739c4c",
+  "talks/1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force/Hanumana-Puja-Talk/source/en.srt": "405cfb8cb09702885d0c7d2c936f03d4c1a849a3",
+  "talks/1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force/Hanumana-Puja-Talk/source/whisper.json": "d7345e2140f8aa430b2221a3e167f778ad656041"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 29
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "talk_id": "1987-01-02_Talk-on-Innocence-Musical-Program-Morning",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Morning-Musical-Program-Ganapatipule-India-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Morning-Musical-Program-Ganapatipule-India-DP-RAW",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 1744557,
+   "text": "There is -> There's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Morning-Musical-Program-Ganapatipule-India-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 1833857,
+   "text": "is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1987-01-02_Talk-on-Innocence-Musical-Program-Morning/meta.yaml": "5b5d90a53c15d49b80cff444deb4774e1d83dcfe",
+  "talks/1987-01-02_Talk-on-Innocence-Musical-Program-Morning/transcript_en.txt": "c379d7d910591d429bfa5223ea97c212b4eee2e7",
+  "talks/1987-01-02_Talk-on-Innocence-Musical-Program-Morning/Morning-Musical-Program-Ganapatipule-India-DP-RAW/source/en.srt": "661d00022a5c800813f9b40760d9eeb6b438463b",
+  "talks/1987-01-02_Talk-on-Innocence-Musical-Program-Morning/Morning-Musical-Program-Ganapatipule-India-DP-RAW/source/whisper.json": "2c90710b3a94c4df011ffe830be280b61eb85c42"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 2
+ }
+}

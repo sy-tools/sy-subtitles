@@ -1,0 +1,54 @@
+{
+ "talk_id": "2000-05-07_Sahasrara-puja-Attain-that-Sahaja-state",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk-Attain-That-Sahaja-State",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 2193873,
+   "text": "Sahasrara, -> Sahastrara,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Attain-That-Sahaja-State",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 479615,
+   "text": "the -> a...",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2000-05-07_Sahasrara-puja-Attain-that-Sahaja-state/meta.yaml": "5e72c570d4f75f51bc8c4526cb151b3334daf73a",
+  "talks/2000-05-07_Sahasrara-puja-Attain-that-Sahaja-state/transcript_en.txt": "e9678ea487ad5694ec6d292ea8625c1858fb4847",
+  "talks/2000-05-07_Sahasrara-puja-Attain-that-Sahaja-state/Sahasrara-Puja/source/en.srt": "a86d291caeaf45ea9cc1fa4f33ad11588c940f49",
+  "talks/2000-05-07_Sahasrara-puja-Attain-that-Sahaja-state/Sahasrara-Puja/source/whisper.json": "396bab54fe53dcdca2e6658d689e8b312e88cbeb",
+  "talks/2000-05-07_Sahasrara-puja-Attain-that-Sahaja-state/Sahasrara-Puja-Talk-Attain-That-Sahaja-State/source/en.srt": "9516451bea2e30dc5541c16581fe72c5ce7d4128",
+  "talks/2000-05-07_Sahasrara-puja-Attain-that-Sahaja-state/Sahasrara-Puja-Talk-Attain-That-Sahaja-State/source/whisper.json": "0880df1512bf23bf17109420a65ab4d9c959ebe1"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 2
+ }
+}

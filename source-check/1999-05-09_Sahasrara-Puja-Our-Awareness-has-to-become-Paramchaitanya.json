@@ -1,0 +1,184 @@
+{
+ "talk_id": "1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 54,
+   "line_end": 63,
+   "at_ms": 2872772,
+   "text": "All the children from five to ten years. Tutti i bambini da cinque a dieci anni. Ganesh Sthuti, Sanskrit page 11. Yogi: Hindi 63. Seven ladies from the hosting countries to come to the puja, please.…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1866254,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2129827,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2135195,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2144718,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2170168,
+   "text": "ourselves -> yourself",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2321390,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2492184,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2594535,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1632795,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1638163,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1647686,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1673136,
+   "text": "ourselves -> yourself",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2006422,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2097503,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/meta.yaml": "883566723fc442916af32f481b5bc786be3863f9",
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/transcript_en.txt": "62898bbc59918c87661897a913b3a3be9212fe49",
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/en.srt": "7b87a9652a5e8fd1b9a43bcd843c6a0f17551395",
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "78022d3be29eb518f57392df5df30a58e8d09c25",
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "22601b60caed5932621427778ba34990e9278af6",
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "d005e12acc30b3f03dc98d4aefdb758c566bf00a"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 14
+ }
+}

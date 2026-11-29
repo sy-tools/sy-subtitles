@@ -1,0 +1,924 @@
+{
+ "talk_id": "1992-07-19_Guru-Puja",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja-Talk-Gravity",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 577806,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1342783,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1453176,
+   "text": "on to -> onto",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1596568,
+   "text": "character -> characters",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1617616,
+   "text": "‘Rutumbara Pragnya’. -> ‘Rutambhara Pragya’.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1937237,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1937237,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1954088,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 2043516,
+   "text": "can not -> cannot",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2277300,
+   "text": "There is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2323582,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 2337652,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2415232,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2464563,
+   "text": "Sri -> Shri",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2494252,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2494252,
+   "text": "“alright, I am -> “all right, I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2502267,
+   "text": "I am alright!” -> I’m all right!”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2564674,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2707707,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2840547,
+   "text": "you -> you’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2864443,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2921377,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2936032,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2975958,
+   "text": "[say], “No -> “Now",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 3126169,
+   "text": "all ready. -> already.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 3161294,
+   "text": "you -> your",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3231019,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3238051,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3241649,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3246447,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3246447,
+   "text": "He’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 3275931,
+   "text": "who’s -> who is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 3275931,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3495870,
+   "text": "We -> You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3537653,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3537653,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3546217,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3546217,
+   "text": "he’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3709295,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3732191,
+   "text": "‘alright -> ‘All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3764898,
+   "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 3844994,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 3898844,
+   "text": "“Alright. -> “All right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3978890,
+   "text": "on -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 4040112,
+   "text": "Guru pada -> Gurupada",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 4075929,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 243286,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1008263,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1118656,
+   "text": "on to -> onto",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1262048,
+   "text": "character -> characters",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1602717,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1602717,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1619568,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1708996,
+   "text": "can not -> cannot",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1942780,
+   "text": "There is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1989062,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 2003132,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2080712,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2159732,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2159732,
+   "text": "“alright, I am -> “all right, I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2167747,
+   "text": "I am alright!” -> I’m all right!”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2230154,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2373187,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2506027,
+   "text": "you -> you’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2529923,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2641438,
+   "text": "[say], “No -> “Now",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2748714,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2791649,
+   "text": "all ready. -> already.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2826774,
+   "text": "you -> your",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2896499,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2903531,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2907129,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2911927,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2911927,
+   "text": "He’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2941411,
+   "text": "who’s -> who is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2941411,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2983676,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3161350,
+   "text": "We -> You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3203133,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3203133,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3211697,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3211697,
+   "text": "he’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3374775,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3397671,
+   "text": "‘alright -> ‘All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3430378,
+   "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 3510474,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 3564324,
+   "text": "“Alright. -> “All right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3644370,
+   "text": "on -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gravity",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 3741409,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1992-07-19_Guru-Puja/meta.yaml": "42858d349e59933f9a2680693ca3ec23bf831c5c",
+  "talks/1992-07-19_Guru-Puja/transcript_en.txt": "f16f007f28893b05dee2cafc6b1b69871db22ac2",
+  "talks/1992-07-19_Guru-Puja/Guru-Puja/source/en.srt": "cbe9aa62fb3aebf948f37daee08616a8472fa6a2",
+  "talks/1992-07-19_Guru-Puja/Guru-Puja/source/whisper.json": "5f613e98cf2b5e5bbdc66eb29f0882687cd1da52",
+  "talks/1992-07-19_Guru-Puja/Guru-Puja-Talk-Gravity/source/en.srt": "ed2dd9247385ec7a4dab409403ccc8a4b3e1c749",
+  "talks/1992-07-19_Guru-Puja/Guru-Puja-Talk-Gravity/source/whisper.json": "492e7a5c9802e98c5d9ab948930e7c0b3a7e3031"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 89
+ }
+}

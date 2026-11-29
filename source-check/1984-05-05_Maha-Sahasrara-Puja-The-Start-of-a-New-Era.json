@@ -1,0 +1,414 @@
+{
+ "talk_id": "1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Mahasahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Mahasahastrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Mahasahasrara-Puja",
+   "line": 45,
+   "line_end": 47,
+   "at_ms": 3340890,
+   "text": "Today what are you going to do Gavin? Sahasrara puja. It’s complete silence. Make the hole so big that there cannot be any ego left there! Now let’s start the puja. Who will do the puja here?",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Mahasahasrara-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1415049,
+   "text": "fulfill the desires of His bhaktas. The job of an Avatara is such that He has to fulfill",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Mahasahastrara-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1175933,
+   "text": "fulfill the desires of His bhaktas. The job of an Avatara is such that He has to fulfill",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 388009,
+   "text": "fontanelle -> fontanel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 435889,
+   "text": "centres, -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 491889,
+   "text": "colours -> colors",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 563289,
+   "text": "placement, -> replacement,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 567889,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 784129,
+   "text": "is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1050689,
+   "text": "fontanelle -> fontanel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1104649,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1282929,
+   "text": "Realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1350449,
+   "text": "favours -> favors",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1619009,
+   "text": "colours -> colors",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1810849,
+   "text": "“Oh, -> \"O",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1836169,
+   "text": "unauthorised -> unauthorized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1958809,
+   "text": "unauthorised -> unauthorized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 2041849,
+   "text": "centres, -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 2098809,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2923729,
+   "text": "say, -> see,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 148893,
+   "text": "fontanelle -> fontanel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 196773,
+   "text": "centres, -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 324173,
+   "text": "placement, -> replacement,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 328773,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 335613,
+   "text": "fontanelle -> fontanel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 545013,
+   "text": "is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 791933,
+   "text": "fontanelle -> fontanel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 811573,
+   "text": "fontanelle -> fontanel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 865533,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1043813,
+   "text": "Realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1111333,
+   "text": "favours -> favors",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1379893,
+   "text": "colours -> colors",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1571733,
+   "text": "“Oh, -> \"O",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1597053,
+   "text": "unauthorised -> unauthorized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1719693,
+   "text": "unauthorised -> unauthorized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1859693,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1875453,
+   "text": "is -> he’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2684613,
+   "text": "say, -> see,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era/meta.yaml": "f3ca6542ee7da33e4d5276539815f16547e3cc46",
+  "talks/1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era/transcript_en.txt": "f8c180ead044661cb2c908f330373ea311c75e3f",
+  "talks/1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era/Mahasahasrara-Puja/source/en.srt": "4334d327441dcde5140ad178fb1e4b07b8ac40b5",
+  "talks/1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era/Mahasahasrara-Puja/source/whisper.json": "5f22173ad3f0341cb177ee0127b5cff780445404",
+  "talks/1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era/Mahasahastrara-Puja/source/en.srt": "85ac534f4ca5adf78a2c5565b64c89ab0161c68a",
+  "talks/1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era/Mahasahastrara-Puja/source/whisper.json": "8697b07b654e4b1d27b76881f2e484ac992cca81"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 2,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 35
+ }
+}

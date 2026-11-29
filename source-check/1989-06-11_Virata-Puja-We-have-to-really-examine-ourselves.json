@@ -1,0 +1,41 @@
+{
+ "talk_id": "1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves",
+ "verdict": "failed",
+ "reasons": [
+  "Virata-Puja-CAM-2-New-York-USA-DP-RAW: no whisper",
+  "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW: no whisper",
+  "Virata-Puja-Talk: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Virata-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/meta.yaml": "5e9bfaf60db8815e419fe109edb9c3bbd6a36bbe",
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/transcript_en.txt": "5974cc818957770349dcb910791ce779b9cc6aca",
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-CAM-2-New-York-USA-DP-RAW/source/en.srt": "10b4c5a4079beb4db4b62b76adb93811b1c3d952",
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW/source/en.srt": "49ad9efb07549053b92e6d2a8fdc6e2d1cf886ed",
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk/source/en.srt": "a9f2ecf6b534396cc9e0d2fd918143b09cf72ae4"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

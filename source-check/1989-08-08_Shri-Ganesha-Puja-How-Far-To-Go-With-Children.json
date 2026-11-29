@@ -1,0 +1,174 @@
+{
+ "talk_id": "1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1342141,
+   "text": "especially -> specially",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1527097,
+   "text": "you’ll -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1762136,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 1787879,
+   "text": "she was -> she’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 1844796,
+   "text": "other -> other’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 110,
+   "line_end": null,
+   "at_ms": 2800154,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 118,
+   "line_end": null,
+   "at_ms": 2924737,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 826880,
+   "text": "have fragrance, -> are fragrant,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 957005,
+   "text": "especially -> specially",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1141961,
+   "text": "you’ll -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1377000,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 1402743,
+   "text": "she was -> she’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 110,
+   "line_end": null,
+   "at_ms": 2415018,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 118,
+   "line_end": null,
+   "at_ms": 2539601,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children/meta.yaml": "574f34e75faa9a6c50ad5fa5a1684b9bd8a044cc",
+  "talks/1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children/transcript_en.txt": "67db1755b7c2fca13cdde3ccb1a354d1ef890636",
+  "talks/1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children/Ganesha-Puja/source/en.srt": "3c22266a315894d9da219aae546a07e72532e6da",
+  "talks/1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children/Ganesha-Puja/source/whisper.json": "6761316a7abda689c2efc337131b891cef02a474",
+  "talks/1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children/Ganesha-Puja-Talk/source/en.srt": "3e98ead39368aa05c5b883f2d4864df96d7f8cd5",
+  "talks/1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children/Ganesha-Puja-Talk/source/whisper.json": "b7b7b274d0a6a5b9fed455131d0ca77fb216ad5a"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 14
+ }
+}

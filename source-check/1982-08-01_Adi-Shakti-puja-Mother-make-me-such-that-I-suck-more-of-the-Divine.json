@@ -1,0 +1,191 @@
+{
+ "talk_id": "1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Mantras-used-before-Puja-Cheltenham-UK-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Adi-Shakti-Puja-Talk-Cheltenham-UK-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 32,
+   "line_end": 34,
+   "at_ms": 806776,
+   "text": "Where is didi? Didi kaha hai? Younger granddaughter: Upar. Shri Mataji: Upar! Abhi aya nahi?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 221,
+   "line_end": null,
+   "at_ms": 2956855,
+   "text": "Shaanta-Aakaaram Bhujaga-Shayanam Padma-Naabham Sura-Iisham Vishva-Aadhaaram Gagana-Sadrsham Megha-Varnna Shubha-Anggam Lakssmii-Kaantam Kamala-Nayanam Yogibhir-Dhyaana-Gamyam Vande Vissnnum…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 304,
+   "line_end": null,
+   "at_ms": 4015232,
+   "text": "Sakshat Shri Adishakti Bhagavati Mataji Shri Nirmala Devi Namoh Namah.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 390,
+   "line_end": null,
+   "at_ms": 5279430,
+   "text": "They are metal, they are metal, they are not brass.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 23173,
+   "text": "Just help him, one person can’t do it, somebody else. Marcus, Nick, anyone, just help him out, it’s too much for one person, just help him, please. What’s there? Alan, go and tell Bai to bring My…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 131231,
+   "text": "centres, -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 1283722,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 96,
+   "line_end": null,
+   "at_ms": 1601466,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 409,
+   "line_end": null,
+   "at_ms": 5783521,
+   "text": "Adishakti -> Adi Shakti",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mantras-used-before-Puja-Cheltenham-UK-DP",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 228712,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mantras-used-before-Puja-Cheltenham-UK-DP",
+   "line": 96,
+   "line_end": null,
+   "at_ms": 546456,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mantras-used-before-Puja-Cheltenham-UK-DP",
+   "line": 98,
+   "line_end": null,
+   "at_ms": 578778,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cheltenham-UK-DP",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 15551,
+   "text": "centres, -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cheltenham-UK-DP",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 29927,
+   "text": "Allan? -> Alan?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cheltenham-UK-DP",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 32945,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/meta.yaml": "108c16f7296bcd11e95e5caf0fbf2ff8628f6edb",
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/transcript_en.txt": "b9771b1b11cb5202b5f6ac01a513904c1a0411b5",
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/Adi-Shakti-Puja-Cheltenham-UK-DP/source/en.srt": "e178bd3f3da1451896e398ea430ce16e034f7c20",
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/Adi-Shakti-Puja-Cheltenham-UK-DP/source/whisper.json": "20baba46f2366916fb5d3ee229da33d29aa2e3e1",
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/Mantras-used-before-Puja-Cheltenham-UK-DP/source/en.srt": "201538b6a92565c4fd0c50a2bdfcbf4f50151d4d",
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/Mantras-used-before-Puja-Cheltenham-UK-DP/source/whisper.json": "7e58f333f9fd68b746eba20fcac3bf049c219bf2",
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/Adi-Shakti-Puja-Talk-Cheltenham-UK-DP/source/en.srt": "59e93103b91c2c8676a8766bb23d9738e33affb0",
+  "talks/1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine/Adi-Shakti-Puja-Talk-Cheltenham-UK-DP/source/whisper.json": "801510076bce06817e6b7f7f2ce9f8bf707f77a8"
+ },
+ "counts": {
+  "not_in_video": 4,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 10
+ }
+}

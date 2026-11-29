@@ -1,0 +1,34 @@
+{
+ "talk_id": "2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva",
+ "verdict": "failed",
+ "reasons": [
+  "Mahashivaratri-Puja-Pune-NITL-RAW: no whisper",
+  "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/meta.yaml": "845ef5ef201d2a65fe575042f1183b3b4cacb02a",
+  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/transcript_en.txt": "99d31885ef6770a5f49c1e469cf355b865ad5f60",
+  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Pune-NITL-RAW/source/en.srt": "a0b447215dcac4d1e56540ac0fd0e08e6f530480",
+  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva/source/en.srt": "8c281abe263dd0cbd5656e9b86c93094fa65da53"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

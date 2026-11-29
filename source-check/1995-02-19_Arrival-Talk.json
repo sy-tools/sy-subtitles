@@ -1,0 +1,36 @@
+{
+ "talk_id": "1995-02-19_Arrival-Talk",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Arrival-Talk",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "order",
+   "video": "Arrival-Talk",
+   "line": 13,
+   "line_end": 17,
+   "at_ms": 1894310,
+   "text": "spoken after lines 19-28: I think you all will be there for the puja. Shivratri Puja is the most important puja I think, from spiritual point of [view?] I hope you’ll make it comfortable to be there…",
+   "witness": "whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1995-02-19_Arrival-Talk/meta.yaml": "d0cb711557eb63942c7d20154a20f637fad6257e",
+  "talks/1995-02-19_Arrival-Talk/transcript_en.txt": "c0f80aca1390f64f7e416bb8c33626b00591f2df",
+  "talks/1995-02-19_Arrival-Talk/Arrival-Talk/source/whisper.json": "740065b5df6d3232d4d42140a909677cf5fd4add"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 1,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

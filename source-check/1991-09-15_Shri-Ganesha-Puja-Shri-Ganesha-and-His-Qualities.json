@@ -1,0 +1,234 @@
+{
+ "talk_id": "1991-09-15_Shri-Ganesha-Puja-Shri-Ganesha-and-His-Qualities",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 2687740,
+   "text": "Today’s Puja is going to be quite short and the children have to come up today, first of all – all the children.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 56600,
+   "text": "Brahma Deva -> Brahmadeva",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 182431,
+   "text": "within -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 304171,
+   "text": "He is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 375141,
+   "text": "suggest -> suggests",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 869481,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1270450,
+   "text": "‘Kaliyuga’ -> Kali Yuga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1799631,
+   "text": "He is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 2033651,
+   "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2512343,
+   "text": "channelised -> channelized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2538952,
+   "text": "your -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2544783,
+   "text": "is -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 40670,
+   "text": "Brahma Deva -> Brahmadeva",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 234221,
+   "text": "is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 288241,
+   "text": "He is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1078491,
+   "text": "wisdom -> business",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 2017721,
+   "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2496413,
+   "text": "channelised -> channelized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2523022,
+   "text": "your -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2528853,
+   "text": "is -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1991-09-15_Shri-Ganesha-Puja-Shri-Ganesha-and-His-Qualities/meta.yaml": "b7cb24fd1a878d6b39ca8567b5b6ef095d846adf",
+  "talks/1991-09-15_Shri-Ganesha-Puja-Shri-Ganesha-and-His-Qualities/transcript_en.txt": "434416a2972f1ff9ebef151689d2f8eb2bb46fc1",
+  "talks/1991-09-15_Shri-Ganesha-Puja-Shri-Ganesha-and-His-Qualities/Ganesha-Puja-Cabella-Italy-DP-RAW/source/en.srt": "e172254169a3086732fc972683172fd743fad252",
+  "talks/1991-09-15_Shri-Ganesha-Puja-Shri-Ganesha-and-His-Qualities/Ganesha-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "217937c6f344a7a3a34d4590daf7568effab9cbd",
+  "talks/1991-09-15_Shri-Ganesha-Puja-Shri-Ganesha-and-His-Qualities/Ganesha-Puja-Talk/source/en.srt": "cc722f8d076b78d1eeaafe8eff07e78893bafb95",
+  "talks/1991-09-15_Shri-Ganesha-Puja-Shri-Ganesha-and-His-Qualities/Ganesha-Puja-Talk/source/whisper.json": "7c862657de1247de9bcdcc6fe6e6a38cba75634f"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 19
+ }
+}

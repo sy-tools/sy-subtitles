@@ -1,0 +1,34 @@
+{
+ "talk_id": "1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa",
+ "verdict": "failed",
+ "reasons": [
+  "Sahasrara-Puja-Talk-Mahamaya-Swarupa: no whisper",
+  "Sahasrara-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/meta.yaml": "095194bc06d9d6d80470353a0f509e6acf5d2414",
+  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/transcript_en.txt": "fd953b2475016075e4cd72d91ca3a5e381e80e22",
+  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja-Talk-Mahamaya-Swarupa/source/en.srt": "982361a24c121f32cb476f22e9edff4bd0af1500",
+  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja/source/en.srt": "f0903ba92bb0436869941451c2a54a2637676740"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

@@ -1,0 +1,244 @@
+{
+ "talk_id": "1986-07-06_Guru-Puja-Cosmic-Consciousness",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "srt": "final/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1057780,
+   "text": "organised. -> organized.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1140000,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1332540,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1349850,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1460660,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1460660,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1467560,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1495970,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Cosmic-Consciousness",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2415359,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1331590,
+   "text": "organised. -> organized.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1331590,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1413990,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1606370,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1623659,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1734470,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1734470,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1741360,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1769789,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2689160,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 75,
+   "line_end": null,
+   "at_ms": 4257860,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 76,
+   "line_end": null,
+   "at_ms": 4265770,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/meta.yaml": "e09dc37a4af91d6f4505ff5544a3b784e971e1b7",
+  "talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/transcript_en.txt": "f185fc2c1850e0744915d58cfacb90efc2c01ca6",
+  "talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/Guru-Puja-Talk-Cosmic-Consciousness/final/en.srt": "f40e24d292767e71448f5387d1b674616d38cf3a",
+  "talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/Guru-Puja-Talk-Cosmic-Consciousness/source/whisper.json": "87c6c6b33822245bc8b63b79f533b7ff1b7ea03e",
+  "talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/Guru-Puja/source/en.srt": "e9043f22d09527bad4b2096f84468c99fe1ac647",
+  "talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/Guru-Puja/source/whisper.json": "83cd451b7020c24187ed3071f14d3044e0bc1473"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 21
+ }
+}

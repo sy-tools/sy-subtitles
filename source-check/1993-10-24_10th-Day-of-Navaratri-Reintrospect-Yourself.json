@@ -1,0 +1,34 @@
+{
+ "talk_id": "1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself",
+ "verdict": "failed",
+ "reasons": [
+  "Navaratri-Puja-Cabella-Italy-DP-RAW: no whisper",
+  "Navaratri-Puja-Talk-Cabella-Italy-DP-RAW: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Navaratri-Puja-Talk-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/meta.yaml": "723a93e38882ebcbe79d1d76ca855832aad07ead",
+  "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/transcript_en.txt": "2fed839894bc77e8cb364628325975fa67cb5e17",
+  "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/Navaratri-Puja-Cabella-Italy-DP-RAW/source/en.srt": "c60fd7811ae3973d677a1b555ea88e0807e529b0",
+  "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/Navaratri-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "c6f9623165b54f82e5780cbafeef3147b5cdd78b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

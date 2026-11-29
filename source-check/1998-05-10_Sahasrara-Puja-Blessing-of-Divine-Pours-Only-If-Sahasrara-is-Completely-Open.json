@@ -1,0 +1,1014 @@
+{
+ "talk_id": "1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Sahasrara-Puja",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3933750,
+   "text": "Now we have so many children. I don't know what to do with all these children here. They can just come up on the stage and they can sing the song of Shri Ganesha.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 428080,
+   "text": "what’s -> what is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 462040,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 523020,
+   "text": "centres, -> centers.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 603120,
+   "text": "others -> other",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 617000,
+   "text": "he is -> he’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 631970,
+   "text": "she -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 637980,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 706970,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 715000,
+   "text": "Self-realisation, -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 794020,
+   "text": "they are -> They’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 840090,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 973120,
+   "text": "realisation, -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1041060,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1067130,
+   "text": "It’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1183140,
+   "text": "Self-realisation -> Self-realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1192970,
+   "text": "programmes, -> programs,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1195970,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1273950,
+   "text": "blessings -> blessing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1450070,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1459030,
+   "text": "you -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1667100,
+   "text": "dharma -> Dharmas",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1729930,
+   "text": "not -> no",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1895160,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2007970,
+   "text": "can’t -> can",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2121030,
+   "text": "I am -> “I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2122140,
+   "text": "“I am -> “I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2406120,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2427130,
+   "text": "is -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2427130,
+   "text": "that: -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2431080,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2445930,
+   "text": "do in -> ruin",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2478020,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2540160,
+   "text": "an -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2649990,
+   "text": "a lot -> lots",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2652960,
+   "text": "with -> about",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2740080,
+   "text": "she is -> she’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2790120,
+   "text": "realisation, -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2848960,
+   "text": "couldn’t -> could not",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2896010,
+   "text": "into -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2922060,
+   "text": "actualising -> actualizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2922060,
+   "text": "yourself. -> us.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 3022090,
+   "text": "she is -> she’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 3076010,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 3129930,
+   "text": "they -> There",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 3202060,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 3258020,
+   "text": "2000 -> two thousand",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3377980,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 69,
+   "line_end": null,
+   "at_ms": 3464100,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3525050,
+   "text": "necessarily, -> necessary",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 658125,
+   "text": "there is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 711625,
+   "text": "what’s -> what is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 745458,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 823959,
+   "text": "others -> other",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 886792,
+   "text": "others -> other",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 915166,
+   "text": "she -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 921208,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 990166,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 998291,
+   "text": "Self-realisation, -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1123667,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1256792,
+   "text": "realisation, -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1350834,
+   "text": "It’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1466875,
+   "text": "Self-realisation -> Self-realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1476166,
+   "text": "programmes, -> programs,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1479166,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1481083,
+   "text": "programmes -> programs",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1557083,
+   "text": "blessings -> blessing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1733583,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1742417,
+   "text": "you -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1890041,
+   "text": "specially -> especially",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1950709,
+   "text": "dharma -> Dharmas",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1994709,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2013000,
+   "text": "not -> no",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2178959,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2291166,
+   "text": "can’t -> can",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2404417,
+   "text": "I am -> “I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2405875,
+   "text": "“I am -> “I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2597709,
+   "text": "develop -> developed,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2689792,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2710834,
+   "text": "that: -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2729000,
+   "text": "do in -> ruin",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2761375,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2933250,
+   "text": "a lot -> lots",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2936125,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2936125,
+   "text": "with -> about",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 3023625,
+   "text": "she is -> she’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 3060083,
+   "text": "they -> there",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 3073792,
+   "text": "realisation, -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3132125,
+   "text": "couldn’t -> could not",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 3205542,
+   "text": "actualising -> actualizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 3205542,
+   "text": "yourself. -> us.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 3305667,
+   "text": "she is -> she’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 3359333,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 3423125,
+   "text": "always -> all",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 3485542,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3661208,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 69,
+   "line_end": null,
+   "at_ms": 3747709,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3808500,
+   "text": "necessarily, -> necessary",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open/meta.yaml": "d1369f21a06b6dfa812aef3a1abffaa011871478",
+  "talks/1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open/transcript_en.txt": "a3c6eb37b572b2bc0bf89cedaf81e5efe18e548d",
+  "talks/1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open/Sahasrara-Puja-Talk/source/en.srt": "0cf8b741a1db137ea3ab88ee4197bb3c5e70cbd1",
+  "talks/1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open/Sahasrara-Puja-Talk/source/whisper.json": "fde041ebeac88e489ef5a41bf0ba27db20dc0b2f",
+  "talks/1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open/Sahasrara-Puja/source/en.srt": "7fee63e860d8fed2a19f400c1d3a4abbc862b1b3",
+  "talks/1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open/Sahasrara-Puja/source/whisper.json": "dc77dacd946eecb7cdefab4df986ab651ee57ba6"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 97
+ }
+}

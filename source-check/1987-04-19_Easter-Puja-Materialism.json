@@ -1,0 +1,94 @@
+{
+ "talk_id": "1987-04-19_Easter-Puja-Materialism",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Easter-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Easter-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Easter-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 900530,
+   "text": "in -> to",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 586430,
+   "text": "in -> to",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 743560,
+   "text": "I’ll -> I",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 1760390,
+   "text": "colour, -> color,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 1768810,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 1779300,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1987-04-19_Easter-Puja-Materialism/meta.yaml": "1e00ee48e8534aa67c8c4806d14c65b0ff2cadb2",
+  "talks/1987-04-19_Easter-Puja-Materialism/transcript_en.txt": "3c54ecc1fa07a1d594288b924bde376a8ca39d20",
+  "talks/1987-04-19_Easter-Puja-Materialism/Easter-Puja/source/en.srt": "9b5b1fade94505317db1ca447c6eccaf5606d962",
+  "talks/1987-04-19_Easter-Puja-Materialism/Easter-Puja/source/whisper.json": "da9fe7c68d399ca99b26f44b9c40a2e831a17b24",
+  "talks/1987-04-19_Easter-Puja-Materialism/Easter-Puja-Talk/source/en.srt": "a41b2dd5b5233e878c034e221ce31c79ba9b5e0c",
+  "talks/1987-04-19_Easter-Puja-Materialism/Easter-Puja-Talk/source/whisper.json": "5475ec2e7328a44ff3cf51612943e5957cb6a5b5"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 6
+ }
+}

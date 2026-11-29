@@ -1,0 +1,26 @@
+{
+ "talk_id": "1984-05-06_Questions-and-Answers-after-Maha-Sahasrara-Day",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Seminar-Day-2",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1984-05-06_Questions-and-Answers-after-Maha-Sahasrara-Day/meta.yaml": "034f052bccdfcc5590164bbe334d50c06c996bb0",
+  "talks/1984-05-06_Questions-and-Answers-after-Maha-Sahasrara-Day/transcript_en.txt": "48ff927d92c1c41ff3cd83538c9358be4847d2d5",
+  "talks/1984-05-06_Questions-and-Answers-after-Maha-Sahasrara-Day/Seminar-Day-2/final/en.srt": "3e64c5602f4e97d24ef93387d13bb4a27e7019f8",
+  "talks/1984-05-06_Questions-and-Answers-after-Maha-Sahasrara-Day/Seminar-Day-2/source/whisper.json": "938dfa37b8fcac6877a617307f9b5fc3c09be545"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

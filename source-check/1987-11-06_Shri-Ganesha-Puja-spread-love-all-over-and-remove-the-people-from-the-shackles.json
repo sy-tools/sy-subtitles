@@ -1,0 +1,33 @@
+{
+ "talk_id": "1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/meta.yaml": "ec268e2aa1465f9602f16ec1aff844b0f8320699",
+  "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/transcript_en.txt": "15668a786c75469b847b2862ca4dc53085fe4b77",
+  "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/Ganesha-Puja-Talk/source/en.srt": "1f2b8a348fe5c1bebb59b21dba037ef4e74fe9ae",
+  "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/Ganesha-Puja-Talk/source/whisper.json": "3b285f037d94435c812e9f1dc8f8963763a6c001",
+  "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/Ganesha-Puja/source/en.srt": "bbe8c729f221e726473bdcd3c09d30a101d7d816",
+  "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/Ganesha-Puja/source/whisper.json": "91fcd2f940e5bb73b2a43bd705f86e42745a8628"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

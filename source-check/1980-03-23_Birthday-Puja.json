@@ -1,0 +1,67 @@
+{
+ "talk_id": "1980-03-23_Birthday-Puja",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Birthday-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Birthday-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1879008,
+   "text": "more letters than anybody, anyone of you can write, and despite the fact that I’m so busy. You know how busy I keep. Despite that, I write letters. But I have seen that English Sahaja Yogis have no…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 460106,
+   "text": "super-ego -> superego",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 550018,
+   "text": "You will -> You'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1101092,
+   "text": "non-sensical -> nonsensical",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1980-03-23_Birthday-Puja/meta.yaml": "c4ccbbca21e7f4bc294ac1342d8536cbce708325",
+  "talks/1980-03-23_Birthday-Puja/transcript_en.txt": "94d941851d943160a1c67c5ed11fb9b345183dd5",
+  "talks/1980-03-23_Birthday-Puja/Birthday-Puja/source/en.srt": "f36975c46ac26278dee992c152969001e74463b5",
+  "talks/1980-03-23_Birthday-Puja/Birthday-Puja/source/whisper.json": "23e6f5c02b594ee22f33e835ba5d2626ef897d4a"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 3
+ }
+}

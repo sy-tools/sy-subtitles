@@ -1,0 +1,453 @@
+{
+ "talk_id": "1998-12-14_The-Revival-of-Indian-Spirituality",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "The-Revival-of-Indian-Spirituality",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "The-Revival-Of-Indian-Spirituality-Delhi-NITL-RAW",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1839740,
+   "text": "Why should we worry that what’s happening in Russia.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2564280,
+   "text": "And for five miles, before five miles I felt the vibrations.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3174502,
+   "text": "You are not getting. Keep your feet on the ground. Your feet should be on the ground. Yes, now? It’s done, you have got it. No? Yes, just find out. Ok, they will",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 57,
+   "line_end": 59,
+   "at_ms": 3259750,
+   "text": "Why he is not getting himself? Indians get it very fast. But they don’t get established. Others get established. The reason is that they have great importance for it. It will happen son, will happen.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 635000,
+   "text": "comes -> come",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 652510,
+   "text": "bodies, the -> body,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 728238,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 769300,
+   "text": "there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 803883,
+   "text": "being -> beings",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 826416,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 860556,
+   "text": "to -> through",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 918343,
+   "text": "Your -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 918343,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 988630,
+   "text": "ones -> once",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 998602,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1013183,
+   "text": "judgement -> judgment,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1027354,
+   "text": "centers -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1046541,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1055505,
+   "text": "This is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1138003,
+   "text": "Ones this -> Once it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1161829,
+   "text": "may be -> maybe",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1180100,
+   "text": "sutler -> subtler",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1194920,
+   "text": "sutler -> subtler",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1222181,
+   "text": "of. -> about",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1224360,
+   "text": "ones -> once",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1320313,
+   "text": "sutler -> subtler",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1374922,
+   "text": "that’s -> does",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1404209,
+   "text": "was -> has",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1456930,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1464510,
+   "text": "being -> beings",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1470683,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1526440,
+   "text": "sutler -> subtler",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1541000,
+   "text": "about -> of",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1581103,
+   "text": "transformations -> transformation",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1584863,
+   "text": "subtle. -> such.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1653226,
+   "text": "cause -> because",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1692108,
+   "text": "filled…they had -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1706280,
+   "text": "alright -> all right",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1714560,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1789679,
+   "text": "While -> but",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 2057019,
+   "text": "big one overall. -> rigmarole.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 2200900,
+   "text": "But -> So",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1998-12-14_The-Revival-of-Indian-Spirituality/meta.yaml": "425a421e1b27106811fddcc44ca6848f1b5fa516",
+  "talks/1998-12-14_The-Revival-of-Indian-Spirituality/transcript_en.txt": "23bab9ac5e8c5e2bd579324cc0b0d4b7a9793ca4",
+  "talks/1998-12-14_The-Revival-of-Indian-Spirituality/The-Revival-of-Indian-Spirituality/source/en.srt": "bfda22cd0336874ecdcc5dd729ad4ce60be161df",
+  "talks/1998-12-14_The-Revival-of-Indian-Spirituality/The-Revival-of-Indian-Spirituality/source/whisper.json": "1ac4403705040b0f80d556df5bd52f018c903f8c",
+  "talks/1998-12-14_The-Revival-of-Indian-Spirituality/The-Revival-Of-Indian-Spirituality-Delhi-NITL-RAW/source/whisper.json": "b3699c3042fd1c2848ed99b7f6c7fd0bb3f32aff"
+ },
+ "counts": {
+  "not_in_video": 2,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 2,
+  "wording": 38
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "talk_id": "1982-07-12_Shri-Bhoomi-Devi-Puja",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Bhoomi-Devi-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Bhoomi-Devi-Puja",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Bhoomi-Devi-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 4492,
+   "text": "The Puja is celebrated outside, on a very windy and cool day. When Shri Mataji arrives, She looks upward towards the sky. Then Shri Mataji sits down on Her chair and takes a small girl in Her arms.…",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-07-12_Shri-Bhoomi-Devi-Puja/meta.yaml": "beb03756df11d07c8ae8a66c79bd15cd6a0c71e1",
+  "talks/1982-07-12_Shri-Bhoomi-Devi-Puja/transcript_en.txt": "e727440378e891c5b02f2737d5a639516190849f",
+  "talks/1982-07-12_Shri-Bhoomi-Devi-Puja/Bhoomi-Devi-Puja-Talk/source/en.srt": "c764842a33481f8843f21cb63e60c747bba560a3",
+  "talks/1982-07-12_Shri-Bhoomi-Devi-Puja/Bhoomi-Devi-Puja-Talk/source/whisper.json": "1dd9e28573440acead4364b1b4d950cecf59f4f6",
+  "talks/1982-07-12_Shri-Bhoomi-Devi-Puja/Bhoomi-Devi-Puja/final/en.srt": "ef46ed51f9eb7f7dde8dd8cacab1e3747615aa1b",
+  "talks/1982-07-12_Shri-Bhoomi-Devi-Puja/Bhoomi-Devi-Puja/source/whisper.json": "84bb4738e3858c01e8a1b817a32ae3d890b1534d"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "talk_id": "1977-01-01_The-Spirit",
+ "verdict": "failed",
+ "reasons": [
+  "The-Spirit: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "The-Spirit",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1977-01-01_The-Spirit/meta.yaml": "33aa1ae65e4a691eebfde57510431e0f76375f8d",
+  "talks/1977-01-01_The-Spirit/transcript_en.txt": "49248a918497b49a71bd916fdefba2f49d282a2a",
+  "talks/1977-01-01_The-Spirit/The-Spirit/source/en.srt": "59423cfedafaddcc1d2379012ea15b58a44b97a0"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

@@ -1,0 +1,304 @@
+{
+ "talk_id": "1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Saraswati-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Saraswati-Puja-Talk-Creativity",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Saraswati-Puja",
+   "line": 53,
+   "line_end": 59,
+   "at_ms": 1722476,
+   "text": "all. Now, I want to tell this to the Sahaja Yogis of Dhule. Today it is seen that many people have got their Self-realisation and I think that they are seriously coming to Sahaja Yoga. Hence the…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 466077,
+   "text": "Realised. -> realized.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 470096,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 644568,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 721023,
+   "text": "are -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 760617,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1262430,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1270275,
+   "text": "organisation. -> organization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1500253,
+   "text": "I will -> I’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1608157,
+   "text": "vina -> veena",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1610745,
+   "text": "vina -> veena",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 35176,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 198887,
+   "text": "Realised. -> realized.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 202906,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 278899,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 377378,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 493427,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 493427,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 571935,
+   "text": "that is -> that’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 629549,
+   "text": "has been -> is being",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 893782,
+   "text": "all right, -> alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 995240,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1003085,
+   "text": "organisation. -> organization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1340967,
+   "text": "vina -> veena",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1343555,
+   "text": "vina -> veena",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1379990,
+   "text": "melody, -> melodies,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1404570,
+   "text": "things -> thing",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love/meta.yaml": "52c2bb64a5a7503c78d2896612582b0d733381ab",
+  "talks/1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love/transcript_en.txt": "2748a72465d4142a63a974af3acd7dfb26a8655c",
+  "talks/1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love/Saraswati-Puja/source/en.srt": "674608d10f4a5a3354f5d887eaa67a8a18c34e90",
+  "talks/1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love/Saraswati-Puja/source/whisper.json": "6c68ac4e984cac0c4b132c0f1f0fc8be3ce93f9f",
+  "talks/1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love/Saraswati-Puja-Talk-Creativity/source/en.srt": "f99dbb5164c91cf4770987b30dbac4509b14f955",
+  "talks/1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love/Saraswati-Puja-Talk-Creativity/source/whisper.json": "a9f9ccd76e3155903236195c693560f1fd1be2a6"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 26
+ }
+}

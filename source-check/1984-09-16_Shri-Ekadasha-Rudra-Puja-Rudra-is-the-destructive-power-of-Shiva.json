@@ -1,0 +1,34 @@
+{
+ "talk_id": "1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva",
+ "verdict": "failed",
+ "reasons": [
+  "Ekadasha-Rudra-Puja-Talk: no whisper",
+  "Ekadesha-Rudra-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Ekadasha-Rudra-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Ekadesha-Rudra-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/meta.yaml": "4887283c21cda2ad7f46f1edbf3cc25a13191e69",
+  "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/transcript_en.txt": "2a031b18df2e1bf2fcd550bd941f5ad19748ad9d",
+  "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadasha-Rudra-Puja-Talk/source/en.srt": "0e82cc0ffccc4c9e93e7d4eec87dbe73dfb3fa00",
+  "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadesha-Rudra-Puja/source/en.srt": "df9d6479ffe9c41612c30d355bb4f352251cc975"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

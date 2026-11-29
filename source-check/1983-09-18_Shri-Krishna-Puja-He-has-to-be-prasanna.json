@@ -1,0 +1,44 @@
+{
+ "talk_id": "1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Krishna-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Krishna-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Krishna-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 9080,
+   "text": "Beautiful! So beautiful it is! Wow, it’s so nice. How are you? May God bless you all. May God bless you. So… Hello! Actually it was to start at eleven because my watch was one hour before. Poor…",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/meta.yaml": "12e84131fd7fcc071df63c7d0a3faff25107fd62",
+  "talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/transcript_en.txt": "5c58693c1882151b90406fce145c53c8162e427f",
+  "talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/Krishna-Puja-Talk/source/en.srt": "c8bebd7c1b6d0806d2288888b182de4399f4ead4",
+  "talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/Krishna-Puja-Talk/source/whisper.json": "aba9662094f5d953ca716860806db69565ae2890",
+  "talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/Krishna-Puja/source/en.srt": "f6b1410718a1877e63bcb931094317d66354aba9",
+  "talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/Krishna-Puja/source/whisper.json": "33d885ee0389e796f9643bb1efdb86d11126873e"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

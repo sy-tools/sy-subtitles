@@ -1,0 +1,34 @@
+{
+ "talk_id": "1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention",
+ "verdict": "failed",
+ "reasons": [
+  "Guru-Puja-Talk-Cabella-DP-RAW: no whisper",
+  "Guru-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Guru-Puja-Talk-Cabella-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/meta.yaml": "a01c922baac20ab1bbf6740dfef953e5abcded33",
+  "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/transcript_en.txt": "5890cf073bc9e0098bd49872ec73ae6aa92c5338",
+  "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja-Talk-Cabella-DP-RAW/source/en.srt": "eadab87ea12d04d6eed99b0957ce0703027ec23e",
+  "talks/1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention/Guru-Puja/source/en.srt": "0d96679d9bc0493afdafa13feed811d93b99105e"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

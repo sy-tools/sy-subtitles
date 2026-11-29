@@ -1,0 +1,162 @@
+# EN source check: 1997-07-20_Guru-Puja-A-Guru-Should-Be-Humble-And-Wise
+
+**clean** — the transcript, the subtitles and whisper agree.
+
+## Sources read
+
+- `transcript_en.txt`
+- `Guru-Puja`: `source/en.srt` and whisper
+- `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise`: `source/en.srt` and whisper
+
+<details>
+<summary>Wording (147) — listed only, does not decide the verdict</summary>
+
+- line 7 · `Guru-Puja` at 7:55 · realisation -> Realizations
+- line 7 · `Guru-Puja` at 8:16 · realisation -> Realizations
+- line 7 · `Guru-Puja` at 8:58 · learnt, -> learned,
+- line 8 · `Guru-Puja` at 10:15 · kinds -> kind
+- line 9 · `Guru-Puja` at 11:42 · there is -> there's
+- line 11 · `Guru-Puja` at 13:00 · embarassing -> embarrassing
+- line 11 · `Guru-Puja` at 13:09 · realisation -> Realization
+- line 12 · `Guru-Puja` at 14:11 · they -> you
+- line 13 · `Guru-Puja` at 15:28 · Paramchaitanya -> Param Chaitanya
+- line 13 · `Guru-Puja` at 16:06 · Paramchaitanya -> Param Chaitanya
+- line 13 · `Guru-Puja` at 16:34 · you’ll -> you
+- line 15 · `Guru-Puja` at 18:30 · I have -> I've
+- line 15 · `Guru-Puja` at 18:30 · on -> like
+- line 15 · `Guru-Puja` at 18:55 · vibrations -> vibration
+- line 16 · `Guru-Puja` at 19:56 · I said -> That's
+- line 16 · `Guru-Puja` at 20:06 · cosy -> cozy
+- line 17 · `Guru-Puja` at 21:46 · Paramchaitanya -> Param Chaitanya
+- line 18 · `Guru-Puja` at 22:45 · realise -> realize
+- line 18 · `Guru-Puja` at 23:49 · realisation -> Realization
+- line 19 · `Guru-Puja` at 23:58 · Gujurati -> Gujarati
+- line 19 · `Guru-Puja` at 24:17 · Realisation”. -> Realization.
+- line 19 · `Guru-Puja` at 24:21 · you’re -> you are
+- line 19 · `Guru-Puja` at 24:45 · these -> this
+- line 20 · `Guru-Puja` at 25:03 · 3 -> three
+- line 20 · `Guru-Puja` at 25:08 · wondered -> wonder
+- line 20 · `Guru-Puja` at 25:17 · realisation. -> Realization,
+- line 20 · `Guru-Puja` at 25:34 · their -> a
+- line 20 · `Guru-Puja` at 26:00 · behaviour -> behavior
+- line 20 · `Guru-Puja` at 26:13 · there is -> there's
+- line 21 · `Guru-Puja` at 26:45 · walks -> walk
+- line 21 · `Guru-Puja` at 27:06 · would -> will
+- line 22 · `Guru-Puja` at 27:54 · It’s -> That's
+- line 22 · `Guru-Puja` at 28:03 · or the cruellest -> cruelest
+- line 22 · `Guru-Puja` at 28:15 · colour. -> color,
+- line 22 · `Guru-Puja` at 28:35 · we -> you
+- line 23 · `Guru-Puja` at 30:13 · breeds -> begets
+- line 23 · `Guru-Puja` at 30:33 · into -> in
+- line 23 · `Guru-Puja` at 31:12 · colours of -> colored
+- line 23 · `Guru-Puja` at 31:21 · an -> the
+- line 23 · `Guru-Puja` at 31:29 · that’s -> that is
+- line 25 · `Guru-Puja` at 32:42 · Gurus’ -> Guru's
+- line 25 · `Guru-Puja` at 33:34 · realisation -> Realization,
+- line 26 · `Guru-Puja` at 35:03 · a -> the
+- line 26 · `Guru-Puja` at 35:40 · judgement -> judgment
+- line 28 · `Guru-Puja` at 38:59 · anytime. -> any time.
+- line 28 · `Guru-Puja` at 40:02 · kind -> kinds
+- line 28 · `Guru-Puja` at 40:02 · I have -> I've
+- line 29 · `Guru-Puja` at 41:04 · Padwa -> Pada
+- line 30 · `Guru-Puja` at 42:24 · gurus and -> Guru
+- line 30 · `Guru-Puja` at 43:04 · a -> the
+- line 31 · `Guru-Puja` at 44:54 · amongst -> among
+- line 31 · `Guru-Puja` at 45:12 · so -> shown
+- line 32 · `Guru-Puja` at 46:22 · say 300 -> three hundred
+- line 32 · `Guru-Puja` at 47:05 · says -> said,
+- line 32 · `Guru-Puja` at 47:09 · says -> said,
+- line 32 · `Guru-Puja` at 47:19 · egotistical. -> egoistical
+- line 32 · `Guru-Puja` at 47:33 · “I am -> "I'm
+- line 32 · `Guru-Puja` at 47:43 · centre -> center
+- line 32 · `Guru-Puja` at 47:43 · “Oh -> that
+- line 33 · `Guru-Puja` at 48:34 · he’s -> he is
+- line 33 · `Guru-Puja` at 48:41 · being honoured -> honored
+- line 34 · `Guru-Puja` at 50:09 · It is -> It's
+- line 35 · `Guru-Puja` at 50:50 · $50,000 -> "Fifty thousand dollars
+- line 35 · `Guru-Puja` at 51:47 · realisation. -> Realization.
+- line 36 · `Guru-Puja` at 52:38 · It is -> It's
+- line 37 · `Guru-Puja` at 54:12 · a -> are
+- line 39 · `Guru-Puja` at 56:31 · family -> family's
+- line 39 · `Guru-Puja` at 56:41 · I am -> I'm
+- line 39 · `Guru-Puja` at 57:10 · widened -> wider
+- line 39 · `Guru-Puja` at 57:18 · circumstance, -> circumstances,
+- line 40 · `Guru-Puja` at 58:32 · behaviour -> behavior
+- line 7 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 0:18 · realisation -> Realizations
+- line 7 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 0:39 · realisation -> Realizations
+- line 7 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 1:21 · learnt, -> learned,
+- line 8 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 2:15 · it is -> it's
+- line 8 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 2:38 · kinds -> kind
+- line 9 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 4:09 · there is -> that there's
+- line 11 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 5:23 · embarassing -> embarrassing
+- line 11 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 5:32 · realisation -> Realization
+- line 12 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 6:34 · they -> you
+- line 13 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 7:51 · Paramchaitanya -> Param Chaitanya
+- line 13 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 8:00 · Paramchaitanya, -> Param Chaitanya,
+- line 13 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 8:22 · Paramchaitanya -> Param Chaitanya
+- line 13 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 8:29 · Paramchaitanya -> Param Chaitanya
+- line 15 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 10:53 · I have -> I've
+- line 15 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 10:53 · on -> like
+- line 15 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 10:53 · these vibrations -> this vibration
+- line 15 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 11:05 · alright -> all right
+- line 15 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 11:30 · you’ll -> will
+- line 15 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 11:30 · lose -> loose
+- line 16 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 12:29 · cosy -> cozy
+- line 17 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 13:57 · it is -> it's
+- line 17 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 14:09 · Paramchaitanya -> Param Chaitanya
+- line 17 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 14:33 · Paramchaitanya -> Param Chaitanya
+- line 18 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 15:08 · realise -> realize
+- line 18 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 16:12 · realisation -> Realization
+- line 19 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 16:21 · Gujurati -> Gujarati
+- line 19 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 16:40 · Realisation”. -> Realization.
+- line 20 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 17:26 · 3 -> three
+- line 20 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 17:31 · wondered -> wonder
+- line 20 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 17:40 · realisation. -> Realization,
+- line 20 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 17:57 · realisation, -> Realization
+- line 20 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 17:57 · their -> a
+- line 20 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 18:23 · behaviour -> behavior
+- line 20 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 18:36 · there is -> there's
+- line 21 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 19:08 · walks -> walk
+- line 21 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 19:29 · would -> will
+- line 22 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 20:26 · or the cruellest -> cruelest
+- line 23 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 22:36 · breeds -> begets
+- line 23 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 22:56 · into -> in
+- line 23 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 23:07 · into -> in
+- line 23 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 23:07 · jewish -> Jew
+- line 23 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 23:35 · colours of -> colored
+- line 23 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 23:44 · an -> the
+- line 23 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 23:52 · that’s -> that is
+- line 25 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 25:05 · Gurus’ -> Guru's
+- line 25 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 25:57 · realisation -> Realization,
+- line 26 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 27:13 · Paramchaitanya. -> Param Chaitanya.
+- line 26 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 28:03 · judgement -> judgment
+- line 27 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 29:09 · Rama, -> Ram
+- line 28 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 30:46 · problems. -> problem.
+- line 28 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 31:50 · it’s a -> you see,
+- line 28 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 32:04 · it is alright. -> all right,
+- line 28 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 32:25 · I have -> I've
+- line 29 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 32:44 · I’ve -> I have
+- line 29 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 33:01 · do not -> don't
+- line 29 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 33:27 · Padwa -> Pada
+- line 29 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 33:38 · 10 -> ten
+- line 30 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 34:47 · gurus and -> Guru
+- line 30 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 35:26 · a -> the
+- line 31 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 37:17 · amongst -> among
+- line 31 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 37:35 · so -> shown
+- line 32 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 39:42 · egotistical. -> egoistical
+- line 33 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 40:40 · he’s -> he is
+- line 35 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 43:13 · $50,000 -> "Fifty thousand dollars
+- line 35 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 43:56 · 4,000 -> four thousand
+- line 35 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 44:10 · realisation. -> Realization.
+- line 36 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 45:01 · It is -> It's
+- line 37 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 46:13 · a -> the
+- line 37 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 46:22 · Tredas? -> Tridas,
+- line 37 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 46:35 · a -> are
+- line 38 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 47:41 · a -> the
+- line 38 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 48:14 · egotistical -> egoistical
+- line 39 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 48:54 · family -> family's
+- line 39 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 49:04 · I am -> I'm
+- line 39 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 49:33 · widened -> wider
+- line 39 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 49:41 · circumstance, -> circumstances,
+
+</details>

@@ -1,0 +1,34 @@
+{
+ "talk_id": "1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money",
+ "verdict": "failed",
+ "reasons": [
+  "Diwali-Puja-Talk-Lakshmi-And-Money: no whisper",
+  "Diwali-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Diwali-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/meta.yaml": "d877c3e2193422673856b70956f6e97bc718ade4",
+  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/transcript_en.txt": "49e19cc3beaad755649ad3a71c1d57c33e214539",
+  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja-Talk-Lakshmi-And-Money/source/en.srt": "e0584bdf94a9e881288cd1998cbec163f4b6c8d1",
+  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja/source/en.srt": "c74a9cd82d2b7984d962992ef5718dec1c5d197b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

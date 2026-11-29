@@ -1,0 +1,34 @@
+{
+ "talk_id": "1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again",
+ "verdict": "failed",
+ "reasons": [
+  "Krishna-Puja-Talk: no whisper",
+  "Krishna-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Krishna-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Krishna-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/meta.yaml": "e65bd282ea42c115690b4738d9b2d4f1e5d082f3",
+  "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/transcript_en.txt": "a6427a4fbd5cf724d2e82436c5a5d28e3078048d",
+  "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/Krishna-Puja-Talk/source/en.srt": "6978d86b9d5544d22fbef6be792931e414d6f8bf",
+  "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/Krishna-Puja/source/en.srt": "5799134a035cab421ae3a20916e2de9c9b7c31d7"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

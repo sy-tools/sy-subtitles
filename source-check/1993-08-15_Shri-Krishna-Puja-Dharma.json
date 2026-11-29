@@ -1,0 +1,34 @@
+{
+ "talk_id": "1993-08-15_Shri-Krishna-Puja-Dharma",
+ "verdict": "failed",
+ "reasons": [
+  "Krishna-Puja-Talk-Dharma: no whisper",
+  "Krishna-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Krishna-Puja-Talk-Dharma",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Krishna-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/meta.yaml": "91adf20e49f89067061ee5d3b85fdd6cdc1aaf28",
+  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/transcript_en.txt": "b92c7e70b26c35dbe43abc0042aa347adcfea263",
+  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja-Talk-Dharma/source/en.srt": "cf3e118776d706ce69e9d706ee7d33325d91f1dd",
+  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja/source/en.srt": "3900ea0454cb9b25874dd80194344b1004b1e937"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

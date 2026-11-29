@@ -1,0 +1,97 @@
+{
+ "talk_id": "1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "The-Incarnation-Of-Christ",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 36,
+   "line_end": 176,
+   "at_ms": 3422650,
+   "text": "Is there any question? Kuli, can I have… Are you realized? Not yet. No, those who are not realized should not ask questions, because, as I said, today is a day of realized people. Those who are not…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 2697132,
+   "text": "and they may see Me as something else.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 49652,
+   "text": "an’ -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 627692,
+   "text": "pick -> make",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 887972,
+   "text": "some time -> sometime",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 978652,
+   "text": "thus, -> the…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 2682612,
+   "text": "LCD -> LSD",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/meta.yaml": "1ce0cdd7cf44dc3abfc558e76b878df94110d7bd",
+  "talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/transcript_en.txt": "2c11767d890bd61c376d8b610b43b94f0395e890",
+  "talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/The-Incarnation-Of-Christ/source/en.srt": "e17eb47cbc474184d3e97102af83961f8cc2b8ac",
+  "talks/1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2/The-Incarnation-Of-Christ/source/whisper.json": "b23be3c28b5d5bbb0d924024c3dfdcccab8a458f"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 5
+ }
+}

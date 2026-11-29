@@ -1,0 +1,251 @@
+{
+ "talk_id": "1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Durga-Puja-P1",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Durga-Puja-P2",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 4690,
+   "text": "All of you should take bandhan. It’s better before puja.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P1",
+   "line": 74,
+   "line_end": 120,
+   "at_ms": 4246790,
+   "text": "A lady translates into Italian what Shri Mataji said. First like that. When they start puja then you can remove it (the weapons). Now, today I think, first of all, those who want to do My puja and…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P1",
+   "line": 126,
+   "line_end": 135,
+   "at_ms": 5599580,
+   "text": "Om bhuh, Om bhuvah, Om swah, Om mahah, Om janah, Om tapah, Om satyam Om tat-Savitur-varenyam, bhargo devasya dhi-mahi Dhiyo-yo’nah prachodayat, Om apo jyotiras’omṛutam Brahma bhur-bhuvah swar’om.…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P1",
+   "line": 139,
+   "line_end": 146,
+   "at_ms": 5959950,
+   "text": "Come here, you sit down. You have to do the puja. Come along, come here. Come this side. You have to do the puja. All right? Recitation of Sanskrit mantras… Mother, Shri Mataji puts [the] child down…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P1",
+   "line": 150,
+   "line_end": 154,
+   "at_ms": 6745330,
+   "text": "Now,, the translation, somebody should read. Gregoire can read the translation. So, when it starts, that the Brahma Twam, what is it? (sy: Twam Brahma, twam Vishnus, twam Rudras…) Shri Mataji: So He…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P1",
+   "line": 156,
+   "line_end": 162,
+   "at_ms": 7386870,
+   "text": "The second part of the puja. Shri Mataji: (What Shri Mataji sad it sound like this) – ‘Sab.ko dua denam’ is for Aarti. After they are (…) to say the mantras, mostly they (?) should give Me, I mean…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P2",
+   "line": 170,
+   "line_end": 171,
+   "at_ms": 618625,
+   "text": "Guido, you take it round. And give it in the hands of everyone, so that they rub little-little… (about the vibrated water) It’s still too much water in it…. Water is the only thing that can work it…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P2",
+   "line": 177,
+   "line_end": 181,
+   "at_ms": 925291,
+   "text": "…that you are made, and translate them. Gragoire: Yes Mather. Om twameva sakshat, Shri Shiva sakshat, Shri Adi Shakti Bhagawati Mataji, Shri Nirmala Devi Namo NamahY Gregoire: Om Twameva Sakshat…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P2",
+   "line": 187,
+   "line_end": 189,
+   "at_ms": 1002417,
+   "text": "Sahaja Yogi Vatsala, Shri Mataji: Sahaja Yogi Vatsala. i Gregoire: Priya Bhakta, He is the favourite of the devotees.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P2",
+   "line": 193,
+   "line_end": 195,
+   "at_ms": 1144542,
+   "text": "All right. (more names, all beginning with Nirmala) min 19:05 Shri Mataji: Beautiful. …. We can have…. The kumkum have you done? Kajal?",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P2",
+   "line": 196,
+   "line_end": 197,
+   "at_ms": 1705041,
+   "text": "comb. Have you seen that photograph? In your, yes, in your album. Oil, Amla, Amla oil?",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Durga-Puja-P2",
+   "line": 213,
+   "line_end": null,
+   "at_ms": 3206417,
+   "text": "Now. Hold it on that side….That side may be longer … You have to bring it round, that’s the problem.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-P1",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 4175870,
+   "text": "subtler, -> subtle,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-P1",
+   "line": 136,
+   "line_end": null,
+   "at_ms": 5931740,
+   "text": "Kruta -> Krita",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-P1",
+   "line": 148,
+   "line_end": null,
+   "at_ms": 6745330,
+   "text": "you -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-P2",
+   "line": 167,
+   "line_end": null,
+   "at_ms": 385583,
+   "text": "Saubhagnya -> saubhagya",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 970208,
+   "text": "disorganised -> disorganized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1152458,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1160333,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1180792,
+   "text": "worth [of] -> worthy",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3175374,
+   "text": "subtler, -> subtle,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/meta.yaml": "92f61fa2446f061b59815aee81d17ff3229d2c1d",
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/transcript_en.txt": "c24637e666443b06cf245ce0aa3fe5c1f5eb56a3",
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/Durga-Puja-P1/source/en.srt": "46726cb837df821673a7553497746087cf538e42",
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/Durga-Puja-P1/source/whisper.json": "c4bc5b391aad441862e03ff605596370471e687d",
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/Durga-Puja-P2/source/en.srt": "80af37829bd128c2b24759866c77e7f2a5d35e6a",
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/Durga-Puja-P2/source/whisper.json": "1f274b3e70e105e9ba5fd3538b41d9b310e299fb",
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey/source/en.srt": "1a9df2913c70d159b531aa097136d201f3cc5aab",
+  "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey/source/whisper.json": "022604f4d7fd307d16333ed4147d470e214037c8"
+ },
+ "counts": {
+  "not_in_video": 11,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 9
+ }
+}

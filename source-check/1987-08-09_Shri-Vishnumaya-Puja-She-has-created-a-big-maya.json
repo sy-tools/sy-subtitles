@@ -1,0 +1,274 @@
+{
+ "talk_id": "1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Vishnumaya-Puja",
+   "srt": "final/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Vishnumaya-Puja-Talk",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Vishnumaya-Puja",
+   "line": 92,
+   "line_end": 97,
+   "at_ms": 2753600,
+   "text": "Should we do Shri Vishnu’s names first and then the Devi’s … mantras? Shri Mataji: Ah, all right, can do that way. So fifty-one and Yogi: There are twenty-four names for Sushumna, for Shri Vishnu.…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Vishnumaya-Puja",
+   "line": 99,
+   "line_end": 100,
+   "at_ms": 2814100,
+   "text": "Those who have to read the names, you see, should not tell what is to be done; should sit down with this immediately. Let the little girls come in first. Not very small little girls you see. Say,…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 168511,
+   "text": "organised, -> organized,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 278381,
+   "text": "utilised. -> utilized.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 496381,
+   "text": "coloured -> colored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 536421,
+   "text": "specially -> especially",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 674671,
+   "text": "sister’s -> sister",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1176131,
+   "text": "collective living. -> collectively.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1239921,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 1961261,
+   "text": "honour, -> honor,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 2489921,
+   "text": "organisation, -> organization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 84,
+   "line_end": null,
+   "at_ms": 2527841,
+   "text": "Self-realisation. -> Self-Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 214966,
+   "text": "utilised. -> utilized.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 432966,
+   "text": "coloured -> colored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 735799,
+   "text": "To -> So",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 814008,
+   "text": "sister’s -> sister",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1112717,
+   "text": "collective living. -> collectively.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1154717,
+   "text": "realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1176509,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1479425,
+   "text": "Poona -> Pune",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 1897841,
+   "text": "honour, -> honor,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2105342,
+   "text": "families? -> family?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 77,
+   "line_end": null,
+   "at_ms": 2233342,
+   "text": "Centre -> Center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 2426509,
+   "text": "organisation, -> organization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya/meta.yaml": "4cb5f6a86bf173bd4e93ab96b2d5fde0d79c0701",
+  "talks/1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya/transcript_en.txt": "96957980512a0268e0a294f06c1088fef6ea2980",
+  "talks/1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya/Vishnumaya-Puja/final/en.srt": "664722d8a9d77e21f4a3db105b09759202ea601c",
+  "talks/1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya/Vishnumaya-Puja/source/whisper.json": "51303db379b8ca5324a15950786c90889c0685e8",
+  "talks/1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya/Vishnumaya-Puja-Talk/final/en.srt": "8e8fb0c10ac22bff38cc24fa3b9eec4c0a04e783",
+  "talks/1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya/Vishnumaya-Puja-Talk/source/whisper.json": "819b2c5a78bcb7447d4c990d0b9e3bb35d904f61"
+ },
+ "counts": {
+  "not_in_video": 2,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 22
+ }
+}

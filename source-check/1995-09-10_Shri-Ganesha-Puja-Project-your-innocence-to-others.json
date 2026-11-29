@@ -1,0 +1,204 @@
+{
+ "talk_id": "1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1109222,
+   "text": "Self-realization -> Self-realisation",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 2028796,
+   "text": "especially. -> specially.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 3174554,
+   "text": "times. -> time.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3369353,
+   "text": "[at] -> on",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 3544705,
+   "text": "He is -> he’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3698713,
+   "text": "“May be. -> “Maybe.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 3974736,
+   "text": "these -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 4026244,
+   "text": "all right, -> alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 4118431,
+   "text": "other -> another",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 68,
+   "line_end": null,
+   "at_ms": 4321478,
+   "text": "have -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1450780,
+   "text": "especially -> specially",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2596538,
+   "text": "times. -> time.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2791337,
+   "text": "[at] -> on",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2966689,
+   "text": "He is -> he’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3120697,
+   "text": "“May be. -> “Maybe.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 3396720,
+   "text": "these -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 3540415,
+   "text": "other -> another",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others/meta.yaml": "fbd2e46404f5cedc3f9931444713f69579ca6958",
+  "talks/1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others/transcript_en.txt": "a12e14efcaf908d28d30cc6a95197d0da30d5d7e",
+  "talks/1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others/Ganesha-Puja/source/en.srt": "ddd591eedf8ad5271459fca223617b33fab20781",
+  "talks/1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others/Ganesha-Puja/source/whisper.json": "05430954ebcd1e87e7827b8bad3b6263b1526f49",
+  "talks/1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others/Ganesha-Puja-Talk/source/en.srt": "0e74019d8b6ce7b84a54ae78cb8f6648e7d0e8b2",
+  "talks/1995-09-10_Shri-Ganesha-Puja-Project-your-innocence-to-others/Ganesha-Puja-Talk/source/whisper.json": "e91ef5717aea3ad04d87882c12aa4302cdf978fa"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 17
+ }
+}

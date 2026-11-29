@@ -1,0 +1,34 @@
+{
+ "talk_id": "1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble",
+ "verdict": "failed",
+ "reasons": [
+  "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble: no whisper",
+  "Sahasrara-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/meta.yaml": "f18beb5174c483b2d7ca9259a3c5217cb7a4ecdd",
+  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/transcript_en.txt": "d30d2d368d0eb1c1078116d27c63672c4bf20b6d",
+  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble/source/en.srt": "698758d9bf026064cd4190759ed92729e8a8328c",
+  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja/source/en.srt": "9fe2c31cc9ab031fb667b594052614a481432562"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

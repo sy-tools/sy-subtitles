@@ -1,0 +1,57 @@
+{
+ "talk_id": "1984-08-11_Raksha-Bandhan-and-Maryadas",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Raksha-Bandhan-Hounslow-NITL-HD",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Raksha-Bandhan-Hounslow-NITL-HD",
+   "line": 79,
+   "line_end": 80,
+   "at_ms": 2376170,
+   "text": "That is very important. You must ascend. Otherwise, whatever problems I solve, you get into another problem, then you get into another problem. Now the relationship – say you have an ashram;…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Raksha-Bandhan-Hounslow-NITL-HD",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 2492200,
+   "text": "And the kind of a house I have to carry!",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Raksha-Bandhan-Hounslow-NITL-HD",
+   "line": 91,
+   "line_end": 107,
+   "at_ms": 2930700,
+   "text": "May God bless you. TIE THE RAKHI AND HAVAN: (Informal conversation with yogis about who will live in which ashrams) This house has too much right-side. [Inaudible] It’s a very right-sided house,…",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1984-08-11_Raksha-Bandhan-and-Maryadas/meta.yaml": "aaf34bd15fb6625a7f6fa52e2072b8c23f7fd4ac",
+  "talks/1984-08-11_Raksha-Bandhan-and-Maryadas/transcript_en.txt": "26d771f3a74b88156104b8f2fc615301358849f8",
+  "talks/1984-08-11_Raksha-Bandhan-and-Maryadas/Raksha-Bandhan-Hounslow-NITL-HD/final/en.srt": "c5624499d39dddecf91c79df187b9d1f08397d09",
+  "talks/1984-08-11_Raksha-Bandhan-and-Maryadas/Raksha-Bandhan-Hounslow-NITL-HD/source/whisper.json": "232c0d4efe801499a253afa832ee68676ef2ad98"
+ },
+ "counts": {
+  "not_in_video": 3,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

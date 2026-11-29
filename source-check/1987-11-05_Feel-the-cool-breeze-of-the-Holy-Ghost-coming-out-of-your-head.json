@@ -1,0 +1,76 @@
+{
+ "talk_id": "1987-11-05_Feel-the-cool-breeze-of-the-Holy-Ghost-coming-out-of-your-head",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Feel-The-Cool-Breeze-Of-The-Holy-Ghost-Coming-Out-Of-Your-Head",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Feel-The-Cool-Breeze-Of-The-Holy-Ghost-Coming-Out-Of-Your-Head",
+   "line": 62,
+   "line_end": 65,
+   "at_ms": 7260100,
+   "text": "very good tennis player. Sahaja Yogi: As John McEnroe. Shri Mataji: McEnroe was a realized soul. All right. He’s all right now? What is she saying? Sahaja Yogi: She… They have discovered a tumor in…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Feel-The-Cool-Breeze-Of-The-Holy-Ghost-Coming-Out-Of-Your-Head",
+   "line": 72,
+   "line_end": 74,
+   "at_ms": 7432050,
+   "text": "Come along. You have been to some guru or someone who had a guru? Now just see how tremendous it is. He’s good. You are cool now. Are you feeling the cool? Shri Mataji: In the hands? No? Now,…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Feel-The-Cool-Breeze-Of-The-Holy-Ghost-Coming-Out-Of-Your-Head",
+   "line": 75,
+   "line_end": 76,
+   "at_ms": 7660490,
+   "text": "Shri Mataji:Now, what is it? Did you feel the cool breeze? Sahaja Yogi:No, Mother, she has not. She hasn’t felt at all. Are you all right? How is",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Feel-The-Cool-Breeze-Of-The-Holy-Ghost-Coming-Out-Of-Your-Head",
+   "line": 85,
+   "line_end": 87,
+   "at_ms": 8005270,
+   "text": "Better now? Cooler? Good. All right. Ah, you don’t try. Just keep it like that. Shri Mataji: This time Spanish have got it. Because I have said. That’s the reason. Spanish have got it now. Shri…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Feel-The-Cool-Breeze-Of-The-Holy-Ghost-Coming-Out-Of-Your-Head",
+   "line": 90,
+   "line_end": 94,
+   "at_ms": 10158430,
+   "text": "Keep your eyes open. You feel hot? Once say, “Mother, I am the Spirit”. Just once say it. Shri Mataji: Not all right yet? What’s the matter with you? What is she saying? Shri Mataji: She’s not…",
+   "witness": "whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1987-11-05_Feel-the-cool-breeze-of-the-Holy-Ghost-coming-out-of-your-head/meta.yaml": "1228369e8e148c727cdd5bfc645656f03390207f",
+  "talks/1987-11-05_Feel-the-cool-breeze-of-the-Holy-Ghost-coming-out-of-your-head/transcript_en.txt": "1bc384f5d3cd13e7b32a421dbd0d738b11d67482",
+  "talks/1987-11-05_Feel-the-cool-breeze-of-the-Holy-Ghost-coming-out-of-your-head/Feel-The-Cool-Breeze-Of-The-Holy-Ghost-Coming-Out-Of-Your-Head/source/whisper.json": "a8a1cd8a978c57f8e24d5519c9a1a8c4ccbc35da"
+ },
+ "counts": {
+  "not_in_video": 5,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

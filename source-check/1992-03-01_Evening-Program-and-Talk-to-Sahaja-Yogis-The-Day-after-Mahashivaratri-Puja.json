@@ -1,0 +1,43 @@
+{
+ "talk_id": "1992-03-01_Evening-Program-and-Talk-to-Sahaja-Yogis-The-Day-after-Mahashivaratri-Puja",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Advice-to-Yogis",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Evening-After-Maha-Shiva-Puja",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Advice-to-Yogis",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1896749,
+   "text": "came -> come",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1992-03-01_Evening-Program-and-Talk-to-Sahaja-Yogis-The-Day-after-Mahashivaratri-Puja/meta.yaml": "66b986326c594700fbb8b6ff21e03e988c8e3c3e",
+  "talks/1992-03-01_Evening-Program-and-Talk-to-Sahaja-Yogis-The-Day-after-Mahashivaratri-Puja/transcript_en.txt": "33a7d04c4defb24d2ecf8f8a63da4b16e0e7a4f1",
+  "talks/1992-03-01_Evening-Program-and-Talk-to-Sahaja-Yogis-The-Day-after-Mahashivaratri-Puja/Advice-to-Yogis/source/en.srt": "611dc3c15e157bdae2cb8568828e65a54a488bd2",
+  "talks/1992-03-01_Evening-Program-and-Talk-to-Sahaja-Yogis-The-Day-after-Mahashivaratri-Puja/Advice-to-Yogis/source/whisper.json": "d2fca6ec183873d3f237ced1a2165fb61a4c587f",
+  "talks/1992-03-01_Evening-Program-and-Talk-to-Sahaja-Yogis-The-Day-after-Mahashivaratri-Puja/Evening-After-Maha-Shiva-Puja/source/whisper.json": "fc8c1aac7755030f54f8e6e521d38284b7a3944c"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 1
+ }
+}

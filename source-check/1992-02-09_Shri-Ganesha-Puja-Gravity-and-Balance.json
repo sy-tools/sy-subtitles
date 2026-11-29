@@ -1,0 +1,27 @@
+{
+ "talk_id": "1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance",
+ "verdict": "failed",
+ "reasons": [
+  "Ganesha-Puja-Talk: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance/meta.yaml": "0770ae3396bc3a5409da714921805bacdd73e79e",
+  "talks/1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance/transcript_en.txt": "9cab4a04a68d0f06f450ebff08a30769ad0ff2b1",
+  "talks/1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance/Ganesha-Puja-Talk/source/en.srt": "73721bac1802a96b7306d77d97dc080b1b1d6e16"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

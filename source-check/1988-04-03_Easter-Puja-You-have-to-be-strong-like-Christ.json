@@ -1,0 +1,41 @@
+{
+ "talk_id": "1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ",
+ "verdict": "failed",
+ "reasons": [
+  "Easter-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Easter-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Easter-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Easter-Puja-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/meta.yaml": "31c1336cbad36917d04e38809331239a9c168706",
+  "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/transcript_en.txt": "6171f9e249db8774182da027a6db560054d89b1f",
+  "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja-Talk/source/en.srt": "e275151661ab2c7c21c33ebd7e4378daa5be050e",
+  "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja-Talk/source/whisper.json": "2b2286a2acb7e6fc9a8837f817e6cfb762cb95b3",
+  "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja/source/en.srt": "cd279441dab4e7bb895584d1a35f020fbe7aaeac",
+  "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja-2/source/en.srt": "1323c446f9c6d7dd80a2c71166c459472a5c49f8",
+  "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja-2/source/whisper.json": "d962d458dd6666810d06f7a70ef02c3e846bea95"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

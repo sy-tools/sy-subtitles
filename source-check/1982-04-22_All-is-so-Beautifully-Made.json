@@ -1,0 +1,26 @@
+{
+ "talk_id": "1982-04-22_All-is-so-Beautifully-Made",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "All-Is-So-Beautifully-Made-Hampstead-Other-Source-NITL",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1982-04-22_All-is-so-Beautifully-Made/meta.yaml": "009017d8b33709c16c90893ca8252126819f1619",
+  "talks/1982-04-22_All-is-so-Beautifully-Made/transcript_en.txt": "a2f48bc469588285b273f4e427b63d3da302fb16",
+  "talks/1982-04-22_All-is-so-Beautifully-Made/All-Is-So-Beautifully-Made-Hampstead-Other-Source-NITL/source/en.srt": "83df63ee1c77d47a799c18084fdec5bd47373b21",
+  "talks/1982-04-22_All-is-so-Beautifully-Made/All-Is-So-Beautifully-Made-Hampstead-Other-Source-NITL/source/whisper.json": "3f67e1eb3baa80643ebdef128a8e445edf4a4281"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

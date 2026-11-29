@@ -1,0 +1,34 @@
+{
+ "talk_id": "1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini",
+ "verdict": "failed",
+ "reasons": [
+  "Adi-Shakti-Puja-Cabella-Italy-DP-RAW: no whisper",
+  "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/meta.yaml": "5322a68ac8128ae679e05a052442a198b37991e2",
+  "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/transcript_en.txt": "33c63ea3cf0f9d899b282d2529118463743ef98f",
+  "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/en.srt": "578239d28e4cd50656cde9de0c35ed02dc485fae",
+  "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "535ee57f3d1ba057642254eab4badd08059b39a6"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

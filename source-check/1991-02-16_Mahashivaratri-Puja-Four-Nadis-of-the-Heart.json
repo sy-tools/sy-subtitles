@@ -1,0 +1,104 @@
+{
+ "talk_id": "1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Mahashivaratri-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Mahashivaratri-Puja-CAM-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Mahashivaratri-Puja",
+   "line": 100,
+   "line_end": null,
+   "at_ms": 3894160,
+   "text": "The Puja is quite short, it’s not so big, and this thing, you see, first we’ll do the Puja of Ganesha, has to be worshipped in any case. Then the Devi, little bit. And then only the 108 names of…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Mahashivaratri-Puja-CAM-2",
+   "line": 100,
+   "line_end": null,
+   "at_ms": 3732810,
+   "text": "The Puja is quite short, it’s not so big, and this thing, you see, first we’ll do the Puja of Ganesha, has to be worshipped in any case. Then the Devi, little bit. And then only the 108 names of…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1652708,
+   "text": "Alright -> \"All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1945583,
+   "text": "time -> times",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2773042,
+   "text": "alright -> all right",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-CAM-2",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 282652,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-CAM-2",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1784527,
+   "text": "time -> times",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart/meta.yaml": "588cb4c7af7d43d2b832e17a19b9b9e1bc423053",
+  "talks/1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart/transcript_en.txt": "96406e7063d775fe45ebdc0085d3ba429d3be616",
+  "talks/1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart/Mahashivaratri-Puja/source/en.srt": "274c416792e59d0ca3aeabfb55cbed23c5cae2b6",
+  "talks/1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart/Mahashivaratri-Puja/source/whisper.json": "17c156fb08cf803baf9db7d9bc3ef0414074805f",
+  "talks/1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart/Mahashivaratri-Puja-CAM-2/source/en.srt": "6ece067e6f8e18498f7f14b5354255046b6ee08f",
+  "talks/1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart/Mahashivaratri-Puja-CAM-2/source/whisper.json": "1ccd8d45d5d32a359fabf1701fa6bb43a10202ce"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 2,
+  "wording": 5
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "talk_id": "1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/meta.yaml": "bedb4964862f9cb2d4e47e1b9fc8e1ba5c15cd81",
+  "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/transcript_en.txt": "c7482e77d68a08abf3a06efa3aae1d5c4fd46ccc",
+  "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/Christmas-Puja/source/en.srt": "c4143b5382537a77da3e208a51ca97b2506d5a7f",
+  "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/Christmas-Puja/source/whisper.json": "6553c8bef2ef0af14bbf74d119ce98c61d94892e",
+  "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/Christmas-Puja-Talk/source/en.srt": "78b91c0fe573ccfe1b0ff1fb42c057a34d29c6fa",
+  "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/Christmas-Puja-Talk/source/whisper.json": "ca133976db641a8e73453ad6e9e5184a0d36723f"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

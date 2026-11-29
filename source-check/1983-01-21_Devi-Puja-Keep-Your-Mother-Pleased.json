@@ -1,0 +1,33 @@
+{
+ "talk_id": "1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Puja-to-the-Devi-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Puja-to-the-Devi",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased/meta.yaml": "da1ff2492b4c1486ec6d966fee9e0768ff8160a9",
+  "talks/1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased/transcript_en.txt": "aede36b02c30a1ef67c9402b2365bbcd09fc7dc1",
+  "talks/1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased/Puja-to-the-Devi-Talk/source/en.srt": "e8dba52fe6f99fe652f666a0c5f2bdcd4d9bde76",
+  "talks/1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased/Puja-to-the-Devi-Talk/source/whisper.json": "7cdb2f6671ce1ddf5ab41ae8838031e83b9d6011",
+  "talks/1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased/Puja-to-the-Devi/source/en.srt": "edf373839ec782f07e4403ef212082190df88301",
+  "talks/1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased/Puja-to-the-Devi/source/whisper.json": "af08f53f14b0cebb65119a43cfb6df42b8a6ea0d"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

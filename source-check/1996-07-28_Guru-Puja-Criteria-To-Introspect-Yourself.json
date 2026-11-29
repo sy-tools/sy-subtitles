@@ -1,0 +1,41 @@
+{
+ "talk_id": "1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself",
+ "verdict": "failed",
+ "reasons": [
+  "Guru-Puja-Talk-Criteria-To-Introspect-Yourself: no whisper",
+  "Guru-Puja: no whisper",
+  "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/meta.yaml": "d8f7f0b9c3b66299709b9c953c47ab303290a5f4",
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/transcript_en.txt": "26c43e6699b3a21822dc26870141c93aece457cb",
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja-Talk-Criteria-To-Introspect-Yourself/source/en.srt": "5faee38c6fed91f204d5463b61fca2632234130d",
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja/source/en.srt": "bad0b98e65b6a8d51616578961306a6982be00d5",
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere/source/en.srt": "c5a604fe5d80b186b740673d9435e047afc6098b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

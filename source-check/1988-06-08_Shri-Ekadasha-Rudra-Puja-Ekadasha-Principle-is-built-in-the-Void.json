@@ -1,0 +1,174 @@
+{
+ "talk_id": "1988-06-08_Shri-Ekadasha-Rudra-Puja-Ekadasha-Principle-is-built-in-the-Void",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ekadasha-Rudra-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ekadasha-Rudra-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 158715,
+   "text": "prophesised -> prophesized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 532814,
+   "text": "are -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 724894,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1217442,
+   "text": "[be] feeling -> feel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1244226,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2017061,
+   "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 13635,
+   "text": "prophesised -> prophesized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 387734,
+   "text": "are -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 579814,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1072362,
+   "text": "[be] feeling -> feel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1099146,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1341772,
+   "text": "you -> your",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1692476,
+   "text": "within -> with",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1871981,
+   "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1988-06-08_Shri-Ekadasha-Rudra-Puja-Ekadasha-Principle-is-built-in-the-Void/meta.yaml": "a9991f6b8afe5b38100c0b4e788a53bcb9474129",
+  "talks/1988-06-08_Shri-Ekadasha-Rudra-Puja-Ekadasha-Principle-is-built-in-the-Void/transcript_en.txt": "8b5b3f4e9d49e0604e869bc7cb83b8baf959a0ff",
+  "talks/1988-06-08_Shri-Ekadasha-Rudra-Puja-Ekadasha-Principle-is-built-in-the-Void/Ekadasha-Rudra-Puja/source/en.srt": "b910314293fb38c72b1ad721f6b42f194e6df048",
+  "talks/1988-06-08_Shri-Ekadasha-Rudra-Puja-Ekadasha-Principle-is-built-in-the-Void/Ekadasha-Rudra-Puja/source/whisper.json": "de270cb7d2851aa1d5288fdcdf921b9c4236299c",
+  "talks/1988-06-08_Shri-Ekadasha-Rudra-Puja-Ekadasha-Principle-is-built-in-the-Void/Ekadasha-Rudra-Puja-Talk/source/en.srt": "2bc63394a860f691220996b77b536a8f31d2a4d1",
+  "talks/1988-06-08_Shri-Ekadasha-Rudra-Puja-Ekadasha-Principle-is-built-in-the-Void/Ekadasha-Rudra-Puja-Talk/source/whisper.json": "a51b23e97dda885274bfd88bc5f69b66f370ea86"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 14
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "talk_id": "1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Mahalakshmi-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Mahalakshmi-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Mahalakshmi-Puja",
+   "line": 72,
+   "line_end": 302,
+   "at_ms": 2360500,
+   "text": "Yes. In Spanish, Mother? Shri Mataji: In Spanish. Yogi Yes. Yogi 2: OK. Pujari? Shri Mataji: Now see the description of Shri Ganesha which was written thousands of years back. It’s translated and…",
+   "witness": "srt",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja/meta.yaml": "4e312a2623879dc8be47dbd7d94495736f2ae03f",
+  "talks/1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja/transcript_en.txt": "8de601e0d4b5d92adf16bfe0548d4ea921b62e0e",
+  "talks/1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja/Mahalakshmi-Puja-Talk/source/en.srt": "0fdcbc1590cf9ef681e33ed03cde9cd25684b89b",
+  "talks/1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja/Mahalakshmi-Puja-Talk/source/whisper.json": "40f5fad09878989f7158eadbe169fd374e8288ad",
+  "talks/1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja/Mahalakshmi-Puja/source/en.srt": "18ae883671540b058587d38873b644df766a1b0a",
+  "talks/1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja/Mahalakshmi-Puja/source/whisper.json": "50c5e034a1d969d16e49d9bbe284754be464ba71"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "talk_id": "1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan",
+ "verdict": "failed",
+ "reasons": [
+  "Mahakali-Puja-Talk-Desire-Within: no whisper",
+  "Mahakali-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Mahakali-Puja-Talk-Desire-Within",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Mahakali-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/meta.yaml": "859e746280774195a0185cc3a6e5c52907f56ebf",
+  "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/transcript_en.txt": "a2677a66b6fe0191de34ec20366a169cd9db9fed",
+  "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja-Talk-Desire-Within/source/en.srt": "113fc7fd173e3876660d59e8f515262ace648f92",
+  "talks/1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan/Mahakali-Puja/source/en.srt": "4f78484cccad794e5ea6de5f3b029417591b92fc"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

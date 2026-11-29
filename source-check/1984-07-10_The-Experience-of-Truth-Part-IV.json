@@ -1,0 +1,47 @@
+{
+ "talk_id": "1984-07-10_The-Experience-of-Truth-Part-IV",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "The-Experience-of-Truth-Part-4",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "The-Experience-of-Truth-Part-4",
+   "line": 7,
+   "line_end": 10,
+   "at_ms": 8000,
+   "text": "Chiswick Town Hall, London (UK), 10 July 1984. I bow to all the seekers of truth. We have had three lectures before this, about the experience of truth and today is the fourth one and the last on…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Experience-of-Truth-Part-4",
+   "line": 45,
+   "line_end": 48,
+   "at_ms": 3102000,
+   "text": "So again we’ll have some questions but open the windows today its like India I tell you, it’s so hot. Again some questions please, the windows are made for England not India, can you open the thing…",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1984-07-10_The-Experience-of-Truth-Part-IV/meta.yaml": "b129fc24838eeee9c35f7f14b530dd0414d988f9",
+  "talks/1984-07-10_The-Experience-of-Truth-Part-IV/transcript_en.txt": "271e6e835544d36a8a613b3e5d2d6356be3ab4da",
+  "talks/1984-07-10_The-Experience-of-Truth-Part-IV/The-Experience-of-Truth-Part-4/source/en.srt": "779af0b0c330febdccb721a3a87c51995d9f471e",
+  "talks/1984-07-10_The-Experience-of-Truth-Part-IV/The-Experience-of-Truth-Part-4/source/whisper.json": "6b056cf3266274bcfc5f4fb8cbd5ab2c19665598"
+ },
+ "counts": {
+  "not_in_video": 2,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

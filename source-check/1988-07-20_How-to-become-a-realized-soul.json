@@ -1,0 +1,26 @@
+{
+ "talk_id": "1988-07-20_How-to-become-a-realized-soul",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "How-to-become-a-realized-soul-Bogota-Colombia-DP-RAW",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1988-07-20_How-to-become-a-realized-soul/meta.yaml": "e81a404e83fe7296da5b27b4a2252ef80c955b3b",
+  "talks/1988-07-20_How-to-become-a-realized-soul/transcript_en.txt": "ed79de3b1064cc5ba319d027caae02c360715770",
+  "talks/1988-07-20_How-to-become-a-realized-soul/How-to-become-a-realized-soul-Bogota-Colombia-DP-RAW/final/en.srt": "c7c02fea3b547450ce7a12abaf196bb6e9a587e4",
+  "talks/1988-07-20_How-to-become-a-realized-soul/How-to-become-a-realized-soul-Bogota-Colombia-DP-RAW/source/whisper.json": "9a5db3647f9378a32f42d9c3a62207fae1220adc"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

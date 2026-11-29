@@ -1,0 +1,26 @@
+{
+ "talk_id": "1983-10-14_After-Self-Realization-You-Must-Master-It",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Public-Program-Boston-USA-DP-RAW",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1983-10-14_After-Self-Realization-You-Must-Master-It/meta.yaml": "d34160ec0518d0bc9fd46518f799e3be10b88090",
+  "talks/1983-10-14_After-Self-Realization-You-Must-Master-It/transcript_en.txt": "aaa6a2cda0c1981b577877c652b09aa5e7a6596f",
+  "talks/1983-10-14_After-Self-Realization-You-Must-Master-It/Public-Program-Boston-USA-DP-RAW/final/en.srt": "8d85ed6798b9494d8d5b3be8b20568d65d3097ca",
+  "talks/1983-10-14_After-Self-Realization-You-Must-Master-It/Public-Program-Boston-USA-DP-RAW/source/whisper.json": "364170cb833c6e879da9c52ee4f8b91ba521de40"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

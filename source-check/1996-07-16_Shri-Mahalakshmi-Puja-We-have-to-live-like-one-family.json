@@ -1,0 +1,34 @@
+{
+ "talk_id": "1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family",
+ "verdict": "failed",
+ "reasons": [
+  "Mahalakshmi-Puja-Moscow-Russia-DP: no whisper",
+  "Mahalakshmi-Puja-Talk: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Mahalakshmi-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/meta.yaml": "3698534306949706c2feb14cd3aad576ef7d70e8",
+  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/transcript_en.txt": "869e5beff21e52afaba3ea1239d23982d15fa93f",
+  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Moscow-Russia-DP/source/en.srt": "0e32d2051128df626248e480a178bfec619c9321",
+  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Talk/source/en.srt": "5fdc131b85e0c7693857e0dd5206ac2675a11c92"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

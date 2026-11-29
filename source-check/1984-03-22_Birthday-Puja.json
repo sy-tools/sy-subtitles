@@ -1,0 +1,36 @@
+{
+ "talk_id": "1984-03-22_Birthday-Puja",
+ "verdict": "failed",
+ "reasons": [
+  "Birthday-Puja-Be-Sweet: whisper hears 0% of the subtitles' words at their times",
+  "Birthday-Puja-Talk-Be-Sweet: whisper hears 0% of the subtitles' words at their times"
+ ],
+ "videos": [
+  {
+   "slug": "Birthday-Puja-Be-Sweet",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Birthday-Puja-Talk-Be-Sweet",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1984-03-22_Birthday-Puja/meta.yaml": "49972f9ceb69d42904540aec2c06417bf13e34b5",
+  "talks/1984-03-22_Birthday-Puja/transcript_en.txt": "a55311dbeb93dfc4934159864b1ef3f1bd5bb9da",
+  "talks/1984-03-22_Birthday-Puja/Birthday-Puja-Be-Sweet/source/en.srt": "c3efc0fef8bbb2c0292a8769617fd2d0ecf79218",
+  "talks/1984-03-22_Birthday-Puja/Birthday-Puja-Be-Sweet/source/whisper.json": "6882b57333b20f60944834a22abc9deb052d374a",
+  "talks/1984-03-22_Birthday-Puja/Birthday-Puja-Talk-Be-Sweet/source/en.srt": "1938f188b4cb1d67ff1db6b4cce2535e300ac90e",
+  "talks/1984-03-22_Birthday-Puja/Birthday-Puja-Talk-Be-Sweet/source/whisper.json": "972e2fa77343fbec2066a661c5f7484cd04819d2"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

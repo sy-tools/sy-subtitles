@@ -1,0 +1,27 @@
+{
+ "talk_id": "1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content",
+ "verdict": "failed",
+ "reasons": [
+  "8th-Day-Of-Navaratri: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "8th-Day-Of-Navaratri",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/meta.yaml": "12f3c8b89e9d0527129c1dac70a9c588e61960e4",
+  "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/transcript_en.txt": "ae463786b40202896130760d200562d6016ba90a",
+  "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/8th-Day-Of-Navaratri/source/en.srt": "3c31a47447ca6de507b58d9a3cf6ef4819222c5b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

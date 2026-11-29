@@ -1,0 +1,77 @@
+{
+ "talk_id": "1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Advice",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Advice",
+   "line": 86,
+   "line_end": null,
+   "at_ms": 4144170,
+   "text": "And you see with your vibrations if you have to take a decision,",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Advice",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 139336,
+   "text": "You all achieve depth in Sahaj Yoga & not to be just on shallowness – Mother speaks in Hindi",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Advice",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 2639,
+   "text": "This is a recording of the advice given by her Holiness Mataji Nirmala Devi, on 22nd March 1977, at Bhakti Vidya Bhavana, in the form of questions and answers.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Advice",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 882310,
+   "text": "itsel,f -> itself,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Advice",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3724600,
+   "text": "alcoholic, -> alcoholics,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan/meta.yaml": "aedc2643a6025aea7f4aff9cf34d28224c85c9c0",
+  "talks/1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan/transcript_en.txt": "70daf54293035b8ed1c9331d96b8e202ed038f7b",
+  "talks/1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan/Advice/source/en.srt": "675a528d2c564c4042db7a8cf02a178d2ce78040",
+  "talks/1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan/Advice/source/whisper.json": "058289f9b9c110c68d02acbed0e98601bbf44130"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 2
+ }
+}

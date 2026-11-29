@@ -1,0 +1,34 @@
+{
+ "talk_id": "1988-06-18_Seminar-Day-1-Introspection-and-Meditation",
+ "verdict": "failed",
+ "reasons": [
+  "Talk: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Meditation",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/meta.yaml": "34c7c341f586143d000541e3bbbc2009b8c89b1d",
+  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/transcript_en.txt": "2e6e639a9b1dc14501c8f0823b8afca339ccb80f",
+  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Meditation/source/en.srt": "d249c1210fad3755974de37aa7aedcf53a94ba38",
+  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Meditation/source/whisper.json": "1b6d7f57304e314c598c020b90ff1c9790e08f8f",
+  "talks/1988-06-18_Seminar-Day-1-Introspection-and-Meditation/Talk/source/en.srt": "4df5094007dba0c724566f238b7c1a2b5aecae89"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

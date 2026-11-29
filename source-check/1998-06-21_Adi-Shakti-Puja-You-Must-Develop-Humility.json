@@ -1,0 +1,34 @@
+{
+ "talk_id": "1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility",
+ "verdict": "failed",
+ "reasons": [
+  "Adi-Shakti-Puja-Talk-You-Must-Develop-Humility: no whisper",
+  "Adi-Shakti-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja-Talk-You-Must-Develop-Humility",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Adi-Shakti-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/meta.yaml": "db94e257cc74698399322f1883e15f82bd43b19a",
+  "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/transcript_en.txt": "29a2541c1d6e699173a45a2de48b1c113963be0a",
+  "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/Adi-Shakti-Puja-Talk-You-Must-Develop-Humility/source/en.srt": "662b73c20775c8c11a704a88fdc66f9dece74e2d",
+  "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/Adi-Shakti-Puja/source/en.srt": "c164a337a92a637541f7022608bf3a8b04109f2d"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

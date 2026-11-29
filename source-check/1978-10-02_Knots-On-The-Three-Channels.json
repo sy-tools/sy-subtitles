@@ -1,0 +1,47 @@
+{
+ "talk_id": "1978-10-02_Knots-On-The-Three-Channels",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Knots-In-The-3-Channels-London-NITL-HD",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Knots-In-The-3-Channels-London-NITL-HD",
+   "line": 134,
+   "line_end": null,
+   "at_ms": 5466101,
+   "text": "I know what is happening to them. They tell lies. Who are you telling lies?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Knots-In-The-3-Channels-London-NITL-HD",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 579992,
+   "text": "outward, -> matter,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1978-10-02_Knots-On-The-Three-Channels/meta.yaml": "d2f1b1f622c8ad3f9eb1d3618310b0e5fcf5264b",
+  "talks/1978-10-02_Knots-On-The-Three-Channels/transcript_en.txt": "60c72707bfe8192e38e785ab3307d38be8462e07",
+  "talks/1978-10-02_Knots-On-The-Three-Channels/Knots-In-The-3-Channels-London-NITL-HD/source/en.srt": "466da8a03ede4ff72dfecc5cfb1ad4b47733447c",
+  "talks/1978-10-02_Knots-On-The-Three-Channels/Knots-In-The-3-Channels-London-NITL-HD/source/whisper.json": "aaa1fc9a10ec259eeb4c459c26c00f202ac2b8db"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 1
+ }
+}

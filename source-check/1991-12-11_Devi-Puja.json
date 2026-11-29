@@ -1,0 +1,34 @@
+{
+ "talk_id": "1991-12-11_Devi-Puja",
+ "verdict": "failed",
+ "reasons": [
+  "Puja-Talk: no whisper",
+  "Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1991-12-11_Devi-Puja/meta.yaml": "31cc4b09082b1aba2842c70d7ed9ab2fa7c49d1d",
+  "talks/1991-12-11_Devi-Puja/transcript_en.txt": "28067c0e34748b6431a63dfa133f634301277b69",
+  "talks/1991-12-11_Devi-Puja/Puja-Talk/source/en.srt": "948df0e10ecbcba82c74c492e7c26646cf935c0d",
+  "talks/1991-12-11_Devi-Puja/Puja/source/en.srt": "948df0e10ecbcba82c74c492e7c26646cf935c0d"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

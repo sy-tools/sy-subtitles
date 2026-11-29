@@ -1,0 +1,144 @@
+{
+ "talk_id": "1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 39,
+   "line_end": 49,
+   "at_ms": 3098094,
+   "text": "Adharmis – The one who has no dharma Dharmateet – become ‘beyond dharma’ Dharmic – The one who follow dharma Adharmic – The one who doesn’t follow dharma Peetha – the seat/the place dhunki –…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1431244,
+   "text": "There is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1906254,
+   "text": "You will -> You’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 2349894,
+   "text": "that -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2978344,
+   "text": "I will -> I’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 157167,
+   "text": "round -> around",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 512006,
+   "text": "Sahaja.” -> Sahaj”.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1174087,
+   "text": "There is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1649097,
+   "text": "You will -> You’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1993157,
+   "text": "out. -> off.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2590537,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma/meta.yaml": "246192fa534c53e64bf667368aad2bd226d8a4fa",
+  "talks/1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma/transcript_en.txt": "114d6f96013c64a607995032f26fcfbc1f332964",
+  "talks/1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/en.srt": "7edf10175970ed52c09d785e083c71d04496c993",
+  "talks/1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "713453e045e709620a7a8d253a813cf5952e9bd5",
+  "talks/1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "200da872a03e2f5326bab39b037cc1203e948f70",
+  "talks/1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "3b023cdce4b27c539da8bddb9e3e8893d0f6f3ea"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 10
+ }
+}

@@ -1,0 +1,304 @@
+{
+ "talk_id": "1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Athena-Puja-Greece-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Athena-Puja-Talk-Greece-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 1108394,
+   "text": "behaviour. -> behavior.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 1116394,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 1275114,
+   "text": "then -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 1377834,
+   "text": "relation -> relationship",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1526514,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1608364,
+   "text": "our -> your",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1938884,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1950604,
+   "text": "there -> their",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 2029644,
+   "text": "practising -> practicing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2577554,
+   "text": "will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2703604,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2859784,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Greece-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2900514,
+   "text": "this -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 199790,
+   "text": "behaviour. -> behavior.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 207790,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 318510,
+   "text": "to -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 366510,
+   "text": "then -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 469230,
+   "text": "relation -> relationship",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 621390,
+   "text": "centres. -> centers.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 699760,
+   "text": "our -> your",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1042000,
+   "text": "there -> their",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1121040,
+   "text": "practising -> practicing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1148610,
+   "text": "any -> every",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1668950,
+   "text": "will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1795000,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1951180,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1991910,
+   "text": "this -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest/meta.yaml": "43230f594cdbca6467dff47764a90030ec955dd8",
+  "talks/1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest/transcript_en.txt": "5b6066727e58687fd6625c673a043246893495b4",
+  "talks/1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest/Athena-Puja-Greece-DP-RAW/source/en.srt": "5a5a04bbe9630626352e91b2461180640a1f5bb0",
+  "talks/1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest/Athena-Puja-Greece-DP-RAW/source/whisper.json": "c93bcaf516ea26504e9621da4f8b03ca9f816663",
+  "talks/1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest/Athena-Puja-Talk-Greece-DP-RAW/source/en.srt": "5f8e0fdc9a09c9e938cdeacc8872a17f9b39f83c",
+  "talks/1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest/Athena-Puja-Talk-Greece-DP-RAW/source/whisper.json": "5fde09760ce307ef3a7f7812ea0646ffe043853a"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 27
+ }
+}

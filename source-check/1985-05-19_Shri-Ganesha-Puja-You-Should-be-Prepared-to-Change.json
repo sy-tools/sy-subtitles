@@ -1,0 +1,314 @@
+{
+ "talk_id": "1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Shri-Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Shri-Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Shri-Ganesha-Puja",
+   "line": 53,
+   "line_end": 191,
+   "at_ms": 2891280,
+   "text": "Today’s morning puja will be short but afterwards we’ll have lunch, nobody is going to miss Me. All right, so let us have some water to be washed, First, the children should come and wash my feet.…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 685155,
+   "text": "These as our conditioning and our upbringing and also as",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1282615,
+   "text": "What is it there? What's it? It's a beetle, Ah can't be afraid of beetles. Alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1905055,
+   "text": "So that thing is there in the room, I think I have got that thing decoration.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Shri-Ganesha-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 837461,
+   "text": "These as our conditioning and our upbringing and also as",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Shri-Ganesha-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1434921,
+   "text": "What is it there? What's it? It's a beetle, Ah can't be afraid of beetles. Alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Shri-Ganesha-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2057361,
+   "text": "So that thing is there in the room, I think I have got that thing decoration.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 237625,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 431860,
+   "text": "into -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 850385,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1526995,
+   "text": "won’t -> wouldn't",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1773725,
+   "text": "It is [that] -> He thinks",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1773725,
+   "text": "mature -> matured",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1857540,
+   "text": "why -> what,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2118555,
+   "text": "opened -> open",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2290995,
+   "text": "brother’s, -> brothers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2373940,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 524126,
+   "text": "out, -> up",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 584166,
+   "text": "into -> in",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 672986,
+   "text": "lunchtime, -> lunch time,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1002691,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1162941,
+   "text": "on -> hover",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1641431,
+   "text": "this -> they",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1679301,
+   "text": "won’t -> wouldn't",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2270861,
+   "text": "opened -> open",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2443301,
+   "text": "brother’s, -> brothers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2526246,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2744521,
+   "text": "an -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change/meta.yaml": "471db89589f5b08a1ea2b815bd2326fc3d556243",
+  "talks/1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change/transcript_en.txt": "49b015bedaf51a3233927e0d06c64ce1536cdb09",
+  "talks/1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change/Shri-Ganesha-Puja-Talk/source/en.srt": "4035017a6ad1119122e8ecb8c10c56619e890b99",
+  "talks/1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change/Shri-Ganesha-Puja-Talk/source/whisper.json": "3c29bc883405113c7cee3e4cba153a5654bf78ff",
+  "talks/1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change/Shri-Ganesha-Puja/source/en.srt": "731f269bb1fef4d86860d3ca4f6feffb14b2ae5e",
+  "talks/1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change/Shri-Ganesha-Puja/source/whisper.json": "976e3d6ae4b0c2725e2cd02b3b85e80078b5d5fb"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 6,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 21
+ }
+}

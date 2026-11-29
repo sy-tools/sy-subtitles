@@ -1,0 +1,301 @@
+{
+ "talk_id": "1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja-Cam-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Adi-Shakti-Puja-Cam-1",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Adi-Shakti-Puja-Talk-Detachment",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 12,
+   "line_end": 39,
+   "at_ms": 1706685,
+   "text": "Now I want to tell all our Sahaja Yogis that we have to learn a lot from these folks. Had informed them not to wear those garlands; it’s not a big mistake if they wore it, they are not at fault as…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 272956,
+   "text": "it’s -> its",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 570570,
+   "text": "do -> go",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 594916,
+   "text": "surprised. -> surprising.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 687742,
+   "text": "somebody’s -> somebody",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 749444,
+   "text": "this -> these",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 1076105,
+   "text": "every one -> everyone",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 1494616,
+   "text": "900 -> nine hundred",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 1498706,
+   "text": "900 -> nine hundred",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1648499,
+   "text": "that -> what",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 325544,
+   "text": "its -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 399242,
+   "text": "do -> go",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 423588,
+   "text": "surprised. -> surprising.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 516414,
+   "text": "somebody’s -> somebody",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 578116,
+   "text": "this -> these",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 673862,
+   "text": "25, 30 -> twenty five, thirty",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 904777,
+   "text": "every one -> everyone",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 1323288,
+   "text": "900 -> nine hundred",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 31734,
+   "text": "it’s -> its",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 255650,
+   "text": "its -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 329348,
+   "text": "do -> go",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 353694,
+   "text": "surprised. -> surprising.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 508222,
+   "text": "this -> these",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 603968,
+   "text": "25, 30 -> twenty five, thirty",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 1253394,
+   "text": "900 -> nine hundred",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Detachment",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1407277,
+   "text": "that -> what",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/meta.yaml": "fb09c988c92412059f2a888de2bcd822739b2c96",
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/transcript_en.txt": "13148b34135c6a323e4c7ec92815994e34fc154d",
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/Adi-Shakti-Puja-Cam-2/source/en.srt": "b6e12e175ff05a04b33a3d28ffe8560b47668e55",
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/Adi-Shakti-Puja-Cam-2/source/whisper.json": "44b6bfa4d404d82db8cf348223e3cb56391bf55a",
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/Adi-Shakti-Puja-Cam-1/source/en.srt": "bbcc244e0dfae3d1b1d7e1c7cf3f44d3357c3fb3",
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/Adi-Shakti-Puja-Cam-1/source/whisper.json": "834e94786d6cbf178e9a17c475bd09502525deda",
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/Adi-Shakti-Puja-Talk-Detachment/source/en.srt": "b87cff61d2aa61a0516abba3e46ecf2bd0af2602",
+  "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/Adi-Shakti-Puja-Talk-Detachment/source/whisper.json": "10993591f061dc4f587a92acb147b9fc153e6f21"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 25
+ }
+}

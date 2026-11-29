@@ -1,0 +1,34 @@
+{
+ "talk_id": "1994-03-14_Mahashivaratri-Puja-Surrender",
+ "verdict": "failed",
+ "reasons": [
+  "Sadashiva-Puja: no whisper",
+  "Sadashiva-Puja-Talk: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Sadashiva-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Sadashiva-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/meta.yaml": "d04f44c7e1a43705b2a1b93515fb8e8269270609",
+  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/transcript_en.txt": "311590af9a0d7e8df434e2e41f1dc98a187ab4e9",
+  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja/source/en.srt": "1b585c812a90d404a3d2f403195dd8342b2df7e8",
+  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja-Talk/source/en.srt": "398c0005c886780d0c43441af9ed051f4973ae14"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

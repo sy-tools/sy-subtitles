@@ -1,0 +1,134 @@
+{
+ "talk_id": "1986-05-04_Sahasrara-Puja-Consciousness-and-Evolution",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk-Consciousness-And-Evolution",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Sahasrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1277020,
+   "text": "down.Gregoire: This, I have not understood, Shri Mataji.Shri Mataji: No, no, no.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Sahasrara-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 3665580,
+   "text": "right.Gregoire: But only when we are there.Shri Mataji:",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Sahasrara-Puja-Talk-Consciousness-And-Evolution",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 954210,
+   "text": "down.Gregoire: This, I have not understood, Shri Mataji.Shri Mataji: No, no, no.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Sahasrara-Puja-Talk-Consciousness-And-Evolution",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 3342890,
+   "text": "right.Gregoire: But only when we are there.Shri Mataji:",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Sahasrara-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 1208939,
+   "text": "there is a conceptual, artificial understanding. For example you see the sex, which is such a natural, normal thing. There is nothing so great about it.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Sahasrara-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 3461498,
+   "text": "granted.Gregoire: How do you say ‘take it for granted’ in French? [Gregoire goes on translating]Shri Mataji:",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Sahasrara-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 5210901,
+   "text": "According to certain calendars, I should have come two thousand years later",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 3400890,
+   "text": "somebody`s -> somebody's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 3734243,
+   "text": "I’ve -> I",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Consciousness-And-Evolution",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 3077834,
+   "text": "somebody`s -> somebody's",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1986-05-04_Sahasrara-Puja-Consciousness-and-Evolution/meta.yaml": "583e5264aceb9c8e1fd0b44f5a1a13a537c16a5e",
+  "talks/1986-05-04_Sahasrara-Puja-Consciousness-and-Evolution/transcript_en.txt": "b8572216822fcbd34d0ca4aae1ba520bcd71ec52",
+  "talks/1986-05-04_Sahasrara-Puja-Consciousness-and-Evolution/Sahasrara-Puja/source/en.srt": "3772c587e6d9aee19d2c56e5b12effcf4b615964",
+  "talks/1986-05-04_Sahasrara-Puja-Consciousness-and-Evolution/Sahasrara-Puja/source/whisper.json": "018b0fe00b1e001e8919e7e4eccbe17943beb904",
+  "talks/1986-05-04_Sahasrara-Puja-Consciousness-and-Evolution/Sahasrara-Puja-Talk-Consciousness-And-Evolution/source/en.srt": "c215f16fe8a6b0002879575697d23ac9a0085346",
+  "talks/1986-05-04_Sahasrara-Puja-Consciousness-and-Evolution/Sahasrara-Puja-Talk-Consciousness-And-Evolution/source/whisper.json": "d93dad9256ae48585ce6ffe1e21835f09eefefb2"
+ },
+ "counts": {
+  "not_in_video": 3,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 4,
+  "wording": 3
+ }
+}

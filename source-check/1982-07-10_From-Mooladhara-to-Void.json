@@ -1,0 +1,54 @@
+{
+ "talk_id": "1982-07-10_From-Mooladhara-to-Void",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "From-Mooladhara-to-Void",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "QA-after-the-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "From-Mooladhara-to-Void",
+   "line": 81,
+   "line_end": 83,
+   "at_ms": 4550400,
+   "text": "Yogi explains the question of a seeker: Can you explain the difference between Sahaja Yoga and Kriya Yoga? Shri Mataji: Oh! In a way it is just the same or in a way it is juxtaposition. Like I would…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "QA-after-the-Talk",
+   "line": 89,
+   "line_end": 98,
+   "at_ms": 341155,
+   "text": "Both the hands and close your eyes. Please don’t keep your eyes open. That’s important. Again, the same Kriya Yoga as you were saying, when the Kundalini rises, first time when She touches this…",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-07-10_From-Mooladhara-to-Void/meta.yaml": "b10eeee0db0bf178020861ffe1261e1e1832f512",
+  "talks/1982-07-10_From-Mooladhara-to-Void/transcript_en.txt": "45766bf9519c838393244e4aecffd3eaaa9e8977",
+  "talks/1982-07-10_From-Mooladhara-to-Void/From-Mooladhara-to-Void/source/en.srt": "2ea20c2005a1030485478cb4e77bdcb347a3720e",
+  "talks/1982-07-10_From-Mooladhara-to-Void/From-Mooladhara-to-Void/source/whisper.json": "d144b3be5a96b0af8ae86cf4a4889a379ef1dc36",
+  "talks/1982-07-10_From-Mooladhara-to-Void/QA-after-the-Talk/source/en.srt": "554644317203879167de0c64d92da9241e44c144",
+  "talks/1982-07-10_From-Mooladhara-to-Void/QA-after-the-Talk/source/whisper.json": "4def056a83836c94a17e7a554e6384917f28e9ff"
+ },
+ "counts": {
+  "not_in_video": 2,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

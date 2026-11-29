@@ -1,0 +1,264 @@
+{
+ "talk_id": "1981-03-21_Birthday-Puja-1981-Sydney",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Birthday-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Birthday-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Birthday-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1278800,
+   "text": "How the news has been organised, in the nature you see when the flowers bloom, how these bees come all the way; how the birds fly all the way from Siberia to Australia.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 307979,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 434008,
+   "text": "meet -> reach",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 772006,
+   "text": "would -> will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1323477,
+   "text": "put up, -> could have,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1399944,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 1593745,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1690221,
+   "text": "is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2131709,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2135767,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2149654,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 2345706,
+   "text": "supreme’, ‘Parra’. -> should be Para",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 2370933,
+   "text": "Shri -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 50131,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 58481,
+   "text": "Mooladhar -> Mooladhara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 514158,
+   "text": "would -> will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1065629,
+   "text": "put up, -> could have,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 1335897,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1432373,
+   "text": "is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1873861,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1877919,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1891806,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 2087858,
+   "text": "supreme’, ‘Parra’. -> should be Para",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1981-03-21_Birthday-Puja-1981-Sydney/meta.yaml": "77fa3038b665f75a08ce157487ea9a7d0d8a8179",
+  "talks/1981-03-21_Birthday-Puja-1981-Sydney/transcript_en.txt": "f11285310514e41901e2d875a34c8ca7b3f0d407",
+  "talks/1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja/source/en.srt": "50829c31bf0923f0fffa3ee678bb1a51f3252b0b",
+  "talks/1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja/source/whisper.json": "b314e0c03fd5bb4bab441ff065493c480888417c",
+  "talks/1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja-Talk/source/en.srt": "42a9dae87eb444aadcb118d9dbcc2e61f8a8b640",
+  "talks/1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja-Talk/source/whisper.json": "568a29f90e1b356b4531ab01344f1f21148f24a5"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 22
+ }
+}

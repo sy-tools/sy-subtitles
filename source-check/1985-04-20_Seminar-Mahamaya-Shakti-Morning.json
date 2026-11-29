@@ -1,0 +1,26 @@
+{
+ "talk_id": "1985-04-20_Seminar-Mahamaya-Shakti-Morning",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Mahamaya-Shakti-Birmingham-NITL-HD",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1985-04-20_Seminar-Mahamaya-Shakti-Morning/meta.yaml": "889e3f956a0eb29610936890a875cb6b7be88c94",
+  "talks/1985-04-20_Seminar-Mahamaya-Shakti-Morning/transcript_en.txt": "25511b4aa74d2941aae4ed082b3fb7ae15d6bc4f",
+  "talks/1985-04-20_Seminar-Mahamaya-Shakti-Morning/Mahamaya-Shakti-Birmingham-NITL-HD/source/en.srt": "4a5673fd123d7dbd6704f3b1ef30c5bd084a71e7",
+  "talks/1985-04-20_Seminar-Mahamaya-Shakti-Morning/Mahamaya-Shakti-Birmingham-NITL-HD/source/whisper.json": "9bd65a71538cd4875d458c50b8651f50e1266250"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

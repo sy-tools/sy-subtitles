@@ -1,0 +1,26 @@
+{
+ "talk_id": "1978-12-09_Our-Understanding-of-Sahaja-Yoga-Seminar",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Our-Understanding-of-SY",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1978-12-09_Our-Understanding-of-Sahaja-Yoga-Seminar/meta.yaml": "233b549ddb635292c289fc5e7354df4850dcc3ae",
+  "talks/1978-12-09_Our-Understanding-of-Sahaja-Yoga-Seminar/transcript_en.txt": "d5b3e881da2e5bf78013fddd36b1e0aa36a9ca52",
+  "talks/1978-12-09_Our-Understanding-of-Sahaja-Yoga-Seminar/Our-Understanding-of-SY/final/en.srt": "da71ffc0d71e39e9734e7afaf082f9e59f5cc37d",
+  "talks/1978-12-09_Our-Understanding-of-Sahaja-Yoga-Seminar/Our-Understanding-of-SY/source/whisper.json": "a656879a10266424f910ff358f3697554da171fe"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

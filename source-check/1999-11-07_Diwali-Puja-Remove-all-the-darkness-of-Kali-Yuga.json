@@ -1,0 +1,204 @@
+{
+ "talk_id": "1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Diwali-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "order",
+   "video": "Diwali-Puja",
+   "line": 119,
+   "line_end": 129,
+   "at_ms": 2196271,
+   "text": "spoken before lines 108-116: You see, all these years, my experience has been very simple, that there are some Sahaja Yogis still involved in the Lakshmi principle. Like, they want to cheat me, they…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga",
+   "line": 119,
+   "line_end": 129,
+   "at_ms": 2196271,
+   "text": "spoken before lines 108-116: You see, all these years, my experience has been very simple, that there are some Sahaja Yogis still involved in the Lakshmi principle. Like, they want to cheat me, they…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Diwali-Puja",
+   "line": 117,
+   "line_end": 119,
+   "at_ms": 2100420,
+   "text": "spoken before lines 78-116, written again at lines 74-77: VERSION 2 (part of a talk) …The goal that is yours, and the goal that is yours is the fulfillment of your being, to become the Spirit. It’s…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Diwali-Puja",
+   "line": 121,
+   "line_end": 122,
+   "at_ms": 2297235,
+   "text": "spoken before lines 82-116, written again at line 81: So whatever happens, it’s our watching system I should say, one of the chakras here, you can see clearly, you are watching, clearly you see how…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Diwali-Puja",
+   "line": 122,
+   "line_end": 125,
+   "at_ms": 2458397,
+   "text": "spoken before lines 92-116, written again at lines 84-91: very sharp, so clever, so understanding, that you’ll be amazed. Then you’ll be using something… [??] anything else, then you don’t have to…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Diwali-Puja",
+   "line": 125,
+   "line_end": 126,
+   "at_ms": 2664494,
+   "text": "spoken before lines 97-116, written again at lines 93-127: to help, no. It’s through experimenting, through understanding through the feeling or the deep-I should say- the deep impact of everything…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Diwali-Puja",
+   "line": 128,
+   "line_end": null,
+   "at_ms": 2886236,
+   "text": "spoken before lines 105-116, written again at lines 103-129: to renounce your meditating, no. What you can do is to watch how far you have gone, how far you have solved your problems. As soon as you…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Diwali-Puja",
+   "line": 130,
+   "line_end": 137,
+   "at_ms": 2967812,
+   "text": "written again at lines 108-115: It is a subject, which is very difficult to handle I think, because of – [Shri Mataji laughs] I should say that to talk about this subject is much easier than to…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 2207282,
+   "text": "2 -> two",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 2220810,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 125,
+   "line_end": null,
+   "at_ms": 2635091,
+   "text": "do this, -> decide.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 128,
+   "line_end": null,
+   "at_ms": 2792963,
+   "text": "all -> whole",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 2207282,
+   "text": "2 -> two",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 2220810,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga",
+   "line": 125,
+   "line_end": null,
+   "at_ms": 2635091,
+   "text": "do this, -> decide.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga",
+   "line": 128,
+   "line_end": null,
+   "at_ms": 2792963,
+   "text": "all -> whole",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga",
+   "line": 129,
+   "line_end": null,
+   "at_ms": 2914629,
+   "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga/meta.yaml": "2c6cbc28f789eb19242e35e62f1d4b9f8ef4873f",
+  "talks/1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga/transcript_en.txt": "01ba21c2b73022ca550101522caa189cb791b1bd",
+  "talks/1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga/Diwali-Puja/source/en.srt": "304cd70704b97f46c832aef55af3daeb42425c86",
+  "talks/1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga/Diwali-Puja/source/whisper.json": "2802a3ea600672f7a0bbd0a81450307707b06789",
+  "talks/1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga/Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga/source/en.srt": "304cd70704b97f46c832aef55af3daeb42425c86",
+  "talks/1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga/Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga/source/whisper.json": "43de04226f73188ba5d7f0309bb70d87163f2f93"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 8,
+  "not_in_subtitles": 0,
+  "wording": 9
+ }
+}

@@ -1,0 +1,654 @@
+{
+ "talk_id": "1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 312957,
+   "text": "Om -> Aum,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 966107,
+   "text": "you have -> you've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1052527,
+   "text": "“I will -> \"I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1237237,
+   "text": "centres -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1444127,
+   "text": "it’s -> its",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1451227,
+   "text": "in-grained, -> ingrained,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1497037,
+   "text": "alright, -> \"All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1593657,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1660657,
+   "text": "Rhu. -> ruh;",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1663097,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1672457,
+   "text": "attachments, -> attachment",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1785847,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1809537,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1971057,
+   "text": "resolution -> dissolution",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 2013277,
+   "text": "beings -> being",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 2025987,
+   "text": "idealogies -> ideologies,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2085277,
+   "text": "10 -> ten",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2085277,
+   "text": "12 -> twelve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2112017,
+   "text": "Saint -> St.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2119627,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 2173227,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 2237397,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2614757,
+   "text": "I’ve -> I have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2653117,
+   "text": "non-sensical -> nonsensical",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2671867,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2692037,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2698327,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2710447,
+   "text": "alright -> all right",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2730317,
+   "text": "they would -> They'd",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2941257,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2961477,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3344347,
+   "text": "10 -> ten",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3358227,
+   "text": "there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 92744,
+   "text": "Om -> Aum,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 357584,
+   "text": "it is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 373884,
+   "text": "Ritambhara PrAgnya. -> Ritambara Pragya.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 832314,
+   "text": "“I will -> \"I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1017024,
+   "text": "centres -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1022274,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1223914,
+   "text": "it’s -> its",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1231014,
+   "text": "in-grained, -> ingrained,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1276824,
+   "text": "alright, -> \"All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1373444,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1440444,
+   "text": "Rhu. -> ruh;",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1442884,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1452244,
+   "text": "attachments, -> attachment",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1589324,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1750844,
+   "text": "resolution -> dissolution",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1793064,
+   "text": "beings -> being",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1805774,
+   "text": "idealogies -> ideologies,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1865064,
+   "text": "10 -> ten",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1865064,
+   "text": "12 -> twelve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1953014,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 2017184,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 2040934,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2432904,
+   "text": "non-sensical -> nonsensical",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2471824,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2510104,
+   "text": "they would -> They'd",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2624964,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2721044,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2741264,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3124134,
+   "text": "10 -> ten",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active/meta.yaml": "ae5acf408fa3ea7891cd41be1ab538c818998d24",
+  "talks/1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active/transcript_en.txt": "a1bca5b8fc23067cfabac20d8dc68eab7b995133",
+  "talks/1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/en.srt": "046121a473edff134ac6170cf882102e51c9f4ca",
+  "talks/1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "e5c9144f9a5a84bcb2c580d46e00494b9f23aa21",
+  "talks/1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "99224f56aeeb62969382e27bd1c1d0636da285c0",
+  "talks/1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "109cc70700be8c367d93d4a04a049d391c8d31ab"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 62
+ }
+}

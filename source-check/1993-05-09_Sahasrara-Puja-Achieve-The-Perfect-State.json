@@ -1,0 +1,34 @@
+{
+ "talk_id": "1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State",
+ "verdict": "failed",
+ "reasons": [
+  "Sahasrara-Puja: no whisper",
+  "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/meta.yaml": "5e68ef7ef8c67c45e1c47a4338e98d2c580f2e9c",
+  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/transcript_en.txt": "55d20353006222d2bdaf394771da97bb8f870b46",
+  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Puja/source/en.srt": "044fea1697bb4f4725d5c55adf467d19118bc8ad",
+  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State/source/en.srt": "47a5ae9fb4f53f6feb85fe044e4853c7ed3994b1"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

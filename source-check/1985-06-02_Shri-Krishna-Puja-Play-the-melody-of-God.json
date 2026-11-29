@@ -1,0 +1,174 @@
+{
+ "talk_id": "1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Krishna-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Krishna-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2134046,
+   "text": "I'll have some water to drink. Can we not open the sight a little bit of this? It's too much! Also something from this side to pass a little bit here. YOGI: This now is the english version, I read…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 241606,
+   "text": "Lila. -> Leela.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 247246,
+   "text": "Lila. -> Leela.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 642646,
+   "text": "you are -> you're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 776726,
+   "text": "give -> gives",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 866246,
+   "text": "spoiled -> spoilt",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1394046,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 1947406,
+   "text": "You’d -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 2053206,
+   "text": "Lila, -> Leela,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 246286,
+   "text": "Lila. -> Leela.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 775766,
+   "text": "give -> gives",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 862286,
+   "text": "spoiled. -> spoilt.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1393086,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 2052246,
+   "text": "Lila, -> Leela,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/meta.yaml": "ddb9e30abbcf2a7f1b359e3a087b5e99a0bf4d51",
+  "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/transcript_en.txt": "3bee911aec74ace3d1bfb16d849231a826304d4b",
+  "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja-Talk-Play-The-Melody-Of-God/source/en.srt": "6d581e533f0763a90c21d4fd7b98519e924d26c3",
+  "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja-Talk-Play-The-Melody-Of-God/source/whisper.json": "0c7c36fca5187b3a80bd826a1df3e41cf9253ea2",
+  "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja/source/en.srt": "c3de2992ec13ab6385497fcd8230df68aa2dd388",
+  "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja/source/whisper.json": "50edd19cea99f42746aff73e0e573bb20904e6c1"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 13
+ }
+}

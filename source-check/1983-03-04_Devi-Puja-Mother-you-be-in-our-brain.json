@@ -1,0 +1,404 @@
+{
+ "talk_id": "1983-03-04_Devi-Puja-Mother-you-be-in-our-brain",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Puja",
+   "line": 57,
+   "line_end": 73,
+   "at_ms": 1997310,
+   "text": "So now what should we do? Now what is the theme as you asked me? Now, I don’t know what is this. (laughter and Mother smiles) You see, by washing my feet, what you are doing is that you are…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 946591,
+   "text": "She’s not well, give her some soothing things.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 946591,
+   "text": "She’s not well, give her some soothing things.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 60347,
+   "text": "realised-soul -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 97492,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 386389,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 396423,
+   "text": "becomes -> become",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 456922,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 517925,
+   "text": "it -> you see,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 554100,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 621650,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 771409,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1112987,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1252834,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1291885,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1296004,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1422285,
+   "text": "They are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1433391,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1557343,
+   "text": "Creation. -> creatures.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1744388,
+   "text": "and you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 1797614,
+   "text": "supposing say, -> suppose, “It’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1943638,
+   "text": "try -> tried",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 97492,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 180281,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 386389,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 451473,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 456922,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 546930,
+   "text": "He -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 575957,
+   "text": "your Self -> yourself",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 639727,
+   "text": "this thing.” -> wisdom.\"",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 695420,
+   "text": "you will -> you’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 771409,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1112987,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1422285,
+   "text": "They are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1433391,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1744388,
+   "text": "and you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1943638,
+   "text": "try -> tried",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1983-03-04_Devi-Puja-Mother-you-be-in-our-brain/meta.yaml": "648695e16b51e80eea3b7a42f89bf1818fe34808",
+  "talks/1983-03-04_Devi-Puja-Mother-you-be-in-our-brain/transcript_en.txt": "f18d99f5b96157720455cbddb310ab04fe674446",
+  "talks/1983-03-04_Devi-Puja-Mother-you-be-in-our-brain/Puja/source/en.srt": "d6f796f856bef8656783f5b5a44b5eaf7e0cd8ce",
+  "talks/1983-03-04_Devi-Puja-Mother-you-be-in-our-brain/Puja/source/whisper.json": "f6ebebde9e217198c3f8bfed48507bf962d91369",
+  "talks/1983-03-04_Devi-Puja-Mother-you-be-in-our-brain/Devi-Puja-Talk-Mother-you-be-in-our-brain/source/en.srt": "b50f0a08577664bb3188b51bb9da122e6f718375",
+  "talks/1983-03-04_Devi-Puja-Mother-you-be-in-our-brain/Devi-Puja-Talk-Mother-you-be-in-our-brain/source/whisper.json": "449a84e9c40bad7696bbd4b800d0042783cec592"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 2,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 34
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "talk_id": "2002-10-27_Navaratri-Puja-Develop-Wisdom-Through-Meditation-Bhakti-Shraddha",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Navaratri-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Navaratri-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/2002-10-27_Navaratri-Puja-Develop-Wisdom-Through-Meditation-Bhakti-Shraddha/meta.yaml": "39f3d0ebc2d4e262d7f8080a96ddb2dc4b750dbe",
+  "talks/2002-10-27_Navaratri-Puja-Develop-Wisdom-Through-Meditation-Bhakti-Shraddha/transcript_en.txt": "a67bdc074c535c64c3356f7d5479607e81c50253",
+  "talks/2002-10-27_Navaratri-Puja-Develop-Wisdom-Through-Meditation-Bhakti-Shraddha/Navaratri-Puja/source/en.srt": "ea5234a755435c4ee27fcbdfa5b42df4938f4363",
+  "talks/2002-10-27_Navaratri-Puja-Develop-Wisdom-Through-Meditation-Bhakti-Shraddha/Navaratri-Puja/source/whisper.json": "3cef5451c677ec3c43b6d745f6999bd6728859ef",
+  "talks/2002-10-27_Navaratri-Puja-Develop-Wisdom-Through-Meditation-Bhakti-Shraddha/Navaratri-Puja-Talk/source/en.srt": "4fac70c45182876716342c49847360901895f4cc",
+  "talks/2002-10-27_Navaratri-Puja-Develop-Wisdom-Through-Meditation-Bhakti-Shraddha/Navaratri-Puja-Talk/source/whisper.json": "c1e28ff1663e0286b904d3e7076eb0dc1256429a"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

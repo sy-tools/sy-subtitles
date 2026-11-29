@@ -1,0 +1,71 @@
+{
+ "talk_id": "1982-06-22_England-has-to-become-Jerusalem",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "England-has-to-become-Jerusalem-1",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "England-has-to-become-Jerusalem-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "England-has-to-become-Jerusalem-3",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "England-has-to-become-Jerusalem-2",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 2415700,
+   "text": "it: -> me.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "England-has-to-become-Jerusalem-2",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 2417710,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "England-has-to-become-Jerusalem-3",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 2416890,
+   "text": "it: -> me.",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-06-22_England-has-to-become-Jerusalem/meta.yaml": "7a9819fd875fdff31128f4b97030c5abeb8636ff",
+  "talks/1982-06-22_England-has-to-become-Jerusalem/transcript_en.txt": "866e9522948f6a8ee05adc741a7467b4ed4df4b9",
+  "talks/1982-06-22_England-has-to-become-Jerusalem/England-has-to-become-Jerusalem-1/source/en.srt": "0af3d36f46331a79e63bcfa9b53045074ae292ee",
+  "talks/1982-06-22_England-has-to-become-Jerusalem/England-has-to-become-Jerusalem-1/source/whisper.json": "811005abb72bf23fd59ffcf27ddee5df087d4248",
+  "talks/1982-06-22_England-has-to-become-Jerusalem/England-has-to-become-Jerusalem-2/source/en.srt": "770eea32b8f202f90c761e4b00543b1413aab3fc",
+  "talks/1982-06-22_England-has-to-become-Jerusalem/England-has-to-become-Jerusalem-2/source/whisper.json": "bba2f2d37f52943a28502131a367b3cfce329674",
+  "talks/1982-06-22_England-has-to-become-Jerusalem/England-has-to-become-Jerusalem-3/source/en.srt": "b1922cbfe8dc13ee7c5d3fcbdfb259c0e6367ffe",
+  "talks/1982-06-22_England-has-to-become-Jerusalem/England-has-to-become-Jerusalem-3/source/whisper.json": "23e58d13748446299e5f5ac7aa6d9546caa05b76"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 3
+ }
+}

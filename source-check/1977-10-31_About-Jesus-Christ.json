@@ -1,0 +1,25 @@
+{
+ "talk_id": "1977-10-31_About-Jesus-Christ",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Public-Program-Caxton-Hall-London-UK-DP-Opt-HD",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1977-10-31_About-Jesus-Christ/meta.yaml": "13ab75b47a104f634fc31aa1882ca10878bee913",
+  "talks/1977-10-31_About-Jesus-Christ/transcript_en.txt": "dc104ca0bc09908547a0d5499e7442797ecf37d2",
+  "talks/1977-10-31_About-Jesus-Christ/Public-Program-Caxton-Hall-London-UK-DP-Opt-HD/source/whisper.json": "c498ba2dd935df8b850e9c911d1a3b50621ab4c8"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

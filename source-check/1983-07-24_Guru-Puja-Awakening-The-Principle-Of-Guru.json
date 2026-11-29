@@ -1,0 +1,28 @@
+{
+ "talk_id": "1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru",
+ "verdict": "failed",
+ "reasons": [
+  "Talk: whisper has 0 words against 7354 in the subtitles"
+ ],
+ "videos": [
+  {
+   "slug": "Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/meta.yaml": "c5b99474451d191550f1ffa8289621fccdceb768",
+  "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/transcript_en.txt": "876109f5b9eefd53c6ea8e41c589cc59084e20a7",
+  "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/source/en.srt": "cd834e4e2fa69a81784552516fcc85eae2543b53",
+  "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/source/whisper.json": "fad96e95164b8358e81b83d337ef5c073d173726"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

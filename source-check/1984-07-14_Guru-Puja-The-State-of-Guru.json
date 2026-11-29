@@ -1,0 +1,44 @@
+{
+ "talk_id": "1984-07-14_Guru-Puja-The-State-of-Guru",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 3141567,
+   "text": "that is flowing through you. So, you become the instrument of that Parabrahma. But how?",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1984-07-14_Guru-Puja-The-State-of-Guru/meta.yaml": "8c56c3efaa775eaba4d123c107173bc539ac9e52",
+  "talks/1984-07-14_Guru-Puja-The-State-of-Guru/transcript_en.txt": "b9819c01d6eea04f941c8de51e9fa1af625f5993",
+  "talks/1984-07-14_Guru-Puja-The-State-of-Guru/Guru-Puja-Talk/source/en.srt": "b78f08837de15588ec69a37de693ad328b36ea1f",
+  "talks/1984-07-14_Guru-Puja-The-State-of-Guru/Guru-Puja-Talk/source/whisper.json": "d0d982a23cc9bf09d76579c8f584d9cf0236f032",
+  "talks/1984-07-14_Guru-Puja-The-State-of-Guru/Guru-Puja/source/en.srt": "348a62f0e0f8f757ef177e0a701f18fb4af65e98",
+  "talks/1984-07-14_Guru-Puja-The-State-of-Guru/Guru-Puja/source/whisper.json": "5136583b48709656edb4ae460b34aedc8005695b"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

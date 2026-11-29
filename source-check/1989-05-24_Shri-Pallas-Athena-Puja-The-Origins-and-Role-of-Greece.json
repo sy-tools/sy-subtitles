@@ -1,0 +1,34 @@
+{
+ "talk_id": "1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+ "verdict": "failed",
+ "reasons": [
+  "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece: no whisper",
+  "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/meta.yaml": "d1c788f715f3d13da97bcf61a36cae17ac35bb63",
+  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/transcript_en.txt": "73453a83319065f0e0cf7ec37dbfeaf896836737",
+  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece/source/en.srt": "a008582b5d41914a6f3e578b97448dc26082c395",
+  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/source/en.srt": "e5ba5c3f69bf0b3e39d17d055a781191927a7a16"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

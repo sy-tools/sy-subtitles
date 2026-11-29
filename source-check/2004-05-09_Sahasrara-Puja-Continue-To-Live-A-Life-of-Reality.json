@@ -1,0 +1,74 @@
+{
+ "talk_id": "2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk-Continue-To-Live-A-Life-Of-Reality",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 537454,
+   "text": "open, -> opened,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 603925,
+   "text": "a -> an",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 889534,
+   "text": "a -> an",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Continue-To-Live-A-Life-Of-Reality",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 487314,
+   "text": "a -> an",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality/meta.yaml": "bbebdb272f1d5943694ad6d7d110467e0ebd19f6",
+  "talks/2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality/transcript_en.txt": "28a37ee3e2136c0e5b5c6e17f9d52e0fe92f02a7",
+  "talks/2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality/Sahasrara-Puja/source/en.srt": "6f42fadc252c48b62cdb8a8bf70f9aaee7adb694",
+  "talks/2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality/Sahasrara-Puja/source/whisper.json": "35b903f1cda4e76b0323eed181202169caadef0a",
+  "talks/2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality/Sahasrara-Puja-Talk-Continue-To-Live-A-Life-Of-Reality/source/en.srt": "d6ff4913d84459f5ce3fa57b01b79e59403616dd",
+  "talks/2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality/Sahasrara-Puja-Talk-Continue-To-Live-A-Life-Of-Reality/source/whisper.json": "aa576c265985426991b8e64cee35af931de78ce4"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 4
+ }
+}

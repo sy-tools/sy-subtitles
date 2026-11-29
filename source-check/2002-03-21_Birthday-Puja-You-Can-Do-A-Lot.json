@@ -1,0 +1,374 @@
+{
+ "talk_id": "2002-03-21_Birthday-Puja-You-Can-Do-A-Lot",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 6,
+   "line_end": 8,
+   "at_ms": 594279,
+   "text": "I have been watching the magnitude of love. How it has spread into all corners. From where to where it has reached. Upto how many people? No one knows. But I have understood its Principle. Can there…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 724609,
+   "text": "Realisation, -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 909138,
+   "text": "specially -> especially",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1025129,
+   "text": "Babur. -> Babar.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1292029,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1292029,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1299949,
+   "text": "realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1346118,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1349149,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1359009,
+   "text": "Realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1405988,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 1473139,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2005759,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2044448,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 2193568,
+   "text": "Yogi[s]? -> Yogis?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 84,
+   "line_end": null,
+   "at_ms": 2233588,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 430826,
+   "text": "Realisation, -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 606956,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 711676,
+   "text": "Babur [Mughal emperor]. -> Babar.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 731346,
+   "text": "Babur. -> Babar.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 998246,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 998246,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1006166,
+   "text": "realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1052335,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1055366,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1065226,
+   "text": "Realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1112205,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 1179356,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 1711976,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 1750665,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 79,
+   "line_end": null,
+   "at_ms": 1857165,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 79,
+   "line_end": null,
+   "at_ms": 1860396,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 1899785,
+   "text": "Yogi[s]? -> Yogis?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 84,
+   "line_end": null,
+   "at_ms": 1939805,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2002-03-21_Birthday-Puja-You-Can-Do-A-Lot/meta.yaml": "39a057127cab32e3bba6515477cb0a74513c5e14",
+  "talks/2002-03-21_Birthday-Puja-You-Can-Do-A-Lot/transcript_en.txt": "92fde0aca7bdfcd4e3c03b7eb936c3000179a226",
+  "talks/2002-03-21_Birthday-Puja-You-Can-Do-A-Lot/79th-Birthday-Puja-Delhi-India-DP-RAW/source/en.srt": "d8d7467a14f28fbec42895b6809a00bdca71f322",
+  "talks/2002-03-21_Birthday-Puja-You-Can-Do-A-Lot/79th-Birthday-Puja-Delhi-India-DP-RAW/source/whisper.json": "51a1eee83a00decc59b0bb92b20aba68f34db1e4",
+  "talks/2002-03-21_Birthday-Puja-You-Can-Do-A-Lot/79th-Birthday-Puja-Talk-Delhi-India-DP-RAW/source/en.srt": "309ab5f68e203733cd3772e368bb855ec7614037",
+  "talks/2002-03-21_Birthday-Puja-You-Can-Do-A-Lot/79th-Birthday-Puja-Talk-Delhi-India-DP-RAW/source/whisper.json": "03dc927870b70109ed69fc991365605a73a51bdd"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 33
+ }
+}

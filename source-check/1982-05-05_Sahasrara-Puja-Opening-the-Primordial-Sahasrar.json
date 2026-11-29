@@ -1,0 +1,40 @@
+{
+ "talk_id": "1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Paris-France-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/meta.yaml": "903fa165fe74d9ad045ca709f6f28f2ca3a3a570",
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/transcript_en.txt": "335e6d86b60afed93906a752a8cb282679864c77",
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/Sahasrara-Puja-Paris-France-DP-RAW/source/en.srt": "b09ab6925191f1f2c9fb4abf1747c86977a2adc3",
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/Sahasrara-Puja-Paris-France-DP-RAW/source/whisper.json": "bc703f83a8e8a8f5693fd111389567dcfc22879d",
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/Sahasrara-Puja-Talk/source/en.srt": "b09ab6925191f1f2c9fb4abf1747c86977a2adc3",
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/Sahasrara-Puja-Talk/source/whisper.json": "c26a62ceb84c6b09577d0522a92f5fad26ccdf0b",
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/Sahasrara-Puja-Talk-2/source/en.srt": "30622eb37cc452b61a4ee21aa790823d7498ae53",
+  "talks/1982-05-05_Sahasrara-Puja-Opening-the-Primordial-Sahasrar/Sahasrara-Puja-Talk-2/source/whisper.json": "14884fc44fa66198bce7db89eb74168f2eeb5e43"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

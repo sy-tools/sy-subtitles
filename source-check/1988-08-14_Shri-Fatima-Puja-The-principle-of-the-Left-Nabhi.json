@@ -1,0 +1,34 @@
+{
+ "talk_id": "1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi",
+ "verdict": "failed",
+ "reasons": [
+  "Fatima-Puja-Talk: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Fatima-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Fatima-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/meta.yaml": "f2e29565527e3949dd6d4f4b71d7b7f8a7e949fd",
+  "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/transcript_en.txt": "387ad3c4d983a1ccd8ce53a0eca18ff16217de2d",
+  "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja-Talk/source/en.srt": "62668825cf64994ac6af2e202c0564b22c9ec510",
+  "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja/source/en.srt": "aa78e45aa41a917996137200bf3b8484874c162e",
+  "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja/source/whisper.json": "4adb32bd927b97675a530a566e2f33a07b42661b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "talk_id": "1980-07-27_Guru-Puja-The-Statutes-of-the-Lord",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Shri-Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Shri-Guru-Puja",
+   "line": 69,
+   "line_end": null,
+   "at_ms": 4015166,
+   "text": "Now for people who have come for the first time, they should know that puja is a thing not meant for everyone. Actually we do not get people here really…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Shri-Guru-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2431827,
+   "text": "Who is there? Let them come. Alright, let them go, let them go. Let them go. Put your attention here and we will work out.",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1980-07-27_Guru-Puja-The-Statutes-of-the-Lord/meta.yaml": "c85f0434a370d159c72209d70a379953f88fee96",
+  "talks/1980-07-27_Guru-Puja-The-Statutes-of-the-Lord/transcript_en.txt": "2be937fabf8a101e33ab43cb53b57d7ee66ae6b8",
+  "talks/1980-07-27_Guru-Puja-The-Statutes-of-the-Lord/Shri-Guru-Puja/source/en.srt": "2084f0388f1ff3c3b243e9389d58e36d46ed9493",
+  "talks/1980-07-27_Guru-Puja-The-Statutes-of-the-Lord/Shri-Guru-Puja/source/whisper.json": "f97c57f1ae1b9f16301a74014c76b8923cbb343b"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

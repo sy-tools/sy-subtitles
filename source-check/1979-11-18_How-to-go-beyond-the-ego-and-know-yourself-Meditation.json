@@ -1,0 +1,25 @@
+{
+ "talk_id": "1979-11-18_How-to-go-beyond-the-ego-and-know-yourself-Meditation",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "How-To-Get-To-Meditation",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1979-11-18_How-to-go-beyond-the-ego-and-know-yourself-Meditation/meta.yaml": "79b753ca6320fdf31394b10ade1b8dfcd1a61dbe",
+  "talks/1979-11-18_How-to-go-beyond-the-ego-and-know-yourself-Meditation/transcript_en.txt": "610031f98c27a39195caa1968e123f828bf8af50",
+  "talks/1979-11-18_How-to-go-beyond-the-ego-and-know-yourself-Meditation/How-To-Get-To-Meditation/source/whisper.json": "7a76c92a8390176ee4c18fbbec07fc08df931a3a"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

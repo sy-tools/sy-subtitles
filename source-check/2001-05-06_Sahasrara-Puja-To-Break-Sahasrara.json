@@ -1,0 +1,33 @@
+{
+ "talk_id": "2001-05-06_Sahasrara-Puja-To-Break-Sahasrara",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk-To-Break-Sahasrara",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/2001-05-06_Sahasrara-Puja-To-Break-Sahasrara/meta.yaml": "5a9a50aeafc79c8bcbf1be7272303453b20ca4a8",
+  "talks/2001-05-06_Sahasrara-Puja-To-Break-Sahasrara/transcript_en.txt": "ad7af83f6760d2ce1df1c53bbdf2fac8c6b96c4c",
+  "talks/2001-05-06_Sahasrara-Puja-To-Break-Sahasrara/Sahasrara-Puja/source/en.srt": "a543cc8d3cb81ddf7bf79774ea5b9f33e01282fd",
+  "talks/2001-05-06_Sahasrara-Puja-To-Break-Sahasrara/Sahasrara-Puja/source/whisper.json": "9b8c73984056a8958feb0658785a7aaede6b7d2b",
+  "talks/2001-05-06_Sahasrara-Puja-To-Break-Sahasrara/Sahasrara-Puja-Talk-To-Break-Sahasrara/source/en.srt": "4ca4036a18265df9d9595ce05927bf7cc9a216e3",
+  "talks/2001-05-06_Sahasrara-Puja-To-Break-Sahasrara/Sahasrara-Puja-Talk-To-Break-Sahasrara/source/whisper.json": "ad4b1b29b022b91f0bbfd5249848c6c08b5d159d"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

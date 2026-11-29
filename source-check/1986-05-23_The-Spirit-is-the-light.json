@@ -1,0 +1,26 @@
+{
+ "talk_id": "1986-05-23_The-Spirit-is-the-light",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "The-Spirit-Is-The-Light",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1986-05-23_The-Spirit-is-the-light/meta.yaml": "2d61ada3bfcd739d0e966bc08a521f6e49726ba5",
+  "talks/1986-05-23_The-Spirit-is-the-light/transcript_en.txt": "e8b1e825b385388ee0fdf84da8e49fd795f84c9e",
+  "talks/1986-05-23_The-Spirit-is-the-light/The-Spirit-Is-The-Light/final/en.srt": "1c2f53810734f03f930df7d6b29ffb6f397a4496",
+  "talks/1986-05-23_The-Spirit-is-the-light/The-Spirit-Is-The-Light/source/whisper.json": "f9203e1e445e2b4ffa1bdae40fecd9c370c872f8"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

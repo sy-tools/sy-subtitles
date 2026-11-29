@@ -1,0 +1,281 @@
+{
+ "talk_id": "1992-05-10_Sahasrara-Puja-The-Will-of-God",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "srt": "final/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Day-Talk-The-Will-of-God",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 331595,
+   "text": "it -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 366352,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1735200,
+   "text": "judgement, -> judgment,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2295842,
+   "text": "fulfil -> fulfill",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2788129,
+   "text": "self-centred. -> self-centered.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 3256443,
+   "text": "out-shadow -> outshadow",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 478017,
+   "text": "it -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 513795,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 969678,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1868646,
+   "text": "Sahasrara, -> Sahastrara,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1889727,
+   "text": "judgement, -> judgment,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1935438,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2453491,
+   "text": "fulfil -> fulfill",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2948073,
+   "text": "self-centred. -> self-centered.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2985743,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 3418476,
+   "text": "out-shadow -> outshadow",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 311217,
+   "text": "it -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 346995,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 802878,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1188015,
+   "text": "that -> That’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1722927,
+   "text": "judgement, -> judgment,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1768638,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2286691,
+   "text": "fulfil -> fulfill",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2818943,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/meta.yaml": "d8b72419cc7a4656ea35d6c7cc86e55d25c312d6",
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/transcript_en.txt": "de54ea0adb398cd2d80fb021448037ed2ec69ffd",
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/Sahasrara-Puja-Cabella-NITL-RAW/final/en.srt": "6ee27ecf88c3b147cf33dfa09f52c50565a2031f",
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/Sahasrara-Puja-Cabella-NITL-RAW/source/whisper.json": "bc4b283ea9a2aeb01eeff8f8ac928957b2fed451",
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/Sahasrara-Puja/source/en.srt": "91c06fa1c5f832717e0ef0ae6bee116c97ea2c0d",
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/Sahasrara-Puja/source/whisper.json": "66d2fe7e5f2afd9dcb2a4be96906d4d8b6936962",
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/Sahasrara-Day-Talk-The-Will-of-God/source/en.srt": "9c3049a47afb2a8b00ec0c289a5878ee1000179f",
+  "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/Sahasrara-Day-Talk-The-Will-of-God/source/whisper.json": "0d88fe088fef65900bdc4fbcf33f0420aafc2055"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 24
+ }
+}

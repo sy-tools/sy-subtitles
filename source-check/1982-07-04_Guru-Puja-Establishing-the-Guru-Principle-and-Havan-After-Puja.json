@@ -1,0 +1,254 @@
+{
+ "talk_id": "1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja-Talk-Establishing-The-Guru-Principle",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja",
+   "line": 10,
+   "line_end": 13,
+   "at_ms": 548965,
+   "text": "him? Will it…? Warren: Mother has to have this one… Gregoire: Should I hold it and sit here, Mother, in front? Shri Mataji: Yes,",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja",
+   "line": 17,
+   "line_end": 19,
+   "at_ms": 572371,
+   "text": "that. There’s a flame there. Yogi: Just excuse me, Mother. Shri Mataji: I’ve got a problem (unclear. Maybe with the microphone). (To a little girl:) May God bless you.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja",
+   "line": 81,
+   "line_end": 86,
+   "at_ms": 5530556,
+   "text": "Hot water can be brought, hot water. Shri Mataji: (Hindi) What time is it? Yogi: (Hindi) It’s ten minutes to nine. Shri Mataji: (Hindi) Ten minutes to nine. Yogi: Puja to Shri Ganesha? Shri Mataji:…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja",
+   "line": 91,
+   "line_end": 95,
+   "at_ms": 5722499,
+   "text": "Everyone should tell the name to Mother, where they are from. (A yogi reads the 21 names of Shri Vishnu) Yogi: 1. Om Shri Keshavaya namah. Salutations to Him whose hair is long like the mane of a…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja",
+   "line": 97,
+   "line_end": 98,
+   "at_ms": 5980031,
+   "text": "4. Om Shri Vishnave namah. Salutations to Him who permeats the entire universe. 5. Om Madhusudanaya namah. Salutations to Him who is the killer of Madhu.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja",
+   "line": 118,
+   "line_end": null,
+   "at_ms": 9056244,
+   "text": "it hard. Rub it hard. Both the hands. Rub",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Guru-Puja",
+   "line": 120,
+   "line_end": null,
+   "at_ms": 9172691,
+   "text": "very hard. Very hard. Harder. Hard, hard, hard. Very hard, very hard. Harder, harder.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Guru-Puja",
+   "line": 105,
+   "line_end": null,
+   "at_ms": 8035323,
+   "text": "Rub My feet. All these names have to do with various qualities with which He rules the ganas. The ganas are the soldiers of the left side, who are the protectors of Lord Shiva and of the blessed…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Guru-Puja",
+   "line": 107,
+   "line_end": null,
+   "at_ms": 8060736,
+   "text": "Who get after the bhoot! People should take special interest.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Guru-Puja",
+   "line": 122,
+   "line_end": null,
+   "at_ms": 9523438,
+   "text": "Tell your name and where you are coming from. Loudly. Rub it hard, very hard. Let him play. It is good. May God bless you. Now you have become gurus, all right? You have become gurus, remember that!…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 567659,
+   "text": "idea. -> way.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1503305,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2093401,
+   "text": "light-coloured -> light-colored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 3243299,
+   "text": "criticises -> criticizes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3580969,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 3765646,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Establishing-The-Guru-Principle",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 882089,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Establishing-The-Guru-Principle",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1472185,
+   "text": "light-coloured -> light-colored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Establishing-The-Guru-Principle",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1569453,
+   "text": "colours,” -> colors,”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Establishing-The-Guru-Principle",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2622083,
+   "text": "criticises -> criticizes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Establishing-The-Guru-Principle",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2959753,
+   "text": "realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Establishing-The-Guru-Principle",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 3144430,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja/meta.yaml": "a666c380c70ad736406138e73fb542a3495b603e",
+  "talks/1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja/transcript_en.txt": "9e57b46114a7c06cae396727b63e88185e7e9b77",
+  "talks/1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja/Guru-Puja/source/en.srt": "6a6ae4d3249c1ff761900d9e78120d8be0ba7fde",
+  "talks/1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja/Guru-Puja/source/whisper.json": "ccef3cec52df8ceee46952402998be56a8696796",
+  "talks/1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja/Guru-Puja-Talk-Establishing-The-Guru-Principle/source/en.srt": "4ed7dd1bf5b5f87855972fdc6998ea4709d62b4a",
+  "talks/1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja/Guru-Puja-Talk-Establishing-The-Guru-Principle/source/whisper.json": "d5f81f381b60d75edece68593953f953811a5a44"
+ },
+ "counts": {
+  "not_in_video": 7,
+  "not_in_transcript": 3,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 12
+ }
+}

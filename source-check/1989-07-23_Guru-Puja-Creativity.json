@@ -1,0 +1,33 @@
+{
+ "talk_id": "1989-07-23_Guru-Puja-Creativity",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja-Talk-Creativity",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-07-23_Guru-Puja-Creativity/meta.yaml": "3386ba0dcdaa6137fd084203b90f4d37a79e6d16",
+  "talks/1989-07-23_Guru-Puja-Creativity/transcript_en.txt": "88fec95136b0f97976bee2f79be2019f1733246b",
+  "talks/1989-07-23_Guru-Puja-Creativity/Guru-Puja-Talk-Creativity/source/en.srt": "8d729b680997b3991b27cf8c9c748d839f51394e",
+  "talks/1989-07-23_Guru-Puja-Creativity/Guru-Puja-Talk-Creativity/source/whisper.json": "c8fb78c24ef36a7b71d0b5336ef070e8da5a3a85",
+  "talks/1989-07-23_Guru-Puja-Creativity/Guru-Puja-2/source/en.srt": "8d729b680997b3991b27cf8c9c748d839f51394e",
+  "talks/1989-07-23_Guru-Puja-Creativity/Guru-Puja-2/source/whisper.json": "354791c4118756d07388dc4f5f72de8c10f889bd"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

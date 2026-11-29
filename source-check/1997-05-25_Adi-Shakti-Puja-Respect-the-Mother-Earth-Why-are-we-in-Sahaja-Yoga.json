@@ -1,0 +1,64 @@
+{
+ "talk_id": "1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Adi-Shakti-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth",
+   "line": 61,
+   "line_end": 66,
+   "at_ms": 2686496,
+   "text": "Hindi 63. Yogi: Hindi song number 67. “Vishwa Vandita”. (Then Aarti is performed. Then Mahamantras follow.) (After collective Namaskar) Shri Mataji: May God bless you all. May God bless you all.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 358147,
+   "text": "when -> where",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2344604,
+   "text": "Y,ogi, -> Yogi,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga/meta.yaml": "19ccb56d5c647d0fa42dd7ae90c270757bcadaba",
+  "talks/1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga/transcript_en.txt": "c458270cae060f5310c0e98734aed63a8b1ce465",
+  "talks/1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga/Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth/source/en.srt": "30064cdc68527aa9162fe0a9bceda3091b83a172",
+  "talks/1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga/Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth/source/whisper.json": "49f012a23d6f4c996fa43cd5286788a8b434011d",
+  "talks/1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga/Adi-Shakti-Puja/source/en.srt": "c5be62a2dad546fb00c9c2ab85890e136a9e6224",
+  "talks/1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga/Adi-Shakti-Puja/source/whisper.json": "8d7075624b92ffb0af5e0f16f0f3190f2b8f164f"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 2
+ }
+}

@@ -1,0 +1,204 @@
+{
+ "talk_id": "1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 852500,
+   "text": "So, this is exactly what happened in America, that",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 181700,
+   "text": "So, this is exactly what happened in America, that",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 2062852,
+   "text": "behaviour. -> behavior.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 2096161,
+   "text": "U.N. -> UN",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2482281,
+   "text": "things -> thing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 2702181,
+   "text": "to -> so",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2755582,
+   "text": "They -> They’d",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2787852,
+   "text": "What’s -> What",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2870842,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2920752,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3682992,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1410989,
+   "text": "U.N. -> UN",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1797109,
+   "text": "things -> thing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2102680,
+   "text": "What’s -> What",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2185670,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2444990,
+   "text": "cinema’s -> cinema",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2705460,
+   "text": "“bhumdan” -> bhudan",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty/meta.yaml": "251ed2f8553051d0e09dff659f55de3d540f7ccf",
+  "talks/1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty/transcript_en.txt": "f5051a14ce3ab34ab8d93d83e1257497b2516c8d",
+  "talks/1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty/Vishnumaya-Puja-Pennsylvania-USA-DP-RAW/source/en.srt": "3a7a34ea6970259e1906631db14c7e6be4ee2ae4",
+  "talks/1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty/Vishnumaya-Puja-Pennsylvania-USA-DP-RAW/source/whisper.json": "b86a43488262242f12c347d939323e19f4569ac4",
+  "talks/1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty/Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW/source/en.srt": "7ce06b545992bd150973eac8116b4e368f05e6a6",
+  "talks/1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty/Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW/source/whisper.json": "29043f5a5baed9a75eeebcda9597de562d0b0fbc"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 2,
+  "wording": 15
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "talk_id": "2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else",
+ "verdict": "failed",
+ "reasons": [
+  "Adi-Shakti-Puja-Cabella-Italy-DP-RAW: no whisper",
+  "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/meta.yaml": "06597d5f58fb813b4feb08b5e0c41f019a2979a1",
+  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/transcript_en.txt": "04e7498340022062d3abfe0ed1f7e8766078cb04",
+  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/en.srt": "0372e78079cfd65a1767849517c34272c5342dec",
+  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "6253b27e1e295602fafb084dab6162ee87a6dff7"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

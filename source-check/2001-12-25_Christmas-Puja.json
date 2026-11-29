@@ -1,0 +1,636 @@
+{
+ "talk_id": "2001-12-25_Christmas-Puja",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Ganapatipule-NITL-RAW",
+   "srt": null,
+   "whisper": true
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Christmas-Puja-Talk-Ganapatipule-NITL-RAW",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 1624368,
+   "text": "Param Chaitanya, -> Paramchaitanya.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 1700372,
+   "text": "things, -> thing,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 1735040,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 1955741,
+   "text": "you’ll -> you will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 2138420,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2224010,
+   "text": "especially -> specially",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2232663,
+   "text": "ones -> one",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2293095,
+   "text": "worse -> worst",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2322959,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2373109,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2425724,
+   "text": "Vrindaban [Uttar Pradesh].I -> Vrindavan.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2444044,
+   "text": "On -> In",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 2570842,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 2760087,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 2848319,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 3162422,
+   "text": "around -> round",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 3546090,
+   "text": "we will -> we’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 3563871,
+   "text": "Realisation?That -> realization?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 3646710,
+   "text": "Realisation’. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 3764752,
+   "text": "It is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 3770785,
+   "text": "Realisation! -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 3776899,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 3794513,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 3808347,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 3989746,
+   "text": "you’re -> you are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 4032416,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 51714,
+   "text": "Param Chaitanya, -> Paramchaitanya.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 103895,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 162386,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 179561,
+   "text": "achieve.It is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 383087,
+   "text": "you’ll -> you will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 565766,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 660009,
+   "text": "ones -> one",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 720441,
+   "text": "worse -> worst",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 750305,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 784033,
+   "text": "life-time, -> lifetime.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 853070,
+   "text": "Vrindaban [Uttar Pradesh].I -> Vrindavan.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 998188,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1187433,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 1275665,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 1356391,
+   "text": "on to -> onto",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 1653488,
+   "text": "Yoga -> yogi",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 1656949,
+   "text": "Realisation -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 1695483,
+   "text": "Realisations -> realizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1967766,
+   "text": "it is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1973436,
+   "text": "we will -> we’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1991217,
+   "text": "Realisation?That -> realization?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1997323,
+   "text": "would -> will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 2061182,
+   "text": "Realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 2151824,
+   "text": "Realisation. -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 2162180,
+   "text": "Realisation.That -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 2192098,
+   "text": "It is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 2198131,
+   "text": "Realisation! -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 2221859,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 2235693,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 2300142,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 2455085,
+   "text": "neighbourhood, -> neighborhood,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 2459762,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 2476900,
+   "text": "It is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2001-12-25_Christmas-Puja/meta.yaml": "cac7e77edd99b8b889c67981ff4eb09721b7869a",
+  "talks/2001-12-25_Christmas-Puja/transcript_en.txt": "c7884a3ec2ba0b0b8481207d435d2aca7e2df30b",
+  "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/source/whisper.json": "b9cc0475f41bbf44ab671e15002164424de5180e",
+  "talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/en.srt": "ee38f0b9eed96e57a019006211acaadc6d7cce93",
+  "talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/whisper.json": "9ec696f953afb2e7feb1715f34a278898e642dd7",
+  "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk/source/en.srt": "b96813fcbf4f1855e7f1cd1c8c344cb3a60abe97",
+  "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk/source/whisper.json": "3f4283936c9de39460ba26e696c7aa1585e29d80",
+  "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-NITL-RAW/source/whisper.json": "eadcb2303a022f6e48fce663ba9cf3fe0378ba9b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 59
+ }
+}

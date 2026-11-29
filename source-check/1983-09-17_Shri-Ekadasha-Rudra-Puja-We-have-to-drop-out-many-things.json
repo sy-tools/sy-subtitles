@@ -1,0 +1,444 @@
+{
+ "talk_id": "1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ekadasha-Rudra-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ekadasha-Rudra-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 43,
+   "line_end": 98,
+   "at_ms": 1574495,
+   "text": "May God bless you. [Hindi about starting the puja] And this sets in when Shiva is angry because Shiva is the real Rudra. And His powers are given to Ekadasha. Shiva is the real ultimate dissolution.…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 1577097,
+   "text": "May God bless you. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 1579456,
+   "text": "May God bless you. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 143862,
+   "text": "set in, -> setting",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 157588,
+   "text": "mean -> means",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 178120,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 178120,
+   "text": "Virata, -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 185964,
+   "text": "Virata, -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 197340,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 335280,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 521788,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 638800,
+   "text": "developed -> develop",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 663933,
+   "text": "practising -> practicing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 885309,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 888340,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 920186,
+   "text": "you are -> you’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 942584,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1073489,
+   "text": "marriage -> marriages",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1077161,
+   "text": "60 -> sixty",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1225849,
+   "text": "marriage -> married",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1271963,
+   "text": "Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1485182,
+   "text": "is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 146221,
+   "text": "set in, -> setting",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 159947,
+   "text": "mean -> means",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 180479,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 188323,
+   "text": "Virata, -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 451475,
+   "text": "Sahaja -> Sahaj",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 524147,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 641159,
+   "text": "developed -> develop",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 666292,
+   "text": "practising -> practicing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 696549,
+   "text": "behaviour, -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 767366,
+   "text": "“I’m -> “I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 887668,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 890699,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 918686,
+   "text": "you are -> you’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 922545,
+   "text": "you are -> you’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 969904,
+   "text": "the Sahaja -> Sahaj",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1075848,
+   "text": "marriage -> marriages",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1079520,
+   "text": "60 -> sixty",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1228208,
+   "text": "marriage -> married",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1274322,
+   "text": "Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things/meta.yaml": "1445bc1702c71f5eea850c42e41702af49bcd69f",
+  "talks/1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things/transcript_en.txt": "4b4589fd7992d75370f6766915e6a9ca72ded3cf",
+  "talks/1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things/Ekadasha-Rudra-Puja/source/en.srt": "edb1c089434380295f26c1dda6b5a7fb0c6588b2",
+  "talks/1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things/Ekadasha-Rudra-Puja/source/whisper.json": "914a6a4db01293c83abb1f15be242b08b1904e3c",
+  "talks/1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things/Ekadasha-Rudra-Puja-Talk/source/en.srt": "04b7650bafad7484adf25df7c340a3658c5941c5",
+  "talks/1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things/Ekadasha-Rudra-Puja-Talk/source/whisper.json": "c0ef1b152c23d9fd063d9ba5daf01b87fc33115c"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 2,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 38
+ }
+}

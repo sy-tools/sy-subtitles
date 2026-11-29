@@ -1,0 +1,84 @@
+{
+ "talk_id": "1987-10-16_Shri-Mahakali-Puja-The-Culture-Of-The-Spirit",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Mahakali-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Mahakali-Puja-Talk-The-Culture-Of-The-Spirit",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Mahakali-Puja",
+   "line": 35,
+   "line_end": 38,
+   "at_ms": 2175920,
+   "text": "Now for puja, today should be actually because this is a time when we are having a- what to say to them? We call it Krishnapaksha, in Sanskrit language meaning – Shukla paksha [bright 14 days] is…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1528229,
+   "text": "you. -> him.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1704119,
+   "text": "nirguna, -> nirgun,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja-Talk-The-Culture-Of-The-Spirit",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1257200,
+   "text": "nirguna, -> nirgun,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja-Talk-The-Culture-Of-The-Spirit",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1273049,
+   "text": "It’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1987-10-16_Shri-Mahakali-Puja-The-Culture-Of-The-Spirit/meta.yaml": "cf4187baeb3780ebeefc1f67b43f05f2065adc59",
+  "talks/1987-10-16_Shri-Mahakali-Puja-The-Culture-Of-The-Spirit/transcript_en.txt": "69580628e7204d33522ad0eeb679f82d38477574",
+  "talks/1987-10-16_Shri-Mahakali-Puja-The-Culture-Of-The-Spirit/Mahakali-Puja/source/en.srt": "886ba10de288691fe10f27c749cc3ee39d43cebc",
+  "talks/1987-10-16_Shri-Mahakali-Puja-The-Culture-Of-The-Spirit/Mahakali-Puja/source/whisper.json": "3eb4a91eb21d90834e78ed2c918d8c1a1020ac3d",
+  "talks/1987-10-16_Shri-Mahakali-Puja-The-Culture-Of-The-Spirit/Mahakali-Puja-Talk-The-Culture-Of-The-Spirit/source/en.srt": "e9e17dd0418e4652f74c79552e065d3820fa379c",
+  "talks/1987-10-16_Shri-Mahakali-Puja-The-Culture-Of-The-Spirit/Mahakali-Puja-Talk-The-Culture-Of-The-Spirit/source/whisper.json": "506fc6768306bd9954e6a0ebc2bc2e3d9da5f5db"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 4
+ }
+}

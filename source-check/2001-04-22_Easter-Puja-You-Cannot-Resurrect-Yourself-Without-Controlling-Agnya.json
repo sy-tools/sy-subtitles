@@ -1,0 +1,74 @@
+{
+ "talk_id": "2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Easter-Puja-Istanbul-Turkey-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Easter-Puja-Talk-Istanbul-Turkey-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Easter-Puja-Istanbul-Turkey-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2140281,
+   "text": "Who is the child crying so much? Why is he crying? Must be something wrong. Normally children keep very quiet in my lecture.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Easter-Puja-Talk-Istanbul-Turkey-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1828467,
+   "text": "Who is the child crying so much? Why is he crying? Must be something wrong. Normally children keep very quiet in my lecture.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Istanbul-Turkey-DP-RAW",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2797519,
+   "text": "is a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-Istanbul-Turkey-DP-RAW",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2485767,
+   "text": "is a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya/meta.yaml": "8be91f8660d2d9ba440a5015496da10db797067c",
+  "talks/2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya/transcript_en.txt": "f9ecd52c90544dc02575622fd466902d9fe89f32",
+  "talks/2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya/Easter-Puja-Istanbul-Turkey-DP-RAW/source/en.srt": "8bfaeb23f8316330bad78e4cf553d7e9d8807264",
+  "talks/2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya/Easter-Puja-Istanbul-Turkey-DP-RAW/source/whisper.json": "f22a2e937286b0c55a7d1a9a20469d1b0dc96e2d",
+  "talks/2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya/Easter-Puja-Talk-Istanbul-Turkey-DP-RAW/source/en.srt": "36c7a16ce749dfbad1b72085762dcbaaac9141a6",
+  "talks/2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya/Easter-Puja-Talk-Istanbul-Turkey-DP-RAW/source/whisper.json": "d9620fbf2ba3b2a4377974acdb7e0cb22df5791f"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 2,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 2
+ }
+}

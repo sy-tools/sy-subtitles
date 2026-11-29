@@ -1,0 +1,76 @@
+{
+ "talk_id": "1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Kundalini-Aur-Yeshu-Krist-Mumbai-NITL-HD",
+   "srt": "final/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Kundalini-Aur-Yeshu-Krist-Mumbai-NITL-HD",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 2101445,
+   "text": "the case that just because someone says 'I am Jesus Christ' he will become",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Kundalini-Aur-Yeshu-Krist-Mumbai-NITL-HD",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 2335143,
+   "text": "If a person does not become steady upon it, then",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Kundalini-Aur-Yeshu-Krist-Mumbai-NITL-HD",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 2343867,
+   "text": "become steady? When should we take it that we have",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Kundalini-Aur-Yeshu-Krist-Mumbai-NITL-HD",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 2367686,
+   "text": "then the state of Nirvikalpa, the thoughtless state,",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Kundalini-Aur-Yeshu-Krist-Mumbai-NITL-HD",
+   "line": 132,
+   "line_end": null,
+   "at_ms": 3904857,
+   "text": "people, because the energy that was flowing from within Him cured the",
+   "witness": "srt",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay/meta.yaml": "d1571f1a06fe69b229d209230993b1f18e8d8ff8",
+  "talks/1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay/transcript_en.txt": "50371b5c93c5f222d8e2502811aa612844e40b0a",
+  "talks/1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay/Kundalini-Aur-Yeshu-Krist-Mumbai-NITL-HD/final/en.srt": "93876c1fc61323ace70f39b0f76a77d278884b8a"
+ },
+ "counts": {
+  "not_in_video": 5,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

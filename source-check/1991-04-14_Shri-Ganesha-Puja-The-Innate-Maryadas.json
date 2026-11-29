@@ -1,0 +1,34 @@
+{
+ "talk_id": "1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas",
+ "verdict": "failed",
+ "reasons": [
+  "Ganesha-Puja: no whisper",
+  "Shri-Ganesha-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Shri-Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/meta.yaml": "c7ea97561bd9d31964b225b6abcda2f285c8339f",
+  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/transcript_en.txt": "f5cf6d073f00209091ba5b3b1670978441cdad11",
+  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Ganesha-Puja/source/en.srt": "a19e5c9a915b2becbe482c62a90a6243ea233551",
+  "talks/1991-04-14_Shri-Ganesha-Puja-The-Innate-Maryadas/Shri-Ganesha-Puja/source/en.srt": "c0cc962181cabb9385a90f97d92bd187b023d7eb"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

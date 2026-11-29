@@ -1,0 +1,144 @@
+{
+ "talk_id": "1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-1",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 657568,
+   "text": "had -> read",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 657568,
+   "text": "they’re -> they are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1105802,
+   "text": "isn’t -> is not",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1394101,
+   "text": "he’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1520764,
+   "text": "didn’t know -> never knew",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 657568,
+   "text": "had -> read",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 657568,
+   "text": "they’re -> they are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 698695,
+   "text": "they’re -> they are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1105802,
+   "text": "isn’t -> is not",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1219813,
+   "text": "Maya -> mire",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1520764,
+   "text": "didn’t know -> never knew",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now/meta.yaml": "8a1d1f916f62a6f6a52c6d9905abe9aff532a108",
+  "talks/1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now/transcript_en.txt": "46161d6cc1c465c74cc59f3c5decaf77c2ba4009",
+  "talks/1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now/Sahasrara-Puja-1/source/en.srt": "cf9cfad04dd75265b41cc11eca18475134e02870",
+  "talks/1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now/Sahasrara-Puja-1/source/whisper.json": "8359543000c5ee188b58b4cd274be43e2b5328ee",
+  "talks/1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now/Sahasrara-Puja-2/source/en.srt": "cf9cfad04dd75265b41cc11eca18475134e02870",
+  "talks/1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now/Sahasrara-Puja-2/source/whisper.json": "0c1226d38a7b882cc1d15589af3287496f72a605"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 11
+ }
+}

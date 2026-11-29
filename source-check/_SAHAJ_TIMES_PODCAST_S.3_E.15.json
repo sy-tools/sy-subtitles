@@ -1,0 +1,47 @@
+{
+ "talk_id": "_SAHAJ_TIMES_PODCAST_S.3_E.15",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "main",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "main",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 538800,
+   "text": "Sahaja Yoga, -> sajoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "main",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 843519,
+   "text": "Sahaja Yoga -> Sajoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/_SAHAJ_TIMES_PODCAST_S.3_E.15/meta.yaml": "9682598242f43630085e3dddce1a02475e81c427",
+  "talks/_SAHAJ_TIMES_PODCAST_S.3_E.15/transcript_en.txt": "058c7f52646f9d8f530a3545150d0b27d898b7f2",
+  "talks/_SAHAJ_TIMES_PODCAST_S.3_E.15/main/source/en.srt": "f545f076ade5a2c89c33581096e84e6eea05c1b2",
+  "talks/_SAHAJ_TIMES_PODCAST_S.3_E.15/main/source/whisper.json": "88bd4472341d0e09206c1a8360192c211dad5b4c"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 2
+ }
+}

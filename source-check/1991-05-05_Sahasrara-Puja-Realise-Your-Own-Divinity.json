@@ -1,0 +1,464 @@
+{
+ "talk_id": "1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 244827,
+   "text": "Sahasrar. -> Sahasrara,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 287331,
+   "text": "centres -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 312199,
+   "text": "colours, -> colors,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 457034,
+   "text": "Paramchaitanya, -> Paramachaitanya,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 605898,
+   "text": "systems -> system",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 621441,
+   "text": "is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 650385,
+   "text": "centres. -> centers.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 736833,
+   "text": "recognise -> recognize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 796968,
+   "text": "Sahaj Yog -> Sahaja Yoga,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 813308,
+   "text": "recognise. -> recognize.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 823736,
+   "text": "recognise. -> recognize.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 839012,
+   "text": "Swaroopa. -> swarupa.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 890806,
+   "text": "recognised -> recognized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1377688,
+   "text": "learned -> learnt",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1394201,
+   "text": "build -> built",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1465378,
+   "text": "recognising -> recognizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1469459,
+   "text": "recognising -> recognizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1478030,
+   "text": "recognise -> recognize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1530939,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2273951,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2289914,
+   "text": "Sahasrara. -> Sahastrara.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2306565,
+   "text": "part -> role",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2315430,
+   "text": "centre. -> center.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 225872,
+   "text": "Sahasrar -> Sahasrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 287331,
+   "text": "centres -> centers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 388655,
+   "text": "fontanelle -> fontanel",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 650385,
+   "text": "centres. -> centers.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 736833,
+   "text": "recognise -> recognize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 762820,
+   "text": "recognise -> recognize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 813308,
+   "text": "recognise. -> recognize.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 818952,
+   "text": "recognise, -> recognize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 839012,
+   "text": "Swaroopa. -> swarupa.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 856833,
+   "text": "recognised -> recognized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 890806,
+   "text": "recognised -> recognized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 974639,
+   "text": "enlightens -> enlighten",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1377688,
+   "text": "learned -> learnt",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1394201,
+   "text": "build -> built",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1465378,
+   "text": "recognising -> recognizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1469459,
+   "text": "recognising -> recognizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2273951,
+   "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2289914,
+   "text": "Sahasrara. -> Sahastrara.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2306565,
+   "text": "part -> role",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2315430,
+   "text": "centre. -> center.",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity/meta.yaml": "94f24d2b09d7677efc206141e691bee2bb06cd96",
+  "talks/1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity/transcript_en.txt": "d0c4d51200f37cec55e66a98b87ebded22db7e8c",
+  "talks/1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity/Sahasrara-Puja/source/en.srt": "12ff83f3622e23cc3f912b1afc0cbe34a291a46b",
+  "talks/1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity/Sahasrara-Puja/source/whisper.json": "ac26a1bc0a7862c692e9d44c91c7b30564766860",
+  "talks/1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity/Sahasrara-Puja-Talk/source/en.srt": "12ff83f3622e23cc3f912b1afc0cbe34a291a46b",
+  "talks/1991-05-05_Sahasrara-Puja-Realise-Your-Own-Divinity/Sahasrara-Puja-Talk/source/whisper.json": "afe0b09e4d5ab9f68e3db18f2afd0fdd68c2b053"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 43
+ }
+}

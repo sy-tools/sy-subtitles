@@ -1,0 +1,9 @@
+# EN source check: 1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware
+
+**clean** — the transcript, the subtitles and whisper agree.
+
+## Sources read
+
+- `transcript_en.txt`
+- `Christmas-Puja`: `source/en.srt` and whisper
+- `Christmas-Puja-Talk`: `source/en.srt` and whisper

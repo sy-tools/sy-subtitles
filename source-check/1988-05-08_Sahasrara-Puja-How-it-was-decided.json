@@ -1,0 +1,194 @@
+{
+ "talk_id": "1988-05-08_Sahasrara-Puja-How-it-was-decided",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Sahasrara-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 399760,
+   "text": "in -> at",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 700320,
+   "text": "we were -> he was",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 922080,
+   "text": "be -> misunderstood,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1250320,
+   "text": "mature -> matured",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1482000,
+   "text": "And -> Then",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1510040,
+   "text": "have reached -> achieve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1991640,
+   "text": "they’ll -> they",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2040600,
+   "text": "amok, -> amuck",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2154080,
+   "text": "is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 818720,
+   "text": "be -> misunderstood,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1109040,
+   "text": "‘there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1146960,
+   "text": "mature -> matured",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1378640,
+   "text": "And -> Then",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1406680,
+   "text": "have reached -> achieve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1888280,
+   "text": "they’ll -> they",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1937240,
+   "text": "amok, -> amuck",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1988-05-08_Sahasrara-Puja-How-it-was-decided/meta.yaml": "bf862a7c9d6ad4a1f7cd6d942c54017789212bd3",
+  "talks/1988-05-08_Sahasrara-Puja-How-it-was-decided/transcript_en.txt": "8ff949acc7454de7385aea7397b21d48c49c44a5",
+  "talks/1988-05-08_Sahasrara-Puja-How-it-was-decided/Sahasrara-Puja/source/en.srt": "1e2798e1493422105c8b2930530c7591034915ff",
+  "talks/1988-05-08_Sahasrara-Puja-How-it-was-decided/Sahasrara-Puja/source/whisper.json": "9d71c99d6f09f6dc97cafa66f147235baa9574f2",
+  "talks/1988-05-08_Sahasrara-Puja-How-it-was-decided/Sahasrara-Puja-Talk/source/en.srt": "9a62e6bf1ded7ce6daf09782e9ce1f6da5b8f3f0",
+  "talks/1988-05-08_Sahasrara-Puja-How-it-was-decided/Sahasrara-Puja-Talk/source/whisper.json": "45f542d1dd9614c08d73ec361f9c711e4657f94a"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 16
+ }
+}

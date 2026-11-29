@@ -1,0 +1,114 @@
+{
+ "talk_id": "2004-07-04_Guru-Puja-Follow-My-Message-of-Love",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 234650,
+   "text": "realise, -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 680630,
+   "text": "He -> You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 683770,
+   "text": "he -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 800690,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 915610,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 702440,
+   "text": "realise, -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1268480,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1287510,
+   "text": "is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2004-07-04_Guru-Puja-Follow-My-Message-of-Love/meta.yaml": "c7708eaaaa7d5a85a4817bcc31a09d5cf7e9c321",
+  "talks/2004-07-04_Guru-Puja-Follow-My-Message-of-Love/transcript_en.txt": "0ef58da6b7d27aa49e0631571cf1156ee3003a93",
+  "talks/2004-07-04_Guru-Puja-Follow-My-Message-of-Love/Guru-Puja-Talk/source/en.srt": "2761da63e45d7523e03cc877b2e3e160d014893f",
+  "talks/2004-07-04_Guru-Puja-Follow-My-Message-of-Love/Guru-Puja-Talk/source/whisper.json": "8455cc9acdfd057d9f17562c82dc8226dcb11a82",
+  "talks/2004-07-04_Guru-Puja-Follow-My-Message-of-Love/Guru-Puja/source/en.srt": "ffed5857e0dbcbd2a5c79051fc492de3f150f02e",
+  "talks/2004-07-04_Guru-Puja-Follow-My-Message-of-Love/Guru-Puja/source/whisper.json": "7c8fc22083ef872c4ed5dbca62146f8fbef7af06"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 8
+ }
+}

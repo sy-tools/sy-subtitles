@@ -1,0 +1,357 @@
+{
+ "talk_id": "1979-04-22_Give-up-Misidentifications",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Talk-London-UK-DP-Opt-HD",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 163,
+   "line_end": 164,
+   "at_ms": 2924880,
+   "text": "It is only through Sahaja Yoga that I start feeling a lot of extra powers, a detachment from these things. But I still have a long way to go. Shri Mataji: No, no, not difficult.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 258,
+   "line_end": 289,
+   "at_ms": 4848350,
+   "text": "Now meditate. Say the mantra of the Hamsa here. With your Vishuddhi here, would be a good idea, to the Mother Earth. It is Omkara and it becomes Christ here. So, take Omkara here. That’s why there…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 1159190,
+   "text": "not the literal thing of what Mataji is saying.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "order",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 130,
+   "line_end": null,
+   "at_ms": 2379276,
+   "text": "spoken away from its place: No. It doesn’t mean that they are bad. No! It doesn’t mean that they are bad.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 253,
+   "line_end": null,
+   "at_ms": 4634209,
+   "text": "Yogi. Yes, because when we are sitting on the floor, this is much better than to be on the chair.Shri Mataji:",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 253,
+   "line_end": null,
+   "at_ms": 4670679,
+   "text": "as you can. Here’s you?Yogi: No charge.Shri Mataji: Better is",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 253,
+   "line_end": null,
+   "at_ms": 4680649,
+   "text": "then that one will work out. Just try. See!",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 255,
+   "line_end": null,
+   "at_ms": 4726326,
+   "text": "I’ll tell you what is to be done.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 125,
+   "line_end": null,
+   "at_ms": 2326258,
+   "text": "I could feel... Ahh? When I was in the plane",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 148,
+   "line_end": null,
+   "at_ms": 2688192,
+   "text": "I don't know what they need to find out. Ha?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 257,
+   "line_end": null,
+   "at_ms": 4746394,
+   "text": "problems. But the pressure should be quite a lot on that.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 136139,
+   "text": "all right. -> alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 179157,
+   "text": "classes -> class",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 745494,
+   "text": "They are -> They're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 754898,
+   "text": "are -> were",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 952915,
+   "text": "I -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 1052030,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 1076730,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 1077971,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 1096770,
+   "text": "comes -> goes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 91,
+   "line_end": null,
+   "at_ms": 1558580,
+   "text": "All right. -> come.Alright!",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 97,
+   "line_end": null,
+   "at_ms": 1711983,
+   "text": "all right, -> alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 112,
+   "line_end": null,
+   "at_ms": 2017718,
+   "text": "All right? -> Alright?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 113,
+   "line_end": null,
+   "at_ms": 2035479,
+   "text": "idiocy! -> idiocity!",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 116,
+   "line_end": null,
+   "at_ms": 2078884,
+   "text": "U.P., -> UP.,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 126,
+   "line_end": null,
+   "at_ms": 2341322,
+   "text": "all right. -> alright.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 147,
+   "line_end": null,
+   "at_ms": 2651060,
+   "text": "would -> will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 170,
+   "line_end": null,
+   "at_ms": 3016207,
+   "text": "all right. -> alright.You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 170,
+   "line_end": null,
+   "at_ms": 3016207,
+   "text": "all right, -> alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 243,
+   "line_end": null,
+   "at_ms": 4534805,
+   "text": "right. So, -> why.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 243,
+   "line_end": null,
+   "at_ms": 4540063,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 247,
+   "line_end": null,
+   "at_ms": 4561323,
+   "text": "Swadhishthana -> Swadishthana",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 253,
+   "line_end": null,
+   "at_ms": 4653573,
+   "text": "down. -> that,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1979-04-22_Give-up-Misidentifications/meta.yaml": "2c45a77682c65870b693b2fd2d9c5726f4fef871",
+  "talks/1979-04-22_Give-up-Misidentifications/transcript_en.txt": "d61df3870c13ed3ed52b3b9e9e76a12af89f0545",
+  "talks/1979-04-22_Give-up-Misidentifications/Talk-London-UK-DP-Opt-HD/source/en.srt": "654bdd6c4f4e336347c4f084018a5944722dd00a",
+  "talks/1979-04-22_Give-up-Misidentifications/Talk-London-UK-DP-Opt-HD/source/whisper.json": "e3e775531296a0d3b2aec311c260a8b547b00fd2"
+ },
+ "counts": {
+  "not_in_video": 5,
+  "not_in_transcript": 3,
+  "order": 1,
+  "not_in_subtitles": 2,
+  "wording": 22
+ }
+}

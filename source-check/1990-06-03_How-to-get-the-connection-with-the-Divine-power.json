@@ -1,0 +1,76 @@
+{
+ "talk_id": "1990-06-03_How-to-get-the-connection-with-the-Divine-power",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "How-to-get-the-connection-with-the-Divine-power",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "order",
+   "video": "How-to-get-the-connection-with-the-Divine-power",
+   "line": 79,
+   "line_end": null,
+   "at_ms": 2821440,
+   "text": "spoken before lines 77-78: Man: What is the qualification of a guru? What should a guru be?",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "How-to-get-the-connection-with-the-Divine-power",
+   "line": 44,
+   "line_end": 45,
+   "at_ms": 1541880,
+   "text": "…God and Spirit.. Is God reflected within us? How can man be one with God? Shri Mataji: Just a minute, just a minute, just a minute. Ah Gregoire! Somebody has to come here. [SHRI MATAJI DRINKS SOME…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "How-to-get-the-connection-with-the-Divine-power",
+   "line": 61,
+   "line_end": 63,
+   "at_ms": 2313300,
+   "text": "Am I correct that what you’re saying is that God and man are one and you are just trying to reconnect us with God, and for that one cannot pay, or be nonsensical, they just have to have a clear and…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "How-to-get-the-connection-with-the-Divine-power",
+   "line": 68,
+   "line_end": 72,
+   "at_ms": 2622540,
+   "text": "for that? Man: When the Kundalini rises we are born again, so should one say Halleluiah again it or be quiet? Shri Mataji: What happens? With the Christians? [AUDIENCE LAUGHS]. Man: She is asking…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "How-to-get-the-connection-with-the-Divine-power",
+   "line": 99,
+   "line_end": 101,
+   "at_ms": 3670470,
+   "text": "Something very strange.. want an answer. Shri Mataji: What is? Lady: What about vegetarianism? And, if you believe that by eating meat, war can ever be at peace, how can we achieve our spiritual…",
+   "witness": "whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1990-06-03_How-to-get-the-connection-with-the-Divine-power/meta.yaml": "4bcacbe48aee3c178434807ca248865d233cea50",
+  "talks/1990-06-03_How-to-get-the-connection-with-the-Divine-power/transcript_en.txt": "d58cdc86e20699906dd2a97ff0776edb7be8ed10",
+  "talks/1990-06-03_How-to-get-the-connection-with-the-Divine-power/How-to-get-the-connection-with-the-Divine-power/source/whisper.json": "2c90572831642dee61f59c9f09a8e74b0f42fd15"
+ },
+ "counts": {
+  "not_in_video": 4,
+  "not_in_transcript": 0,
+  "order": 1,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

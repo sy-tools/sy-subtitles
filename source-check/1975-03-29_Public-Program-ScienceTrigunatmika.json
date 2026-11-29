@@ -1,0 +1,25 @@
+{
+ "talk_id": "1975-03-29_Public-Program-ScienceTrigunatmika",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Public-Program-Sweet-Home-Hall-Dadar-Mumbai-Hindi-Pasq",
+   "srt": "final/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1975-03-29_Public-Program-ScienceTrigunatmika/meta.yaml": "024d39947953aa26390dd03272d57e9e8a10785d",
+  "talks/1975-03-29_Public-Program-ScienceTrigunatmika/transcript_en.txt": "c784ce14c4e17fd88c7118de8828b93ceb9972e6",
+  "talks/1975-03-29_Public-Program-ScienceTrigunatmika/Public-Program-Sweet-Home-Hall-Dadar-Mumbai-Hindi-Pasq/final/en.srt": "b9150dde02adba783b147f46ff1abf418204d389"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

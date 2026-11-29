@@ -1,0 +1,34 @@
+{
+ "talk_id": "1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart",
+ "verdict": "failed",
+ "reasons": [
+  "Put-Me-In-Your-Heart-Talk: no whisper",
+  "Put-Me-In-Your-Heart: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Put-Me-In-Your-Heart-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Put-Me-In-Your-Heart",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/meta.yaml": "8405a3c5e08f1845dae30d01f2955b7778645f01",
+  "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/transcript_en.txt": "25e2f1f17ef856fca7691af9e23c327cb95c98c6",
+  "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/Put-Me-In-Your-Heart-Talk/source/en.srt": "710604f46b9e712735a2f21551b7698408056037",
+  "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/Put-Me-In-Your-Heart/source/en.srt": "8b0df5fbd8feb2df30ed0543e9feaf7a5340f390"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

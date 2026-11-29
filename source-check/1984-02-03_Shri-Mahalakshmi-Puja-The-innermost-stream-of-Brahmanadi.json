@@ -1,0 +1,154 @@
+{
+ "talk_id": "1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Mahalakshmi-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Mahalakshmi-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 763529,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 769446,
+   "text": "Sahaj -> sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 820156,
+   "text": "they’ll -> they",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 844868,
+   "text": "become -> becoming",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1191442,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 1532895,
+   "text": "beeja -> bija",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 1566085,
+   "text": "round -> around",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 305642,
+   "text": "Vitthala, -> Vittala,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 768501,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 774418,
+   "text": "Sahaj -> sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 849840,
+   "text": "has -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 849840,
+   "text": "become -> becoming",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi/meta.yaml": "5634f743baf4eeaab84c8cc22af7f71ff29ff3c9",
+  "talks/1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi/transcript_en.txt": "5935a21c4b6297e852da36facd8e9b925164c228",
+  "talks/1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi/Mahalakshmi-Puja-Talk/source/en.srt": "0de3a4326dfb2d125718d5227f9491844009edf7",
+  "talks/1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi/Mahalakshmi-Puja-Talk/source/whisper.json": "abca58c3ae8483bdbe82cc55d27c7df890666344",
+  "talks/1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi/Mahalakshmi-Puja/source/en.srt": "3d2c0d12c88a4967fd67c95cf3b023f1d0b1de52",
+  "talks/1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi/Mahalakshmi-Puja/source/whisper.json": "70238ff7712ddd8346a9ed6976a318c7d6b703aa"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 12
+ }
+}

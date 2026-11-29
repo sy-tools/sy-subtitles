@@ -1,0 +1,74 @@
+{
+ "talk_id": "1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Maha-Shiva-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Maha-Shiva-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 3718120,
+   "text": "and no use talking to them of these great things, it’s all a waste.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 2920100,
+   "text": "close -> closed",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 1801116,
+   "text": "fulfilment -> fulfillment",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 2729832,
+   "text": "close -> closed",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful/meta.yaml": "09d9f7081f51e16a3b2f0ca427bab49ba2bb0227",
+  "talks/1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful/transcript_en.txt": "ec6e7ea560c7fa1b78bee6a052dfb05333160772",
+  "talks/1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful/Maha-Shiva-Puja/source/en.srt": "6570c4604991d26bfeca6f6b3e9bfb82eea258fd",
+  "talks/1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful/Maha-Shiva-Puja/source/whisper.json": "c39581a0fb356ef01557f6e8569ea3563611ff83",
+  "talks/1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful/Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW/source/en.srt": "8567f332425e0784ce8d54fda9dabd542814801b",
+  "talks/1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful/Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW/source/whisper.json": "f670dc3a79136dabeaf709f8366aecf2b80699aa"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 3
+ }
+}

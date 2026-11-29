@@ -1,0 +1,33 @@
+{
+ "talk_id": "1989-10-08_10th-Day-of-Navaratri-Depth-and-Content",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "10th-Day-Of-Navaratri-Depth-And-Content",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Navaratri-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-10-08_10th-Day-of-Navaratri-Depth-and-Content/meta.yaml": "5c5332afde0865730b811f63e8401a48ba320e32",
+  "talks/1989-10-08_10th-Day-of-Navaratri-Depth-and-Content/transcript_en.txt": "c9cb81b2ac2fcd87487eb03add66f764d2594f28",
+  "talks/1989-10-08_10th-Day-of-Navaratri-Depth-and-Content/10th-Day-Of-Navaratri-Depth-And-Content/source/en.srt": "cccd5a537adea73e94127197df8883727a3e24b7",
+  "talks/1989-10-08_10th-Day-of-Navaratri-Depth-and-Content/10th-Day-Of-Navaratri-Depth-And-Content/source/whisper.json": "0cb6dd0502167fd72187ba441183021035cf6444",
+  "talks/1989-10-08_10th-Day-of-Navaratri-Depth-and-Content/Navaratri-Puja/source/en.srt": "22cc62fa379a5a5f7017eb14699453d96cfc1992",
+  "talks/1989-10-08_10th-Day-of-Navaratri-Depth-and-Content/Navaratri-Puja/source/whisper.json": "e39dea1ea1e80c714ae3ce530a187a26d78783d8"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

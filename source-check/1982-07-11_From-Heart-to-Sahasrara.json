@@ -1,0 +1,97 @@
+{
+ "talk_id": "1982-07-11_From-Heart-to-Sahasrara",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "From-Heart-to-Sahasrara",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "order",
+   "video": "From-Heart-to-Sahasrara",
+   "line": 39,
+   "line_end": 48,
+   "at_ms": 2333070,
+   "text": "spoken after lines 49-51, written again at lines 52-61: Who is doing that job? How many seeds are sprouting at this moment, just now? Who is doing all that? How many children are born at this…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "From-Heart-to-Sahasrara",
+   "line": 101,
+   "line_end": null,
+   "at_ms": 5568120,
+   "text": "In Hind, hat to do.Where to go and cry.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "From-Heart-to-Sahasrara",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1201020,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "From-Heart-to-Sahasrara",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2103160,
+   "text": "centers -> centres",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "From-Heart-to-Sahasrara",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3625100,
+   "text": "center -> centre",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "From-Heart-to-Sahasrara",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3629140,
+   "text": "center -> centre",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "From-Heart-to-Sahasrara",
+   "line": 93,
+   "line_end": null,
+   "at_ms": 5188040,
+   "text": "center -> centre",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-07-11_From-Heart-to-Sahasrara/meta.yaml": "cd3bee6812cc9273fa4c2dc0d7b099a3ed72a17b",
+  "talks/1982-07-11_From-Heart-to-Sahasrara/transcript_en.txt": "298c1c4300a9fdcfd48c8c592e71e083d74b1786",
+  "talks/1982-07-11_From-Heart-to-Sahasrara/From-Heart-to-Sahasrara/source/en.srt": "ac85ff3883d014432d716aaa7597dde001e76b64",
+  "talks/1982-07-11_From-Heart-to-Sahasrara/From-Heart-to-Sahasrara/source/whisper.json": "db555e0d55a7298d41f789041e2858574a116d50"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 1,
+  "not_in_subtitles": 0,
+  "wording": 5
+ }
+}

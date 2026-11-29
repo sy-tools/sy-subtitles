@@ -1,0 +1,34 @@
+{
+ "talk_id": "1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom",
+ "verdict": "failed",
+ "reasons": [
+  "Sahasrara-Puja-Talk-Achieve-Complete-Freedom: no whisper",
+  "Sahasrara-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Sahasrara-Puja-Talk-Achieve-Complete-Freedom",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Sahasrara-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/meta.yaml": "031b75a35317cd8c3678cda57c23d2ade06961d8",
+  "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/transcript_en.txt": "ead4fe36d17e86f307ce90da04c5528897466dd8",
+  "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/Sahasrara-Puja-Talk-Achieve-Complete-Freedom/source/en.srt": "2daf2af969d1b3019df7b9352c3dc96b6202f2a6",
+  "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/Sahasrara-Puja/source/en.srt": "7bd0d3cf7b1e871c64c5f634fe6df1d786deff2f"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

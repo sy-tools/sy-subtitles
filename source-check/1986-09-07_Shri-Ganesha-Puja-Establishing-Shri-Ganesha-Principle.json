@@ -1,0 +1,274 @@
+{
+ "talk_id": "1986-09-07_Shri-Ganesha-Puja-Establishing-Shri-Ganesha-Principle",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Ganesha-Puja",
+   "line": 77,
+   "line_end": 145,
+   "at_ms": 5449730,
+   "text": "And send the children Now come along, wash My Feet. Come along, both of you, come along. Now put up your sleeves first of all, put up your sleeves properly. Good. Both the hands… Recitation of the…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Ganesha-Puja-Talk",
+   "line": 58,
+   "line_end": 60,
+   "at_ms": 3402792,
+   "text": "Shri Mataji calls for children to be named in Hindi: Sahaja Yogi called parents with children to be named. So",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1145293,
+   "text": "Ganesh. -> Ganesha.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1291168,
+   "text": "Ganesh -> Ganesha",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1356418,
+   "text": "meaning? -> meanings?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1484084,
+   "text": "is -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1921792,
+   "text": "centre, -> center,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 2045834,
+   "text": "Ganesh. -> Ganesha.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2680251,
+   "text": "is -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 3111959,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 3165251,
+   "text": "sometimes -> sometime",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 3346001,
+   "text": "Ganesh, -> Ganesha,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1455384,
+   "text": "Ganesh. -> Ganesha.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 2300925,
+   "text": "Ganesh. -> Ganesha.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 2446800,
+   "text": "Ganesh -> Ganesha",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 2512050,
+   "text": "meaning? -> meanings?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 2639716,
+   "text": "is -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 3201466,
+   "text": "Ganesh. -> Ganesha.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 3517883,
+   "text": "works -> working,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 3686591,
+   "text": "every day. -> everyday.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3835883,
+   "text": "is -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 4126800,
+   "text": "was -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 4501633,
+   "text": "Ganesh, -> Ganesha,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 4797424,
+   "text": "Ganesh -> Ganesha",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1986-09-07_Shri-Ganesha-Puja-Establishing-Shri-Ganesha-Principle/meta.yaml": "8a6003df3bfd429d0c595c3df9c9ca0cca1ba998",
+  "talks/1986-09-07_Shri-Ganesha-Puja-Establishing-Shri-Ganesha-Principle/transcript_en.txt": "8423a856eb9568de71b7f7a74eb00def8dd1fdac",
+  "talks/1986-09-07_Shri-Ganesha-Puja-Establishing-Shri-Ganesha-Principle/Ganesha-Puja-Talk/source/en.srt": "9c0c89a7e524064c2db5a01c5df1385caf3bb373",
+  "talks/1986-09-07_Shri-Ganesha-Puja-Establishing-Shri-Ganesha-Principle/Ganesha-Puja-Talk/source/whisper.json": "84d8f1003cdc24db90c3b1903b247f4d61f644e8",
+  "talks/1986-09-07_Shri-Ganesha-Puja-Establishing-Shri-Ganesha-Principle/Ganesha-Puja/source/en.srt": "58d2a6501dd97b07f772bdcca1c920e0847bee8b",
+  "talks/1986-09-07_Shri-Ganesha-Puja-Establishing-Shri-Ganesha-Principle/Ganesha-Puja/source/whisper.json": "47ad7415bc44d06b05ff3ea53eec86fa2bb816d4"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 22
+ }
+}

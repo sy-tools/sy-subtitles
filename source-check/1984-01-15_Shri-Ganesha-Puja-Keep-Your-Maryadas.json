@@ -1,0 +1,57 @@
+{
+ "talk_id": "1984-01-15_Shri-Ganesha-Puja-Keep-Your-Maryadas",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Shri-Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 250834,
+   "text": "practice -> practices,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 493591,
+   "text": "back side. -> backside.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1117357,
+   "text": "Om -> Aum",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1984-01-15_Shri-Ganesha-Puja-Keep-Your-Maryadas/meta.yaml": "c755292ff4aad67caf29e2c067750447c9de8012",
+  "talks/1984-01-15_Shri-Ganesha-Puja-Keep-Your-Maryadas/transcript_en.txt": "0f73c796a2e929a4e2a28ebe5dadf97f4873fea5",
+  "talks/1984-01-15_Shri-Ganesha-Puja-Keep-Your-Maryadas/Shri-Ganesha-Puja-Talk/source/en.srt": "5358161a155ace52412572bf982289ad22ccd43e",
+  "talks/1984-01-15_Shri-Ganesha-Puja-Keep-Your-Maryadas/Shri-Ganesha-Puja-Talk/source/whisper.json": "3548681da0fbf7f0eb24db00b71a71c7ddb35a72"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 3
+ }
+}

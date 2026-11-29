@@ -1,0 +1,464 @@
+{
+ "talk_id": "1993-09-19_Ganesha-Puja-Cabella",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Ganesha-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1786914,
+   "text": "don't know what you call them ... I miss in English. I don't know if they have - leopards, leopards.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Ganesha-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1710313,
+   "text": "don't know what you call them ... I miss in English. I don't know if they have - leopards, leopards.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 114194,
+   "text": "principles -> principle",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 466655,
+   "text": "matured -> mature,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 636015,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 636015,
+   "text": "the -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 782115,
+   "text": "are -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 782115,
+   "text": "and they -> there",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 884565,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1254074,
+   "text": "on -> from",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1287905,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1314464,
+   "text": "acts, -> act",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1337864,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1809375,
+   "text": "crows, -> crow,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1896474,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1903684,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2004145,
+   "text": "he will -> he'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2127215,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2367805,
+   "text": "enamoured -> enamored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2431665,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2439534,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2439534,
+   "text": "say. -> see;",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 37593,
+   "text": "principles -> principle",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 390054,
+   "text": "matured -> mature,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 559414,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 559414,
+   "text": "the -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 705514,
+   "text": "are -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 705514,
+   "text": "and they -> there",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 807964,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1177473,
+   "text": "on -> from",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1211304,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1237863,
+   "text": "acts, -> act",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1261263,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1732774,
+   "text": "crows, -> crow,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1819873,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1827083,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1927544,
+   "text": "he will -> he'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2050614,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2127434,
+   "text": "they will -> there'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2291204,
+   "text": "enamoured -> enamored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2355064,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2362933,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2362933,
+   "text": "say. -> see;",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1993-09-19_Ganesha-Puja-Cabella/meta.yaml": "9a3232c25345d8393298c1ae1320d57bb9143fd3",
+  "talks/1993-09-19_Ganesha-Puja-Cabella/transcript_en.txt": "7c475eaa4f8f04582dc20705ce2b16c195075046",
+  "talks/1993-09-19_Ganesha-Puja-Cabella/Ganesha-Puja/source/en.srt": "6f30f4b286a62843050e5530d7738f6b39bfc606",
+  "talks/1993-09-19_Ganesha-Puja-Cabella/Ganesha-Puja/source/whisper.json": "12346de14a6e48ceb43c80e9e5eb4038832b1bf6",
+  "talks/1993-09-19_Ganesha-Puja-Cabella/Ganesha-Puja-Talk/source/en.srt": "9cb772de2da744b04ad018451a9c7c91cdede3be",
+  "talks/1993-09-19_Ganesha-Puja-Cabella/Ganesha-Puja-Talk/source/whisper.json": "affed9de5f606ed76f1a5f91a0cdc3d2fcdd19fe"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 2,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 41
+ }
+}

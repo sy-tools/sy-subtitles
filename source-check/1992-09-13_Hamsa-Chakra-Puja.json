@@ -1,0 +1,34 @@
+{
+ "talk_id": "1992-09-13_Hamsa-Chakra-Puja",
+ "verdict": "failed",
+ "reasons": [
+  "Hamsa-Puja-Canada-DP-RAW: no whisper",
+  "Hamsa-Puja-Talk-Canada-DP-RAW: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Hamsa-Puja-Canada-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Hamsa-Puja-Talk-Canada-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1992-09-13_Hamsa-Chakra-Puja/meta.yaml": "40af433ac409ae8f6b20c543f38c2fe22bde4f25",
+  "talks/1992-09-13_Hamsa-Chakra-Puja/transcript_en.txt": "7979dbd48990feb6f9828fb6aaf7062147351ab5",
+  "talks/1992-09-13_Hamsa-Chakra-Puja/Hamsa-Puja-Canada-DP-RAW/source/en.srt": "0a80306f64fd14d73676a40e3968aa0bbea735b9",
+  "talks/1992-09-13_Hamsa-Chakra-Puja/Hamsa-Puja-Talk-Canada-DP-RAW/source/en.srt": "d6440add83450a2eea5d5d5a70db298fc7a61c3b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

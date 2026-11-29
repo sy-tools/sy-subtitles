@@ -1,0 +1,984 @@
+{
+ "talk_id": "1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2938140,
+   "text": "The Sixty-Four Powers of the Virata on the auspicious occasion of Shri Virata Puja, Cabella, Italy, September 3–5, 1999. Holy Virat, the unconscious mind of God Almighty, bestow on the yogis…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 775920,
+   "text": "Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 874160,
+   "text": "was -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 874160,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 916240,
+   "text": "they would -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 973440,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 987250,
+   "text": "Self-realisation -> Self-realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1028660,
+   "text": "These -> This",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1036160,
+   "text": "neutralise -> neutralize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1048670,
+   "text": "a Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1081420,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1139460,
+   "text": "he is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1152310,
+   "text": "Krishi-Krisht. -> Krishna.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1216140,
+   "text": "Self-realisation. -> Self-realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1306620,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1345130,
+   "text": "they -> I",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1352040,
+   "text": "that -> which",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1352040,
+   "text": "you’d -> You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1481301,
+   "text": "Self-Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1481301,
+   "text": "would -> should",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1512030,
+   "text": "criticised -> criticized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1574410,
+   "text": "that -> which",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1602760,
+   "text": "that. -> life.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1621310,
+   "text": "things -> it, say,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1642580,
+   "text": "I will -> I’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1661370,
+   "text": "was -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1677839,
+   "text": "an -> anything,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1699460,
+   "text": "I will -> I’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1839559,
+   "text": "There is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1846600,
+   "text": "blindfolded bout -> blind-folded about",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1865350,
+   "text": "abandonment -> abandoned",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1918870,
+   "text": "their -> that",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1997260,
+   "text": "it is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2021750,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2098230,
+   "text": "this -> his",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2269100,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2285980,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2305860,
+   "text": "I -> You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2344080,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2402429,
+   "text": "Virata? -> Virat?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2472190,
+   "text": "Wherever -> Whenever",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2494470,
+   "text": "Virata. -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2510760,
+   "text": "Virata. -> Virat.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2545600,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2553549,
+   "text": "Virata -> Virat it just",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Cabella-Italy-DP-RAW",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2575180,
+   "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 95410,
+   "text": "he -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 127450,
+   "text": "Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 225690,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 267770,
+   "text": "they would -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 284040,
+   "text": "is that -> He said,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 324970,
+   "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 329810,
+   "text": "Realisation, -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 338780,
+   "text": "Self-realisation -> Self-realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 387690,
+   "text": "neutralise -> neutralize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 400200,
+   "text": "a Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 427620,
+   "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 432950,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 490990,
+   "text": "he is -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 567670,
+   "text": "Self-realisation. -> Self-realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 658150,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 696660,
+   "text": "they -> I",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 703570,
+   "text": "you’d -> You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 722530,
+   "text": "you’ve -> you have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 800650,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 832831,
+   "text": "Self-Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 832831,
+   "text": "would -> should",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 863560,
+   "text": "criticised -> criticized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 925940,
+   "text": "that -> which",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 935430,
+   "text": "You will -> You’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 954290,
+   "text": "that. -> life.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 994110,
+   "text": "I will -> I’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1000070,
+   "text": "may -> will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1012900,
+   "text": "was -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1029369,
+   "text": "an -> anything,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1152860,
+   "text": "Why, -> while",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1191089,
+   "text": "There is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1216880,
+   "text": "abandonment -> abandoned",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1270400,
+   "text": "their -> that",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1348790,
+   "text": "it is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1373280,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1445740,
+   "text": "adharmees. -> adharmis,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1449760,
+   "text": "this -> his",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1528900,
+   "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1577330,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1620630,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1657390,
+   "text": "I -> You",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1695610,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1753959,
+   "text": "Virata? -> Virat?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1823720,
+   "text": "Wherever -> Whenever",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1846000,
+   "text": "Virata. -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1862290,
+   "text": "Virata. -> Virat.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 1897130,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 1905079,
+   "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 1940660,
+   "text": "and all -> or",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego/meta.yaml": "db9e5255be996cea10433ae7d6565e6fea365d08",
+  "talks/1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego/transcript_en.txt": "7217269653d291603c411b7fdf1bf43f1e12fce3",
+  "talks/1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego/Virata-Puja-Cabella-Italy-DP-RAW/source/en.srt": "1a391a9eef9e9f06b821734d9a36324eb1e60a65",
+  "talks/1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego/Virata-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "d660210ce8cafc95e5ca18d1798d72e1daed0739",
+  "talks/1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego/Virata-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "45250131b831bb87a14531c8c60878464efd1da2",
+  "talks/1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego/Virata-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "e28827761d13d35a2dbb7197f4ea85997a8c388b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 1,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 94
+ }
+}

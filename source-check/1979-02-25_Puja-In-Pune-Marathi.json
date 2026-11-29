@@ -1,0 +1,26 @@
+{
+ "talk_id": "1979-02-25_Puja-In-Pune-Marathi",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Mahashivaratri-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1979-02-25_Puja-In-Pune-Marathi/meta.yaml": "e6579b6b58fa264034e523f7c7fb5135a4e09573",
+  "talks/1979-02-25_Puja-In-Pune-Marathi/transcript_en.txt": "9217af0073a9c7b714f27f704e52f908beb8c54e",
+  "talks/1979-02-25_Puja-In-Pune-Marathi/Mahashivaratri-Puja/source/en.srt": "f104307c747cb6d00e1c9768f95e133f033e90c7",
+  "talks/1979-02-25_Puja-In-Pune-Marathi/Mahashivaratri-Puja/source/whisper.json": "98ee1cb38691e1b630cc321b43ad1fedf404c4e6"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

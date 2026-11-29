@@ -1,0 +1,47 @@
+{
+ "talk_id": "1977-01-27_Seminar-Day-2-Attention-and-Joy",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "1-Seminar-Day-2",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "1-Seminar-Day-2",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1678396,
+   "text": "bringing, -> being,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "1-Seminar-Day-2",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2468247,
+   "text": "come -> comes",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1977-01-27_Seminar-Day-2-Attention-and-Joy/meta.yaml": "52b8be622f9523a726653871406cc4a049a5b4d2",
+  "talks/1977-01-27_Seminar-Day-2-Attention-and-Joy/transcript_en.txt": "6038d905cfcf680d05b0c656e4022cfbfe84409d",
+  "talks/1977-01-27_Seminar-Day-2-Attention-and-Joy/1-Seminar-Day-2/source/en.srt": "8ca9ce2574f3bbba5955434140c6958250a1b20d",
+  "talks/1977-01-27_Seminar-Day-2-Attention-and-Joy/1-Seminar-Day-2/source/whisper.json": "cbc02116abf50e44e52c98ea7ca241fe2aff9b2a"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 2
+ }
+}

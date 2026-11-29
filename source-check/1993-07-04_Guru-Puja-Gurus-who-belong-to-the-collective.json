@@ -1,0 +1,414 @@
+{
+ "talk_id": "1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 694260,
+   "text": "“Alright. -> “All right.”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 909220,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1222570,
+   "text": "because -> that",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1501130,
+   "text": "Realised-soul -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1566120,
+   "text": "Self-realisation. -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1867070,
+   "text": "your Self -> yourself",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 2002200,
+   "text": "Realised-souls -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2117860,
+   "text": "Alright, -> All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2231350,
+   "text": "[It] may be -> Maybe",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2262740,
+   "text": "Realisation, it -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2298670,
+   "text": "Realisations -> Realizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2315580,
+   "text": "Realisation, -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2324720,
+   "text": "Realisation. -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2385110,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2485990,
+   "text": "if -> like",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2885630,
+   "text": "you are -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 3047760,
+   "text": "It’s a -> The",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 3061400,
+   "text": "Realised-souls, -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 3634420,
+   "text": "they were -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 163338,
+   "text": "“Alright. -> “All right.”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 275407,
+   "text": "Realisation, -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 691640,
+   "text": "because -> that",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 802124,
+   "text": "Realisation -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 970204,
+   "text": "Realised-soul -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 983124,
+   "text": "who is -> who’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1035197,
+   "text": "Self-realisation. -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1336141,
+   "text": "your Self -> yourself",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1471273,
+   "text": "Realised-souls -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1731810,
+   "text": "Realisation, it -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1767741,
+   "text": "Realisations -> Realizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1784656,
+   "text": "Realisation, -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1901782,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1955066,
+   "text": "if -> like",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2371143,
+   "text": "have balance -> are balanced",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2516833,
+   "text": "It’s a -> The",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2530474,
+   "text": "Realised-souls, -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 3103497,
+   "text": "they were -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 3168785,
+   "text": "is -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective/meta.yaml": "f8de48fac0aac8d0a83b49b581a3995d27324fb1",
+  "talks/1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective/transcript_en.txt": "4917e5034a83a4c400e09f74892bade35d1a58f4",
+  "talks/1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective/Guru-Puja/source/en.srt": "4bd2865b8db66f3f4372d7a904c3d4bd9ed90795",
+  "talks/1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective/Guru-Puja/source/whisper.json": "7433728f6017bff407c37d54752e5f0186309e1a",
+  "talks/1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective/Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective/source/en.srt": "8d1575fed77bc2c0b679bc545612b73d183d5a28",
+  "talks/1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective/Guru-Puja-Talk-Gurus-Who-Belong-To-The-Collective/source/whisper.json": "bdc38cdbabf0938431a721908b3e28d5bebf9a3e"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 38
+ }
+}

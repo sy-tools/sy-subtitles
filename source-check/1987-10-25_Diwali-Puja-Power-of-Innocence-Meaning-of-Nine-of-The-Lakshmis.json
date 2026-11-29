@@ -1,0 +1,44 @@
+{
+ "talk_id": "1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Diwali-Puja-Talk",
+   "srt": "final/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Diwali-Puja",
+   "srt": "final/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Diwali-Puja",
+   "line": 82,
+   "line_end": 174,
+   "at_ms": 3796020,
+   "text": "Have you got the Ashta Lakshmi Stotra? You got Ashta Lakshmi Stotra, no? You have. Now, first we’ll do the Ganesha Puja. All right? First we’ll do the Ganesha Puja. You know Atharva Sheersha? You…",
+   "witness": "whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis/meta.yaml": "7cd32a9355a007e7cf98df06daf237226f6862e6",
+  "talks/1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis/transcript_en.txt": "26df40dcb698680dbfdc387289ad85085910462c",
+  "talks/1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis/Diwali-Puja-Talk/final/en.srt": "09b9e42ee248b7343994fbcd4ed23ef3a28adb8a",
+  "talks/1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis/Diwali-Puja-Talk/source/whisper.json": "d3c00e9824b06873d638a3087ef419635320ea0b",
+  "talks/1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis/Diwali-Puja/final/en.srt": "8e77d8cdd4584ed8b3f65d9c167e530b2e36fa5e",
+  "talks/1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis/Diwali-Puja/source/whisper.json": "3b087875723d0b8e226bf6b664e59f5f1408865c"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 0
+ }
+}

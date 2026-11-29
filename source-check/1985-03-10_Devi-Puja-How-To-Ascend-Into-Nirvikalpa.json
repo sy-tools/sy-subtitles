@@ -1,0 +1,714 @@
+{
+ "talk_id": "1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Devi-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 27415,
+   "text": "Breeze will blow, now you won’t have problems.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Devi-Puja",
+   "line": 73,
+   "line_end": 76,
+   "at_ms": 2358640,
+   "text": "Just I’ll have some more water. (Puja begins) Small children can come up. Yogi: Small",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 27415,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 187561,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 202561,
+   "text": "benefit [from] it, -> be benefited,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 256121,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 269441,
+   "text": "Sahaj Yog,” -> Sahaja Yoga\"",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 286681,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 286681,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 295041,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 396561,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 468401,
+   "text": "and -> or",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 498641,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 530401,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 573201,
+   "text": "centred -> centered",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 578681,
+   "text": "centred -> centered",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 597281,
+   "text": "seekers -> seeker",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 838641,
+   "text": "which -> who",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1135681,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1238201,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1241921,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1289281,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1302241,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1477321,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1480041,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1488601,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 1611841,
+   "text": "any -> anything",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 1625721,
+   "text": "neutralise -> neutralize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1687281,
+   "text": "programme, -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 1780721,
+   "text": "Any time, -> Anytime,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 1808161,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1844441,
+   "text": "you’d -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 1873361,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 1930201,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 1944361,
+   "text": "experience, -> experiencer,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 2105960,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 252600,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 267600,
+   "text": "benefit [from] it, -> be benefited,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 296160,
+   "text": "Realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 321160,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 347920,
+   "text": "Sahaj Yog,” -> Sahaja Yoga\",",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 351720,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 351720,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 360080,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 461600,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 533440,
+   "text": "and -> or",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 563680,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 577920,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 638240,
+   "text": "centred -> centered",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 693880,
+   "text": "it’s -> that's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 903680,
+   "text": "which -> who",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1200720,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1234640,
+   "text": "colour: -> color.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1306960,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1354320,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1408480,
+   "text": "you -> he",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1542360,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1545080,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1553640,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1555760,
+   "text": "behaviour, -> behavior,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 1676880,
+   "text": "any -> anything",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 1690760,
+   "text": "neutralise -> neutralize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 1702800,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1752320,
+   "text": "programme, -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 1845760,
+   "text": "Any time, -> Anytime,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 1873200,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 1885440,
+   "text": "Again -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 2329200,
+   "text": "Realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa/meta.yaml": "db3770a7a1dcc7f07c1bf06fc8f0758ff32102c0",
+  "talks/1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa/transcript_en.txt": "c6cb2599953b9cb71742c1980557064d471146e7",
+  "talks/1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa/Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa/source/en.srt": "3cd3580eeed531e90bbf6c36e12a6452a866eec8",
+  "talks/1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa/Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa/source/whisper.json": "142a97bb0fe1ca71bb3ad1444ec373f73418571e",
+  "talks/1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa/Devi-Puja/source/en.srt": "427caa5d8ad5d61ba4e06b9dfe5b7ca145304202",
+  "talks/1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa/Devi-Puja/source/whisper.json": "74a4447ed84254d57f24a7212f38aa30a7d962b0"
+ },
+ "counts": {
+  "not_in_video": 2,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 66
+ }
+}

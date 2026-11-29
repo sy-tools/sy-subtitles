@@ -1,0 +1,1354 @@
+{
+ "talk_id": "1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Navaratri-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 384734,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 400854,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 489654,
+   "text": "somea -> some",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 548934,
+   "text": "secretive. -> secret.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 567254,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 584934,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 645774,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 671494,
+   "text": "ofyour -> of your",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 715534,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 722014,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 761254,
+   "text": "if -> that",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 794654,
+   "text": "W ithout -> without",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 812814,
+   "text": "havefull -> have full",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 824174,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1018094,
+   "text": "Milano, a -> Milan,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1037174,
+   "text": "(on vibrations). -> Then",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1068814,
+   "text": "I’ve -> I",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1144254,
+   "text": "5 -> five",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1205774,
+   "text": "alright. -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1223494,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1223494,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1227174,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1230854,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1255934,
+   "text": "you are -> you're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1326174,
+   "text": "ourselves -> yourself",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1365094,
+   "text": "“Alright, -> \"All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1427374,
+   "text": "all -> idea",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1430654,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1451254,
+   "text": "“O -> \"Oh",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1538494,
+   "text": "this -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1592174,
+   "text": "and say -> otherwise,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1692494,
+   "text": "beings -> being,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1787654,
+   "text": "worse”. “Then -> sick.\" But",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1802494,
+   "text": "hisarm. -> his arm.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1852854,
+   "text": "doctor starts -> doctors start",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1945934,
+   "text": "alright. -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1998094,
+   "text": "there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2028774,
+   "text": "organisation -> organization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2106534,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2149534,
+   "text": "organised -> organized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2168414,
+   "text": "here.he programme -> the program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2227094,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2358414,
+   "text": "thecar -> the car",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2376414,
+   "text": "did not -> didn't",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2475734,
+   "text": "“Alright, -> \"All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 2501854,
+   "text": "What -> but",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2529454,
+   "text": "are -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2548854,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2631574,
+   "text": "300 -> three hundred",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2642454,
+   "text": "24 -> twenty-four",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2646134,
+   "text": "alright. -> \"All right.\"",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2656694,
+   "text": "it -> which",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2660734,
+   "text": "12 -> twelve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2707254,
+   "text": "3 -> three",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2747654,
+   "text": "3 -> three",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2759414,
+   "text": "I will -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2870854,
+   "text": "realisation -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 2916014,
+   "text": "It is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 2996334,
+   "text": "and he will -> then he'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3136814,
+   "text": "She is -> She's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3154654,
+   "text": "slokas -> Shlokas",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3162574,
+   "text": "She is -> She's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3372254,
+   "text": "2000 -> Two thousand",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3372254,
+   "text": "will -> would",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3405134,
+   "text": "Judgement, -> Judgment,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 37076,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 185156,
+   "text": "secretive. -> secret.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 203476,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 221156,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 307716,
+   "text": "ofyour -> of your",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 351756,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 358236,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 365636,
+   "text": "Alright, -> All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 382996,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 449036,
+   "text": "havefull -> have full",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 460396,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 484396,
+   "text": "ofspirituality -> of spirituality",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 496556,
+   "text": "realisation, -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 525556,
+   "text": "another, -> other",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 559476,
+   "text": "things -> thing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 569436,
+   "text": "colour -> color",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 654316,
+   "text": "Milano, a -> Milan,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 657276,
+   "text": "Milano, onrent, -> Milan, on rent,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 673396,
+   "text": "(on vibrations). -> Then",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 705036,
+   "text": "I’ve -> I",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 708236,
+   "text": "I’ve -> I",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 727076,
+   "text": "judgement, -> judgment",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 727076,
+   "text": "There is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 780476,
+   "text": "5 -> five",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 841996,
+   "text": "alright. -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 853796,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 859716,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 962396,
+   "text": "ourselves -> yourself",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1066876,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1087476,
+   "text": "“O -> \"Oh",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1174716,
+   "text": "this -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1181396,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1228396,
+   "text": "and say -> otherwise,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1275276,
+   "text": "give -> gives",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1423876,
+   "text": "worse”. “Then -> sick.\" But",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1438716,
+   "text": "hisarm. -> his arm.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1533316,
+   "text": "alright?”. -> all right?\"",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1568876,
+   "text": "alright, -> all right",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1582156,
+   "text": "alright. -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1664996,
+   "text": "organisation -> organization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1742756,
+   "text": "realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1777796,
+   "text": "organises, -> organizes,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1785756,
+   "text": "organised -> organized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 1804636,
+   "text": "here.he programme -> the program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1863316,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1961556,
+   "text": "is -> that",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 1994636,
+   "text": "thecar -> the car",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2108396,
+   "text": "alright, -> all right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 2138076,
+   "text": "What -> but",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2165676,
+   "text": "are -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2185076,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2267796,
+   "text": "300 -> three hundred",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2292916,
+   "text": "it -> which",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2296956,
+   "text": "12 -> twelve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2343476,
+   "text": "3 -> three",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2383876,
+   "text": "round -> around",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2383876,
+   "text": "3 -> three",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2395636,
+   "text": "I will -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2441916,
+   "text": "I´ll -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 2552236,
+   "text": "It is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 2632556,
+   "text": "and he will -> then he'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 2790876,
+   "text": "slokas -> Shlokas",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 2798796,
+   "text": "She is -> She's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3008476,
+   "text": "2000 -> Two thousand",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3008476,
+   "text": "will -> would",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3015716,
+   "text": "2000 -> two thousand",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3041356,
+   "text": "Judgement, -> Judgment",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya/meta.yaml": "808670f085b6a6b0e49a5cab4a55590cc8366ba1",
+  "talks/1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya/transcript_en.txt": "fb1fb3aadc88ee985658cb4ba60d69aac530e208",
+  "talks/1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya/Navaratri-Puja-Cabella-Italy-DP-RAW/source/en.srt": "9c35ff3ee1613c46c641f8487b726706962698a2",
+  "talks/1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya/Navaratri-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "7c914cebd456f2ccb8d4b56f5bac0fcad7d48636",
+  "talks/1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya/Navaratri-Puja-Talk/source/en.srt": "aba975f786f609571fd732c4fb1bec7cab892bf0",
+  "talks/1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya/Navaratri-Puja-Talk/source/whisper.json": "5e89d9648efe6eeaae8ed9db025ab4ff945f61a7"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 132
+ }
+}

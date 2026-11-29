@@ -1,0 +1,44 @@
+{
+ "talk_id": "1992-07-25_Shri-Durga-Mahakali-Puja-France-is-going-down-and-down",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Durga-Mahakali-Puja-Paris-France-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Durga-Mahakali-Puja-Talk-Paris-France-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Durga-Mahakali-Puja-Paris-France-DP",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 1893340,
+   "text": "They’ll repeat it twice, so you can also. I don’t think all of you have heard it, because those who came to Guru puja must have.",
+   "witness": "whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1992-07-25_Shri-Durga-Mahakali-Puja-France-is-going-down-and-down/meta.yaml": "cfa5342a2827dfbd57f8536c5b7fc268993d0b25",
+  "talks/1992-07-25_Shri-Durga-Mahakali-Puja-France-is-going-down-and-down/transcript_en.txt": "289f5ec2ac0471e0a666c1075b5f17bfadadf0e8",
+  "talks/1992-07-25_Shri-Durga-Mahakali-Puja-France-is-going-down-and-down/Durga-Mahakali-Puja-Paris-France-DP/source/en.srt": "202b07f6529fc0b4ac08cbe07cfb9c8690bc602d",
+  "talks/1992-07-25_Shri-Durga-Mahakali-Puja-France-is-going-down-and-down/Durga-Mahakali-Puja-Paris-France-DP/source/whisper.json": "0af40784f6f3412a79b78096dd86f3d71ace18d2",
+  "talks/1992-07-25_Shri-Durga-Mahakali-Puja-France-is-going-down-and-down/Durga-Mahakali-Puja-Talk-Paris-France-DP/source/en.srt": "202b07f6529fc0b4ac08cbe07cfb9c8690bc602d",
+  "talks/1992-07-25_Shri-Durga-Mahakali-Puja-France-is-going-down-and-down/Durga-Mahakali-Puja-Talk-Paris-France-DP/source/whisper.json": "d7ec8091963f533ebe40c32cc17a66aeb0460b81"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 0
+ }
+}

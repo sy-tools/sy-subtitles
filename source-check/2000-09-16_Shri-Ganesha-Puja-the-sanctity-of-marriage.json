@@ -1,0 +1,34 @@
+{
+ "talk_id": "2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage",
+ "verdict": "failed",
+ "reasons": [
+  "Shri-Ganesha-Puja-Talk: no whisper",
+  "Shri-Ganesha-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Shri-Ganesha-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Shri-Ganesha-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/meta.yaml": "a9791caf5c9b7effa2f343a84b0387781cf6d502",
+  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/transcript_en.txt": "61290f6f2ee6188940db6daf0a3b700ec3dc2147",
+  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja-Talk/source/en.srt": "94a5ef637c7f4fff1edc7c7457421c58956e273e",
+  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja/source/en.srt": "8534a83e92bb9369ac8f4db417f4df3d45c76b6e"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

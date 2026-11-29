@@ -1,0 +1,98 @@
+{
+ "talk_id": "2000-07-23_Guru-Puja-Shraddha",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja-Talk-Shraddha",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja-1st-Talk-after-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Guru-Puja-2nd-Talk-after-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Guru-Puja",
+   "line": 33,
+   "line_end": 39,
+   "at_ms": 7784010,
+   "text": "Yesterday we saw the beautiful drama of Shri Rama. It was done so beautifully that my heart was filled with admiration and I couldn’t say anything. It’s a very good work. And that’s what happens to…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-1st-Talk-after-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 35237,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-1st-Talk-after-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 47532,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-1st-Talk-after-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 81392,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-2nd-Talk-after-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 56057,
+   "text": "Sahaj -> sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2000-07-23_Guru-Puja-Shraddha/meta.yaml": "61169c0231083acf90893476540e011a9f7158fd",
+  "talks/2000-07-23_Guru-Puja-Shraddha/transcript_en.txt": "37938f3d3df1f2246b9e0ea83146752c7c67a632",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja/source/en.srt": "69b4a7052dc03441160ee283628b3017a50acfb1",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja/source/whisper.json": "f3cc855ba3d66147214cda819142180c8e8f71d8",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja-Talk-Shraddha/source/en.srt": "c2897b72cffd22706de18c8ef2442a15951169fe",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja-Talk-Shraddha/source/whisper.json": "fd4576eefcc93cf18082f1e8c8e569d19ff43709",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja-1st-Talk-after-Puja/source/en.srt": "0fcae46f3c899f819dc0c483b5bbe1559cb0a650",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja-1st-Talk-after-Puja/source/whisper.json": "f74da675f406a7f83ebe8bb3646242168037ac3e",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja-2nd-Talk-after-Puja/source/en.srt": "b6df0a32db69bbcb5a119dbdb611307c50897ef0",
+  "talks/2000-07-23_Guru-Puja-Shraddha/Guru-Puja-2nd-Talk-after-Puja/source/whisper.json": "d66a7049aa25928f87621a34de74170e6a5e9ac6"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 1,
+  "wording": 4
+ }
+}

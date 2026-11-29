@@ -1,0 +1,107 @@
+{
+ "talk_id": "1983-11-05_Eve-of-Diwali-Puja-Talk-to-Sahaja-Yogis-Money-Sleep-Bhoots-Lethargy",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Talk-To-Sahaja-Yogis",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 25895,
+   "text": "Talk in ashram, Bonfire Night with Mother at Diwali. Surbiton (UK), 5 November 1983.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 76,
+   "line_end": 86,
+   "at_ms": 4183101,
+   "text": "So, I am told you are going to give Me some music program today. So why not go downstairs, it’s a bigger room. Have you cleared it out that bigger room? Downstairs. People also can sit on the…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 551807,
+   "text": "I hope you have not talked about, have you? All right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1939328,
+   "text": "What is our job? Is to give realizations to others, spread Sahaja Yoga, keep ourselves pure,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 479495,
+   "text": "all right, -> alright,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 779597,
+   "text": "were -> are",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 825156,
+   "text": "O’ -> said,\"Oh",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3064447,
+   "text": "there -> down,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1983-11-05_Eve-of-Diwali-Puja-Talk-to-Sahaja-Yogis-Money-Sleep-Bhoots-Lethargy/meta.yaml": "2e1754f773f3090ad645ad099553df2300069925",
+  "talks/1983-11-05_Eve-of-Diwali-Puja-Talk-to-Sahaja-Yogis-Money-Sleep-Bhoots-Lethargy/transcript_en.txt": "21d06d4cc08ff5c939bf88da1953eed054e95e4d",
+  "talks/1983-11-05_Eve-of-Diwali-Puja-Talk-to-Sahaja-Yogis-Money-Sleep-Bhoots-Lethargy/Talk-To-Sahaja-Yogis/source/en.srt": "d4384e5f5c773f66f7105cc1cdce66df4d30fe9d",
+  "talks/1983-11-05_Eve-of-Diwali-Puja-Talk-to-Sahaja-Yogis-Money-Sleep-Bhoots-Lethargy/Talk-To-Sahaja-Yogis/source/whisper.json": "f132d8bb8676aea1f931d2cf3fafe9b7f9524ec8"
+ },
+ "counts": {
+  "not_in_video": 2,
+  "not_in_transcript": 2,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 4
+ }
+}

@@ -1,0 +1,144 @@
+{
+ "talk_id": "1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Easter-Puja-London-DP-RAW",
+   "srt": "final/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Easter-Puja-Talk-London-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Easter-Puja-London-DP-RAW",
+   "line": 814,
+   "line_end": null,
+   "at_ms": 11029355,
+   "text": "Ask the Agni itself, one hand towards that, one hand towards me.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-London-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 126560,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-London-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 155448,
+   "text": "offerings. So, -> a friend. The",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-London-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1871857,
+   "text": "circumscribe -> circumcise",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-London-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1943371,
+   "text": "moulded. -> molded.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-London-DP-RAW",
+   "line": 570,
+   "line_end": null,
+   "at_ms": 9646033,
+   "text": "alright. -> also.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-London-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 126560,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-London-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 155448,
+   "text": "offerings. So, -> a friend. The",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-London-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1743723,
+   "text": "their -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-London-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1871857,
+   "text": "circumscribe -> circumcise",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-London-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1943371,
+   "text": "moulded. -> molded.",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus/meta.yaml": "1c710728541bdeaa1c1359473038761a4d8dbd48",
+  "talks/1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus/transcript_en.txt": "ae0c839c138ba5195954351731a9ff31b9038965",
+  "talks/1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus/Easter-Puja-London-DP-RAW/final/en.srt": "78ce7087d66355f6882a760a5a006d0b8b61cdea",
+  "talks/1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus/Easter-Puja-London-DP-RAW/source/whisper.json": "c6692570f3fdd63c36b782963a2444890dba8ebe",
+  "talks/1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus/Easter-Puja-Talk-London-DP-RAW/source/en.srt": "515d0319353ecc70667a70299958db72b0429f60",
+  "talks/1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus/Easter-Puja-Talk-London-DP-RAW/source/whisper.json": "9db95eb7b6c134ba713c9c5bca3df0ebede517ce"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 10
+ }
+}

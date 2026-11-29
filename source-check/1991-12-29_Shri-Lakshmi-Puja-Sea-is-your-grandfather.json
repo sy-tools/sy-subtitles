@@ -1,0 +1,64 @@
+{
+ "talk_id": "1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Lakshmi-Puja-Marathi-English-Alibag-India-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Lakshmi-Puja-Marathi-English-Alibag-India-DP",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1978970,
+   "text": "So today we’ll have a Lakshmi pujan, because of the Sea, and I think that will help everyone.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1853580,
+   "text": "So today we’ll have a Lakshmi pujan, because of the Sea, and I think that will help everyone.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Lakshmi-Puja-Marathi-English-Alibag-India-DP",
+   "line": 6,
+   "line_end": 21,
+   "at_ms": 887298,
+   "text": "To this Chalmaal village we have come many times, Mumbaikar also came many times, and many people from all over the world have come here many times. I’m glad to hear that the people stopped drinking…",
+   "witness": "srt",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather/meta.yaml": "f7753bf73395a452d6ce267cf07212773b077680",
+  "talks/1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather/transcript_en.txt": "a22cb846ecb454ead2c3eadd90f0be1117bdde39",
+  "talks/1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather/Lakshmi-Puja-Marathi-English-Alibag-India-DP/source/en.srt": "37f9f4190d94c3ac3942b8162f2a721d51d554e9",
+  "talks/1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather/Lakshmi-Puja-Marathi-English-Alibag-India-DP/source/whisper.json": "b5ce5cbfa22aca593e1ec050b31a2c5a236d5811",
+  "talks/1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather/Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP/source/en.srt": "e41738ecf721833d54d5ac05f99b59d057b6377f",
+  "talks/1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather/Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP/source/whisper.json": "0f462e898e5ba3817071ad84096c9d2d0b105477"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 2,
+  "wording": 0
+ }
+}

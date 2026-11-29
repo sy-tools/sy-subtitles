@@ -1,0 +1,114 @@
+{
+ "talk_id": "1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Fatima-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Fatima-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Fatima-Puja",
+   "line": 7,
+   "line_end": 8,
+   "at_ms": 249180,
+   "text": "Sorry, [unclear] it spoils the carpets, be careful. Please be seated. Sorry. I hope you can hear Me all the way, can you? Come forward a little bit. [Starts at 4:08] It is",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Fatima-Puja",
+   "line": 46,
+   "line_end": 54,
+   "at_ms": 2642300,
+   "text": "Right. So, now we have very few children. How many children we have? Sahaja Yogi: Four, Shri Mataji, for the puja. Shri Mataji: Come along, come along, come along. Let’s sing the Ganesha Stuthi.…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 958180,
+   "text": "this -> his",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2397660,
+   "text": "quite -> fighting",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 711520,
+   "text": "this -> his",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1811280,
+   "text": "extra”. -> let's go.”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2010080,
+   "text": "some time, -> sometime,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2151000,
+   "text": "quite -> fighting",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society/meta.yaml": "d024acf02416d19e592bfcfd2a35b295e8a3730e",
+  "talks/1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society/transcript_en.txt": "5c8d1fdcab3eec480157b3284945318c01f5caec",
+  "talks/1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society/Fatima-Puja/source/en.srt": "ae8b1c78267667de0025811af8ed5f220f36cdba",
+  "talks/1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society/Fatima-Puja/source/whisper.json": "938b95f7957772aa926c2d6afe83af34230b0d4d",
+  "talks/1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society/Fatima-Puja-Talk/source/en.srt": "6414150b9ccf19beca509e1fdb62646f9caa03f5",
+  "talks/1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society/Fatima-Puja-Talk/source/whisper.json": "792c8846e7549d5faa0fc563c7c296523224b30f"
+ },
+ "counts": {
+  "not_in_video": 2,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 6
+ }
+}
