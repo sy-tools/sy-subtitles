@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T06:45:50.540449+00:00",
+  "updated_at": "2026-11-29T07:02:29.313264+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -972,11 +972,11 @@
       "operator_issue": 1394
     },
     "1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan": {
-      "status": "pending",
+      "status": "approved",
       "reviewer": null,
       "issue_number": 1925,
-      "updated_at": "2026-11-28T23:10:22Z",
-      "operator_stage": "review",
+      "updated_at": "2026-11-29T07:02:04Z",
+      "operator_stage": "qa",
       "operator": "SlavaSubotskiy",
       "operator_issue": 1411
     },
