@@ -252,3 +252,22 @@ def test_the_mode_is_restored_and_leaving_it_brings_the_transcript_back(server, 
     page.wait_for_selector(".cell.en", timeout=WAIT_MS)
     assert page.is_visible("#review-grid")
     assert page.is_hidden("#review-findings")
+
+
+def test_the_switcher_opens_the_player_at_the_previews_time(server, page):  # noqa: F811
+    _wire(page)
+    _open_findings(page, server)
+    page.evaluate(f"location.hash = '#/preview/{TALK}/Test-Video-2'")
+    page.wait_for_function(
+        "window.previewState && previewState.videoSlug === 'Test-Video-2' && previewState.player", timeout=WAIT_MS
+    )
+    page.evaluate("window._vimeoPlayer._setTime(30)")
+    page.wait_for_function("Math.abs(previewState.currentTime - 30) < 0.5", timeout=WAIT_MS)
+
+    page.click("#talk-nav [data-screen='review']")
+
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    _player_at(page, "Test-Video-2", 30)
+    page.wait_for_function("SyncPlayer.isOpen()", timeout=WAIT_MS)
+    assert page.is_visible("#sync-player-bar")
+    assert page.is_visible("#btn-sync-player")
