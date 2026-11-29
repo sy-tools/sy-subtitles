@@ -19,8 +19,14 @@ permissions:
 # Overlapping runs race on the final push: the loser's push is rejected
 # non-fast-forward, which would surface as a spurious red on a PR whose
 # sync actually succeeded. One run per PR, newest wins.
+#
+# Draft-payload runs get a group of their own. Finalizing a draft pushes
+# the last commit and then flips the PR ready; the `synchronize` run for
+# that push still carries draft=true and can be queued AFTER the
+# `ready_for_review` run. In a shared group it cancels the real run and is
+# then skipped by the draft guard below — and the sync never runs at all.
 concurrency:
-  group: sync-pr-${{ github.event.pull_request.number }}
+  group: sync-pr-${{ github.event.pull_request.number }}-draft-${{ github.event.pull_request.draft }}
   cancel-in-progress: true
 
 jobs:
