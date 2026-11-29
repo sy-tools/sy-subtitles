@@ -435,6 +435,22 @@ describe('maybeInstallResize', () => {
     assert.strictEqual(page.css('--freshness-h'), '25px');
     assert.strictEqual(page.css('--view-header-h'), '48px');
   });
+
+  it('tracks the sticky player height for the list summary to pin under', () => {
+    const page = fakePage();
+    page.container.offsetHeight = 640;
+    const r = buildFromFakes(page);
+    r.maybeInstallResize();
+    assert.strictEqual(page.css('--preview-chrome-h'), '640px');
+    const obs = page.observers.resize.filter((o) => o.target === page.container);
+    assert.strictEqual(obs.length, 1);
+    page.container.offsetHeight = 500;
+    obs[0].cb();
+    assert.strictEqual(page.css('--preview-chrome-h'), '500px');
+    r.maybeInstallResize();
+    assert.strictEqual(page.observers.resize.filter((o) => o.target === page.container).length, 1,
+      'one observer per page, not one per navigation');
+  });
 });
 
 describe('stored player height', () => {

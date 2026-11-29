@@ -368,8 +368,11 @@ a.pipe-run:hover { border-color: var(--fg4); }
   padding: 8px 16px; font-size: 14px; cursor: pointer; touch-action: manipulation; }
 .controls button:active { background: var(--border3); }
 #time-display { color: var(--fg6); font-size: 13px; font-family: monospace; }
-.preview-list { max-width: 960px; margin: 0 auto; padding: 0 8px; }
-.preview-list summary { color: var(--fg5); cursor: pointer; padding: 8px; font-size: 14px; }
+/* width: auto margins in a flex column shrink the box to its content, so the
+   summary would follow the rows' width as they come and go. The box keeps the
+   player's width; the rows centre themselves inside it instead. */
+.preview-list { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 8px; }
+.preview-list summary { color: var(--fg5); cursor: pointer; padding: 8px; font-size: 14px; text-align: center; }
 .preview-mode-toggle { display: inline-flex; border: 1px solid var(--border3); border-radius: 6px; overflow: hidden; }
 .preview-mode-toggle button { background: var(--bg4); color: var(--fg5); border: 0; padding: 6px 12px; font-size: 13px; cursor: pointer; border-radius: 0; }
 .preview-mode-toggle button + button { border-left: 1px solid var(--border3); }
@@ -385,7 +388,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .header > h1 { min-width: 0; }
 .header.preview-header > .preview-mode-toggle { justify-self: center; }
 .header.preview-header > .header-actions { justify-self: end; }
-.marker-list, .edit-list { list-style: none; }
+.marker-list, .edit-list { list-style: none; width: fit-content; max-width: 100%; margin: 0 auto; }
 .marker-item { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .marker-item .tc { color: var(--link); cursor: pointer; font-family: monospace; }
 .marker-item .tc:hover { text-decoration: underline; }
@@ -1125,6 +1128,18 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   flex: 1 1 auto;
   overflow: visible; /* let the page scroll handle it — the sticky parent keeps the chrome in place */
   padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+/* A sticky element never leaves its parent's box, and an empty list leaves
+   <details> no taller than its summary — so <details> fills the view down to
+   the page bottom, or the summary scrolls under the player with it. */
+#view-preview.active:not(.fs-mode) .preview-list > details { flex: 1 1 auto; }
+#view-preview.active:not(.fs-mode) .preview-list summary {
+  position: sticky;
+  top: calc(var(--freshness-h, 0px) + var(--view-header-h, 0px) + var(--preview-chrome-h, 0px));
+  z-index: 11;
+  background: var(--bg);
 }
 .sync-player-video iframe,
 #sync-player-mount iframe,
