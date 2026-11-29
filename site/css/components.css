@@ -386,7 +386,23 @@ a.pipe-run:hover { border-color: var(--fg4); }
    The 1fr/auto/1fr grid keeps the toggle visually centered when there's
    enough breathing room, and lets each side push in when content grows. */
 .header.preview-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; }
-.header.preview-header > h1 { justify-self: start; margin: 0; }
+.header.preview-header > .header-title { justify-self: start; }
+/* A talk screen's title block: the title, then the Preview · Review switcher
+   and the talk's amruta.org link, which wrap under it when the title is long. */
+.header-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-4); row-gap: var(--space-1); min-width: 0; }
+.header-title > h1 { margin: 0; min-width: 0; }
+/* The video/mode select is named after the talk, and on a phone a long name
+   pushed the page sideways; less its inline left margin (--space-3). */
+.header-title .select-chip { max-width: calc(100% - var(--space-3)); }
+.screen-nav { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-4);
+  font-family: var(--f-sans); font-size: var(--text-base); }
+.screen-switch { display: inline-flex; align-items: center; gap: var(--space-1); }
+.screen-switch__item { padding: var(--space-1) var(--space-2); color: var(--link); border-bottom: 2px solid transparent; }
+.screen-switch__item[aria-current="page"] { color: var(--fg2); border-bottom-color: var(--link); cursor: default; }
+.screen-switch__item[aria-current="page"]:hover { text-decoration: none; }
+.screen-nav__amruta { color: var(--fg5); }
+/* Author displays outrank the UA's [hidden]. */
+.screen-switch[hidden], .screen-nav__amruta[hidden] { display: none; }
 .header.preview-header > .preview-mode-toggle { justify-self: center; }
 .header.preview-header > .header-actions { justify-self: end; }
 .marker-list, .edit-list { list-style: none; }
@@ -486,6 +502,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
   /* Header action buttons wrap cleanly and hit the 44px touch target. */
   .header { padding: 10px 12px; }
   .header h1 { font-size: 16px; flex: 1 1 100%; }
+  .header-title { flex: 1 1 100%; }
   .header-actions { flex-wrap: wrap; gap: 6px; width: 100%; }
   /* Scoped to the row itself: the export menu hangs inside .header-actions, and
      a descendant selector would stretch its menu rows to the header row's

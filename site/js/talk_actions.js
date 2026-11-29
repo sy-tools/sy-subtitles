@@ -60,9 +60,69 @@ function previewRedirect(tk) {
   return counted(tk).length === 0 ? '#/review/' + tk.id : null;
 }
 
+function isPreviewableVideo(v) {
+  var playable = typeof isPlayableSource === 'function' ? isPlayableSource : require('./video_player').isPlayableSource;
+  return !!(v && v.hasSrt && playable(v.source));
+}
+
+// The video the card's preview link opens: the last-viewed one while it can
+// still be previewed, else the first that can. null = nothing to preview.
+function previewTargetVideo(tk, lastSlug) {
+  var valid = ((tk && tk.videos) || []).filter(isPreviewableVideo);
+  return (lastSlug && valid.find(function (v) { return v.slug === lastSlug; })) || valid[0] || null;
+}
+
+// The Preview · Review switcher in the header of a talk's two screens offers
+// exactly what the talk's card offers. The preview opens the video the screen
+// is on (the preview's own, the review's docked player) when it can be
+// previewed, and otherwise the card's choice.
+function screenSwitchTargets(tk, videoSlug, lastSlug) {
+  var actions = talkActionVisibility(tk);
+  var video = null;
+  if (actions.preview) {
+    video = ((tk.videos || []).find(function (v) { return v.slug === videoSlug && isPreviewableVideo(v); }))
+      || previewTargetVideo(tk, lastSlug);
+  }
+  return {
+    preview: video ? '#/preview/' + tk.id + '/' + video.slug : null,
+    review: actions.review ? '#/review/' + tk.id : null,
+  };
+}
+
+// amruta_url comes from meta.yaml, which a PR or the bookmarklet writes, so it
+// passes the same scheme allowlist as the card's link. Returned unescaped: it
+// goes into an href property, not into HTML.
+function talkAmrutaHref(tk) {
+  var url = (tk && tk.amrutaUrl) || '';
+  var allowed = typeof safeHref === 'function' ? safeHref : require('./html_escape').safeHref;
+  return allowed(url) ? url : '';
+}
+
+// The playback position the switcher carries to the other screen. In memory
+// and taken once: it survives the hash change, while a reload or a pasted
+// deep link starts with nothing.
+function makeScreenHandoff() {
+  var held = null;
+  return {
+    give: function (talkId, videoSlug, sec) {
+      var ok = typeof sec === 'number' && isFinite(sec) && sec >= 0;
+      held = ok ? { talkId: talkId, videoSlug: videoSlug, sec: sec } : null;
+    },
+    take: function (talkId) {
+      var h = held;
+      held = null;
+      return h && h.talkId === talkId ? { videoSlug: h.videoSlug, sec: h.sec } : null;
+    },
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     talkActionVisibility: talkActionVisibility,
+    previewTargetVideo: previewTargetVideo,
+    screenSwitchTargets: screenSwitchTargets,
+    talkAmrutaHref: talkAmrutaHref,
+    makeScreenHandoff: makeScreenHandoff,
     previewRedirect: previewRedirect,
     reviewColumnLangs: reviewColumnLangs,
     subtitlesOnlyReviewVideo: subtitlesOnlyReviewVideo,

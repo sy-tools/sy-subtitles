@@ -191,9 +191,18 @@
 <!-- === PREVIEW VIEW === -->
 <div id="view-preview" class="view">
   <div class="header preview-header">
-    <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="p-title"></span>
-      <select id="preview-video-select" class="select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchPreviewVideo(this.value)"></select>
-    </h1>
+    <div class="header-title">
+      <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="p-title"></span>
+        <select id="preview-video-select" class="select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchPreviewVideo(this.value)"></select>
+      </h1>
+      <div class="screen-nav">
+        <nav id="p-screen-switch" class="screen-switch" aria-label="Preview or review the talk" data-i18n-aria-label="switch.label" hidden>
+          <a class="screen-switch__item" data-screen="preview" aria-current="page" data-i18n="switch.preview">Preview</a>
+          <a class="screen-switch__item" data-screen="review" onclick="SPA.switchScreen(event, 'review')" data-i18n="switch.review">Review</a>
+        </nav>
+        <a id="p-amruta-link" class="screen-nav__amruta" target="_blank" rel="noopener" title="Open on amruta.org" data-i18n-title="link.amruta" hidden></a>
+      </div>
+    </div>
     <div class="preview-mode-toggle" role="group">
       <button type="button" data-mode="edit" class="chip active" onclick="SPA.setPreviewMode('edit')" data-i18n="preview.mode_edit">&#x270E; Edit</button><button type="button" data-mode="marker" class="chip" onclick="SPA.setPreviewMode('marker')" data-i18n="preview.mode_marker">&#x1F4CC; Marker</button>
     </div>
@@ -347,10 +356,19 @@
 <!-- === REVIEW VIEW === -->
 <div id="view-review" class="view">
   <div class="header">
-    <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="r-title"></span>
-      <select id="review-mode-select" class="review-mode-toggle select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
-      </select>
-    </h1>
+    <div class="header-title">
+      <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="r-title"></span>
+        <select id="review-mode-select" class="review-mode-toggle select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
+        </select>
+      </h1>
+      <div class="screen-nav">
+        <nav id="r-screen-switch" class="screen-switch" aria-label="Preview or review the talk" data-i18n-aria-label="switch.label" hidden>
+          <a class="screen-switch__item" data-screen="preview" onclick="SPA.switchScreen(event, 'preview')" data-i18n="switch.preview">Preview</a>
+          <a class="screen-switch__item" data-screen="review" aria-current="page" data-i18n="switch.review">Review</a>
+        </nav>
+        <a id="r-amruta-link" class="screen-nav__amruta" target="_blank" rel="noopener" title="Open on amruta.org" data-i18n-title="link.amruta" hidden></a>
+      </div>
+    </div>
     <div class="header-actions">
       <span class="video-picker">
         <button id="btn-sync-player" class="btn" style="display:none"
@@ -2110,6 +2128,8 @@ function showPreview(talkId, videoSlug) {
 
   var talk = manifest ? manifest.talks.find(function(t) { return t.id === talkId; }) : null;
   var video = talk ? (talk.videos || []).find(function(v) { return v.slug === videoSlug; }) : null;
+  var handoff = screenHandoff.take(talkId);
+  var startSec = handoff && handoff.videoSlug === videoSlug ? handoff.sec : null;
 
   // Remember this as the last-viewed video for the talk so the index
   // link points here next time.
@@ -2178,6 +2198,11 @@ function showPreview(talkId, videoSlug) {
     previewState._legacyEdits = legacyEditMode;
     previewState.talk = talk;
     previewState.video = video;
+    if (startSec !== null) {
+      previewState.player.setCurrentTime(startSec).catch(function(e) {
+        console.warn('[SPA] preview handoff setCurrentTime failed:', e);
+      });
+    }
   } else {
     previewState = {
       talkId: talkId,
@@ -2232,6 +2257,7 @@ function showPreview(talkId, videoSlug) {
   renderMarkers();
   renderEditList();
   updateClearBtn();
+  renderScreenNav('preview', talk);
   // A burn dispatched here (or on another device/tab) keeps running in Actions
   // — pick the recorded run back up so leaving the page doesn't lose it.
   resumeBurnWatch(talkId, videoSlug);
@@ -2439,9 +2465,10 @@ function showPreview(talkId, videoSlug) {
         if (player.provider !== 'yt') setPreviewAspect(player, isCurrentPlayer);
         // Resume where the user left off on this video. Only fresh entries reach
         // here (sameVideo re-entry keeps the live player + position); trivial
-        // near-start positions are skipped by shouldResumePreviewPos.
-        var resumeSec = loadPreviewPos(talkId, videoSlug, localStorage);
-        if (shouldResumePreviewPos(resumeSec)) {
+        // near-start positions are skipped by shouldResumePreviewPos. A position
+        // the switcher brought from the review wins over both.
+        var resumeSec = startSec !== null ? startSec : loadPreviewPos(talkId, videoSlug, localStorage);
+        if (startSec !== null || shouldResumePreviewPos(resumeSec)) {
           player.setCurrentTime(resumeSec).catch(function(e) {
             console.warn('[SPA] preview resume setCurrentTime failed:', e);
           });
@@ -2548,6 +2575,58 @@ function flushPreviewPos() {
   if (_previewPosTimer) { clearTimeout(_previewPosTimer); _previewPosTimer = null; }
   writePreviewPosNow();
 }
+
+// ============================================================
+// Preview · Review switcher + amruta.org link (both screens' headers)
+// ============================================================
+var screenHandoff = makeScreenHandoff();
+
+function screenVideoSlug(screen) {
+  if (screen === 'preview') return previewState ? previewState.videoSlug : null;
+  return SyncPlayer.isActive() ? SyncPlayer.currentVideoSlug() : null;
+}
+
+function screenTargets(screen, talk) {
+  if (!talk) return { preview: null, review: null };
+  return screenSwitchTargets(talk, screenVideoSlug(screen), localStorage.getItem('sy_last_video_' + talk.id));
+}
+
+function renderScreenNav(screen, talk) {
+  var view = document.getElementById('view-' + screen);
+  var other = screen === 'preview' ? 'review' : 'preview';
+  var target = screenTargets(screen, talk)[other];
+  var nav = view.querySelector('.screen-switch');
+  // A switcher with nothing to switch to is only noise.
+  nav.hidden = !target;
+  if (target) nav.querySelector('[data-screen="' + other + '"]').setAttribute('href', target);
+  var amruta = view.querySelector('.screen-nav__amruta');
+  var href = talkAmrutaHref(talk);
+  amruta.hidden = !href;
+  if (href) {
+    amruta.href = href;
+    amruta.textContent = (talk.date || talk.id.substring(0, 10)) + ' ↗';
+  }
+}
+
+// The click decides the target itself, from where the screen is NOW: the
+// review's docked player may have been opened (or changed video) since the
+// header was drawn.
+SPA.switchScreen = function(e, to) {
+  // A modified click opens the href in a new tab, which carries no position.
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  var from = to === 'review' ? 'preview' : 'review';
+  var talk = from === 'preview' ? previewState.talk : reviewState.talk;
+  var target = screenTargets(from, talk)[to];
+  if (!target) return;
+  if (from === 'preview') {
+    screenHandoff.give(talk.id, previewState.videoSlug, previewState.currentTime);
+  } else {
+    var docked = SyncPlayer.isOpen();
+    screenHandoff.give(talk.id, SyncPlayer.currentVideoSlug(), docked ? SyncPlayer.currentTimeMs() / 1000 : null);
+  }
+  location.hash = target;
+};
 
 // Signed out, edit mode: the clipboard+editor flow is the only submit path.
 // Signed in there is NO submit button at all — edits auto-sync to the draft
@@ -3912,8 +3991,10 @@ function showReview(talkId) {
   reviewState.leftLang = langs.left;
   reviewState.rightLang = langs.right;
   reviewState.talk = talk;
+  reviewState.handoff = screenHandoff.take(talkId);
   document.getElementById('r-title').textContent = talk ? talk.title : talkId;
   document.title = 'Review: ' + (talk ? talk.title : talkId);
+  renderScreenNav('review', talk);
 
   migrateLegacyTranscriptDrafts(talkId, localStorage);
   var skey = transcriptReviewKey(talkId, reviewState.rightLang);
@@ -3952,6 +4033,12 @@ function showReview(talkId) {
     if (savedObj && savedObj.mode === 'findings' && !findingsOffered) savedObj = null;
     var srtOnlyVideo = subtitlesOnlyReviewVideo(talk);
     if (srtOnlyVideo && !(savedObj && (savedObj.mode === 'srt' || savedObj.mode === 'findings'))) savedObj = { mode: 'srt', video: srtOnlyVideo };
+    // Subtitle mode opened from a preview follows the preview's video.
+    var handoffVideo = reviewState.handoff && reviewState.handoff.videoSlug;
+    if (savedObj && savedObj.mode === 'srt'
+        && (talk.videos || []).some(function(v) { return v.hasSrt && v.slug === handoffVideo; })) {
+      savedObj = { mode: 'srt', video: handoffVideo };
+    }
     var opts = '<option value="transcript">' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
     var srtOptCount = 0;
     (talk.videos || []).forEach(function(v) {
@@ -4006,7 +4093,8 @@ function showReview(talkId) {
     statusEl.style.display = 'none';
     statusEl.classList.remove('status-error');
     updateTranscriptSyncBtn();
-    var savedSlug = localStorage.getItem(transcriptVideoStorageKey(talkId)) || '';
+    var savedSlug = (reviewState.handoff && reviewState.handoff.videoSlug)
+      || localStorage.getItem(transcriptVideoStorageKey(talkId)) || '';
     var videos = playableVideosForTalk(reviewState.talk);
     if (savedSlug && videos.some(function(v) { return v.slug === savedSlug; })) {
       SPA.openTranscriptVideo(savedSlug);
@@ -4028,6 +4116,15 @@ function showReview(talkId) {
 
 function transcriptVideoStorageKey(talkId) {
   return 'sy_review_transcript_video_' + talkId;
+}
+
+// The preview's position, once, for the video the review opened from it.
+// undefined = the player starts where it was left.
+function takeReviewStartMs(videoSlug) {
+  var h = reviewState.handoff;
+  if (!h || h.videoSlug !== videoSlug) return undefined;
+  reviewState.handoff = null;
+  return Math.round(h.sec * 1000);
 }
 
 function playableVideosForTalk(talk) {
@@ -4104,7 +4201,7 @@ SPA.openTranscriptVideo = function(videoSlug) {
     reviewState.videoSlug = videoSlug;
     applyTranscriptTimings(timings);
     localStorage.setItem(transcriptVideoStorageKey(reviewState.talkId), videoSlug);
-    SyncPlayer.init(reviewState.talkId, videoSlug);
+    SyncPlayer.init(reviewState.talkId, videoSlug, takeReviewStartMs(videoSlug));
     SyncPlayer.show();
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
@@ -4313,7 +4410,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   statusEl.style.display = 'block';
   renderReviewSkeleton();
 
-  SyncPlayer.init(talkId, videoSlug);
+  SyncPlayer.init(talkId, videoSlug, takeReviewStartMs(videoSlug));
 
   var talk = reviewState.talk;
   var srcLangs = reviewSourceSrtLangs(talk, videoSlug);

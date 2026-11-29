@@ -138,3 +138,92 @@ describe('previewRedirect', () => {
     assert.strictEqual(previewRedirect({ id: 'T', videos: [] }), null);
   });
 });
+
+describe('previewTargetVideo', () => {
+  const { previewTargetVideo } = require('../site/js/talk_actions');
+  const tk = { videos: [video({ slug: 'a', hasSrt: false }), video({ slug: 'b' }), video({ slug: 'c' })] };
+
+  it('picks the last-viewed video while it can still be previewed', () => {
+    assert.strictEqual(previewTargetVideo(tk, 'c').slug, 'c');
+  });
+
+  it('falls back to the first previewable video', () => {
+    assert.strictEqual(previewTargetVideo(tk, null).slug, 'b');
+    assert.strictEqual(previewTargetVideo(tk, 'a').slug, 'b');
+    assert.strictEqual(previewTargetVideo(tk, 'gone').slug, 'b');
+  });
+
+  it('is null when no video can be previewed', () => {
+    assert.strictEqual(previewTargetVideo({ videos: [video({ source: GD })] }, null), null);
+    assert.strictEqual(previewTargetVideo(null, null), null);
+  });
+});
+
+describe('screenSwitchTargets', () => {
+  const { screenSwitchTargets } = require('../site/js/talk_actions');
+  const tk = { id: 'T', hasEn: true, videos: [video({ slug: 'a' }), video({ slug: 'b' })] };
+
+  it('offers both screens of a talk the card offers both for', () => {
+    assert.deepStrictEqual(screenSwitchTargets(tk, null, null), { preview: '#/preview/T/a', review: '#/review/T' });
+  });
+
+  it('previews the video the screen is on, before the last-viewed one', () => {
+    assert.strictEqual(screenSwitchTargets(tk, 'b', 'a').preview, '#/preview/T/b');
+    assert.strictEqual(screenSwitchTargets(tk, null, 'b').preview, '#/preview/T/b');
+  });
+
+  it('ignores a current video that cannot be previewed', () => {
+    const mixed = { id: 'T', videos: [video({ slug: 'a' }), video({ slug: 'g', source: GD })] };
+    assert.strictEqual(screenSwitchTargets(mixed, 'g', null).preview, '#/preview/T/a');
+  });
+
+  it('offers no preview for a talk without previewable subtitles', () => {
+    assert.deepStrictEqual(screenSwitchTargets({ id: 'T', hasEn: true, videos: [] }, null, null),
+      { preview: null, review: '#/review/T' });
+  });
+
+  it('offers nothing for an unknown talk', () => {
+    assert.deepStrictEqual(screenSwitchTargets(null, null, null), { preview: null, review: null });
+  });
+});
+
+describe('talkAmrutaHref', () => {
+  const { talkAmrutaHref } = require('../site/js/talk_actions');
+
+  it('is the talk page on amruta.org, unescaped for an href property', () => {
+    assert.strictEqual(talkAmrutaHref({ amrutaUrl: 'https://www.amruta.org/a/?p=1&q=2' }),
+      'https://www.amruta.org/a/?p=1&q=2');
+  });
+
+  it('is empty for a missing or non-http link', () => {
+    assert.strictEqual(talkAmrutaHref({}), '');
+    assert.strictEqual(talkAmrutaHref(null), '');
+    assert.strictEqual(talkAmrutaHref({ amrutaUrl: 'javascript:alert(1)' }), '');
+  });
+});
+
+describe('makeScreenHandoff', () => {
+  const { makeScreenHandoff } = require('../site/js/talk_actions');
+
+  it('hands the time over once, to the same talk', () => {
+    const h = makeScreenHandoff();
+    h.give('T', 'a', 12.5);
+    assert.deepStrictEqual(h.take('T'), { videoSlug: 'a', sec: 12.5 });
+    assert.strictEqual(h.take('T'), null);
+  });
+
+  it('drops a handoff another talk takes', () => {
+    const h = makeScreenHandoff();
+    h.give('T', 'a', 12.5);
+    assert.strictEqual(h.take('U'), null);
+    assert.strictEqual(h.take('T'), null);
+  });
+
+  it('holds nothing for a time that is not a position', () => {
+    const h = makeScreenHandoff();
+    [undefined, null, NaN, -1, Infinity].forEach((sec) => {
+      h.give('T', 'a', sec);
+      assert.strictEqual(h.take('T'), null, String(sec));
+    });
+  });
+});
