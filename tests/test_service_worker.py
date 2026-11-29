@@ -12,6 +12,8 @@ Reuses the server/page fixtures from test_preview_spa.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
@@ -29,6 +31,9 @@ pytestmark = [pytest.mark.e2e, pytest.mark.flaky(reruns=2, reruns_delay=2)]
 
 CACHE = "sy-subtitles-c22"  # CACHE_NAME in sw.js (CACHE_VERSION = 22)
 SW_WAIT_MS = 15000
+CACHE_WAIT_MS = 10000
+
+CACHED = "async ([cache, path]) => !!(await (await caches.open(cache)).match(location.origin + path))"
 
 
 def _register_sw(page, server):  # noqa: F811
@@ -36,6 +41,25 @@ def _register_sw(page, server):  # noqa: F811
     page.goto(f"{server}/index.html")
     page.evaluate("() => navigator.serviceWorker.register('sw.js')")
     page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=SW_WAIT_MS)
+
+
+def _wait_until(page, predicate, arg=None, *, timeout_ms=CACHE_WAIT_MS, poll_ms=100):  # noqa: F811
+    """Poll an async page predicate until it resolves truthy, else raise.
+
+    Not page.wait_for_function: it does not await what the predicate returns,
+    and the Promise an async function returns is truthy, so that wait passes on
+    its first poll whatever the condition. Cache Storage is async-only, so there
+    is no synchronous state to hand it instead.
+    """
+    deadline = time.monotonic() + timeout_ms / 1000
+    while not page.evaluate(predicate, arg):
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"not met within {timeout_ms} ms: {predicate} (arg={arg!r})")
+        page.wait_for_timeout(poll_ms)
+
+
+def _wait_until_cached(page, path):  # noqa: F811
+    _wait_until(page, CACHED, [CACHE, path])
 
 
 class TestServiceWorker:
@@ -47,11 +71,7 @@ class TestServiceWorker:
     def test_immutable_asset_populates_versioned_cache(self, server, page):  # noqa: F811
         _register_sw(page, server)
         page.evaluate("() => fetch('icon.png')")
-        page.wait_for_function(
-            "async () => { const c = await caches.open('sy-subtitles-c22');"
-            " return !!(await c.match(location.origin + '/icon.png')); }",
-            timeout=10000,
-        )
+        _wait_until_cached(page, "/icon.png")
         assert CACHE in page.evaluate("() => caches.keys()")
 
     def test_immutable_asset_is_served_cache_first(self, server, page):  # noqa: F811
@@ -104,11 +124,7 @@ class TestServiceWorker:
         page.evaluate("() => navigator.serviceWorker.register('sw.js')")
         page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=SW_WAIT_MS)
         # The activate handler deletes every cache whose name != CACHE_NAME.
-        page.wait_for_function(
-            "async () => !(await caches.keys()).includes('sy-subtitles-c2')",
-            timeout=10000,
-        )
-        assert "sy-subtitles-c2" not in page.evaluate("() => caches.keys()")
+        _wait_until(page, "async (stale) => !(await caches.keys()).includes(stale)", "sy-subtitles-c2")
 
     def test_activate_keeps_current_version_cache(self, server, page):  # noqa: F811
         # The purge must delete OTHER versions, never the current one. Seed c3
@@ -143,13 +159,13 @@ class TestServiceWorker:
         # offline reload boot (the page + js loaded before the worker controlled,
         # so they would not otherwise be cached).
         _register_sw(page, server)
-        page.wait_for_function(
+        _wait_until(
+            page,
             "async () => { const c = await caches.open('sy-subtitles-c22');"
             " const us = (await c.keys()).map(r => r.url);"
             " return us.some(u => u.split('?')[0].endsWith('/index.html'))"
             " && us.filter(u => u.includes('/js/')).length >= 11"
             " && us.some(u => u.endsWith('/icon.png')); }",
-            timeout=10000,
         )
         shell = page.evaluate(
             "async () => { const c = await caches.open('sy-subtitles-c22');"
@@ -192,11 +208,7 @@ class TestServiceWorkerOffline:
         )
         assert miss is False, "precondition: icon.png must not be cached yet"
         page.evaluate("() => fetch('icon.png')")
-        page.wait_for_function(
-            "async () => { const c = await caches.open('sy-subtitles-c22');"
-            " return !!(await c.match(location.origin + '/icon.png')); }",
-            timeout=10000,
-        )
+        _wait_until_cached(page, "/icon.png")
         self._go_offline(page)
         try:
             ok = page.evaluate("async () => (await fetch('icon.png')).ok")
@@ -211,11 +223,7 @@ class TestServiceWorkerOffline:
         # all offline, and the localStorage degradation never gets a chance.
         _register_sw(page, server)
         page.evaluate("() => fetch('index.html')")
-        page.wait_for_function(
-            "async () => { const c = await caches.open('sy-subtitles-c22');"
-            " return !!(await c.match(location.origin + '/index.html')); }",
-            timeout=10000,
-        )
+        _wait_until_cached(page, "/index.html")
         self._go_offline(page)
         try:
             body = page.evaluate("async () => (await (await fetch('index.html')).text())")
@@ -230,11 +238,7 @@ class TestServiceWorkerOffline:
         _register_sw(page, server)
         # Seed a cached asset so we can prove the SW is still alive afterwards.
         page.evaluate("() => fetch('icon.png')")
-        page.wait_for_function(
-            "async () => { const c = await caches.open('sy-subtitles-c22');"
-            " return !!(await c.match(location.origin + '/icon.png')); }",
-            timeout=10000,
-        )
+        _wait_until_cached(page, "/icon.png")
         self._go_offline(page)
         try:
             outcome = page.evaluate(
@@ -265,11 +269,7 @@ class TestServiceWorkerOffline:
         # branch → network-first. Online caches them; offline serves the copy.
         _register_sw(page, server)
         page.evaluate("() => fetch('js/sw_routing.js')")
-        page.wait_for_function(
-            "async () => { const c = await caches.open('sy-subtitles-c22');"
-            " return !!(await c.match(location.origin + '/js/sw_routing.js')); }",
-            timeout=10000,
-        )
+        _wait_until_cached(page, "/js/sw_routing.js")
         self._go_offline(page)
         try:
             body = page.evaluate("async () => (await (await fetch('js/sw_routing.js')).text())")
