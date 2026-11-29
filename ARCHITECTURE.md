@@ -427,6 +427,15 @@ and masked inside the step that uses it. A YouTube video with no mirror
 `tools/local_whisper.py` instead of scheduling a job that can only fail (see
 "Video providers").
 
+**One run per talk.** The subtitle pipeline and `source-check.yml` both call
+it, and two runs for one talk would each open a bot PR adding the same file —
+the second conflicts and never merges. So runs for a talk queue in one
+concurrency group, and discovery pulls the branch tip first: a run that waited
+finds the file its predecessor landed and has nothing to do. GitHub keeps one
+pending run per group, so a third caller in that window replaces the waiting
+one, and a pipeline whose whisper call was replaced is re-run once the
+file has landed.
+
 ### ci.yml
 Runs on every push to `main` and on every pull request: ruff lint, Python
 tests, JS tests, Playwright E2E. Default golden-talks scope is the curated
