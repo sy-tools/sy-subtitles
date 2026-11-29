@@ -3137,9 +3137,11 @@ describe('burn video wiring', () => {
   it('warns through the house dialog, never native confirm()', () => {
     // SPA.confirm exists precisely so the app's voice and language carry
     // through; a native confirm() would be an untranslated browser chrome box.
-    assert.ok(DRIVER.includes('SPA.confirm('),
+    assert.ok(DRIVER.includes('deps.confirm('),
       'the pending-edits warning must use the house dialog');
-    assert.ok(!/(^|[^.\w])confirm\s*\(/.test(DRIVER.replace(/SPA\.confirm\s*\(/g, '')),
+    assert.ok(html.includes('confirm: function(opts) { return SPA.confirm(opts); }'),
+      'the instance must hand the driver SPA.confirm as its dialog');
+    assert.ok(!/(^|[^.\w])confirm\s*\(/.test(DRIVER.replace(/deps\.confirm\s*\(/g, '')),
       'no bare confirm() may survive in the burn driver');
   });
 
@@ -3818,7 +3820,7 @@ describe('burn video wiring', () => {
     // The two queries are complements: the driver opens on hover only where the
     // stylesheet does not unfold the choices inline. Change one alone and a
     // passing pointer shoves an inline list about, or a flyout never opens.
-    assert.ok(DRIVER.includes("window.matchMedia('(hover: hover) and (min-width: 641px)')"),
+    assert.ok(DRIVER.includes("win.matchMedia('(hover: hover) and (min-width: 641px)')"),
       'the hover query in the driver moved');
     assert.ok(css.includes('@media (max-width: 640px), (hover: none) {'),
       'the inline-choices query in the stylesheet moved');
@@ -3828,9 +3830,9 @@ describe('burn video wiring', () => {
 // ============================================================
 // Burn driver behaviour — the REAL functions from js/burn_driver.js
 //
-// The driver is DOM glue that reads the page's globals rather than taking them
-// as arguments, so the module is evaluated with its collaborators passed in as
-// stubs. That exercises the shipped code instead of a replica, which matters
+// The driver is DOM glue built by createBurnDriver(deps), so the module is
+// evaluated and handed its collaborators as stubs. That exercises the shipped
+// code instead of a replica, which matters
 // here: every defect this suite guards (double dispatch, leaked poll loops, a
 // blank status line, a cancelled save reported as failure) is invisible to a
 // string grep.
@@ -4096,33 +4098,47 @@ describe('burn video driver behaviour', () => {
 
     assert.ok(DRIVER.includes('var BURN_POLL_MS') && DRIVER.includes('function createClip('),
       'js/burn_driver.js must hold the whole driver');
-    const names = ['document', 'window', 'localStorage', 'getComputedStyle',
-      'previewState', 't', 'pluralFor', 'SPA', 'API', 'REPO', 'BURN_WORKFLOW',
-      'getAuthToken', 'dispatchWorkflow', 'burnRef', 'editSync', 'manifest',
-      'measureBurnRatios', 'makeRequestId', 'buildBurnInputs', 'listWorkflowRuns',
-      'matchRun', 'getRunJobs', 'computeProgress', 'renderEtaSeconds', 'burnStateKey',
+    // What the module reads from its sibling modules, which in a page are
+    // globals: as parameters of these names, the harness's stubs are those
+    // globals. Everything else reaches the driver through its deps.
+    const siblings = ['BURN_WORKFLOW', 'burnRef', 'measureBurnRatios', 'makeRequestId',
+      'buildBurnInputs', 'matchRun', 'computeProgress', 'renderEtaSeconds', 'burnStateKey',
       'burnPhases', 'burnPhaseKey', 'burnPhaseNumber', 'burnSegments',
       'videoItemState', 'downloadFraction', 'megabytes',
       'exportIconSvg', 'exportSrtPath', 'exportSrtName',
-      'listRunArtifacts', 'ghWriteUser', 'showToast', 'fetch', 'setTimeout', 'clearTimeout',
       'findEocd', 'readCentralDirectory', 'pickMp4Entry', 'localDataOffset',
-      'listBurnRuns', 'burnHistorySince', 'burnHistoryEntries', 'burnClipProblem',
+      'burnHistorySince', 'burnHistoryEntries', 'burnClipProblem',
       'historyRowState', 'historyWhen', 'burnedVideoName', 'formatClipTime',
-      'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect', 'currentLang'];
-    const exported = ['startBurn', 'pollBurn', 'renderBurnProgress', 'onBurnFinished',
-      'showBurnError', 'resumeBurnWatch', 'saveMp4', 'downloadBurned', 'downloadSrt',
-      'openExportMenu', 'closeExportMenu', 'toggleExportMenu', 'videoItemAction',
-      'retranslateBurnPanel', 'updateExportUi', 'extractBurnedMp4',
-      'burnElapsedMinutes', 'onBurnKeydown', 'onBurnDocumentClick',
-      'advanceBurnDownload', 'refreshBurnHistory', 'syncBurnFollowing',
-      'armBurnFollowing', 'burnFullVideo', 'burnMakeHover',
-      'openClipPanel', 'closeClipPanel', 'setClipFromPlayer', 'onClipInput',
-      'createClip', 'moveClipPanel', 'clipPanelDragStart'];
-    const tail = '\nreturn {' + exported.map(function (n) { return n + ': ' + n; }).join(', ') +
-      ', getWatch: function () { return burnWatch; }' +
-      ', getHistory: function () { return burnHistory; } };';
-    env.api = new Function(names.join(','), DRIVER + tail)
-      .apply(null, names.map(function (n) { return env[n]; }));
+      'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect'];
+    const createBurnDriver = new Function(siblings.join(','), DRIVER + '\nreturn createBurnDriver;')
+      .apply(null, siblings.map(function (n) { return env[n]; }));
+    env.api = createBurnDriver({
+      document: env.document,
+      window: Object.assign(env.window, { getComputedStyle: env.getComputedStyle,
+                                          setTimeout: env.setTimeout,
+                                          clearTimeout: env.clearTimeout }),
+      storage: env.localStorage,
+      fetch: env.fetch,
+      previewState: function () { return env.previewState; },
+      editSync: function () { return env.editSync; },
+      manifest: function () { return env.manifest; },
+      currentLang: function () { return env.currentLang; },
+      t: env.t,
+      pluralFor: env.pluralFor,
+      showToast: env.showToast,
+      confirm: function (opts) { return env.SPA.confirm(opts); },
+      ghWriteUser: env.ghWriteUser,
+      getAuthToken: env.getAuthToken,
+      github: {
+        api: function () { return env.API; },
+        repo: function () { return env.REPO; },
+        dispatchWorkflow: env.dispatchWorkflow,
+        listWorkflowRuns: env.listWorkflowRuns,
+        getRunJobs: env.getRunJobs,
+        listRunArtifacts: env.listRunArtifacts,
+        listBurnRuns: env.listBurnRuns
+      }
+    });
     return env;
   }
 
