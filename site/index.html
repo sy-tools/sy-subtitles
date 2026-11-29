@@ -109,6 +109,15 @@
       <div class="branch-dropdown" id="marker-chip-dropdown"></div>
     </div>
   </div>
+  <!-- A talk's preview and review screens: switch between the two, and the
+       talk's page on amruta.org. Here rather than in the screen headers, which
+       are full already; shown on those two routes only (renderScreenNav). -->
+  <nav id="talk-nav" class="talk-nav" aria-label="Preview or review the talk" data-i18n-aria-label="switch.label" hidden>
+    <span id="talk-nav-switch" class="talk-nav__switch" hidden>
+      <a class="talk-nav__item" data-screen="preview" onclick="SPA.switchScreen(event, 'preview')" data-i18n="switch.preview">Preview</a><a class="talk-nav__item" data-screen="review" onclick="SPA.switchScreen(event, 'review')" data-i18n="switch.review">Review</a>
+    </span>
+    <a id="talk-nav-amruta" class="talk-nav__amruta" target="_blank" rel="noopener" title="Open on amruta.org" data-i18n-title="link.amruta" hidden><span class="talk-nav__date"></span> &#x2197;</a>
+  </nav>
   <div style="display:flex;align-items:center;gap:8px;">
     <span id="stale-indicator" style="display:none;align-items:center;gap:6px;background:var(--bg4);color:var(--fg3);border:1px solid var(--border3);border-radius:10px;padding:1px 4px 1px 8px;font-size:11px;">
       <span class="stale-text"></span>
@@ -191,18 +200,9 @@
 <!-- === PREVIEW VIEW === -->
 <div id="view-preview" class="view">
   <div class="header preview-header">
-    <div class="header-title">
-      <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="p-title"></span>
-        <select id="preview-video-select" class="select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchPreviewVideo(this.value)"></select>
-      </h1>
-      <div class="screen-nav">
-        <nav id="p-screen-switch" class="screen-switch" aria-label="Preview or review the talk" data-i18n-aria-label="switch.label" hidden>
-          <a class="screen-switch__item" data-screen="preview" aria-current="page" data-i18n="switch.preview">Preview</a>
-          <a class="screen-switch__item" data-screen="review" onclick="SPA.switchScreen(event, 'review')" data-i18n="switch.review">Review</a>
-        </nav>
-        <a id="p-amruta-link" class="screen-nav__amruta" target="_blank" rel="noopener" title="Open on amruta.org" data-i18n-title="link.amruta" hidden></a>
-      </div>
-    </div>
+    <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="p-title"></span>
+      <select id="preview-video-select" class="select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchPreviewVideo(this.value)"></select>
+    </h1>
     <div class="preview-mode-toggle" role="group">
       <button type="button" data-mode="edit" class="chip active" onclick="SPA.setPreviewMode('edit')" data-i18n="preview.mode_edit">&#x270E; Edit</button><button type="button" data-mode="marker" class="chip" onclick="SPA.setPreviewMode('marker')" data-i18n="preview.mode_marker">&#x1F4CC; Marker</button>
     </div>
@@ -356,19 +356,10 @@
 <!-- === REVIEW VIEW === -->
 <div id="view-review" class="view">
   <div class="header">
-    <div class="header-title">
-      <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="r-title"></span>
-        <select id="review-mode-select" class="review-mode-toggle select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
-        </select>
-      </h1>
-      <div class="screen-nav">
-        <nav id="r-screen-switch" class="screen-switch" aria-label="Preview or review the talk" data-i18n-aria-label="switch.label" hidden>
-          <a class="screen-switch__item" data-screen="preview" onclick="SPA.switchScreen(event, 'preview')" data-i18n="switch.preview">Preview</a>
-          <a class="screen-switch__item" data-screen="review" aria-current="page" data-i18n="switch.review">Review</a>
-        </nav>
-        <a id="r-amruta-link" class="screen-nav__amruta" target="_blank" rel="noopener" title="Open on amruta.org" data-i18n-title="link.amruta" hidden></a>
-      </div>
-    </div>
+    <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="r-title"></span>
+      <select id="review-mode-select" class="review-mode-toggle select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
+      </select>
+    </h1>
     <div class="header-actions">
       <span class="video-picker">
         <button id="btn-sync-player" class="btn" style="display:none"
@@ -1093,6 +1084,8 @@ function route() {
   }
 
   document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+  // showPreview / showReview draw it again for the talk they open.
+  hideScreenNav();
 
   if (hash.startsWith('/preview/')) {
     var parts = hash.split('/'); // ['', 'preview', talk_id, video_slug]
@@ -2591,31 +2584,52 @@ function screenTargets(screen, talk) {
   return screenSwitchTargets(talk, screenVideoSlug(screen), localStorage.getItem('sy_last_video_' + talk.id));
 }
 
+// null hides the bar's talk nav: every route but a talk's preview and review.
+var talkNavScreen = null;
+
 function renderScreenNav(screen, talk) {
-  var view = document.getElementById('view-' + screen);
+  talkNavScreen = screen;
   var other = screen === 'preview' ? 'review' : 'preview';
   var target = screenTargets(screen, talk)[other];
-  var nav = view.querySelector('.screen-switch');
+  var nav = document.getElementById('talk-nav');
+  nav.querySelectorAll('.talk-nav__item').forEach(function(item) {
+    var here = item.dataset.screen === screen;
+    if (here) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+    if (!here && target) item.setAttribute('href', target);
+    else item.removeAttribute('href');
+  });
   // A switcher with nothing to switch to is only noise.
-  nav.hidden = !target;
-  if (target) nav.querySelector('[data-screen="' + other + '"]').setAttribute('href', target);
-  var amruta = view.querySelector('.screen-nav__amruta');
+  document.getElementById('talk-nav-switch').hidden = !target;
+  var amruta = document.getElementById('talk-nav-amruta');
   var href = talkAmrutaHref(talk);
   amruta.hidden = !href;
   if (href) {
     amruta.href = href;
-    amruta.textContent = (talk.date || talk.id.substring(0, 10)) + ' ↗';
+    amruta.querySelector('.talk-nav__date').textContent = talk.date || talk.id.substring(0, 10);
   }
+  setTalkNavShown(!!(target || href));
+}
+
+function hideScreenNav() {
+  talkNavScreen = null;
+  setTalkNavShown(false);
+}
+
+function setTalkNavShown(shown) {
+  document.getElementById('talk-nav').hidden = !shown;
+  document.getElementById('freshness-bar').classList.toggle('freshness-bar--talk', shown);
 }
 
 // The click decides the target itself, from where the screen is NOW: the
 // review's docked player may have been opened (or changed video) since the
-// header was drawn.
+// bar was drawn.
 SPA.switchScreen = function(e, to) {
   // A modified click opens the href in a new tab, which carries no position.
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  var from = to === 'review' ? 'preview' : 'review';
+  if (!talkNavScreen || to === talkNavScreen) return;
+  var from = talkNavScreen;
   var talk = from === 'preview' ? previewState.talk : reviewState.talk;
   var target = screenTargets(from, talk)[to];
   if (!target) return;

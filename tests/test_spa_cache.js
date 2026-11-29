@@ -1496,11 +1496,11 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
     assert.ok(guide.includes('aria-invalid="true"'), 'styleguide must show the invalid input');
   });
 
-  it('the talk screen header switcher is a catalogued component', () => {
+  it('the app bar talk nav is a catalogued component', () => {
     var css = fs.readFileSync('site/css/components.css', 'utf8');
-    assert.ok(/^\.screen-switch\s*\{/m.test(css), '.screen-switch rule missing');
+    assert.ok(/^\.talk-nav\s*\{/m.test(css), '.talk-nav rule missing');
     var guide = fs.readFileSync('site/styleguide.html', 'utf8');
-    ['class="header-title"', 'class="screen-switch"', 'class="screen-nav__amruta"', 'aria-current="page"']
+    ['class="talk-nav"', 'class="talk-nav__switch"', 'class="talk-nav__amruta"', 'aria-current="page"']
       .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
   });
 

@@ -1,5 +1,5 @@
-"""E2E: the Preview · Review switcher and the amruta.org link in the headers of
-a talk's preview and review screens.
+"""E2E: the Preview · Review switcher and the amruta.org link, centred in the
+thin app bar on a talk's preview and review screens (and nowhere else).
 
 The switcher carries the playback position across: the review's docked player
 opens the preview at its video and time, and the preview opens the review's
@@ -50,7 +50,8 @@ def _dock_review_player(pg, video_title):
 
 
 def _switch(pg, screen, to):
-    pg.click(f"#view-{screen} .screen-switch [data-screen='{to}']")
+    pg.wait_for_function(f"document.querySelector('#talk-nav [aria-current]').dataset.screen === {screen!r}")
+    pg.click(f"#talk-nav [data-screen='{to}']")
 
 
 def test_review_opens_the_preview_of_its_docked_video_at_the_players_time(server, page):  # noqa: F811
@@ -120,50 +121,98 @@ def test_a_review_draft_survives_a_round_trip_through_the_preview(server, page):
 
 def test_the_preview_is_marked_current_and_links_the_review(server, page):  # noqa: F811
     _open_preview(page, server)
-    current = page.locator("#view-preview .screen-switch [aria-current='page']")
-    assert current.get_attribute("data-screen") == "preview"
-    review = page.locator("#view-preview .screen-switch [data-screen='review']")
-    assert review.get_attribute("href") == f"#/review/{TALK}"
+    assert page.locator("#talk-nav [aria-current='page']").get_attribute("data-screen") == "preview"
+    assert page.locator("#talk-nav [data-screen='review']").get_attribute("href") == f"#/review/{TALK}"
+    assert page.locator("#talk-nav [data-screen='preview']").get_attribute("href") is None
+
+
+def _open(pg, server, screen):  # noqa: F811
+    if screen == "preview":
+        _open_preview(pg, server)
+    else:
+        _open_review(pg, server)
+
+
+def _bar_groups(pg):
+    return pg.evaluate(
+        "Array.from(document.getElementById('freshness-bar').children)"
+        ".filter(c => c.getClientRects().length).map(c => c.getBoundingClientRect().toJSON())"
+    )
 
 
 @pytest.mark.parametrize("screen", ["preview", "review"])
-def test_the_header_links_the_talks_amruta_page(server, page, screen):  # noqa: F811
+def test_the_switcher_sits_in_the_middle_of_the_app_bar(server, page, screen):  # noqa: F811
     _with_amruta(page)
-    if screen == "preview":
-        _open_preview(page, server)
-    else:
-        _open_review(page, server)
-    link = page.locator(f"#view-{screen} .screen-nav__amruta")
+    _open(page, server, screen)
+    nav = page.locator("#freshness-bar > #talk-nav")
+    assert nav.is_visible()
+    bar = page.evaluate("document.getElementById('freshness-bar').getBoundingClientRect().toJSON()")
+    box = nav.bounding_box()
+    assert abs((box["x"] + box["width"] / 2) - (bar["x"] + bar["width"] / 2)) < 2
+    assert page.locator(f"#view-{screen} .header a[href*='amruta.org']").count() == 0
+
+
+@pytest.mark.parametrize("screen", ["preview", "review"])
+def test_the_app_bar_keeps_its_height_on_a_talk_screen(server, page, screen):  # noqa: F811
+    _with_amruta(page)
+    page.goto(f"{server}{SPA_URL}")
+    page.wait_for_selector(".talk-item", timeout=10000)
+    index_height = page.evaluate("document.getElementById('freshness-bar').offsetHeight")
+    _open(page, server, screen)
+    assert page.locator("#talk-nav").is_visible()
+    assert page.evaluate("document.getElementById('freshness-bar').offsetHeight") == index_height
+
+
+def test_the_app_bar_has_no_switcher_on_the_index(server, page):  # noqa: F811
+    _open_preview(page, server)
+    assert page.locator("#talk-nav").is_visible()
+    page.evaluate("location.hash = '#/'")
+    page.wait_for_selector("#view-index.active .talk-item", timeout=10000)
+    assert not page.locator("#talk-nav").is_visible()
+
+
+@pytest.mark.parametrize("screen", ["preview", "review"])
+def test_the_app_bar_links_the_talks_amruta_page(server, page, screen):  # noqa: F811
+    _with_amruta(page)
+    _open(page, server, screen)
+    link = page.locator("#talk-nav-amruta")
     assert link.is_visible()
     assert link.get_attribute("href") == AMRUTA_URL
     assert link.get_attribute("target") == "_blank"
     assert link.get_attribute("title") == "Open on amruta.org"
-    assert link.text_content().strip() == "2001-01-01 ↗"
+    assert " ".join(link.text_content().split()) == "2001-01-01 ↗"
 
 
 @pytest.mark.parametrize("screen", ["preview", "review"])
 def test_no_amruta_link_without_an_amruta_url(server, page, screen):  # noqa: F811
-    if screen == "preview":
-        _open_preview(page, server)
-    else:
-        _open_review(page, server)
-    assert page.locator(f"#view-{screen} .screen-switch").is_visible()
-    assert not page.locator(f"#view-{screen} .screen-nav__amruta").is_visible()
+    _open(page, server, screen)
+    assert page.locator("#talk-nav-switch").is_visible()
+    assert not page.locator("#talk-nav-amruta").is_visible()
 
 
 def test_a_talk_with_nothing_to_preview_shows_no_switcher(server, page):  # noqa: F811
     page.goto(f"{server}{SPA_URL}#/review/2002-01-01_No-Uk")
     page.wait_for_selector("#view-review.active .cell .cell-text", timeout=10000)
-    assert not page.locator("#view-review .screen-switch").is_visible()
+    assert not page.locator("#talk-nav-switch").is_visible()
 
 
 @pytest.mark.parametrize("screen", ["preview", "review"])
-def test_the_header_fits_a_phone_without_horizontal_scroll(server, page, screen):  # noqa: F811
-    _with_amruta(page)
+def test_on_a_phone_the_bar_keeps_the_switcher_and_shortens_the_amruta_link(server, page, screen):  # noqa: F811
+    long_title_meta = AMRUTA_META.replace(
+        "Test Talk: Subtitle Preview", "Shri Mahalakshmi Puja: A Talk With a Long Title"
+    )
+    page.route(
+        "**/raw.githubusercontent.com/**/meta.yaml",
+        lambda route: route.fulfill(status=200, content_type="text/plain", body=long_title_meta),
+    )
     page.set_viewport_size({"width": 390, "height": 844})
-    if screen == "preview":
-        _open_preview(page, server)
-    else:
-        _open_review(page, server)
-    assert page.locator(f"#view-{screen} .screen-switch").is_visible()
-    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    _open(page, server, screen)
+    page.evaluate("manifest.commitDate = new Date(Date.now() - 5 * 60000).toISOString(); updateLastModifiedUI();")
+    assert page.locator("#talk-nav-switch").is_visible()
+    assert page.locator("#talk-nav-amruta").is_visible()
+    assert not page.locator("#talk-nav-amruta .talk-nav__date").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") == page.evaluate("innerWidth")
+    groups = _bar_groups(page)
+    assert len({round(g["top"]) for g in groups}) == 1, "the bar wraps onto a second row"
+    for left, right in zip(groups, groups[1:], strict=False):
+        assert left["right"] <= right["left"] + 0.5, "the bar's groups overlap"
