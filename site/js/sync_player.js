@@ -58,7 +58,7 @@ function createSyncPlayer(deps) {
     return {
       open: false, followPaused: false,
       lastTime: 0, currentIdx: null, currentEnIdx: null,
-      player: null, isAutoScrolling: false, isResizing: false,
+      player: null, isAutoScrolling: false, isResizing: false, isShowing: false,
       talkId: talkId, videoSlug: videoSlug,
       // null = the CSS default until the first drag.
       barHeightVh: null,
@@ -376,6 +376,15 @@ function createSyncPlayer(deps) {
     if (!state.player && !mountPlayer()) { failOpen(); return; }
     if (bar) bar.removeAttribute('hidden');
     state.open = true;
+    // The bar's appearance moves the page (scroll anchoring), and the browser
+    // reports that scroll a frame after the layout: it is not the viewer's.
+    state.isShowing = true;
+    var owner = state;
+    win.requestAnimationFrame(function() {
+      win.requestAnimationFrame(function() {
+        if (state === owner) state.isShowing = false;
+      });
+    });
     updateToggleBtn();
     persistNow();
   }
@@ -601,7 +610,7 @@ function createSyncPlayer(deps) {
 
   function onWindowScroll() {
     if (!state || !state.open) return;
-    if (state.isAutoScrolling || state.isResizing || state.followPaused) return;
+    if (state.isAutoScrolling || state.isResizing || state.isShowing || state.followPaused) return;
     pauseFollow();
   }
 
