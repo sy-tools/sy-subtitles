@@ -3181,8 +3181,8 @@ describe('burn video wiring', () => {
     // The tooltip substitutes the previewed language into its sentence, so no
     // data-i18n-title can carry it; translatePage() has to re-run the composer,
     // exactly as it already does for the item's composed status line.
-    const fn = html.slice(html.indexOf('function translatePage()'),
-                          html.indexOf('var SyncPlayer'));
+    const start = html.indexOf('function translatePage()');
+    const fn = html.slice(start, html.indexOf('\n}\n', start));
     assert.ok(fn.includes('updateExportUi()'),
       'without this the tooltip sticks in the language it was written in');
   });
@@ -8214,7 +8214,8 @@ describe('video player adapter wiring', () => {
     assert.deepStrictEqual(sourcesMentioning(/new Vimeo\.Player/, ADAPTER), [], 'a call site still builds a Vimeo.Player');
     assert.deepStrictEqual(sourcesMentioning(/getVideoWidth|getVideoHeight/, ADAPTER), [],
       'aspect comes from player.getAspect()');
-    assert.ok((html.match(/createVideoPlayer\(/g) || []).length >= 2, 'preview + sync player');
+    assert.deepStrictEqual(sourcesMentioning(/createVideoPlayer\(/, ADAPTER), ['index.html', 'js/sync_player.js'],
+      'the preview (index.html) and the sync player build through the adapter');
   });
 
   it('gates on the typed source, not a vimeo_url', () => {
