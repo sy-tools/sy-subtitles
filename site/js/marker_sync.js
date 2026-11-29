@@ -11,8 +11,10 @@
 var MARKER_LABEL = 'markers';
 
 // Marker identity: a marker is the same one across devices/reads when its time
-// and text match (comments/tc are mutable content). Matches edit_sync's.
-function markerIdentity(m) { return String(m && m.time) + '|' + String((m && m.text) || ''); }
+// and text match (comments/tc are mutable content). It is edit_sync's, not a
+// copy: the edit sync doc keys markers by it too, and both modules share one
+// global scope, where a second definition would silently replace the first.
+var markerId = typeof markerIdentity === 'function' ? markerIdentity : require('./edit_sync').markerIdentity;
 
 // Deep(ish) copy so an in-place edit of a live marker object (the SPA mutates
 // previewState.markers[i].comment in place) can never mutate a stored `base`
@@ -106,18 +108,18 @@ function parseMarkersBlock(body) {
 function mergeMarkersInfo(base, local, remote, tombstones) {
   base = base || []; local = local || []; remote = remote || []; tombstones = tombstones || {};
   var localIds = {}, baseIds = {};
-  local.forEach(function (m) { localIds[markerIdentity(m)] = true; });
-  base.forEach(function (m) { baseIds[markerIdentity(m)] = true; });
+  local.forEach(function (m) { localIds[markerId(m)] = true; });
+  base.forEach(function (m) { baseIds[markerId(m)] = true; });
   var out = local.slice();
   remote.forEach(function (m) {
-    var id = markerIdentity(m);
+    var id = markerId(m);
     if (localIds[id] || baseIds[id] || hasOwn(tombstones, id)) return;   // already local, or locally deleted
     out.push(m);
   });
   out.sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
   var remoteMap = {}, outMap = {}, changed = false;
-  remote.forEach(function (m) { remoteMap[markerIdentity(m)] = JSON.stringify(m); });
-  out.forEach(function (m) { outMap[markerIdentity(m)] = JSON.stringify(m); });
+  remote.forEach(function (m) { remoteMap[markerId(m)] = JSON.stringify(m); });
+  out.forEach(function (m) { outMap[markerId(m)] = JSON.stringify(m); });
   var ids = {};
   Object.keys(remoteMap).concat(Object.keys(outMap)).forEach(function (k) { ids[k] = true; });
   Object.keys(ids).forEach(function (k) { if (remoteMap[k] !== outMap[k]) changed = true; });
@@ -186,7 +188,7 @@ function serialiseTombstones(stones) {
 
 function identitySet(markers) {
   var ids = {};
-  markers.forEach(function (m) { ids[markerIdentity(m)] = true; });
+  markers.forEach(function (m) { ids[markerId(m)] = true; });
   return ids;
 }
 
@@ -300,13 +302,13 @@ function createMarkerSyncEngine(opts) {
   function settleTombstones(local) {
     adoptStoredTombstones();
     var t = now();
-    var kept = local.filter(function (m) { return !hasOwn(deletedElsewhere, markerIdentity(m)); });
+    var kept = local.filter(function (m) { return !hasOwn(deletedElsewhere, markerId(m)); });
     if (kept.length !== local.length) {
       // Not this tab's deletion, so it leaves base as well — else it would be
       // re-recorded as one after the other tab releases the tombstone. But a
       // PATCH of this tab's may have put the marker back since the other
       // tab's write: unwritten until this tab writes without it.
-      meta.base = meta.base.filter(function (m) { return !hasOwn(deletedElsewhere, markerIdentity(m)); });
+      meta.base = meta.base.filter(function (m) { return !hasOwn(deletedElsewhere, markerId(m)); });
       Object.keys(deletedElsewhere).forEach(function (id) {
         if (hasOwn(stones, id)) stones[id].writtenAt = TOMBSTONE_UNWRITTEN;
       });
@@ -314,12 +316,12 @@ function createMarkerSyncEngine(opts) {
     deletedElsewhere = {};
     var localIds = identitySet(kept);
     meta.base = meta.base.filter(function (m) {
-      var id = markerIdentity(m);
+      var id = markerId(m);
       return localIds[id] || !hasOwn(releasedElsewhere, id);
     });
     releasedElsewhere = {};
     meta.base.forEach(function (m) {
-      var id = markerIdentity(m);
+      var id = markerId(m);
       if (localIds[id]) return;
       var known = hasOwn(stones, id) ? stones[id].deletedAt : t;
       stones[id] = { deletedAt: known, writtenAt: TOMBSTONE_UNWRITTEN };

@@ -1278,6 +1278,7 @@ if (typeof module !== 'undefined' && module.exports) {
     entryIsEmpty: entryIsEmpty,
     collectSyncEntries: collectSyncEntries,
     applySyncEntries: applySyncEntries,
+    markerIdentity: markerIdentity,
     flattenDoc: flattenDoc,
     unflattenDoc: unflattenDoc,
     mergeSyncDocs: mergeSyncDocs,
