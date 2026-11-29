@@ -11,7 +11,9 @@ function countedVideos(tk) {
   return (tk.videos || []).filter(function(v) { return v.sync !== 'ignored'; });
 }
 
-function getPipelineStages(tk, st) {
+// sourceCheck: js/source_check_view.js sourceCheckOf(), resolved by the caller
+// because that module reads countedVideos from this one.
+function getPipelineStages(tk, st, sourceCheck) {
   var videos = countedVideos(tk);
   var whisperSlugs = tk._whisperSlugs || [];
   var nVideos = videos.length;
@@ -37,6 +39,8 @@ function getPipelineStages(tk, st) {
     // meta.yaml has loaded (it sets the title) can be one: buildManifest
     // starts every talk with videos: [], which says nothing yet.
     textOnly: !!tk.title && nVideos === 0,
+    sourceCheck: (sourceCheck && sourceCheck.state) || null,
+    sourceCheckNoSrt: (sourceCheck && sourceCheck.noSrt) || [],
     nVideos: nVideos, nWhisper: nWhisper, nSrt: nSrt
   };
 }

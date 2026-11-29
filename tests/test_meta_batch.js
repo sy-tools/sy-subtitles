@@ -235,6 +235,15 @@ describe('applyMetaText', () => {
     ]);
   });
 
+  it('keeps the language the talk is spoken in, English when none is declared', () => {
+    const hi = talk('x');
+    applyMetaText(hi, JSON.stringify({ title: 'T', language: 'hi' }), deps);
+    assert.strictEqual(hi.language, 'hi');
+    const en = talk('y');
+    applyMetaText(en, JSON.stringify({ title: 'T' }), deps);
+    assert.strictEqual(en.language, 'en');
+  });
+
   it('falls back to the id for the title and to its date prefix for the date', () => {
     const t = talk('1990-01-01_x');
     applyMetaText(t, '{}', deps);

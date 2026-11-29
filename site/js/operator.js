@@ -10,7 +10,9 @@
 var OPERATOR_STAGES = ['pipeline', 'translator', 'review', 'qa', 'ready', 'delivered'];
 // The operator chips. new/pipeline are read from the artifacts, not labels.
 var OPERATOR_STEPS = ['new', 'pipeline', 'translator', 'review', 'qa', 'ready', 'delivered'];
-var OPERATOR_FILTERS = ['op-all'].concat(OPERATOR_STEPS.map(function (s) { return 'op-' + s; }));
+// Not a step: the EN source check's verdict, across every step (js/source_check_view.js).
+var ATTENTION_FILTER = 'op-attention';
+var OPERATOR_FILTERS = ['op-all'].concat(OPERATOR_STEPS.map(function (s) { return 'op-' + s; }), [ATTENTION_FILTER]);
 // The operator's own work: neither the translator's nor already sent.
 var OPEN_STAGES = ['new', 'pipeline', 'review', 'qa', 'ready'];
 var HANDED_BACK = ['review', 'qa', 'ready'];
@@ -40,15 +42,17 @@ function operatorStageOf(entry) {
   return OPERATOR_STAGES.indexOf(s) === -1 ? null : s;
 }
 
-function matchesOperatorFilter(stage, filter) {
+function matchesOperatorFilter(stage, filter, checkState) {
+  if (filter === ATTENTION_FILTER) return checkState === 'attention';
   if (!stage) return false;
   if (filter === 'op-all') return OPEN_STAGES.indexOf(stage) !== -1;
   return filter === 'op-' + stage;
 }
 
-function countOperatorStages(stages) {
-  var c = { all: 0 };
+function countOperatorStages(stages, checkStates) {
+  var c = { all: 0, attention: 0 };
   OPERATOR_STEPS.forEach(function (s) { c[s] = 0; });
+  (checkStates || []).forEach(function (s) { if (s === 'attention') c.attention++; });
   (stages || []).forEach(function (s) {
     if (OPERATOR_STEPS.indexOf(s) === -1) return;
     c[s]++;
@@ -161,6 +165,7 @@ function restoreWaiting(stored, now, maxMs) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     OPERATOR_FILTERS: OPERATOR_FILTERS,
+    ATTENTION_FILTER: ATTENTION_FILTER,
     isOperator: isOperator,
     maySpendLlm: maySpendLlm,
     operatorStageOf: operatorStageOf,

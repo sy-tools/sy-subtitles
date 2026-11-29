@@ -45,6 +45,7 @@
 <script src="js/touch_fs_chrome.js"></script>
 <script src="js/add_talk_data.js"></script>
 <script src="js/pipeline_stages.js"></script>
+<script src="js/source_check_view.js"></script>
 <script src="js/pipeline_view.js"></script>
 <script src="js/shell_version.js"></script>
 <script src="js/boot_loader.js"></script>
@@ -885,7 +886,7 @@ function ghExchangeUrl() { return window.__SY_GH_EXCHANGE_URL || APP_GH_EXCHANGE
 // Bump when the cache format changes. That includes the talk fields
 // applyMetaText (js/meta_batch.js) fills from meta.yaml: a talk whose meta.yaml
 // blob is unchanged is reused from this cache and never read again.
-var CACHE_SCHEMA = 7;
+var CACHE_SCHEMA = 8;
 var CACHE_KEY = 'sy_tree_cache__' + BRANCH;
 (function() {
   try {
@@ -1845,6 +1846,7 @@ document.addEventListener('click', function(e) {
 
 var manifest = null;
 var reviewStatus = null;
+var sourceCheckIndex = null;   // state/source-check/index.json, null until read
 
 window.addEventListener('hashchange', route);
 window.addEventListener('load', route);
@@ -2154,7 +2156,10 @@ function buildManifest(tree) {
     var m = entry.path.match(/^talks\/([^/]+)\/meta\.yaml$/);
     if (m) {
       var tid = m[1];
-      if (!talks[tid]) talks[tid] = { id: tid, title: '', date: '', videos: [], hasEn: false, hasUk: false, hasReviewReport: false, _whisperSlugs: [], _srtSlugs: [], _srtSha: {}, _srtLangs: {}, _srcSrtSha: {}, _srcSrtLangs: {}, _transcriptSha: {}, transcripts: [] };
+      if (!talks[tid]) talks[tid] = { id: tid, title: '', date: '', videos: [], hasEn: false, hasUk: false, hasReviewReport: false, _whisperSlugs: [], _whisperSha: {}, _srtSlugs: [], _srtSha: {}, _srtLangs: {}, _srcSrtSha: {}, _srcSrtLangs: {}, _transcriptSha: {}, transcripts: [] };
+      // Not _metaSha: that one is blank unless the meta read is commit-pinned
+      // (js/meta_batch.js reuseHydratedMeta). The source check compares this.
+      talks[tid]._metaBlobSha = entry.sha || '';
     }
   });
   // Pass 2: fill in transcripts and SRT
@@ -2172,6 +2177,7 @@ function buildManifest(tree) {
     m = entry.path.match(/^talks\/([^/]+)\/([^/]+)\/source\/whisper\.json$/);
     if (m && talks[m[1]]) {
       if (talks[m[1]]._whisperSlugs.indexOf(m[2]) === -1) talks[m[1]]._whisperSlugs.push(m[2]);
+      talks[m[1]]._whisperSha[m[2]] = entry.sha || '';
     }
     m = entry.path.match(/^talks\/([^/]+)\/review_report\.md$/);
     if (m && talks[m[1]]) talks[m[1]].hasReviewReport = true;
@@ -2314,6 +2320,25 @@ function adoptReviewStatus(fetched) {
   }
   return kept;
 }
+// The EN source check's index (js/source_check_view.js). A read that fails
+// changes nothing — at first load every node stays pending — and is never
+// reported: the check informs, it gates nothing. A read that succeeds is kept
+// only if it is not older than the copy this browser already holds: the raw
+// CDN can answer with one minutes old.
+var SOURCE_CHECK_CACHE_KEY = 'sy_source_check__' + BRANCH;
+function loadSourceCheck() {
+  return fetchSourceCheckIndex(sourceCheckUrl(RAW_ROOT)).then(function(fetched) {
+    if (!fetched) return sourceCheckIndex;
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(SOURCE_CHECK_CACHE_KEY)); } catch (e) {}
+    sourceCheckIndex = newerStatus(fetched, cached);
+    if (sourceCheckIndex === fetched) {
+      try { localStorage.setItem(SOURCE_CHECK_CACHE_KEY, JSON.stringify(fetched)); } catch (e) {}
+    }
+    return sourceCheckIndex;
+  });
+}
+
 function loadReviewStatus() {
   var sha = (manifest && manifest._reviewSha) || '';
   // On any failure (offline / rate-limited refresh / HTTP error) fall back to the
@@ -2532,6 +2557,7 @@ function showIndex() {
   Promise.all([
     manifest ? Promise.resolve(manifest) : loadManifest().then(function(m) { manifest = m; updateLastModifiedUI(); return m; }),
     reviewStatus ? Promise.resolve(reviewStatus) : loadReviewStatus(),
+    sourceCheckIndex ? Promise.resolve(sourceCheckIndex) : loadSourceCheck(),
     loadOperatorRoles()
   ]).then(function() {
     loader.finish(null);
@@ -2580,7 +2606,7 @@ function renderIndex(el) {
 
   manifest.talks.forEach(function(tk) {
     var st = statuses[tk.id] || null;
-    var stages = getPipelineStages(tk, st);
+    var stages = getPipelineStages(tk, st, sourceCheckOf(sourceCheckRecord(sourceCheckIndex, tk.id), tk));
     var status = getOverallStatus(stages, st);
     var isAssigned = !!(authLogin && st && st.reviewer === authLogin);
     var workItems = authLogin ? myWorkItemsFor(myWork, tk.id, expertOn()) : [];
@@ -2592,7 +2618,7 @@ function renderIndex(el) {
     if (expertMode && !opMode) status = EXPERT_PHASE_STATUS[phase];
     // Filter by status
     if (opMode) {
-      if (!matchesOperatorFilter(opStep, activeFilter)) return;
+      if (!matchesOperatorFilter(opStep, activeFilter, stages.sourceCheck)) return;
     } else if (activeFilter === 'all' && !expertMode) {
       // Normal "all" = only needs-review + in-review
       if (status !== 'ready-for-review' && status !== 'in-review') return;
@@ -2669,6 +2695,9 @@ function renderIndex(el) {
     // A text-only talk has no video: say so up front, before anyone looks for a player.
     if (stages.textOnly) {
       dateHtml += ' <span class="talk-kind" title="' + esc(t('talk.kind_text_title')) + '">' + esc(t('talk.kind_text')) + '</span>';
+    }
+    if (opMode && stages.sourceCheck) {
+      dateHtml += ' ' + renderSourceCheckMark(tk.id, stages.sourceCheck, stages.sourceCheckNoSrt, t, esc, safeHref, REPO);
     }
     // Signed in with write access, the button starts the run itself; otherwise
     // it can only hand the talk id over to GitHub's own "Run workflow" form.
@@ -8157,6 +8186,7 @@ var OPERATOR_STAGE_CHIPS = [
   { filter: 'op-qa', key: 'qa', label: 'op.chip_qa', cls: 'warn' },
   { filter: 'op-ready', key: 'ready', label: 'op.chip_ready', cls: 'warn' },
   { filter: 'op-delivered', key: 'delivered', label: 'op.chip_delivered', cls: 'good' },
+  { filter: ATTENTION_FILTER, key: 'attention', label: 'op.chip_attention', cls: 'warn' },
 ];
 var OPERATOR_BADGE_CLASS = {
   new: 'in-progress', pipeline: 'in-progress', translator: 'in-review',
@@ -8229,15 +8259,17 @@ SPA.toggleOperator = function() {
 };
 
 function operatorStatCards(talks, statuses, query) {
-  var all = [], shown = [];
+  var all = [], shown = [], allChecks = [], shownChecks = [];
   talks.forEach(function(tk) {
     var st = statuses[tk.id] || null;
-    var stage = operatorStep(st, getPipelineStages(tk, st));
+    var stages = getPipelineStages(tk, st, sourceCheckOf(sourceCheckRecord(sourceCheckIndex, tk.id), tk));
+    var stage = operatorStep(st, stages);
     all.push(stage);
+    allChecks.push(stages.sourceCheck);
     var text = ((tk.title || '') + ' ' + (tk.date || '') + ' ' + tk.id).toLowerCase();
-    if (!query || text.indexOf(query) !== -1) shown.push(stage);
+    if (!query || text.indexOf(query) !== -1) { shown.push(stage); shownChecks.push(stages.sourceCheck); }
   });
-  var total = countOperatorStages(all), filtered = countOperatorStages(shown);
+  var total = countOperatorStages(all, allChecks), filtered = countOperatorStages(shown, shownChecks);
   return OPERATOR_STAGE_CHIPS.map(function(c) {
     return { f: filtered[c.key], t: total[c.key], label: t(c.label), cls: c.cls, filter: c.filter };
   });
@@ -9113,7 +9145,7 @@ SPA.refreshManifest = function() {
   // bytes for good.
   return loadManifest().then(function(m) {
     manifest = m;
-    return loadReviewStatus().then(refreshLiveReviewStatus).then(function() { return m; });
+    return loadReviewStatus().then(refreshLiveReviewStatus).then(loadSourceCheck).then(function() { return m; });
   }).then(function(m) {
     // Auto-reload if the app shell (index.html or any js/*.js) changed in repo.
     // Guard against a reload loop: if APP_SHELL_VERSION is still stale after a
