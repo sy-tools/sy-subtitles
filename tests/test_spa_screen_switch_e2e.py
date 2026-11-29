@@ -66,6 +66,20 @@ def test_review_opens_the_preview_of_its_docked_video_at_the_players_time(server
     page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 42) < 0.5")
 
 
+@pytest.mark.parametrize("page", ["youtube"], indirect=True)
+def test_leaving_a_docked_youtube_player_for_the_preview_raises_no_page_error(server, page):  # noqa: F811
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    _open_review(page, server)
+    _dock_review_player(page, "Test Video 2")
+
+    _switch(page, "review", "preview")
+
+    page.wait_for_function("window.previewState && previewState.player")
+    page.wait_for_timeout(300)
+    assert errors == []
+
+
 def test_review_without_a_player_opens_the_talks_default_preview(server, page):  # noqa: F811
     _open_review(page, server)
 

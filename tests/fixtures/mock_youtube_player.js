@@ -11,6 +11,11 @@
 (function (win) {
   var STATE = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
   var later = win.setTimeout ? win.setTimeout.bind(win) : setTimeout;
+  // The real widget posts a command to its iframe, which destroy() has
+  // dropped: www-widgetapi.js sendMessage then reads null.src and throws.
+  function alive(player) {
+    if (player._destroyed) throw new TypeError("Cannot read properties of null (reading 'src')");
+  }
 
   function Player(element, options) {
     if (win.__mockPlayerThrows) throw new Error('mock: the API could not build a player');
@@ -65,6 +70,7 @@
     // cancels it. window.__seekNeverStarts / player.__seekNeverStarts stands
     // for a browser that blocks the start (autoplay policy).
     seekTo: function (sec) {
+      alive(this);
       this._currentTime = sec;
       if (this._state === STATE.PLAYING || this._state === STATE.PAUSED) return;
       if (this.__seekNeverStarts || win.__seekNeverStarts) return;
@@ -79,10 +85,12 @@
       }, 0);
     },
     playVideo: function () {
+      alive(this);
       this._seekStart = (this._seekStart || 0) + 1;
       if (this._state !== STATE.PLAYING) this._stateTo(STATE.PLAYING);
     },
     pauseVideo: function () {
+      alive(this);
       this._seekStart = (this._seekStart || 0) + 1;
       if (this._state === STATE.PLAYING) this._stateTo(STATE.PAUSED);
     },

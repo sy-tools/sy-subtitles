@@ -275,6 +275,17 @@ describe('createVideoPlayer — YouTube', () => {
     assert.strictEqual(mock()._destroyed, true);
   });
 
+  it('a command issued just before destroy never reaches the torn-down player', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().playVideo();
+    const calls = [player.pause(), player.play(), player.setCurrentTime(5)];
+    player.destroy();
+    const settled = await Promise.allSettled(calls);
+    assert.deepStrictEqual(settled.map((r) => r.status), ['fulfilled', 'fulfilled', 'fulfilled']);
+    assert.strictEqual(mock()._currentTime, 0);
+  });
+
   it('stops polling once its iframe has left the page (the preview replaces it on a video switch)', async () => {
     const { player, mock, timers } = ytPlayer();
     const seen = record(player, ['timeupdate']);
