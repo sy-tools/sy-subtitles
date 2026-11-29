@@ -389,25 +389,51 @@ describe('mock YouTube player — a seek starts playback, as the real one does',
   });
 });
 
+// A seek before the first play cues the video at the new second instead of
+// seeking it: YouTube's seekTo would start playback there (the mock above), and
+// the pause that answers that start comes too late to keep it unseen and
+// unheard — on the review it was a blip of the talk on every switch from the
+// preview, which hands its position over.
 describe('createVideoPlayer — YouTube: a seek does not start playback', () => {
-  it('a seek before any play leaves the player stopped at the new position', async () => {
+  it('a seek before any play cues the video there, and never starts it', async () => {
     const { player, mock } = ytPlayer();
     const seen = record(player, ['play', 'pause', 'seeked']);
     await player.ready();
     await player.setCurrentTime(60);
     await settle();
+    assert.deepStrictEqual(mock()._cued, { videoId: YT_SOURCE.id, startSeconds: 60 });
+    assert.strictEqual(mock()._starts || 0, 0, 'not even a moment of playback');
     assert.strictEqual(await player.getPaused(), true);
-    assert.strictEqual(mock().getPlayerState(), 2, 'paused, not left playing');
     assert.strictEqual(await player.getCurrentTime(), 60);
     assert.deepStrictEqual(seen.map((e) => e[0]), ['seeked'], 'the viewer never saw it play');
   });
 
-  it("the start it stops still has YouTube's captions unloaded (they would sit under ours, paused)", async () => {
+  it('a second seek before any play cues again', async () => {
     const { player, mock } = ytPlayer();
     await player.ready();
     await player.setCurrentTime(60);
+    await player.setCurrentTime(90);
     await settle();
-    assert.deepStrictEqual(Array.from(mock()._unloaded), ['captions']);
+    assert.deepStrictEqual(mock()._cued, { videoId: YT_SOURCE.id, startSeconds: 90 });
+    assert.strictEqual(mock()._starts || 0, 0);
+  });
+
+  it('the cued player plays from the cued second, and its reload never reads as a jump to 0', async () => {
+    const { player, mock, timers } = ytPlayer();
+    await player.ready();
+    await player.setCurrentTime(200);
+    timers.tick();
+    const seen = record(player, ['timeupdate', 'seeked', 'play']);
+    await player.play();
+    assert.strictEqual(mock().getCurrentTime(), 0, 'the real player reads 0 while it reloads');
+    timers.tick();
+    assert.strictEqual(await player.getCurrentTime(), 200);
+    await settle();
+    mock()._setTime(200.25);
+    timers.tick();
+    assert.ok(seen.every((e) => e[0] === 'play' || e[1].seconds >= 200), JSON.stringify(seen));
+    assert.deepStrictEqual(seen.filter((e) => e[0] === 'seeked'), []);
+    assert.strictEqual(seen.filter((e) => e[0] === 'play').length, 1);
   });
 
   it('a seek after the end leaves the player stopped', async () => {
@@ -478,6 +504,7 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     await settle();
     const seen = record(player, ['play']);
     mock().playVideo();
+    await settle();
     assert.strictEqual(await player.getPaused(), false);
     assert.strictEqual(seen.length, 1);
   });
@@ -485,10 +512,12 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
   it('the hold lapses: where the browser blocks the start, a later play is the viewer\'s', async () => {
     const { player, mock, timers } = ytPlayer();
     await player.ready();
+    mock()._fire('play');
+    mock()._fire('ended');
     mock().__seekNeverStarts = true; // autoplay blocked: the seek starts nothing
     await player.setCurrentTime(60);
     await settle();
-    assert.strictEqual(mock().getPlayerState(), -1);
+    assert.strictEqual(mock().getPlayerState(), 0);
     timers.advance(YT_SEEK_HOLD_MS + 1);
     const seen = record(player, ['play']);
     mock().playVideo();
@@ -499,6 +528,8 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
   it('the hold lasts through a slow buffer', async () => {
     const { player, mock, timers } = ytPlayer();
     await player.ready();
+    mock()._fire('play');
+    mock()._fire('ended');
     mock().__seekNeverStarts = true; // this test walks the states itself
     await player.setCurrentTime(60);
     timers.advance(YT_SEEK_HOLD_MS - 100);

@@ -26,13 +26,18 @@ var YT_PLAYING = 1;
 var YT_PAUSED = 2;
 var YT_ENDED = 0;
 var YT_BUFFERING = 3;
+var YT_UNSTARTED = -1;
+var YT_CUED = 5;
 // seekTo starts playback from any state but playing or paused (cued,
 // unstarted, ended): cued -> buffering -> playing about 0.6 s after the
 // call. Vimeo's setCurrentTime never plays, and the SPA seeks
-// a stopped player (resume on open, a click on a row). So a start that comes
-// this soon after such a seek is the seek's, and is paused; buffering renews
-// the wait. A browser that blocks the start leaves nothing to pause, and past
-// this the next play is the viewer's own.
+// a stopped player (resume on open, a click on a row). Before the first play
+// the seek is a cue instead, which never starts (cueVideoById); pausing a
+// start after it began let a moment of the talk be seen and heard. From
+// ended a cue would put YouTube's title card over the last frame, so there a
+// start that comes this soon after the seek is the seek's, and is paused;
+// buffering renews the wait. A browser that blocks the start leaves nothing
+// to pause, and past this the next play is the viewer's own.
 var YT_SEEK_HOLD_MS = 2000;
 var DEFAULT_ASPECT = '16 / 9';
 // A YouTube player that has neither answered ready nor reported an error by
@@ -172,6 +177,10 @@ function createYouTubePlayer(iframe, source, env) {
   // Until when a start of playback belongs to a seek made while stopped
   // (YT_SEEK_HOLD_MS); 0 when no such seek is pending.
   var seekHoldUntil = 0;
+  // The second a not-yet-started video is cued at, until it plays or pauses:
+  // starting it from cued reloads it, reading 0 for ~0.1 s, which the poll
+  // would take for a seek to the start.
+  var cuedAt = null;
 
   var setTimeoutFn = env.setTimeout || function (fn, ms) { return setTimeout(fn, ms); };
   var clearTimeoutFn = env.clearTimeout || function (id) { clearTimeout(id); };
@@ -219,6 +228,7 @@ function createYouTubePlayer(iframe, source, env) {
   }
 
   function onState(state) {
+    if (state === YT_PLAYING || state === YT_PAUSED || state === YT_ENDED) cuedAt = null;
     if (seekHoldUntil && now() > seekHoldUntil) seekHoldUntil = 0;
     if (seekHoldUntil) {
       if (state === YT_BUFFERING) { seekHoldUntil = now() + YT_SEEK_HOLD_MS; return; }
@@ -253,7 +263,7 @@ function createYouTubePlayer(iframe, source, env) {
     // the player; a poll left running would read a dead player forever.
     var frame = yt.getIframe ? yt.getIframe() : null;
     if (frame && frame.isConnected === false) { stopPolling(); return; }
-    var t = yt.getCurrentTime();
+    var t = readTime(yt);
     var d = yt.getDuration();
     var at = now();
     var isPlaying = yt.getPlayerState() === YT_PLAYING;
@@ -265,6 +275,10 @@ function createYouTubePlayer(iframe, source, env) {
     }
     if (!last || t !== last.t) emitter.emit('timeupdate', { seconds: t, duration: d });
     last = { t: t, at: at, d: d > 0 ? d : (last ? last.d : 0), playing: isPlaying };
+  }
+
+  function readTime(p) {
+    return cuedAt !== null ? cuedAt : p.getCurrentTime();
   }
 
   var aspectPromise = null;
@@ -292,13 +306,19 @@ function createYouTubePlayer(iframe, source, env) {
   return {
     provider: 'yt',
     ready: function () { return readyPromise; },
-    getCurrentTime: function () { return whenReady(function (p) { return p.getCurrentTime(); }); },
+    getCurrentTime: function () { return whenReady(readTime); },
     setCurrentTime: function (s) {
       return whenReady(function (p) {
         var state = p.getPlayerState();
-        var stopped = !playing && state !== YT_PLAYING && state !== YT_PAUSED;
-        if (stopped) seekHoldUntil = now() + YT_SEEK_HOLD_MS;
-        p.seekTo(s, true);
+        if (!playing && (state === YT_UNSTARTED || state === YT_CUED)) {
+          cuedAt = s;
+          p.cueVideoById({ videoId: source.id, startSeconds: s });
+        } else {
+          var stopped = !playing && state !== YT_PLAYING && state !== YT_PAUSED;
+          if (stopped) seekHoldUntil = now() + YT_SEEK_HOLD_MS;
+          cuedAt = null;
+          p.seekTo(s, true);
+        }
         if (last) last = { t: s, at: now(), d: last.d, playing: last.playing };
         emitter.emit('seeked', { seconds: s, duration: p.getDuration() });
         return s;
