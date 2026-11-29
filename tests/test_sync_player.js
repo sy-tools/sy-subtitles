@@ -5,21 +5,303 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { indexHtml, loadedScripts, sourcesMentioning } = require('./spa_sources');
 
-// Every caller reaches SyncPlayer from an event handler (hashchange, a review
-// mode switch, a button), so a page that stops loading the module throws only
-// there — into the console, never at boot, and no boot check sees it.
+// The review screen's docked player (js/sync_player.js). The module defines
+// createSyncPlayer(deps); index.html makes the one instance, the global
+// SyncPlayer, in an inline script right after the module tag. Every caller
+// reaches SyncPlayer from an event handler (hashchange, a review mode switch, a
+// button), so a page that stops making the instance throws only there — into
+// the console, never at boot, and no boot check sees it.
 
 const MODULE = 'js/sync_player.js';
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'site', MODULE), 'utf8');
 const TAG = '<script src="js/sync_player.js"></script>';
+const { createSyncPlayer } = require('../site/js/sync_player');
 
 const API = ['init', 'destroy', 'toggle', 'show', 'hide', 'seek', 'invalidateHighlight',
   'isActive', 'isOpen', 'currentVideoSlug', 'currentTimeMs', '_binarySearchByMs', '_isFollowPaused'];
 
-function loadWithNothingAround() {
-  const ctx = {};
-  vm.runInNewContext(SRC, ctx);
-  return ctx;
+function fakeStyle() {
+  const map = new Map();
+  return {
+    map,
+    display: '',
+    setProperty(name, value) { map.set(name, String(value)); },
+    removeProperty(name) { map.delete(name); },
+    getPropertyValue(name) { return map.has(name) ? map.get(name) : ''; },
+  };
+}
+
+function fakeListeners() {
+  const byType = {};
+  return {
+    byType,
+    addEventListener(type, fn, opts) { (byType[type] = byType[type] || []).push({ fn, opts }); },
+    removeEventListener(type, fn) { byType[type] = (byType[type] || []).filter((l) => l.fn !== fn); },
+    dispatch(type, ev) {
+      (byType[type] || []).slice().forEach((l) => {
+        if (l.opts && l.opts.once) byType[type] = byType[type].filter((x) => x !== l);
+        l.fn(ev || {});
+      });
+    },
+    count(type) { return (byType[type] || []).length; },
+    options(type) { return (byType[type] || []).map((l) => l.opts); },
+  };
+}
+
+function fakeClassList(initial) {
+  const set = new Set(initial || []);
+  return {
+    set,
+    add(c) { set.add(c); },
+    remove(c) { set.delete(c); },
+    contains(c) { return set.has(c); },
+  };
+}
+
+function matchesOne(el, sel) {
+  if (sel.startsWith('.')) return el.classList.contains(sel.slice(1));
+  if (sel === '[contenteditable]') return el.hasAttribute('contenteditable');
+  return (el.tagName || '').toLowerCase() === sel;
+}
+
+function fakeEl(props) {
+  const attrs = new Map();
+  const ev = fakeListeners();
+  const el = Object.assign({
+    id: '',
+    tagName: 'DIV',
+    title: '',
+    textContent: '',
+    style: fakeStyle(),
+    classList: fakeClassList(props && props.classes),
+    dataset: {},
+    children: [],
+    parentNode: null,
+    rect: { top: 0, height: 0 },
+    captured: [],
+    blurred: 0,
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
+    hasAttribute(k) { return attrs.has(k); },
+    addEventListener: ev.addEventListener,
+    removeEventListener: ev.removeEventListener,
+    dispatch: ev.dispatch,
+    listenerCount: ev.count,
+    listenerOptions: ev.options,
+    appendChild(c) { el.children.push(c); c.parentNode = el; return c; },
+    removeChild(c) { el.children = el.children.filter((x) => x !== c); c.parentNode = null; return c; },
+    closest(sel) { for (let n = el; n; n = n.parentNode) if (n.matches && n.matches(sel)) return n; return null; },
+    matches(sel) { return sel.split(',').some((s) => matchesOne(el, s.trim())); },
+    getBoundingClientRect() { return { top: el.rect.top, height: el.rect.height, bottom: el.rect.top + el.rect.height }; },
+    setPointerCapture(id) { el.captured.push(id); },
+    releasePointerCapture(id) { el.captured = el.captured.filter((c) => c !== id); },
+    blur() { el.blurred++; },
+  }, props);
+  delete el.classes;
+  Object.defineProperty(el, 'firstChild', { get() { return el.children[0] || null; } });
+  return el;
+}
+
+function fakeStorage(entries = {}) {
+  const map = new Map(Object.entries(entries));
+  const writes = [];
+  return {
+    map,
+    writes,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { writes.push(k); map.set(k, String(v)); },
+    removeItem: (k) => { map.delete(k); },
+  };
+}
+
+function throwingStorage() {
+  const boom = () => { throw new Error('SecurityError'); };
+  return { getItem: boom, setItem: boom, removeItem: boom };
+}
+
+const VIMEO = { provider: 'vimeo', id: '123', watchUrl: 'https://vimeo.com/123/abcdef' };
+const YT = { provider: 'yt', id: 'abcdefghijk', watchUrl: 'https://www.youtube.com/watch?v=abcdefghijk' };
+const DRIVE = { provider: 'gd', id: 'x' };
+function talk(id = 'T') {
+  return { id, videos: [{ slug: 'main', source: VIMEO }, { slug: 'yt', source: YT }, { slug: 'drive', source: DRIVE }] };
+}
+
+const ROWS = [
+  { uk: { startMs: 1000 }, en: { startMs: 1000 } },
+  { uk: { startMs: 3000 }, en: null },
+  { uk: null, en: { startMs: 4000 } },
+  { uk: { startMs: 6000 }, en: { startMs: 6500 } },
+];
+
+function fakePlayer(opts = {}) {
+  const handlers = {};
+  const p = {
+    provider: opts.provider || 'vimeo',
+    calls: [],
+    paused: true,
+    on(event, fn) { (handlers[event] = handlers[event] || []).push(fn); },
+    emit(event, data) { (handlers[event] || []).slice().forEach((fn) => fn(data)); },
+    setCurrentTime(s) { p.calls.push(['setCurrentTime', s]); return opts.seekRejects ? Promise.reject(new Error('seek')) : Promise.resolve(s); },
+    play() { p.calls.push(['play']); return Promise.resolve(); },
+    pause() { p.calls.push(['pause']); return Promise.resolve(); },
+    destroy() { p.calls.push(['destroy']); },
+    getPaused() { return opts.getPausedRejects ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(p.paused); },
+    getAspect() { return Promise.resolve(opts.aspect === undefined ? null : opts.aspect); },
+    ready() { return opts.readyRejects ? Promise.reject(new Error('not ready')) : Promise.resolve(); },
+  };
+  return p;
+}
+
+function fakePage(opts = {}) {
+  const page = { timers: [], rafs: [], scrolls: [], toasts: [], warnings: [], players: [], made: [], posters: [] };
+  const root = fakeEl({ tagName: 'HTML' });
+  const body = fakeEl({ tagName: 'BODY' });
+  const btn = fakeEl({ id: 'btn-sync-player', tagName: 'BUTTON' });
+  btn.style.display = 'none';
+  const bar = fakeEl({ id: 'sync-player-bar', rect: { top: 80, height: 200 } });
+  bar.setAttribute('hidden', '');
+  const mount = fakeEl({ id: 'sync-player-mount' });
+  const handle = fakeEl({ id: 'sync-player-resize' });
+  const grid = opts.withGrid === false ? null : fakeEl({ id: 'review-grid' });
+  const cells = { uk: {}, en: {} };
+  if (grid) {
+    const rows = opts.rows === undefined ? ROWS : (opts.rows || []);
+    rows.forEach((row, i) => {
+      for (const side of ['uk', 'en']) {
+        if (!row || !row[side]) continue;
+        const cell = fakeEl({ classes: ['cell', side], rect: { top: 500 + i * 50, height: 40 } });
+        cell.dataset.msStart = String(row[side].startMs);
+        cell.label = cell.appendChild(fakeEl({ classes: ['cell-label'] }));
+        cell.text = cell.appendChild(fakeEl({ classes: ['cell-text'] }));
+        grid.appendChild(cell);
+        cells[side][row[side].startMs] = cell;
+      }
+    });
+  }
+  const byId = { 'btn-sync-player': btn, 'sync-player-bar': bar, 'sync-player-mount': mount, 'sync-player-resize': handle };
+  if (grid) byId['review-grid'] = grid;
+  if (opts.withButton === false) delete byId['btn-sync-player'];
+
+  const allCells = () => (grid ? grid.children : []);
+  const docEv = fakeListeners();
+  const document = {
+    documentElement: root,
+    body,
+    activeElement: body,
+    addEventListener: docEv.addEventListener,
+    removeEventListener: docEv.removeEventListener,
+    getElementById: (id) => byId[id] || null,
+    createElement: (tag) => fakeEl({ tagName: tag.toUpperCase() }),
+    querySelector: (sel) => {
+      const m = /^#review-grid \.cell\.(uk|en)(?:\.(current)|\[data-ms-start="([^"]*)"\])$/.exec(sel);
+      if (!m) throw new Error('unexpected selector ' + sel);
+      return allCells().find((c) => c.classList.contains(m[1])
+        && (m[2] ? c.classList.contains('current') : c.dataset.msStart === m[3])) || null;
+    },
+  };
+  const winEv = fakeListeners();
+  let timerId = 0;
+  const window = {
+    innerWidth: opts.innerWidth === undefined ? 1280 : opts.innerWidth,
+    innerHeight: opts.innerHeight === undefined ? 800 : opts.innerHeight,
+    scrollY: 100,
+    addEventListener: winEv.addEventListener,
+    removeEventListener: winEv.removeEventListener,
+    setTimeout: (fn, ms) => { const t = { id: ++timerId, fn, ms, cleared: false }; page.timers.push(t); return t.id; },
+    clearTimeout: (id) => { const t = page.timers.find((x) => x.id === id); if (t) t.cleared = true; },
+    requestAnimationFrame: (fn) => { page.rafs.push(fn); return page.rafs.length; },
+    scrollTo: (...args) => {
+      if (opts.scrollToRefusesOptions && typeof args[0] === 'object') throw new TypeError('no options');
+      page.scrolls.push(args);
+    },
+  };
+  const storage = opts.storage === undefined ? fakeStorage() : opts.storage;
+  const env = {
+    talk: opts.talk === undefined ? talk() : opts.talk,
+    rows: opts.rows === undefined ? ROWS : opts.rows,
+    manifestTalks: opts.manifestTalks === undefined ? null : opts.manifestTalks,
+  };
+  Object.assign(page, { root, body, btn, bar, mount, handle, grid, cells, document, window, storage, env, docEv, winEv });
+  page.deps = {
+    document,
+    window,
+    storage,
+    reviewTalk: () => env.talk,
+    alignedRows: () => env.rows,
+    manifestTalks: () => env.manifestTalks,
+    t: (key) => 'T(' + key + ')',
+    showToast: (msg) => page.toasts.push(msg),
+    createVideoPlayer: (iframe, source) => {
+      page.made.push({ iframe, source });
+      if (opts.createThrows) throw new Error('Vimeo SDK unavailable');
+      const p = fakePlayer(Object.assign({ provider: source.provider }, opts.player));
+      page.players.push(p);
+      return p;
+    },
+    attachPoster: (container, player, source, env2) => { page.posters.push({ container, player, source, env: env2 }); return null; },
+  };
+  page.css = (name) => root.style.getPropertyValue(name);
+  page.saved = (talkId = 'T', slug = 'main') => {
+    const raw = storage && storage.getItem ? storage.getItem('sy.sync_player.' + talkId + '.' + slug) : null;
+    return raw ? JSON.parse(raw) : null;
+  };
+  page.pending = (ms) => page.timers.filter((t) => !t.cleared && !t.ran && (ms === undefined || t.ms === ms));
+  page.runTimers = (ms) => { page.pending(ms).forEach((t) => { t.ran = true; t.fn(); }); };
+  page.runRafs = () => { const fns = page.rafs.splice(0); fns.forEach((fn) => fn()); };
+  page.player = () => page.players[page.players.length - 1];
+  return page;
+}
+
+function build(page) {
+  return createSyncPlayer(page.deps);
+}
+
+function withWarnings(page, fn) {
+  const realWarn = console.warn;
+  console.warn = (...a) => page.warnings.push(a);
+  let result;
+  try { result = fn(); } catch (e) { console.warn = realWarn; throw e; }
+  if (result && typeof result.then === 'function') {
+    return result.finally(() => { console.warn = realWarn; });
+  }
+  console.warn = realWarn;
+  return result;
+}
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+function started(opts, talkId = 'T', slug = 'main', startMs) {
+  const page = fakePage(opts);
+  const sp = build(page);
+  withWarnings(page, () => sp.init(talkId, slug, startMs));
+  return { page, sp };
+}
+
+function opened(opts, slug = 'main') {
+  const { page, sp } = started(opts, 'T', slug);
+  withWarnings(page, () => sp.show());
+  return { page, sp };
+}
+
+function keydown(target, key, extra = {}) {
+  let prevented = false;
+  target.dispatch('keydown', Object.assign({ key, target, preventDefault() { prevented = true; } }, extra));
+  return prevented;
+}
+
+function timeupdate(page, seconds) {
+  page.player().emit('timeupdate', { seconds });
+}
+
+function currentCell(page, side) {
+  return page.grid.children.find((c) => c.classList.contains(side) && c.classList.contains('current')) || null;
+}
+
+function press(page, clientY, extra = {}) {
+  let prevented = false;
+  page.handle.dispatch('pointerdown', Object.assign({ button: 0, clientY, pointerId: 7, preventDefault() { prevented = true; } }, extra));
+  return prevented;
 }
 
 describe('sync player: wiring', () => {
@@ -34,28 +316,959 @@ describe('sync player: wiring', () => {
     assert.ok(appScript > -1, 'found the inline script that creates SPA');
     assert.ok(html.indexOf(TAG) < appScript,
       'the inline script registers handlers that call SyncPlayer');
+    assert.ok(html.indexOf('createSyncPlayer({') < appScript, 'and so is the instance');
   });
 
-  it('is the one source that declares SyncPlayer', () => {
-    assert.deepStrictEqual(sourcesMentioning(/^var SyncPlayer\b/m), [MODULE]);
+  it('the module exports the factory and touches no page global itself', () => {
+    assert.strictEqual(typeof createSyncPlayer, 'function');
+    const code = SRC.replace(/\/\/.*$/gm, '').replace(/'[^'\n]*'/g, "''");
+    assert.doesNotMatch(code, /(^|[^.\w])(window|document|localStorage|location)\s*\./m);
+    assert.doesNotMatch(code, /(^|[^.\w])(setTimeout|clearTimeout|requestAnimationFrame)\s*\(/m);
+    assert.doesNotMatch(code, /(^|[^.\w])(reviewState|manifest|showToast|createVideoPlayer|attachPoster)\b/m);
+    assert.doesNotMatch(code, /^var SyncPlayer\b/m);
+  });
+
+  it('index.html is the one source that declares SyncPlayer', () => {
+    assert.deepStrictEqual(sourcesMentioning(/^var SyncPlayer\b/m), ['index.html']);
+  });
+
+  it('index.html makes the one instance right after loading the module', () => {
+    const html = indexHtml();
+    assert.deepStrictEqual(sourcesMentioning(/createSyncPlayer\(\{/), ['index.html']);
+    assert.strictEqual(html.match(/createSyncPlayer\(\{/g).length, 1);
+    const tag = html.indexOf(TAG);
+    const make = html.indexOf('createSyncPlayer({');
+    const between = html.slice(tag, make);
+    assert.ok(tag !== -1 && make > tag, 'the instance is made after the module tag');
+    assert.strictEqual((between.match(/<script\b/g) || []).length, 2,
+      'in the inline script that follows the module tag, so it runs where the IIFE did');
   });
 });
 
+function inlineScriptAfterModuleTag() {
+  const html = indexHtml();
+  const after = html.slice(html.indexOf(TAG) + TAG.length);
+  // Cut by markers rather than an HTML regex (CodeQL js/bad-tag-filter).
+  const open = '<script>';
+  const rest = after.trimStart();
+  assert.ok(rest.startsWith(open), 'an inline <script> follows the module tag');
+  const body = rest.slice(open.length);
+  const end = body.indexOf('</' + 'script>');
+  assert.ok(end !== -1, 'the inline script is closed');
+  return body.slice(0, end);
+}
+
+// No reviewState, manifest, t or showToast: the page defines them further down.
+function loadWhereThePageDoes(win = {}) {
+  const ctx = { window: win, document: {}, console };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  vm.runInContext(inlineScriptAfterModuleTag(), ctx);
+  return ctx;
+}
+
 describe('sync player: what loading the module does', () => {
-  it('touches nothing of the page while loading', () => {
-    assert.doesNotThrow(loadWithNothingAround);
+  it('defines the factory and nothing else', () => {
+    const ctx = {};
+    vm.runInNewContext(SRC, ctx);
+    assert.deepStrictEqual(Object.keys(ctx), ['createSyncPlayer']);
   });
 
-  it('exposes SyncPlayer with the API its callers use', () => {
-    assert.deepStrictEqual(Object.keys(loadWithNothingAround().SyncPlayer), API);
+  it('the instance script exposes SyncPlayer with the API its callers use', () => {
+    assert.deepStrictEqual(Object.keys(loadWhereThePageDoes().SyncPlayer), API);
   });
 
-  it('is inactive until a caller runs init()', () => {
-    const { SyncPlayer } = loadWithNothingAround();
+  it('reads none of the app before a caller runs init()', () => {
+    const { SyncPlayer } = loadWhereThePageDoes();
     assert.strictEqual(SyncPlayer.isActive(), false);
     assert.strictEqual(SyncPlayer.isOpen(), false);
     assert.strictEqual(SyncPlayer.currentVideoSlug(), null);
     assert.strictEqual(SyncPlayer.currentTimeMs(), null);
+    assert.strictEqual(SyncPlayer._isFollowPaused(), false);
     assert.doesNotThrow(() => SyncPlayer.destroy(), 'destroy() runs on every route away from review');
+    assert.doesNotThrow(() => { SyncPlayer.show(); SyncPlayer.hide(); SyncPlayer.toggle(); SyncPlayer.seek(5); SyncPlayer.invalidateHighlight(); });
+  });
+
+  it('survives a browser that refuses localStorage', () => {
+    const win = {};
+    Object.defineProperty(win, 'localStorage', { get: () => { throw new Error('SecurityError'); } });
+    assert.strictEqual(typeof loadWhereThePageDoes(win).SyncPlayer.init, 'function');
+  });
+});
+
+describe('_binarySearchByMs', () => {
+  const sp = build(fakePage());
+  const rows = [{ uk: { startMs: 1000 } }, { uk: { startMs: 3000 } }, { uk: { startMs: 6000 } }];
+
+  it('is the last row starting at or before the time', () => {
+    assert.strictEqual(sp._binarySearchByMs(rows, 1000), 0);
+    assert.strictEqual(sp._binarySearchByMs(rows, 2999), 0);
+    assert.strictEqual(sp._binarySearchByMs(rows, 3000), 1);
+    assert.strictEqual(sp._binarySearchByMs(rows, 5999, 'uk'), 1);
+    assert.strictEqual(sp._binarySearchByMs(rows, 6000), 2);
+    assert.strictEqual(sp._binarySearchByMs(rows, 1e9), 2);
+  });
+
+  it('is -1 before the first row and for no rows', () => {
+    assert.strictEqual(sp._binarySearchByMs(rows, 999), -1);
+    assert.strictEqual(sp._binarySearchByMs([], 5000), -1);
+    assert.strictEqual(sp._binarySearchByMs(null, 5000), -1);
+    assert.strictEqual(sp._binarySearchByMs(undefined, 5000), -1);
+  });
+
+  it('reads the side it is asked for, uk by default', () => {
+    const both = [{ uk: { startMs: 0 }, en: { startMs: 5000 } }, { uk: { startMs: 2000 }, en: { startMs: 9000 } }];
+    assert.strictEqual(sp._binarySearchByMs(both, 3000), 1);
+    assert.strictEqual(sp._binarySearchByMs(both, 3000, 'en'), -1);
+    assert.strictEqual(sp._binarySearchByMs(both, 9000, 'en'), 1);
+  });
+
+  it('is -1 when the first row lacks the side, and treats a hole as later', () => {
+    assert.strictEqual(sp._binarySearchByMs([{ en: { startMs: 0 } }, { uk: { startMs: 10 } }], 50), -1);
+    const holed = [{ uk: { startMs: 0 } }, { uk: null }, { uk: { startMs: 20 } }];
+    assert.strictEqual(sp._binarySearchByMs(holed, 50), 0);
+  });
+});
+
+describe('init', () => {
+  it('starts closed at 0 on a video with nothing saved', () => {
+    const { page, sp } = started();
+    assert.strictEqual(sp.isActive(), true);
+    assert.strictEqual(sp.isOpen(), false);
+    assert.strictEqual(sp.currentVideoSlug(), 'main');
+    assert.strictEqual(sp.currentTimeMs(), 0);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.pending(), [], 'nothing opens on its own');
+    assert.strictEqual(page.made.length, 0, 'no player until shown');
+    assert.strictEqual(page.css('--sync-player-h'), '');
+  });
+
+  it('shows the toggle, labelled to show the video', () => {
+    const { page } = started();
+    assert.strictEqual(page.btn.style.display, '');
+    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)');
+    assert.strictEqual(page.btn.title, 'T(title.show_video)');
+    assert.strictEqual(page.btn.getAttribute('data-i18n'), 'btn.show_video');
+    assert.strictEqual(page.btn.getAttribute('data-i18n-title'), 'title.show_video');
+  });
+
+  it('hides the toggle for a video with no playable source, or none at all', () => {
+    for (const slug of ['drive', 'missing']) {
+      const { page } = started({}, 'T', slug);
+      assert.strictEqual(page.btn.style.display, 'none', slug);
+    }
+    const { page } = started({ talk: { id: 'T' } });
+    assert.strictEqual(page.btn.style.display, 'none', 'a talk without videos');
+  });
+
+  it("looks the talk up in the manifest when the review screen holds another one", () => {
+    const { page } = started({ talk: talk('OTHER'), manifestTalks: [talk('X'), talk('T')] });
+    assert.strictEqual(page.btn.style.display, '');
+    const none = started({ talk: talk('OTHER'), manifestTalks: null }).page;
+    assert.strictEqual(none.btn.style.display, 'none');
+    const absent = started({ talk: null, manifestTalks: [talk('X')] }).page;
+    assert.strictEqual(absent.btn.style.display, 'none');
+  });
+
+  it('prefers the review screen talk over the manifest entry of the same id', () => {
+    const reviewTalk = { id: 'T', videos: [{ slug: 'main', source: DRIVE }] };
+    const { page } = started({ talk: reviewTalk, manifestTalks: [talk('T')] });
+    assert.strictEqual(page.btn.style.display, 'none');
+  });
+
+  it('restores the position and splitter size saved for this talk and video', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ open: false, lastTime: 42000, barHeightVh: 50 }) });
+    const { page, sp } = started({ storage });
+    assert.strictEqual(sp.currentTimeMs(), 42000);
+    assert.strictEqual(page.css('--sync-player-h'), '50vh');
+    assert.deepStrictEqual(page.pending(), [], 'saved closed stays closed');
+  });
+
+  it('reads only its own key: sy.sync_player.{talk}.{video}', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.yt': JSON.stringify({ lastTime: 9000 }) });
+    assert.strictEqual(started({ storage }).sp.currentTimeMs(), 0);
+    assert.strictEqual(started({ storage }, 'T', 'yt').sp.currentTimeMs(), 9000);
+  });
+
+  it('clamps a saved splitter size to 25..75vh, 22vh on a narrow window', () => {
+    const at = (vh, innerWidth) => started({
+      innerWidth,
+      storage: fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ barHeightVh: vh }) }),
+    }).page.css('--sync-player-h');
+    assert.strictEqual(at(10), '25vh');
+    assert.strictEqual(at(10, 768), '22vh');
+    assert.strictEqual(at(10, 769), '25vh');
+    assert.strictEqual(at(100), '75vh');
+    assert.strictEqual(at(33.5), '33.5vh');
+    assert.strictEqual(at('40'), '', 'a non-number is not applied');
+  });
+
+  it('ignores a saved position that is not a non-negative number', () => {
+    for (const lastTime of [-1, '5000', null]) {
+      const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ lastTime }) });
+      assert.strictEqual(started({ storage }).sp.currentTimeMs(), 0, String(lastTime));
+    }
+  });
+
+  it('treats unreadable saved state as none', () => {
+    for (const storage of [fakeStorage({ 'sy.sync_player.T.main': '{nope' }), fakeStorage({ 'sy.sync_player.T.main': '7' }), throwingStorage(), null]) {
+      const { page, sp } = started({ storage });
+      assert.strictEqual(sp.isActive(), true);
+      assert.strictEqual(sp.currentTimeMs(), 0);
+      assert.deepStrictEqual(page.pending(), []);
+    }
+  });
+
+  it('reopens a player saved open one tick later, so the caller can finish first', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ open: true, lastTime: 12000 }) });
+    const { page, sp } = started({ storage });
+    assert.strictEqual(sp.isOpen(), false);
+    assert.deepStrictEqual(page.pending().map((t) => t.ms), [0]);
+    page.runTimers(0);
+    assert.strictEqual(sp.isOpen(), true);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 12]], 'resumes where it was left');
+  });
+
+  it('does not reopen a saved-open player on a video with no playable source', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.drive': JSON.stringify({ open: true }) });
+    assert.deepStrictEqual(started({ storage }, 'T', 'drive').page.pending(), []);
+  });
+
+  it('startMs opens the player there, over the saved position and a saved close', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ open: false, lastTime: 42000, barHeightVh: 40 }) });
+    const { page, sp } = started({ storage }, 'T', 'main', 30000);
+    assert.strictEqual(sp.currentTimeMs(), 30000);
+    assert.strictEqual(page.css('--sync-player-h'), '40vh', 'the splitter size still comes from storage');
+    page.runTimers(0);
+    assert.strictEqual(sp.isOpen(), true);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 30]]);
+  });
+
+  it('startMs 0 opens at the start without a seek; a non-number startMs is no start', () => {
+    const zero = started({}, 'T', 'main', 0);
+    assert.strictEqual(zero.sp.currentTimeMs(), 0);
+    zero.page.runTimers(0);
+    assert.strictEqual(zero.sp.isOpen(), true);
+    assert.deepStrictEqual(zero.page.player().calls, []);
+    for (const startMs of [undefined, null, '30000']) {
+      const { page } = started({}, 'T', 'main', startMs);
+      assert.deepStrictEqual(page.pending(), [], String(startMs));
+    }
+  });
+
+  it('startMs on a video with no playable source opens nothing', () => {
+    assert.deepStrictEqual(started({}, 'T', 'drive', 30000).page.pending(), []);
+  });
+
+  it('listens on the grid, the splitter, the document and the window', () => {
+    const { page } = started();
+    for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 1, type);
+    assert.strictEqual(page.handle.listenerCount('pointerdown'), 1);
+    assert.strictEqual(page.docEv.count('keydown'), 1);
+    assert.strictEqual(page.winEv.count('scroll'), 1);
+    assert.deepStrictEqual(page.winEv.options('scroll'), [{ passive: true }]);
+  });
+
+  it('works without a grid in the page', () => {
+    const { page, sp } = started({ withGrid: false });
+    assert.strictEqual(sp.isActive(), true);
+    assert.doesNotThrow(() => sp.destroy());
+    assert.strictEqual(page.docEv.count('keydown'), 0);
+  });
+});
+
+describe('switching videos', () => {
+  it('destroy + init reads the next video afresh and keeps what the last one saved', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.yt': JSON.stringify({ open: false, lastTime: 7000 }) });
+    const { page, sp } = opened({ storage });
+    timeupdate(page, 20);
+    assert.strictEqual(page.btn.textContent, 'T(btn.hide_video)');
+    sp.destroy();
+    sp.init('T', 'yt');
+    assert.strictEqual(sp.currentVideoSlug(), 'yt');
+    assert.strictEqual(sp.currentTimeMs(), 7000);
+    assert.strictEqual(sp.isOpen(), false);
+    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)', 'no stale "Hide video" from the last video');
+    assert.deepStrictEqual(page.saved('T', 'main'), { open: true, lastTime: 20000 });
+    for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 1, type);
+    assert.strictEqual(page.docEv.count('keydown'), 1);
+  });
+
+  it('events from the player of the last video are ignored', () => {
+    const { page, sp } = opened();
+    const old = page.player();
+    sp.destroy();
+    sp.init('T', 'main');
+    old.emit('timeupdate', { seconds: 99 });
+    old.emit('pause');
+    assert.strictEqual(sp.currentTimeMs(), 0);
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+});
+
+describe('destroy', () => {
+  it('is safe before init and when run twice', () => {
+    const page = fakePage();
+    const sp = build(page);
+    assert.doesNotThrow(() => sp.destroy());
+    sp.init('T', 'main');
+    sp.destroy();
+    const writes = page.storage.writes.length;
+    assert.doesNotThrow(() => sp.destroy());
+    assert.strictEqual(page.storage.writes.length, writes, 'a second destroy writes nothing');
+    assert.strictEqual(sp.isActive(), false);
+  });
+
+  it('flushes the pending position write', () => {
+    const { page, sp } = opened({ rows: null });
+    timeupdate(page, 12.3456);
+    assert.strictEqual(page.pending(1000).length, 1);
+    sp.destroy();
+    assert.strictEqual(page.pending(1000).length, 0, 'the throttle timer is cleared');
+    assert.deepStrictEqual(page.saved(), { open: true, lastTime: 12346 });
+  });
+
+  it('hides the bar but keeps it saved open, and tears the player down', () => {
+    const { page, sp } = opened();
+    const p = page.player();
+    sp.destroy();
+    assert.ok(page.bar.hasAttribute('hidden'));
+    assert.strictEqual(page.saved().open, true, 'reopens on the way back');
+    assert.deepStrictEqual(p.calls, [['pause'], ['destroy']]);
+    assert.deepStrictEqual(page.mount.children, []);
+    assert.strictEqual(page.btn.style.display, 'none');
+    assert.strictEqual(sp.isActive(), false);
+    assert.strictEqual(sp.isOpen(), false);
+    assert.strictEqual(sp.currentVideoSlug(), null);
+    assert.strictEqual(sp.currentTimeMs(), null);
+  });
+
+  it('survives a player that throws while being torn down', () => {
+    const { page, sp } = opened();
+    const p = page.player();
+    p.pause = () => { throw new Error('gone'); };
+    p.destroy = () => { throw new Error('gone'); };
+    assert.doesNotThrow(() => sp.destroy());
+  });
+
+  it('removes every listener and the splitter size', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ barHeightVh: 50 }) });
+    const { page, sp } = started({ storage });
+    sp.destroy();
+    for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 0, type);
+    assert.strictEqual(page.handle.listenerCount('pointerdown'), 0);
+    assert.strictEqual(page.docEv.count('keydown'), 0);
+    assert.strictEqual(page.winEv.count('scroll'), 0);
+    assert.strictEqual(page.css('--sync-player-h'), '', 'the next talk falls back to the CSS default');
+  });
+
+  it('mid-drag, ends the drag and its global styles', () => {
+    const { page, sp } = opened();
+    press(page, 300);
+    assert.ok(page.body.classList.contains('sync-player-resizing'));
+    sp.destroy();
+    for (const type of ['pointermove', 'pointerup', 'pointercancel']) assert.strictEqual(page.docEv.count(type), 0, type);
+    assert.ok(!page.body.classList.contains('sync-player-resizing'));
+    assert.ok(!page.handle.classList.contains('dragging'));
+  });
+});
+
+describe('show, hide, toggle', () => {
+  it('show mounts the video in an iframe through the adapter and opens the bar', () => {
+    const { page, sp } = opened();
+    assert.strictEqual(page.made.length, 1);
+    const { iframe, source } = page.made[0];
+    assert.strictEqual(source, VIMEO);
+    assert.strictEqual(iframe.tagName, 'IFRAME');
+    assert.strictEqual(iframe.allow, 'autoplay; fullscreen');
+    assert.strictEqual(iframe.getAttribute('allowfullscreen'), '');
+    assert.strictEqual(iframe.src, 'https://player.vimeo.com/video/123?h=abcdef');
+    assert.deepStrictEqual(page.mount.children, [iframe]);
+    assert.strictEqual(page.posters.length, 1);
+    assert.strictEqual(page.posters[0].container, page.mount);
+    assert.strictEqual(page.posters[0].player, page.player());
+    assert.strictEqual(page.posters[0].source, VIMEO);
+    assert.deepStrictEqual(page.posters[0].env, { label: 'T(preview.play_video)' });
+    assert.ok(!page.bar.hasAttribute('hidden'));
+    assert.strictEqual(sp.isOpen(), true);
+    assert.strictEqual(page.btn.textContent, 'T(btn.hide_video)');
+    assert.strictEqual(page.btn.title, 'T(title.hide_video)');
+    assert.strictEqual(page.btn.getAttribute('data-i18n'), 'btn.hide_video');
+    assert.strictEqual(page.btn.getAttribute('data-i18n-title'), 'title.hide_video');
+    assert.deepStrictEqual(page.saved(), { open: true, lastTime: 0 });
+  });
+
+  it('a YouTube video embeds through the YouTube API url', () => {
+    const { page } = opened({}, 'yt');
+    assert.match(page.made[0].iframe.src, /^https:\/\/www\.youtube\.com\/embed\/abcdefghijk\?enablejsapi=1&/);
+  });
+
+  it('boxes the player in the aspect the video reports', async () => {
+    const { page } = opened({ player: { aspect: '4 / 3' } });
+    await flush();
+    assert.strictEqual(page.mount.style.getPropertyValue('--sync-aspect'), '4 / 3');
+    const none = opened({ player: { aspect: null } }).page;
+    await flush();
+    assert.strictEqual(none.mount.style.getPropertyValue('--sync-aspect'), '');
+  });
+
+  it('ignores an aspect reported after its player was replaced', async () => {
+    const { page, sp } = opened({ player: { aspect: '4 / 3' } });
+    sp.destroy();
+    await flush();
+    assert.strictEqual(page.mount.style.getPropertyValue('--sync-aspect'), '');
+  });
+
+  it('a second show reuses the mounted player', () => {
+    const { page, sp } = opened();
+    sp.hide();
+    sp.show();
+    assert.strictEqual(page.made.length, 1);
+    assert.strictEqual(sp.isOpen(), true);
+  });
+
+  it('hide closes the bar, pauses the player and saves it closed', () => {
+    const { page, sp } = opened();
+    sp.hide();
+    assert.ok(page.bar.hasAttribute('hidden'));
+    assert.strictEqual(sp.isOpen(), false);
+    assert.deepStrictEqual(page.player().calls, [['pause']]);
+    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)');
+    assert.deepStrictEqual(page.saved(), { open: false, lastTime: 0 });
+  });
+
+  it('toggle flips between the two', () => {
+    const { sp } = started();
+    sp.toggle();
+    assert.strictEqual(sp.isOpen(), true);
+    sp.toggle();
+    assert.strictEqual(sp.isOpen(), false);
+  });
+
+  it('saves the splitter size with the open state once there is one', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ barHeightVh: 30 }) });
+    const { page, sp } = started({ storage });
+    sp.show();
+    assert.deepStrictEqual(page.saved(), { open: true, lastTime: 0, barHeightVh: 30 });
+  });
+
+  it('a storage that refuses writes leaves the player working', () => {
+    const { sp } = opened({ storage: throwingStorage() });
+    assert.strictEqual(sp.isOpen(), true);
+  });
+
+  for (const [why, slug, opts] of [
+    ['no videos on the talk', 'main', { talk: { id: 'T', videos: [] } }],
+    ['no talk on the review screen', 'main', { talk: null }],
+    ['no video of that slug', 'missing', {}],
+    ['a source with no embed', 'drive', {}],
+  ]) {
+    it(`fails open with a toast: ${why}`, () => {
+      const { page, sp } = opened(opts, slug);
+      assert.strictEqual(sp.isOpen(), false);
+      assert.strictEqual(page.made.length, 0);
+      assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
+      assert.strictEqual(page.saved('T', slug).open, false);
+      assert.ok(page.bar.hasAttribute('hidden'));
+      assert.strictEqual(page.warnings.length, 1);
+      assert.match(page.warnings[0][0], /^\[SyncPlayer\] mountPlayer: /);
+    });
+  }
+
+  it('fails open when the adapter cannot build a player', () => {
+    const { page, sp } = opened({ createThrows: true });
+    assert.strictEqual(sp.isOpen(), false);
+    assert.deepStrictEqual(page.mount.children, []);
+    assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
+    assert.strictEqual(page.warnings[0][0], '[SyncPlayer] player init error:');
+  });
+
+  it('a YouTube player that fails to load closes the bar again', async () => {
+    const { page, sp } = opened({ player: { readyRejects: true } }, 'yt');
+    assert.strictEqual(sp.isOpen(), true);
+    const p = page.player();
+    await withWarnings(page, flush);
+    assert.deepStrictEqual(p.calls, [['destroy']]);
+    assert.deepStrictEqual(page.mount.children, []);
+    assert.ok(page.bar.hasAttribute('hidden'));
+    assert.strictEqual(sp.isOpen(), false);
+    assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
+    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)');
+    assert.strictEqual(page.saved('T', 'yt').open, false);
+    sp.show();
+    assert.strictEqual(page.made.length, 2);
+  });
+
+  it('a Vimeo player is not waited on: its own error shows in the iframe', async () => {
+    const { page, sp } = opened({ player: { readyRejects: true } });
+    await flush();
+    assert.strictEqual(sp.isOpen(), true);
+    assert.deepStrictEqual(page.toasts, []);
+  });
+});
+
+describe('seek', () => {
+  it('does nothing before init', () => {
+    const page = fakePage();
+    const sp = build(page);
+    sp.seek(5000);
+    assert.strictEqual(sp.currentTimeMs(), null);
+    assert.strictEqual(page.made.length, 0);
+  });
+
+  it('with no player yet, opens one that starts there', () => {
+    const { page, sp } = started();
+    sp.seek(42000);
+    assert.strictEqual(sp.isOpen(), true);
+    assert.strictEqual(sp.currentTimeMs(), 42000);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 42]]);
+  });
+
+  it('seeks an open player, and re-engages Follow', () => {
+    const { page, sp } = opened();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+    sp.seek(8000);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 8]]);
+    assert.strictEqual(sp.currentTimeMs(), 8000);
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('reopens a hidden player and seeks it once', () => {
+    const { page, sp } = opened();
+    sp.hide();
+    sp.seek(8000);
+    assert.strictEqual(sp.isOpen(), true);
+    assert.deepStrictEqual(page.player().calls, [['pause'], ['setCurrentTime', 8]]);
+  });
+
+  it('a refused seek is logged, not thrown', async () => {
+    const { page, sp } = opened({ player: { seekRejects: true } });
+    await withWarnings(page, async () => { sp.seek(8000); await flush(); });
+    assert.deepStrictEqual(page.warnings.map((w) => w.slice(0, 2)), [['[SyncPlayer] seekTo failed:', 8000]]);
+  });
+
+  it('a refused resume seek is logged, not thrown', async () => {
+    const { page, sp } = started({ player: { seekRejects: true } });
+    await withWarnings(page, async () => { sp.seek(8000); await flush(); });
+    assert.strictEqual(page.warnings[0][0], '[SyncPlayer] resume setCurrentTime failed:');
+  });
+});
+
+describe('playback and the grid highlight', () => {
+  it('timeupdate tracks the position in ms', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 3.2004);
+    assert.strictEqual(sp.currentTimeMs(), 3200);
+    page.player().emit('timeupdate', null);
+    assert.strictEqual(sp.currentTimeMs(), 0);
+  });
+
+  it('marks the current UK and EN cells and scrolls the UK one under the bar', () => {
+    const { page } = opened();
+    timeupdate(page, 4.5);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[3000]);
+    assert.strictEqual(currentCell(page, 'en'), page.cells.en[4000]);
+    // UK 3000 is grid row 1: top 550, height 40 -> centre 570 + scrollY 100;
+    // bar bottom 280, visible 520 -> centre 540 -> scroll to 130.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 130, behavior: 'smooth' }]]);
+    timeupdate(page, 6.6);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[6000]);
+    assert.strictEqual(currentCell(page, 'en'), page.cells.en[6500]);
+    assert.ok(!page.cells.uk[3000].classList.contains('current'));
+    assert.strictEqual(page.scrolls.length, 2);
+  });
+
+  it('scrolls once per row, not once per timeupdate', () => {
+    const { page } = opened();
+    timeupdate(page, 1.0);
+    timeupdate(page, 1.5);
+    timeupdate(page, 2.9);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('marks nothing before the first row', () => {
+    const { page } = opened();
+    timeupdate(page, 0.5);
+    assert.strictEqual(currentCell(page, 'uk'), null);
+    assert.strictEqual(currentCell(page, 'en'), null);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('a hidden bar counts for nothing in the scroll target', () => {
+    const { page, sp } = opened();
+    sp.hide();
+    timeupdate(page, 1.0);
+    // Row 0: centre 520 + 100; visible 800 -> centre 400 -> 220.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 220, behavior: 'smooth' }]]);
+  });
+
+  it('never scrolls above the top', () => {
+    const { page } = opened();
+    page.window.scrollY = 0;
+    page.cells.uk[1000].rect = { top: 0, height: 10 };
+    timeupdate(page, 1.0);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 0, behavior: 'smooth' }]]);
+  });
+
+  it('falls back to scrollTo(x, y) where options are refused', () => {
+    const { page } = opened({ scrollToRefusesOptions: true });
+    timeupdate(page, 1.0);
+    assert.deepStrictEqual(page.scrolls, [[0, 80]]);
+  });
+
+  it('a row without its cell in the grid marks nothing', () => {
+    const { page } = opened({ rows: ROWS });
+    page.env.rows = ROWS.concat([{ uk: { startMs: 9000 }, en: { startMs: 9000 } }]);
+    timeupdate(page, 9.5);
+    assert.strictEqual(currentCell(page, 'uk'), null);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('reads the rows anew when the app replaces them', () => {
+    const { page } = opened();
+    timeupdate(page, 3.5);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[3000]);
+    page.env.rows = [ROWS[0]];
+    timeupdate(page, 3.6);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[1000]);
+  });
+
+  it('no rows at all marks nothing', () => {
+    const { page } = opened();
+    page.env.rows = null;
+    timeupdate(page, 3.5);
+    assert.strictEqual(currentCell(page, 'uk'), null);
+  });
+
+  it('saves the position at most once a second', () => {
+    const { page } = opened({ rows: null });
+    timeupdate(page, 1);
+    timeupdate(page, 2);
+    assert.strictEqual(page.pending(1000).length, 1);
+    assert.strictEqual(page.saved().lastTime, 0);
+    page.runTimers(1000);
+    assert.strictEqual(page.saved().lastTime, 2000);
+    timeupdate(page, 3);
+    assert.strictEqual(page.pending(1000).length, 1, 'a new window opens after the write');
+  });
+
+  it('invalidateHighlight clears the marks so the same row is marked again', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 3.5);
+    sp.invalidateHighlight();
+    assert.strictEqual(currentCell(page, 'uk'), null);
+    assert.strictEqual(currentCell(page, 'en'), null);
+    timeupdate(page, 3.6);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[3000]);
+    assert.strictEqual(page.scrolls.length, 2);
+  });
+});
+
+describe('Follow', () => {
+  it('a scroll of the viewer pauses it; the cells are still marked, but not scrolled to', () => {
+    const { page, sp } = opened();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+    timeupdate(page, 3.5);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[3000]);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('a scroll while closed changes nothing', () => {
+    const { page, sp } = started();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('its own smooth scroll does not pause it, until scrollend', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.winEv.options('scrollend'), [{ once: true }]);
+    page.winEv.dispatch('scrollend');
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('or until the 1s guard runs out', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    assert.strictEqual(page.pending(1000).length, 2, 'the scroll guard and the position write');
+    page.runTimers(1000);
+    assert.strictEqual(page.winEv.count('scrollend'), 0, 'the guard drops its scrollend listener');
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('play resumes it and scrolls back to the current row; pause pauses it', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 3.5);
+    page.runTimers();
+    page.winEv.dispatch('scroll');
+    page.player().emit('play');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 2);
+    page.player().emit('pause');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('play and pause while closed leave it alone', () => {
+    const { page, sp } = opened();
+    sp.hide();
+    page.player().emit('pause');
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('focusing a cell text pauses it and the player', () => {
+    const { page, sp } = opened();
+    const text = page.cells.uk[1000].text;
+    page.grid.dispatch('focusin', { target: text });
+    assert.strictEqual(sp._isFollowPaused(), true);
+    assert.deepStrictEqual(page.player().calls, [['pause']]);
+  });
+
+  it('focusing anything else, or while closed, does nothing', () => {
+    const { page, sp } = opened();
+    page.grid.dispatch('focusin', { target: page.cells.uk[1000].label });
+    page.grid.dispatch('focusin', { target: {} });
+    assert.strictEqual(sp._isFollowPaused(), false);
+    sp.hide();
+    page.grid.dispatch('focusin', { target: page.cells.uk[1000].text });
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('Enter in a cell text leaves it, resumes Follow and plays', () => {
+    const { page, sp } = opened();
+    const text = page.cells.uk[1000].text;
+    page.grid.dispatch('focusin', { target: text });
+    assert.strictEqual(keydown(page.grid, 'Enter', { target: text }), true);
+    assert.strictEqual(text.blurred, 1);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.player().calls, [['pause'], ['play']]);
+  });
+
+  it('Enter while composing, another key, or outside a cell text does nothing', () => {
+    const { page } = opened();
+    const text = page.cells.uk[1000].text;
+    assert.strictEqual(keydown(page.grid, 'Enter', { target: text, isComposing: true }), false);
+    assert.strictEqual(keydown(page.grid, 'Enter', { target: text, keyCode: 229 }), false);
+    assert.strictEqual(keydown(page.grid, 'a', { target: text }), false);
+    assert.strictEqual(keydown(page.grid, 'Enter', { target: page.cells.uk[1000].label }), false);
+    assert.deepStrictEqual(page.player().calls, []);
+  });
+});
+
+describe('a click in the grid', () => {
+  const click = (page, target) => page.grid.dispatch('click', { target });
+
+  it('on a timecode label seeks to its cell', () => {
+    const { page } = opened();
+    click(page, page.cells.uk[3000].label);
+    click(page, page.cells.en[4000].label);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 3], ['setCurrentTime', 4]]);
+  });
+
+  it('anywhere on an EN cell but its text seeks; a UK cell needs its label', () => {
+    const { page } = opened();
+    click(page, page.cells.en[6500]);
+    click(page, page.cells.uk[6000]);
+    click(page, page.cells.en[6500].text);
+    click(page, page.cells.uk[6000].text);
+    click(page, page.grid);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 6.5]]);
+  });
+
+  it('a cell with no time, or no player, does nothing', () => {
+    const { page } = opened();
+    page.cells.en[1000].dataset.msStart = 'x';
+    click(page, page.cells.en[1000]);
+    assert.deepStrictEqual(page.player().calls, []);
+    const closed = started().page;
+    assert.doesNotThrow(() => click(closed, closed.cells.en[1000]));
+  });
+
+  it('re-engages Follow without scrolling to the old row', () => {
+    const { page, sp } = opened();
+    page.winEv.dispatch('scroll');
+    click(page, page.cells.en[4000]);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+});
+
+describe('keyboard', () => {
+  const press1 = (page, key) => keydown(page.docEv, key);
+
+  it('Space and k play a paused player and pause a playing one', async () => {
+    const { page } = opened();
+    assert.strictEqual(press1(page, ' '), true);
+    await flush();
+    page.player().paused = false;
+    press1(page, 'k');
+    await flush();
+    assert.deepStrictEqual(page.player().calls, [['play'], ['pause']]);
+  });
+
+  it('a refused play is logged, not toasted', async () => {
+    const { page } = opened({ player: { getPausedRejects: true } });
+    await withWarnings(page, async () => { press1(page, ' '); await flush(); });
+    assert.strictEqual(page.warnings[0][0], '[SyncPlayer] togglePlayPause:');
+    assert.deepStrictEqual(page.toasts, []);
+  });
+
+  it('arrows and j/l step 5s, never below 0', () => {
+    const { page } = opened();
+    timeupdate(page, 3);
+    page.player().calls.length = 0;
+    assert.strictEqual(press1(page, 'ArrowRight'), true);
+    press1(page, 'l');
+    press1(page, 'ArrowLeft');
+    press1(page, 'j');
+    assert.deepStrictEqual(page.player().calls.map((c) => c[1]), [8, 8, 0, 0],
+      'steps from the last reported position, not the last seek');
+  });
+
+  it('Escape hides the player', () => {
+    const { page, sp } = opened();
+    assert.strictEqual(press1(page, 'Escape'), true);
+    assert.strictEqual(sp.isOpen(), false);
+  });
+
+  it('other keys are left alone', () => {
+    const { page } = opened();
+    assert.strictEqual(press1(page, 'x'), false);
+  });
+
+  it('Space yields to any control in focus; arrows and Escape only to text entry', async () => {
+    const { page, sp } = opened();
+    page.document.activeElement = fakeEl({ tagName: 'BUTTON' });
+    assert.strictEqual(press1(page, ' '), false);
+    assert.strictEqual(press1(page, 'ArrowRight'), true);
+    for (const el of [fakeEl({ tagName: 'INPUT' }), fakeEl({ tagName: 'TEXTAREA' }), (() => { const e = fakeEl(); e.setAttribute('contenteditable', ''); return e; })()]) {
+      page.document.activeElement = el;
+      assert.strictEqual(press1(page, 'ArrowRight'), false);
+      assert.strictEqual(press1(page, 'Escape'), false);
+    }
+    page.document.activeElement = fakeEl({ tagName: 'SELECT' });
+    assert.strictEqual(press1(page, 'k'), false);
+    assert.strictEqual(press1(page, 'Escape'), true);
+    assert.strictEqual(sp.isOpen(), false);
+  });
+
+  it('does nothing while the player is closed', () => {
+    const { page } = started();
+    assert.strictEqual(press1(page, ' '), false);
+    assert.strictEqual(press1(page, 'Escape'), false);
+  });
+});
+
+describe('the splitter', () => {
+  it('drags from the rendered height in vh of the window, one write per frame', () => {
+    const { page, sp } = opened();
+    assert.strictEqual(press(page, 300), true);
+    assert.ok(page.handle.classList.contains('dragging'));
+    assert.ok(page.body.classList.contains('sync-player-resizing'));
+    assert.deepStrictEqual(page.handle.captured, [7]);
+    // Bar 200px of 800 = 25vh; +80px = +10vh.
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 340 });
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
+    assert.strictEqual(page.css('--sync-player-h'), '', 'written on the next frame');
+    assert.strictEqual(page.rafs.length, 1);
+    page.runRafs();
+    assert.strictEqual(page.css('--sync-player-h'), '35vh');
+    assert.strictEqual(sp.isOpen(), true);
+  });
+
+  it('clamps to 25..75vh, and to 22vh on a narrow window', () => {
+    const { page } = opened();
+    press(page, 300);
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 5000 });
+    page.runRafs();
+    assert.strictEqual(page.css('--sync-player-h'), '75vh');
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: -5000 });
+    page.runRafs();
+    assert.strictEqual(page.css('--sync-player-h'), '25vh');
+    const narrow = opened({ innerWidth: 700 }).page;
+    press(narrow, 300);
+    narrow.docEv.dispatch('pointermove', { pointerId: 7, clientY: -5000 });
+    narrow.runRafs();
+    assert.strictEqual(narrow.css('--sync-player-h'), '22vh');
+  });
+
+  it('release ends the drag, saves the size and re-engages Follow', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 3.5);
+    page.runTimers();
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+    press(page, 300);
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
+    page.docEv.dispatch('pointerup', { pointerId: 7 });
+    for (const type of ['pointermove', 'pointerup', 'pointercancel']) assert.strictEqual(page.docEv.count(type), 0, type);
+    assert.ok(!page.handle.classList.contains('dragging'));
+    assert.ok(!page.body.classList.contains('sync-player-resizing'));
+    assert.deepStrictEqual(page.handle.captured, []);
+    assert.deepStrictEqual(page.saved(), { open: true, lastTime: 3500, barHeightVh: 35 });
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 2, 'snaps back to the current row');
+  });
+
+  it('the saved size comes back on the next visit', () => {
+    const { page, sp } = opened();
+    press(page, 300);
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
+    page.docEv.dispatch('pointercancel', { pointerId: 7 });
+    sp.destroy();
+    assert.strictEqual(page.css('--sync-player-h'), '');
+    sp.init('T', 'main');
+    assert.strictEqual(page.css('--sync-player-h'), '35vh');
+    const reloaded = started({ storage: page.storage }).page;
+    assert.strictEqual(reloaded.css('--sync-player-h'), '35vh');
+  });
+
+  it('a second drag starts from the size the first one left', () => {
+    const { page } = opened();
+    press(page, 300);
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
+    page.docEv.dispatch('pointerup', { pointerId: 7 });
+    press(page, 0);
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 40 });
+    page.runRafs();
+    assert.strictEqual(page.css('--sync-player-h'), '40vh');
+  });
+
+  it('ignores other pointers and buttons', () => {
+    const { page } = opened();
+    assert.strictEqual(press(page, 300, { button: 2 }), false);
+    assert.strictEqual(page.docEv.count('pointermove'), 0);
+    press(page, 300);
+    page.docEv.dispatch('pointermove', { pointerId: 8, clientY: 900 });
+    assert.strictEqual(page.rafs.length, 0);
+    page.docEv.dispatch('pointerup', { pointerId: 8 });
+    assert.strictEqual(page.docEv.count('pointermove'), 1, 'still dragging');
+  });
+
+  it('a press while a lost drag is in flight replaces it', () => {
+    const { page } = opened();
+    press(page, 300);
+    press(page, 300, { pointerId: 9 });
+    for (const type of ['pointermove', 'pointerup', 'pointercancel']) assert.strictEqual(page.docEv.count(type), 1, type);
+    page.docEv.dispatch('pointermove', { pointerId: 9, clientY: 380 });
+    page.runRafs();
+    assert.strictEqual(page.css('--sync-player-h'), '35vh');
+  });
+
+  it('does nothing before init, and a frame after destroy writes nothing', () => {
+    const page = fakePage();
+    const sp = build(page);
+    sp.init('T', 'main');
+    sp.show();
+    press(page, 300);
+    page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
+    sp.destroy();
+    page.runRafs();
+    assert.strictEqual(page.css('--sync-player-h'), '');
   });
 });
