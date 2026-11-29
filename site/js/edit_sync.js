@@ -57,7 +57,7 @@ function srtSyncTarget(talkId, videoSlug, lang) {
 function editStore() {
   return typeof transcriptReviewKey === 'function'
     ? { transcriptReviewKey: transcriptReviewKey, legacyTranscriptReviewKey: legacyTranscriptReviewKey,
-      migrateLegacyTranscriptDraft: migrateLegacyTranscriptDraft }
+      migrateLegacyTranscriptDraft: migrateLegacyTranscriptDraft, draftLanguage: draftLanguage }
     : require('./edit_store');
 }
 
@@ -68,6 +68,7 @@ function transcriptSyncTarget(talkId, lang) {
     slug: 'transcript-' + lang,
     filePath: 'talks/' + talkId + '/transcript_' + lang + '.txt',
     editsKey: reviewKey,
+    editsLang: lang,
     // A state file written before drafts were keyed by language holds its
     // draft under the shared key; the file is this language's, so is the draft.
     legacyEditsKeys: [store.legacyTranscriptReviewKey(talkId)],
@@ -82,8 +83,16 @@ function isTranscriptReviewKey(key, talkId) {
 }
 
 // What `editsKey` already holds wins over the folded-in entry, item by item.
-function foldLegacyEntries(entries, legacyKeys, editsKey) {
-  var present = (legacyKeys || []).filter(function (k) { return entries && entries[k]; });
+// An entry whose text is written in another language than `lang` is left where
+// it is: the shared key let one language's draft reach another's file, and
+// folding it would keep it there.
+function foldLegacyEntries(entries, legacyKeys, editsKey, lang) {
+  var draftLanguage = editStore().draftLanguage;
+  var present = (legacyKeys || []).filter(function (k) {
+    if (!entries || !entries[k]) return false;
+    var written = draftLanguage(entries[k].edits);
+    return !written || !lang || written === lang;
+  });
   if (!editsKey || !present.length) return entries;
   var out = Object.assign({}, entries);
   present.forEach(function (legacyKey) {
@@ -117,8 +126,10 @@ function migrateLegacyTranscriptDrafts(talkId, storage) {
     try {
       var meta = JSON.parse(storage.getItem(baseKey));
       if (!meta || !meta.doc || !meta.doc[legacyKey]) return;
-      var key = store.transcriptReviewKey(talkId, baseKey.slice(prefix.length));
-      meta.doc = foldLegacyEntries(meta.doc, [legacyKey], key);
+      var lang = baseKey.slice(prefix.length);
+      var key = store.transcriptReviewKey(talkId, lang);
+      meta.doc = foldLegacyEntries(meta.doc, [legacyKey], key, lang);
+      if (!meta.doc[key]) return;
       if (storage.getItem(key) == null) storage.setItem(key, JSON.stringify(meta.doc[key]));
       storage.setItem(baseKey, JSON.stringify(meta));
     } catch (e) { /* this base stays as it was; the next open retries it */ }
@@ -128,8 +139,7 @@ function migrateLegacyTranscriptDrafts(talkId, storage) {
 
 // The sync-space predicate: ONLY the edit-bearing keys. UI-state keys
 // (sy_review_*, sy.preview_pos.*, sy.sync_player.*) never sync. The shared
-// pre-language transcript key stays in it so "Copy backup" carries a draft
-// that could not be placed in a language.
+// pre-language transcript key stays in it so "Copy backup" still carries it.
 function isSyncSpaceKey(key, talkId) {
   return key === 'review_' + talkId
     || isTranscriptReviewKey(key, talkId)
@@ -466,6 +476,7 @@ function createSyncEngine(opts) {
   var editsKey = opts.editsKey || null;
   var parseFile = opts.parseFile || null;
   var legacyEditsKeys = opts.legacyEditsKeys || null;
+  var editsLang = opts.editsLang || null;
 
   // Last gate before rebuilt file bytes reach GitHub. Collaborators still hold
   // edits containing NBSP in localStorage from before the input fields were
@@ -510,7 +521,7 @@ function createSyncEngine(opts) {
     var doc = null;
     try { doc = JSON.parse(file.content); } catch (e) { /* treat as empty */ }
     return {
-      entries: foldLegacyEntries((doc && doc.entries) || {}, legacyEditsKeys, editsKey),
+      entries: foldLegacyEntries((doc && doc.entries) || {}, legacyEditsKeys, editsKey, editsLang),
       revision: (doc && doc.revision) || 0,
       writtenAt: Date.parse(doc && doc.updatedAt),
       sha: file.sha,

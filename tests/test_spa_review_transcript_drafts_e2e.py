@@ -114,3 +114,19 @@ def test_a_draft_stored_before_the_fix_reopens_on_the_language_it_is_written_in(
     _open(pg, server, shown_on)
     assert _right_texts(pg)[0] == draft
     ctx.close()
+
+
+def test_a_draft_held_only_by_a_sync_base_from_before_the_fix_opens_on_that_bases_language(
+    server,  # noqa: F811
+    browser,
+):
+    synced = "Другий абзац, уже в чернетці PR."
+    base = json.dumps({"doc": {LEGACY_KEY: {"marks": {}, "edits": {"1": synced}}}, "sha": "sha_base", "branch": "b"})
+    ctx, pg = _page(browser, [], STATUS, signed_in=False)
+    pg.add_init_script(
+        f"if (!sessionStorage.getItem('seeded')) {{ sessionStorage.setItem('seeded', '1');"
+        f" localStorage.setItem({json.dumps(f'sy_sync_base_{TALK}__transcript-uk')}, {json.dumps(base)}); }}"
+    )
+    _open(pg, server)
+    assert _right_texts(pg) == ["Перший абзац.", synced]
+    ctx.close()

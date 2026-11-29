@@ -346,19 +346,19 @@ function textLanguage(text) {
   return tied ? null : best;
 }
 
-// A draft's language, told from the text of its edits: the one language every
-// edited paragraph is written in. A paragraph with no letters (emptied, or
-// only digits) says nothing; paragraphs that disagree mean no language.
+// A draft's language, told from the text of its edits: the one most of their
+// letters are written in, so a short quote ("OK") in another script does not
+// decide it. null when the edits hold no letters.
 function draftLanguage(edits) {
-  var found = null, conflict = false;
-  Object.keys(coerceEditMap(edits)).forEach(function (idx) {
-    var text = edits[idx];
-    if (!/\p{L}/u.test(text)) return;
-    var lang = textLanguage(text);
-    if (!lang || (found && lang !== found)) conflict = true;
-    found = found || lang;
-  });
-  return conflict ? null : found;
+  var map = coerceEditMap(edits);
+  return textLanguage(Object.keys(map).map(function (idx) { return map[idx]; }).join('\n'));
+}
+
+// The language the review screen last edited for the talk, which is where a
+// draft that names none was most likely made.
+function reviewedLanguage(talkId, storage) {
+  var langs = readJson(storage, 'sy_review_langs_' + talkId);
+  return (langs && typeof langs.right === 'string' && langs.right) || 'uk';
 }
 
 function objectOr(value) {
@@ -397,15 +397,14 @@ function moveLegacyTranscriptDraft(talkId, state, lang, storage) {
 
 // Move the old shared transcript draft of a talk onto per-language keys. Its
 // value records no language and may hold the edits of any transcript language,
-// so the language is read from the text.
-// A draft that does not tell (marks only, or paragraphs in different scripts)
-// stays under the old key, and nothing is restored from it.
+// so the language is read from the text. A draft whose edits hold no letters
+// (marks only, say) goes to the language last reviewed: the screen reads only
+// per-language keys, so a draft left on the old key would never be seen again.
 function migrateLegacyTranscriptDraft(talkId, storage) {
   try {
     var state = readJson(storage, legacyTranscriptReviewKey(talkId));
     if (!state) return { migrated: false };
-    var lang = draftLanguage(state.edits);
-    if (!lang) return { migrated: false, reason: 'language unknown' };
+    var lang = draftLanguage(state.edits) || reviewedLanguage(talkId, storage);
     if (!moveLegacyTranscriptDraft(talkId, state, lang, storage)) {
       return { migrated: false, error: 'verification failed' };
     }

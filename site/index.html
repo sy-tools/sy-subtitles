@@ -7642,6 +7642,7 @@ function ensureEditSync() {
     filePath: tgt.filePath,
     editsKey: tgt.editsKey,
     legacyEditsKeys: tgt.legacyEditsKeys,
+    editsLang: tgt.editsLang,
     parseFile: syncFileTexts(tgt.fileKind),
     // Invisible characters only -- these are whole rebuilt files.
     sanitize: sanitizeInvisible,

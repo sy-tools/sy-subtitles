@@ -447,15 +447,15 @@ describe('transcript review drafts: one key per language', () => {
     assert.strictEqual(transcriptReviewKey(TALK, 'en'), EN_KEY);
   });
 
-  it('a draft is in the language its every edited paragraph is written in', () => {
+  it('a draft is in the language most of its edited letters are written in', () => {
     assert.strictEqual(draftLanguage({ 0: 'Перший абзац, виправлений.', 3: 'Як сказано, Lord Jesus — це Христос.' }), 'uk');
+    assert.strictEqual(draftLanguage({ 0: 'Перший абзац, виправлений.', 1: 'OK' }), 'uk');
     assert.strictEqual(draftLanguage({ 0: 'First paragraph, corrected.' }), 'en');
     assert.strictEqual(draftLanguage({ 0: 'आज का विषय, Lord जीज़स क्राइस्ट' }), 'hi');
-    assert.strictEqual(draftLanguage({ 0: 'Перший абзац.', 1: '' }), 'uk');
+    assert.strictEqual(draftLanguage({ 0: 'Перший абзац.', 1: '', 2: '45:35' }), 'uk');
   });
 
-  it('a draft whose paragraphs disagree, or carry no letters, has no language', () => {
-    assert.strictEqual(draftLanguage({ 0: 'Перший абзац.', 1: 'Second paragraph.' }), null);
+  it('a draft with no letters in its edits has no language', () => {
     assert.strictEqual(draftLanguage({ 0: '', 1: '1979 — 42' }), null);
     assert.strictEqual(draftLanguage({}), null);
   });
@@ -477,14 +477,20 @@ describe('transcript review drafts: one key per language', () => {
     assert.strictEqual(s.getItem(UK_KEY), null);
   });
 
-  it('keeps a draft it cannot place under the old key and restores nothing from it', () => {
-    for (const value of [draft({ 0: 'Перший абзац.', 1: 'Second paragraph.' }), draft({}, { 2: 'note' })]) {
-      const s = memStorage({ [LEGACY]: value });
-      assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: false, reason: 'language unknown' });
-      assert.strictEqual(s.getItem(LEGACY), value);
-      assert.strictEqual(s.getItem(UK_KEY), null);
-      assert.strictEqual(s.getItem(EN_KEY), null);
+  it('a draft whose edits name no language goes to the right column the talk was last reviewed in', () => {
+    const langs = JSON.stringify({ left: 'en', right: 'en' });
+    for (const value of [draft({}, { 2: 'note' }), draft({ 0: '', 1: '1979' }, { 2: 'note' })]) {
+      const s = memStorage({ [LEGACY]: value, ['sy_review_langs_' + TALK]: langs });
+      assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: true, lang: 'en' });
+      assert.deepStrictEqual(read(s, EN_KEY).marks, { 2: 'note' });
+      assert.strictEqual(s.getItem(LEGACY), null);
     }
+  });
+
+  it('with no right column on record, such a draft goes to Ukrainian', () => {
+    const s = memStorage({ [LEGACY]: draft({}, { 2: 'note' }) });
+    assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: true, lang: 'uk' });
+    assert.deepStrictEqual(read(s, UK_KEY).marks, { 2: 'note' });
   });
 
   it('a draft already under the language key wins; the moved-over value is kept aside', () => {

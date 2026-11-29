@@ -2905,17 +2905,34 @@ describe('migrateLegacyTranscriptDrafts: the sync bases of the shared transcript
 
   it('a base records its file: its entry moves to that language, and the draft is seeded from it', () => {
     const synced = { marks: {}, edits: { 4: 'Синхронізовано.' } };
-    const kept = draft({ 0: 'Перший абзац.', 1: 'Second paragraph.' });
     const s = memStorage({
-      [RKEY]: kept,
+      [RKEY]: draft({ 0: 'First paragraph, corrected.' }),
       [UK_BASE]: JSON.stringify({ doc: { [RKEY]: synced }, sha: 'sha1', revision: 3, branch: 'b' }),
     });
-    assert.deepStrictEqual(migrateLegacyTranscriptDrafts(TALK, s), { migrated: false, reason: 'language unknown' });
+    assert.deepStrictEqual(migrateLegacyTranscriptDrafts(TALK, s), { migrated: true, lang: 'en' });
     const base = read(s, UK_BASE);
     assert.deepStrictEqual(base.doc, { [UK_KEY]: synced });
     assert.strictEqual(base.sha, 'sha1');
     assert.deepStrictEqual(read(s, UK_KEY), synced);
-    assert.strictEqual(s.getItem(RKEY), kept);
+    assert.deepStrictEqual(read(s, transcriptSyncTarget(TALK, 'en').editsKey).edits, { 0: 'First paragraph, corrected.' });
+  });
+
+  it('an entry written in another language than the base\'s file is neither folded nor seeded there', () => {
+    const { foldLegacyEntries } = require('../site/js/edit_sync');
+    const EN_KEY = transcriptSyncTarget(TALK, 'en').editsKey;
+    const EN_BASE = syncBaseKey(TALK, 'transcript-en');
+    const ukDraft = { marks: {}, edits: { 0: 'Перший абзац, виправлений.' } };
+    const enBase = JSON.stringify({ doc: { [RKEY]: ukDraft }, sha: 'sha_en' });
+    const s = memStorage({
+      [RKEY]: JSON.stringify(ukDraft),
+      [UK_BASE]: JSON.stringify({ doc: { [RKEY]: ukDraft }, sha: 'sha_uk' }),
+      [EN_BASE]: enBase,
+    });
+    migrateLegacyTranscriptDrafts(TALK, s);
+    assert.deepStrictEqual(read(s, UK_KEY).edits, { 0: 'Перший абзац, виправлений.' });
+    assert.strictEqual(s.getItem(EN_KEY), null);
+    assert.strictEqual(s.getItem(EN_BASE), enBase);
+    assert.deepStrictEqual(foldLegacyEntries({ [RKEY]: ukDraft }, [RKEY], EN_KEY, 'en'), { [RKEY]: ukDraft });
   });
 
   it('a draft placed in the base\'s language is not replaced by the base', () => {
