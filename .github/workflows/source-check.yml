@@ -120,10 +120,8 @@ jobs:
     strategy:
       # One talk whose video cannot be downloaded must not stop the rest.
       fail-fast: false
-      # A dispatch for every talk can name dozens. whisper.yml runs up to
-      # three videos of a talk at once itself, and every talk that lands is a
-      # bot PR waiting for `gate` on the same pool of runners.
-      max-parallel: 4
+      # No max-parallel: runners on a public repository are not metered, and
+      # a dispatch for every talk would otherwise wait hours behind a cap.
       matrix:
         talk_id: ${{ fromJson(needs.discover.outputs.whisper) }}
     # What whisper.yml asks for: a called workflow gets at most this much.
