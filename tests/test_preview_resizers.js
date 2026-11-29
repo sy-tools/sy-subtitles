@@ -637,6 +637,23 @@ describe('subtitle handle', () => {
     assert.strictEqual(page.css('--preview-subs-h'), '60px');
   });
 
+  it('a drag releases the height the gap between cues holds, so the box takes the new one at once', () => {
+    const { page } = installed({ overlayHeight: 71 });
+    page.overlay.style.setProperty('height', '71px', 'important');
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    assert.strictEqual(page.css('--preview-subs-h'), '171px');
+    assert.strictEqual(page.overlay.style.getPropertyValue('height'), '');
+  });
+
+  it('an arrow key releases the gap hold too', () => {
+    const { page } = installed({ overlayHeight: 71 });
+    page.overlay.style.setProperty('height', '71px', 'important');
+    key(page.byId('preview-subs-resize'), 'ArrowDown');
+    assert.strictEqual(page.overlay.style.getPropertyValue('height'), '');
+  });
+
   it('with an overlay of no height, starts from the stored value', () => {
     const { page } = installed({ overlayHeight: 0, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '200' }) });
     const h = page.byId('preview-subs-resize');

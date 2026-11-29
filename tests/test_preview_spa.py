@@ -6910,6 +6910,40 @@ class TestSubtitleOverlaySize:
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4] clamp"
 
+    def test_dragged_box_takes_the_new_height_at_once_in_a_gap(self, server, page):
+        """Paused before the first cue, the render loop holds the empty box at
+        its last height (inline `height` !important). Dragging the handle must
+        show the new height right away, not at the next cue.
+
+        The drag runs in ONE evaluate: with real mouse steps the boot's 400ms
+        maybeInstallResize fallback could land between the last move and the
+        release, before anything is stored, and untune the box mid-drag."""
+        self._goto_preview(server, page)
+        page.wait_for_function(
+            "document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
+            timeout=10000,
+        )
+        result = page.evaluate(
+            """() => {
+              const overlay = document.getElementById('subtitle-overlay');
+              const handle = document.getElementById('preview-subs-resize');
+              const before = overlay.offsetHeight;
+              const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
+              handle.dispatchEvent(ptr('pointerdown', 500));
+              for (let dy = 10; dy <= 60; dy += 10) window.dispatchEvent(ptr('pointermove', 500 + dy));
+              window.dispatchEvent(ptr('pointerup', 560));
+              return {
+                before,
+                h: overlay.offsetHeight,
+                chosen: parseFloat(document.documentElement.style.getPropertyValue('--preview-subs-h')),
+              };
+            }"""
+        )
+        assert result["chosen"] > result["before"], f"drag did not choose a taller box: {result}"
+        assert result["h"] == result["chosen"], (
+            f"box stayed {result['h']}px after the drag chose {result['chosen']}px (was {result['before']}px)"
+        )
+
     def test_handle_double_click_resets_scale_and_tuned(self, server, page):
         """Double-clicking the handle triggers onReset, which must wipe
         --preview-subs-scale and data-subs-tuned. A future refactor that

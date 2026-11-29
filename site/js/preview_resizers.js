@@ -280,7 +280,10 @@ function createPreviewResizers(deps) {
             return clamp(PREVIEW_SUBS_MIN_PX, h || loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, max), max);
           },
           compute: (start, dy) => clamp(PREVIEW_SUBS_MIN_PX, start + dy, computeSubsMaxPx()),
-          apply: applySubsPx,
+          // In a gap between cues the render loop holds the box at its last
+          // height with an `important` inline height, which outranks the
+          // chosen one until the next cue releases it.
+          apply: v => { overlay.style.removeProperty('height'); applySubsPx(v); },
           clamp: v => clamp(PREVIEW_SUBS_MIN_PX, v, computeSubsMaxPx()),
           smallStep: 12, bigStep: 32,
         },
