@@ -245,9 +245,14 @@ describe('preview resizers: wiring', () => {
 function inlineScriptAfterModuleTag() {
   const tag = '<script src="js/preview_resizers.js"></script>';
   const after = HTML.slice(HTML.indexOf(tag) + tag.length);
-  const m = after.match(/^\s*<script>([\s\S]*?)<\/script>/);
-  assert.ok(m, 'an inline <script> follows the module tag');
-  return m[1];
+  // Cut by markers rather than an HTML regex (CodeQL js/bad-tag-filter).
+  const open = '<script>';
+  const rest = after.trimStart();
+  assert.ok(rest.startsWith(open), 'an inline <script> follows the module tag');
+  const body = rest.slice(open.length);
+  const end = body.indexOf('</' + 'script>');
+  assert.ok(end !== -1, 'the inline script is closed');
+  return body.slice(0, end);
 }
 
 function loadAtTopOfBody(readyState = 'loading') {
