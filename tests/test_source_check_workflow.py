@@ -161,10 +161,10 @@ def test_one_talks_whisper_failing_does_not_stop_the_others():
     assert _job("whisper")["strategy"]["fail-fast"] is False
 
 
-def test_whisper_for_many_talks_runs_a_few_at_a_time():
-    """whisper.yml runs up to three videos of a talk at once itself, and every
-    talk that lands is a bot PR waiting for `gate` on the same runners."""
-    assert _job("whisper")["strategy"]["max-parallel"] == 4
+def test_whisper_for_many_talks_runs_all_at_once():
+    """Runners on a public repository are not metered, so a dispatch for every
+    talk should not wait hours behind a cap."""
+    assert "max-parallel" not in _job("whisper")["strategy"]
 
 
 def test_an_empty_list_starts_no_job():
