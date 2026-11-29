@@ -2,14 +2,13 @@
  "talk_id": "1998-07-12_Guru-Puja-Humility-Complete-Obedience",
  "verdict": "failed",
  "reasons": [
-  "Guru-Puja-Talk-Humility-Complete-Obedience: no whisper",
   "Guru-Puja: no whisper"
  ],
  "videos": [
   {
    "slug": "Guru-Puja-Talk-Humility-Complete-Obedience",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Guru-Puja",
@@ -22,6 +21,7 @@
   "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/meta.yaml": "b3c5d5c6c94072afa8abbcea6ef94540a1678fd8",
   "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/transcript_en.txt": "0fd696475176395d400234a0855681a11b2cd450",
   "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja-Talk-Humility-Complete-Obedience/source/en.srt": "847bdd424d000932940a70aa5dc430e288d85acf",
+  "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja-Talk-Humility-Complete-Obedience/source/whisper.json": "b40e99c7d61676e8b71263af7c0880fbef37b449",
   "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja/source/en.srt": "7cabc5dd5c6585014443df0adde9ef551cf60062"
  },
  "counts": {

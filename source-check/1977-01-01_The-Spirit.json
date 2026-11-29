@@ -1,27 +1,87 @@
 {
  "talk_id": "1977-01-01_The-Spirit",
- "verdict": "failed",
- "reasons": [
-  "The-Spirit: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "The-Spirit",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 488780,
+   "text": "Tamo guna, -> tamoguna,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 556880,
+   "text": "parabola -> parabolic",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 841186,
+   "text": "Self-realisation, -> Self-realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 950636,
+   "text": "Realisation, -> realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1065140,
+   "text": "Self-realisation -> Self-realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 1090367,
+   "text": "and -> away,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1977-01-01_The-Spirit/meta.yaml": "33aa1ae65e4a691eebfde57510431e0f76375f8d",
   "talks/1977-01-01_The-Spirit/transcript_en.txt": "49248a918497b49a71bd916fdefba2f49d282a2a",
-  "talks/1977-01-01_The-Spirit/The-Spirit/source/en.srt": "59423cfedafaddcc1d2379012ea15b58a44b97a0"
+  "talks/1977-01-01_The-Spirit/The-Spirit/source/en.srt": "59423cfedafaddcc1d2379012ea15b58a44b97a0",
+  "talks/1977-01-01_The-Spirit/The-Spirit/source/whisper.json": "a6718b6938918c8ceeb77533235bc2f73f9366e7"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 6
  }
 }

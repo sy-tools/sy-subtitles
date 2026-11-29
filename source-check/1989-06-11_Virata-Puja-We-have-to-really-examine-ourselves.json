@@ -1,41 +1,361 @@
 {
  "talk_id": "1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves",
- "verdict": "failed",
- "reasons": [
-  "Virata-Puja-CAM-2-New-York-USA-DP-RAW: no whisper",
-  "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW: no whisper",
-  "Virata-Puja-Talk: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Virata-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "order",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2340187,
+   "text": "spoken away from its place: like this how to avoid work, you see, labor saving.",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 97,
+   "line_end": 316,
+   "at_ms": 3735978,
+   "text": "Those who are leaders of the centers can come up from different countries – different places. Who has taught you to make the sari…? Leslie? There’s a Maharashtrian lady here, call her. It’s such a…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 518644,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 526686,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 542103,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1374520,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1390644,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1570479,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2415978,
+   "text": "in? -> it?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-CAM-2-New-York-USA-DP-RAW",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 3183644,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 98611,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 106653,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 122070,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 954487,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1113154,
+   "text": "We -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1150446,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1168195,
+   "text": "every one -> everyone",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1210987,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 1995945,
+   "text": "in? -> it?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2071029,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2763611,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 104999,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 113041,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 119166,
+   "text": "is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 128458,
+   "text": "Virata, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 960875,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 976999,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1174583,
+   "text": "every one -> everyone",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1217375,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1574542,
+   "text": "Colombia, -> Columbia,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2088999,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Virata-Puja-Talk",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 2968875,
+   "text": "there’s -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/meta.yaml": "5e9bfaf60db8815e419fe109edb9c3bbd6a36bbe",
   "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/transcript_en.txt": "5974cc818957770349dcb910791ce779b9cc6aca",
   "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-CAM-2-New-York-USA-DP-RAW/source/en.srt": "10b4c5a4079beb4db4b62b76adb93811b1c3d952",
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-CAM-2-New-York-USA-DP-RAW/source/whisper.json": "68fbc5f5e661469a26e7ea0681e706dbd5e5bd66",
   "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW/source/en.srt": "49ad9efb07549053b92e6d2a8fdc6e2d1cf886ed",
-  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk/source/en.srt": "a9f2ecf6b534396cc9e0d2fd918143b09cf72ae4"
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW/source/whisper.json": "35689824f73254b42986bf070cfac7066d0df966",
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk/source/en.srt": "a9f2ecf6b534396cc9e0d2fd918143b09cf72ae4",
+  "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk/source/whisper.json": "42959807afa21d289336acf1b0b9dc6d2457cb54"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 1,
   "not_in_transcript": 0,
-  "order": 0,
+  "order": 1,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 30
  }
 }

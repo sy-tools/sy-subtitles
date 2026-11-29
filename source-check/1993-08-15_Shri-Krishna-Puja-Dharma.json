@@ -1,34 +1,834 @@
 {
  "talk_id": "1993-08-15_Shri-Krishna-Puja-Dharma",
- "verdict": "failed",
- "reasons": [
-  "Krishna-Puja-Talk-Dharma: no whisper",
-  "Krishna-Puja: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Krishna-Puja-Talk-Dharma",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Krishna-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "order",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2925167,
+   "text": "spoken away from its place: So that is over. “We are now in the kingdom of God. Finished it.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 53167,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 593666,
+   "text": "rehmat, -> rahmat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 795458,
+   "text": "realising, -> realizing,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 860250,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 911792,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 988250,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 991167,
+   "text": "that -> what",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1020583,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1391541,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1428750,
+   "text": "this. -> these,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1500792,
+   "text": "were -> where",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1548750,
+   "text": "organisations -> organizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1560708,
+   "text": "organisations -> organizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1592792,
+   "text": "organisations -> organizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1601292,
+   "text": "organisation.” -> organization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1603666,
+   "text": "organisation.” -> organization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1628209,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1676958,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1700666,
+   "text": "there’s -> this,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1719042,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1731625,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2081708,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2097792,
+   "text": "rationalising -> rationalizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2114292,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2157458,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2758000,
+   "text": "realising, -> realizing,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2775209,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2788042,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 2832167,
+   "text": "realises -> realizes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2957792,
+   "text": "realised-souls -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2963167,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 2966875,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 75,
+   "line_end": null,
+   "at_ms": 3039666,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 77,
+   "line_end": null,
+   "at_ms": 3116374,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 3219541,
+   "text": "Viraata -> Virata",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 3242666,
+   "text": "Viraat, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 3242666,
+   "text": "Viraat -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3252917,
+   "text": "realise, -> realize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3255875,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3263583,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Dharma",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 3319334,
+   "text": "a Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 484470,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1024969,
+   "text": "rehmat, -> rahmat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1226761,
+   "text": "realising, -> realizing,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1231136,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1291553,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1343095,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1419553,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1422470,
+   "text": "that -> what",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1451886,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1822844,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1932095,
+   "text": "were -> where",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1980053,
+   "text": "organisations -> organizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1992011,
+   "text": "organisations -> organizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2024095,
+   "text": "organisations -> organizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2032595,
+   "text": "organisation.” -> organization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2034969,
+   "text": "organisation.” -> organization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2131969,
+   "text": "there’s -> this,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2150345,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2162928,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2513011,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2529095,
+   "text": "rationalising -> rationalizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2545595,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2588761,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3189303,
+   "text": "realising, -> realizing,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3206512,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3219345,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3263470,
+   "text": "realises -> realizes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 3389095,
+   "text": "realised-souls -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 3394470,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3400512,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 75,
+   "line_end": null,
+   "at_ms": 3470969,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 77,
+   "line_end": null,
+   "at_ms": 3547677,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 3650844,
+   "text": "Viraata -> Virata",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 3673969,
+   "text": "Viraat, -> Virat,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 3673969,
+   "text": "Viraat -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3684220,
+   "text": "realise, -> realize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3687178,
+   "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3694886,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1993-08-15_Shri-Krishna-Puja-Dharma/meta.yaml": "91adf20e49f89067061ee5d3b85fdd6cdc1aaf28",
   "talks/1993-08-15_Shri-Krishna-Puja-Dharma/transcript_en.txt": "b92c7e70b26c35dbe43abc0042aa347adcfea263",
   "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja-Talk-Dharma/source/en.srt": "cf3e118776d706ce69e9d706ee7d33325d91f1dd",
-  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja/source/en.srt": "3900ea0454cb9b25874dd80194344b1004b1e937"
+  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja-Talk-Dharma/source/whisper.json": "699924e6faaeba80097d671ccba3ab24779abce7",
+  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja/source/en.srt": "3900ea0454cb9b25874dd80194344b1004b1e937",
+  "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja/source/whisper.json": "717f004d0d1369d4e897f03d42a3b84c54389b6e"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
-  "order": 0,
+  "order": 1,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 79
  }
 }

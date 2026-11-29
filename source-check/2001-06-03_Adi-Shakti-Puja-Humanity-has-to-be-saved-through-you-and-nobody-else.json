@@ -1,34 +1,454 @@
 {
  "talk_id": "2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else",
- "verdict": "failed",
- "reasons": [
-  "Adi-Shakti-Puja-Cabella-Italy-DP-RAW: no whisper",
-  "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 323210,
+   "text": "any -> anything",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 389290,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1069570,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1164010,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1166930,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1184650,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1352690,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1435930,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1477210,
+   "text": "methods -> method",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1480210,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1621010,
+   "text": "is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1702010,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1735530,
+   "text": "seeing -> save",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1812170,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1929930,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2256570,
+   "text": "married -> marriage",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2406130,
+   "text": "sees -> says",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2629410,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2718450,
+   "text": "they are -> They're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2766850,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2875690,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 225240,
+   "text": "any -> anything",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 291320,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 763360,
+   "text": "You’ll -> You will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1066040,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1068960,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1086680,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1254720,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1379240,
+   "text": "methods -> method",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1382240,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1502200,
+   "text": "They are -> They're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1604040,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1637560,
+   "text": "seeing -> save",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1714200,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2008240,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2308160,
+   "text": "sees -> says",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2323880,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2428080,
+   "text": "irresponsible! -> responsible.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2531440,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2620480,
+   "text": "they are -> They're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2668880,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2777720,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/meta.yaml": "06597d5f58fb813b4feb08b5e0c41f019a2979a1",
   "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/transcript_en.txt": "04e7498340022062d3abfe0ed1f7e8766078cb04",
   "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/en.srt": "0372e78079cfd65a1767849517c34272c5342dec",
-  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "6253b27e1e295602fafb084dab6162ee87a6dff7"
+  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "3bb33ceea0ae6df0f558e8938908b5e8bb1a4f8c",
+  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "6253b27e1e295602fafb084dab6162ee87a6dff7",
+  "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "242a1e6c732e8aa46c1437863a6026e775323707"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 42
  }
 }

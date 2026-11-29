@@ -1,34 +1,394 @@
 {
  "talk_id": "2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva",
- "verdict": "failed",
- "reasons": [
-  "Mahashivaratri-Puja-Pune-NITL-RAW: no whisper",
-  "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Mahashivaratri-Puja-Pune-NITL-RAW",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 809954,
+   "text": "He’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 848994,
+   "text": "Sahaj Yog. -> Sahaja Yoga,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 925034,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1316438,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1365357,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2076752,
+   "text": "He says, -> ‘So",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2079599,
+   "text": "He’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2110478,
+   "text": "oases -> oasis",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2198196,
+   "text": "is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2296397,
+   "text": "may be -> maybe",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2368034,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2399752,
+   "text": "There’s -> There is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2583196,
+   "text": "lastly -> the last thing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2597631,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2664712,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2791075,
+   "text": "criticising -> criticizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 3034000,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 3327525,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 75,
+   "line_end": null,
+   "at_ms": 3469000,
+   "text": "there’s -> there is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 3588807,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Pune-NITL-RAW",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3652041,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 325363,
+   "text": "Sahaj Yog. -> Sahaja Yoga,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 792807,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 858202,
+   "text": "weaker -> weak",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1555968,
+   "text": "He’s -> he is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1586847,
+   "text": "oases -> oasis",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1674565,
+   "text": "is -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1844403,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2074000,
+   "text": "I’m -> I am",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2141081,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2267444,
+   "text": "criticising -> criticizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 2512040,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2805565,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 75,
+   "line_end": null,
+   "at_ms": 2947040,
+   "text": "there’s -> there is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 79,
+   "line_end": null,
+   "at_ms": 3033928,
+   "text": "It’s -> So",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva",
+   "line": 81,
+   "line_end": null,
+   "at_ms": 3130081,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/meta.yaml": "845ef5ef201d2a65fe575042f1183b3b4cacb02a",
   "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/transcript_en.txt": "99d31885ef6770a5f49c1e469cf355b865ad5f60",
   "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Pune-NITL-RAW/source/en.srt": "a0b447215dcac4d1e56540ac0fd0e08e6f530480",
-  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva/source/en.srt": "8c281abe263dd0cbd5656e9b86c93094fa65da53"
+  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Pune-NITL-RAW/source/whisper.json": "0c1473580e8a1c90e46b5c0425f28b4f8d24be02",
+  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva/source/en.srt": "8c281abe263dd0cbd5656e9b86c93094fa65da53",
+  "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva/source/whisper.json": "660d74b5f7e4baab843174764f624e7e96405c4f"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 36
  }
 }

@@ -1,34 +1,1204 @@
 {
  "talk_id": "1985-03-17_Birthday-Puja-Our-maryadas",
- "verdict": "failed",
- "reasons": [
-  "Birthday-Puja-P1: no whisper",
-  "Birthday-Puja-Talk: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Birthday-Puja-P1",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Birthday-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Birthday-Puja-P1",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1131720,
+   "text": "they say “Maaf karo, maaf karo, I am",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Birthday-Puja-P1",
+   "line": 76,
+   "line_end": 77,
+   "at_ms": 2541810,
+   "text": "Let it be, let it be. It’s alright. Sit down! He understands Sahaja Yog! Alright!",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Birthday-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1043820,
+   "text": "they say “Maaf karo, maaf karo, I am",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 102917,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 111542,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 135083,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 145458,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 171291,
+   "text": "centre. So, -> center.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 188000,
+   "text": "centre, -> center,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 191709,
+   "text": "centre, -> center.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 194083,
+   "text": "centre, -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 696667,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 709999,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 721959,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 926166,
+   "text": "Alright, -> All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 942083,
+   "text": "organisers. -> organizers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 998375,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1036542,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1039542,
+   "text": "alright. -> all right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1083458,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1098542,
+   "text": "“I am -> “I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1098542,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1177417,
+   "text": "alright!” -> all right.”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1541417,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1546709,
+   "text": "“I am -> “I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1562375,
+   "text": "criticise, -> criticize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1562375,
+   "text": "criticise, -> criticize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1679000,
+   "text": "neutralise it. -> neutralize.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1763250,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2062083,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 2221250,
+   "text": "alright -> all right",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 2345291,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 69,
+   "line_end": null,
+   "at_ms": 2373500,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2403125,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2474667,
+   "text": "neutralising -> neutralizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2483750,
+   "text": "neutralise -> neutralize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2494999,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2508291,
+   "text": "points -> point",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2508291,
+   "text": "gets -> get",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 2616709,
+   "text": "humour -> humor",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 2634834,
+   "text": "alright. -> all right",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 85,
+   "line_end": null,
+   "at_ms": 2694375,
+   "text": "Huxher, -> Haksar,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 86,
+   "line_end": null,
+   "at_ms": 2760250,
+   "text": "[strength], you -> to",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 86,
+   "line_end": null,
+   "at_ms": 2782458,
+   "text": "She has -> she’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 93,
+   "line_end": null,
+   "at_ms": 3004667,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 95,
+   "line_end": null,
+   "at_ms": 3144083,
+   "text": "You have -> you’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 96,
+   "line_end": null,
+   "at_ms": 3164083,
+   "text": "they are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 96,
+   "line_end": null,
+   "at_ms": 3211083,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 97,
+   "line_end": null,
+   "at_ms": 3238083,
+   "text": "gainer. -> gain,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 107,
+   "line_end": null,
+   "at_ms": 3458125,
+   "text": "that -> what",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 109,
+   "line_end": null,
+   "at_ms": 3487875,
+   "text": "works? -> was,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 116,
+   "line_end": null,
+   "at_ms": 3640125,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 117,
+   "line_end": null,
+   "at_ms": 3653917,
+   "text": "may be, -> maybe,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 118,
+   "line_end": null,
+   "at_ms": 3689333,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 3696625,
+   "text": "they are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 121,
+   "line_end": null,
+   "at_ms": 3782542,
+   "text": "ashram -> ashrams",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 123,
+   "line_end": null,
+   "at_ms": 3930625,
+   "text": "they -> there",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 126,
+   "line_end": null,
+   "at_ms": 4087250,
+   "text": "they have -> they’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 131,
+   "line_end": null,
+   "at_ms": 4204583,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 15020,
+   "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 23930,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 47820,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 57910,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 83870,
+   "text": "centre. So, -> center.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 192010,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 610870,
+   "text": "Alright, -> All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 622040,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 634030,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 679870,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 838840,
+   "text": "Alright, -> All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 854820,
+   "text": "organisers. -> organizers,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 948930,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 995910,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1059940,
+   "text": "egoistical -> egotistical",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1089900,
+   "text": "alright!” -> all right.”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1189990,
+   "text": "egoistical -> egotistical.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1239800,
+   "text": "they are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1263990,
+   "text": "egoistical -> egotistical",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1447840,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1469970,
+   "text": "alright,”. -> all right,”",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1474890,
+   "text": "criticise, -> criticize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 1517040,
+   "text": "a -> an",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1582950,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1591800,
+   "text": "neutralise it. -> neutralize.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1675860,
+   "text": "behaviour -> behavior",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 1842000,
+   "text": "alright. -> all right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 2080040,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 69,
+   "line_end": null,
+   "at_ms": 2285920,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2315830,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2386960,
+   "text": "neutralising -> neutralizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2395980,
+   "text": "neutralise -> neutralize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 2407040,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2420870,
+   "text": "points -> point",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2420870,
+   "text": "gets -> get",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 2528970,
+   "text": "humour -> humor",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 2547000,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 85,
+   "line_end": null,
+   "at_ms": 2581990,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 85,
+   "line_end": null,
+   "at_ms": 2606890,
+   "text": "Huxher, -> Haksar,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 86,
+   "line_end": null,
+   "at_ms": 2672860,
+   "text": "[strength], you -> to",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 92,
+   "line_end": null,
+   "at_ms": 2864920,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 93,
+   "line_end": null,
+   "at_ms": 2916960,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 95,
+   "line_end": null,
+   "at_ms": 3056820,
+   "text": "You have -> you’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 96,
+   "line_end": null,
+   "at_ms": 3076820,
+   "text": "they are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 101,
+   "line_end": null,
+   "at_ms": 3283920,
+   "text": "alright. -> all right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 109,
+   "line_end": null,
+   "at_ms": 3400010,
+   "text": "works? -> was,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 117,
+   "line_end": null,
+   "at_ms": 3571960,
+   "text": "Yog, -> Yoga,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 118,
+   "line_end": null,
+   "at_ms": 3601880,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 3608950,
+   "text": "they are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 3616030,
+   "text": "you will -> you’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 121,
+   "line_end": null,
+   "at_ms": 3694930,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 121,
+   "line_end": null,
+   "at_ms": 3694930,
+   "text": "ashram -> ashrams",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 123,
+   "line_end": null,
+   "at_ms": 3842950,
+   "text": "they -> there",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 124,
+   "line_end": null,
+   "at_ms": 3882890,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 124,
+   "line_end": null,
+   "at_ms": 3886860,
+   "text": "But -> That’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 130,
+   "line_end": null,
+   "at_ms": 4093010,
+   "text": "they are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 131,
+   "line_end": null,
+   "at_ms": 4111820,
+   "text": "they are -> they’re",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 131,
+   "line_end": null,
+   "at_ms": 4116940,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1985-03-17_Birthday-Puja-Our-maryadas/meta.yaml": "70f3a50401c47dca11d49e45a62ecc43c0e85f73",
   "talks/1985-03-17_Birthday-Puja-Our-maryadas/transcript_en.txt": "400a239126ff98d437d4650402f7b0c0dbd8d93a",
   "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-P1/source/en.srt": "e53d31f8a789f1bfffee86ab551fef79ae8a9914",
-  "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-Talk/source/en.srt": "bb71a62e553a887f6b5c50c6bc78fc5866ebb728"
+  "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-P1/source/whisper.json": "6e052eb8ca3f2cb59b119ffb204fc7f3b0183410",
+  "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-Talk/source/en.srt": "bb71a62e553a887f6b5c50c6bc78fc5866ebb728",
+  "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-Talk/source/whisper.json": "cd4c3094d17e1ae0aa7e19be5e82faf8484ba231"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
-  "not_in_subtitles": 0,
-  "wording": 0
+  "not_in_subtitles": 3,
+  "wording": 114
  }
 }

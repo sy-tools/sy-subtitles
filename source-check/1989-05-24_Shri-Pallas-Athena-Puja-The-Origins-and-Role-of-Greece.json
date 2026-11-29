@@ -1,34 +1,144 @@
 {
  "talk_id": "1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
- "verdict": "failed",
- "reasons": [
-  "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece: no whisper",
-  "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2864730,
+   "text": "So, I said, “Why do you call it Mumbai?” They said,",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 3037780,
+   "text": "So, I said, “Why do you call it Mumbai?” They said,",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 81,
+   "line_end": 85,
+   "at_ms": 3453370,
+   "text": "End of Video Now, what we can do is to have some… we have musicians luckily. You helped me so much in… I must say I’m very thankful to you for helping me in Spain. They all got Realisation because…",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 888046,
+   "text": "an -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1341088,
+   "text": "Sahasrara, -> Sahastrara,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 1877004,
+   "text": "around -> round",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2099962,
+   "text": "Christ -> Socrates",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1061025,
+   "text": "an -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1514067,
+   "text": "Sahasrara, -> Sahastrara,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2049983,
+   "text": "around -> round",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2272941,
+   "text": "Christ -> Socrates",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/meta.yaml": "d1c788f715f3d13da97bcf61a36cae17ac35bb63",
   "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/transcript_en.txt": "73453a83319065f0e0cf7ec37dbfeaf896836737",
   "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece/source/en.srt": "a008582b5d41914a6f3e578b97448dc26082c395",
-  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/source/en.srt": "e5ba5c3f69bf0b3e39d17d055a781191927a7a16"
+  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece/source/whisper.json": "4404e4d975514cef7bbfa09e78253ea1e9ca3014",
+  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/source/en.srt": "e5ba5c3f69bf0b3e39d17d055a781191927a7a16",
+  "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/source/whisper.json": "c3e4243e7a19e7f2c847223e06c0f1637a7594b7"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
-  "not_in_subtitles": 0,
-  "wording": 0
+  "not_in_subtitles": 3,
+  "wording": 8
  }
 }

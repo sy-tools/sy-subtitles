@@ -1,34 +1,804 @@
 {
  "talk_id": "1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa",
- "verdict": "failed",
- "reasons": [
-  "Sahasrara-Puja-Talk-Mahamaya-Swarupa: no whisper",
-  "Sahasrara-Puja: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Sahasrara-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 7487,
+   "text": "Mothers’ -> Mother's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 11612,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 179112,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 195820,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 577945,
+   "text": "“Wah! -> \"Wow,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 608320,
+   "text": "they will -> they'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 684279,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 885903,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 911737,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 941571,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 965487,
+   "text": "realising -> realizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 969736,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1001070,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1051736,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1217820,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1267279,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1279279,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1326154,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1354362,
+   "text": "Viraata -> Virata",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1369320,
+   "text": "Sahaj Yog? -> Sahaja Yoga?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1410028,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1546862,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1635195,
+   "text": "old -> whole",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1772903,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1813820,
+   "text": "about -> away",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 1851112,
+   "text": "Alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 1853820,
+   "text": "Alright -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 1915571,
+   "text": "freewill -> free will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2162028,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2291903,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2383154,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2398487,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2418736,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 77,
+   "line_end": null,
+   "at_ms": 2542279,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 2650945,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 2690862,
+   "text": "non-Sahaj -> non-Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 91,
+   "line_end": null,
+   "at_ms": 2939737,
+   "text": "enamoured -> enamored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Mahamaya-Swarupa",
+   "line": 92,
+   "line_end": null,
+   "at_ms": 2991070,
+   "text": "in -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 303750,
+   "text": "Mothers’ -> Mother's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 307875,
+   "text": "Sahasrar -> Sahasrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 307875,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 475375,
+   "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 492083,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 607458,
+   "text": "enamoured -> enamored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 904583,
+   "text": "they will -> they'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 980542,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1157792,
+   "text": "ones -> one",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1182166,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1208000,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1237834,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1297333,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1347999,
+   "text": "Virata -> Virat",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1514083,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1563542,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1622417,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1665583,
+   "text": "Sahaj Yog? -> Sahaja Yoga?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1706291,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1739000,
+   "text": "pandal, -> pendal,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1843125,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2069166,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2110083,
+   "text": "about -> away",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2147375,
+   "text": "Alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2162583,
+   "text": "because -> for",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2211834,
+   "text": "freewill -> free will",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2247250,
+   "text": "use -> used",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2458291,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2588166,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2679417,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2694750,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2714999,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 75,
+   "line_end": null,
+   "at_ms": 2784208,
+   "text": "Lillydale, -> Lilydale,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 77,
+   "line_end": null,
+   "at_ms": 2838542,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 2947208,
+   "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 2987125,
+   "text": "non-Sahaj -> non-Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 91,
+   "line_end": null,
+   "at_ms": 3247917,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 92,
+   "line_end": null,
+   "at_ms": 3287333,
+   "text": "in -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 94,
+   "line_end": null,
+   "at_ms": 3356917,
+   "text": "we will -> we'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/meta.yaml": "095194bc06d9d6d80470353a0f509e6acf5d2414",
   "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/transcript_en.txt": "fd953b2475016075e4cd72d91ca3a5e381e80e22",
   "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja-Talk-Mahamaya-Swarupa/source/en.srt": "982361a24c121f32cb476f22e9edff4bd0af1500",
-  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja/source/en.srt": "f0903ba92bb0436869941451c2a54a2637676740"
+  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja-Talk-Mahamaya-Swarupa/source/whisper.json": "be72d724e8dbe6cbdb38ad235d8839bdd9456283",
+  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja/source/en.srt": "f0903ba92bb0436869941451c2a54a2637676740",
+  "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja/source/whisper.json": "9b312e88c7776ec7b4beb1472a3743eea9391d79"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 77
  }
 }

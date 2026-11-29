@@ -1,27 +1,217 @@
 {
  "talk_id": "1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content",
- "verdict": "failed",
- "reasons": [
-  "8th-Day-Of-Navaratri: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "8th-Day-Of-Navaratri",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 116835,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 179340,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 184256,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 270841,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 392740,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 580315,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 674820,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 743083,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 830180,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 865204,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1597500,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1615365,
+   "text": "words -> word",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 1904860,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 1906798,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 1919147,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 1928314,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 68,
+   "line_end": null,
+   "at_ms": 2007858,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 85,
+   "line_end": null,
+   "at_ms": 2540428,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 88,
+   "line_end": null,
+   "at_ms": 2598420,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/meta.yaml": "12f3c8b89e9d0527129c1dac70a9c588e61960e4",
   "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/transcript_en.txt": "ae463786b40202896130760d200562d6016ba90a",
-  "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/8th-Day-Of-Navaratri/source/en.srt": "3c31a47447ca6de507b58d9a3cf6ef4819222c5b"
+  "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/8th-Day-Of-Navaratri/source/en.srt": "3c31a47447ca6de507b58d9a3cf6ef4819222c5b",
+  "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/8th-Day-Of-Navaratri/source/whisper.json": "1b006d6b07e9d0d0d1339f6e5f57591fbde06496"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 19
  }
 }

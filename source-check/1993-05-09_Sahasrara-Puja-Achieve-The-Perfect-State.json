@@ -1,34 +1,154 @@
 {
  "talk_id": "1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State",
- "verdict": "failed",
- "reasons": [
-  "Sahasrara-Puja: no whisper",
-  "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Sahasrara-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 565377,
+   "text": "this -> these",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 892197,
+   "text": "atmasakshatkar, -> Atma Sakshatkar,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 916306,
+   "text": "3 -> three",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 2257153,
+   "text": "3 -> three",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2392083,
+   "text": "Alright? -> All right?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2407922,
+   "text": "don’ t -> don’t",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2517138,
+   "text": "everyday, -> every day,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3129277,
+   "text": "alright. -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 183217,
+   "text": "this -> these",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 493688,
+   "text": "yourself, -> your Self,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 534146,
+   "text": "3 -> three",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2134978,
+   "text": "everyday, -> every day,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/meta.yaml": "5e68ef7ef8c67c45e1c47a4338e98d2c580f2e9c",
   "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/transcript_en.txt": "55d20353006222d2bdaf394771da97bb8f870b46",
   "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Puja/source/en.srt": "044fea1697bb4f4725d5c55adf467d19118bc8ad",
-  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State/source/en.srt": "47a5ae9fb4f53f6feb85fe044e4853c7ed3994b1"
+  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Puja/source/whisper.json": "f6f06d92d5ec1710a7570d1ff1850f9f05ce4c87",
+  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State/source/en.srt": "47a5ae9fb4f53f6feb85fe044e4853c7ed3994b1",
+  "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State/source/whisper.json": "f0a969953db7d832618da7301a68ec8b81a4ab55"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 12
  }
 }

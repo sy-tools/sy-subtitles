@@ -1,34 +1,414 @@
 {
  "talk_id": "1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money",
- "verdict": "failed",
- "reasons": [
-  "Diwali-Puja-Talk-Lakshmi-And-Money: no whisper",
-  "Diwali-Puja: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Diwali-Puja-Talk-Lakshmi-And-Money",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Diwali-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 104352,
+   "text": "She is -> She's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 188181,
+   "text": "kinds -> kind",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 219019,
+   "text": "“You -> \"He",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 276301,
+   "text": "“Aaah! -> \"Ah,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 318242,
+   "text": "well -> good",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 341867,
+   "text": "£3000. -> three thousand pounds.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 591246,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 789792,
+   "text": "there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 835643,
+   "text": "She is -> She's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2324930,
+   "text": "about -> at",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2397961,
+   "text": "there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2400843,
+   "text": "“I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2534926,
+   "text": "becoming -> become",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2714305,
+   "text": "own -> home",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 2803613,
+   "text": "I will -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2836573,
+   "text": "I mean, -> But",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk-Lakshmi-And-Money",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 3228256,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 435649,
+   "text": "She is -> She's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 528939,
+   "text": "kinds -> kind",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 617059,
+   "text": "“Aaah! -> \"Ah,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 659000,
+   "text": "well -> good",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 682625,
+   "text": "£3000. -> three thousand pounds.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 932004,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 945620,
+   "text": "“We are -> \"We're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1130550,
+   "text": "there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1176401,
+   "text": "She is -> She's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1288508,
+   "text": "“Aaah! -> \"Ah,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1391726,
+   "text": "there’s -> there is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1991134,
+   "text": "where -> were",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2665688,
+   "text": "about -> at",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2738719,
+   "text": "there is -> there's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2875684,
+   "text": "becoming -> become",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 3055063,
+   "text": "own -> home",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 52,
+   "line_end": null,
+   "at_ms": 3144371,
+   "text": "I will -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 3379734,
+   "text": "the -> and",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 3515530,
+   "text": "There -> They",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 3569014,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 3650310,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/meta.yaml": "d877c3e2193422673856b70956f6e97bc718ade4",
   "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/transcript_en.txt": "49e19cc3beaad755649ad3a71c1d57c33e214539",
   "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja-Talk-Lakshmi-And-Money/source/en.srt": "e0584bdf94a9e881288cd1998cbec163f4b6c8d1",
-  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja/source/en.srt": "c74a9cd82d2b7984d962992ef5718dec1c5d197b"
+  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja-Talk-Lakshmi-And-Money/source/whisper.json": "901028bd62566aff76d95b704684e29ddd13e119",
+  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja/source/en.srt": "c74a9cd82d2b7984d962992ef5718dec1c5d197b",
+  "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja/source/whisper.json": "c1ab46b1f7e02223e930f8097dd8589a393eab3d"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 38
  }
 }

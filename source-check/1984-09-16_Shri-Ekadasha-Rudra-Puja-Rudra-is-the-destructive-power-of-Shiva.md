@@ -2,11 +2,10 @@
 
 **failed** — the check could not be made:
 
-- Ekadasha-Rudra-Puja-Talk: no whisper
 - Ekadesha-Rudra-Puja: no whisper
 
 ## Sources read
 
 - `transcript_en.txt`
-- `Ekadasha-Rudra-Puja-Talk`: `source/en.srt`, without whisper
+- `Ekadasha-Rudra-Puja-Talk`: `source/en.srt` and whisper
 - `Ekadesha-Rudra-Puja`: `source/en.srt`, without whisper

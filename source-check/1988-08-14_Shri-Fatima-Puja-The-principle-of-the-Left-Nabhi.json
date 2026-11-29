@@ -1,14 +1,12 @@
 {
  "talk_id": "1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi",
- "verdict": "failed",
- "reasons": [
-  "Fatima-Puja-Talk: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Fatima-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Fatima-Puja",
@@ -16,11 +14,493 @@
    "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 147687,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 392444,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 841762,
+   "text": "Nariya -> Narya",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1321083,
+   "text": "Sahajayoga, -> Sahaja Yoga,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1450455,
+   "text": "Sahajayoga. -> Sahaja Yoga.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1478073,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1626169,
+   "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 1801156,
+   "text": "there is -> day,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2101282,
+   "text": "beautiful…she is -> beautiful..she's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2275417,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2416467,
+   "text": "There is -> There's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 2494116,
+   "text": "the Sahajayoga, -> Sahaja Yoga,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 2499624,
+   "text": "Sahajayoga. -> Sahaja Yoga.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2610090,
+   "text": "she will -> she'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 2650963,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 2679268,
+   "text": "undignified. -> indignified.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 69,
+   "line_end": null,
+   "at_ms": 2764938,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2887176,
+   "text": "lifetime. -> life-time.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 70,
+   "line_end": null,
+   "at_ms": 2894766,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 2934128,
+   "text": "Sahajayoga. -> Sahaja Yoga.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 76,
+   "line_end": null,
+   "at_ms": 3136992,
+   "text": "Sahajayogis -> Sahaja Yogis",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 77,
+   "line_end": null,
+   "at_ms": 3173826,
+   "text": "I will -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 88,
+   "line_end": null,
+   "at_ms": 3632610,
+   "text": "he will -> he'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
+   "line": 88,
+   "line_end": null,
+   "at_ms": 3636105,
+   "text": "she will -> she'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 338757,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 583514,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 876197,
+   "text": "that is -> that's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1032832,
+   "text": "Nariya -> Narya",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1144144,
+   "text": "There is -> There's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1458905,
+   "text": "Sahajayogi. All right! -> Sahaja Yogi. Alright.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1524040,
+   "text": "Sahajayogi -> Sahaja Yogi",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1669143,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1817239,
+   "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1860794,
+   "text": "I will -> I'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 1992226,
+   "text": "there is -> day,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2086078,
+   "text": "“I am -> \"I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2209036,
+   "text": "we will -> we'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2292352,
+   "text": "beautiful…she is -> beautiful..she's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2466487,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2607537,
+   "text": "There is -> There's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2801160,
+   "text": "she will -> she'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 2842033,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 2902646,
+   "text": "he will -> He'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 69,
+   "line_end": null,
+   "at_ms": 2956008,
+   "text": "Sahajayoga -> Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3125198,
+   "text": "Sahajayoga. -> Sahaja Yoga.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 76,
+   "line_end": null,
+   "at_ms": 3323755,
+   "text": "Sahajayoga. -> Sahaja Yoga.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 3635647,
+   "text": "what? -> why?",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja",
+   "line": 88,
+   "line_end": null,
+   "at_ms": 3823680,
+   "text": "he will -> he'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/meta.yaml": "f2e29565527e3949dd6d4f4b71d7b7f8a7e949fd",
   "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/transcript_en.txt": "387ad3c4d983a1ccd8ce53a0eca18ff16217de2d",
   "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja-Talk/source/en.srt": "62668825cf64994ac6af2e202c0564b22c9ec510",
+  "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja-Talk/source/whisper.json": "61ff0a50500c78541016be6163bdcf9edd76f3fc",
   "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja/source/en.srt": "aa78e45aa41a917996137200bf3b8484874c162e",
   "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja/source/whisper.json": "4adb32bd927b97675a530a566e2f33a07b42661b"
  },
@@ -29,6 +509,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 48
  }
 }

@@ -1,34 +1,964 @@
 {
  "talk_id": "1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble",
- "verdict": "failed",
- "reasons": [
-  "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble: no whisper",
-  "Sahasrara-Puja: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Sahasrara-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 77,
+   "line_end": 304,
+   "at_ms": 3403326,
+   "text": "(puja begins. Shri Ganesha mantra 3 times. Bhajans: “Ganesha sthuti”. “Jai Ganesh”. Yogi: “All the leaders”. (Leaders go on stage) Yogi: So, with the permission of Shri Mataji, we are going to…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 22774,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 29289,
+   "text": "Self-realisation, -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 130926,
+   "text": "realise -> realize that",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 183560,
+   "text": "an -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 244172,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 321004,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 346377,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 366516,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 402400,
+   "text": "realised [is] -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 543274,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 579196,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 585217,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 607428,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 654592,
+   "text": "[which] I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 804940,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 857117,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 890662,
+   "text": "organisation -> organization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 890662,
+   "text": "organisation. -> organization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 902007,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1100386,
+   "text": "any thing, -> anything,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1184861,
+   "text": "can -> could",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1231956,
+   "text": "materialise, -> materialize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1265008,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1379861,
+   "text": "realised-soul -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1383458,
+   "text": "realised-soul. -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1468184,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1549088,
+   "text": "organise -> organize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1554885,
+   "text": "organises -> organizes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1689827,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 1808959,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1900440,
+   "text": "Realisation. -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2206826,
+   "text": "realised-souls. -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2226283,
+   "text": "realise, -> realize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2238589,
+   "text": "realise, -> realize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 2340880,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2494490,
+   "text": "criticising -> criticizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2677006,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2688176,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2694071,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2813725,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3087163,
+   "text": "realised-souls, -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3115785,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 3282231,
+   "text": "Sahasrar -> Sahasrara",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 3282231,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 3334151,
+   "text": "This is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3367082,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3385196,
+   "text": "colours, -> colors,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 524473,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 530988,
+   "text": "Self-realisation, -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 685259,
+   "text": "an -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 745871,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 822703,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 829694,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 848076,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1044973,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1080895,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1086916,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1132058,
+   "text": "they are -> they're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1156291,
+   "text": "[which] I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1358816,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1392361,
+   "text": "organisation -> organization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1392361,
+   "text": "organisation. -> organization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1403706,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1468853,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1602085,
+   "text": "any thing, -> anything,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1686560,
+   "text": "can -> could",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1733655,
+   "text": "materialise, -> materialize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 1766707,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1881560,
+   "text": "realised-soul -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1885157,
+   "text": "realised-soul. -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 1941033,
+   "text": "“Oh no, -> \"You know,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2191526,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2230779,
+   "text": "it’s -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2310658,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2402139,
+   "text": "Realisation. -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2708525,
+   "text": "realised-souls. -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2740288,
+   "text": "realise, -> realize,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2784026,
+   "text": "realised-souls, -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2996189,
+   "text": "criticising -> criticizing",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 3157146,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 3178705,
+   "text": "I have -> I've",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3189875,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 3249371,
+   "text": "you are -> you're",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 3315424,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 3552525,
+   "text": "comes?” -> coming?\"",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 3570708,
+   "text": "that -> \"But",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3588862,
+   "text": "realised-souls, -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 3617484,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 72,
+   "line_end": null,
+   "at_ms": 3783930,
+   "text": "I am -> I'm",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 3835850,
+   "text": "This is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3868781,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 3886895,
+   "text": "colours, -> colors,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/meta.yaml": "f18beb5174c483b2d7ca9259a3c5217cb7a4ecdd",
   "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/transcript_en.txt": "d30d2d368d0eb1c1078116d27c63672c4bf20b6d",
   "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble/source/en.srt": "698758d9bf026064cd4190759ed92729e8a8328c",
-  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja/source/en.srt": "9fe2c31cc9ab031fb667b594052614a481432562"
+  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble/source/whisper.json": "0ef06a091ed2bd771b9511e2643362b2778d35d6",
+  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja/source/en.srt": "9fe2c31cc9ab031fb667b594052614a481432562",
+  "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja/source/whisper.json": "1e879456dfd7b64b5d35a246a10c7b89bee1f474"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 1,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 92
  }
 }

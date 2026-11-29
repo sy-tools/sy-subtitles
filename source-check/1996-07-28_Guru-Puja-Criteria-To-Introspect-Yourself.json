@@ -1,41 +1,391 @@
 {
  "talk_id": "1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself",
- "verdict": "failed",
- "reasons": [
-  "Guru-Puja-Talk-Criteria-To-Introspect-Yourself: no whisper",
-  "Guru-Puja: no whisper",
-  "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Guru-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_transcript",
+   "video": "Guru-Puja",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 3402705,
+   "text": "Is there warm water for...? Guido: All the children from five to twelve years old. I bambini dai cinque ai dodici anni. Les enfants entre cinq and douze ans. Yogini (in Russian): All the children…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_transcript",
+   "video": "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 230746,
+   "text": "Bolo Shri Adi Guru Mata Shri Nirmala Devi ki! Yogis: Jai!",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 179916,
+   "text": "the -> these",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1829984,
+   "text": "make -> makes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1835909,
+   "text": "some -> somebody",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1841631,
+   "text": "he will -> he'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1923530,
+   "text": "the -> you see,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2124470,
+   "text": "introspecting. -> introspective.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2186885,
+   "text": "2,000 -> 2000",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2186885,
+   "text": "2,000 -> 2000",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2202577,
+   "text": "2,000 -> 2000",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2428626,
+   "text": "in -> into",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2828573,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2923332,
+   "text": "desire. -> desires.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk-Criteria-To-Introspect-Yourself",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2936287,
+   "text": "others -> other's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 560316,
+   "text": "the -> these",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1870839,
+   "text": "you will -> you'll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2020069,
+   "text": "your Self. -> yourself.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2033485,
+   "text": "“I’ve -> “I have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2074231,
+   "text": "mis-identifications -> misidentifications",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2303930,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2303930,
+   "text": "the -> you see,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2504870,
+   "text": "introspecting. -> introspective.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2582977,
+   "text": "2,000 -> 2000",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2809026,
+   "text": "in -> into",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 3208973,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 3303732,
+   "text": "desire. -> desires.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 3316687,
+   "text": "others -> other's",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 11286601,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 11324865,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 11337448,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 101540,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 145041,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 183305,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 195888,
+   "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/meta.yaml": "d8f7f0b9c3b66299709b9c953c47ab303290a5f4",
   "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/transcript_en.txt": "26c43e6699b3a21822dc26870141c93aece457cb",
   "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja-Talk-Criteria-To-Introspect-Yourself/source/en.srt": "5faee38c6fed91f204d5463b61fca2632234130d",
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja-Talk-Criteria-To-Introspect-Yourself/source/whisper.json": "dd4a8dd349fb880890cc3c8212c0ae6990749362",
   "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja/source/en.srt": "bad0b98e65b6a8d51616578961306a6982be00d5",
-  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere/source/en.srt": "c5a604fe5d80b186b740673d9435e047afc6098b"
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja/source/whisper.json": "9a890e6a9460b2b707fa0410d2d1630a575867ec",
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere/source/en.srt": "c5a604fe5d80b186b740673d9435e047afc6098b",
+  "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere/source/whisper.json": "7472f3b01411301f3d4d7cc9a1479bb5f85acc0c"
  },
  "counts": {
   "not_in_video": 0,
-  "not_in_transcript": 0,
+  "not_in_transcript": 2,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 33
  }
 }

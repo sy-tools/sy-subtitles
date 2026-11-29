@@ -1,34 +1,254 @@
 {
  "talk_id": "1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family",
- "verdict": "failed",
- "reasons": [
-  "Mahalakshmi-Puja-Moscow-Russia-DP: no whisper",
-  "Mahalakshmi-Puja-Talk: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Mahalakshmi-Puja-Moscow-Russia-DP",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Mahalakshmi-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 736792,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 740250,
+   "text": "is -> he’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 928709,
+   "text": "pink-coloured -> colored",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 938625,
+   "text": "symbolises -> symbolizes",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1330125,
+   "text": "signs, -> science,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1592458,
+   "text": "Self-realisation, -> Self-realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1985458,
+   "text": "it was -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 2331041,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2448458,
+   "text": "Self-realisation, -> Self-realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 2462792,
+   "text": "Realisations -> Realizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 2508500,
+   "text": "Realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Moscow-Russia-DP",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2830999,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 218834,
+   "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 222250,
+   "text": "is -> he’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 812166,
+   "text": "signs, -> science,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1074500,
+   "text": "Self-realisation, -> Self-realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1467500,
+   "text": "it was -> it’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1813083,
+   "text": "Realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1930500,
+   "text": "Self-realisation, -> Self-realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 49,
+   "line_end": null,
+   "at_ms": 1944834,
+   "text": "Realisations -> Realizations",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1990500,
+   "text": "Realisation, -> Realization,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 2312999,
+   "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/meta.yaml": "3698534306949706c2feb14cd3aad576ef7d70e8",
   "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/transcript_en.txt": "869e5beff21e52afaba3ea1239d23982d15fa93f",
   "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Moscow-Russia-DP/source/en.srt": "0e32d2051128df626248e480a178bfec619c9321",
-  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Talk/source/en.srt": "5fdc131b85e0c7693857e0dd5206ac2675a11c92"
+  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Moscow-Russia-DP/source/whisper.json": "a510599a2b7f24351b91c5baa111d0d8fb3cf006",
+  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Talk/source/en.srt": "5fdc131b85e0c7693857e0dd5206ac2675a11c92",
+  "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Talk/source/whisper.json": "f522a8c28fd3177fcc86e26a85985bd7fd08d4df"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 22
  }
 }

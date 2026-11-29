@@ -1,9 +1,7 @@
 {
  "talk_id": "1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja",
- "verdict": "failed",
- "reasons": [
-  "Mahalakshmi-Puja: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Mahalakshmi-Puja-Talk",
@@ -13,7 +11,7 @@
   {
    "slug": "Mahalakshmi-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
  "findings": [],
@@ -22,7 +20,8 @@
   "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/transcript_en.txt": "4902dbe77808a33a4c3381906c9432a3ab49a9ab",
   "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja-Talk/source/en.srt": "6a0f11ea6fc798f40ff55e860ed985805d8d131f",
   "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja-Talk/source/whisper.json": "eb5dd840edf639b0b74551c68aee7c74da3a06fc",
-  "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja/source/en.srt": "afb28c45767e189ce59ceebc7621366050b415dd"
+  "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja/source/en.srt": "afb28c45767e189ce59ceebc7621366050b415dd",
+  "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja/source/whisper.json": "4f8cf5cd313838766d0517ae413ae8ecc5b1ac06"
  },
  "counts": {
   "not_in_video": 0,

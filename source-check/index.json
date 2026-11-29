@@ -18,21 +18,22 @@
    "verdict": "clean"
   },
   "1977-01-01_The-Spirit": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 6
    },
    "inputs": {
     "talks/1977-01-01_The-Spirit/The-Spirit/source/en.srt": "59423cfedafaddcc1d2379012ea15b58a44b97a0",
+    "talks/1977-01-01_The-Spirit/The-Spirit/source/whisper.json": "a6718b6938918c8ceeb77533235bc2f73f9366e7",
     "talks/1977-01-01_The-Spirit/meta.yaml": "33aa1ae65e4a691eebfde57510431e0f76375f8d",
     "talks/1977-01-01_The-Spirit/transcript_en.txt": "49248a918497b49a71bd916fdefba2f49d282a2a"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1977-01-27_Seminar-Day-2-Attention-and-Joy": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -959,7 +960,7 @@
    "verdict": "attention"
   },
   "1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -969,6 +970,7 @@
    },
    "inputs": {
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadasha-Rudra-Puja-Talk/source/en.srt": "0e82cc0ffccc4c9e93e7d4eec87dbe73dfb3fa00",
+    "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadasha-Rudra-Puja-Talk/source/whisper.json": "ea3459d523949639e53cb73e6276bd68c9f679be",
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/Ekadesha-Rudra-Puja/source/en.srt": "df9d6479ffe9c41612c30d355bb4f352251cc975",
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/meta.yaml": "4887283c21cda2ad7f46f1edbf3cc25a13191e69",
     "talks/1984-09-16_Shri-Ekadasha-Rudra-Puja-Rudra-is-the-destructive-power-of-Shiva/transcript_en.txt": "2a031b18df2e1bf2fcd550bd941f5ad19748ad9d"
@@ -977,22 +979,24 @@
    "verdict": "failed"
   },
   "1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 1,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 4
    },
    "inputs": {
     "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/Put-Me-In-Your-Heart-Talk/source/en.srt": "710604f46b9e712735a2f21551b7698408056037",
+    "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/Put-Me-In-Your-Heart-Talk/source/whisper.json": "d44928bec96835d6dddaeaff7b86aa889d1a7ab1",
     "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/Put-Me-In-Your-Heart/source/en.srt": "8b0df5fbd8feb2df30ed0543e9feaf7a5340f390",
+    "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/Put-Me-In-Your-Heart/source/whisper.json": "2d8b05f71ee0fd8eee47987332b3ed3361dea91b",
     "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/meta.yaml": "8405a3c5e08f1845dae30d01f2955b7778645f01",
     "talks/1984-10-05_11th-Day-of-Navaratri-Put-me-in-your-Heart/transcript_en.txt": "25e2f1f17ef856fca7691af9e23c327cb95c98c6"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1015,22 +1019,24 @@
    "verdict": "attention"
   },
   "1985-03-17_Birthday-Puja-Our-maryadas": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 3,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 114
    },
    "inputs": {
     "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-P1/source/en.srt": "e53d31f8a789f1bfffee86ab551fef79ae8a9914",
+    "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-P1/source/whisper.json": "6e052eb8ca3f2cb59b119ffb204fc7f3b0183410",
     "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-Talk/source/en.srt": "bb71a62e553a887f6b5c50c6bc78fc5866ebb728",
+    "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-Talk/source/whisper.json": "cd4c3094d17e1ae0aa7e19be5e82faf8484ba231",
     "talks/1985-03-17_Birthday-Puja-Our-maryadas/meta.yaml": "70f3a50401c47dca11d49e45a62ecc43c0e85f73",
     "talks/1985-03-17_Birthday-Puja-Our-maryadas/transcript_en.txt": "400a239126ff98d437d4650402f7b0c0dbd8d93a"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1985-04-20_Seminar-Mahamaya-Shakti-Morning": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1365,13 +1371,13 @@
    "verdict": "clean"
   },
   "1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 6
    },
    "inputs": {
     "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja-2/source/en.srt": "1323c446f9c6d7dd80a2c71166c459472a5c49f8",
@@ -1379,11 +1385,12 @@
     "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja-Talk/source/en.srt": "e275151661ab2c7c21c33ebd7e4378daa5be050e",
     "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja-Talk/source/whisper.json": "2b2286a2acb7e6fc9a8837f817e6cfb762cb95b3",
     "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja/source/en.srt": "cd279441dab4e7bb895584d1a35f020fbe7aaeac",
+    "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/Easter-Puja/source/whisper.json": "6d282b868523ae78dc34ea235cd2fb93299fe934",
     "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/meta.yaml": "31c1336cbad36917d04e38809331239a9c168706",
     "talks/1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ/transcript_en.txt": "6171f9e249db8774182da027a6db560054d89b1f"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1988-05-08_Sahasrara-Puja-How-it-was-decided": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1463,23 +1470,24 @@
    "verdict": "clean"
   },
   "1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 48
    },
    "inputs": {
     "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja-Talk/source/en.srt": "62668825cf64994ac6af2e202c0564b22c9ec510",
+    "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja-Talk/source/whisper.json": "61ff0a50500c78541016be6163bdcf9edd76f3fc",
     "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja/source/en.srt": "aa78e45aa41a917996137200bf3b8484874c162e",
     "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja/source/whisper.json": "4adb32bd927b97675a530a566e2f33a07b42661b",
     "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/meta.yaml": "f2e29565527e3949dd6d4f4b71d7b7f8a7e949fd",
     "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/transcript_en.txt": "387ad3c4d983a1ccd8ce53a0eca18ff16217de2d"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1524,41 +1532,46 @@
    "verdict": "clean"
   },
   "1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 3,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 8
    },
    "inputs": {
     "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece/source/en.srt": "a008582b5d41914a6f3e578b97448dc26082c395",
+    "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece/source/whisper.json": "4404e4d975514cef7bbfa09e78253ea1e9ca3014",
     "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/source/en.srt": "e5ba5c3f69bf0b3e39d17d055a781191927a7a16",
+    "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/source/whisper.json": "c3e4243e7a19e7f2c847223e06c0f1637a7594b7",
     "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/meta.yaml": "d1c788f715f3d13da97bcf61a36cae17ac35bb63",
     "talks/1989-05-24_Shri-Pallas-Athena-Puja-The-Origins-and-Role-of-Greece/transcript_en.txt": "73453a83319065f0e0cf7ec37dbfeaf896836737"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
-    "order": 0,
-    "wording": 0
+    "not_in_video": 1,
+    "order": 1,
+    "wording": 30
    },
    "inputs": {
     "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-CAM-2-New-York-USA-DP-RAW/source/en.srt": "10b4c5a4079beb4db4b62b76adb93811b1c3d952",
+    "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-CAM-2-New-York-USA-DP-RAW/source/whisper.json": "68fbc5f5e661469a26e7ea0681e706dbd5e5bd66",
     "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW/source/en.srt": "49ad9efb07549053b92e6d2a8fdc6e2d1cf886ed",
+    "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW/source/whisper.json": "35689824f73254b42986bf070cfac7066d0df966",
     "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk/source/en.srt": "a9f2ecf6b534396cc9e0d2fd918143b09cf72ae4",
+    "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/Virata-Puja-Talk/source/whisper.json": "42959807afa21d289336acf1b0b9dc6d2457cb54",
     "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/meta.yaml": "5e9bfaf60db8815e419fe109edb9c3bbd6a36bbe",
     "talks/1989-06-11_Virata-Puja-We-have-to-really-examine-ourselves/transcript_en.txt": "5974cc818957770349dcb910791ce779b9cc6aca"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1989-07-23_Guru-Puja-Creativity": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1601,9 +1614,9 @@
    "verdict": "clean"
   },
   "1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 1,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
@@ -1611,29 +1624,32 @@
    },
    "inputs": {
     "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/Krishna-Puja-Talk/source/en.srt": "6978d86b9d5544d22fbef6be792931e414d6f8bf",
+    "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/Krishna-Puja-Talk/source/whisper.json": "f8a748a2e1c42552f7a56df0c62bbd4e3811ce67",
     "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/Krishna-Puja/source/en.srt": "5799134a035cab421ae3a20916e2de9c9b7c31d7",
+    "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/Krishna-Puja/source/whisper.json": "007d1e52e22c99ab3e217f126629276a9d1bf70b",
     "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/meta.yaml": "e65bd282ea42c115690b4738d9b2d4f1e5d082f3",
     "talks/1989-08-14_Shri-Krishna-Puja-They-have-to-come-back-again-and-again/transcript_en.txt": "a6427a4fbd5cf724d2e82436c5a5d28e3078048d"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 19
    },
    "inputs": {
     "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/8th-Day-Of-Navaratri/source/en.srt": "3c31a47447ca6de507b58d9a3cf6ef4819222c5b",
+    "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/8th-Day-Of-Navaratri/source/whisper.json": "1b006d6b07e9d0d0d1339f6e5f57591fbde06496",
     "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/meta.yaml": "12f3c8b89e9d0527129c1dac70a9c588e61960e4",
     "talks/1989-10-06_8th-Day-of-Navaratri-Talk-to-English-Yogis-on-Style-and-Content/transcript_en.txt": "ae463786b40202896130760d200562d6016ba90a"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1989-10-08_10th-Day-of-Navaratri-Depth-and-Content": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1656,39 +1672,42 @@
    "verdict": "clean"
   },
   "1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
     "wording": 0
    },
    "inputs": {
     "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Alibag/source/en.srt": "0614051d4c5999207bc63884ab76d1d526c7d523",
+    "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Alibag/source/whisper.json": "5dd07e463fddf843900f538983fb43f457115139",
     "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Talk/source/en.srt": "c5e4d0f4f0fa07d6e32775620f7063911105afa8",
+    "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Talk/source/whisper.json": "e534bd20598308a8b9b8ab70b4e690ec05f420e5",
     "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/meta.yaml": "82395ee1f5e4e9020f4285e59071f03802e93963",
     "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/transcript_en.txt": "23d131ec2a087c4a5b6436c164d995f5d10d3847"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 3,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 8,
     "order": 0,
-    "wording": 0
+    "wording": 12
    },
    "inputs": {
     "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW/source/en.srt": "41bd9f8f21b4cb1bc1367227c5202062612e50c0",
+    "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW/source/whisper.json": "99e2f3370e26960d1b8b3c7b333218960b9efb73",
     "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/meta.yaml": "d66342329e4c3771a1fdf69732fe28f55dbae06f",
     "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/transcript_en.txt": "e770f09d65809a9628dc36cba3ec6c57bfa050b9"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1990-05-06_Sahasrara-Puja-You-Have-All-Become-Mahayogis-Now": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1750,7 +1769,7 @@
    "verdict": "clean"
   },
   "1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -1762,11 +1781,12 @@
     "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja-Talk/source/en.srt": "6a0f11ea6fc798f40ff55e860ed985805d8d131f",
     "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja-Talk/source/whisper.json": "eb5dd840edf639b0b74551c68aee7c74da3a06fc",
     "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja/source/en.srt": "afb28c45767e189ce59ceebc7621366050b415dd",
+    "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/Mahalakshmi-Puja/source/whisper.json": "4f8cf5cd313838766d0517ae413ae8ecc5b1ac06",
     "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/meta.yaml": "8b072728371a1986ab7b7d962f47d539fe4d13e1",
     "talks/1990-06-24_Shri-Lakshmi-Puja-and-Talk-before-puja/transcript_en.txt": "4902dbe77808a33a4c3381906c9432a3ab49a9ab"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1887,41 +1907,44 @@
    "verdict": "attention"
   },
   "1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 2
    },
    "inputs": {
     "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja-Talk/source/en.srt": "59c19a49f34b295c38651173ab065d8b3f799821",
     "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja-Talk/source/whisper.json": "6e84ee4c85736535fe7172feb1a1178589239990",
     "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja/source/en.srt": "731d3093769930d22b194841802d07d612bb1d82",
+    "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja/source/whisper.json": "23b80b7e18e23537588c43e4d3b1d6f2899321c2",
     "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/meta.yaml": "6821c2bcecb0ca7ddf2653d6f2039cfead446de2",
     "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/transcript_en.txt": "528bcc58e64c6f9c3f5c6dd0095cbd44e017f8ef"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1991-12-11_Devi-Puja": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 2
    },
    "inputs": {
     "talks/1991-12-11_Devi-Puja/Puja-Talk/source/en.srt": "948df0e10ecbcba82c74c492e7c26646cf935c0d",
+    "talks/1991-12-11_Devi-Puja/Puja-Talk/source/whisper.json": "3285577c6e4254622c5c8428eb6f3b9b930bdfe1",
     "talks/1991-12-11_Devi-Puja/Puja/source/en.srt": "948df0e10ecbcba82c74c492e7c26646cf935c0d",
+    "talks/1991-12-11_Devi-Puja/Puja/source/whisper.json": "35fe701fbdda380e182a4d31c83f8b0e262ba031",
     "talks/1991-12-11_Devi-Puja/meta.yaml": "31cc4b09082b1aba2842c70d7ed9ab2fa7c49d1d",
     "talks/1991-12-11_Devi-Puja/transcript_en.txt": "28067c0e34748b6431a63dfa133f634301277b69"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1944,21 +1967,22 @@
    "verdict": "attention"
   },
   "1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
-    "not_in_transcript": 0,
+    "not_in_transcript": 1,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 1
    },
    "inputs": {
     "talks/1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance/Ganesha-Puja-Talk/source/en.srt": "73721bac1802a96b7306d77d97dc080b1b1d6e16",
+    "talks/1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance/Ganesha-Puja-Talk/source/whisper.json": "712789b6b93325305735443007de90122648ffb0",
     "talks/1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance/meta.yaml": "0770ae3396bc3a5409da714921805bacdd73e79e",
     "talks/1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance/transcript_en.txt": "9cab4a04a68d0f06f450ebff08a30769ad0ff2b1"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1992-02-25_Talk-To-Yogis-In-Christchurch": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2083,22 +2107,24 @@
    "verdict": "attention"
   },
   "1992-09-13_Hamsa-Chakra-Puja": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 4
    },
    "inputs": {
     "talks/1992-09-13_Hamsa-Chakra-Puja/Hamsa-Puja-Canada-DP-RAW/source/en.srt": "0a80306f64fd14d73676a40e3968aa0bbea735b9",
+    "talks/1992-09-13_Hamsa-Chakra-Puja/Hamsa-Puja-Canada-DP-RAW/source/whisper.json": "12ee7dade4f68ecfddaea3fc88688ef11d904798",
     "talks/1992-09-13_Hamsa-Chakra-Puja/Hamsa-Puja-Talk-Canada-DP-RAW/source/en.srt": "d6440add83450a2eea5d5d5a70db298fc7a61c3b",
+    "talks/1992-09-13_Hamsa-Chakra-Puja/Hamsa-Puja-Talk-Canada-DP-RAW/source/whisper.json": "88dcb7ae2a108745421cce53d788da82168762a2",
     "talks/1992-09-13_Hamsa-Chakra-Puja/meta.yaml": "40af433ac409ae8f6b20c543f38c2fe22bde4f25",
     "talks/1992-09-13_Hamsa-Chakra-Puja/transcript_en.txt": "7979dbd48990feb6f9828fb6aaf7062147351ab5"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2161,22 +2187,24 @@
    "verdict": "clean"
   },
   "1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 12
    },
    "inputs": {
     "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State/source/en.srt": "47a5ae9fb4f53f6feb85fe044e4853c7ed3994b1",
+    "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State/source/whisper.json": "f0a969953db7d832618da7301a68ec8b81a4ab55",
     "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Puja/source/en.srt": "044fea1697bb4f4725d5c55adf467d19118bc8ad",
+    "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/Sahasrara-Puja/source/whisper.json": "f6f06d92d5ec1710a7570d1ff1850f9f05ce4c87",
     "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/meta.yaml": "5e68ef7ef8c67c45e1c47a4338e98d2c580f2e9c",
     "talks/1993-05-09_Sahasrara-Puja-Achieve-The-Perfect-State/transcript_en.txt": "55d20353006222d2bdaf394771da97bb8f870b46"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2219,22 +2247,24 @@
    "verdict": "clean"
   },
   "1993-08-15_Shri-Krishna-Puja-Dharma": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
-    "order": 0,
-    "wording": 0
+    "order": 1,
+    "wording": 79
    },
    "inputs": {
     "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja-Talk-Dharma/source/en.srt": "cf3e118776d706ce69e9d706ee7d33325d91f1dd",
+    "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja-Talk-Dharma/source/whisper.json": "699924e6faaeba80097d671ccba3ab24779abce7",
     "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja/source/en.srt": "3900ea0454cb9b25874dd80194344b1004b1e937",
+    "talks/1993-08-15_Shri-Krishna-Puja-Dharma/Krishna-Puja/source/whisper.json": "717f004d0d1369d4e897f03d42a3b84c54389b6e",
     "talks/1993-08-15_Shri-Krishna-Puja-Dharma/meta.yaml": "91adf20e49f89067061ee5d3b85fdd6cdc1aaf28",
     "talks/1993-08-15_Shri-Krishna-Puja-Dharma/transcript_en.txt": "b92c7e70b26c35dbe43abc0042aa347adcfea263"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1993-09-19_Ganesha-Puja-Cabella": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2277,58 +2307,64 @@
    "verdict": "attention"
   },
   "1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 1,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 90
    },
    "inputs": {
     "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/Navaratri-Puja-Cabella-Italy-DP-RAW/source/en.srt": "c60fd7811ae3973d677a1b555ea88e0807e529b0",
+    "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/Navaratri-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "761f382c347b1018689f63fdc54e587fe1f0e32d",
     "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/Navaratri-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "c6f9623165b54f82e5780cbafeef3147b5cdd78b",
+    "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/Navaratri-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "9b9f61ca92c3996aee9157b9542a5669a4078761",
     "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/meta.yaml": "723a93e38882ebcbe79d1d76ca855832aad07ead",
     "talks/1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself/transcript_en.txt": "2fed839894bc77e8cb364628325975fa67cb5e17"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1994-03-14_Mahashivaratri-Puja-Surrender": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 5
    },
    "inputs": {
     "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja-Talk/source/en.srt": "398c0005c886780d0c43441af9ed051f4973ae14",
+    "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja-Talk/source/whisper.json": "e42f9952464bac15abe906fe9e3a9304036f4581",
     "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja/source/en.srt": "1b585c812a90d404a3d2f403195dd8342b2df7e8",
+    "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja/source/whisper.json": "6598b845e70e70070848edb92e3596f37a48c74d",
     "talks/1994-03-14_Mahashivaratri-Puja-Surrender/meta.yaml": "d04f44c7e1a43705b2a1b93515fb8e8269270609",
     "talks/1994-03-14_Mahashivaratri-Puja-Surrender/transcript_en.txt": "311590af9a0d7e8df434e2e41f1dc98a187ab4e9"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 77
    },
    "inputs": {
     "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja-Talk-Mahamaya-Swarupa/source/en.srt": "982361a24c121f32cb476f22e9edff4bd0af1500",
+    "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja-Talk-Mahamaya-Swarupa/source/whisper.json": "be72d724e8dbe6cbdb38ad235d8839bdd9456283",
     "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja/source/en.srt": "f0903ba92bb0436869941451c2a54a2637676740",
+    "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/Sahasrara-Puja/source/whisper.json": "9b312e88c7776ec7b4beb1472a3743eea9391d79",
     "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/meta.yaml": "095194bc06d9d6d80470353a0f509e6acf5d2414",
     "talks/1994-05-08_Sahasrara-Puja-Mahamaya-Swarupa/transcript_en.txt": "fd953b2475016075e4cd72d91ca3a5e381e80e22"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1995-02-19_Arrival-Talk": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2368,22 +2404,24 @@
    "verdict": "failed"
   },
   "1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 66
    },
    "inputs": {
     "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/en.srt": "578239d28e4cd50656cde9de0c35ed02dc485fae",
+    "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "ea4e838186c95d961ca89ab9a2a6fde9bcc514ba",
     "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "535ee57f3d1ba057642254eab4badd08059b39a6",
+    "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "acdd584e368b639c773f6a621e0eae1f09efcd37",
     "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/meta.yaml": "5322a68ac8128ae679e05a052442a198b37991e2",
     "talks/1995-06-04_Adi-Shakti-Puja-the-hurdles-in-rising-the-Kundalini/transcript_en.txt": "33c63ea3cf0f9d899b282d2529118463743ef98f"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1995-07-16_Guru-Puja-Watch-Your-Mind-and-Attention": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2424,22 +2462,24 @@
    "verdict": "clean"
   },
   "1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 92
    },
    "inputs": {
     "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble/source/en.srt": "698758d9bf026064cd4190759ed92729e8a8328c",
+    "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja-Talk-You-Must-Feel-Responsible-But-Be-Humble/source/whisper.json": "0ef06a091ed2bd771b9511e2643362b2778d35d6",
     "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja/source/en.srt": "9fe2c31cc9ab031fb667b594052614a481432562",
+    "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/Sahasrara-Puja/source/whisper.json": "1e879456dfd7b64b5d35a246a10c7b89bee1f474",
     "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/meta.yaml": "f18beb5174c483b2d7ca9259a3c5217cb7a4ecdd",
     "talks/1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble/transcript_en.txt": "d30d2d368d0eb1c1078116d27c63672c4bf20b6d"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2462,41 +2502,46 @@
    "verdict": "clean"
   },
   "1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 22
    },
    "inputs": {
     "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Moscow-Russia-DP/source/en.srt": "0e32d2051128df626248e480a178bfec619c9321",
+    "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Moscow-Russia-DP/source/whisper.json": "a510599a2b7f24351b91c5baa111d0d8fb3cf006",
     "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Talk/source/en.srt": "5fdc131b85e0c7693857e0dd5206ac2675a11c92",
+    "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/Mahalakshmi-Puja-Talk/source/whisper.json": "f522a8c28fd3177fcc86e26a85985bd7fd08d4df",
     "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/meta.yaml": "3698534306949706c2feb14cd3aad576ef7d70e8",
     "talks/1996-07-16_Shri-Mahalakshmi-Puja-We-have-to-live-like-one-family/transcript_en.txt": "869e5beff21e52afaba3ea1239d23982d15fa93f"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
-    "not_in_transcript": 0,
+    "not_in_transcript": 2,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 33
    },
    "inputs": {
     "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja-Talk-Criteria-To-Introspect-Yourself/source/en.srt": "5faee38c6fed91f204d5463b61fca2632234130d",
+    "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja-Talk-Criteria-To-Introspect-Yourself/source/whisper.json": "dd4a8dd349fb880890cc3c8212c0ae6990749362",
     "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja/source/en.srt": "bad0b98e65b6a8d51616578961306a6982be00d5",
+    "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Guru-Puja/source/whisper.json": "9a890e6a9460b2b707fa0410d2d1630a575867ec",
     "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere/source/en.srt": "c5a604fe5d80b186b740673d9435e047afc6098b",
+    "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/Talk-after-Guru-Puja-Spread-Sahaja-Yoga-Everywhere/source/whisper.json": "7472f3b01411301f3d4d7cc9a1479bb5f85acc0c",
     "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/meta.yaml": "d8f7f0b9c3b66299709b9c953c47ab303290a5f4",
     "talks/1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself/transcript_en.txt": "26c43e6699b3a21822dc26870141c93aece457cb"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2559,22 +2604,24 @@
    "verdict": "clean"
   },
   "1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 38
    },
    "inputs": {
     "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja-Talk-Lakshmi-And-Money/source/en.srt": "e0584bdf94a9e881288cd1998cbec163f4b6c8d1",
+    "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja-Talk-Lakshmi-And-Money/source/whisper.json": "901028bd62566aff76d95b704684e29ddd13e119",
     "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja/source/en.srt": "c74a9cd82d2b7984d962992ef5718dec1c5d197b",
+    "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja/source/whisper.json": "c1ab46b1f7e02223e930f8097dd8589a393eab3d",
     "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/meta.yaml": "d877c3e2193422673856b70956f6e97bc718ade4",
     "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/transcript_en.txt": "49e19cc3beaad755649ad3a71c1d57c33e214539"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2597,25 +2644,27 @@
    "verdict": "attention"
   },
   "1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
-    "not_in_transcript": 0,
+    "not_in_transcript": 1,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 59
    },
    "inputs": {
     "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/Adi-Shakti-Puja-Talk-You-Must-Develop-Humility/source/en.srt": "662b73c20775c8c11a704a88fdc66f9dece74e2d",
+    "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/Adi-Shakti-Puja-Talk-You-Must-Develop-Humility/source/whisper.json": "9141613c7996d1a3b0165a9e33379737a987174f",
     "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/Adi-Shakti-Puja/source/en.srt": "c164a337a92a637541f7022608bf3a8b04109f2d",
+    "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/Adi-Shakti-Puja/source/whisper.json": "79dbdcbc544499703e8495eb9bdc53d885ceca75",
     "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/meta.yaml": "db94e257cc74698399322f1883e15f82bd43b19a",
     "talks/1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility/transcript_en.txt": "29a2541c1d6e699173a45a2de48b1c113963be0a"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1998-07-12_Guru-Puja-Humility-Complete-Obedience": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -2625,6 +2674,7 @@
    },
    "inputs": {
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja-Talk-Humility-Complete-Obedience/source/en.srt": "847bdd424d000932940a70aa5dc430e288d85acf",
+    "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja-Talk-Humility-Complete-Obedience/source/whisper.json": "b40e99c7d61676e8b71263af7c0880fbef37b449",
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/Guru-Puja/source/en.srt": "7cabc5dd5c6585014443df0adde9ef551cf60062",
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/meta.yaml": "b3c5d5c6c94072afa8abbcea6ef94540a1678fd8",
     "talks/1998-07-12_Guru-Puja-Humility-Complete-Obedience/transcript_en.txt": "0fd696475176395d400234a0855681a11b2cd450"
@@ -2818,40 +2868,44 @@
    "verdict": "attention"
   },
   "2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 17
    },
    "inputs": {
     "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja-Talk/source/en.srt": "94a5ef637c7f4fff1edc7c7457421c58956e273e",
+    "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja-Talk/source/whisper.json": "4c2c439dfc937cb0a967a8f5388b50c7704e53ad",
     "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja/source/en.srt": "8534a83e92bb9369ac8f4db417f4df3d45c76b6e",
+    "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja/source/whisper.json": "60e4528ed28b41165c6ffd464d10d8c1a1435e8a",
     "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/meta.yaml": "a9791caf5c9b7effa2f343a84b0387781cf6d502",
     "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/transcript_en.txt": "61290f6f2ee6188940db6daf0a3b700ec3dc2147"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 36
    },
    "inputs": {
     "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Pune-NITL-RAW/source/en.srt": "a0b447215dcac4d1e56540ac0fd0e08e6f530480",
+    "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Pune-NITL-RAW/source/whisper.json": "0c1473580e8a1c90e46b5c0425f28b4f8d24be02",
     "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva/source/en.srt": "8c281abe263dd0cbd5656e9b86c93094fa65da53",
+    "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/Mahashivaratri-Puja-Talk-Destructive-Power-Of-Shri-Mahadeva/source/whisper.json": "660d74b5f7e4baab843174764f624e7e96405c4f",
     "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/meta.yaml": "845ef5ef201d2a65fe575042f1183b3b4cacb02a",
     "talks/2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva/transcript_en.txt": "99d31885ef6770a5f49c1e469cf355b865ad5f60"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "2001-04-22_Easter-Puja-You-Cannot-Resurrect-Yourself-Without-Controlling-Agnya": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2894,22 +2948,24 @@
    "verdict": "clean"
   },
   "2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 42
    },
    "inputs": {
     "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/en.srt": "0372e78079cfd65a1767849517c34272c5342dec",
+    "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "3bb33ceea0ae6df0f558e8938908b5e8bb1a4f8c",
     "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "6253b27e1e295602fafb084dab6162ee87a6dff7",
+    "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "242a1e6c732e8aa46c1437863a6026e775323707",
     "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/meta.yaml": "06597d5f58fb813b4feb08b5e0c41f019a2979a1",
     "talks/2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else/transcript_en.txt": "04e7498340022062d3abfe0ed1f7e8766078cb04"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "2001-07-29_Shri-Krishna-Puja-New-York": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3055,5 +3111,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-11-29T07:50:15Z"
+ "updated_at": "2026-11-29T09:27:36Z"
 }

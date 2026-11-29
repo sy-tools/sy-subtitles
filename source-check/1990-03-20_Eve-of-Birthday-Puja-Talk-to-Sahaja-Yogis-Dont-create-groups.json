@@ -1,27 +1,257 @@
 {
  "talk_id": "1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups",
- "verdict": "failed",
- "reasons": [
-  "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 89,
+   "line_end": null,
+   "at_ms": 2870060,
+   "text": "And I don’t think Canberra is here either.",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 90,
+   "line_end": 92,
+   "at_ms": 2879240,
+   "text": "Who have we left out? Adelaide. Shri Mataji: Adelaide. Stephen Taylor: Where is he? Max?",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 94,
+   "line_end": null,
+   "at_ms": 2907930,
+   "text": "We have given you four macadamia nut trees, they are outside in a box",
+   "witness": "whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 98,
+   "line_end": 99,
+   "at_ms": 2925941,
+   "text": "I thought they would be sent on to your house. Shri Mataji: Yes,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 101,
+   "line_end": 109,
+   "at_ms": 2971253,
+   "text": "She’s still on the road Shri Mataji. Shri Mataji: Alright. Lynn, is she here? Stephen Taylor: Lynn. From Brisbane? Shri Mataji: Lynn from Brisbane. Stephen Taylor: She’s still coming. Cheryl? Yogi:…",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 114,
+   "line_end": 119,
+   "at_ms": 3097395,
+   "text": "All the same size. Shri Mataji: Alright, may God bless you. Yogi: Brisbane? Shri Mataji: On behalf, alright? Stephen Taylor: Wollongong. Is Brian here? Newcastle? Sydney? Ah. Sydney. Eight…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 122,
+   "line_end": 129,
+   "at_ms": 3336093,
+   "text": "Then Canberra? Stephen Taylor: Have I forgotten anybody? Canberra. He’s not here. Shri Mataji: Alright, take it off. Stephen Taylor: There’s no one here from Canberra? Amazing! Yogi: Auckland?…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 139,
+   "line_end": 144,
+   "at_ms": 3546603,
+   "text": "My father is here. Which one? Shridhara: I can’t find him. Shri Mataji: Yes, just find him! Shridhara: He’s in deep, deep, deep, deep sleep. Shri Mataji: He’s in deep, deep,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 147,
+   "line_end": 148,
+   "at_ms": 3619763,
+   "text": "I think I can ride horses because I have these thick shoes on. Hats, hats. Yogini: Hats for riding horses.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 150,
+   "line_end": null,
+   "at_ms": 3626563,
+   "text": "Where do you get a hat for my head? That hat doesn’t fit me now!",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 153,
+   "line_end": 155,
+   "at_ms": 3659263,
+   "text": "How about Mataji? Yogis: Bolo Jaganmata shri Nirmala Devi ki jay! Shridhara: Bye bye.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 388770,
+   "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 671929,
+   "text": "alright. -> all right;",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 766000,
+   "text": "centres -> centers",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 960770,
+   "text": "your -> a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1088089,
+   "text": "to go. -> it,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1164409,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1307810,
+   "text": "nobody’s -> nobody",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1424110,
+   "text": "“Alright, -> “All right,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1602440,
+   "text": "Self-realised, -> self-realized,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1668860,
+   "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 2571400,
+   "text": "alright. -> all right.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW",
+   "line": 77,
+   "line_end": null,
+   "at_ms": 2669880,
+   "text": "Sahaj Yog, -> Sahaja Yoga,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/meta.yaml": "d66342329e4c3771a1fdf69732fe28f55dbae06f",
   "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/transcript_en.txt": "e770f09d65809a9628dc36cba3ec6c57bfa050b9",
-  "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW/source/en.srt": "41bd9f8f21b4cb1bc1367227c5202062612e50c0"
+  "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW/source/en.srt": "41bd9f8f21b4cb1bc1367227c5202062612e50c0",
+  "talks/1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups/Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW/source/whisper.json": "99e2f3370e26960d1b8b3c7b333218960b9efb73"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 8,
   "not_in_transcript": 0,
   "order": 0,
-  "not_in_subtitles": 0,
-  "wording": 0
+  "not_in_subtitles": 3,
+  "wording": 12
  }
 }

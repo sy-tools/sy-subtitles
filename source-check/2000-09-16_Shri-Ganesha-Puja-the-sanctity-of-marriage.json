@@ -1,34 +1,214 @@
 {
  "talk_id": "2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage",
- "verdict": "failed",
- "reasons": [
-  "Shri-Ganesha-Puja-Talk: no whisper",
-  "Shri-Ganesha-Puja: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Shri-Ganesha-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Shri-Ganesha-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 4340,
+   "text": "Shri Ganesha Puja, “Your Innocence Will Save This World,” Cabella Ligure (Italy), 16 September 2000",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 437324,
+   "text": "[grape] taste. -> tasting.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 465672,
+   "text": "tested -> tasted",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 878938,
+   "text": "[it] -> which",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 997847,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1580991,
+   "text": "You will -> You’ll",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1756127,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 1832686,
+   "text": "paralyzed. -> paralysed.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 2032885,
+   "text": "amok, -> amuck,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 2297306,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 1325987,
+   "text": "understands -> understand",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1550967,
+   "text": "[grape] taste. -> tasting.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2105896,
+   "text": "“I am -> “I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 2719211,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 2869770,
+   "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2946329,
+   "text": "paralyzed. -> paralysed.",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 3146528,
+   "text": "amok, -> amuck,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 3410949,
+   "text": "I am -> I’m",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/meta.yaml": "a9791caf5c9b7effa2f343a84b0387781cf6d502",
   "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/transcript_en.txt": "61290f6f2ee6188940db6daf0a3b700ec3dc2147",
   "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja-Talk/source/en.srt": "94a5ef637c7f4fff1edc7c7457421c58956e273e",
-  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja/source/en.srt": "8534a83e92bb9369ac8f4db417f4df3d45c76b6e"
+  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja-Talk/source/whisper.json": "4c2c439dfc937cb0a967a8f5388b50c7704e53ad",
+  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja/source/en.srt": "8534a83e92bb9369ac8f4db417f4df3d45c76b6e",
+  "talks/2000-09-16_Shri-Ganesha-Puja-the-sanctity-of-marriage/Shri-Ganesha-Puja/source/whisper.json": "60e4528ed28b41165c6ffd464d10d8c1a1435e8a"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 1,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 17
  }
 }

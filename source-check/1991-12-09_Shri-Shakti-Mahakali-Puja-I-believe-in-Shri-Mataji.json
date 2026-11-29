@@ -1,9 +1,7 @@
 {
  "talk_id": "1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji",
- "verdict": "failed",
- "reasons": [
-  "Mahakali-Puja: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Mahakali-Puja-Talk",
@@ -13,22 +11,44 @@
   {
    "slug": "Mahakali-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 647917,
+   "text": "make, -> mean,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 755229,
+   "text": "make, -> mean,",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/meta.yaml": "6821c2bcecb0ca7ddf2653d6f2039cfead446de2",
   "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/transcript_en.txt": "528bcc58e64c6f9c3f5c6dd0095cbd44e017f8ef",
   "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja-Talk/source/en.srt": "59c19a49f34b295c38651173ab065d8b3f799821",
   "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja-Talk/source/whisper.json": "6e84ee4c85736535fe7172feb1a1178589239990",
-  "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja/source/en.srt": "731d3093769930d22b194841802d07d612bb1d82"
+  "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja/source/en.srt": "731d3093769930d22b194841802d07d612bb1d82",
+  "talks/1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji/Mahakali-Puja/source/whisper.json": "23b80b7e18e23537588c43e4d3b1d6f2899321c2"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 2
  }
 }

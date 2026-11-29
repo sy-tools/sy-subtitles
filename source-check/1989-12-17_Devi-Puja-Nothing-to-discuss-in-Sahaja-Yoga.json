@@ -1,31 +1,41 @@
 {
  "talk_id": "1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga",
- "verdict": "failed",
- "reasons": [
-  "Puja-Alibag: no whisper",
-  "Puja-Talk: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Puja-Alibag",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Puja-Alibag",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 143358,
+   "text": "First puja of India tour ’89, Alibag (India), 17 December 1989.",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/meta.yaml": "82395ee1f5e4e9020f4285e59071f03802e93963",
   "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/transcript_en.txt": "23d131ec2a087c4a5b6436c164d995f5d10d3847",
   "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Alibag/source/en.srt": "0614051d4c5999207bc63884ab76d1d526c7d523",
-  "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Talk/source/en.srt": "c5e4d0f4f0fa07d6e32775620f7063911105afa8"
+  "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Alibag/source/whisper.json": "5dd07e463fddf843900f538983fb43f457115139",
+  "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Talk/source/en.srt": "c5e4d0f4f0fa07d6e32775620f7063911105afa8",
+  "talks/1989-12-17_Devi-Puja-Nothing-to-discuss-in-Sahaja-Yoga/Puja-Talk/source/whisper.json": "e534bd20598308a8b9b8ab70b4e690ec05f420e5"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 1,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,

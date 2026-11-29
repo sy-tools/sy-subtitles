@@ -1,34 +1,94 @@
 {
  "talk_id": "1994-03-14_Mahashivaratri-Puja-Surrender",
- "verdict": "failed",
- "reasons": [
-  "Sadashiva-Puja: no whisper",
-  "Sadashiva-Puja-Talk: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Sadashiva-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Sadashiva-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Sadashiva-Puja",
+   "line": 43,
+   "line_end": 186,
+   "at_ms": 2343592,
+   "text": "Forgive Me. I had to speak in English. Many people have come from outside for the puja to Shivaji. This has never happened before. You people know a lot about Shiva, and you also know lots of…",
+   "witness": "srt",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 619067,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1492649,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 327628,
+   "text": "there is -> there’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1201210,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1612545,
+   "text": "spot. -> sport.",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1994-03-14_Mahashivaratri-Puja-Surrender/meta.yaml": "d04f44c7e1a43705b2a1b93515fb8e8269270609",
   "talks/1994-03-14_Mahashivaratri-Puja-Surrender/transcript_en.txt": "311590af9a0d7e8df434e2e41f1dc98a187ab4e9",
   "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja/source/en.srt": "1b585c812a90d404a3d2f403195dd8342b2df7e8",
-  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja-Talk/source/en.srt": "398c0005c886780d0c43441af9ed051f4973ae14"
+  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja/source/whisper.json": "6598b845e70e70070848edb92e3596f37a48c74d",
+  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja-Talk/source/en.srt": "398c0005c886780d0c43441af9ed051f4973ae14",
+  "talks/1994-03-14_Mahashivaratri-Puja-Surrender/Sadashiva-Puja-Talk/source/whisper.json": "e42f9952464bac15abe906fe9e3a9304036f4581"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 1,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 5
  }
 }

@@ -1,34 +1,54 @@
 {
  "talk_id": "1991-12-11_Devi-Puja",
- "verdict": "failed",
- "reasons": [
-  "Puja-Talk: no whisper",
-  "Puja: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1714950,
+   "text": "humour -> humor",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 1295990,
+   "text": "Visakhapatnam -> Vishakhapatnam",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
  "inputs": {
   "talks/1991-12-11_Devi-Puja/meta.yaml": "31cc4b09082b1aba2842c70d7ed9ab2fa7c49d1d",
   "talks/1991-12-11_Devi-Puja/transcript_en.txt": "28067c0e34748b6431a63dfa133f634301277b69",
   "talks/1991-12-11_Devi-Puja/Puja-Talk/source/en.srt": "948df0e10ecbcba82c74c492e7c26646cf935c0d",
-  "talks/1991-12-11_Devi-Puja/Puja/source/en.srt": "948df0e10ecbcba82c74c492e7c26646cf935c0d"
+  "talks/1991-12-11_Devi-Puja/Puja-Talk/source/whisper.json": "3285577c6e4254622c5c8428eb6f3b9b930bdfe1",
+  "talks/1991-12-11_Devi-Puja/Puja/source/en.srt": "948df0e10ecbcba82c74c492e7c26646cf935c0d",
+  "talks/1991-12-11_Devi-Puja/Puja/source/whisper.json": "35fe701fbdda380e182a4d31c83f8b0e262ba031"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 2
  }
 }
