@@ -2,9 +2,6 @@
 // source-check.yml (tools/source_check.py) and publishes one index to the
 // `state` branch; this reads it and decides, per talk, whether the record on
 // it still describes the files the tree lists now.
-//
-// Single source: loaded via <script src="js/source_check_view.js"> in
-// site/index.html AND required by the Node test suite — no inline mirror.
 
 var SOURCE_CHECK_DIR = 'source-check';
 var SOURCE_CHECK_VERDICTS = ['clean', 'attention', 'failed'];

@@ -1,9 +1,6 @@
-// Canonical "app shell" version, used for SPA update detection.
-//
-// The auto-reload check compares the version baked into the running page
-// (APP_SHELL_VERSION, stamped at deploy) against the version computed live from
-// the GitHub Trees API. It covers index.html AND every site/js/*.js AND every
-// site/css/*.css, so any app-code or app-style change is detected.
+// Canonical "app shell" version, used for SPA update detection: the version
+// stamped into the running page at deploy vs the one computed live from the
+// GitHub Trees API.
 //
 // Algorithm (MUST stay identical to tools/compute_shell_version.sh, which the
 // deploy workflow runs — asserted by tests/test_shell_version.js):
