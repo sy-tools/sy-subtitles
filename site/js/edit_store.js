@@ -1,36 +1,28 @@
-// Canonical per-block subtitle edit store, shared by the preview and the
-// review-SRT views of the same video+language — so an edit made in one mode is
-// visible in the other, and the sync engine commits ONE file per video+lang.
-//
-// Single source: loaded via <script src="js/edit_store.js"> in site/index.html
-// AND required by the Node test suite — no inline mirror.
+// One per-block edit store shared by the preview and review-SRT views of a
+// video+language, so the sync engine commits ONE file per video+lang.
 //
 // Canonical key: srt_edits_<talkId>_<videoSlug>_<lang> -> {blockIdx: text},
-// blockIdx being the 0-based position in the parsed final/<lang>.srt (the same
-// numbering the preview edit overlay always used).
+// blockIdx being the 0-based position in the parsed final/<lang>.srt.
 //
-// Migration from the two legacy stores is LOSSLESS by construction:
-//   1. before anything moves, the legacy key's raw value is snapshotted to
-//      sy_backup_v1_<legacyKey> (first touch only, never auto-deleted);
-//   2. copy -> verify -> delete: the legacy edits are stripped only after the
+// Migration from the legacy stores must stay LOSSLESS:
+//   1. the legacy key's raw value is snapshotted to sy_backup_v1_<legacyKey>
+//      on first touch and never auto-deleted;
+//   2. copy -> verify -> delete: legacy edits are stripped only after the
 //      canonical key has been re-read and every moved item confirmed present;
-//   3. readers dual-read: legacy leftovers (an aborted migration, or review
+//   3. readers dual-read, so legacy leftovers (an aborted migration, or review
 //      rows that map to no subtitle block) still show through;
-//   4. review-vs-preview conflict on one block: the review value wins and the
-//      displaced value is preserved under sy_backup_v1_displaced_<canonKey>;
-//   5. re-runs are no-ops (the legacy edits are gone after a full pass).
+//   4. on a review-vs-preview conflict the review value wins and the displaced
+//      value is kept under sy_backup_v1_displaced_<canonKey>.
 
 function srtEditsKey(talkId, videoSlug, lang) {
   return 'srt_edits_' + talkId + '_' + videoSlug + '_' + lang;
 }
 
-// Placeholders: srt_placeholders_<talkId>_<videoSlug>_<lang> -> {blockIdx: text}.
-// The preview opens an edit row holding the block's own text and waits for
-// typing (in fullscreen the row is captured to be worked on later). Such a row
-// reads exactly like an edit that has landed, so it is marked — in a key of its
-// own, leaving the edit store the bare map every reader expects. The marker
-// carries the text it was made for: it holds only while the edit still reads
-// that way, so typing ends it with no cleanup having to run first.
+// A placeholder is an edit row opened with the block's own text, waiting for
+// typing. It reads exactly like a landed edit, so it is marked — in a key of
+// its own, leaving the edit store the bare map every reader expects. The
+// marker carries the text it was made for and holds only while the edit still
+// reads that way, so typing ends it with no cleanup having to run first.
 function srtPlaceholdersKey(talkId, videoSlug, lang) {
   return 'srt_placeholders_' + talkId + '_' + videoSlug + '_' + lang;
 }
@@ -41,7 +33,6 @@ function displacedKeyFor(canonicalKey) {
   return 'sy_backup_v1_displaced_' + canonicalKey;
 }
 
-// Parse a stored JSON object, or null on anything else.
 function readJson(storage, key) {
   var raw = storage.getItem(key);
   if (raw == null) return null;
@@ -101,15 +92,13 @@ function dropEndedPlaceholders(talkId, videoSlug, lang, edits, storage) {
 }
 
 // An edit is a full replacement text for one block, so once the file itself
-// reads that way the edit proposes nothing — it has landed (its PR merged, or
-// the same text arrived another way). Nothing else ever removes it: this store
-// is per device, and a merge on GitHub does not reach into it. Left alone, it
-// rides along in the next sync PR and overwrites whatever that block has
-// become by then. An index with no block is kept: there is nothing to compare.
-// A placeholder is kept too — it never proposed anything, so nothing landed.
-// Both texts are read as a sync push writes them: it strips invisible
-// characters from the whole file, so an edit that differs from the block only
-// by an NBSP or a zero-width character proposes nothing.
+// reads that way the edit has landed. Nothing else ever removes it (the store
+// is per device; a merge on GitHub does not reach into it), and left alone it
+// would ride along in the next sync PR and overwrite whatever that block has
+// become by then. A placeholder never proposed anything, so it is kept.
+// Both texts are compared as a sync push writes them (invisible characters
+// stripped), so an edit differing only by an NBSP or zero-width character
+// proposes nothing.
 function retireLandedEdits(edits, blocks, placeholders) {
   var kept = {}, retired = {};
   var asPushed = typeof sanitizeInvisible === 'function'
@@ -124,27 +113,24 @@ function retireLandedEdits(edits, blocks, placeholders) {
   return { kept: kept, retired: retired };
 }
 
-// Merge a review-SRT view's current row edits into the EXISTING canonical
-// store. Blocks visible as rows in this view are authoritative (edited or,
-// when absent from rowEdits, reverted -> removed); canonical blocks that have
-// NO row here are preserved untouched. Without this, saving the review view
-// would replace the whole store and silently drop a canonical block edit whose
-// block alignSubtitlesByTime couldn't pair to a row (e.g. a preview edit on a
-// block with overlapping/duplicate timecodes) — see edit_store review.
+// Blocks visible as rows in this view are authoritative (absent from rowEdits
+// means reverted -> removed); canonical blocks with NO row here are kept.
+// Replacing the whole store instead would silently drop an edit on a block
+// alignSubtitlesByTime couldn't pair to a row (overlapping/duplicate timecodes).
 function mergeReviewEditsIntoCanonical(existing, rowEdits, rowToBlock) {
   var split = splitReviewRowEdits(rowEdits, rowToBlock);
   var visible = {};
   (rowToBlock || []).forEach(function (b) { if (b >= 0) visible[b] = true; });
   var out = {};
   Object.keys(existing || {}).forEach(function (b) {
-    if (!visible[b]) out[b] = existing[b];              // no row here -> keep
+    if (!visible[b]) out[b] = existing[b];
   });
   Object.keys(split.canonical).forEach(function (b) { out[b] = split.canonical[b]; });
   return out;
 }
 
-// alignedRows reference the parsed uk block OBJECTS; recover each row's block
-// position via identity so row-keyed legacy edits can be re-keyed per block.
+// alignedRows reference the parsed uk block OBJECTS, so the position is
+// recovered by identity.
 function mapRowsToBlockIdx(alignedRows, ukBlocks) {
   var pos = new Map();
   (ukBlocks || []).forEach(function (b, i) { pos.set(b, i); });
@@ -154,9 +140,8 @@ function mapRowsToBlockIdx(alignedRows, ukBlocks) {
   });
 }
 
-// Split row-keyed edits into the canonical (block-keyed) part and the legacy
-// remainder (rows with no uk block). Two rows can span one block — the first
-// row wins, matching how the edited SRT was always rebuilt.
+// Two rows can span one block — the first row wins, matching how the edited
+// SRT is rebuilt.
 function splitReviewRowEdits(rowEdits, rowToBlock) {
   var canonical = {}, legacy = {};
   Object.keys(rowEdits || {}).map(Number).sort(function (a, b) { return a - b; })
@@ -169,15 +154,11 @@ function splitReviewRowEdits(rowEdits, rowToBlock) {
   return { canonical: canonical, legacy: legacy };
 }
 
-// --- dual readers -----------------------------------------------------------
-
 function legacyPreviewLangEdits(talkId, videoSlug, lang, storage) {
   var state = readJson(storage, 'preview_' + talkId + '_' + videoSlug);
   return coerceEditMap(state && state.edits && state.edits[lang]);
 }
 
-// Preview edits for one language: the canonical store, with any legacy
-// leftovers (aborted migration) showing through underneath.
 function loadPreviewLangEdits(talkId, videoSlug, lang, storage) {
   var out = legacyPreviewLangEdits(talkId, videoSlug, lang, storage);
   var canonical = loadSrtEdits(talkId, videoSlug, lang, storage);
@@ -185,9 +166,6 @@ function loadPreviewLangEdits(talkId, videoSlug, lang, storage) {
   return out;
 }
 
-// Row-keyed edits for the review-SRT view: canonical block edits projected
-// onto every row of their block, plus legacy row edits where no canonical
-// value exists (unmappable rows, aborted migration).
 function loadReviewRowEdits(talkId, videoSlug, leftLang, rightLang, rowToBlock, storage) {
   var canonical = loadSrtEdits(talkId, videoSlug, rightLang, storage);
   var legacyState = readJson(storage, 'review_srt_' + talkId + '_' + videoSlug + '_' + leftLang + '_' + rightLang);
@@ -200,23 +178,18 @@ function loadReviewRowEdits(talkId, videoSlug, leftLang, rightLang, rowToBlock, 
   return out;
 }
 
-// --- migrations -------------------------------------------------------------
-
 function backupOnce(storage, legacyKey) {
   var bk = backupKeyFor(legacyKey);
   if (storage.getItem(bk) == null) storage.setItem(bk, storage.getItem(legacyKey));
 }
 
-// Confirm every key of `expected` is present in the re-read canonical map —
-// only then is it safe to strip the legacy copy.
 function verifyCanonical(talkId, videoSlug, lang, expected, storage) {
   var canonical = loadSrtEdits(talkId, videoSlug, lang, storage);
   return Object.keys(expected).every(function (k) { return canonical[k] !== undefined; });
 }
 
-// Move preview's per-lang edit maps into the canonical store. An existing
-// canonical value wins (it is the same or newer — a review migration or a
-// live edit); the legacy copy survives in the backup either way.
+// An existing canonical value wins: it is the same or newer (a review
+// migration or a live edit).
 function migratePreviewEdits(talkId, videoSlug, storage) {
   var previewKey = 'preview_' + talkId + '_' + videoSlug;
   try {
@@ -239,18 +212,16 @@ function migratePreviewEdits(talkId, videoSlug, storage) {
         if (canonical[idx] === undefined) {
           canonical[idx] = incoming[idx];
         } else if (canonical[idx] !== incoming[idx]) {
-          // An existing (review-authored) value wins; keep the superseded
-          // preview value in the displaced backup too, so the "displaced value
-          // preserved" guarantee holds regardless of migration order.
+          // Keep the superseded preview value too, so the displaced-value
+          // guarantee holds regardless of migration order.
           displaced[idx] = incoming[idx];
           displacedNew = true;
         }
       });
       if (displacedNew) storage.setItem(displacedKeyFor(canonKey), JSON.stringify(displaced));
       saveSrtEdits(talkId, videoSlug, lang, canonical, storage);
-      // verifyCanonical checks PRESENCE; every incoming index is present in the
-      // merged canonical (we only ever add, never drop), whether it won or was
-      // recorded as displaced — so the legacy edits are safe to strip.
+      // Presence, not equality: an incoming value that lost was recorded as
+      // displaced, so its index being present is enough to strip the legacy.
       if (!verifyCanonical(talkId, videoSlug, lang, incoming, storage)) verified = false;
     });
     if (!verified) return { migrated: false, error: 'verification failed' };
@@ -263,11 +234,8 @@ function migratePreviewEdits(talkId, videoSlug, storage) {
   }
 }
 
-// Move the review-SRT view's row-keyed edits into the canonical store using
-// the row->block map of the freshly aligned view (hence: lazy, runs at view
-// load). The review value wins on conflict — the displaced canonical value is
-// preserved under the displaced-backup key. Marks and unmappable row edits
-// stay in the legacy key.
+// Lazy: needs the row->block map of the freshly aligned view, so it runs at
+// view load. Marks and unmappable row edits stay in the legacy key.
 function migrateReviewSrtEdits(talkId, videoSlug, leftLang, rightLang, rowToBlock, storage) {
   var legacyKey = 'review_srt_' + talkId + '_' + videoSlug + '_' + leftLang + '_' + rightLang;
   try {
@@ -314,28 +282,25 @@ function migrateReviewSrtEdits(talkId, videoSlug, leftLang, rightLang, rowToBloc
   }
 }
 
-// --- transcript review drafts -------------------------------------------------
-// The review screen's transcript mode edits whichever transcript the right
-// column shows, keyed by paragraph. Paragraph N of one language's transcript
-// is not paragraph N of another's, so the key names the language: a draft read
-// against another transcript would be shown, and synced, as an edit to it.
+// Paragraph N of one language's transcript is not paragraph N of another's,
+// so the key names the language: a draft read against another transcript
+// would be shown, and synced, as an edit to it.
 function transcriptReviewKey(talkId, lang) {
   return 'review_transcript_' + talkId + '_' + lang;
 }
 
-// The one key every language shared before; its {marks, edits} names none.
+// Shared by every language; its {marks, edits} names none.
 function legacyTranscriptReviewKey(talkId) {
   return 'review_' + talkId;
 }
 
-// The script each transcript language of the corpus is written in.
 var TRANSCRIPT_SCRIPTS = [
   { lang: 'uk', letters: /[Ѐ-ӿ]/g },
   { lang: 'hi', letters: /[ऀ-ॿ]/g },
   { lang: 'en', letters: /[A-Za-zÀ-ɏ]/g },
 ];
 
-// The language most of a text's letters are written in; null on a tie.
+// null on a tie.
 function textLanguage(text) {
   var best = null, most = 0, tied = false;
   TRANSCRIPT_SCRIPTS.forEach(function (script) {
@@ -346,8 +311,7 @@ function textLanguage(text) {
   return tied ? null : best;
 }
 
-// A draft's language, told from the text of its edits: the one most of their
-// letters are written in, so a short quote ("OK") in another script does not
+// By majority of letters, so a short quote ("OK") in another script does not
 // decide it. null when the edits hold no letters.
 function draftLanguage(edits) {
   var map = coerceEditMap(edits);
@@ -365,9 +329,8 @@ function objectOr(value) {
   return value && typeof value === 'object' ? value : {};
 }
 
-// Move the old shared draft onto its language's key. What is already there
-// wins; an edit it displaces is kept under the displaced-backup key, and the
-// whole old value under its backup key.
+// What is already on the language's key wins; a displaced edit is kept under
+// the displaced-backup key.
 function moveLegacyTranscriptDraft(talkId, state, lang, storage) {
   var legacyKey = legacyTranscriptReviewKey(talkId);
   var key = transcriptReviewKey(talkId, lang);
@@ -395,11 +358,10 @@ function moveLegacyTranscriptDraft(talkId, state, lang, storage) {
   return true;
 }
 
-// Move the old shared transcript draft of a talk onto per-language keys. Its
-// value records no language and may hold the edits of any transcript language,
-// so the language is read from the text. A draft whose edits hold no letters
-// (marks only, say) goes to the language last reviewed: the screen reads only
-// per-language keys, so a draft left on the old key would never be seen again.
+// The old value records no language, so it is read from the text. A draft
+// with no letters (marks only, say) still moves, to the language last
+// reviewed: the screen reads only per-language keys, so a draft left on the
+// old key would never be seen again.
 function migrateLegacyTranscriptDraft(talkId, storage) {
   try {
     var state = readJson(storage, legacyTranscriptReviewKey(talkId));
