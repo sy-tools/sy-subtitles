@@ -1,8 +1,7 @@
 """Two-pass sync driver for the sync-subtitles PR workflow.
 
 Given a base git SHA and a list of changed transcript/SRT paths, this
-script runs the reverse-then-forward sync that the workflow used to do
-in bash:
+script runs the reverse-then-forward sync:
 
   Step A (SRT → transcript): for each changed uk.srt, diff it against
   the base-SHA version and apply the text changes to transcript_uk.txt
@@ -19,7 +18,7 @@ in bash:
   wording change made in the same blocks. Validation runs after this
   leg, on the final planned primary.
 
-The per-video effective-old baseline is the key fix for mixed PRs
+The per-video effective-old baseline exists for mixed PRs
 (transcript edited AND a uk.srt edited in the same commit). Without
 it, Step B would try to match the BASE transcript's text in the
 already-edited SRT — find_paragraph_blocks fails because the old text
@@ -130,7 +129,6 @@ def _list_changed(baseline: str) -> list[str]:
     return [line for line in out.splitlines() if line.strip()]
 
 
-# _show_base was lifted into tools.sync_common.load_base_from_git.
 _show_base = load_base_from_git
 
 
@@ -208,9 +206,7 @@ def _plan_talk(
         plan.failures.append(str(exc))
         return plan
 
-    # Step A: propagate each changed SRT's edits onto the shadow transcript
-    # AND onto a per-video copy of the base transcript (effective-old
-    # baseline).
+    # Step A (see the module docstring).
     effective_old: dict[str, Path] = {}
     recut_sources: list[tuple[str, Path, Path]] = []
     for srt in srt_paths:
@@ -260,11 +256,8 @@ def _plan_talk(
                 f"primary or the transcript"
             )
 
-        # Per-video baseline: apply this SRT's diff to a fresh copy of
-        # base_transcript. The result is what the transcript would look
-        # like if THIS video's SRT edits were the only change — exactly
-        # what find_paragraph_blocks needs to match against the already-
-        # edited SRT in Step B.
+        # Per-video baseline: the transcript as if THIS video's SRT edits were
+        # the only change, which is what its already-edited SRT represents.
         effective = tmp / f"{talk_id}__{video_slug}.effective_old.txt"
         shutil.copyfile(base_transcript, effective)
         baseline_result = sync_srt_to_transcript(
@@ -275,8 +268,6 @@ def _plan_talk(
             keep_removed=is_derived,
         )
         if "error" in baseline_result:
-            # Shouldn't normally differ from the accumulate run, but bail
-            # loudly if it does.
             plan.failures.append(f"{srt}: effective-old baseline failed: {baseline_result['error']}")
             continue
         effective_old[video_slug] = effective
@@ -293,9 +284,8 @@ def _plan_talk(
     derived = [s for s in slugs if roles.get(s) == "derived"]
     primary = next((s for s, r in roles.items() if r == "primary"), None)
     if derived and not (primary and (shadow / primary / "final" / "uk.srt").exists()):
-        # Nothing to mirror: the primary has no subtitles in this PR. The
-        # transcript is the only source left, so the derived videos take the
-        # independent path this once rather than going unsynced.
+        # Nothing to mirror, so the derived videos take the independent path
+        # this once rather than going unsynced.
         print(f"  [{talk_id}] primary has no uk.srt — derived videos sync from the transcript", file=sys.stderr)
         derived = []
     for slug in slugs:
@@ -324,29 +314,17 @@ def _plan_talk(
             plan.failures.append(f"{talk_id}/{slug}: {result['error']} — needs full pipeline rebuild")
             continue
 
-        # Block-count-changed edits (sync_transcript returns error) no longer
-        # auto-optimize — the pipeline rebuilds timing properly via whisper.
-        # See feedback_no_proportional: approximate timing is banned.
         to_validate.append(slug)
 
-    # Step A2: carry any boundary fix made on a derived video onto the
-    # primary, so Step C fans it out from a cut both videos agree on. It runs
-    # AFTER Step B on purpose: the units are matched against the primary's
-    # CURRENT text — which by now holds the PR's word edits in the old cut —
-    # so a boundary move survives a wording change made in the same blocks
-    # (the entangled shape PR #1001 really had).
+    # Step A2 runs AFTER Step B on purpose: the primary then holds the PR's
+    # word edits in the old cut, so a boundary move survives a wording change
+    # made in the same blocks.
     _plan_recuts_to_primary(plan, talk_dir, shadow, roles, recut_sources, baseline, tmp)
 
-    # Validate the updated SRTs against the updated transcript. Deferred past
-    # the re-cut leg so it judges the FINAL planned primary: a re-cut changes
-    # block lengths, and CPL is a real gate — a block the leg pushes over the
-    # limit must red the run, and validating the intermediate instead would
-    # let it through. Matches the old bash step's flags: time/duration checks
-    # are skipped because the sync never touches timecodes. On top of that,
-    # apply the build mode flags from build_manifest.yaml — en-srt primaries
-    # legitimately drop transcript-only blocks and secondaries are
-    # derivative, so validating stricter than the pipeline would reject its
-    # outputs.
+    # Validated after the re-cut leg so CPL judges the FINAL planned primary.
+    # Time/duration checks are skipped because the sync never touches
+    # timecodes; the build's own mode flags apply so validation is no stricter
+    # than the pipeline that produced these files.
     for slug in to_validate:
         srt_file = shadow / slug / "final" / "uk.srt"
         print(f"  [{talk_id}/{slug}] validate", file=sys.stderr)
@@ -387,12 +365,10 @@ def _plan_recuts_to_primary(
 ) -> None:
     """Carry a boundary fix made on a DERIVED video onto the primary.
 
-    The missing half of the redesign's Step A: an edited derived SRT is
-    normalised onto the primary positionally. Text edits get there through the
-    transcript, but a re-cut cannot — the transcript records no boundaries, and
-    `sync_srt_to_transcript` rightly refuses to treat one as an edit. Without
-    this leg the fix strands on the video being reviewed, the two cuts diverge,
-    and every later edit touching those blocks fails.
+    Text edits reach the primary through the transcript, but a re-cut cannot —
+    the transcript records no boundaries, and `sync_srt_to_transcript` rightly
+    refuses to treat one as an edit. Without this leg the two cuts diverge and
+    every later edit touching those blocks fails.
 
     Only boundaries move here, and only after Step B: by then the primary
     holds the PR's word edits in its old cut, so a candidate span matches the
@@ -413,11 +389,9 @@ def _plan_recuts_to_primary(
     for slug, base_srt, shadow_srt in sources:
         source_old, source_new = _texts(base_srt), _texts(shadow_srt)
         if not have_primary:
-            # No shared cut family to keep in step, and no other cut to
-            # diverge from. Only a PROVABLE re-cut (joined-equal sides) is
-            # worth an annotation: without a primary to compare against, an
-            # entangled candidate cannot be told apart from adjacent text
-            # edits. A green run would otherwise read as "it propagated".
+            # No primary cut to keep in step. Only a PROVABLE re-cut
+            # (joined-equal sides) is annotated: without a primary, an
+            # entangled candidate cannot be told from adjacent text edits.
             recuts, err = extract_recuts(source_old, source_new)
             if err:
                 plan.failures.append(f"{talk_id}/{slug}: {err['error']}")
@@ -452,9 +426,8 @@ def _plan_derived(
 
     The correspondence between the two cuts is taken from their BASELINE
     texts, so the edit being propagated cannot break the alignment it travels
-    along. 66 of the corpus's 68 derived videos match their primary block for
-    block; the two that do not are pre-secondary-machinery talks, where an
-    unmatched block simply has nothing to receive.
+    along. Where the cuts do not match block for block, an unmatched block
+    simply has nothing to receive.
     """
     talk_id = Path(talk_dir).name
     primary = next((s for s, r in roles.items() if r == "primary"), None)
@@ -502,10 +475,9 @@ def _plan_derived(
             file=sys.stderr,
         )
         if result.get("skipped"):
-            # A `derived` video is meant to mirror the primary. A skip is
-            # legitimate on an excerpt cut, but it is also the reviewer's only
-            # cue that a correction stopped at the primary — and a line in a
-            # green run's log reads as "nothing to do".
+            # Legitimate on an excerpt cut, but the reviewer's only cue that a
+            # correction stopped at the primary; a log line in a green run
+            # reads as "nothing to do".
             _gha_warning(
                 f"{talk_id}/{slug}: {result['skipped']} change(s) from the primary have no counterpart "
                 f"on this cut and were not applied"

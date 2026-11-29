@@ -94,12 +94,11 @@ def _locate_fragment(old_paras: list, p_idx: int, frag_lo: int, frag_hi: int, sr
 def _align_transcript_to_blocks(old_paras: list[str], srt_blocks: list) -> dict:
     """Map the transcript's words onto the SRT's, tolerating drift.
 
-    _locate_fragment needs the two word streams to be equal, and in 74 of the
-    corpus's 94 talks they are not: an en-srt build legitimately leaves
-    transcript-only content off the screen, and older talks carry punctuation
-    edits made on one side only. Aligning the streams with difflib instead
-    keeps every word the two still share, which is enough to say which block
-    a given transcript word ended up in.
+    _locate_fragment needs the two word streams to be equal, and in most talks
+    they are not: an en-srt build legitimately leaves transcript-only content
+    off the screen, and older talks carry punctuation edits made on one side
+    only. Aligning the streams with difflib keeps every word the two still
+    share, which is enough to say which block a transcript word ended up in.
 
     Returns a dict with `starts` (global word index where each paragraph
     begins), `words` (each paragraph's word matches), `word_block` (global
@@ -176,9 +175,8 @@ def _locate_by_alignment(align: dict, p_idx: int, frag_lo: int, frag_hi: int) ->
     return None
 
 
-# Typographic variants that mean the same character. The transcript and the
-# subtitles are edited by different hands at different times, so one side
-# carries a curly quote or an em dash where the other carries the plain form.
+# Typographic variants that mean the same character: the transcript and the
+# subtitles are edited separately, so one side may carry the plain form.
 _TYPO_VARIANTS = str.maketrans(
     {
         "\u2019": "'",
@@ -240,11 +238,9 @@ def _on_screen_spans(para: str, folded: str, owner: list[int]) -> list[tuple[int
     difference between a paragraph another video carries and one whose
     alignment merely lost a coin toss to an identical twin.
 
-    Compared with case, punctuation and typography folded away. An exact
-    substring test answers "never heard of it" for 13 paragraphs the corpus
-    plainly shows on screen, differing only by a comma, a capital or a
-    transliteration variant — and every one of those is a human edit dropped
-    under a green check.
+    Compared with case, punctuation and typography folded away: an exact
+    substring test misses paragraphs that differ on screen only by a comma, a
+    capital or a transliteration variant, silently dropping their edits.
     """
     needle = _fold(para)
     if not needle:
@@ -278,13 +274,12 @@ def _resolve_edits(
     the offsets that later islands were measured against.
 
     Returns (edits, error). An island that cannot be placed, or that could go
-    in more than one block, is an error — never a first-match guess: 51 of the
-    corpus's 165 SRTs contain duplicate block texts.
+    in more than one block, is an error — never a first-match guess: duplicate
+    block texts are common in the corpus.
     """
     edits: list[dict] = []
     # Where the next lookup inside a given block may start: without this every
-    # island searching for the same fragment resolves to the first occurrence,
-    # and the last edit silently overwrites the earlier ones.
+    # island searching for the same fragment resolves to the first occurrence.
     claimed: dict[int, int] = {}
     index_of = {id(b): i for i, b in enumerate(srt_blocks)}
 
@@ -348,12 +343,9 @@ def _resolve_edits(
                             block = srt_blocks[cand]
                             break
                         if old_frag in srt_blocks[cand]["text"]:
-                            # The block does hold the fragment; every
-                            # occurrence is just claimed by an earlier island.
-                            # That says nothing about the alignment having
-                            # named the wrong block, and stepping to the
-                            # neighbour writes this edit into a different
-                            # sentence — silently, under a green check.
+                            # Every occurrence is claimed by an earlier island;
+                            # stepping to the neighbour would write this edit
+                            # into a different sentence.
                             return [], {
                                 "error": (
                                     f"P{p_idx + 1}: «{old_frag[:60]}» has no unclaimed place in the block "
@@ -365,12 +357,9 @@ def _resolve_edits(
             if block is None:
                 # Third tier: the paragraph's own blocks, then the whole file.
                 # Uniqueness is the only guard left, so anything that appears
-                # twice is refused rather than guessed at.
-                # Which blocks carry this paragraph. The screen answers it
-                # best: the span is measured from the text itself, so it needs
-                # no tolerance. The anchored range is the fallback — it covers
-                # only the words difflib matched, so a fragment at the
-                # paragraph's edge can sit a block outside it.
+                # twice is refused rather than guessed at. The on-screen span
+                # is preferred; the anchored range covers only matched words,
+                # so it is widened by a block on each side.
                 anchored = _paragraph_block_range(align, p_idx) if align else None
                 spans = []
                 if align and align["word_block"]:
@@ -384,18 +373,12 @@ def _resolve_edits(
                 elif not align or not align["word_block"]:
                     scope = None
                 elif not spans:
-                    # Not one word anchored AND the text is nowhere on screen:
-                    # the video does not carry this paragraph. A talk's videos
-                    # each hold a slice of one shared transcript, and an
-                    # `independent` video has none of the primary's paragraphs
-                    # — hunting the file for its edit lands on whatever
-                    # coincidentally matches.
-                    #
-                    # Zero anchors alone would NOT be enough: difflib matches
-                    # monotonically, so a paragraph repeated in the transcript
-                    # has its words taken by the earlier copy while this one is
-                    # plainly on screen — the closing blessing of an abridged
-                    # video is exactly that shape.
+                    # No word anchored AND the text is nowhere on screen: the
+                    # video does not carry this paragraph (e.g. an `independent`
+                    # video), and hunting the file would hit a coincidence.
+                    # Zero anchors alone are not enough: difflib matches
+                    # monotonically, so a repeated paragraph's words go to the
+                    # earlier copy while this one is plainly on screen.
                     continue
                 else:
                     return [], {
@@ -406,11 +389,9 @@ def _resolve_edits(
                         )
                     }
                 if scope is not None:
-                    # Bounded by the blocks that carry this paragraph, never
-                    # widened to the file. An island can straddle a block
-                    # boundary, and then no single block holds it; widening
-                    # turns that into a unique hit somewhere else entirely and
-                    # rewrites an unrelated sentence.
+                    # Never widened to the file: an island straddling a block
+                    # boundary would then become a unique hit in an unrelated
+                    # sentence.
                     hits = [b for b in srt_blocks[scope[0] : scope[1]] if old_frag in b["text"]]
                     if not hits:
                         return [], {
@@ -434,9 +415,8 @@ def _resolve_edits(
                 if offset == _AMBIGUOUS:
                     return [], ambiguous()
                 if offset == -1:
-                    # The block holds the fragment, but only before what an
-                    # earlier island already claimed — there is nowhere left
-                    # for this one to go. Splicing at -1 writes garbage.
+                    # The fragment sits only before what an earlier island
+                    # claimed; splicing at -1 would write garbage.
                     return [], {
                         "error": (
                             f"P{p_idx + 1}: «{old_frag[:60]}» has no unclaimed place in its block — "
@@ -506,9 +486,8 @@ def sync_transcript(talk_dir: str, video_slug: str, old_transcript: str, new_tra
     would produce (e.g. whisper-built SRTs).
     """
     # Declared omissions belong to the TALK, not to the directory a transcript
-    # copy happens to sit in: sync_pr stages the base transcript in a temp dir,
-    # where talk_omit_phrases() would find no meta.yaml and silently read the
-    # remarks back in — making identical bytes compare unequal.
+    # copy sits in: sync_pr stages the base transcript in a temp dir with no
+    # meta.yaml, which would make identical bytes compare unequal.
     omit_phrases = global_omit_phrases() + talk_omit_phrases(Path(talk_dir) / "transcript_uk.txt")
     old_paras = load_transcript(old_transcript, omit_phrases)
     new_paras = load_transcript(new_transcript, omit_phrases)
@@ -518,11 +497,8 @@ def sync_transcript(talk_dir: str, video_slug: str, old_transcript: str, new_tra
         return {"error": f"No SRT: {srt_path}"}
 
     # A slice carries only its own recording's paragraphs, and short lines
-    # repeat across slices: matched by on-screen text, another tape's edit
-    # rewrites the same words here, or finds them twice and refuses. The
-    # build recorded which paragraphs this slice speaks; nothing else is its.
-    # Those numbers hold only for the paragraph count they were recorded
-    # against, so neither a different count nor a re-cut may pass.
+    # repeat across slices, so another tape's edit would land here. The map
+    # holds only for the paragraph count it was recorded against.
     try:
         own = own_paragraphs(Path(talk_dir) / video_slug)
         recorded = recorded_paragraph_count(Path(talk_dir) / video_slug) if own is not None else None
@@ -545,13 +521,9 @@ def sync_transcript(talk_dir: str, video_slug: str, old_transcript: str, new_tra
         }
 
     if len(old_paras) != len(new_paras):
-        # Pure re-paragraphing: the same words re-cut into a different number
-        # of paragraphs. Nothing was edited, so nothing needs syncing — the
-        # subtitles already say exactly this. Two corpus transcripts arrived
-        # as one crushed paragraph from an extractor that dropped the source's
-        # line breaks, and without this the repair could not be committed at
-        # all. Its twin in sync_srt_to_transcript reads a re-blocked SRT the
-        # same way.
+        # Pure re-paragraphing (same words, different paragraph count) needs
+        # no sync — the subtitles already say exactly this. Twin of the
+        # re-blocking case in sync_srt_to_transcript.
         if " ".join(" ".join(old_paras).split()) == " ".join(" ".join(new_paras).split()):
             print(
                 f"Paragraphs re-cut {len(old_paras)} → {len(new_paras)}, text unchanged — nothing to sync",
@@ -583,7 +555,6 @@ def sync_transcript(talk_dir: str, video_slug: str, old_transcript: str, new_tra
     if err:
         return err
 
-    # Renumber
     for i, b in enumerate(srt_blocks):
         b["idx"] = i + 1
 

@@ -23,7 +23,7 @@ def joined_text(texts) -> str:
     boundaries between them did. `sync_srt_to_transcript` uses it to keep a
     re-cut OUT of the transcript, and `sync_propagate` uses it to route that
     same re-cut onto the talk's other videos. One definition, because two
-    copies of a normaliser drift (#920/#922).
+    copies of a normaliser drift.
     """
     return " ".join(" ".join(t.split()) for t in texts)
 
@@ -35,12 +35,9 @@ def load_base_from_git(sha: str, path: str, dest: Path) -> bool:
     (e.g. it was added in this PR). Uses `git show` with binary capture so
     content round-trips untouched.
 
-    Any other git failure is raised. `git show` cannot say why it failed, and
-    reading every failure as "the file is new" turns an unresolvable baseline
-    into the sentence _plan_talk renders as "transcript is new in this PR —
-    skip": an empty plan, exit 0, a green check, and not one human edit
-    synced. That is the same failure-looks-like-success shape as a swallowed
-    `git diff`, so the two possibilities are told apart explicitly.
+    Any other git failure is raised: `git show` cannot say why it failed, and
+    reading every failure as "the file is new" would turn an unresolvable
+    baseline into an empty plan and a green check with no edit synced.
     """
     try:
         data = subprocess.run(
@@ -247,10 +244,8 @@ def find_diff_islands(
     """Every changed region between old and new paragraph text.
 
     Returns (old_fragment, new_fragment, offset_in_old) per island, in order.
-    Trimming one common prefix and one common suffix — what this used to do —
-    calls everything between the first and last change "the change". Two edits
-    in a long paragraph then produce a fragment that exists in no single
-    subtitle block, and the sync fails on text it could have placed exactly.
+    Not one common-prefix/suffix trim: that calls everything between the first
+    and last change "the change", a fragment that exists in no single block.
 
     The diff runs over WORDS, not characters. A character diff of Ukrainian
     prose aligns on repeated function words and produces islands that start
