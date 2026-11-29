@@ -1,13 +1,10 @@
-// Passphrase gate — Python twin: tools/passphrase_gate.py.
+// Passphrase gate — Python twin: tools/passphrase_gate.py. The hashing must
+// stay byte-identical to it (shared vectors in
+// tests/fixtures/passphrase_gate_vectors.json).
 //
 // SOFT gate, NOT encryption: this file ships in the public SPA and the gated
 // content is public on GitHub regardless. PBKDF2 only raises the cost of
 // brute-forcing the phrase from the (public) hash; it does not protect content.
-//
-// Single source: loaded by the browser via <script src="js/passphrase_gate.js">
-// in site/index.html AND required by tests/test_passphrase_gate.js. The hashing
-// stays byte-identical to the .py twin (shared vectors in
-// tests/fixtures/passphrase_gate_vectors.json).
 //
 // GATE_SALT / GATE_ITERATIONS are the single source of truth for the KDF params
 // (deploy-pages.yml greps them out to compute the injected hash).
@@ -97,8 +94,8 @@
   };
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = api; // Node (tests)
+    module.exports = api;
   } else {
-    this.PassphraseGate = api; // Browser: single namespace global
+    this.PassphraseGate = api;
   }
 }).call(typeof globalThis !== 'undefined' ? globalThis : this);

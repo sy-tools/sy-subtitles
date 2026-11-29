@@ -1,7 +1,4 @@
 // Pipeline stage computation for a talk card — pure, no DOM.
-//
-// SINGLE SOURCE: loaded as a plain <script> in site/index.html AND required by
-// tests/test_pipeline_stages.js and tests/test_spa_cache.js.
 
 // A video declared `sync: ignored` in meta.yaml is never sent to whisper and
 // never gets subtitles, so it is not part of what the talk has to finish.
