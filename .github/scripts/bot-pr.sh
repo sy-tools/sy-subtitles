@@ -10,9 +10,7 @@
 # The PR targets the ref the run was dispatched from (GITHUB_REF_NAME),
 # falling back to main. Override with BOT_PR_BASE.
 #
-# Requirements:
-#   - GH_TOKEN must be set (for gh CLI)
-#   - Must be run from repo root with git configured
+# Requirements: GH_TOKEN set; run from the repo root.
 
 set -euo pipefail
 
@@ -20,9 +18,8 @@ BRANCH_PREFIX="$1"; shift
 COMMIT_MSG="$1"; shift
 ADD_PATHS=("$@")
 
-# Stage files — glob each path individually and skip patterns that match nothing.
-# Callers may pass optimistic globs (e.g. work/timecodes.txt) that are absent when
-# an upstream job failed; we still want to commit whatever partial artifacts exist.
+# Patterns that match nothing are skipped, not fatal: when an upstream job
+# failed, whatever partial artifacts exist still get committed.
 shopt -s nullglob
 EXISTING=()
 for pattern in "${ADD_PATHS[@]}"; do
@@ -42,24 +39,21 @@ fi
 
 git add "${EXISTING[@]}"
 
-# Check for changes
 if git diff --cached --quiet; then
   echo "No changes to commit"
   exit 0
 fi
 
-# Target the ref this run was dispatched from, NOT always main. The bot branch
-# is cut from the current checkout, so basing the PR on main would merge that
-# whole checkout into main — a workflow dispatched from a feature branch would
-# ship every unreviewed commit on it as a side effect of asking for artifacts.
-# `pull_request` runs report a synthetic `123/merge` ref that cannot be a base.
+# Not always main: the bot branch is cut from the current checkout, so a run
+# dispatched from a feature branch would otherwise merge every unreviewed
+# commit on it into main. `pull_request` runs report a synthetic `123/merge`
+# ref that cannot be a base.
 BASE="${BOT_PR_BASE:-${GITHUB_REF_NAME:-main}}"
 case "$BASE" in
   */merge|*/head|"") BASE="main" ;;
 esac
 echo "PR base: $BASE"
 
-# Create branch with timestamp to avoid collisions
 BRANCH="${BRANCH_PREFIX}/$(date +%Y%m%d-%H%M%S)-${RANDOM}"
 
 git config user.name "github-actions[bot]"
@@ -76,8 +70,7 @@ PR_URL=$(gh pr create \
 
 echo "Created PR: $PR_URL"
 
-# Try auto-merge first (requires branch protection with required checks).
-# Falls back to immediate merge if auto-merge is not available.
+# Auto-merge needs branch protection with required checks; without it, merge now.
 if gh pr merge --auto --delete-branch --merge "$PR_URL" 2>/dev/null; then
   echo "Auto-merge enabled (branch will be deleted after merge)"
 else
@@ -85,10 +78,9 @@ else
   gh pr merge --delete-branch --merge "$PR_URL"
 fi
 
-# BOT_PR_WAIT_MERGE_SECONDS: hold this job until the PR has merged. A caller
-# that serializes its runs needs it, or the next run branches off a main that
-# lacks this change, rewrites the same lines, and its PR conflicts once this one
-# lands — then its auto-merge never fires.
+# BOT_PR_WAIT_MERGE_SECONDS holds the job until the PR merges. Serialized
+# callers need it: otherwise the next run branches off a main without this
+# change, its PR conflicts once this one lands, and its auto-merge never fires.
 if [ -n "${BOT_PR_WAIT_MERGE_SECONDS:-}" ]; then
   deadline=$(( $(date +%s) + BOT_PR_WAIT_MERGE_SECONDS ))
   while :; do

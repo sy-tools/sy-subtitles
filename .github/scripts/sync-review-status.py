@@ -131,9 +131,8 @@ def apply_issues(talks: dict, issues: list[dict], talk_exists: Callable[[str], b
     SPA. tests/fixtures/review_status_mapping.json holds both to one answer.
     """
     # Group first: a talk can carry more than one `talk-review` issue (the
-    # pipeline creates one; the SPA's "take for review" creates another when its
-    # cached review-status has no issue number yet). One of them must win, and
-    # the choice must not depend on list order.
+    # pipeline's, plus one the SPA's "take for review" creates when its cached
+    # status has no issue number yet), and the winner must not depend on list order.
     by_talk: dict[str, list[dict]] = {}
     by_talk_operator: dict[str, list[dict]] = {}
     for issue in issues:
