@@ -1,21 +1,10 @@
-// Reading the mp4 out of a GitHub Actions artifact ZIP.
+// Extracts the mp4 from a GitHub Actions artifact ZIP in the browser, so the
+// user never sees a ZIP. upload-artifact writes a STREAMING archive whose
+// local headers may carry zero sizes (the real ones are in a trailing data
+// descriptor), so sizes and offsets always come from the central directory.
 //
-// GitHub always wraps workflow-run artifacts in a ZIP, but the user must get
-// a plain .mp4 with no ZIP anywhere in their path — so the browser has to
-// extract it itself. upload-artifact (with compression-level: 0) writes a
-// STREAMING archive: local file headers can carry zero sizes, with the real
-// values deferred to a trailing data descriptor. A reader that trusts local
-// headers extracts nothing. So sizes and offsets always come from the
-// central directory, never from the local header — see
-// tests/fixtures/streaming_artifact.zip, which is deliberately built as a
-// genuine streaming ZIP (not one written by a normal zip tool) so a reader
-// that took the shortcut would fail the test.
-//
-// ZIP64 is intentionally NOT supported: our artifacts are single video files
-// well under the 4 GiB / 65535-entry limits that force ZIP64 fields. Rather
-// than silently misreading the ZIP64 sentinel values (0xFFFF / 0xFFFFFFFF)
-// as huge-but-real numbers, readCentralDirectory() throws — see
-// assertNotZip64Sentinel below.
+// ZIP64 is deliberately unsupported (single videos, well under 4 GiB); its
+// sentinels throw instead of being misread as real values.
 
 function zipView(bytes) {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -25,16 +14,11 @@ var EOCD_SIGNATURE = 0x06054b50;
 var CDH_SIGNATURE = 0x02014b50;
 var LFH_SIGNATURE = 0x04034b50;
 
-// A range request hands the reader a WINDOW rather than the file: `bytes`
-// holds the archive from absolute offset `baseOffset` onwards. Every offset a
-// ZIP stores is an absolute file offset, so each one has to be translated —
-// and a window that does not contain the structure being asked for must
-// refuse. Reading whatever bytes happen to sit at that index would produce a
-// plausible-looking entry list and, downstream, a corrupt mp4.
-//
-// The thrown error carries needsLargerWindow so the caller can tell "fetch
-// more" apart from "this archive is not something we can read" (ZIP64) and
-// retry exactly once, instead of retrying its way through a real failure.
+// After a range request `bytes` is a WINDOW starting at absolute `baseOffset`.
+// ZIP offsets are absolute, so each is translated, and a structure outside the
+// window must throw: reading whatever sits there yields a plausible entry list
+// and a corrupt mp4. needsLargerWindow lets the caller retry once with more
+// bytes instead of retrying through a real failure (ZIP64).
 function windowIndex(bytes, baseOffset, absolute, length, label) {
   var base = baseOffset || 0;
   var at = absolute - base;
@@ -59,10 +43,8 @@ function findEocd(bytes) {
   return -1;
 }
 
-// A ZIP64 archive stores 0xFFFF/0xFFFFFFFF sentinels in these 32-/16-bit
-// fields to say "look at the ZIP64 extra record instead". We don't parse
-// that record, so treating a sentinel as a literal value would silently
-// yield a bogus (typically empty-looking) entry list. Fail loudly instead.
+// ZIP64 puts 0xFFFF/0xFFFFFFFF in these fields to point at its extra record,
+// which is not parsed here; read literally they give a bogus entry list.
 function assertNotZip64Sentinel(value, label) {
   if (value === 0xFFFF || value === 0xFFFFFFFF) {
     throw new Error(
@@ -73,9 +55,8 @@ function assertNotZip64Sentinel(value, label) {
   return value;
 }
 
-// `eocdOffset` indexes into `bytes` (it is what findEocd returned); `baseOffset`
-// is the absolute file offset `bytes` starts at — 0, and omitted, when `bytes`
-// is the whole ZIP.
+// `eocdOffset` indexes into `bytes` (findEocd's result); `baseOffset` is the
+// absolute offset `bytes` starts at, omitted for the whole ZIP.
 function readCentralDirectory(bytes, eocdOffset, baseOffset) {
   if (eocdOffset < 0) return [];
   var view = zipView(bytes);
@@ -99,13 +80,8 @@ function readCentralDirectory(bytes, eocdOffset, baseOffset) {
                 46 + nameLen + extraLen + commentLen, label + ' name');
     var nameBytes = bytes.slice(at + 46, at + 46 + nameLen);
     entries.push({
-      // Artifact filenames are our own construction (burned__{talk_id}__
-      // {video_slug}, ASCII only), so a UTF-8 decode of the raw name bytes
-      // can never see malformed sequences in practice. Still, decodeURI-
-      // Component(escape(name)) throws URIError on malformed input, which
-      // would surface as an undiagnosable crash for the user. TextDecoder
-      // never throws (it substitutes U+FFFD instead), so it's the safer
-      // choice even though both give the same answer on our inputs.
+      // TextDecoder, not decodeURIComponent(escape()): it never throws on
+      // malformed bytes.
       name: new TextDecoder('utf-8').decode(nameBytes),
       method: view.getUint16(at + 10, true),
       compressedSize: assertNotZip64Sentinel(
@@ -131,17 +107,14 @@ function pickMp4Entry(entries) {
   return null;
 }
 
-// Returns the ABSOLUTE offset the entry's data starts at. The name and extra
-// lengths are read from the entry's OWN local header, which may differ from
-// the central directory's copy — that difference is exactly why this function
-// exists. `baseOffset` works as it does in readCentralDirectory.
+// The ABSOLUTE data offset. Name and extra lengths come from the local header:
+// they may differ from the central directory's copy.
 function localDataOffset(bytes, localHeaderOffset, baseOffset) {
   var at = windowIndex(bytes, baseOffset, localHeaderOffset, 30,
                        'local file header');
   var view = zipView(bytes);
-  // Two arbitrary uint16s read as the name and extra lengths would shift the
-  // data range by a plausible amount and write a corrupt file, so check that
-  // the window really is positioned on a local header before trusting them.
+  // Without the signature check, arbitrary bytes read as lengths would shift
+  // the data range plausibly and write a corrupt file.
   if (view.getUint32(at, true) !== LFH_SIGNATURE) {
     throw new Error(
       'burn_artifact: no local file header at offset ' + localHeaderOffset,
