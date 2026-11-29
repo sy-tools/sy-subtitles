@@ -306,9 +306,12 @@ each finding.
 2. **"Being computed" is decided in the browser**: the record's input shas are
    compared with the blob shas the SPA already has from the tree listing. A
    record computed from other inputs is shown as pending, never as current.
-3. **Reading the findings (call).** The node links to the Markdown report on
-   the `state` branch, rendered by GitHub. No report screen is built in the SPA
-   in this version.
+3. **Reading the findings (owner, after the modularization).** The review
+   screen has a third mode, the findings: each finding with its transcript
+   line, its video and time, and a click that moves the docked player there.
+   Both the card's verdict mark and the pipeline node open that mode; the
+   Markdown report on `state`, rendered by GitHub, is linked from the mode's
+   header.
 4. **The review screen opens for a talk that has anything to review (owner):**
    the Review action is offered when the talk has an EN or a UK transcript, or
    subtitles — today it needs both transcripts (`site/js/talk_actions.js`).
@@ -341,8 +344,6 @@ changed files.
 
 ### Later, not in this version
 
-- A findings mode of the review screen (EN transcript beside the EN subtitles,
-  under the docked player) — after the modularization of `site/index.html`.
 - Restricting what translators can take to verified talks.
 
 ## Order of work

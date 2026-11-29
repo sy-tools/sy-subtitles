@@ -5,6 +5,10 @@ const assert = require('node:assert');
 const {
   sourceCheckUrl,
   sourceCheckReportUrl,
+  sourceCheckJsonUrl,
+  sourceCheckFindingsHref,
+  reviewHashWantsFindings,
+  reviewHashInMode,
   expectedInputs,
   sourceCheckState,
   sourceCheckNoSrt,
@@ -41,6 +45,13 @@ describe('sourceCheckUrl / sourceCheckReportUrl', () => {
     assert.strictEqual(
       sourceCheckUrl('https://raw.githubusercontent.com/sy-tools/sy-subtitles'),
       'https://raw.githubusercontent.com/sy-tools/sy-subtitles/state/source-check/index.json'
+    );
+  });
+
+  it('reads a talk\'s JSON report from the state branch by raw, beside the index', () => {
+    assert.strictEqual(
+      sourceCheckJsonUrl('https://raw.githubusercontent.com/sy-tools/sy-subtitles', ID),
+      'https://raw.githubusercontent.com/sy-tools/sy-subtitles/state/source-check/' + ID + '.json'
     );
   });
 
@@ -152,16 +163,46 @@ describe('sourceCheckNoSrt', () => {
 
 describe('sourceCheckOf', () => {
   it('the state, and the videos without subtitles of a record that is current', () => {
-    assert.deepStrictEqual(sourceCheckOf(record(talk(), { no_srt: ['A'] }), talk()), { state: 'attention', noSrt: ['A'] });
+    assert.deepStrictEqual(sourceCheckOf(record(talk(), { no_srt: ['A'] }), talk()),
+      { state: 'attention', noSrt: ['A'], hasRecord: true });
   });
 
-  it('says nothing of subtitles from a stale record', () => {
+  it('says nothing of subtitles from a stale record, which is still a record', () => {
     const stale = record(talk(), { no_srt: ['A'] });
-    assert.deepStrictEqual(sourceCheckOf(stale, talk({ _metaBlobSha: 'meta2' })), { state: 'pending', noSrt: [] });
+    assert.deepStrictEqual(sourceCheckOf(stale, talk({ _metaBlobSha: 'meta2' })),
+      { state: 'pending', noSrt: [], hasRecord: true });
+  });
+
+  it('pending without a record has nothing to open', () => {
+    assert.deepStrictEqual(sourceCheckOf(null, talk()), { state: 'pending', noSrt: [], hasRecord: false });
   });
 
   it('null state for text-only', () => {
-    assert.deepStrictEqual(sourceCheckOf(null, talk({ videos: [] })), { state: null, noSrt: [] });
+    assert.deepStrictEqual(sourceCheckOf(null, talk({ videos: [] })), { state: null, noSrt: [], hasRecord: false });
+  });
+});
+
+describe('the findings deep link', () => {
+  it('opens the review screen of the talk in findings mode', () => {
+    assert.strictEqual(sourceCheckFindingsHref(ID), '#/review/' + ID + '/findings');
+  });
+
+  it('is told apart from a plain review link, with or without its column languages', () => {
+    assert.strictEqual(reviewHashWantsFindings('#/review/' + ID + '/findings'), true);
+    assert.strictEqual(reviewHashWantsFindings('#/review/' + ID + '/findings?left=hi&right=uk'), true);
+    assert.strictEqual(reviewHashWantsFindings('#/review/' + ID), false);
+    assert.strictEqual(reviewHashWantsFindings('#/review/' + ID + '?left=hi'), false);
+    assert.strictEqual(reviewHashWantsFindings('#/preview/' + ID + '/findings'), false);
+  });
+
+  it('is added to and taken off a review hash, keeping its column languages', () => {
+    const plain = '#/review/' + ID + '?left=hi&right=uk';
+    const findings = '#/review/' + ID + '/findings?left=hi&right=uk';
+    assert.strictEqual(reviewHashInMode(plain, true), findings);
+    assert.strictEqual(reviewHashInMode(findings, true), findings);
+    assert.strictEqual(reviewHashInMode(findings, false), plain);
+    assert.strictEqual(reviewHashInMode('#/review/' + ID, false), '#/review/' + ID);
+    assert.strictEqual(reviewHashInMode('#/', true), '#/');
   });
 });
 
@@ -214,25 +255,32 @@ describe('fetchSourceCheckIndex', () => {
 describe('renderSourceCheckMark', () => {
   const key = (k) => k;
   const REPO = 'sy-tools/sy-subtitles';
-  const REPORT = 'https://github.com/sy-tools/sy-subtitles/blob/state/source-check/' + ID + '.md';
-  const mark = (state, noSrt) => renderSourceCheckMark(ID, state, noSrt || [], key, esc, safeHref, REPO);
+  const FINDINGS = '#/review/' + ID + '/findings';
+  const mark = (state, noSrt, linked) => renderSourceCheckMark(ID, state, noSrt || [], key, esc, safeHref, linked !== false);
 
-  it('links a verdict to the report, in a new tab', () => {
-    ['clean', 'attention', 'failed'].forEach((state) => {
+  it('opens the talk\'s findings on the review screen, in the same tab, whatever the verdict', () => {
+    ['clean', 'attention', 'failed', 'pending'].forEach((state) => {
       const html = mark(state);
-      assert.ok(html.startsWith('<a href="' + REPORT + '" target="_blank" rel="noopener"'), html);
+      assert.ok(html.startsWith('<a href="' + FINDINGS + '" '), html);
+      assert.ok(!html.includes('target='), html);
       assert.ok(html.includes('class="src-check src-check--' + state + '"'), html);
       assert.ok(html.includes('data-src-check="' + state + '"'), html);
       assert.ok(html.includes('>pipe.src_check: src_check.' + state + '<'), html);
-      assert.ok(html.includes('title="src_check.report_title"'), html);
+      assert.ok(html.includes('title="src_check.findings_title"'), html);
     });
   });
 
-  it('pending is plain text with its own tooltip', () => {
-    const html = mark('pending');
+  it('pending without a record is plain text with its own tooltip', () => {
+    const html = mark('pending', [], false);
     assert.ok(html.startsWith('<span class="src-check src-check--pending"'), html);
     assert.ok(html.includes('title="src_check.pending_title"'), html);
     assert.ok(!html.includes('href'), html);
+  });
+
+  it('a verdict that is not linked is plain text without a tooltip', () => {
+    const html = mark('attention', [], false);
+    assert.ok(html.startsWith('<span class="src-check src-check--attention"'), html);
+    assert.ok(!html.includes('href') && !html.includes('title='), html);
   });
 
   it('says no EN subtitles, so a partial check never reads as a full one', () => {

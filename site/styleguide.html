@@ -450,9 +450,11 @@ The talk is fixed by the card and gets no control.</p>
 <h2>EN source check</h2>
 <p>The verdict of <code>source-check.yml</code> for a talk: on an operator's card face
 (<code>.src-check</code>, <code>renderSourceCheckMark</code>) and as a node in the pipeline row
-(<code>.pipe-node</code>, <code>renderPipelineDAG</code>). A verdict links to the report on the
-<code>state</code> branch. <em>Pending</em> is dashed and links nowhere: there is no record yet, or the
-record was computed from other files than the tree lists now. A check made without EN subtitles says so.
+(<code>.pipe-node</code>, <code>renderPipelineDAG</code>). Both open the talk's review screen in findings
+mode (<code>#/review/{talk}/findings</code>), whose header links the full report on the <code>state</code>
+branch. <em>Pending</em> is dashed: the record was computed from other files than the tree lists now, and
+the findings pane says it is being recomputed. With no record at all it links nowhere. A check made
+without EN subtitles says so.
 A talk without video has neither. On the card face the mark may break between the verdict and that
 note (<code>.src-check__part</code>), never inside either.</p>
 <div class="sg-row">
@@ -472,6 +474,15 @@ note (<code>.src-check__part</code>), never inside either.</p>
   <div class="talk-date"><span>1982-07-11 <a href="#" class="src-check src-check--attention">EN check: attention</a></span> <span class="review-badge in-progress">New</span></div>
   <div class="talk-title">Public Program: From Heart to Sahasrara</div>
 </div>
+
+<h3>Findings mode of the review screen</h3>
+<p>The talk's report as a read-only list in place of the review grid (<code>.src-findings</code>,
+<code>renderSourceFindings</code> in <code>js/source_check_findings.js</code>; rendered below by that
+function). Each finding (<code>.src-finding</code>) names its class, its transcript line, and its video and
+time. One with a video and a time is a button (<code>.src-finding--seek</code>) that moves the docked player
+there; the last one clicked is <code>.is-current</code>. One without is plain text. Declared differences get
+their own section; wording folds away, as in the Markdown report.</p>
+<div id="sg-src-findings" class="src-findings sg-card" style="padding:0"></div>
 
 <h2>Cards</h2>
 <div class="talk-item sg-card">
@@ -725,6 +736,43 @@ click on the video gives the keys back.</p>
     upload: { file: 'login-2', state: 'sending', done: 45, total: 100, url: null },
   }, { t: function (k) { return labels[k] || k; }, edit: noop, move: noop, moveTo: noop, remove: noop,
        addSection: noop, removeSection: noop, upload: noop, save: noop, discard: noop });
+})();
+</script>
+<script src="js/html_escape.js"></script>
+<script src="js/review_status_source.js"></script>
+<script src="js/pipeline_stages.js"></script>
+<script src="js/source_check_view.js"></script>
+<script src="js/source_check_findings.js"></script>
+<script>
+(function () {
+  var labels = { 'pipe.src_check': 'EN check', 'src_check.attention': 'attention',
+    'src_findings.report': 'Full report on GitHub', 'src_findings.open': 'Findings that need attention: {n}',
+    'src_findings.declared': 'Declared differences ({n})', 'src_findings.declared_as': 'declared: {r}',
+    'src_findings.wording': 'Wording ({n}) — listed only, does not decide the verdict',
+    'src_findings.line': 'Line {n}', 'src_findings.lines': 'Lines {a}–{b}', 'src_findings.near_line': 'Near line {n}',
+    'src_findings.expected_at': 'expected in', 'src_findings.no_time': 'no time in a video', 'src_findings.seek_title': 'Play from here',
+    'src_findings.witness': 'Witness: {w}', 'src_findings.witness_srt_whisper': 'subtitles and whisper',
+    'src_findings.witness_srt': 'subtitles', 'src_findings.witness_whisper': 'whisper only',
+    'src_findings.kind_not_in_video': 'Not in video', 'src_findings.kind_not_in_transcript': 'Not in transcript',
+    'src_findings.kind_not_in_subtitles': 'Not in subtitles', 'src_findings.kind_wording': 'Wording' };
+  var tk = { id: '2001-01-01_Test-Talk', title: 'Test Talk', language: 'en', videos: [{ slug: 'Talk', sync: '' }],
+    _metaBlobSha: 'm', _transcriptSha: { en: 't' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 's' }, _whisperSha: { Talk: 'w' } };
+  function f(kind, line, lineEnd, atMs, text, witness, accepted) {
+    return { kind: kind, video: atMs === null ? null : 'Talk', line: line, line_end: lineEnd, at_ms: atMs,
+      text: text, witness: witness, accepted: accepted || null };
+  }
+  var report = { verdict: 'attention', reasons: [], videos: [{ slug: 'Talk', srt: 'source/en.srt', whisper: true }],
+    inputs: expectedInputs(tk), findings: [
+      f('not_in_video', 12, null, 139336, 'You all achieve depth in Sahaj Yoga and not to be just on shallowness.', 'srt+whisper'),
+      f('not_in_subtitles', 86, 88, 4144170, 'And you see with your vibrations if you have to take a decision,', 'whisper'),
+      f('not_in_transcript', 9, null, null, 'This is a recording of the advice given on that day.', 'srt'),
+      f('not_in_video', 3, null, 2000, 'End of side one of the tape.', 'srt+whisper', 'editorial line'),
+      f('wording', 23, null, 882310, 'itsel,f -> itself,', 'srt+whisper') ] };
+  var mount = document.getElementById('sg-src-findings');
+  mount.innerHTML = renderSourceFindings(sourceFindingsView(report, tk), {
+    t: function (k) { return labels[k] || k; }, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id });
+  var current = mount.querySelector('.src-finding--seek');
+  if (current) current.classList.add('is-current');
 })();
 </script>
 <script src="js/load_token.js"></script>

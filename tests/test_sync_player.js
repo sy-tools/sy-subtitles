@@ -13,7 +13,7 @@ const MODULE = 'js/sync_player.js';
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'site', MODULE), 'utf8');
 const TAG = '<script src="js/sync_player.js"></script>';
 
-const API = ['init', 'destroy', 'toggle', 'show', 'hide', 'invalidateHighlight',
+const API = ['init', 'destroy', 'toggle', 'show', 'hide', 'seek', 'invalidateHighlight',
   'isActive', 'isOpen', 'currentVideoSlug', '_binarySearchByMs', '_isFollowPaused'];
 
 function loadWithNothingAround() {

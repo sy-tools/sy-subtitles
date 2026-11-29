@@ -132,28 +132,35 @@ describe('renderPipelineDAG', () => {
 describe('renderPipelineDAG: the EN source check node', () => {
   const key = (k) => k;
   const ID = '2001-01-01_Talk';
-  const REPORT = 'https://github.com/sy-tools/sy-subtitles/blob/state/source-check/' + ID + '.md';
-  const stagesOf = (over) => Object.assign({ nVideos: 1, sourceCheck: 'pending', sourceCheckNoSrt: [] }, over);
+  const FINDINGS = '#/review/' + ID + '/findings';
+  const stagesOf = (over) => Object.assign(
+    { nVideos: 1, sourceCheck: 'pending', sourceCheckNoSrt: [], sourceCheckHasRecord: true }, over);
   const dag = (stages) => renderPipelineDAG({ id: ID }, stages, null, key, esc, safeHref, REPO);
   const checkNode = (html) => (html.match(/<(a|span) [^>]*data-src-check="[^"]*"[^>]*>[^<]*<\/(a|span)>/) || [''])[0];
 
-  it('node shows attention with a link to the report', () => {
+  it('node shows attention and opens the findings on the review screen, in the same tab', () => {
     var node = checkNode(dag(stagesOf({ sourceCheck: 'attention' })));
-    assert.ok(node.startsWith('<a href="' + REPORT + '"'), node);
-    assert.ok(node.includes('target="_blank"'), node);
+    assert.ok(node.startsWith('<a href="' + FINDINGS + '"'), node);
+    assert.ok(!node.includes('target='), node);
     assert.ok(node.includes('pipe-node src-attention'), node);
     assert.ok(node.includes('>pipe.src_check: src_check.attention<'), node);
   });
 
   it('draws clean as done and failed in its own colour, both linked', () => {
     var clean = checkNode(dag(stagesOf({ sourceCheck: 'clean' })));
-    assert.ok(clean.includes('class="pipe-node done"') && clean.includes(REPORT), clean);
+    assert.ok(clean.includes('class="pipe-node done"') && clean.includes(FINDINGS), clean);
     var failed = checkNode(dag(stagesOf({ sourceCheck: 'failed' })));
-    assert.ok(failed.includes('pipe-node src-failed') && failed.includes(REPORT), failed);
+    assert.ok(failed.includes('pipe-node src-failed') && failed.includes(FINDINGS), failed);
   });
 
-  it('draws pending without a link: no report describes the current inputs', () => {
+  it('links pending too while a record exists: the findings pane says it is being recomputed', () => {
     var node = checkNode(dag(stagesOf({ sourceCheck: 'pending' })));
+    assert.ok(node.startsWith('<a href="' + FINDINGS + '"'), node);
+    assert.ok(node.includes('>pipe.src_check: src_check.pending<'), node);
+  });
+
+  it('draws pending without a link when there is no record to open', () => {
+    var node = checkNode(dag(stagesOf({ sourceCheck: 'pending', sourceCheckHasRecord: false })));
     assert.ok(node.startsWith('<span'), node);
     assert.ok(node.includes('>pipe.src_check: src_check.pending<'), node);
   });
