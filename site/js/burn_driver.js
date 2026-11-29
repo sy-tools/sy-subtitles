@@ -1529,8 +1529,8 @@ function createBurnDriver(deps) {
     // case, not a double-click.
     if (burnDownload) { showToast(t('burn.one_at_a_time')); return Promise.resolve(); }
     var token = getAuthToken();
-    var talkId = deps.previewState().talkId;
-    var videoSlug = deps.previewState().videoSlug;
+    var talkId = deps.previewState() && deps.previewState().talkId;
+    var videoSlug = deps.previewState() && deps.previewState().videoSlug;
     // The name it is saved under says which video and, for a fragment, which
     // span: several of them end up in one folder, and the archive entry is named
     // the same for every render of a video.
