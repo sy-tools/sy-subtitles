@@ -293,6 +293,9 @@ jobs:
       - name: Place artifacts into talk directories
         env:
           GH_TOKEN: ${{ github.token }}
+          # Called from a caller's matrix, this job shares the caller's run and
+          # downloads every talk's artifacts in it; only this talk's are ours.
+          TALK_ID_INPUT: ${{ inputs.talk_id }}
         run: |
           echo "=== Downloaded artifacts ==="
           find whisper-downloads -type f 2>/dev/null || echo "No files found"
@@ -306,6 +309,10 @@ jobs:
             rest="${name#whisper__}"
             video_slug="${rest##*__}"
             talk_id="${rest%__*}"
+            if [ -n "$TALK_ID_INPUT" ] && [ "$talk_id" != "$TALK_ID_INPUT" ]; then
+              echo "Skip: $name belongs to another talk in this run"
+              continue
+            fi
             if [ -f "$dir/whisper.json" ]; then
               dest="talks/${talk_id}/${video_slug}/source"
               mkdir -p "$dest"
@@ -320,7 +327,7 @@ jobs:
           if [ "$placed" -eq 0 ] && [ -f "whisper-downloads/whisper.json" ]; then
             echo "WARN: flat extraction detected, resolving via gh API"
             artifact_name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-              --jq '.artifacts[] | select(.name | startswith("whisper__")) | .name' | head -1)
+              --jq '.artifacts[] | select(.name | startswith("whisper__" + (if env.TALK_ID_INPUT == "" then "" else env.TALK_ID_INPUT + "__" end))) | .name' | head -1)
             echo "Artifact name: $artifact_name"
             if [ -n "$artifact_name" ]; then
               rest="${artifact_name#whisper__}"
