@@ -1577,6 +1577,25 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti": {
+   "computed_at": "2026-11-30T21:16:32Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti/Mahakali-Puja-Talk/source/en.srt": "179d960141eb17157970236ad54683bc24cfea27",
+    "talks/1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti/meta.yaml": "8d2149e525dd927ae567440b264d978297a8aed5",
+    "talks/1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti/transcript_en.txt": "b25409f8aceca53c7f1f5dac7c9bbb740d8198d9"
+   },
+   "no_srt": [
+    "Mahakali-Puja"
+   ],
+   "verdict": "failed"
+  },
   "1989-07-23_Guru-Puja-Creativity": {
    "computed_at": "2026-11-29T07:50:15Z",
    "counts": {
@@ -3126,5 +3145,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-11-29T10:50:55Z"
+ "updated_at": "2026-11-30T21:16:32Z"
 }

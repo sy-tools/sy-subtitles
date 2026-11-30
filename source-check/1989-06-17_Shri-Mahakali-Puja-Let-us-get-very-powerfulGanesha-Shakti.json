@@ -1,0 +1,33 @@
+{
+ "talk_id": "1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti",
+ "verdict": "failed",
+ "reasons": [
+  "Mahakali-Puja-Talk: no whisper",
+  "Mahakali-Puja: no EN subtitles and no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Mahakali-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Mahakali-Puja",
+   "srt": null,
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti/meta.yaml": "8d2149e525dd927ae567440b264d978297a8aed5",
+  "talks/1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti/transcript_en.txt": "b25409f8aceca53c7f1f5dac7c9bbb740d8198d9",
+  "talks/1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti/Mahakali-Puja-Talk/source/en.srt": "179d960141eb17157970236ad54683bc24cfea27"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}
