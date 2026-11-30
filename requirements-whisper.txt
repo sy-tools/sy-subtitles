@@ -3,8 +3,8 @@
 # `metadata_errors` keyword faster-whisper 1.2.1 passes to av.open. CI's
 # test-whisper lane decodes audio with this exact set whenever it changes.
 faster-whisper==1.2.1
-av==18.1.0
-ctranslate2==4.9.0
+av==18.1.1
+ctranslate2==4.9.1
 onnxruntime==1.32.0
 tokenizers==0.23.3
-huggingface-hub==2.4.0
+huggingface-hub==2.5.0
