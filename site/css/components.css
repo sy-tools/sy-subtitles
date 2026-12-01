@@ -2342,6 +2342,9 @@ html.help-sheet-open { overflow: hidden; }
   /* The way home is its arrow; the word stays the link's name, unseen. */
   .view-header .nav-back { flex: none; display: inline-flex; align-items: center; justify-content: center;
     min-width: var(--touch-min); min-height: var(--touch-min); margin-left: calc(-1 * var(--space-4)); }
+  /* Its box fills the bar's corner: a ring drawn round it would fall off the
+     screen on the left and under the app bar on top, so it is drawn inside. */
+  .view-header .nav-back:focus-visible { outline-offset: calc(-1 * var(--space-1)); }
   .view-header .nav-back__label {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;

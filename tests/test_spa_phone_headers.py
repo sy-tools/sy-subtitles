@@ -128,6 +128,24 @@ def measured(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
     return measure
 
 
+@pytest.fixture
+def opened(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
+    """opened(device, prefix) — a page of its own on that route, for a test that acts on it."""
+    contexts = []
+
+    def open_route(device, prefix):
+        contexts.append(browser.new_context(locale="en-US", **DEVICES[device]))
+        pg = contexts[-1].new_page()
+        wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
+        pg.goto(f"{server}{SPA_URL}{ROUTES[prefix].hash}")
+        pg.wait_for_function(ROUTES[prefix].drawn_js, timeout=10000)
+        return pg
+
+    yield open_route
+    for ctx in contexts:
+        ctx.close()
+
+
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", MIGRATED)
@@ -222,6 +240,34 @@ def test_back_link_keeps_its_word_on_a_desktop(measured, prefix, locale):
     assert back["label_width"] > 20 and back["name"] in BACK_NAMES, f"desktop back link changed: {back}"
 
 
+FOCUS_RING = """() => {
+  const link = document.querySelector('.view.active > .header .nav-back');
+  link.focus();
+  const style = getComputedStyle(link), box = link.getBoundingClientRect();
+  const bar = link.closest('.header').getBoundingClientRect();
+  const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+  return {
+    shown: link.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0,
+    ring: {left: box.left - reach, top: box.top - reach, right: box.right + reach, bottom: box.bottom + reach},
+    bar: {left: bar.left, top: bar.top, right: bar.right, bottom: bar.bottom},
+  };
+}"""
+
+
+@pytest.mark.parametrize("prefix", WITH_BACK)
+def test_back_link_focus_ring_is_drawn_inside_the_bar_on_a_phone(opened, prefix):
+    pg = opened("phone", prefix)
+    # A ring is drawn for keyboard focus only; a key press makes the next focus() one.
+    pg.keyboard.press("Tab")
+    focus = pg.evaluate(FOCUS_RING)
+    ring, bar = focus["ring"], focus["bar"]
+    assert focus["shown"], f"the way home shows no focus ring to a keyboard: {focus}"
+    assert ring["left"] >= bar["left"] and ring["top"] >= bar["top"], (
+        f"the ring is cut off by the screen or the app bar: {focus}"
+    )
+    assert ring["right"] <= bar["right"] and ring["bottom"] <= bar["bottom"], f"the ring leaves the bar: {focus}"
+
+
 REVIEW = "/review/"
 NOTHING_TO_PICK = "setHeaderPick(document.getElementById('review-mode-select'), false)"
 
@@ -253,21 +299,9 @@ VIDEO_MENU = """() => {
 }"""
 
 
-def _video_menu(browser, server, mock_player_js, mock_youtube_js, device):  # noqa: F811
-    ctx = browser.new_context(locale="en-US", **DEVICES[device])
-    try:
-        pg = ctx.new_page()
-        wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
-        pg.goto(f"{server}{SPA_URL}{ROUTES[REVIEW].hash}")
-        pg.wait_for_function(ROUTES[REVIEW].drawn_js, timeout=10000)
-        return pg.evaluate(VIDEO_MENU)
-    finally:
-        ctx.close()
-
-
-def test_the_video_menu_hangs_as_close_to_its_button_on_a_phone(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
-    desktop = _video_menu(browser, server, mock_player_js, mock_youtube_js, "desktop")
-    phone = _video_menu(browser, server, mock_player_js, mock_youtube_js, "phone")
+def test_the_video_menu_hangs_as_close_to_its_button_on_a_phone(opened):
+    desktop = opened("desktop", REVIEW).evaluate(VIDEO_MENU)
+    phone = opened("phone", REVIEW).evaluate(VIDEO_MENU)
     assert desktop["open"] and phone["open"], f"the fixture talk has two videos to pick from: {desktop} {phone}"
     assert phone["gap"] <= desktop["gap"] + 1, (
         f"the room under the phone's action row pushed the menu off its button: {phone}"
@@ -292,20 +326,13 @@ def test_review_title_stays_beside_a_pick_that_names_a_video_on_a_phone(measured
     assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
 
 
-def test_an_unknown_talk_does_not_keep_the_last_review_pick(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
+def test_an_unknown_talk_does_not_keep_the_last_review_pick(opened):
     unknown = "2099-01-01_No-Such-Talk"
-    ctx = browser.new_context(locale="en-US", **DEVICES["phone"])
-    try:
-        pg = ctx.new_page()
-        wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
-        pg.goto(f"{server}{SPA_URL}{ROUTES[REVIEW].hash}")
-        pg.wait_for_function(ROUTES[REVIEW].drawn_js, timeout=10000)
-        known = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
-        pg.evaluate("(id) => { location.hash = '#/review/' + id; }", unknown)
-        pg.wait_for_function(f"document.getElementById('r-title').textContent === '{unknown}'", timeout=10000)
-        header = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
-    finally:
-        ctx.close()
+    pg = opened("phone", REVIEW)
+    known = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
+    pg.evaluate("(id) => { location.hash = '#/review/' + id; }", unknown)
+    pg.wait_for_function(f"document.getElementById('r-title').textContent === '{unknown}'", timeout=10000)
+    header = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
     assert known["pick_width"] > 0, f"the fixture talk should open with a pick: {known}"
     assert header["pick_width"] == 0, f"the pick of the talk before is still offered: {header}"
     assert header["name_width"] > 0, f"a review header that names nothing: {header}"
@@ -336,22 +363,16 @@ SHOWING = """async () => {
 }"""
 
 
-def test_sticky_offset_follows_navigation_inside_the_page(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
-    ctx = browser.new_context(locale="en-US", **DEVICES["phone"])
+def test_sticky_offset_follows_navigation_inside_the_page(opened):
+    pg = opened("phone", INDEX_ROUTE)
     seen = []
-    try:
-        pg = ctx.new_page()
-        wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
-        pg.goto(f"{server}{SPA_URL}")
-        for prefix in (INDEX_ROUTE, "/review/", "/preview/", "/add", INDEX_ROUTE):
-            route = ROUTES[prefix]
-            pg.evaluate("(hash) => { location.hash = hash || '#/'; }", route.hash)
-            pg.wait_for_function(f"document.querySelector('.view.active').id === '{route.view}'", timeout=10000)
-            pg.wait_for_function(route.drawn_js, timeout=10000)
-            seen.append(pg.evaluate(SHOWING))
-    finally:
-        ctx.close()
-    assert [s["view"] for s in seen] == ["view-index", "view-review", "view-preview", "view-add", "view-index"]
+    for prefix in ("/review/", "/preview/", "/add", INDEX_ROUTE):
+        route = ROUTES[prefix]
+        pg.evaluate("(hash) => { location.hash = hash || '#/'; }", route.hash)
+        pg.wait_for_function(f"document.querySelector('.view.active').id === '{route.view}'", timeout=10000)
+        pg.wait_for_function(route.drawn_js, timeout=10000)
+        seen.append(pg.evaluate(SHOWING))
+    assert [s["view"] for s in seen] == ["view-review", "view-preview", "view-add", "view-index"]
     stale = [s for s in seen if s["offset"] != s["header"]]
     assert not stale, f"--view-header-h kept another view's header after a route change: {stale}"
 
