@@ -39,11 +39,29 @@ class SpaHTTPServer(http.server.ThreadingHTTPServer):
     thread, a listen backlog of 5 — reset the excess connections (macOS) or
     leave them in SYN retransmits (Linux): a module silently fails to load, or
     the load crawls.
+
+    Whatever handler it is given answers in HTTP/1.1, so the browser keeps its
+    connections for the whole page. http.server's own HTTP/1.0 closes after
+    every response: a page load is then some 70 connections, and each closed
+    one holds its local port for 30 s (TIME_WAIT). macOS has 16 384 such ports;
+    a parallel browser run takes them all, and connect() fails with
+    EADDRNOTAVAIL — a navigation dies with net::ERR_ADDRESS_INVALID, or one
+    script silently fails to load. A response therefore has to say its
+    Content-Length: the connection no longer closes to end the body.
     """
 
     allow_reuse_address = True
     request_queue_size = 128
     daemon_threads = True
+
+    def __init__(self, server_address, handler, *args, **kwargs):
+        super().__init__(server_address, _keeping_connections(handler), *args, **kwargs)
+
+
+def _keeping_connections(handler):
+    if isinstance(handler, functools.partial):
+        return functools.partial(_keeping_connections(handler.func), *handler.args, **handler.keywords)
+    return type(handler.__name__, (handler,), {"protocol_version": "HTTP/1.1"})
 
 
 def injection(exchange_url, client_id, burn_ref="", help_repo="", gate_phrase=""):
