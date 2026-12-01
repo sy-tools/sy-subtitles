@@ -40,7 +40,14 @@ describe('watch hash', () => {
   it('round-trips the bookmarklet\'s hand-over', () => {
     const hash = W.watchHash('abcDEF123_-', data);
     assert.ok(hash.startsWith('#/watch/abcDEF123_-&s='), hash);
-    assert.deepStrictEqual(W.parseWatchHash(hash), { id: 'abcDEF123_-', data: Object.assign({ refusedTlang: '' }, data) });
+    assert.deepStrictEqual(W.parseWatchHash(hash), { id: 'abcDEF123_-', data: Object.assign({ refusedTlang: '', t: 0 }, data) });
+  });
+
+  it('carries the playback time over, and no nonsense for it', () => {
+    assert.strictEqual(W.parseWatchHash(W.watchHash('abcDEF123_-', Object.assign({}, data, { t: 923.4 }))).data.t, 923.4);
+    for (const t of [-5, 'x', null, Infinity]) {
+      assert.strictEqual(W.parseWatchHash(W.watchHash('abcDEF123_-', Object.assign({}, data, { t }))).data.t, 0, String(t));
+    }
   });
 
   it('carries a refused translation over', () => {
@@ -74,7 +81,7 @@ describe('subtitle cache', () => {
       m,
     };
   }
-  const data = n => ({ title: 't' + n, lang: 'en', tlang: '', refusedTlang: '', rows: [[0, 1, 'x' + n]] });
+  const data = n => ({ title: 't' + n, lang: 'en', tlang: '', refusedTlang: '', t: 0, rows: [[0, 1, 'x' + n]] });
   const id = n => ('video' + String(n).padStart(6, '0')).slice(0, 11);
 
   it('gives back what was saved for a video', () => {
@@ -116,16 +123,18 @@ describe('trackLabel', () => {
 
 function fakeYouTube(opts) {
   opts = opts || {};
-  const calls = { alerts: [], setTrack: [], fetched: [], cleared: 0, player: [] };
+  const calls = { alerts: [], setTrack: [], fetched: [], cleared: 0, player: [], unloaded: [] };
   const popup = { location: null, closed: false, close() { this.closed = true; } };
   let entries = opts.entries || [];
-  const track = opts.track || {};
+  let track = opts.track || {};
   const player = {
     getVideoData: () => ({ video_id: 'abcDEF123_-', title: 'The Spirit' }),
     getPlayerResponse: () => ({ captions: { playerCaptionsTracklistRenderer: { captionTracks: opts.tracks || [] } } }),
     state: opts.state === undefined ? 1 : opts.state,
     muted: !!opts.muted,
-    loadModule() {},
+    loadModule() { if (opts.remembered) track = opts.remembered; },
+    unloadModule(name) { calls.unloaded.push(name); },
+    getCurrentTime: () => (opts.at === undefined ? 0 : opts.at),
     getOption: () => track,
     getPlayerState() { return this.state; },
     isMuted() { return this.muted; },
@@ -205,8 +214,43 @@ describe('ytGrab (the bookmarklet)', () => {
     const got = W.parseWatchHash(f.popup.location.slice(BASE.length));
     assert.ok(f.popup.location.startsWith(BASE + '#/watch/'), f.popup.location);
     assert.deepStrictEqual(got, { id: 'abcDEF123_-', data: {
-      title: 'The Spirit', lang: 'en', tlang: 'uk', refusedTlang: '', rows: [[0, 1000, 'Hello world'], [900, 10, '\n']],
+      title: 'The Spirit', lang: 'en', tlang: 'uk', refusedTlang: '', t: 0, rows: [[0, 1000, 'Hello world'], [900, 10, '\n']],
     } });
+  });
+
+  it('hands over the moment the viewer was at on YouTube', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, at: 923.4567 });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.strictEqual(W.parseWatchHash(f.popup.location.slice(BASE.length)).data.t, 923.4);
+  });
+
+  it('turns captions off again on YouTube when it turned them on there', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }] });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.unloaded, ['captions']);
+  });
+
+  it('turns them off again even when loading the module brought YouTube\'s remembered track on', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], remembered: { languageCode: 'zh-Hans', kind: '' } });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.unloaded, ['captions']);
+  });
+
+  it('picks Ukrainian for captions that were off, not the track YouTube remembers', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], remembered: { languageCode: 'zh-Hans', kind: '' } });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'zh-Hans', kind: '', translationLanguage: { languageCode: 'uk' } });
+  });
+
+  it('leaves YouTube\'s captions on when the viewer had them on', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' } });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.unloaded, []);
   });
 
   it('turns on a Ukrainian track when captions are off and one exists', async () => {
