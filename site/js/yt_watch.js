@@ -8,8 +8,8 @@
 // loaded it: a bookmarklet on youtube.com re-selects the track, reads the URL
 // the player fetched from the resource timings, fetches it same-origin, and
 // hands the cues to the watch page in the URL fragment (never sent to a
-// server). The page keeps the last few videos' tracks, so a link pasted again
-// plays with its captions.
+// server). The page keeps the last few videos' tracks, so a reload or a
+// return through history plays with its captions.
 //
 // The bookmarklet is the source of ytGrab itself, and must stay
 // self-contained ES5: YouTube's Trusted Types policy refuses a script loaded
@@ -19,27 +19,12 @@
   'use strict';
 
   var YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
-  var WATCH_URL_RES = [
-    /^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/watch\?(?:[^#]*?&)??v=([A-Za-z0-9_-]{11})(?:[&#].*)?$/i,
-    /^(?:https?:\/\/)?youtu\.be\/([A-Za-z0-9_-]{11})\/?(?:[?#].*)?$/i,
-    /^(?:https?:\/\/)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/(?:embed|live|shorts)\/([A-Za-z0-9_-]{11})\/?(?:[?#].*)?$/i,
-  ];
   var WATCH_ROUTE = '/watch';
   var PAYLOAD_SEP = '&s=';
   var WATCH_CACHE_KEY = 'sy.yt_watch_subs';
   // An hour's auto-translated track is ~60 KB of rows; localStorage is
   // shared with the edit store, which must never be crowded out.
   var WATCH_CACHE_MAX = 5;
-
-  function watchVideoId(text) {
-    var s = String(text == null ? '' : text).trim();
-    if (YT_ID_RE.test(s)) return s;
-    for (var i = 0; i < WATCH_URL_RES.length; i++) {
-      var m = s.match(WATCH_URL_RES[i]);
-      if (m) return m[1];
-    }
-    return '';
-  }
 
   function isRow(r) {
     return Array.isArray(r) && r.length >= 3 && typeof r[0] === 'number' && typeof r[1] === 'number'
@@ -126,8 +111,10 @@
   // the video has one, else YouTube's translation of the English (or first)
   // track. The track is unset and set again so the player fetches it anew:
   // the resource-timing buffer of a long-watched page may be full, or the
-  // fetch long gone from it. The tab is opened before any wait, while the
-  // click still counts as the viewer's, or the popup blocker takes it.
+  // fetch long gone from it. A video not yet played (cued, as a shared link
+  // opens) loads no track at all, so it is started muted and paused again
+  // once the track is in. The tab is opened before any wait, while the click
+  // still counts as the viewer's, or the popup blocker takes it.
   function ytGrab(base, msg, g) {
     g = g || window;
     var p = g.document.getElementById('movie_player');
@@ -138,21 +125,15 @@
     var win = g.open('about:blank', '_blank');
     if (!win) { g.alert(msg.blocked); return; }
     var video = p.getVideoData() || {};
-    try { p.loadModule('captions'); } catch (e) { /* already loaded */ }
-    var want = p.getOption('captions', 'track') || {};
-    if (!want.languageCode) {
-      var find = function (ok) { for (var i = 0; i < tracks.length; i++) if (ok(tracks[i])) return tracks[i]; return null; };
-      var uk = find(function (t) { return /^uk/.test(t.languageCode); });
-      var src = find(function (t) { return t.languageCode === 'en' && t.kind !== 'asr'; })
-        || find(function (t) { return t.languageCode === 'en'; })
-        || find(function (t) { return t.kind !== 'asr'; }) || tracks[0];
-      want = uk ? { languageCode: uk.languageCode, kind: uk.kind || '' }
-        : { languageCode: src.languageCode, kind: src.kind || '', translationLanguage: { languageCode: 'uk' } };
-    }
-    var fail = function () { win.close(); g.alert(msg.failed); };
-    g.performance.clearResourceTimings();
-    p.setOption('captions', 'track', {});
-    p.setOption('captions', 'track', want);
+    var state = p.getPlayerState ? p.getPlayerState() : 1;
+    var started = state === 1 || state === 2 || state === 3;
+    var wasMuted = p.isMuted ? p.isMuted() : true;
+    var restore = function () {
+      if (started) return;
+      p.pauseVideo();
+      if (!wasMuted) p.unMute();
+    };
+    var fail = function () { restore(); win.close(); g.alert(msg.failed); };
     var tries = 0;
     var poll = function () {
       var list = g.performance.getEntriesByType('resource');
@@ -170,10 +151,37 @@
           rows.push([ev.tStartMs || 0, ev.dDurationMs || 0, text]);
         });
         var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', rows: rows };
+        restore();
         win.location = base + '#/watch/' + video.video_id + '&s=' + encodeURIComponent(JSON.stringify(data));
       }).catch(fail);
     };
-    poll();
+    var select = function () {
+      try { p.loadModule('captions'); } catch (e) { /* already loaded */ }
+      var want = p.getOption('captions', 'track') || {};
+      if (!want.languageCode) {
+        var find = function (ok) { for (var i = 0; i < tracks.length; i++) if (ok(tracks[i])) return tracks[i]; return null; };
+        var uk = find(function (t) { return /^uk/.test(t.languageCode); });
+        var src = find(function (t) { return t.languageCode === 'en' && t.kind !== 'asr'; })
+          || find(function (t) { return t.languageCode === 'en'; })
+          || find(function (t) { return t.kind !== 'asr'; }) || tracks[0];
+        want = uk ? { languageCode: uk.languageCode, kind: uk.kind || '' }
+          : { languageCode: src.languageCode, kind: src.kind || '', translationLanguage: { languageCode: 'uk' } };
+      }
+      g.performance.clearResourceTimings();
+      p.setOption('captions', 'track', {});
+      p.setOption('captions', 'track', want);
+      poll();
+    };
+    if (started) { select(); return; }
+    var waits = 0;
+    var awaitStart = function () {
+      if (p.getPlayerState() === 1) select();
+      else if (++waits > 50) fail();
+      else g.setTimeout(awaitStart, 200);
+    };
+    p.mute();
+    p.playVideo();
+    awaitStart();
   }
 
   function bookmarkletHref(base, msg) {
@@ -184,7 +192,6 @@
   var api = {
     WATCH_CACHE_KEY: WATCH_CACHE_KEY,
     WATCH_CACHE_MAX: WATCH_CACHE_MAX,
-    watchVideoId: watchVideoId,
     cuesFromRows: cuesFromRows,
     watchHash: watchHash,
     parseWatchHash: parseWatchHash,

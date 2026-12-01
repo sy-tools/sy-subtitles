@@ -724,24 +724,18 @@ layout is never burned. A stroke icon of a picture with lines of text under it, 
   <button type="button" class="fs-below-btn" aria-label="Fullscreen, subtitles below the video (Shift+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1"/><line x1="6" y1="19" x2="18" y2="19"/><line x1="8" y1="22" x2="16" y2="22"/></svg></button>
 </div>
 
-<h2>Watch page form</h2>
-<p style="color:var(--fg4)">The top of the watch page (<code>.watch-form</code>, <code>#/watch</code>, opened from the
-settings menu in a new tab): a YouTube link and a button that plays it in the preview's player, with the YouTube
-caption track drawn as the preview draws ours. The track comes from a bookmark run on youtube.com, offered under
-the field as a button to drag to the bookmarks bar. The note under the field says which track is showing, or that
-there is none yet, or that the link is not a YouTube one (<code>data-state="error"</code>).</p>
+<h2>Watch page intro</h2>
+<p style="color:var(--fg4)">The top of the watch page (<code>.watch-intro</code>, <code>#/watch</code>, opened from the
+settings menu in a new tab), above the preview's player: any YouTube video, with its YouTube caption track drawn as
+the preview draws ours. A video arrives only through a bookmark run on youtube.com, offered here as a button to drag
+to the bookmarks bar; the note says which track is showing, or that none is kept for this video.</p>
 <div data-watch>
-  <form class="watch-form" onsubmit="return false">
-    <div class="watch-form__row">
-      <input class="input watch-form__input" type="text" value="https://youtu.be/AbCdEfGhIjK" aria-label="YouTube video link">
-      <button type="submit" class="btn btn--primary">Watch</button>
-    </div>
-    <p class="watch-form__note" data-state="track">YouTube subtitles: EN &rarr; UK. <a href="#">Change the language on YouTube</a></p>
-    <p class="watch-form__note" data-state="error">This is not a YouTube video link.</p>
-    <p class="watch-form__how">YouTube subtitles come through a bookmark: drag it to your bookmarks bar, open the video on
+  <div class="watch-intro">
+    <p class="watch-intro__note" data-state="track">YouTube subtitles: EN &rarr; UK. <a href="#">Change the language on YouTube</a></p>
+    <p class="watch-intro__how">YouTube subtitles come through a bookmark: drag it to your bookmarks bar, open the video on
       YouTube, pick the subtitle language there if you like, and click the bookmark.
-      <a class="btn btn--sm watch-form__bookmark" href="#">SY: YouTube subtitles</a></p>
-  </form>
+      <a class="btn btn--sm watch-intro__bookmark" href="#">SY: YouTube subtitles</a></p>
+  </div>
 </div>
 
 <h2>Video poster</h2>

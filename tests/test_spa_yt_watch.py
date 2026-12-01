@@ -56,28 +56,17 @@ def test_settings_menu_opens_the_watch_page_in_a_new_tab(server, page):  # noqa:
     assert link.get_attribute("rel") == "noopener"
 
 
-def test_the_bare_page_asks_for_a_link_and_shows_no_player(server, page):  # noqa: F811
+def test_the_bare_page_offers_the_bookmark_and_shows_no_player(server, page):  # noqa: F811
     page.goto(f"{server}/index.html#/watch")
-    page.wait_for_selector("#view-preview.active[data-watch] #watch-form", state="visible")
+    page.wait_for_selector("#view-preview.active[data-watch] #watch-intro", state="visible")
     assert not _shown(page, "#view-preview .player-container")
-    assert _shown(page, "#watch-url")
+    assert page.locator("#watch-intro input").count() == 0
     assert page.locator("#watch-bookmarklet").get_attribute("href").startswith("javascript:")
 
 
-def test_a_link_that_is_not_youtube_is_refused_in_place(server, page):  # noqa: F811
-    page.goto(f"{server}/index.html#/watch")
-    page.fill("#watch-url", "https://vimeo.com/12345")
-    page.click("#watch-go")
-    assert page.evaluate("location.hash") == "#/watch"
-    assert page.locator("#watch-note").get_attribute("data-state") == "error"
-
-
-def test_a_youtube_link_plays_and_says_where_its_captions_come_from(server, page):  # noqa: F811
-    page.goto(f"{server}/index.html#/watch")
-    page.fill("#watch-url", f"https://youtu.be/{VID}?si=x")
-    page.click("#watch-go")
+def test_a_video_whose_track_is_not_kept_says_where_to_get_it(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html#/watch/{VID}")
     page.wait_for_function("window._vimeoPlayer")
-    assert page.evaluate("location.hash") == f"#/watch/{VID}"
     assert f"/embed/{VID}" in page.evaluate("window._vimeoPlayer._src")
     assert page.locator("#watch-note").get_attribute("data-state") == "none"
     assert page.locator("#watch-youtube").get_attribute("href") == f"https://www.youtube.com/watch?v={VID}"
@@ -120,7 +109,7 @@ def test_both_fullscreen_layouts_work_on_the_watch_page(server, page):  # noqa: 
     page.wait_for_function("document.getElementById('view-preview').classList.contains('fs-mode')")
     assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
     assert _overlay_at(page, 6) == "і тому"
-    assert not _shown(page, "#watch-form")
+    assert not _shown(page, "#watch-intro")
 
 
 def test_the_mark_key_does_nothing_on_the_watch_page(server, page):  # noqa: F811
@@ -143,6 +132,6 @@ def test_leaving_for_a_talk_brings_its_controls_back(server, page):  # noqa: F81
 
 def test_the_bookmark_returns_to_this_page_with_its_query(server, page):  # noqa: F811
     page.goto(f"{server}/index.html?repo=sy-tools/sy-subtitles#/watch")
-    page.wait_for_selector("#watch-form", state="visible")
+    page.wait_for_selector("#watch-intro", state="visible")
     href = page.locator("#watch-bookmarklet").get_attribute("href")
     assert json.dumps(f"{server}/index.html?repo=sy-tools/sy-subtitles") in unquote(href)

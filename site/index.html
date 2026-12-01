@@ -317,17 +317,13 @@
        boundaries in the player underneath it, so the page has to stay usable
        while it is open. Dragged by its header, and never off-screen. -->
   <!-- The watch page (#/watch) borrows this view for any YouTube video; the
-       talk's own controls are hidden there by [data-watch] (components.css). -->
-  <form id="watch-form" class="watch-form" onsubmit="SPA.watchSubmit(event)" novalidate>
-    <div class="watch-form__row">
-      <input id="watch-url" class="input watch-form__input" type="text" inputmode="url" autocomplete="off" spellcheck="false"
-             data-i18n-placeholder="watch.placeholder" data-i18n-aria-label="watch.placeholder" placeholder="YouTube video link">
-      <button id="watch-go" type="submit" class="btn btn--primary" data-i18n="watch.go">Watch</button>
-    </div>
-    <p id="watch-note" class="watch-form__note" data-state="" aria-live="polite"></p>
-    <p class="watch-form__how"><span data-i18n="watch.how">YouTube subtitles come through a bookmark: drag it to your bookmarks bar, open the video on YouTube, pick the subtitle language there if you like, and click the bookmark.</span>
-      <a id="watch-bookmarklet" class="btn btn--sm watch-form__bookmark" href="#" data-i18n="watch.bookmark">SY: YouTube subtitles</a></p>
-  </form>
+       talk's own controls are hidden there by [data-watch] (components.css).
+       A video arrives only through the bookmark, which carries its track. -->
+  <div id="watch-intro" class="watch-intro">
+    <p id="watch-note" class="watch-intro__note" data-state="" aria-live="polite"></p>
+    <p class="watch-intro__how"><span data-i18n="watch.how">YouTube subtitles come through a bookmark: drag it to your bookmarks bar, open the video on YouTube, pick the subtitle language there if you like, and click the bookmark.</span>
+      <a id="watch-bookmarklet" class="btn btn--sm watch-intro__bookmark" href="#" data-i18n="watch.bookmark">SY: YouTube subtitles</a></p>
+  </div>
   <section id="clip-panel" class="float-panel" role="dialog" aria-labelledby="clip-panel-title" hidden>
     <div class="float-panel__head" onpointerdown="SPA.clipPanelDragStart(event)">
       <h2 id="clip-panel-title" class="float-panel__title" data-i18n="clip.title">Create a video fragment with subtitles</h2>
@@ -2147,13 +2143,12 @@ function youtubeWatchUrl(id) {
   return 'https://www.youtube.com/watch?v=' + id;
 }
 
-// state: '' | 'error' | 'none' (no track for this video yet) | 'track'.
+// state: '' | 'none' (no track kept for this video) | 'track'.
 function setWatchNote(state, id, data) {
   var note = document.getElementById('watch-note');
   if (!note) return;
   note.dataset.state = state;
   note.textContent = '';
-  if (state === 'error') note.textContent = t('watch.bad_link');
   if (state === 'none') note.textContent = t('watch.none') + ' ';
   if (state === 'track') note.textContent = t('watch.track').replace('{label}', YtWatch.trackLabel(data)) + ' ';
   if (state === 'none' || state === 'track') {
@@ -2191,8 +2186,6 @@ function showWatch(hash) {
   }
   var data = parsed.data || YtWatch.loadWatchSubs(localStorage, id);
   view.dataset.watch = 'video';
-  var input = document.getElementById('watch-url');
-  if (YtWatch.watchVideoId(input.value) !== id) input.value = 'https://youtu.be/' + id;
   showPreview('yt:' + id, id, {
     source: { provider: 'yt', id: id, watchUrl: youtubeWatchUrl(id) },
     title: (data && data.title) || id,
@@ -2200,15 +2193,6 @@ function showWatch(hash) {
   });
   setWatchNote(data ? 'track' : 'none', id, data);
 }
-
-SPA.watchSubmit = function(e) {
-  if (e) e.preventDefault();
-  var id = YtWatch.watchVideoId(document.getElementById('watch-url').value);
-  if (!id) { setWatchNote('error'); return; }
-  var target = '#/watch/' + id;
-  if (location.hash === target) route();
-  else location.hash = target;
-};
 
 // watch: {source, title, subtitles} for a video that is not a talk's (the watch
 // page, showWatch): no edits, markers, burns or talk navigation, and the

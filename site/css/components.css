@@ -589,7 +589,7 @@ body.sync-player-resizing, body.sync-player-resizing * {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 #view-preview.fs-mode .header { display: none !important; }
 #view-preview.fs-mode .preview-list { display: none !important; }
-#view-preview.fs-mode .watch-form { display: none !important; }
+#view-preview.fs-mode .watch-intro { display: none !important; }
 #view-preview.fs-mode #btn-mark { display: none !important; }
 /* The height of the strip along the bottom of the video where Vimeo draws its
    control bar. On the container, for the two things laid out around it: the
@@ -2115,20 +2115,18 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 .prefs-action svg { width: 14px; height: 14px; color: var(--fg5); flex: none; }
 a.prefs-action { text-decoration: none; }
 
-/* The watch page (#/watch) is the preview view with a YouTube link form on
-   top and none of a talk's own controls: no edits, markers or downloads exist
-   for a video that is not ours. Until a link is given there is no player. */
-.watch-form { display: none; }
-[data-watch] .watch-form { display: block; max-width: 800px;
+/* The watch page (#/watch) is the preview view with a note on top and none of
+   a talk's own controls: no edits, markers or downloads exist for a video that
+   is not ours. A video arrives only through the bookmark, so until one does
+   there is no player, only the bookmark to drag. */
+.watch-intro { display: none; }
+[data-watch] .watch-intro { display: block; max-width: 800px;
   margin: var(--space-4) auto 0; padding: 0 var(--space-6); }
-.watch-form__row { display: flex; gap: var(--space-3); }
-.watch-form__input { flex: 1; min-width: 0; }
-.watch-form__note { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--fg3); }
-.watch-form__note:empty { display: none; }
-.watch-form__note[data-state="error"] { color: var(--danger-fg); }
-.watch-form__how { margin: var(--space-3) 0 var(--space-4); font-size: var(--text-sm);
+.watch-intro__note { margin: 0; font-size: var(--text-sm); color: var(--fg3); }
+.watch-intro__note:empty { display: none; }
+.watch-intro__how { margin: var(--space-3) 0 var(--space-4); font-size: var(--text-sm);
   color: var(--fg4); line-height: 1.5; }
-.watch-form__bookmark { cursor: grab; white-space: nowrap; }
+.watch-intro__bookmark { cursor: grab; white-space: nowrap; }
 #view-preview[data-watch] .preview-mode-toggle,
 #view-preview[data-watch] .header-actions,
 #view-preview[data-watch] #btn-mark,

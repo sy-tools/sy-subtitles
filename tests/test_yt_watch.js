@@ -3,32 +3,6 @@ const assert = require('node:assert');
 
 const W = require('../site/js/yt_watch');
 
-describe('watchVideoId', () => {
-  const ID = 'abcDEF123_-';
-  for (const text of [
-    'https://www.youtube.com/watch?v=' + ID,
-    'https://www.youtube.com/watch?feature=share&v=' + ID + '&t=42s',
-    'youtube.com/watch?v=' + ID,
-    'https://m.youtube.com/watch?v=' + ID,
-    'https://youtu.be/' + ID + '?si=xyz',
-    'https://www.youtube.com/embed/' + ID,
-    'https://www.youtube.com/live/' + ID + '?feature=share',
-    'https://www.youtube.com/shorts/' + ID,
-    '  ' + ID + '  ',
-  ]) {
-    it('reads the id from ' + JSON.stringify(text), () => {
-      assert.strictEqual(W.watchVideoId(text), ID);
-    });
-  }
-
-  for (const text of ['', 'hello', 'https://vimeo.com/12345', 'https://www.youtube.com/watch?v=short',
-    'https://evil.example/watch?v=' + ID, 'javascript:alert(1)//' + ID]) {
-    it('refuses ' + JSON.stringify(text), () => {
-      assert.strictEqual(W.watchVideoId(text), '');
-    });
-  }
-});
-
 describe('cuesFromRows', () => {
   it('turns [start, duration, text] rows into the preview\'s cues', () => {
     assert.deepStrictEqual(W.cuesFromRows([[1000, 2000, 'one'], [4000, 1000, 'two']]), [
@@ -136,18 +110,26 @@ describe('trackLabel', () => {
 
 function fakeYouTube(opts) {
   opts = opts || {};
-  const calls = { alerts: [], setTrack: [], fetched: [], cleared: 0 };
+  const calls = { alerts: [], setTrack: [], fetched: [], cleared: 0, player: [] };
   const popup = { location: null, closed: false, close() { this.closed = true; } };
   let entries = opts.entries || [];
   const track = opts.track || {};
   const player = {
     getVideoData: () => ({ video_id: 'abcDEF123_-', title: 'The Spirit' }),
     getPlayerResponse: () => ({ captions: { playerCaptionsTracklistRenderer: { captionTracks: opts.tracks || [] } } }),
+    state: opts.state === undefined ? 1 : opts.state,
+    muted: !!opts.muted,
     loadModule() {},
     getOption: () => track,
+    getPlayerState() { return this.state; },
+    isMuted() { return this.muted; },
+    mute() { this.muted = true; calls.player.push('mute'); },
+    unMute() { this.muted = false; calls.player.push('unMute'); },
+    playVideo() { calls.player.push('play:' + (this.muted ? 'muted' : 'loud')); Promise.resolve().then(() => { this.state = 1; }); },
+    pauseVideo() { this.state = 2; calls.player.push('pause'); },
     setOption(mod, key, value) {
       calls.setTrack.push(value);
-      if (value && value.languageCode && !opts.neverLoads) {
+      if (value && value.languageCode && !opts.neverLoads && this.state !== 5 && this.state !== -1) {
         const q = 'lang=' + value.languageCode + (value.translationLanguage ? '&tlang=' + value.translationLanguage.languageCode : '');
         entries = entries.concat([{ name: 'https://www.youtube.com/api/timedtext?v=abcDEF123_-&' + q + '&fmt=srv3' }]);
       }
@@ -215,6 +197,39 @@ describe('ytGrab (the bookmarklet)', () => {
     await settle();
     assert.strictEqual(f.calls.cleared, 1);
     assert.deepStrictEqual(f.calls.setTrack[0], {});
+  });
+
+  it('starts a video not yet played, silently, since YouTube loads no track before playback', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], state: 5 });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, []);
+    assert.ok(f.popup.location, 'the watch page was opened');
+    assert.deepStrictEqual(f.calls.player, ['mute', 'play:muted', 'pause', 'unMute']);
+  });
+
+  it('leaves a muted viewer muted after starting the video', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], state: -1, muted: true });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.player, ['mute', 'play:muted', 'pause']);
+  });
+
+  it('does not touch a video that is playing or paused', async () => {
+    for (const state of [1, 2]) {
+      const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], state });
+      W.ytGrab(BASE, MSG, f.g);
+      await settle();
+      assert.deepStrictEqual(f.calls.player, [], 'state ' + state);
+    }
+  });
+
+  it('pauses the video it started even when the track never loads', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], state: 5, neverLoads: true });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED']);
+    assert.deepStrictEqual(f.calls.player, ['mute', 'play:muted', 'pause', 'unMute']);
   });
 
   it('says so, and opens nothing, off a YouTube video page', () => {
