@@ -47,6 +47,9 @@ ROUTES = {
     "/preview/": Route(
         f"#/preview/{TALK}/Test-Video", "view-preview", "!!document.getElementById('mock-player')", None
     ),
+    "/watch": Route(
+        "#/watch", "view-preview", "document.getElementById('view-preview').dataset.watch === 'empty'", None
+    ),
 }
 
 # Headers that are not the component yet.
