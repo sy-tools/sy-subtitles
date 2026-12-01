@@ -225,14 +225,20 @@ function createYouTubePlayer(iframe, source, env) {
   readyPromise.catch(function () {});
 
   // cc_load_policy=0 does not keep YouTube's own captions off; the captions
-  // module loads with playback, so it is unloaded when playback first starts.
-  // Only then: off is the default, not a rule — a viewer who turns them on
-  // (YouTube's English beside our Ukrainian) keeps them through pause and play.
+  // module loads a moment into playback, so it is unloaded when the viewer's
+  // playback first starts. Only then: off is the default, not a rule — a
+  // viewer who turns them on (YouTube's English beside our Ukrainian) keeps
+  // them through pause and play. A stopped seek's start, paused at once, loads
+  // no module: its unload does not settle the default, which YouTube would
+  // otherwise turn on with the viewer's first play.
   var captionsDefaulted = false;
+  function dropCaptions() {
+    try { yt.unloadModule('captions'); } catch (e) { /* no captions module */ }
+  }
   function unloadCaptions() {
     if (captionsDefaulted) return;
     captionsDefaulted = true;
-    try { yt.unloadModule('captions'); } catch (e) { /* no captions module */ }
+    dropCaptions();
   }
 
   function armHold() {
@@ -260,8 +266,8 @@ function createYouTubePlayer(iframe, source, env) {
       if (state === YT_PLAYING) {
         // The seek's start, not the viewer's: back to stopped, unannounced
         // as play; what it leaves is a frame of the video, no longer the
-        // start. Even this much playback loads the captions module.
-        unloadCaptions();
+        // start. Even this much playback may load the captions module.
+        dropCaptions();
         yt.pauseVideo();
         endHold();
         emitter.emit('frame', { seconds: yt.getCurrentTime() });

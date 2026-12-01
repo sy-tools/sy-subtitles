@@ -270,14 +270,42 @@ describe('createVideoPlayer — YouTube', () => {
     assert.deepStrictEqual(Array.from(mock()._unloaded), ['captions']);
   });
 
-  it('the stopped start a seek makes is the first start: the viewer\'s play after it leaves captions alone', async () => {
+  // Where YouTube shows captions by default: the silent start of a stopped
+  // seek is paused before the module loads, so the default arrives on the
+  // viewer's first play — which is the start that must take it off.
+  it("YouTube's default captions stay off on the viewer's first play after a stopped seek", async () => {
     const { player, mock } = ytPlayer();
     await player.ready();
+    mock().__ccDefaultOn = true;
     await player.setCurrentTime(60);
     await settle();
     await player.play();
     await settle();
-    assert.deepStrictEqual(Array.from(mock()._unloaded), ['captions']);
+    assert.strictEqual(mock()._captionsOn, false);
+  });
+
+  it("YouTube's default captions stay off on a first play from the start", async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.play();
+    await settle();
+    assert.strictEqual(mock()._captionsOn, false);
+  });
+
+  it('after a stopped seek, a viewer who turns captions on keeps them across pause and play', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.setCurrentTime(60);
+    await settle();
+    await player.play();
+    await settle();
+    mock()._toggleCaptions(true);
+    mock()._fire('pause');
+    mock()._fire('play');
+    await settle();
+    assert.strictEqual(mock()._captionsOn, true);
   });
 
   it('rejects ready when the player reports an error first', async () => {

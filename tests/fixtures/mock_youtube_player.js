@@ -54,7 +54,27 @@
       if (ok) { if (this._events.onReady) this._events.onReady({ target: this }); }
       else if (this._events.onError) this._events.onError({ target: this, data: 150 });
     },
+    // Measured in the real embed (2026-12-01), where YouTube shows captions
+    // by default (window.__ccDefaultOn / player.__ccDefaultOn: account
+    // setting, UI language): the captions module loads a moment into a start.
+    // unloadModule made at the start keeps that load off for good; a start
+    // paused at once (a stopped seek's) loads nothing, so the NEXT start loads
+    // it — with the default's captions on.
+    _captionsOn: false,
+    _toggleCaptions: function (on) {
+      this._captionsSettled = true;
+      this._captionsOn = !!on;
+    },
     _stateTo: function (s) {
+      if (s === STATE.PLAYING && this._state !== STATE.PLAYING) {
+        this._captionsSuppressed = false;
+        var self = this;
+        later(function () {
+          if (self._destroyed || self._state !== STATE.PLAYING || self._captionsSettled) return;
+          self._captionsSettled = true;
+          self._captionsOn = !self._captionsSuppressed && !!(self.__ccDefaultOn || win.__ccDefaultOn);
+        }, 0);
+      }
       if (s === STATE.PLAYING && this._state !== STATE.PLAYING) this._startsMuted.push(this._muted);
       this._state = s;
       if (this._events.onStateChange) this._events.onStateChange({ target: this, data: s });
@@ -101,7 +121,10 @@
     isMuted: function () { return this._muted; },
     mute: function () { alive(this); this._muted = true; },
     unMute: function () { alive(this); this._muted = false; },
-    unloadModule: function (name) { this._unloaded.push(name); },
+    unloadModule: function (name) {
+      this._unloaded.push(name);
+      if (name === 'captions') { this._captionsSuppressed = true; this._captionsOn = false; }
+    },
     getIframe: function () { return this._el || null; },
     destroy: function () { this._destroyed = true; },
     // --- test handle, shared with the Vimeo mock ---
