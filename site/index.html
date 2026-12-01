@@ -75,6 +75,7 @@
 <script src="js/help_mini.js"></script>
 <script src="js/fs_subs_scale.js"></script>
 <script src="js/fs_below_layout.js"></script>
+<script src="js/yt_watch.js"></script>
 <script src="js/pending_action.js"></script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
@@ -182,6 +183,10 @@
           <span class="prefs-row__label" data-i18n="prefs.help">Video tutorials</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg>
         </button>
+        <a id="prefs-watch" class="prefs-row prefs-action" href="#/watch" target="_blank" rel="noopener">
+          <span class="prefs-row__label" data-i18n="prefs.watch">YouTube video with subtitles</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+        </a>
       </div>
     </div>
   </div>
@@ -311,6 +316,17 @@
   <!-- Floating and deliberately NOT modal: the reviewer finds the fragment's
        boundaries in the player underneath it, so the page has to stay usable
        while it is open. Dragged by its header, and never off-screen. -->
+  <!-- The watch page (#/watch) borrows this view for any YouTube video; the
+       talk's own controls are hidden there by [data-watch] (components.css).
+       A video arrives only through the bookmark, which carries its track. -->
+  <div id="watch-intro" class="watch-intro">
+    <p id="watch-note" class="watch-intro__note" data-state="" aria-live="polite"></p>
+    <div id="watch-setup" class="watch-intro__setup">
+      <p class="watch-intro__title" data-i18n="watch.setup_title">How to watch a YouTube video with subtitles</p>
+      <p class="watch-intro__hint" data-i18n="watch.how">Drag this button to your bookmarks bar. Then open a video on YouTube, pick the subtitle language there if you like, and click the bookmark:</p>
+      <a id="watch-bookmarklet" class="watch-intro__bookmark" href="#" data-i18n="watch.bookmark">&#x25B6;&#xFE0E; SY YouTube</a>
+    </div>
+  </div>
   <section id="clip-panel" class="float-panel" role="dialog" aria-labelledby="clip-panel-title" hidden>
     <div class="float-panel__head" onpointerdown="SPA.clipPanelDragStart(event)">
       <h2 id="clip-panel-title" class="float-panel__title" data-i18n="clip.title">Create a video fragment with subtitles</h2>
@@ -1160,6 +1176,9 @@ function route() {
     }).catch(function() {
       showReview(reviewId);
     });
+  } else if (hash.startsWith('/watch')) {
+    document.getElementById('view-preview').classList.add('active');
+    showWatch(hash);
   } else if (hash.startsWith('/add')) {
     document.getElementById('view-add').classList.add('active');
     showAddTalk(hash);
@@ -2114,8 +2133,83 @@ var previewState = {};
 var fontsLanded = 0;
 if (document.fonts) document.fonts.addEventListener('loadingdone', function() { fontsLanded++; });
 
-function showPreview(talkId, videoSlug) {
+// === WATCH PAGE (js/yt_watch.js) ===
+// Any YouTube video in the preview's player, with the YouTube caption track
+// the bookmarklet handed over. The hand-over rides in the fragment once, and
+// is kept, so the address bar and history hold only #/watch/<id>.
+// The query stays: off GitHub Pages it names the repo the app reads.
+function watchPageBase() {
+  return location.origin + location.pathname + location.search;
+}
+
+function youtubeWatchUrl(id) {
+  return 'https://www.youtube.com/watch?v=' + id;
+}
+
+// state: '' | 'none' (no track kept for this video) | 'track'.
+function setWatchNote(state, id, data) {
+  var note = document.getElementById('watch-note');
+  if (!note) return;
+  note.dataset.state = state;
+  note.textContent = '';
+  if (state === 'none') note.textContent = t('watch.none') + ' ';
+  if (state === 'track') note.textContent = t('watch.track').replace('{label}', YtWatch.trackLabel(data)) + ' ';
+  if (state === 'none' || state === 'track') {
+    var a = document.createElement('a');
+    a.id = 'watch-youtube';
+    a.href = youtubeWatchUrl(id);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = t(state === 'none' ? 'watch.open_youtube' : 'watch.change_youtube');
+    note.appendChild(a);
+  }
+  if (state === 'track' && data && data.refusedTlang) {
+    var refused = document.createElement('span');
+    refused.id = 'watch-refused';
+    refused.className = 'watch-intro__refused';
+    refused.textContent = t('watch.refused').replace('{lang}', data.refusedTlang.toUpperCase());
+    note.appendChild(refused);
+  }
+}
+
+function showWatch(hash) {
+  var view = document.getElementById('view-preview');
+  var parsed = YtWatch.parseWatchHash('#' + hash);
+  var id = parsed.id;
+  if (id && parsed.data) {
+    YtWatch.saveWatchSubs(localStorage, id, parsed.data, Date.now());
+    history.replaceState(null, '', location.pathname + location.search + '#/watch/' + id);
+  }
+  document.getElementById('watch-bookmarklet').href = YtWatch.bookmarkletHref(watchPageBase(), {
+    noPlayer: t('watch.bm_no_player'),
+    noTracks: t('watch.bm_no_tracks'),
+    failed: t('watch.bm_failed'),
+    blocked: t('watch.bm_blocked'),
+  });
+  if (!id) {
+    view.dataset.watch = 'empty';
+    document.getElementById('p-title').textContent = t('watch.title');
+    document.getElementById('p-title-video').textContent = '';
+    document.title = t('watch.title');
+    setWatchNote('');
+    return;
+  }
+  var data = parsed.data || YtWatch.loadWatchSubs(localStorage, id);
+  view.dataset.watch = 'video';
+  showPreview('yt:' + id, id, {
+    source: { provider: 'yt', id: id, watchUrl: youtubeWatchUrl(id) },
+    title: (data && data.title) || id,
+    subtitles: data ? YtWatch.cuesFromRows(data.rows) : [],
+  });
+  setWatchNote(data ? 'track' : 'none', id, data);
+}
+
+// watch: {source, title, subtitles} for a video that is not a talk's (the watch
+// page, showWatch): no edits, markers, burns or talk navigation, and the
+// subtitles come with it rather than from the repo.
+function showPreview(talkId, videoSlug, watch) {
   document.getElementById('view-preview').classList.add('active');
+  if (!watch) delete document.getElementById('view-preview').dataset.watch;
 
   document.getElementById('subtitle-overlay').textContent = '';
   // Clear renderOverlayAt's change detector with the overlay: on a same-video
@@ -2126,18 +2220,19 @@ function showPreview(talkId, videoSlug) {
     try { previewState.player.pause(); } catch(e) {}
   }
 
-  var talk = manifest ? manifest.talks.find(function(t) { return t.id === talkId; }) : null;
-  var video = talk ? (talk.videos || []).find(function(v) { return v.slug === videoSlug; }) : null;
-  var handoff = screenHandoff.take(talkId);
+  var talk = !watch && manifest ? manifest.talks.find(function(t) { return t.id === talkId; }) : null;
+  var video = watch ? { slug: videoSlug, title: watch.title, source: watch.source }
+    : talk ? (talk.videos || []).find(function(v) { return v.slug === videoSlug; }) : null;
+  var handoff = watch ? null : screenHandoff.take(talkId);
   var startSec = handoff && handoff.videoSlug === videoSlug ? handoff.sec : null;
 
   // Remember this as the last-viewed video for the talk so the index
   // link points here next time.
-  if (video) localStorage.setItem('sy_last_video_' + talkId, videoSlug);
+  if (video && !watch) localStorage.setItem('sy_last_video_' + talkId, videoSlug);
 
-  document.getElementById('p-title').textContent = talk ? talk.title : talkId;
-  document.getElementById('p-title-video').textContent = ' — ' + (video ? video.title : videoSlug);
-  document.title = (video ? video.title : videoSlug) + ' – Preview';
+  document.getElementById('p-title').textContent = watch ? watch.title : talk ? talk.title : talkId;
+  document.getElementById('p-title-video').textContent = watch ? '' : ' — ' + (video ? video.title : videoSlug);
+  document.title = watch ? watch.title + ' – ' + t('watch.title') : (video ? video.title : videoSlug) + ' – Preview';
 
   // Only the fullscreen band draws in the subtitle face, so nothing else makes
   // the browser fetch it: load it with the preview, not when fullscreen first
@@ -2183,10 +2278,10 @@ function showPreview(talkId, videoSlug) {
   // shared with the review-SRT view; the legacy in-state edits are migrated
   // losslessly on first load. On a failed migration (e.g. storage quota) the
   // session keeps the legacy write path — nothing moves, nothing is lost.
-  var editsMigration = migratePreviewEdits(talkId, videoSlug, localStorage);
+  var editsMigration = watch ? null : migratePreviewEdits(talkId, videoSlug, localStorage);
   var legacyEditMode = !!(editsMigration && editsMigration.error);
   var editsCache = {};
-  availLangs.forEach(function(l) {
+  if (!watch) availLangs.forEach(function(l) {
     editsCache[l] = loadPreviewLangEdits(talkId, videoSlug, l, localStorage);
   });
   if (sameVideo) {
@@ -2199,6 +2294,11 @@ function showPreview(talkId, videoSlug) {
     previewState._legacyEdits = legacyEditMode;
     previewState.talk = talk;
     previewState.video = video;
+    previewState.watch = watch || null;
+    if (watch) {
+      previewState.subtitles = watch.subtitles;
+      previewState.lastText = '';
+    }
     if (startSec !== null) {
       previewState.player.setCurrentTime(startSec).catch(function(e) {
         console.warn('[SPA] preview handoff setCurrentTime failed:', e);
@@ -2210,7 +2310,8 @@ function showPreview(talkId, videoSlug) {
       videoSlug: videoSlug,
       talk: talk,
       video: video,
-      subtitles: [],
+      watch: watch || null,
+      subtitles: watch ? watch.subtitles : [],
       mode: persisted.mode,
       markers: persisted.markers,
       edits: editsCache,
@@ -2259,10 +2360,12 @@ function showPreview(talkId, videoSlug) {
   renderMarkers();
   renderEditList();
   updateClearBtn();
-  renderScreenNav('preview', talk);
-  // A burn dispatched here (or on another device/tab) keeps running in Actions
-  // — pick the recorded run back up so leaving the page doesn't lose it.
-  resumeBurnWatch(talkId, videoSlug);
+  if (!watch) {
+    renderScreenNav('preview', talk);
+    // A burn dispatched here (or on another device/tab) keeps running in Actions
+    // — pick the recorded run back up so leaving the page doesn't lose it.
+    resumeBurnWatch(talkId, videoSlug);
+  }
 
   // The view is active and its DOM is rendered — install the resize handles now
   // rather than waiting for the 400ms timer, which can lose the race against a
@@ -2286,7 +2389,7 @@ function showPreview(talkId, videoSlug) {
       && previewState.videoSlug === entryVideoSlug;
   }
 
-  var srtLoaded = loadSubtitleLang(curLang).then(function(ok) {
+  if (!watch) loadSubtitleLang(curLang).then(function(ok) {
     if (ok && stillOnSameVideo() && previewState.mode === 'edit') renderEditList();
   });
 
@@ -2731,6 +2834,7 @@ function flashFsCaptureDot() {
 }
 
 SPA.addMarkOrEdit = function() {
+  if (previewState && previewState.watch) return;
   var inBackground = previewIsFullscreen();
   if (previewState.mode === 'edit') SPA.addEdit({ inBackground: inBackground });
   else SPA.addMarker({ inBackground: inBackground });

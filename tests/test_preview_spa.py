@@ -8051,7 +8051,7 @@ class TestPreferencesMenu:
         page.click("#prefs-btn")
         outside = page.evaluate(
             """() => {
-                const el = document.querySelector('a[href]');
+                const el = document.querySelector('a[href]:not(#prefs-menu a)');
                 if (!el) return null;
                 if (!el.id) el.id = 'zz-outside-link';
                 el.focus();

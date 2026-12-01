@@ -248,12 +248,17 @@ def _open_help(page):
     page.wait_for_selector("#help-sheet .help-video")
 
 
-def test_the_settings_menu_ends_with_the_video_tutorials_entry(index_page):
+def test_the_settings_menu_ends_with_the_tutorials_then_the_watch_page(index_page):
     page = index_page
     page.click("#prefs-btn")
+    help_entry = page.locator("#prefs-menu > :nth-last-child(2)")
+    assert help_entry.get_attribute("id") == "prefs-help"
+    assert help_entry.evaluate("el => el.tagName") == "BUTTON"
+    assert help_entry.is_visible()
+    assert help_entry.locator("svg").count() == 1
     last = page.locator("#prefs-menu > :last-child")
-    assert last.get_attribute("id") == "prefs-help"
-    assert last.evaluate("el => el.tagName") == "BUTTON"
+    assert last.get_attribute("id") == "prefs-watch"
+    assert last.evaluate("el => el.tagName") == "A"
     assert last.is_visible()
     assert last.locator("svg").count() == 1
 
