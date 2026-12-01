@@ -2353,3 +2353,18 @@ html.help-sheet-open { overflow: hidden; }
   .view-header__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%;
     height: var(--touch-min); transform: translateY(-50%); }
 }
+
+/* --- Stat strip (.stats-bar, .stat-card) on a phone -------------------------
+   The index's filter sits above the list, so its height is paid before the
+   first talk shows. Compact chips that share a row while they fit and wrap
+   when they do not — never scrolled sideways: a filter out of sight is one
+   nobody knows is there. Each row's chips grow to fill it, so the strip keeps
+   the edges of the search field above it — all but the last chip, which left
+   alone on the last row would otherwise stretch across the whole of it. */
+@media (max-width: 768px) {
+  .stats-bar { gap: var(--space-2); margin: var(--space-3) 0; padding: 0; }
+  .stat-card { flex: 1 0 auto; min-width: 0; padding: var(--space-3) var(--space-2); }
+  .stat-card:last-child { flex-grow: 0; }
+  .stat-card .num { font-size: var(--text-3xl); }
+  .stat-card .label { margin-top: var(--space-1); white-space: nowrap; }
+}

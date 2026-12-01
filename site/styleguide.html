@@ -563,6 +563,38 @@ there; the last one clicked is <code>.is-current</code>. One without is plain te
 their own section; wording folds away, as in the Markdown report.</p>
 <div id="sg-src-findings" class="src-findings sg-card" style="padding:0"></div>
 
+<h2>Stat strip (<code>.stats-bar</code>)</h2>
+<p>The index's filter: one <code>.stat-card</code> per group of talks — a number over a label, tinted by
+<code>.info</code>, <code>.warn</code> or <code>.good</code>, with <code>.active</code> on the one applied. A
+visitor has three, a reviewer a fourth for their own talks, expert mode five, and an operator one per stage:
+nine.</p>
+<p>On a phone the cards are compact and each row's cards fill it — all but the last card, which keeps its own
+width, so that one left alone on the last row does not stretch across it. They share a row while they fit and
+wrap when they do not, and never scroll sideways: a filter out of sight is one nobody knows is there. The frames
+carry the index's 20px gutters, so a row breaks here where it breaks in the app.</p>
+<h3>A visitor's three</h3>
+<div data-sg-phone style="padding:0 var(--space-6)">
+  <div class="stats-bar">
+    <div class="stat-card info"><div class="num">136</div><div class="label">Всі</div></div>
+    <div class="stat-card warn active"><div class="num">122</div><div class="label">Потребує перевірки</div></div>
+    <div class="stat-card info"><div class="num">14</div><div class="label">На перевірці</div></div>
+  </div>
+</div>
+<h3>An operator's nine</h3>
+<div data-sg-phone style="padding:0 var(--space-6)">
+  <div class="stats-bar">
+    <div class="stat-card info active"><div class="num">161</div><div class="label">Усі</div></div>
+    <div class="stat-card info"><div class="num">4</div><div class="label">Нові</div></div>
+    <div class="stat-card info"><div class="num">2</div><div class="label">Пайплайн</div></div>
+    <div class="stat-card info"><div class="num">21</div><div class="label">У перекладача</div></div>
+    <div class="stat-card info"><div class="num">3</div><div class="label">Рев’ю PR</div></div>
+    <div class="stat-card warn"><div class="num">5</div><div class="label">QA</div></div>
+    <div class="stat-card warn"><div class="num">2</div><div class="label">До відправки</div></div>
+    <div class="stat-card good"><div class="num">124</div><div class="label">Надіслано до Amruta</div></div>
+    <div class="stat-card warn"><div class="num">1</div><div class="label">Потребує уваги</div></div>
+  </div>
+</div>
+
 <h2>Cards</h2>
 <div class="talk-item sg-card">
   <div class="talk-date">1975-03-29 <span class="review-badge needs-review">needs review</span></div>
