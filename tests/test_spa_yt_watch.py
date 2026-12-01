@@ -62,6 +62,14 @@ def test_the_bare_page_offers_the_bookmark_and_shows_no_player(server, page):  #
     assert not _shown(page, "#view-preview .player-container")
     assert page.locator("#watch-intro input").count() == 0
     assert page.locator("#watch-bookmarklet").get_attribute("href").startswith("javascript:")
+    assert _shown(page, "#watch-bookmarklet") and _shown(page, "#watch-setup")
+    assert not _shown(page, "#watch-note")
+
+
+def test_a_playing_video_leaves_only_the_track_line_above_it(server, page):  # noqa: F811
+    _handover(server, page)
+    assert _shown(page, "#watch-note")
+    assert not _shown(page, "#watch-setup")
 
 
 def test_a_video_whose_track_is_not_kept_says_where_to_get_it(server, page):  # noqa: F811

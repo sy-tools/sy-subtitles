@@ -5,8 +5,8 @@
 // endpoint does answer it under CORS, but with an empty body unless the URL
 // carries the token YouTube's own player mints. Minting one elsewhere means
 // impersonating that player, so the text is taken where the player has just
-// loaded it: a bookmarklet on youtube.com re-selects the track, reads the URL
-// the player fetched from the resource timings, fetches it same-origin, and
+// loaded it: a bookmarklet on youtube.com re-selects the track, catches the
+// URL of the player's request for it, fetches that same-origin, and
 // hands the cues to the watch page in the URL fragment (never sent to a
 // server). The page keeps the last few videos' tracks, so a reload or a
 // return through history plays with its captions.
@@ -109,12 +109,16 @@
 
   // Runs on youtube.com as the bookmark. Captions off: a Ukrainian track if
   // the video has one, else YouTube's translation of the English (or first)
-  // track. The track is unset and set again so the player fetches it anew:
-  // the resource-timing buffer of a long-watched page may be full, or the
-  // fetch long gone from it. A video not yet played (cued, as a shared link
-  // opens) loads no track at all, so it is started muted and paused again
-  // once the track is in. The tab is opened before any wait, while the click
-  // still counts as the viewer's, or the popup blocker takes it.
+  // track. The track is unset and set again so the player fetches it anew,
+  // and that request is caught on its way out (the page's XHR and fetch,
+  // put back afterwards): a browser may keep no resource timings (Firefox's
+  // fingerprinting protection), and a long-watched page's buffer may be full. The timings stay a second
+  // witness, for a player that kept its own fetch from before the patch.
+  // A video not yet played (cued, as a shared link opens) loads no track,
+  // so it is started muted and paused again once the track is in. The tab
+  // is opened before any wait, while the click still counts as the
+  // viewer's, or the popup blocker takes it. A failure says which step
+  // failed, in brackets, for whoever is asked about it.
   function ytGrab(base, msg, g) {
     g = g || window;
     var p = g.document.getElementById('movie_player');
@@ -128,21 +132,42 @@
     var state = p.getPlayerState ? p.getPlayerState() : 1;
     var started = state === 1 || state === 2 || state === 3;
     var wasMuted = p.isMuted ? p.isMuted() : true;
-    var restore = function () {
+    var MARK = '/api/timedtext';
+    var seen = '';
+    var note = function (u) {
+      u = typeof u === 'string' ? u : (u && u.url) || '';
+      if (u.indexOf(MARK) >= 0) seen = u;
+    };
+    var realFetch = g.fetch;
+    var Xhr = g.XMLHttpRequest;
+    var realOpen = Xhr && Xhr.prototype.open;
+    g.fetch = function (input) { note(input); return realFetch.apply(this, arguments); };
+    if (realOpen) Xhr.prototype.open = function (m, u) { note(String(u)); return realOpen.apply(this, arguments); };
+    var unpatch = function () {
+      g.fetch = realFetch;
+      if (realOpen) Xhr.prototype.open = realOpen;
+    };
+    var finish = function () {
+      unpatch();
       if (started) return;
       p.pauseVideo();
       if (!wasMuted) p.unMute();
     };
-    var fail = function () { restore(); win.close(); g.alert(msg.failed); };
+    var fail = function (why) { finish(); win.close(); g.alert(msg.failed + ' [' + why + ']'); };
     var tries = 0;
     var poll = function () {
-      var list = g.performance.getEntriesByType('resource');
-      var url = '';
-      for (var i = list.length - 1; i >= 0 && !url; i--) if (list[i].name.indexOf('/api/timedtext') >= 0) url = list[i].name;
-      if (!url) { if (++tries > 40) fail(); else g.setTimeout(poll, 200); return; }
-      var u = new g.URL(url);
+      var url = seen;
+      if (!url && g.performance.getEntriesByType) {
+        var list = g.performance.getEntriesByType('resource');
+        for (var i = list.length - 1; i >= 0 && !url; i--) if (list[i].name.indexOf(MARK) >= 0) url = list[i].name;
+      }
+      if (!url) { if (++tries > 40) fail('track'); else g.setTimeout(poll, 200); return; }
+      var u = new g.URL(url, g.location.href);
       u.searchParams.set('fmt', 'json3');
-      g.fetch(u.toString(), { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (j) {
+      realFetch.call(g, u.toString(), { credentials: 'include' }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json().catch(function () { throw new Error('empty'); });
+      }).then(function (j) {
         var rows = [];
         (j.events || []).forEach(function (ev) {
           if (!ev.segs) return;
@@ -150,10 +175,11 @@
           ev.segs.forEach(function (s) { text += s.utf8 || ''; });
           rows.push([ev.tStartMs || 0, ev.dDurationMs || 0, text]);
         });
+        if (!rows.length) throw new Error('empty');
         var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', rows: rows };
-        restore();
+        finish();
         win.location = base + '#/watch/' + video.video_id + '&s=' + encodeURIComponent(JSON.stringify(data));
-      }).catch(fail);
+      }).catch(function (e) { fail(e && e.message || 'fetch'); });
     };
     var select = function () {
       try { p.loadModule('captions'); } catch (e) { /* already loaded */ }
@@ -167,7 +193,7 @@
         want = uk ? { languageCode: uk.languageCode, kind: uk.kind || '' }
           : { languageCode: src.languageCode, kind: src.kind || '', translationLanguage: { languageCode: 'uk' } };
       }
-      g.performance.clearResourceTimings();
+      if (g.performance.clearResourceTimings) g.performance.clearResourceTimings();
       p.setOption('captions', 'track', {});
       p.setOption('captions', 'track', want);
       poll();
@@ -176,7 +202,7 @@
     var waits = 0;
     var awaitStart = function () {
       if (p.getPlayerState() === 1) select();
-      else if (++waits > 50) fail();
+      else if (++waits > 50) fail('start');
       else g.setTimeout(awaitStart, 200);
     };
     p.mute();

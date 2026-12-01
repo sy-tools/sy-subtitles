@@ -846,8 +846,8 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
 /* Pipeline nodes */
 .pipe-node { border-radius: 2px; letter-spacing: 0.05em; }
 
-/* ADD-talk bookmarklet button */
-#bookmarklet-link {
+/* The bookmarklet buttons: add-talk, and the watch page's */
+#bookmarklet-link, .watch-intro__bookmark {
   font-family: var(--f-serif);
   font-weight: 400;
   font-style: italic;
@@ -858,7 +858,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   border-color: var(--link);
 }
 [data-theme="dark"] #bookmarklet-link,
-:root:not([data-theme="light"]) #bookmarklet-link { color: #14120F; }
+:root:not([data-theme="light"]) #bookmarklet-link,
+[data-theme="dark"] .watch-intro__bookmark,
+:root:not([data-theme="light"]) .watch-intro__bookmark { color: #14120F; }
 
 /* Subtle page texture */
 body::before {
@@ -2122,11 +2124,17 @@ a.prefs-action { text-decoration: none; }
 .watch-intro { display: none; }
 [data-watch] .watch-intro { display: block; max-width: 800px;
   margin: var(--space-4) auto 0; padding: 0 var(--space-6); }
-.watch-intro__note { margin: 0; font-size: var(--text-sm); color: var(--fg3); }
-.watch-intro__note:empty { display: none; }
-.watch-intro__how { margin: var(--space-3) 0 var(--space-4); font-size: var(--text-sm);
-  color: var(--fg4); line-height: 1.5; }
-.watch-intro__bookmark { cursor: grab; white-space: nowrap; }
+.watch-intro__note { margin: 0 0 var(--space-4); font-size: var(--text-sm); color: var(--fg3); }
+.watch-intro__note:empty,
+[data-watch="empty"] .watch-intro__note,
+[data-watch="video"] .watch-intro__setup { display: none; }
+/* Laid out as the add-talk page lays out its own bookmark (#add-state-setup):
+   one errand, centred, the button the thing to drag. */
+.watch-intro__setup { text-align: center; padding: var(--space-8) 0; }
+.watch-intro__title { font-size: var(--text-2xl); color: var(--fg2); margin: 0 0 var(--space-5); }
+.watch-intro__hint { color: var(--fg4); line-height: 1.6; margin: 0 auto var(--space-7); max-width: 560px; }
+.watch-intro__bookmark { display: inline-block; padding: var(--space-4) var(--space-7);
+  border: 1px solid; font-size: var(--text-xl); cursor: grab; text-decoration: none; }
 #view-preview[data-watch] .preview-mode-toggle,
 #view-preview[data-watch] .header-actions,
 #view-preview[data-watch] #btn-mark,

@@ -131,11 +131,20 @@ function fakeYouTube(opts) {
       calls.setTrack.push(value);
       if (value && value.languageCode && !opts.neverLoads && this.state !== 5 && this.state !== -1) {
         const q = 'lang=' + value.languageCode + (value.translationLanguage ? '&tlang=' + value.translationLanguage.languageCode : '');
-        entries = entries.concat([{ name: 'https://www.youtube.com/api/timedtext?v=abcDEF123_-&' + q + '&fmt=srv3' }]);
+        const path = '/api/timedtext?v=abcDEF123_-&' + q + '&fmt=srv3';
+        const url = (opts.relative ? '' : 'https://www.youtube.com') + path;
+        if (opts.via === 'xhr') new g.XMLHttpRequest().open('GET', url, true);
+        else if (opts.via === 'fetch') g.fetch(url);
+        else if (opts.via === 'request') g.fetch({ url: url });
+        else entries = entries.concat([{ name: url }]);
       }
     },
   };
+  function XMLHttpRequest() {}
+  XMLHttpRequest.prototype.open = function () { calls.xhrOpened = (calls.xhrOpened || 0) + 1; };
   const g = {
+    location: { href: 'https://www.youtube.com/watch?v=abcDEF123_-' },
+    XMLHttpRequest,
     document: { getElementById: id => (id === 'movie_player' && !opts.noPlayer ? player : null) },
     performance: {
       clearResourceTimings() { calls.cleared++; entries = []; },
@@ -143,7 +152,8 @@ function fakeYouTube(opts) {
     },
     fetch(url) {
       calls.fetched.push(url);
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(opts.json || { events: [
+      const status = opts.status || 200;
+      return Promise.resolve({ ok: status === 200, status, json: () => Promise.resolve(opts.json || { events: [
         { tStartMs: 0, dDurationMs: 1000, segs: [{ utf8: 'Hello ' }, { utf8: 'world' }] },
         { tStartMs: 900, dDurationMs: 10, aAppend: 1, segs: [{ utf8: '\n' }] },
         { tStartMs: 1500, dDurationMs: 500 },
@@ -168,7 +178,7 @@ describe('ytGrab (the bookmarklet)', () => {
     await settle();
     assert.deepStrictEqual(f.calls.alerts, []);
     assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'en', translationLanguage: { languageCode: 'uk' } });
-    assert.ok(/[?&]fmt=json3(&|$)/.test(f.calls.fetched[0]), f.calls.fetched[0]);
+    assert.ok(/[?&]fmt=json3(&|$)/.test(f.calls.fetched.at(-1)), f.calls.fetched.at(-1));
     const got = W.parseWatchHash(f.popup.location.slice(BASE.length));
     assert.ok(f.popup.location.startsWith(BASE + '#/watch/'), f.popup.location);
     assert.deepStrictEqual(got, { id: 'abcDEF123_-', data: {
@@ -228,8 +238,52 @@ describe('ytGrab (the bookmarklet)', () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], state: 5, neverLoads: true });
     W.ytGrab(BASE, MSG, f.g);
     await settle();
-    assert.deepStrictEqual(f.calls.alerts, ['FAILED']);
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED [track]']);
     assert.deepStrictEqual(f.calls.player, ['mute', 'play:muted', 'pause', 'unMute']);
+  });
+
+  for (const via of ['xhr', 'fetch', 'request']) {
+    it('finds the track through the player\'s own ' + via + ' when the browser keeps no timings', async () => {
+      const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via });
+      W.ytGrab(BASE, MSG, f.g);
+      await settle();
+      assert.deepStrictEqual(f.calls.alerts, []);
+      assert.ok(f.popup.location, 'the watch page was opened');
+      assert.ok(f.calls.fetched.at(-1).startsWith('https://www.youtube.com/api/timedtext?'), f.calls.fetched.at(-1));
+    });
+  }
+
+  it('reads a request the player made by a relative path', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via: 'xhr', relative: true });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.ok(f.calls.fetched.at(-1).startsWith('https://www.youtube.com/api/timedtext?'), f.calls.fetched.at(-1));
+  });
+
+  it('puts the page\'s fetch and XHR back as they were, after success and failure', async () => {
+    for (const neverLoads of [false, true]) {
+      const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, neverLoads });
+      const fetchBefore = f.g.fetch, openBefore = f.g.XMLHttpRequest.prototype.open;
+      W.ytGrab(BASE, MSG, f.g);
+      await settle();
+      assert.strictEqual(f.g.fetch, fetchBefore, 'fetch, neverLoads=' + neverLoads);
+      assert.strictEqual(f.g.XMLHttpRequest.prototype.open, openBefore, 'XHR open, neverLoads=' + neverLoads);
+    }
+  });
+
+  it('names what failed: an error answer', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, status: 403 });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED [http 403]']);
+    assert.ok(f.popup.closed);
+  });
+
+  it('names what failed: a track with no text, rather than an empty page', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, json: { events: [{ tStartMs: 0, dDurationMs: 1 }] } });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED [empty]']);
   });
 
   it('says so, and opens nothing, off a YouTube video page', () => {
@@ -259,7 +313,7 @@ describe('ytGrab (the bookmarklet)', () => {
     W.ytGrab(BASE, MSG, f.g);
     await settle();
     assert.ok(f.popup.closed);
-    assert.deepStrictEqual(f.calls.alerts, ['FAILED']);
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED [track]']);
     assert.ok(ticks > 5 && ticks < 200, 'polls a bounded number of times: ' + ticks);
   });
 });

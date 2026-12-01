@@ -726,15 +726,24 @@ layout is never burned. A stroke icon of a picture with lines of text under it, 
 
 <h2>Watch page intro</h2>
 <p style="color:var(--fg4)">The top of the watch page (<code>.watch-intro</code>, <code>#/watch</code>, opened from the
-settings menu in a new tab), above the preview's player: any YouTube video, with its YouTube caption track drawn as
-the preview draws ours. A video arrives only through a bookmark run on youtube.com, offered here as a button to drag
-to the bookmarks bar; the note says which track is showing, or that none is kept for this video.</p>
-<div data-watch>
+settings menu in a new tab): any YouTube video, with its YouTube caption track drawn as the preview draws ours. A
+video arrives only through a bookmark run on youtube.com. With none yet, the page is that bookmark, laid out as the
+add-talk page lays out its own: centred, a title, one line of how, and the button to drag
+(<code>.watch-intro__bookmark</code>, the same face as <code>#bookmarklet-link</code>). With a video, only the note
+over the player remains: which track is showing, or that none is kept for it.</p>
+<div data-watch="empty">
+  <div class="watch-intro">
+    <div class="watch-intro__setup">
+      <p class="watch-intro__title">How to watch a YouTube video with subtitles</p>
+      <p class="watch-intro__hint">Drag this button to your bookmarks bar. Then open a video on YouTube, pick the subtitle
+        language there if you like, and click the bookmark:</p>
+      <a class="watch-intro__bookmark" href="#">&#x25B6;&#xFE0E; SY YouTube</a>
+    </div>
+  </div>
+</div>
+<div data-watch="video">
   <div class="watch-intro">
     <p class="watch-intro__note" data-state="track">YouTube subtitles: EN &rarr; UK. <a href="#">Change the language on YouTube</a></p>
-    <p class="watch-intro__how">YouTube subtitles come through a bookmark: drag it to your bookmarks bar, open the video on
-      YouTube, pick the subtitle language there if you like, and click the bookmark.
-      <a class="btn btn--sm watch-intro__bookmark" href="#">SY: YouTube subtitles</a></p>
   </div>
 </div>
 

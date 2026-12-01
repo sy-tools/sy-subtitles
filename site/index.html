@@ -321,8 +321,11 @@
        A video arrives only through the bookmark, which carries its track. -->
   <div id="watch-intro" class="watch-intro">
     <p id="watch-note" class="watch-intro__note" data-state="" aria-live="polite"></p>
-    <p class="watch-intro__how"><span data-i18n="watch.how">YouTube subtitles come through a bookmark: drag it to your bookmarks bar, open the video on YouTube, pick the subtitle language there if you like, and click the bookmark.</span>
-      <a id="watch-bookmarklet" class="btn btn--sm watch-intro__bookmark" href="#" data-i18n="watch.bookmark">SY: YouTube subtitles</a></p>
+    <div id="watch-setup" class="watch-intro__setup">
+      <p class="watch-intro__title" data-i18n="watch.setup_title">How to watch a YouTube video with subtitles</p>
+      <p class="watch-intro__hint" data-i18n="watch.how">Drag this button to your bookmarks bar. Then open a video on YouTube, pick the subtitle language there if you like, and click the bookmark:</p>
+      <a id="watch-bookmarklet" class="watch-intro__bookmark" href="#" data-i18n="watch.bookmark">&#x25B6;&#xFE0E; SY YouTube</a>
+    </div>
   </div>
   <section id="clip-panel" class="float-panel" role="dialog" aria-labelledby="clip-panel-title" hidden>
     <div class="float-panel__head" onpointerdown="SPA.clipPanelDragStart(event)">
