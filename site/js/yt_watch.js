@@ -51,6 +51,7 @@
       title: typeof d.title === 'string' ? d.title : '',
       lang: typeof d.lang === 'string' ? d.lang : '',
       tlang: typeof d.tlang === 'string' ? d.tlang : '',
+      refusedTlang: typeof d.refusedTlang === 'string' ? d.refusedTlang : '',
       rows: d.rows.filter(isRow),
     };
   }
@@ -113,7 +114,10 @@
   // fetch, put back afterwards): YouTube refuses a second request for the
   // same track with 429, and a browser may keep no resource timings
   // (Firefox's fingerprinting protection). Only an answer that could not be
-  // read is asked for again, by the URL the patch or the timings saw.
+  // read is asked for again, by the URL the patch or the timings saw. A
+  // translation the player itself is refused (YouTube's auto-translate
+  // answers 429 in some browsers, Firefox among them, where the original
+  // track still loads) falls back to the original, and the page says so.
   // A video not yet played (cued, as a shared link opens) loads no track,
   // so it is started muted and paused again once the track is in. The tab
   // is opened before any wait, while the click still counts as the
@@ -195,7 +199,7 @@
       });
       if (!rows.length) { fail('empty'); return; }
       var u = new g.URL(url, g.location.href);
-      var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', rows: rows };
+      var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', refusedTlang: refusedTlang, rows: rows };
       finish();
       win.location = base + '#/watch/' + video.video_id + '&s=' + encodeURIComponent(JSON.stringify(data));
     };
@@ -209,8 +213,27 @@
     };
     var tries = 0;
     var waited = 0;
+    var current = {};
+    var refusedTlang = '';
+    var request = function (want) {
+      current = want;
+      answer = null;
+      refused = 0;
+      seen = '';
+      tries = 0;
+      waited = 0;
+      if (g.performance.clearResourceTimings) g.performance.clearResourceTimings();
+      p.setOption('captions', 'track', {});
+      p.setOption('captions', 'track', want);
+      poll();
+    };
     var poll = function () {
       if (answer) { deliver(answer, seen); return; }
+      if (refused && current.translationLanguage && !refusedTlang) {
+        refusedTlang = current.translationLanguage.languageCode;
+        request({ languageCode: current.languageCode, kind: current.kind || '' });
+        return;
+      }
       if (refused) { fail('player http ' + refused); return; }
       if (seen && ++waited <= 15) { g.setTimeout(poll, 200); return; }
       var url = seen;
@@ -234,10 +257,7 @@
         want = uk ? { languageCode: uk.languageCode, kind: uk.kind || '' }
           : { languageCode: src.languageCode, kind: src.kind || '', translationLanguage: { languageCode: 'uk' } };
       }
-      if (g.performance.clearResourceTimings) g.performance.clearResourceTimings();
-      p.setOption('captions', 'track', {});
-      p.setOption('captions', 'track', want);
-      poll();
+      request(want);
     };
     if (started) { select(); return; }
     var waits = 0;

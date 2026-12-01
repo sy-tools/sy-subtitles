@@ -40,7 +40,13 @@ describe('watch hash', () => {
   it('round-trips the bookmarklet\'s hand-over', () => {
     const hash = W.watchHash('abcDEF123_-', data);
     assert.ok(hash.startsWith('#/watch/abcDEF123_-&s='), hash);
-    assert.deepStrictEqual(W.parseWatchHash(hash), { id: 'abcDEF123_-', data: data });
+    assert.deepStrictEqual(W.parseWatchHash(hash), { id: 'abcDEF123_-', data: Object.assign({ refusedTlang: '' }, data) });
+  });
+
+  it('carries a refused translation over', () => {
+    const d = Object.assign({}, data, { tlang: '', refusedTlang: 'uk' });
+    assert.strictEqual(W.parseWatchHash(W.watchHash('abcDEF123_-', d)).data.refusedTlang, 'uk');
+    assert.strictEqual(W.parseWatchHash(W.watchHash('abcDEF123_-', data)).data.refusedTlang, '');
   });
 
   it('reads a bare route', () => {
@@ -68,7 +74,7 @@ describe('subtitle cache', () => {
       m,
     };
   }
-  const data = n => ({ title: 't' + n, lang: 'en', tlang: '', rows: [[0, 1, 'x' + n]] });
+  const data = n => ({ title: 't' + n, lang: 'en', tlang: '', refusedTlang: '', rows: [[0, 1, 'x' + n]] });
   const id = n => ('video' + String(n).padStart(6, '0')).slice(0, 11);
 
   it('gives back what was saved for a video', () => {
@@ -138,7 +144,7 @@ function fakeYouTube(opts) {
           x.open('GET', url, true);
           if (opts.playerXhrType === 'json') { x.responseType = 'json'; x.response = body(); }
           else x.responseText = JSON.stringify(body());
-          x.status = opts.playerStatus || 200;
+          x.status = opts.refuseTranslation && value.translationLanguage ? 429 : opts.playerStatus || 200;
           Promise.resolve().then(() => x._fire('load'));
         } else if (opts.via === 'fetch') g.fetch(url);
         else if (opts.via === 'request') g.fetch({ url: url });
@@ -199,7 +205,7 @@ describe('ytGrab (the bookmarklet)', () => {
     const got = W.parseWatchHash(f.popup.location.slice(BASE.length));
     assert.ok(f.popup.location.startsWith(BASE + '#/watch/'), f.popup.location);
     assert.deepStrictEqual(got, { id: 'abcDEF123_-', data: {
-      title: 'The Spirit', lang: 'en', tlang: 'uk', rows: [[0, 1000, 'Hello world'], [900, 10, '\n']],
+      title: 'The Spirit', lang: 'en', tlang: 'uk', refusedTlang: '', rows: [[0, 1000, 'Hello world'], [900, 10, '\n']],
     } });
   });
 
@@ -277,6 +283,25 @@ describe('ytGrab (the bookmarklet)', () => {
     await settle();
     assert.deepStrictEqual(f.calls.alerts, []);
     assert.strictEqual(f.calls.fetched.length, 0);
+  });
+
+  it('falls back to the original track when YouTube refuses its translation, and says so', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], track: { languageCode: 'zh-Hans', kind: '', translationLanguage: { languageCode: 'uk' } }, via: 'xhr', refuseTranslation: true });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, []);
+    assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'zh-Hans', kind: '' });
+    const data = W.parseWatchHash(f.popup.location.slice(BASE.length)).data;
+    assert.strictEqual(data.lang, 'zh-Hans');
+    assert.strictEqual(data.tlang, '');
+    assert.strictEqual(data.refusedTlang, 'uk');
+  });
+
+  it('names the refusal when the original track is refused too', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], via: 'xhr', playerStatus: 429 });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED [player http 429]']);
   });
 
   it('names the refusal the player itself got', async () => {

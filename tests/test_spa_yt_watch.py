@@ -143,3 +143,16 @@ def test_the_bookmark_returns_to_this_page_with_its_query(server, page):  # noqa
     page.wait_for_selector("#watch-intro", state="visible")
     href = page.locator("#watch-bookmarklet").get_attribute("href")
     assert json.dumps(f"{server}/index.html?repo=sy-tools/sy-subtitles") in unquote(href)
+
+
+def test_a_refused_translation_is_owned_up_to_over_the_original(server, page):  # noqa: F811
+    _handover(server, page, data={**DATA, "lang": "zh-Hans", "tlang": "", "refusedTlang": "uk"})
+    note = page.text_content("#watch-note")
+    assert "ZH-HANS" in note
+    assert page.locator("#watch-refused").count() == 1
+    assert "UK" in page.text_content("#watch-refused")
+
+
+def test_a_translation_that_came_says_nothing_about_refusal(server, page):  # noqa: F811
+    _handover(server, page)
+    assert page.locator("#watch-refused").count() == 0

@@ -2163,6 +2163,13 @@ function setWatchNote(state, id, data) {
     a.textContent = t(state === 'none' ? 'watch.open_youtube' : 'watch.change_youtube');
     note.appendChild(a);
   }
+  if (state === 'track' && data && data.refusedTlang) {
+    var refused = document.createElement('span');
+    refused.id = 'watch-refused';
+    refused.className = 'watch-intro__refused';
+    refused.textContent = t('watch.refused').replace('{lang}', data.refusedTlang.toUpperCase());
+    note.appendChild(refused);
+  }
 }
 
 function showWatch(hash) {

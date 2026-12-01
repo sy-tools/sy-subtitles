@@ -2125,6 +2125,7 @@ a.prefs-action { text-decoration: none; }
 [data-watch] .watch-intro { display: block; max-width: 800px;
   margin: var(--space-4) auto 0; padding: 0 var(--space-6); }
 .watch-intro__note { margin: 0 0 var(--space-4); font-size: var(--text-sm); color: var(--fg3); }
+.watch-intro__refused { display: block; margin-top: var(--space-2); color: var(--fg4); }
 .watch-intro__note:empty,
 [data-watch="empty"] .watch-intro__note,
 [data-watch="video"] .watch-intro__setup { display: none; }
