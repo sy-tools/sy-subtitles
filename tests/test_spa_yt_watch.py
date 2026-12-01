@@ -157,3 +157,18 @@ def test_a_refused_translation_is_owned_up_to_over_the_original(server, page):  
 def test_a_translation_that_came_says_nothing_about_refusal(server, page):  # noqa: F811
     _handover(server, page)
     assert page.locator("#watch-refused").count() == 0
+
+
+def test_the_video_opens_where_the_viewer_was_on_youtube(server, page):  # noqa: F811
+    _handover(server, page, data={**DATA, "t": 125.4})
+    page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
+
+
+def test_a_reload_resumes_where_it_was_left_not_where_youtube_was(server, page):  # noqa: F811
+    _handover(server, page, data={**DATA, "t": 125.4})
+    page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
+    page.evaluate("window._vimeoPlayer._setTime(300)")
+    page.wait_for_timeout(1500)
+    page.reload()
+    page.wait_for_function("window._vimeoPlayer && window._vimeoPlayer._currentTime > 0")
+    assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 300) < 1

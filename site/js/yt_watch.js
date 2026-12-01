@@ -52,6 +52,7 @@
       lang: typeof d.lang === 'string' ? d.lang : '',
       tlang: typeof d.tlang === 'string' ? d.tlang : '',
       refusedTlang: typeof d.refusedTlang === 'string' ? d.refusedTlang : '',
+      t: typeof d.t === 'number' && isFinite(d.t) && d.t >= 0 ? d.t : 0,
       rows: d.rows.filter(isRow),
     };
   }
@@ -114,7 +115,10 @@
   // fetch, put back afterwards): YouTube refuses a second request for the
   // same track with 429, and a browser may keep no resource timings
   // (Firefox's fingerprinting protection). Only an answer that could not be
-  // read is asked for again, by the URL the patch or the timings saw. A
+  // read is asked for again, by the URL the patch or the timings saw.
+  // Captions it turned on are turned off again: the viewer's YouTube keeps
+  // the viewer's own setting. Whether they were on is read before loading
+  // the module, which turns YouTube's remembered track on by itself. The moment the viewer was at goes along. A
   // translation the player itself is refused (YouTube's auto-translate
   // answers 429 in some browsers, Firefox among them, where the original
   // track still loads) falls back to the original, and the page says so.
@@ -136,6 +140,8 @@
     var state = p.getPlayerState ? p.getPlayerState() : 1;
     var started = state === 1 || state === 2 || state === 3;
     var wasMuted = p.isMuted ? p.isMuted() : true;
+    var at = p.getCurrentTime ? Math.floor((p.getCurrentTime() || 0) * 10) / 10 : 0;
+    var turnedOn = false;
     var MARK = '/api/timedtext';
     var seen = '';
     var answer = null;
@@ -184,6 +190,7 @@
     };
     var finish = function () {
       unpatch();
+      if (turnedOn) { try { p.unloadModule('captions'); } catch (e) { /* torn down */ } }
       if (started) return;
       p.pauseVideo();
       if (!wasMuted) p.unMute();
@@ -199,7 +206,7 @@
       });
       if (!rows.length) { fail('empty'); return; }
       var u = new g.URL(url, g.location.href);
-      var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', refusedTlang: refusedTlang, rows: rows };
+      var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', refusedTlang: refusedTlang, t: at, rows: rows };
       finish();
       win.location = base + '#/watch/' + video.video_id + '&s=' + encodeURIComponent(JSON.stringify(data));
     };
@@ -246,8 +253,9 @@
       else g.setTimeout(poll, 200);
     };
     var select = function () {
+      turnedOn = !(p.getOption('captions', 'track') || {}).languageCode;
       try { p.loadModule('captions'); } catch (e) { /* already loaded */ }
-      var want = p.getOption('captions', 'track') || {};
+      var want = turnedOn ? {} : p.getOption('captions', 'track') || {};
       if (!want.languageCode) {
         var find = function (ok) { for (var i = 0; i < tracks.length; i++) if (ok(tracks[i])) return tracks[i]; return null; };
         var uk = find(function (t) { return /^uk/.test(t.languageCode); });

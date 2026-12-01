@@ -2186,11 +2186,14 @@ function showWatch(hash) {
     source: { provider: 'yt', id: id, watchUrl: youtubeWatchUrl(id) },
     title: (data && data.title) || id,
     subtitles: data ? YtWatch.cuesFromRows(data.rows) : [],
+    // Only a fresh hand-over carries YouTube's moment; a reload resumes
+    // where this page left off, as the preview does.
+    startSec: parsed.data ? parsed.data.t : null,
   });
   setWatchNote(data ? 'track' : 'none', id, data);
 }
 
-// watch: {source, title, subtitles} for a video that is not a talk's (the watch
+// watch: {source, title, subtitles, startSec} for a video that is not a talk's (the watch
 // page, showWatch): no edits, markers, burns or talk navigation, and the
 // subtitles come with it rather than from the repo.
 function showPreview(talkId, videoSlug, watch) {
@@ -2210,7 +2213,7 @@ function showPreview(talkId, videoSlug, watch) {
   var video = watch ? { slug: videoSlug, title: watch.title, source: watch.source }
     : talk ? (talk.videos || []).find(function(v) { return v.slug === videoSlug; }) : null;
   var handoff = watch ? null : screenHandoff.take(talkId);
-  var startSec = handoff && handoff.videoSlug === videoSlug ? handoff.sec : null;
+  var startSec = watch ? watch.startSec : handoff && handoff.videoSlug === videoSlug ? handoff.sec : null;
 
   // Remember this as the last-viewed video for the talk so the index
   // link points here next time.
