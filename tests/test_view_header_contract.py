@@ -31,7 +31,7 @@ class Route:
     hash: str
     view: str
     drawn_js: str
-    phone_rows: Rows | None
+    phone_rows: Rows
 
 
 INDEX_ROUTE = "/"
@@ -45,15 +45,12 @@ ROUTES = {
         f"#/review/{TALK}", "view-review", "document.querySelectorAll('#review-grid .cell.uk').length > 0", Rows(3, 2)
     ),
     "/preview/": Route(
-        f"#/preview/{TALK}/Test-Video", "view-preview", "!!document.getElementById('mock-player')", None
+        f"#/preview/{TALK}/Test-Video", "view-preview", "!!document.getElementById('mock-player')", Rows(3, 2)
     ),
     "/watch": Route(
-        "#/watch", "view-preview", "document.getElementById('view-preview').dataset.watch === 'empty'", None
+        "#/watch", "view-preview", "document.getElementById('view-preview').dataset.watch === 'empty'", Rows(1, 1)
     ),
 }
-
-# Headers that are not the component yet.
-LEGACY = {"view-preview"}
 
 SLOTS = {"view-header__title", "view-header__aside", "view-header__mode", "header-actions"}
 
@@ -116,10 +113,6 @@ def _headers():
     return {view_id: view.children[0] for view_id, view in _views().items()}
 
 
-def _components():
-    return {view_id: header for view_id, header in _headers().items() if view_id not in LEGACY}
-
-
 def test_every_view_opens_with_a_header():
     views = _views()
     assert views, "no .view found in index.html — the parser lost the page"
@@ -127,32 +120,18 @@ def test_every_view_opens_with_a_header():
         assert "header" in header.classes, f"#{view_id} opens with {header}, not its .header"
 
 
-def test_a_view_header_is_the_component_unless_it_is_legacy():
-    for view_id, header in _components().items():
+def test_every_view_header_is_the_component():
+    # No view is excused, and there is no list to excuse one: an exception here
+    # is where the next hand-made header would go.
+    for view_id, header in _headers().items():
         assert "view-header" in header.classes, (
             f"#{view_id} > .header is not a .view-header: on a phone it gets no compact layout. "
             "Build it from the component's slots (site/styleguide.html, 'View header')."
         )
 
 
-def test_legacy_never_takes_a_header_in():
-    taken_in = sorted(LEGACY - {"view-preview"})
-    assert not taken_in, (
-        f"{taken_in} cannot be legacy: the list exists for the one header that was not migrated with the "
-        "others, and a header leaves it by becoming a .view-header. Build the view's header from the "
-        "component's slots (site/styleguide.html, 'View header') instead of listing it here."
-    )
-
-
-def test_legacy_lists_only_headers_still_to_migrate():
-    headers = _headers()
-    assert set(headers) >= LEGACY, f"LEGACY names views that do not exist: {LEGACY - set(headers)}"
-    migrated = sorted(view_id for view_id in LEGACY if "view-header" in headers[view_id].classes)
-    assert not migrated, f"already a .view-header, so no longer legacy — drop from LEGACY: {migrated}"
-
-
 def test_a_view_header_holds_only_its_slots():
-    for view_id, header in _components().items():
+    for view_id, header in _headers().items():
         for child in header.children:
             assert child.classes & SLOTS, (
                 f"#{view_id} header child {child} is in no slot ({sorted(SLOTS)}): the phone layout cannot place it"
@@ -166,7 +145,7 @@ def test_a_view_header_holds_only_its_slots():
 def test_a_back_link_is_an_arrow_and_a_named_label():
     # translatePage() writes textContent into every [data-i18n] node, so the
     # arrow lives outside the labelled one: a phone hides the word, never the arrow.
-    for view_id, header in _components().items():
+    for view_id, header in _headers().items():
         for link in (n for n in header.descendants() if n.tag == "a" and n.attrs.get("href") == "#/"):
             assert "nav-back" in link.classes, f"#{view_id}: the way home {link} is not a.nav-back"
             assert "data-i18n" not in link.attrs, f"#{view_id}: a translated .nav-back would lose its arrow"
@@ -178,7 +157,7 @@ def test_a_back_link_is_an_arrow_and_a_named_label():
 def test_a_view_header_carries_no_inline_layout():
     # An inline style outranks the phone rules. Only a starting display:none,
     # which JS lifts, is not layout.
-    for view_id, header in _components().items():
+    for view_id, header in _headers().items():
         styled = {
             repr(n): n.attrs["style"]
             for n in header.descendants()
@@ -187,15 +166,25 @@ def test_a_view_header_carries_no_inline_layout():
         assert not styled, f"#{view_id} header styles its slots inline — move it to components.css: {styled}"
 
 
+def test_a_header_says_whether_it_holds_a_switch():
+    # A stylesheet cannot tell a title that a switch follows it, so the header
+    # says it: on a wide screen .view-header--switch keeps the switch in the
+    # middle of the bar, whatever the title and the actions beside it measure.
+    for view_id, header in _headers().items():
+        switches = [c for c in header.children if "view-header__mode" in c.classes]
+        assert len(switches) <= 1, f"#{view_id} header holds {len(switches)} switches"
+        assert ("view-header--switch" in header.classes) == bool(switches), (
+            f"#{view_id}: .view-header--switch goes with a .view-header__mode slot, and only with one"
+        )
+
+
 def test_every_view_has_a_phone_route():
     measured = {route.view for route in ROUTES.values()}
     assert measured == set(_views()), (
         f"views and ROUTES disagree: {measured ^ set(_views())} — a view nobody opens on a phone is not checked on one"
     )
     for prefix, route in ROUTES.items():
-        assert (route.phone_rows is None) == (route.view in LEGACY), (
-            f"{prefix}: a .view-header declares its phone rows, a legacy header has none to hold"
-        )
+        assert isinstance(route.phone_rows, Rows), f"{prefix}: a route declares the rows its header may take on a phone"
 
 
 # `hash.startsWith('/x/')` or `hash === '/x'`, in either quote. The leading slash
@@ -226,6 +215,25 @@ def test_every_router_branch_has_a_phone_route():
     assert branches | {INDEX_ROUTE} == set(ROUTES), (
         f"router branches and ROUTES disagree: {(branches | {INDEX_ROUTE}) ^ set(ROUTES)} — "
         "a new route needs its phone header measured, even when it borrows another route's view"
+    )
+
+
+_COMPONENT_CLASSES = ("view-header", "nav-back", "nav-sep")
+
+
+def _component_classes(header):
+    return {
+        name for node in (header, *header.descendants()) for name in node.classes if name.startswith(_COMPONENT_CLASSES)
+    }
+
+
+def test_the_catalog_shows_every_part_a_view_header_is_built_from():
+    built_from = set().union(*(_component_classes(header) for header in _headers().values()))
+    examples = [n for n in _parse("styleguide.html").descendants() if "view-header" in n.classes]
+    shown = set().union(*(_component_classes(example) for example in examples))
+    assert built_from <= shown, (
+        f"site/styleguide.html draws no .view-header example with {sorted(built_from - shown)}: "
+        "a part of the component ships with its catalog entry"
     )
 
 
