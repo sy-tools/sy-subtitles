@@ -35,12 +35,29 @@ jobs:
   #          keeps that true).
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The dispatch-only pending status below.
+      statuses: write
     outputs:
       code: ${{ steps.detect.outputs.code }}
       data: ${{ steps.detect.outputs.data }}
       whisper: ${{ steps.detect.outputs.whisper }}
       wordlist: ${{ steps.detect.outputs.wordlist }}
     steps:
+      # A dispatched suite is invisible to the PR (see the gate job), so until
+      # the verdict lands the PR shows `gate` as "Expected" with nothing
+      # running — which reads as stuck and got PRs merged past it mid-run.
+      # Pending, linked to this run, makes auto-merge wait for the verdict.
+      - name: Mark the pull request's gate as running
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=pending -f context=gate -f target_url="$TARGET" \
+            -f description="CI dispatched onto this commit — running"
       - uses: actions/checkout@v7
         with:
           # The PR range is measured from the merge base; a shallow clone would

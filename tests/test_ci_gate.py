@@ -236,3 +236,29 @@ def test_every_bot_push_onto_a_pr_branch_dispatches_ci(name: str) -> None:
         )
         assert step.get("env", {}).get("GH_TOKEN"), f"{name} step {step.get('name')!r} dispatches without GH_TOKEN"
     assert workflow["permissions"].get("actions") == "write", f"{name}: dispatching a workflow needs `actions: write`"
+
+
+def test_a_dispatched_run_marks_gate_pending_as_soon_as_it_starts() -> None:
+    """#2035, #1893, #1493: bot-pushed PRs were force-merged mid-run.
+
+    The verdict status above arrives only when the gate job ends, several
+    minutes after the dispatch. Until then the PR shows `gate` as "Expected —
+    waiting for status to be reported" with no run behind it (the dispatched
+    suite is not associated with the PR), which reads as stuck — so the PR was
+    merged past the required check while the real run was still going, and on
+    #2035 that run then failed. A `pending` status posted by the very first
+    job tells the PR a run is in progress and links to it, and auto-merge
+    waits for the verdict instead of a human overriding it.
+    """
+    jobs = _load()["jobs"]
+    first = jobs["changes"]
+    assert "needs" not in first, "the pending status must come from a job that starts immediately"
+    assert first.get("permissions", {}).get("statuses") == "write", "posting a commit status needs `statuses: write`"
+    assert first.get("permissions", {}).get("contents") == "read", (
+        "job permissions replace the workflow's: keep `contents: read`"
+    )
+    step = first["steps"][0]
+    assert "workflow_dispatch" in step.get("if", ""), "only a dispatched run lacks a PR-visible check"
+    run = step.get("run", "")
+    assert "/statuses/" in run and "context=gate" in run and "state=pending" in run
+    assert "target_url" in run, "link the status to the run, or the PR still shows nothing to follow"
