@@ -260,6 +260,16 @@ jobs:
                       print(f"  {slug}: Vimeo SRT failed: {e}")
           PYEOF
 
+      # This commit never meets the pre-commit hook, and amruta.org text
+      # carries U+00A0 (#2035): left in, it turns the hygiene test red on main
+      # for every PR after it. Same fixer as the hook, over the whole talk.
+      - name: Normalize the talk text
+        run: |
+          python -c 'import json, os; print("\n".join(os.path.dirname(m) for m in json.loads(os.environ["NEW_METAS"])))' \
+            | while read -r dir; do
+                find "$dir" -type f -print0 | xargs -0 python -m tools.text_normalize --fix
+              done
+
       - name: Commit
         env:
           GH_TOKEN: ${{ github.token }}
