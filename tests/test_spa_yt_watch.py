@@ -1,0 +1,148 @@
+"""The watch page (#/watch): any YouTube video, with the caption track the
+viewer chose on YouTube drawn the way the preview draws ours.
+
+The track reaches the page from the bookmarklet in the URL fragment
+(js/yt_watch.js); the page keeps it, so the same video plays with it later.
+"""
+
+import json
+from urllib.parse import quote, unquote
+
+import pytest
+
+from tests.test_preview_spa import (  # noqa: F401 — fixtures
+    mock_player_js,
+    mock_youtube_js,
+    page,
+    server,
+    spa_path,
+)
+
+pytestmark = pytest.mark.e2e
+
+VID = "AbCdEfGhIjK"
+DATA = {
+    "title": "1977-01-01 The Spirit",
+    "lang": "en",
+    "tlang": "uk",
+    "rows": [[1000, 3000, "цінність вашого\nдуху незмірна,"], [5000, 2000, "і тому"]],
+}
+
+
+def _handover(base, pg, vid=VID, data=None):
+    payload = quote(json.dumps(data or DATA, ensure_ascii=False), safe="")
+    pg.goto(f"{base}/index.html#/watch/{vid}&s={payload}")
+    pg.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-watch]')")
+
+
+def _overlay_at(pg, sec):
+    pg.evaluate("(s) => window._vimeoPlayer._setTime(s)", sec)
+    pg.wait_for_timeout(150)
+    return pg.evaluate("document.getElementById('subtitle-overlay').textContent")
+
+
+def _shown(pg, selector):
+    return pg.evaluate(
+        "(sel) => { const el = document.querySelector(sel); return !!el && el.getClientRects().length > 0; }",
+        selector,
+    )
+
+
+def test_settings_menu_opens_the_watch_page_in_a_new_tab(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html")
+    link = page.locator("#prefs-watch")
+    assert link.get_attribute("href") == "#/watch"
+    assert link.get_attribute("target") == "_blank"
+    assert link.get_attribute("rel") == "noopener"
+
+
+def test_the_bare_page_asks_for_a_link_and_shows_no_player(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html#/watch")
+    page.wait_for_selector("#view-preview.active[data-watch] #watch-form", state="visible")
+    assert not _shown(page, "#view-preview .player-container")
+    assert _shown(page, "#watch-url")
+    assert page.locator("#watch-bookmarklet").get_attribute("href").startswith("javascript:")
+
+
+def test_a_link_that_is_not_youtube_is_refused_in_place(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html#/watch")
+    page.fill("#watch-url", "https://vimeo.com/12345")
+    page.click("#watch-go")
+    assert page.evaluate("location.hash") == "#/watch"
+    assert page.locator("#watch-note").get_attribute("data-state") == "error"
+
+
+def test_a_youtube_link_plays_and_says_where_its_captions_come_from(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html#/watch")
+    page.fill("#watch-url", f"https://youtu.be/{VID}?si=x")
+    page.click("#watch-go")
+    page.wait_for_function("window._vimeoPlayer")
+    assert page.evaluate("location.hash") == f"#/watch/{VID}"
+    assert f"/embed/{VID}" in page.evaluate("window._vimeoPlayer._src")
+    assert page.locator("#watch-note").get_attribute("data-state") == "none"
+    assert page.locator("#watch-youtube").get_attribute("href") == f"https://www.youtube.com/watch?v={VID}"
+
+
+def test_the_talk_controls_are_not_on_the_watch_page(server, page):  # noqa: F811
+    _handover(server, page)
+    for sel in (".preview-mode-toggle", "#view-preview .header-actions", "#btn-mark", ".preview-list"):
+        assert not _shown(page, sel), sel
+    assert _shown(page, "#btn-fullscreen") and _shown(page, "#btn-fullscreen-below")
+
+
+def test_the_handed_over_track_is_drawn_on_one_line(server, page):  # noqa: F811
+    _handover(server, page)
+    assert _overlay_at(page, 2) == "цінність вашого духу незмірна,"
+    assert _overlay_at(page, 4.5) == ""
+    assert _overlay_at(page, 6) == "і тому"
+
+
+def test_the_hand_over_leaves_the_address_short_and_names_the_track(server, page):  # noqa: F811
+    _handover(server, page)
+    assert page.evaluate("location.hash") == f"#/watch/{VID}"
+    assert page.locator("#watch-note").get_attribute("data-state") == "track"
+    assert "EN → UK" in page.text_content("#watch-note")
+    assert DATA["title"] in page.text_content("#p-title")
+
+
+def test_the_same_video_later_plays_with_the_kept_track(server, page):  # noqa: F811
+    _handover(server, page)
+    page.goto(f"{server}/index.html#/")
+    page.goto(f"{server}/index.html#/watch/{VID}")
+    page.reload()
+    page.wait_for_function("window._vimeoPlayer")
+    assert _overlay_at(page, 6) == "і тому"
+
+
+def test_both_fullscreen_layouts_work_on_the_watch_page(server, page):  # noqa: F811
+    _handover(server, page)
+    page.click("#btn-fullscreen-below")
+    page.wait_for_function("document.getElementById('view-preview').classList.contains('fs-mode')")
+    assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
+    assert _overlay_at(page, 6) == "і тому"
+    assert not _shown(page, "#watch-form")
+
+
+def test_the_mark_key_does_nothing_on_the_watch_page(server, page):  # noqa: F811
+    _handover(server, page)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    _overlay_at(page, 2)
+    page.keyboard.press("m")
+    page.wait_for_timeout(100)
+    assert errors == []
+    assert not page.evaluate("!!document.querySelector('.cell-text, #marker-list li')")
+
+
+def test_leaving_for_a_talk_brings_its_controls_back(server, page):  # noqa: F811
+    _handover(server, page)
+    page.goto(f"{server}/index.html#/preview/2001-01-01_Test-Talk/Test-Video")
+    page.wait_for_selector(".preview-mode-toggle", state="visible")
+    assert page.evaluate("document.getElementById('view-preview').hasAttribute('data-watch')") is False
+
+
+def test_the_bookmark_returns_to_this_page_with_its_query(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html?repo=sy-tools/sy-subtitles#/watch")
+    page.wait_for_selector("#watch-form", state="visible")
+    href = page.locator("#watch-bookmarklet").get_attribute("href")
+    assert json.dumps(f"{server}/index.html?repo=sy-tools/sy-subtitles") in unquote(href)

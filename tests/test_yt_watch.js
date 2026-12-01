@@ -1,0 +1,264 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert');
+
+const W = require('../site/js/yt_watch');
+
+describe('watchVideoId', () => {
+  const ID = 'abcDEF123_-';
+  for (const text of [
+    'https://www.youtube.com/watch?v=' + ID,
+    'https://www.youtube.com/watch?feature=share&v=' + ID + '&t=42s',
+    'youtube.com/watch?v=' + ID,
+    'https://m.youtube.com/watch?v=' + ID,
+    'https://youtu.be/' + ID + '?si=xyz',
+    'https://www.youtube.com/embed/' + ID,
+    'https://www.youtube.com/live/' + ID + '?feature=share',
+    'https://www.youtube.com/shorts/' + ID,
+    '  ' + ID + '  ',
+  ]) {
+    it('reads the id from ' + JSON.stringify(text), () => {
+      assert.strictEqual(W.watchVideoId(text), ID);
+    });
+  }
+
+  for (const text of ['', 'hello', 'https://vimeo.com/12345', 'https://www.youtube.com/watch?v=short',
+    'https://evil.example/watch?v=' + ID, 'javascript:alert(1)//' + ID]) {
+    it('refuses ' + JSON.stringify(text), () => {
+      assert.strictEqual(W.watchVideoId(text), '');
+    });
+  }
+});
+
+describe('cuesFromRows', () => {
+  it('turns [start, duration, text] rows into the preview\'s cues', () => {
+    assert.deepStrictEqual(W.cuesFromRows([[1000, 2000, 'one'], [4000, 1000, 'two']]), [
+      { startMs: 1000, endMs: 3000, text: 'one' },
+      { startMs: 4000, endMs: 5000, text: 'two' },
+    ]);
+  });
+
+  it('draws a cue on one line: its line breaks become spaces', () => {
+    assert.strictEqual(W.cuesFromRows([[0, 1000, 'a  line\nand\n another ']])[0].text, 'a line and another');
+  });
+
+  it('drops rows with no text: YouTube\'s line-append events', () => {
+    assert.deepStrictEqual(W.cuesFromRows([[0, 500, '\n'], [500, 500, ''], [1000, 500, 'x']]).map(c => c.text), ['x']);
+  });
+
+  it('ends a cue where the next begins, since the preview shows one cue at a time', () => {
+    const cues = W.cuesFromRows([[0, 5000, 'a'], [3000, 4000, 'b']]);
+    assert.deepStrictEqual(cues.map(c => [c.startMs, c.endMs]), [[0, 3000], [3000, 7000]]);
+  });
+
+  it('orders rows by start', () => {
+    assert.deepStrictEqual(W.cuesFromRows([[3000, 500, 'b'], [0, 500, 'a']]).map(c => c.text), ['a', 'b']);
+  });
+
+  it('skips malformed rows instead of throwing', () => {
+    assert.deepStrictEqual(W.cuesFromRows([null, [1, 'x'], ['a', 1, 'y'], [0, 10, 'ok'], [5, -1, 'neg']]).map(c => c.text), ['ok']);
+    assert.deepStrictEqual(W.cuesFromRows('nope'), []);
+  });
+});
+
+describe('watch hash', () => {
+  const data = { title: 'A talk', lang: 'en', tlang: 'uk', rows: [[0, 1000, 'привіт & #/?']] };
+
+  it('round-trips the bookmarklet\'s hand-over', () => {
+    const hash = W.watchHash('abcDEF123_-', data);
+    assert.ok(hash.startsWith('#/watch/abcDEF123_-&s='), hash);
+    assert.deepStrictEqual(W.parseWatchHash(hash), { id: 'abcDEF123_-', data: data });
+  });
+
+  it('reads a bare route', () => {
+    assert.deepStrictEqual(W.parseWatchHash('#/watch'), { id: '', data: null });
+    assert.deepStrictEqual(W.parseWatchHash('#/watch/abcDEF123_-'), { id: 'abcDEF123_-', data: null });
+  });
+
+  it('keeps the video when the hand-over is unreadable', () => {
+    assert.deepStrictEqual(W.parseWatchHash('#/watch/abcDEF123_-&s=%7Bbroken'), { id: 'abcDEF123_-', data: null });
+    assert.deepStrictEqual(W.parseWatchHash('#/watch/abcDEF123_-&s=' + encodeURIComponent('"str"')), { id: 'abcDEF123_-', data: null });
+  });
+
+  it('refuses an id that is not a YouTube id', () => {
+    assert.deepStrictEqual(W.parseWatchHash('#/watch/<script>'), { id: '', data: null });
+  });
+});
+
+describe('subtitle cache', () => {
+  function memStore() {
+    const m = new Map();
+    return {
+      getItem: k => (m.has(k) ? m.get(k) : null),
+      setItem: (k, v) => { m.set(k, String(v)); },
+      removeItem: k => { m.delete(k); },
+      m,
+    };
+  }
+  const data = n => ({ title: 't' + n, lang: 'en', tlang: '', rows: [[0, 1, 'x' + n]] });
+  const id = n => ('video' + String(n).padStart(6, '0')).slice(0, 11);
+
+  it('gives back what was saved for a video', () => {
+    const s = memStore();
+    W.saveWatchSubs(s, id(1), data(1), 1);
+    assert.deepStrictEqual(W.loadWatchSubs(s, id(1)), data(1));
+    assert.strictEqual(W.loadWatchSubs(s, id(2)), null);
+  });
+
+  it('keeps only the most recently saved videos', () => {
+    const s = memStore();
+    for (let n = 0; n < W.WATCH_CACHE_MAX + 2; n++) W.saveWatchSubs(s, id(n), data(n), n);
+    assert.strictEqual(W.loadWatchSubs(s, id(0)), null);
+    assert.strictEqual(W.loadWatchSubs(s, id(1)), null);
+    assert.deepStrictEqual(W.loadWatchSubs(s, id(W.WATCH_CACHE_MAX + 1)), data(W.WATCH_CACHE_MAX + 1));
+  });
+
+  it('survives a full store and a corrupt entry', () => {
+    const s = memStore();
+    s.setItem = () => { throw new Error('QuotaExceededError'); };
+    assert.doesNotThrow(() => W.saveWatchSubs(s, id(1), data(1), 1));
+    const t = memStore();
+    t.setItem(W.WATCH_CACHE_KEY, '{nope');
+    assert.strictEqual(W.loadWatchSubs(t, id(1)), null);
+    assert.doesNotThrow(() => W.saveWatchSubs(t, id(1), data(1), 1));
+    assert.deepStrictEqual(W.loadWatchSubs(t, id(1)), data(1));
+  });
+});
+
+describe('trackLabel', () => {
+  it('names a track YouTube translates', () => {
+    assert.strictEqual(W.trackLabel({ lang: 'en', tlang: 'uk' }), 'EN → UK');
+  });
+  it('names a track as it is', () => {
+    assert.strictEqual(W.trackLabel({ lang: 'uk', tlang: '' }), 'UK');
+    assert.strictEqual(W.trackLabel(null), '');
+  });
+});
+
+function fakeYouTube(opts) {
+  opts = opts || {};
+  const calls = { alerts: [], setTrack: [], fetched: [], cleared: 0 };
+  const popup = { location: null, closed: false, close() { this.closed = true; } };
+  let entries = opts.entries || [];
+  const track = opts.track || {};
+  const player = {
+    getVideoData: () => ({ video_id: 'abcDEF123_-', title: 'The Spirit' }),
+    getPlayerResponse: () => ({ captions: { playerCaptionsTracklistRenderer: { captionTracks: opts.tracks || [] } } }),
+    loadModule() {},
+    getOption: () => track,
+    setOption(mod, key, value) {
+      calls.setTrack.push(value);
+      if (value && value.languageCode && !opts.neverLoads) {
+        const q = 'lang=' + value.languageCode + (value.translationLanguage ? '&tlang=' + value.translationLanguage.languageCode : '');
+        entries = entries.concat([{ name: 'https://www.youtube.com/api/timedtext?v=abcDEF123_-&' + q + '&fmt=srv3' }]);
+      }
+    },
+  };
+  const g = {
+    document: { getElementById: id => (id === 'movie_player' && !opts.noPlayer ? player : null) },
+    performance: {
+      clearResourceTimings() { calls.cleared++; entries = []; },
+      getEntriesByType: () => entries,
+    },
+    fetch(url) {
+      calls.fetched.push(url);
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(opts.json || { events: [
+        { tStartMs: 0, dDurationMs: 1000, segs: [{ utf8: 'Hello ' }, { utf8: 'world' }] },
+        { tStartMs: 900, dDurationMs: 10, aAppend: 1, segs: [{ utf8: '\n' }] },
+        { tStartMs: 1500, dDurationMs: 500 },
+      ] }) });
+    },
+    open() { calls.opened = true; return opts.blocked ? null : popup; },
+    alert(m) { calls.alerts.push(m); },
+    setTimeout: (fn) => { Promise.resolve().then(fn); return 1; },
+    URL,
+  };
+  return { g, calls, popup };
+}
+
+const MSG = { noPlayer: 'NOPLAYER', noTracks: 'NOTRACKS', failed: 'FAILED', blocked: 'BLOCKED' };
+const BASE = 'https://example.test/app/';
+const settle = () => new Promise(r => setTimeout(r, 20));
+
+describe('ytGrab (the bookmarklet)', () => {
+  it('hands the track the viewer has on over to the watch page', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en', translationLanguage: { languageCode: 'uk' } } });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, []);
+    assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'en', translationLanguage: { languageCode: 'uk' } });
+    assert.ok(/[?&]fmt=json3(&|$)/.test(f.calls.fetched[0]), f.calls.fetched[0]);
+    const got = W.parseWatchHash(f.popup.location.slice(BASE.length));
+    assert.ok(f.popup.location.startsWith(BASE + '#/watch/'), f.popup.location);
+    assert.deepStrictEqual(got, { id: 'abcDEF123_-', data: {
+      title: 'The Spirit', lang: 'en', tlang: 'uk', rows: [[0, 1000, 'Hello world'], [900, 10, '\n']],
+    } });
+  });
+
+  it('turns on a Ukrainian track when captions are off and one exists', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }, { languageCode: 'uk', kind: '' }] });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'uk', kind: '' });
+  });
+
+  it('otherwise has YouTube translate the English track into Ukrainian', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'de', kind: '' }, { languageCode: 'en', kind: 'asr' }, { languageCode: 'en', kind: '' }] });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'en', kind: '', translationLanguage: { languageCode: 'uk' } });
+    assert.strictEqual(W.parseWatchHash(f.popup.location.slice(BASE.length)).data.tlang, 'uk');
+  });
+
+  it('reloads the track so its URL is among the timings, even a long-watched page\'s', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' } });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.strictEqual(f.calls.cleared, 1);
+    assert.deepStrictEqual(f.calls.setTrack[0], {});
+  });
+
+  it('says so, and opens nothing, off a YouTube video page', () => {
+    const f = fakeYouTube({ noPlayer: true });
+    W.ytGrab(BASE, MSG, f.g);
+    assert.deepStrictEqual(f.calls.alerts, ['NOPLAYER']);
+    assert.ok(!f.calls.opened);
+  });
+
+  it('says so, and opens nothing, for a video with no captions', () => {
+    const f = fakeYouTube({ tracks: [] });
+    W.ytGrab(BASE, MSG, f.g);
+    assert.deepStrictEqual(f.calls.alerts, ['NOTRACKS']);
+    assert.ok(!f.calls.opened);
+  });
+
+  it('says so when the browser blocks the new tab', () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], blocked: true });
+    W.ytGrab(BASE, MSG, f.g);
+    assert.deepStrictEqual(f.calls.alerts, ['BLOCKED']);
+  });
+
+  it('closes the tab and says so when the track never loads', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], neverLoads: true });
+    let ticks = 0;
+    f.g.setTimeout = (fn) => { ticks++; Promise.resolve().then(fn); return ticks; };
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.ok(f.popup.closed);
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED']);
+    assert.ok(ticks > 5 && ticks < 200, 'polls a bounded number of times: ' + ticks);
+  });
+});
+
+describe('bookmarkletHref', () => {
+  it('is a javascript: URL that carries the page base and messages', () => {
+    const href = W.bookmarkletHref(BASE, MSG);
+    assert.ok(href.startsWith('javascript:'));
+    const code = decodeURIComponent(href.slice('javascript:'.length));
+    assert.ok(code.includes(JSON.stringify(BASE)) && code.includes('NOTRACKS'));
+    assert.doesNotThrow(() => new Function(code.replace(/^void\s*/, '')), 'the bookmark must parse');
+  });
+
+  it('survives a browser stripping newlines from a dragged link', () => {
+    assert.ok(!/[\n\r]/.test(W.bookmarkletHref(BASE, MSG)));
+  });
+});

@@ -77,6 +77,7 @@ var SHELL_ASSETS = [
   'js/float_panel.js',
   'js/fs_subs_scale.js',
   'js/fs_below_layout.js',
+  'js/yt_watch.js',
   'js/paragraph_timing.js',
   'js/html_escape.js',
   'js/srt_align.js',
