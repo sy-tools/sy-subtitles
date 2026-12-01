@@ -100,6 +100,7 @@ def test_the_hand_over_leaves_the_address_short_and_names_the_track(server, page
     assert page.locator("#watch-note").get_attribute("data-state") == "track"
     assert "EN → UK" in page.text_content("#watch-note")
     assert DATA["title"] in page.text_content("#p-title")
+    assert page.text_content("#p-title-video") == ""
 
 
 def test_the_same_video_later_plays_with_the_kept_track(server, page):  # noqa: F811
