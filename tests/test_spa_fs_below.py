@@ -1,0 +1,233 @@
+"""Fullscreen with the subtitles below the video (Shift+F, the second button).
+
+The band must leave the picture alone (the speaker's face), span the screen
+rather than the video, and hold one height for the whole talk — a band that
+followed each cue would bounce the video above it. The overlay layout (F) keeps
+drawing what the burn renders; tests/test_spa_fs_subtitle_box.py holds that.
+"""
+
+import pytest
+
+from tests.test_spa_fs_subtitle_box import CUES, _settle, page, served_site  # noqa: F401 — fixtures
+
+pytestmark = pytest.mark.e2e
+
+SHORT = "Так."
+
+
+def _enter_below(pg, vw, vh, cues=CUES, aspect="16 / 9", provider=None):
+    pg.set_viewport_size({"width": vw, "height": vh})
+    pg.evaluate(
+        """({cues, aspect, provider}) => {
+            const vp = document.getElementById('view-preview');
+            if (provider) vp.dataset.provider = provider; else delete vp.dataset.provider;
+            const fr = document.getElementById('vimeo-player');
+            fr.src = 'about:blank#loaded';
+            fr.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;';
+            previewState = {subtitles: cues.map(text => ({text})), srtLang: 'uk', edits: {}};
+            vp.classList.add('active', 'fs-mode');
+            vp.setAttribute('data-fs-layout', 'below');
+            vp.style.setProperty('--preview-aspect', aspect);
+            layoutBelowBand();
+        }""",
+        {"cues": cues, "aspect": aspect, "provider": provider},
+    )
+    _settle(pg)
+
+
+def _show(pg, text):
+    pg.evaluate(
+        """(text) => {
+            const ov = document.getElementById('subtitle-overlay');
+            if (text) fillFullscreenSubtitle(ov, text); else ov.textContent = '';
+        }""",
+        text,
+    )
+
+
+def _state(pg):
+    return pg.evaluate(
+        """() => {
+            const rect = el => { const r = el.getBoundingClientRect();
+                return {left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height}; };
+            const ov = document.getElementById('subtitle-overlay');
+            const cs = getComputedStyle(ov);
+            const h = document.getElementById('fs-subs-resize');
+            return {
+                band: rect(ov),
+                wrap: rect(document.querySelector('#view-preview .video-wrap')),
+                iframe: rect(document.getElementById('vimeo-player')),
+                handle: Object.assign(rect(h), {display: getComputedStyle(h).display}),
+                font: parseFloat(cs.fontSize),
+                bg: cs.backgroundImage,
+                bgColor: cs.backgroundColor,
+                color: cs.color,
+                textShadow: cs.textShadow,
+                overflows: ov.scrollHeight > ov.clientHeight + 1,
+                scale: document.documentElement.style.getPropertyValue('--fs-below-scale'),
+                stored: localStorage.getItem('sy.fs_below_scale'),
+                burnScale: document.documentElement.style.getPropertyValue('--preview-subs-scale'),
+                burnStored: localStorage.getItem('sy.preview_subs_h.__default'),
+            };
+        }"""
+    )
+
+
+@pytest.mark.parametrize(("vw", "vh"), [(1280, 800), (2560, 1080), (844, 390)])
+@pytest.mark.parametrize("provider", ["vimeo", "yt"])
+def test_the_band_spans_the_screen_under_the_video(page, vw, vh, provider):  # noqa: F811
+    _enter_below(page, vw, vh, provider=provider)
+    _show(page, CUES[0])
+    s = _state(page)
+    assert s["band"]["left"] == pytest.approx(0, abs=0.6)
+    assert s["band"]["width"] == pytest.approx(vw, abs=0.6)
+    assert s["band"]["bottom"] == pytest.approx(vh, abs=0.6)
+    assert s["iframe"]["bottom"] <= s["band"]["top"] + 0.6, "the video must end where the band begins"
+    assert s["wrap"]["height"] == pytest.approx(vh - s["band"]["height"], abs=0.6)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_band_is_one_plane_with_the_letterbox_in_the_themes_text_colour(page, theme):  # noqa: F811
+    page.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", theme)
+    _enter_below(page, 1280, 800)
+    _show(page, CUES[0])
+    s = _state(page)
+    assert s["bg"] == "none"
+    letterbox = page.evaluate(
+        "() => { const d = document.createElement('div');"
+        " d.style.background = 'var(--player-letterbox, transparent)';"
+        " document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }"
+    )
+    assert s["bgColor"] == letterbox
+    assert s["textShadow"] == "none"
+    assert s["color"] == page.evaluate(
+        "() => { const d = document.createElement('div'); d.style.color = 'var(--fg)';"
+        " document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }"
+    )
+
+
+def test_the_band_holds_its_height_across_cues_and_gaps(page):  # noqa: F811
+    _enter_below(page, 1280, 800)
+    heights = []
+    for text in (CUES[0], SHORT, "", CUES[-1]):
+        _show(page, text)
+        heights.append(_state(page)["band"]["height"])
+    assert max(heights) - min(heights) < 0.6, heights
+
+
+def test_the_longest_cue_fits_the_band(page):  # noqa: F811
+    _enter_below(page, 1280, 800)
+    _show(page, CUES[0])
+    assert not _state(page)["overflows"]
+
+
+def test_a_talk_of_short_cues_gets_a_lower_band(page):  # noqa: F811
+    _enter_below(page, 1280, 800, cues=[SHORT])
+    short = _state(page)["band"]["height"]
+    _enter_below(page, 1280, 800)
+    assert _state(page)["band"]["height"] > short + 10
+
+
+def test_a_16_9_screen_opens_at_the_overlay_layouts_font(page):  # noqa: F811
+    _enter_below(page, 1920, 1080)
+    assert _state(page)["font"] == pytest.approx(1920 * 0.04, abs=0.6)
+
+
+@pytest.mark.parametrize(("vw", "vh"), [(390, 844), (1280, 800)])
+def test_the_band_never_takes_more_than_its_share_of_the_height(page, vw, vh):  # noqa: F811
+    page.evaluate("() => document.documentElement.style.setProperty('--fs-below-scale', '4')")
+    _enter_below(page, vw, vh)
+    assert _state(page)["band"]["height"] <= 0.45 * vh + 1
+
+
+def _drag(pg, dy):
+    s = _state(pg)
+    x = s["handle"]["left"] + s["handle"]["width"] / 2
+    y = s["handle"]["top"] + s["handle"]["height"] / 2
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move(x, y + dy / 2)
+    pg.mouse.move(x, y + dy)
+    pg.mouse.up()
+    pg.evaluate("() => layoutBelowBand()")
+    _settle(pg)
+
+
+def test_the_handle_spans_the_bands_top_edge_and_stays_off_the_video(page):  # noqa: F811
+    _enter_below(page, 1280, 800)
+    s = _state(page)
+    assert s["handle"]["display"] == "block"
+    assert s["handle"]["left"] == pytest.approx(0, abs=1)
+    assert s["handle"]["width"] == pytest.approx(1280, abs=1)
+    assert s["handle"]["top"] == pytest.approx(s["band"]["top"], abs=1)
+    assert s["handle"]["top"] >= s["iframe"]["bottom"] - 0.6, "the strip must not take the player's clicks"
+
+
+def test_the_grip_is_a_line_across_the_whole_edge(page):  # noqa: F811
+    _enter_below(page, 1280, 800)
+    width = page.evaluate(
+        "() => parseFloat(getComputedStyle(document.getElementById('fs-subs-resize'), '::before').width)"
+    )
+    assert width == pytest.approx(1280, abs=1)
+
+
+def test_dragging_up_grows_the_font_and_stores_its_own_scale(page):  # noqa: F811
+    _enter_below(page, 1280, 800)
+    before = _state(page)
+    _drag(page, -40)
+    after = _state(page)
+    assert after["font"] > before["font"]
+    assert after["band"]["top"] < before["band"]["top"]
+    assert float(after["stored"]) == pytest.approx(float(after["scale"]), abs=1e-6)
+    assert after["burnScale"] == "", "the burn's scale must not move"
+    assert after["burnStored"] is None
+
+
+def test_a_double_click_resets_the_below_scale(page):  # noqa: F811
+    _enter_below(page, 1280, 800)
+    first = _state(page)
+    _drag(page, -40)
+    s = _state(page)
+    page.mouse.dblclick(s["handle"]["left"] + s["handle"]["width"] / 2, s["handle"]["top"] + s["handle"]["height"] / 2)
+    page.evaluate("() => layoutBelowBand()")
+    _settle(page)
+    after = _state(page)
+    assert after["stored"] is None
+    assert after["scale"] == ""
+    assert after["font"] == pytest.approx(first["font"], abs=0.1)
+
+
+def test_the_button_opens_the_below_layout(page):  # noqa: F811
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.evaluate("() => { document.getElementById('view-preview').classList.add('active'); }")
+    page.click("#btn-fullscreen-below")
+    assert page.evaluate("() => document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
+    assert page.evaluate("() => document.getElementById('view-preview').classList.contains('fs-mode')")
+
+
+def test_plain_fullscreen_after_below_is_the_overlay_layout(page):  # noqa: F811
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.evaluate("() => { document.getElementById('view-preview').classList.add('active'); }")
+    page.evaluate("() => { SPA.toggleFullscreen('below'); SPA.toggleFullscreen(); SPA.toggleFullscreen('overlay'); }")
+    assert page.evaluate("() => document.getElementById('view-preview').getAttribute('data-fs-layout')") is None
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_grip_is_drawn_in_the_themes_text_colour(page, theme):  # noqa: F811
+    page.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", theme)
+    _enter_below(page, 1280, 800)
+    grip, fg = page.evaluate(
+        """() => {
+            const g = getComputedStyle(document.getElementById('fs-subs-resize'), '::before').backgroundColor;
+            const d = document.createElement('div'); d.style.color = 'var(--fg)';
+            document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove();
+            return [g, c];
+        }"""
+    )
+    assert grip == fg, "a white grip vanishes on the light band"
+
+
+def test_the_handle_stays_while_the_pointer_is_the_players(page):  # noqa: F811
+    _enter_below(page, 1280, 800)
+    page.evaluate("() => { document.getElementById('fs-idle-shield').dataset.state = 'vimeo'; }")
+    assert _state(page)["handle"]["display"] == "block", "the player's menus open upwards, never over the band"

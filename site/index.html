@@ -74,6 +74,7 @@
 <script src="js/float_panel.js"></script>
 <script src="js/help_mini.js"></script>
 <script src="js/fs_subs_scale.js"></script>
+<script src="js/fs_below_layout.js"></script>
 <script src="js/pending_action.js"></script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
@@ -353,6 +354,9 @@
       <select id="srt-lang-select" class="select-chip" style="display:none" data-i18n-title="title.srt_lang"></select>
       <button id="btn-mark" onclick="SPA.addMarkOrEdit()" data-i18n-title="btn.mark_title" data-i18n="btn.mark">&#x1F4CC; Mark</button>
       <button id="btn-fullscreen" onclick="SPA.toggleFullscreen()" title="F = fullscreen" style="padding:4px 10px;font-size:16px;">&#x2922;</button>
+      <button id="btn-fullscreen-below" type="button" class="fs-below-btn" onclick="SPA.toggleFullscreen('below')"
+              data-i18n-title="preview.fs_below" data-i18n-aria-label="preview.fs_below"
+              aria-label="Fullscreen, subtitles below the video (Shift+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1"/><line x1="6" y1="19" x2="18" y2="19"/><line x1="8" y1="22" x2="16" y2="22"/></svg></button>
     </div>
   </div>
   <div class="preview-list">
@@ -2309,6 +2313,8 @@ function showPreview(talkId, videoSlug) {
     // Re-run the height logic on a fullscreen toggle too (not just text changes),
     // so a toggle while paused re-pins correctly for the new mode.
     var fs = !!(viewEl && viewEl.classList.contains('fs-mode'));
+    var fsBelow = fs && viewEl.getAttribute('data-fs-layout') === 'below';
+    if (fsBelow) layoutBelowBandIfStale();
     var modeChanged = fs !== previewState.lastFsMode;
     previewState.lastFsMode = fs;
     // ...and whenever the fullscreen text is laid out anew under a cue still
@@ -2328,7 +2334,9 @@ function showPreview(talkId, videoSlug) {
         // of collapsing and bouncing. Inline `height` with `important` priority
         // — fullscreen sets `height: auto !important` and forces min-height to
         // 0, so only this wins in every mode.
-        overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
+        // Below the video the band's height is fixed for the talk already.
+        if (fsBelow) overlayEl.style.removeProperty('height');
+        else overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
         overlayEl.textContent = '';
       } else if (fs) {
         // Fullscreen: keep an explicit measured px height every subtitle so the
@@ -2338,7 +2346,7 @@ function showPreview(talkId, videoSlug) {
         // burned video's will (fillFullscreenSubtitle, js/burn_video.js).
         fillFullscreenSubtitle(overlayEl, text);
         overlayEl.style.removeProperty('height');
-        overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
+        if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
       } else {
         // Embedded: release to the natural content (auto-expand) or the user's
         // resized height (var) — instant, no transition, per design.
@@ -2771,6 +2779,99 @@ SPA.resumePlayer = function() {
   if (document.activeElement) document.activeElement.blur();
 };
 
+// --- Fullscreen, subtitles below the video (js/fs_below_layout.js) ---
+// The band's height is the talk's tallest cue at the current font, so the
+// video above it holds still from cue to cue. Lines are counted in the browser,
+// laid out by the same fillFullscreenSubtitle the band draws with, because only
+// the page's own text layout knows where its lines break.
+function belowCueTexts() {
+  var subs = (previewState && previewState.subtitles) || [];
+  var lang = previewState.srtLang || 'uk';
+  var edits = (previewState.edits && previewState.edits[lang]) || {};
+  var seen = Object.create(null), texts = [];
+  for (var i = 0; i < subs.length; i++) {
+    var text = Object.prototype.hasOwnProperty.call(edits, i) ? edits[i] : subs[i].text;
+    if (text && !seen[text]) { seen[text] = true; texts.push(text); }
+  }
+  return texts;
+}
+
+var _belowLinesCache = { key: '', lines: 0 };
+function measureBelowLines(container, texts, textW, fontPx) {
+  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
+  if (_belowLinesCache.key === key) return _belowLinesCache.lines;
+  var probe = document.getElementById('fs-below-probe');
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.id = 'fs-below-probe';
+    probe.className = 'fs-below-probe';
+    probe.setAttribute('aria-hidden', 'true');
+    container.appendChild(probe);
+  }
+  probe.style.width = textW + 'px';
+  probe.style.fontSize = fontPx + 'px';
+  probe.textContent = '';
+  var frag = document.createDocumentFragment();
+  texts.forEach(function(text) {
+    var cue = document.createElement('div');
+    fillFullscreenSubtitle(cue, text);
+    frag.appendChild(cue);
+  });
+  probe.appendChild(frag);
+  var heights = Array.prototype.map.call(probe.children, function(c) { return c.getBoundingClientRect().height; });
+  probe.textContent = '';
+  var lines = belowLinesFromHeights(heights, fontPx, BURN_GEOMETRY);
+  _belowLinesCache = { key: key, lines: lines };
+  return lines;
+}
+
+function belowStoredScale() {
+  var v = parseFloat(document.documentElement.style.getPropertyValue('--fs-below-scale'));
+  return isFinite(v) && v > 0 ? v : 1;
+}
+
+function layoutBelowBand() {
+  var view = document.getElementById('view-preview');
+  var container = view && view.querySelector('.player-container');
+  if (!container) return;
+  var W = container.clientWidth, H = container.clientHeight;
+  if (!W || !H) return;
+  var g = BURN_GEOMETRY;
+  var texts = belowCueTexts();
+  var side = belowPads(1, W, g).side;
+  var fontFor = function(lines) {
+    var band = belowScaleBand(W, H, lines, g, BELOW_SCALE_MIN, BELOW_SCALE_MAX);
+    return belowFontPx(W, Math.max(band.min, Math.min(belowStoredScale(), band.max)), g);
+  };
+  var font = fontFor(BELOW_DEFAULT_LINES);
+  var lines = texts.length ? measureBelowLines(container, texts, W - 2 * side, font) : BELOW_DEFAULT_LINES;
+  // More lines than first assumed can push the band past its share: shrink to
+  // fit, and count again — a smaller font never wraps into more lines.
+  var capped = fontFor(lines);
+  if (capped < font) {
+    font = capped;
+    if (texts.length) lines = measureBelowLines(container, texts, W - 2 * side, font);
+  }
+  var props = belowBandProps(lines, font, W, g);
+  Object.keys(props).forEach(function(name) { view.style.setProperty(name, props[name]); });
+  view.dataset.belowLines = String(lines);
+}
+
+// Called every frame by the render loop: re-lays the band only when what it is
+// measured from has changed (screen, scale, font, the cues or their edits).
+var _belowLaidOut = '';
+function layoutBelowBandIfStale() {
+  var lang = previewState.srtLang || 'uk';
+  var edits = (previewState.edits && previewState.edits[lang]) || {};
+  var editSig = 0;
+  for (var k in edits) editSig += 1 + String(edits[k]).length;
+  var key = window.innerWidth + 'x' + window.innerHeight + '*' + belowStoredScale() + '#' + fontsLanded
+    + '|' + lang + '|' + ((previewState.subtitles || []).length) + '|' + editSig;
+  if (key === _belowLaidOut) return;
+  _belowLaidOut = key;
+  layoutBelowBand();
+}
+
 // True between the synchronous .fs-mode add and the requestFullscreen
 // promise resolving — used by syncFsMode to avoid clearing our class on
 // a foreign fullscreenchange (e.g. a Vimeo iframe going FS and back)
@@ -2786,7 +2887,9 @@ const fsEl = () => document.fullscreenElement
   || document.mozFullScreenElement
   || document.msFullscreenElement;
 
-SPA.toggleFullscreen = function() {
+// layout: 'below' puts the subtitles in a band under the video
+// (layoutBelowBand); anything else is the overlay layout the burn reproduces.
+SPA.toggleFullscreen = function(layout) {
   var el = document.getElementById('view-preview');
   if (!el) return;
   var nativeIsOn = fsEl() === el;
@@ -2813,8 +2916,11 @@ SPA.toggleFullscreen = function() {
   // headless browsers may not fire it at all. Without this the overlay
   // would render at the embedded base 32px font until (or unless) the
   // event arrives.
+  if (layout === 'below') el.setAttribute('data-fs-layout', 'below');
+  else el.removeAttribute('data-fs-layout');
   el.classList.add('fs-mode');
   document.body.classList.add('sy-fs-active');
+  if (layout === 'below') layoutBelowBand();
   SY_CSS_ONLY_FS = true;
   SY_FS_WANTED = true;
 
@@ -3918,7 +4024,7 @@ document.addEventListener('keydown', function(e) {
   // these surfaces — the player's other buttons deliberately leave Space to the
   // video.
   if (e.target && e.target.closest && e.target.closest('.prefs, .float-panel, .export-pop')) return;
-  if (isFullscreenKey(e)) { SPA.toggleFullscreen(); return; }
+  if (isFullscreenKey(e)) { SPA.toggleFullscreen(fullscreenLayout(e)); return; }
   // preventDefault: the handler moves focus into the new comment field, and
   // the press would otherwise go on to type its own letter there.
   if (isMarkKey(e)) { e.preventDefault(); SPA.addMarkOrEdit(); return; }

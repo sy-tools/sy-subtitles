@@ -652,7 +652,7 @@ describe('Fullscreen mode', () => {
   });
 
   it('F key handler calls toggleFullscreen', () => {
-    assert.ok(/if \(isFullscreenKey\(e\)\) \{ SPA\.toggleFullscreen\(\);/.test(html),
+    assert.ok(/if \(isFullscreenKey\(e\)\) \{ SPA\.toggleFullscreen\(fullscreenLayout\(e\)\);/.test(html),
       'the keyboard handler must toggle fullscreen on isFullscreenKey (js/preview_keys.js)');
   });
 
@@ -825,6 +825,9 @@ describe('Theme: CSS variable completeness', () => {
     });
     // The fullscreen band's geometry is written by JS at boot, not in a sheet.
     require('../site/js/burn_video').applyBurnGeometry({ setProperty: (name) => varDefs.add(name) });
+    // ...and so is the "subtitles below" band (layoutBelowBand).
+    Object.keys(require('../site/js/fs_below_layout').belowBandProps(1, 1, 1, require('../site/js/burn_geometry')))
+      .forEach((name) => varDefs.add(name));
     var missing = [...varUsages].filter(v => !varDefs.has(v));
     assert.strictEqual(missing.length, 0, 'Undefined CSS vars: ' + missing.join(', '));
   });

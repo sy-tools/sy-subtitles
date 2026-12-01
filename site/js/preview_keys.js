@@ -20,6 +20,12 @@ function isFullscreenKey(e) {
   return isPlainPress(e) && FULLSCREEN_KEYS.indexOf(e.key.toLowerCase()) !== -1;
 }
 
+// Shift picks the layout with the subtitles under the video.
+function fullscreenLayout(e) {
+  if (!isFullscreenKey(e)) return null;
+  return e.shiftKey ? 'below' : 'overlay';
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { isMarkKey: isMarkKey, isFullscreenKey: isFullscreenKey };
+  module.exports = { isMarkKey: isMarkKey, isFullscreenKey: isFullscreenKey, fullscreenLayout: fullscreenLayout };
 }

@@ -710,6 +710,20 @@ corner cannot end fullscreen unseen. White on the picture like the grip.</p>
           style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
 </div>
 
+<h2>Fullscreen, subtitles below</h2>
+<p style="color:var(--fg4)">The second fullscreen button (<code>.fs-below-btn</code>), right of the plain one
+(⤢) under the player, and <kbd>Shift</kbd>+<kbd>F</kbd>. It opens fullscreen with the subtitles in a band under
+the video instead of over it, so they never cover the speaker's face, and spanning the screen rather than the
+video, so a wide screen holds longer lines. The band is one plane with the margins around the video, in the
+theme's text colour, with no gradient, and keeps one height for the whole talk (its tallest cue), so the video
+above it does not move between cues. Off the picture, the scale grip needs no hiding from the speaker's face:
+it is a line along the band's whole top edge, in the theme's text colour, with a scale of its own, since this
+layout is never burned. A stroke icon of a picture with lines of text under it, as tall as its neighbour.</p>
+<div class="controls" style="display: flex; gap: 8px; align-items: center">
+  <button type="button" style="padding:4px 10px;font-size:16px;">&#x2922;</button>
+  <button type="button" class="fs-below-btn" aria-label="Fullscreen, subtitles below the video (Shift+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1"/><line x1="6" y1="19" x2="18" y2="19"/><line x1="8" y1="22" x2="16" y2="22"/></svg></button>
+</div>
+
 <h2>Video poster</h2>
 <p style="color:var(--fg4)">The still over a YouTube player until it first plays (<code>.video-poster</code>,
 built by <code>attachPoster</code> in <code>js/video_player.js</code>, which also draws this example). YouTube's

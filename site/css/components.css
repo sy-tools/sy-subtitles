@@ -597,12 +597,12 @@ body.sync-player-resizing, body.sync-player-resizing * {
 #view-preview.fs-mode[data-provider="yt"] .video-wrap iframe,
 #view-preview.fs-mode[data-provider="yt"] .video-wrap > div,
 #view-preview.fs-mode[data-provider="yt"] .video-wrap > .video-poster {
-  --fs-video-w: min(100cqw, 100cqh * (var(--preview-aspect, 16 / 9)));
-  --fs-video-h: min(100cqh, 100cqw / (var(--preview-aspect, 16 / 9)));
+  --fs-video-w: min(100cqw, var(--fs-area-h, 100cqh) * (var(--preview-aspect, 16 / 9)));
+  --fs-video-h: min(var(--fs-area-h, 100cqh), 100cqw / (var(--preview-aspect, 16 / 9)));
   /* !important: the preview gives the iframe an inline full-size box. */
   position: absolute !important;
   left: calc((100cqw - var(--fs-video-w)) / 2) !important;
-  top: calc((100cqh - var(--fs-video-h)) / 2) !important;
+  top: calc((var(--fs-area-h, 100cqh) - var(--fs-video-h)) / 2) !important;
   width: var(--fs-video-w) !important;
   height: var(--fs-video-h) !important;
 }
@@ -625,13 +625,13 @@ body.sync-player-resizing, body.sync-player-resizing * {
 .fs-idle-shield { display: none; }
 #view-preview.fs-mode .fs-idle-shield[data-state="visible"],
 #view-preview.fs-mode .fs-idle-shield[data-state="hidden"] {
-  --fs-video-w: min(100cqw, 100cqh * (var(--preview-aspect, 16 / 9)));
-  --fs-video-h: min(100cqh, 100cqw / (var(--preview-aspect, 16 / 9)));
+  --fs-video-w: min(100cqw, var(--fs-area-h, 100cqh) * (var(--preview-aspect, 16 / 9)));
+  --fs-video-h: min(var(--fs-area-h, 100cqh), 100cqw / (var(--preview-aspect, 16 / 9)));
   --hole-l: calc((100cqw - var(--fs-video-w)) / 2);
   --hole-r: calc((100cqw + var(--fs-video-w)) / 2);
-  --hole-b: calc((100cqh + var(--fs-video-h)) / 2);
+  --hole-b: calc((var(--fs-area-h, 100cqh) + var(--fs-video-h)) / 2);
   --hole-t: calc(var(--hole-b) - var(--fs-vimeo-bar-h));
-  --top-hole-t: calc((100cqh - var(--fs-video-h)) / 2);
+  --top-hole-t: calc((var(--fs-area-h, 100cqh) - var(--fs-video-h)) / 2);
   --top-hole-b: calc(var(--top-hole-t) + var(--fs-player-top-h));
   display: block; position: absolute; inset: 0; z-index: 2;
   /* Each hole is entered and left along the same edge, so the connecting
@@ -1265,6 +1265,74 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    only places a line may break — the burner's text.split() — never after a
    hyphen or a dash inside a word. */
 #view-preview.fs-mode #subtitle-overlay .fs-word { white-space: nowrap; }
+/* Fullscreen, subtitles below the video (layoutBelowBand in index.html writes
+   every --fs-below-* on #view-preview): the video keeps the screen above the
+   band, the band spans the screen under it and leaves the picture alone. Its
+   height is fixed for the talk, so neither it nor the video moves between
+   cues. Not burned, so none of this is the burn's band. */
+#view-preview.fs-mode[data-fs-layout="below"] .player-container {
+  --fs-area-h: calc(100cqh - var(--fs-below-h, 0px));
+}
+#view-preview.fs-mode[data-fs-layout="below"] .video-wrap,
+#view-preview.fs-mode[data-fs-layout="below"][data-provider="yt"] .video-wrap {
+  flex: none; height: var(--fs-area-h) !important;
+}
+#view-preview.fs-mode[data-fs-layout="below"] #subtitle-overlay {
+  left: 0; bottom: 0; width: 100cqw;
+  height: var(--fs-below-h) !important;
+  max-height: none;
+  font-size: var(--fs-below-font);
+  padding: var(--fs-below-pad-top) var(--fs-below-side) var(--fs-below-pad-bottom);
+  align-items: flex-start;
+  /* The video's own letterbox where the theme has one (dark), else the
+     fullscreen surface (light), in the theme's text colour: the band and the
+     margins around the video read as one plane in either theme. */
+  background: var(--player-letterbox, transparent);
+  color: var(--fg);
+  text-shadow: none;
+  transition: none;
+}
+/* The button that opens it, beside the plain fullscreen one (⤢) and as tall:
+   a stroke icon of a picture with lines of text under it. */
+.controls .fs-below-btn { display: inline-flex; align-items: center; justify-content: center; padding: 5px; }
+.fs-below-btn svg { width: 19px; height: 19px; display: block; }
+/* layoutBelowBand lays every cue out here to count its lines: the band's own
+   type, at the band's text width, out of sight. */
+.fs-below-probe {
+  position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none;
+  font-family: var(--f-subtitle);
+  line-height: var(--fs-line-advance);
+  letter-spacing: normal;
+  font-feature-settings: normal;
+  text-rendering: geometricPrecision;
+  text-align: center;
+}
+.fs-below-probe .fs-word { white-space: nowrap; }
+/* Off the picture, the grip has no face to keep clear of: the strip is the
+   band's whole top edge, the grip a line along all of it. The strip hangs
+   inside the band, never over the video, whose control bar would lose clicks
+   along it. On the theme's surface, so in the theme's text colour — white
+   would vanish on the light band. */
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize {
+  left: 0; width: 100cqw;
+  bottom: calc(var(--fs-below-h) - var(--fs-grip-h));
+  transform: none;
+}
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize::before,
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize:hover::before,
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize:focus-visible::before,
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize.dragging::before {
+  top: 0; left: 0; right: 0; width: auto; height: 3px;
+  transform: none; border-radius: 0;
+  background: var(--fg); box-shadow: none; opacity: 0.35;
+}
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize:hover::before,
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize:focus-visible::before,
+#view-preview.fs-mode[data-fs-layout="below"] .fs-subs-resize.dragging::before { opacity: 0.9; }
+#view-preview.fs-mode[data-fs-layout="below"] .fs-idle-shield[data-state="hidden"] ~ .fs-subs-resize:not(.dragging):not(:focus-visible)::before { opacity: 0; }
+/* The player's menus open upwards, never down over the band: the strip stays
+   while the pointer is the player's, so it is there on the way down to it. */
+#view-preview.fs-mode[data-fs-layout="below"] .fs-idle-shield[data-state="vimeo"] ~ .fs-subs-resize { display: block; }
 /* Focus ring */
 button:focus-visible, a:focus-visible,
 input:focus-visible, select:focus-visible, textarea:focus-visible,
