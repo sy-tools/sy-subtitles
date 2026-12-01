@@ -303,8 +303,8 @@ def test_the_video_menu_hangs_as_close_to_its_button_on_a_phone(opened):
     desktop = opened("desktop", REVIEW).evaluate(VIDEO_MENU)
     phone = opened("phone", REVIEW).evaluate(VIDEO_MENU)
     assert desktop["open"] and phone["open"], f"the fixture talk has two videos to pick from: {desktop} {phone}"
-    assert phone["gap"] <= desktop["gap"] + 1, (
-        f"the room under the phone's action row pushed the menu off its button: {phone}"
+    assert abs(phone["gap"] - desktop["gap"]) <= 1, (
+        f"the menu hangs at a different distance from its button on a phone: {phone} vs desktop {desktop}"
     )
 
 
