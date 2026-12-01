@@ -22,40 +22,23 @@ from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     spa_path,
 )
 
-# Every test here drives the click -> mountPlayer -> (mock) Vimeo SDK fetch ->
-# new Vimeo.Player -> #mock-player chain. The button's handler is a static
-# inline onclick (never an unbound-handler race), so a failure to reach
-# #mock-player is pure scheduling latency: on a 2-core CI runner under
-# `pytest -n auto` a worker can be starved long enough that the chain misses
-# even the widened 20s budget. Widening the timeout alone did not fully fix it,
-# so retry the (idempotent, read-only) tests; a genuine logic regression still
-# fails all attempts. Scoped to this module so it cannot mask flakes elsewhere.
-pytestmark = [pytest.mark.e2e, pytest.mark.flaky(reruns=2, reruns_delay=2)]
+pytestmark = pytest.mark.e2e
 
-# Single timeout budget for "wait for an SPA-rendered element" probes. The
-# click→mount chain that produces #mock-player is synchronous once the page has
-# loaded, so 10s is plenty of wall-clock — but CI runners are 2-core and the
-# suite runs under `pytest -n auto`, so a worker can be starved of CPU long
-# enough that a synchronous render still misses a 10s deadline. This is purely
-# scheduling latency, not a logic failure, so the assertions are unchanged and
-# only the wait budget is widened (matching the value _goto_review_srt already
-# used for the same reason).
 RENDER_WAIT_MS = 20000
 
 
 def _goto_review_srt(page, server):  # noqa: F811
     """Navigate to review view and switch to SRT source."""
     goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-    page.wait_for_selector("#review-grid", timeout=RENDER_WAIT_MS)
-    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-    page.wait_for_selector(".cell.uk", timeout=RENDER_WAIT_MS)
-    # Poll: under parallel load SyncPlayer.init may unhide the button
-    # after switchReviewMode has already returned. CI runners sometimes
-    # stall on page init, so use a generous timeout here.
-    page.wait_for_function(
-        "() => { var b = document.getElementById('btn-sync-player'); return b && b.style.display !== 'none'; }",
+    # Not #review-grid: the router shows the view at once, and the talk opens in
+    # it only when the manifest has loaded.
+    page.wait_for_selector(
+        "#view-review.active #review-mode-select option[value='srt'][data-video='Test-Video']",
+        state="attached",
         timeout=RENDER_WAIT_MS,
     )
+    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+    page.wait_for_selector(".cell.uk", timeout=RENDER_WAIT_MS)
 
 
 # The YouTube player reports time only through the adapter's poll
@@ -82,6 +65,31 @@ def _drag_resize_handle(page, dy_px):  # noqa: F811
     page.mouse.move(box["x"], box["y"] + dy_px, steps=8)
     page.mouse.up()
     page.wait_for_timeout(50)
+
+
+SLOW_MANIFEST_JS = """
+(() => {
+  var MANIFEST_DELAY_MS = 300;
+  var realFetch = window.fetch;
+  window.fetch = function(url) {
+    var self = this, args = arguments;
+    if (String(url).indexOf('/git/trees/') === -1) return realFetch.apply(self, args);
+    return new Promise(function(resolve) { setTimeout(resolve, MANIFEST_DELAY_MS); })
+      .then(function() { return realFetch.apply(self, args); });
+  };
+})();
+"""
+
+
+class TestGotoReviewSrt:
+    def test_a_slow_manifest_still_ends_in_the_talks_subtitle_mode(self, server, page):  # noqa: F811
+        page.add_init_script(SLOW_MANIFEST_JS)
+        _goto_review_srt(page, server)
+        assert page.evaluate("[reviewState.talkId, reviewState.mode, SyncPlayer.currentVideoSlug()]") == [
+            "2001-01-01_Test-Talk",
+            "srt",
+            "Test-Video",
+        ]
 
 
 class TestSyncPlayerButtonVisibility:
