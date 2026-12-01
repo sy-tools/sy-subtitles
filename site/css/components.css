@@ -2372,10 +2372,12 @@ html.help-sheet-open { overflow: hidden; }
    when they do not — never scrolled sideways: a filter out of sight is one
    nobody knows is there. Each row's chips grow to fill it, so the strip keeps
    the edges of the search field above it — all but the last chip, which left
-   alone on the last row would otherwise stretch across the whole of it. */
+   alone on the last row would otherwise stretch across the whole of it. A
+   chip is a filter to tap, so none is narrower than a finger, the last one
+   and a two-letter label included. */
 @media (max-width: 768px) {
   .stats-bar { gap: var(--space-2); margin: var(--space-3) 0; padding: 0; }
-  .stat-card { flex: 1 0 auto; min-width: 0; padding: var(--space-3) var(--space-2); }
+  .stat-card { flex: 1 0 auto; min-width: var(--touch-min); padding: var(--space-3) var(--space-2); }
   .stat-card:last-child { flex-grow: 0; }
   .stat-card .num { font-size: var(--text-3xl); }
   .stat-card .label { margin-top: var(--space-1); white-space: nowrap; }

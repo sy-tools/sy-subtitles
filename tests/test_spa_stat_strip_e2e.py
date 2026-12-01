@@ -2,9 +2,11 @@
 
 The strip is the filter of the index, and it sits above the list, so its
 height is paid before the first talk shows. On a phone the chips are compact
-and share a row while they fit — three for a visitor, four for a reviewer —
-and wrap when they do not. They never scroll out of sight sideways: an
-operator filters by all nine stages and has to see all nine.
+and share a row while they fit — at 390px three for a visitor and four for a
+reviewer, in either language — and wrap when they do not, as a reviewer's four
+do in Ukrainian at 360px. They never scroll out of sight sideways: an operator
+filters by all nine stages and has to see all nine. And each is a filter to
+tap, so none is narrower than --touch-min.
 
 The labels are the app's own strings; "Потребує перевірки" is half again as
 wide as "Needs review", so a row that fits in one language says nothing about
@@ -20,18 +22,20 @@ from tests.test_spa_operator_mode_e2e import OPERATOR, STATUS, TREE, _page, serv
 pytestmark = pytest.mark.e2e
 
 PHONE = {"width": 390, "height": 844}
+NARROWER_PHONE = {"width": 360, "height": 780}
 DESKTOP = {"width": 1280, "height": 800}
 LANGS = ["uk", "en"]
 REVIEWER = {"login": "IrynaFilSY", "avatar_url": "icon.png", "id": 5}
 # A row of compact chips, against the 81px of a desktop tile.
 CHIP_ROW = 60
 ROW_GAP = 6
+TOUCH_MIN = 44
 
 # The fixture repo holds four talks and the corpus over a hundred; a chip is as
 # wide as its number wherever the label under it is short.
 CORPUS_SIZED_NUMBERS = "document.querySelectorAll('#stats-bar .num').forEach((n) => { n.textContent = '136'; })"
 
-STRIP = """async () => {
+STRIP = """async (touchMin) => {
   await document.fonts.ready;
   const bar = document.getElementById('stats-bar');
   const cards = [...bar.children];
@@ -44,6 +48,8 @@ STRIP = """async () => {
     height: bar.offsetHeight,
     cut_off: cards.filter((c) => box(c).left < 0 || box(c).right > screen + 0.5).map((c) => c.dataset.filter),
     hidden_sideways: bar.scrollWidth - bar.clientWidth,
+    too_small: cards.filter((c) => box(c).width < touchMin - 0.5 || box(c).height < touchMin - 0.5)
+      .map((c) => c.dataset.filter + ' ' + Math.round(box(c).width) + 'x' + Math.round(box(c).height)),
     wrapped_labels: cards.filter((c) => box(c.querySelector('.label')).height > 20).map((c) => c.dataset.filter),
     page_overflow: document.documentElement.scrollWidth - screen,
     padding: style.padding,
@@ -58,7 +64,7 @@ def _strip(pg, server, lang, viewport, wait_for):  # noqa: F811
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(f".stat-card[data-filter='{wait_for}']", timeout=10000)
     pg.evaluate(CORPUS_SIZED_NUMBERS)
-    return pg.evaluate(STRIP)
+    return pg.evaluate(STRIP, TOUCH_MIN)
 
 
 def _visitor(browser, server, lang, viewport=PHONE, expert=False):  # noqa: F811
@@ -71,16 +77,17 @@ def _visitor(browser, server, lang, viewport=PHONE, expert=False):  # noqa: F811
         ctx.close()
 
 
-def _signed_in(browser, server, lang, user, wait_for):  # noqa: F811
+def _signed_in(browser, server, lang, user, wait_for, viewport=PHONE):  # noqa: F811
     ctx, pg = _page(browser, [], user)
     try:
-        return _strip(pg, server, lang, PHONE, wait_for)
+        return _strip(pg, server, lang, viewport, wait_for)
     finally:
         ctx.close()
 
 
-def _assert_all_on_screen(strip):
+def _assert_all_in_reach(strip):
     assert not strip["cut_off"], f"chips off the screen: {strip}"
+    assert not strip["too_small"], f"chips too small for a finger: {strip}"
     assert strip["hidden_sideways"] <= 0, f"chips scrolled out of sight: {strip}"
     assert strip["page_overflow"] <= 0, f"the strip pushes the page sideways: {strip}"
     assert not strip["wrapped_labels"], f"a label breaks inside its chip: {strip}"
@@ -89,35 +96,42 @@ def _assert_all_on_screen(strip):
 
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_a_visitor_s_three_chips_share_one_row_on_a_phone(browser, server, lang):  # noqa: F811
+def test_a_visitor_s_three_chips_share_one_row_at_390px(browser, server, lang):  # noqa: F811
     strip = _visitor(browser, server, lang)
     assert strip["filters"] == ["all", "needs-review", "in-review"]
     assert strip["rows"] == 1, f"three chips wrap: {strip}"
-    _assert_all_on_screen(strip)
+    _assert_all_in_reach(strip)
 
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_a_reviewer_s_four_chips_share_one_row_on_a_phone(browser, server, lang):  # noqa: F811
+def test_a_reviewer_s_four_chips_share_one_row_at_390px(browser, server, lang):  # noqa: F811
     strip = _signed_in(browser, server, lang, REVIEWER, "mine")
     assert strip["filters"] == ["all", "needs-review", "in-review", "mine"]
     assert strip["rows"] == 1, f"four chips wrap: {strip}"
-    _assert_all_on_screen(strip)
+    _assert_all_in_reach(strip)
 
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_expert_chips_wrap_and_stay_on_screen_on_a_phone(browser, server, lang):  # noqa: F811
+def test_a_reviewer_s_four_chips_wrap_and_stay_in_reach_at_360px(browser, server, lang):  # noqa: F811
+    strip = _signed_in(browser, server, lang, REVIEWER, "mine", viewport=NARROWER_PHONE)
+    assert strip["rows"] <= 2, f"four chips take more than two rows: {strip}"
+    _assert_all_in_reach(strip)
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_expert_chips_wrap_and_stay_in_reach_at_390px(browser, server, lang):  # noqa: F811
     strip = _visitor(browser, server, lang, expert=True)
     assert len(strip["filters"]) == 5
     assert strip["rows"] <= 2, f"five chips take more than two rows: {strip}"
-    _assert_all_on_screen(strip)
+    _assert_all_in_reach(strip)
 
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_an_operator_sees_all_nine_stage_chips_on_a_phone(browser, server, lang):  # noqa: F811
+def test_an_operator_sees_all_nine_stage_chips_at_390px(browser, server, lang):  # noqa: F811
     strip = _signed_in(browser, server, lang, OPERATOR, "op-all")
     assert len(strip["filters"]) == 9
     assert strip["rows"] <= 3, f"nine chips take more than three rows: {strip}"
-    _assert_all_on_screen(strip)
+    _assert_all_in_reach(strip)
 
 
 def test_the_strip_measure_sees_a_chip_pushed_off_the_screen(browser, server):  # noqa: F811
@@ -126,7 +140,7 @@ def test_the_strip_measure_sees_a_chip_pushed_off_the_screen(browser, server):  
         _strip(pg, server, "uk", PHONE, "all")
         pg.evaluate("document.getElementById('stats-bar').style.flexWrap = 'nowrap'")
         pg.evaluate("document.querySelector('#stats-bar .stat-card').style.minWidth = '500px'")
-        strip = pg.evaluate(STRIP)
+        strip = pg.evaluate(STRIP, TOUCH_MIN)
     finally:
         ctx.close()
     assert strip["cut_off"] and strip["page_overflow"] > 0, f"chips past the edge read as on screen: {strip}"
