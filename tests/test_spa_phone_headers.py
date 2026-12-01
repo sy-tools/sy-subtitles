@@ -1,0 +1,227 @@
+"""Every route's header on a phone, in both interface languages.
+
+A phone has about 800px of height and a header is sticky, so each row it grows
+is taken from the page for good. The rows a header may take are declared per
+route (tests/test_view_header_contract.py ROUTES) and measured here, with the
+longest title the corpus has and in Ukrainian as well as English — the same
+button is a quarter wider in one than in the other, and a layout that fits one
+language wraps in the other.
+
+Routes whose header is still LEGACY are measured only for what holds for any
+header: the page does not scroll sideways, and the sticky offset is theirs.
+"""
+
+import pytest
+
+from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
+    SAMPLE_META,
+    SPA_URL,
+    mock_player_js,
+    mock_youtube_js,
+    server,
+    spa_path,
+    wire_spa_mocks,
+)
+from tests.test_view_header_contract import INDEX_ROUTE, LEGACY, ROUTES
+
+pytestmark = pytest.mark.e2e
+
+DEVICES = {
+    "phone": {
+        "viewport": {"width": 390, "height": 844},
+        "is_mobile": True,
+        "has_touch": True,
+        "device_scale_factor": 2,
+    },
+    "desktop": {"viewport": {"width": 1280, "height": 800}},
+}
+LOCALES = ["uk-UA", "en-US"]
+BACK_NAMES = ("← Home", "← Головна")
+
+# --touch-min, and the room a row of buttons keeps under it (--space-2).
+ROW, ROW_GAP = 44, 6
+# A tap this far above and below a control's centre must still land on it.
+REACH = ROW // 2 - 1
+
+# 1988-12-11, the longest title in talks/.
+LONGEST_TITLE = "Adi Shakti Puja: The steadiness of the mind is very important for the marriages"
+LONG_TITLE_META = SAMPLE_META.replace("Test Talk: Subtitle Preview", LONGEST_TITLE)
+
+TOUCH_EXCEPTIONS = {
+    "select.view-header__pick": "a native select: a 30px chip alone in a 44px row, nothing beside it to hit instead",
+    ".view-header__mode button": "the two-state toggle keeps its 33px segments beside the 44px actions",
+}
+
+ALL_ROUTES = sorted(ROUTES)
+MIGRATED = sorted(prefix for prefix, route in ROUTES.items() if route.view not in LEGACY)
+WITH_BACK = [prefix for prefix in MIGRATED if prefix != INDEX_ROUTE]
+AUTH = [pytest.param(False, id="signed-out"), pytest.param(True, id="signed-in")]
+
+# What a write-access session hides, without a session: the signed-out twins.
+SIGNED_IN_LOOK = "document.querySelectorAll('[data-gh-hide]').forEach((b) => { b.style.display = 'none'; })"
+
+MEASURE = """async ([reach, exceptions]) => {
+  await document.fonts.ready;
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const header = document.querySelector('.view.active > .header');
+  const shown = (e) => !!e && !!e.offsetParent;
+  const width = (e) => (e ? e.getBoundingClientRect().width : 0);
+  const takesAFinger = (e) => {
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return [-reach, reach].every((dy) => { const at = document.elementFromPoint(x, y + dy); return !!at && e.contains(at); });
+  };
+  const title = header.querySelector('.view-header__title');
+  const back = header.querySelector('.nav-back');
+  const name = header.querySelector('.view-header__name');
+  const pick = header.querySelector('.view-header__pick');
+  return {
+    height: header.offsetHeight,
+    title_height: title ? title.getBoundingClientRect().height : null,
+    overflow: document.documentElement.scrollWidth - innerWidth,
+    offset: getComputedStyle(document.documentElement).getPropertyValue('--view-header-h').trim(),
+    too_small: [...header.querySelectorAll('a, button, select, [role="button"]')].filter(shown)
+      .filter((e) => !exceptions.some((s) => e.matches(s)) && !takesAFinger(e))
+      .map((e) => (e.id || e.className || e.tagName) + ' ' + Math.round(width(e)) + 'x' + Math.round(e.getBoundingClientRect().height)),
+    back: back && {
+      label_width: width(back.querySelector('.nav-back__label')),
+      name: back.textContent.replace(/\\s+/g, ' ').trim(),
+    },
+    name_width: width(name),
+    pick_width: shown(pick) ? width(pick) : 0,
+    row_width: width(title),
+  };
+}"""
+
+
+@pytest.fixture(scope="module")
+def measured(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
+    """measure(device, locale, prefix, signed_in) — each combination is loaded once per worker."""
+    seen = {}
+
+    def measure(device, locale, prefix, signed_in=False):
+        key = (device, locale, prefix, signed_in)
+        if key not in seen:
+            ctx = browser.new_context(locale=locale, **DEVICES[device])
+            try:
+                pg = ctx.new_page()
+                wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
+                pg.goto(f"{server}{SPA_URL}{ROUTES[prefix].hash}")
+                pg.wait_for_function(ROUTES[prefix].drawn_js, timeout=10000)
+                if signed_in:
+                    pg.evaluate(SIGNED_IN_LOOK)
+                seen[key] = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
+            finally:
+                ctx.close()
+        return seen[key]
+
+    return measure
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.parametrize("prefix", MIGRATED)
+def test_header_keeps_to_its_rows_on_a_phone(measured, prefix, signed_in, locale):
+    rows = ROUTES[prefix].phone_rows.signed_in if signed_in else ROUTES[prefix].phone_rows.signed_out
+    header = measured("phone", locale, prefix, signed_in)
+    assert header["height"] <= ROW + (rows - 1) * (ROW + ROW_GAP), f"taller than {rows} row(s): {header}"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.parametrize("prefix", MIGRATED)
+def test_title_stays_on_one_line_on_a_phone(measured, prefix, signed_in, locale):
+    header = measured("phone", locale, prefix, signed_in)
+    assert header["title_height"] <= ROW, f"title row wraps: {header}"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.parametrize("prefix", MIGRATED)
+def test_header_controls_take_a_finger(measured, prefix, signed_in, locale):
+    header = measured("phone", locale, prefix, signed_in)
+    assert not header["too_small"], (
+        f"a tap {REACH}px off centre misses {header['too_small']} — "
+        "give it --touch-min of reach or name it in TOUCH_EXCEPTIONS with the reason"
+    )
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.parametrize("prefix", ALL_ROUTES)
+def test_header_does_not_push_the_page_sideways_on_a_phone(measured, prefix, signed_in, locale):
+    header = measured("phone", locale, prefix, signed_in)
+    assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
+
+
+@pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.parametrize("prefix", ALL_ROUTES)
+def test_sticky_offset_is_the_height_of_the_showing_header(measured, prefix, signed_in):
+    header = measured("phone", "en-US", prefix, signed_in)
+    assert header["offset"] == f"{header['height']}px", f"--view-header-h is not this header's: {header}"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("prefix", WITH_BACK)
+def test_back_link_is_an_arrow_that_keeps_its_name_on_a_phone(measured, prefix, locale):
+    back = measured("phone", locale, prefix)["back"]
+    assert back["label_width"] <= 1, f"the way home shows more than its arrow: {back}"
+    assert back["name"] in BACK_NAMES, f"the way home lost its name: {back}"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("prefix", WITH_BACK)
+def test_back_link_keeps_its_word_on_a_desktop(measured, prefix, locale):
+    back = measured("desktop", locale, prefix)["back"]
+    assert back["label_width"] > 20 and back["name"] in BACK_NAMES, f"desktop back link changed: {back}"
+
+
+PHONE_FRAMES = """async () => {
+  const frames = [...document.querySelectorAll('iframe.sg-phone')];
+  await Promise.all(frames.map((f) => f.contentDocument.readyState === 'complete' ? null
+    : new Promise((done) => f.addEventListener('load', done, {once: true}))));
+  await Promise.all(frames.map((f) => f.contentDocument.fonts.ready));
+  return frames.map((f) => {
+    const doc = f.contentDocument, header = doc.querySelector('.view-header');
+    const label = doc.querySelector('.nav-back__label');
+    return {
+      width: f.contentWindow.innerWidth,
+      is_header: !!header,
+      rows: header && header.querySelectorAll(':scope > .view-header__mode, :scope > .header-actions').length ? 2 : 1,
+      height: header && header.offsetHeight,
+      label_width: label ? label.getBoundingClientRect().width : 0,
+      theme: doc.documentElement.getAttribute('data-theme'),
+    };
+  });
+}"""
+
+
+def _catalog(browser, server):  # noqa: F811
+    ctx = browser.new_context(**DEVICES["desktop"])
+    pg = ctx.new_page()
+    pg.goto(f"{server}/styleguide.html")
+    pg.wait_for_selector("iframe.sg-phone", state="attached", timeout=10000)
+    return ctx, pg
+
+
+def test_the_catalog_draws_each_view_header_again_at_phone_width(browser, server):  # noqa: F811
+    ctx, pg = _catalog(browser, server)
+    try:
+        examples = pg.locator(".view-header[data-sg-phone]").count()
+        headers = [f for f in pg.evaluate(PHONE_FRAMES) if f["is_header"]]
+    finally:
+        ctx.close()
+    assert examples and len(headers) == examples, f"{examples} examples, {len(headers)} phone frames"
+    for frame in headers:
+        assert frame["width"] == DEVICES["phone"]["viewport"]["width"], f"not a phone frame: {frame}"
+        assert frame["height"] <= ROW + (frame["rows"] - 1) * (ROW + ROW_GAP), f"not the phone layout: {frame}"
+        assert frame["label_width"] <= 1, f"the back word shows in the phone frame: {frame}"
+
+
+def test_the_catalog_phone_frames_follow_the_theme_switch(browser, server):  # noqa: F811
+    ctx, pg = _catalog(browser, server)
+    try:
+        pg.evaluate("setTheme('dark')")
+        themes = {f["theme"] for f in pg.evaluate(PHONE_FRAMES)}
+    finally:
+        ctx.close()
+    assert themes == {"dark"}, f"a frame kept another theme: {themes}"

@@ -36,6 +36,10 @@
   .sg-radius { width: 72px; height: 48px; background: var(--bg4); border: 1px solid var(--border3); display: inline-flex; align-items: center; justify-content: center; font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg4); }
   .sg-shadow { width: 120px; height: 60px; background: var(--bg2); border-radius: var(--radius-lg); display: inline-flex; align-items: center; justify-content: center; font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); }
   .sg-card { max-width: 520px; }
+  /* An example header stays in the flow: sticky, it would ride down this page. */
+  .view-header[data-sg-phone] { position: static; }
+  /* Outline, not border: the frame's width is the phone's viewport to the pixel. */
+  .sg-phone { display: block; border: 0; outline: 1px solid var(--border); margin: 0 0 var(--space-6); }
   code { font-family: var(--f-mono); font-size: 0.9em; background: var(--bg3); padding: 1px 5px; border-radius: var(--radius-sm); color: var(--fg3); }
 </style>
 </head>
@@ -70,6 +74,10 @@
 
 <h2>Spacing</h2>
 <div id="space-scale"></div>
+<h3>Touch target</h3>
+<p><code>--touch-min</code> is the least height a control answers over on a phone. A control may look
+smaller — a 26px link, a thin drag strip — as long as a tap anywhere across this height still lands on it.</p>
+<div id="touch-scale"></div>
 
 <h2>Radius</h2>
 <div class="sg-row" id="radius-scale"></div>
@@ -188,6 +196,54 @@ arrow alone stays, and so does the "Updated" text — the switcher keeps its pla
     <a class="talk-nav__amruta" href="#" title="Open on amruta.org"><span class="talk-nav__date">1993-07-04</span> &#x2197;</a>
   </nav>
   <div style="display:flex;align-items:center;gap:8px;flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
+</div>
+
+<h2>View header (<code>.view-header</code>)</h2>
+<p>The bar every view opens with, sticky under the app bar: <code>&lt;div class="header view-header"&gt;</code>,
+built from four slots and nothing else. <code>h1.view-header__title</code> holds the way home
+(<code>.nav-back</code>: an arrow and a <code>.nav-back__label</code>), a <code>.nav-sep</code>, the name
+(<code>.view-header__name</code>) and, where one of several things is open, the select that picks it
+(<code>.view-header__pick</code>, with <code>.has-pick</code> on the title while it shows).
+<code>.view-header__aside</code> is one short action that belongs beside the title — a
+<code>.view-header__link</code>; <code>.view-header__mode</code> a segmented switch;
+<code>.header-actions</code> the view's buttons.</p>
+<p>A new view writes this markup and brings no header CSS of its own: the phone layout comes with the slots.
+<code>tests/test_view_header_contract.py</code> refuses a view that opens with anything else, and
+<code>tests/test_spa_phone_headers.py</code> measures every route at 390px in both languages.</p>
+<p>On a wide screen it is one row. At 768px and under it is two: the title row, <code>--touch-min</code> high,
+where the way home is its arrow alone (the word stays the link's name) and the name is cut to one line; then the
+switch and the actions on a row they share — a third row only where the actions do not fit on one. Each
+example is drawn a second time in a frame 390px wide, by the same two stylesheets — a media query answers to the
+viewport it is in, so a phone layout cannot be shown in this page itself.</p>
+
+<h3>A name and one action beside it</h3>
+<div class="header view-header" data-sg-phone>
+  <h1 class="view-header__title"><span class="view-header__name">SY Subtitles</span></h1>
+  <div class="view-header__aside"><a href="#" class="view-header__link">+ Додати</a></div>
+</div>
+
+<h3>A way home and a name</h3>
+<div class="header view-header" data-sg-phone>
+  <h1 class="view-header__title"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Додати промову</span></h1>
+</div>
+
+<h3>A pick that narrows the name, a switch and actions</h3>
+<div class="header view-header" data-sg-phone>
+  <h1 class="view-header__title has-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Shri Mahakali Puja: Let us get very powerful</span>
+    <select class="select-chip view-header__pick"><option>Puja Talk, Germany</option><option>Evening Program</option></select>
+  </h1>
+  <div class="view-header__mode preview-mode-toggle" role="group"><button type="button" class="chip active">Редагування</button><button type="button" class="chip">Маркери</button></div>
+  <div class="header-actions"><button type="button" class="btn">Копіювати все</button></div>
+</div>
+
+<h3>A pick that says the name again</h3>
+<p>Where the pick's options spell the name out themselves, the name takes <code>.view-header__name--dup</code>: on a
+phone it gives its place to the pick, which then has the row, and comes back when there is nothing to pick.</p>
+<div class="header view-header" data-sg-phone>
+  <h1 class="view-header__title has-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name view-header__name--dup">Birthday Puja: Satya Yuga</span>
+    <select class="select-chip view-header__pick"><option>Birthday Puja: Satya Yuga [транскрипт]</option><option>Birthday Puja CAM1 [субтитри]</option></select>
+  </h1>
+  <div class="header-actions"><button type="button" class="btn">&#x25B6; Показати відео</button><button type="button" class="btn btn--issue">Створити Issue</button></div>
 </div>
 
 <h2>Preferences menu</h2>
@@ -1062,6 +1118,7 @@ click on the video gives the keys back.</p>
   function setTheme(t) {
     if (t === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('iframe.sg-phone').forEach(themePhoneFrame);
     document.getElementById('sg-theme').textContent = 'data-theme = ' + t;
     renderSwatches();  // re-read so the hex labels match the current theme
   }
@@ -1096,8 +1153,42 @@ click on the video gives the keys back.</p>
       '<span class="bar" style="width:var(' + n + ')"></span><span>' + v + '</span></div>';
   }).join('');
 
+  document.getElementById('touch-scale').innerHTML = '<div class="sg-scale-row"><span style="min-width:90px">--touch-min</span>' +
+    '<span class="bar" style="width:var(--touch-min);height:var(--touch-min)"></span><span>' + csr.getPropertyValue('--touch-min').trim() + '</span></div>';
+
   document.getElementById('radius-scale').innerHTML = ['--radius-sm','--radius-md','--radius-lg','--radius-xl','--radius-2xl','--radius-pill']
     .map(function (n) { return '<div class="sg-radius" style="border-radius:var(' + n + ')">' + n.replace('--radius-','') + '</div>'; }).join('');
+
+  // Phone renderings. Each [data-sg-phone] example is drawn again, from its own
+  // markup and the page's own stylesheet links, in a frame as wide as a phone.
+  var PHONE_WIDTH = 390;
+  function themePhoneFrame(frame) {
+    var root = frame.contentDocument && frame.contentDocument.documentElement;
+    if (!root) return;
+    var theme = document.documentElement.getAttribute('data-theme');
+    if (theme) root.setAttribute('data-theme', theme); else root.removeAttribute('data-theme');
+  }
+  function fitPhoneFrame(frame) {
+    frame.height = frame.contentDocument.body.firstElementChild.offsetHeight;
+  }
+  var sheets = [].map.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) { return l.outerHTML; }).join('');
+  document.querySelectorAll('[data-sg-phone]').forEach(function (example) {
+    var frame = document.createElement('iframe');
+    frame.className = 'sg-phone';
+    frame.title = 'The example above at ' + PHONE_WIDTH + 'px';
+    frame.width = PHONE_WIDTH;
+    frame.addEventListener('load', function () {
+      themePhoneFrame(frame);
+      fitPhoneFrame(frame);
+      // The web fonts land after the first layout and change the text's height.
+      frame.contentDocument.fonts.ready.then(function () { fitPhoneFrame(frame); });
+    });
+    frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8">' + sheets + '</head><body>' + example.outerHTML + '</body></html>';
+    var caption = document.createElement('h3');
+    caption.textContent = 'The same at ' + PHONE_WIDTH + 'px';
+    example.insertAdjacentElement('afterend', caption);
+    caption.insertAdjacentElement('afterend', frame);
+  });
 
   setTheme('auto');
 </script>

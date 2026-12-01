@@ -2289,3 +2289,67 @@ html.help-sheet-open { overflow: hidden; }
 .video-poster:not([data-shaped]) img,
 .video-poster:not([data-shaped]) .video-poster__play { opacity: 0; }
 #sync-player-mount .video-poster__play { left: 8px; bottom: 8px; width: 36px; height: 26px; }
+
+/* --- View header (.view-header) ---------------------------------------------
+   The bar every view opens with — <div class="header view-header"> — laid out
+   from slots, so the phone layout below is written once and no view brings its
+   own:
+     h1.view-header__title   the way home (.nav-back), .nav-sep, the name
+                             (.view-header__name) and a select that narrows it
+                             (.view-header__pick)
+     .view-header__aside     one short action that belongs beside the title
+     .view-header__mode      a segmented switch
+     .header-actions         the view's buttons
+   On a wide screen this is the single row .header draws.
+   -------------------------------------------------------------------------- */
+.view-header__aside { display: flex; align-items: center; gap: var(--space-3); }
+.view-header__pick { margin-left: var(--space-3); vertical-align: middle; }
+/* Side padding between two steps of the spacing scale: the size this link has
+   always had, which no step gives. */
+.view-header__link { position: relative; padding: var(--space-1) calc(var(--space-1) + var(--space-2));
+  border: 1px solid var(--primary-border); border-radius: var(--radius-md);
+  color: var(--accent-green); font-size: var(--text-base); }
+.view-header__link:hover { text-decoration: none; }
+
+/* On a phone the header is sticky over some 800px of height, so every row it
+   takes is taken from the page for good. Two rows by construction: the title
+   row, then the mode switch and the actions sharing one — a third only where
+   the actions do not fit on a row.
+   Row one is --touch-min high with no padding of its own, so the way home is
+   a full-size target in the bar's corner without making the bar taller. */
+@media (max-width: 768px) {
+  .view-header { justify-content: flex-start; padding: 0 var(--space-4); gap: 0 var(--space-3); }
+  /* Ends row one: a full-width, zero-height item between the two orders. A
+     title that could shrink would otherwise let the buttons in beside it. */
+  .view-header::after { content: ""; flex: 0 0 100%; order: 1; }
+  .view-header > .view-header__title { order: 0; flex: 1 1 0; min-width: 0; min-height: var(--touch-min);
+    display: flex; align-items: center; gap: var(--space-2); margin: 0; white-space: nowrap; }
+  .view-header > .view-header__aside { order: 0; flex: 0 0 auto; }
+  .view-header > .view-header__mode,
+  .view-header > .header-actions { order: 2; }
+  /* The room under row two is on its items, not on the bar: a header with no
+     second row, or with every button of it hidden, then ends at row one. */
+  .view-header > .view-header__mode,
+  .view-header > .header-actions > * { margin-bottom: var(--space-2); }
+  .view-header > .header-actions { flex: 1 1 auto; width: auto; justify-content: flex-end; row-gap: 0; }
+
+  /* The way home is its arrow; the word stays the link's name, unseen. */
+  .view-header .nav-back { flex: none; display: inline-flex; align-items: center; justify-content: center;
+    min-width: var(--touch-min); min-height: var(--touch-min); margin-left: calc(-1 * var(--space-4)); }
+  .view-header .nav-back__label {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .view-header .nav-sep { display: none; }
+  .view-header .view-header__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A pick whose options spell the name out again (.view-header__name--dup)
+     has the row to itself while it shows (.has-pick): the page says it once. */
+  .view-header .has-pick > .view-header__name--dup { display: none; }
+  .view-header__title > select.view-header__pick { flex: 0 1 auto; min-width: 0; max-width: 40%; margin-left: 0;
+    text-overflow: ellipsis; }
+  .view-header__title > .view-header__name--dup ~ select.view-header__pick { flex: 1 1 auto; max-width: none; }
+
+  /* The link keeps its size and answers over the row's full height. */
+  .view-header__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%;
+    height: var(--touch-min); transform: translateY(-50%); }
+}

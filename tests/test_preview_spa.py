@@ -189,13 +189,8 @@ def route_youtube(pg, mock_youtube_js, oembed=None):
     )
 
 
-@pytest.fixture
-def page(request, server, mock_player_js, mock_youtube_js, browser):
-    provider = getattr(request, "param", "vimeo")
-    meta_text = SAMPLE_META_YT if provider == "youtube" else SAMPLE_META
-    ctx = browser.new_context()
-    pg = ctx.new_page()
-
+def wire_spa_mocks(pg, meta_text, mock_player_js, mock_youtube_js):
+    """GitHub, the raw files and both players, answered locally for the fixture talk."""
     # Mock GitHub Trees API
     pg.route(
         "**/api.github.com/**",
@@ -291,6 +286,14 @@ def page(request, server, mock_player_js, mock_youtube_js, browser):
     # window.open / clipboard stub flow. Regression tests that need to
     # observe the dialog clear this flag before acting.
     pg.add_init_script("window.__spa_auto_info_confirm = true;")
+
+
+@pytest.fixture
+def page(request, server, mock_player_js, mock_youtube_js, browser):
+    provider = getattr(request, "param", "vimeo")
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    wire_spa_mocks(pg, SAMPLE_META_YT if provider == "youtube" else SAMPLE_META, mock_player_js, mock_youtube_js)
     yield pg
     pg.close()
     ctx.close()
