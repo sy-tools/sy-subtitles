@@ -383,7 +383,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .header.preview-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; }
 .header.preview-header > h1 { justify-self: start; margin: 0; }
 /* The video/mode select is named after the talk, and on a phone a long name
-   would push the page sideways; less its inline left margin (--space-3). */
+   would push the page sideways; less its left margin (--space-3). */
 .header h1 .select-chip { max-width: calc(100% - var(--space-3)); }
 .header > h1 { min-width: 0; }
 .header.preview-header > .preview-mode-toggle { justify-self: center; }
@@ -2342,12 +2342,15 @@ html.help-sheet-open { overflow: hidden; }
   }
   .view-header .nav-sep { display: none; }
   .view-header .view-header__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  /* A pick whose options spell the name out again (.view-header__name--dup)
-     has the row to itself while it shows (.has-pick): the page says it once. */
-  .view-header .has-pick > .view-header__name--dup { display: none; }
-  .view-header__title > select.view-header__pick { flex: 0 1 auto; min-width: 0; max-width: 40%; margin-left: 0;
+  /* Beside the name the pick keeps its own width, up to two fifths of the row,
+     and does not shrink: a long name would otherwise squeeze it to a few
+     letters. While its chosen option spells the name out itself
+     (.named-by-pick, kept by js/view_header.js) the name steps aside and the
+     pick has the row: the page says it once. */
+  .view-header__title > select.view-header__pick { flex: 0 0 auto; max-width: 40%; margin-left: 0;
     text-overflow: ellipsis; }
-  .view-header__title > .view-header__name--dup ~ select.view-header__pick { flex: 1 1 auto; max-width: none; }
+  .view-header .named-by-pick > .view-header__name { display: none; }
+  .view-header .named-by-pick > select.view-header__pick { flex: 1 1 auto; min-width: 0; max-width: none; }
 
   /* The link keeps its size and answers over the row's full height. */
   .view-header__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%;

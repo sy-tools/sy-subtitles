@@ -235,6 +235,43 @@ def test_review_title_gives_its_place_to_the_pick_that_repeats_it_on_a_phone(mea
     assert header["pick_width"] > header["bar_width"] * 0.8, f"the pick does not take the row the title left: {header}"
 
 
+SUBTITLES_OF_A_VIDEO = "SPA.switchReviewMode('srt', 'Test-Video')"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("signed_in", AUTH)
+def test_review_title_stays_beside_a_pick_that_names_a_video_on_a_phone(measured, signed_in, locale):
+    rows = ROUTES[REVIEW].phone_rows.signed_in if signed_in else ROUTES[REVIEW].phone_rows.signed_out
+    header = measured("phone", locale, REVIEW, signed_in, first=SUBTITLES_OF_A_VIDEO)
+    assert header["name_width"] > 0, f"the pick names a video and the talk is named nowhere: {header}"
+    assert header["name_right"] <= header["name_limit"] + 0.5, f"the title runs under the pick: {header}"
+    assert 0.3 * header["bar_width"] <= header["pick_width"] <= 0.4 * header["bar_width"] + 1, (
+        f"beside the title the pick keeps its own width, up to two fifths of the row: {header}"
+    )
+    assert header["title_height"] <= ROW, f"title row wraps: {header}"
+    assert header["height"] <= ROW + (rows - 1) * (ROW + ROW_GAP), f"taller than {rows} row(s): {header}"
+    assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
+
+
+def test_an_unknown_talk_does_not_keep_the_last_review_pick(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
+    unknown = "2099-01-01_No-Such-Talk"
+    ctx = browser.new_context(locale="en-US", **DEVICES["phone"])
+    try:
+        pg = ctx.new_page()
+        wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
+        pg.goto(f"{server}{SPA_URL}{ROUTES[REVIEW].hash}")
+        pg.wait_for_function(ROUTES[REVIEW].drawn_js, timeout=10000)
+        known = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
+        pg.evaluate("(id) => { location.hash = '#/review/' + id; }", unknown)
+        pg.wait_for_function(f"document.getElementById('r-title').textContent === '{unknown}'", timeout=10000)
+        header = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
+    finally:
+        ctx.close()
+    assert known["pick_width"] > 0, f"the fixture talk should open with a pick: {known}"
+    assert header["pick_width"] == 0, f"the pick of the talk before is still offered: {header}"
+    assert header["name_width"] > 0, f"a review header that names nothing: {header}"
+
+
 @pytest.mark.parametrize("locale", LOCALES)
 def test_review_title_comes_back_where_there_is_nothing_to_pick_on_a_phone(measured, locale):
     header = measured("phone", locale, REVIEW, first=NOTHING_TO_PICK)

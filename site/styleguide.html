@@ -203,7 +203,7 @@ arrow alone stays, and so does the "Updated" text — the switcher keeps its pla
 built from four slots and nothing else. <code>h1.view-header__title</code> holds the way home
 (<code>.nav-back</code>: an arrow and a <code>.nav-back__label</code>), a <code>.nav-sep</code>, the name
 (<code>.view-header__name</code>) and, where one of several things is open, the select that picks it
-(<code>.view-header__pick</code>, with <code>.has-pick</code> on the title while it shows).
+(<code>.view-header__pick</code>).
 <code>.view-header__aside</code> is one short action that belongs beside the title — a
 <code>.view-header__link</code>; <code>.view-header__mode</code> a segmented switch;
 <code>.header-actions</code> the view's buttons.</p>
@@ -228,20 +228,25 @@ viewport it is in, so a phone layout cannot be shown in this page itself.</p>
 </div>
 
 <h3>A pick that narrows the name, a switch and actions</h3>
+<p>Beside the name the pick keeps its own width, up to two fifths of the row, and the name is cut to what is left.</p>
 <div class="header view-header" data-sg-phone>
-  <h1 class="view-header__title has-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Shri Mahakali Puja: Let us get very powerful</span>
+  <h1 class="view-header__title"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Shri Mahakali Puja: Let us get very powerful</span>
     <select class="select-chip view-header__pick"><option>Puja Talk, Germany</option><option>Evening Program</option></select>
   </h1>
   <div class="view-header__mode preview-mode-toggle" role="group"><button type="button" class="chip active">Редагування</button><button type="button" class="chip">Маркери</button></div>
   <div class="header-actions"><button type="button" class="btn">Копіювати все</button></div>
 </div>
 
-<h3>A pick that says the name again</h3>
-<p>Where the pick's options spell the name out themselves, the name takes <code>.view-header__name--dup</code>: on a
-phone it gives its place to the pick, which then has the row, and comes back when there is nothing to pick.</p>
+<h3>A pick whose chosen option says the name again</h3>
+<p>An option may spell the name out itself — the review's "<em>talk</em> [transcript]" — or name something else,
+as its "<em>video</em> [subtitles]" does. The first kind carries <code>data-repeats-name</code>, and while one of
+them is the chosen option the title is <code>.named-by-pick</code> (<code>setHeaderPick</code> and
+<code>markHeaderPick</code> in <code>js/view_header.js</code> keep the mark): on a phone the name then gives its
+place to the pick, which has the row. With another option chosen, or nothing to pick, the name is there as in the
+example above.</p>
 <div class="header view-header" data-sg-phone>
-  <h1 class="view-header__title has-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name view-header__name--dup">Birthday Puja: Satya Yuga</span>
-    <select class="select-chip view-header__pick"><option>Birthday Puja: Satya Yuga [транскрипт]</option><option>Birthday Puja CAM1 [субтитри]</option></select>
+  <h1 class="view-header__title named-by-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Birthday Puja: Satya Yuga</span>
+    <select class="select-chip view-header__pick"><option data-repeats-name>Birthday Puja: Satya Yuga [транскрипт]</option><option>Birthday Puja CAM1 [субтитри]</option></select>
   </h1>
   <div class="header-actions"><button type="button" class="btn">&#x25B6; Показати відео</button><button type="button" class="btn btn--issue">Створити Issue</button></div>
 </div>

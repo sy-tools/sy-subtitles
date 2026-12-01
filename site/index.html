@@ -376,9 +376,7 @@
 <!-- === REVIEW VIEW === -->
 <div id="view-review" class="view">
   <div class="header view-header">
-    <!-- The mode select names the talk in each of its options, so on a phone
-         the title steps aside for it (.view-header__name--dup). -->
-    <h1 class="view-header__title"><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name view-header__name--dup"><span id="r-title"></span></span>
+    <h1 class="view-header__title"><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name"><span id="r-title"></span></span>
       <select id="review-mode-select" class="review-mode-toggle select-chip view-header__pick" style="display:none" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
       </select>
     </h1>
@@ -4096,6 +4094,9 @@ function showReview(talkId) {
   // between (only the transcript option, no SRT-capable video).
   var modeSel = document.getElementById('review-mode-select');
   var savedObj = null;
+  // Each talk earns its own pick: one this browser knows nothing of builds no
+  // options, and would otherwise be shown under the options of the talk before.
+  if (modeSel) setHeaderPick(modeSel, false);
   if (modeSel && talk) {
     var saved = localStorage.getItem('sy_review_mode_' + talkId);
     try { savedObj = JSON.parse(saved); } catch(e) {}
@@ -4120,7 +4121,9 @@ function showReview(talkId) {
         && (talk.videos || []).some(function(v) { return v.hasSrt && v.slug === handoffVideo; })) {
       savedObj = { mode: 'srt', video: handoffVideo };
     }
-    var opts = '<option value="transcript">' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
+    // data-repeats-name: the option says the talk's title itself, so a phone
+    // need not show the title beside it. A subtitles option names a video.
+    var opts = '<option value="transcript" data-repeats-name>' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
     var srtOptCount = 0;
     (talk.videos || []).forEach(function(v) {
       if (v.hasSrt) {
@@ -4342,7 +4345,7 @@ function reviewFindingsOffered(talk) {
 }
 
 function findingsOptionHtml(talk, selected) {
-  return '<option value="findings"' + (selected ? ' selected' : '') + '>'
+  return '<option value="findings" data-repeats-name' + (selected ? ' selected' : '') + '>'
     + esc(talk.title || talk.id) + ' [' + t('review.mode_findings') + ']</option>';
 }
 
@@ -4428,8 +4431,9 @@ function selectReviewModeOption(mode, videoSlug) {
   if (!sel) return;
   for (var i = 0; i < sel.options.length; i++) {
     var o = sel.options[i];
-    if (o.value === mode && (mode !== 'srt' || o.dataset.video === videoSlug)) { sel.selectedIndex = i; return; }
+    if (o.value === mode && (mode !== 'srt' || o.dataset.video === videoSlug)) { sel.selectedIndex = i; break; }
   }
+  markHeaderPick(sel);
 }
 
 SPA.switchReviewMode = function(mode, videoSlug) {
