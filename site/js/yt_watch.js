@@ -211,7 +211,7 @@
     var waited = 0;
     var poll = function () {
       if (answer) { deliver(answer, seen); return; }
-      if (refused) { fail('http ' + refused); return; }
+      if (refused) { fail('player http ' + refused); return; }
       if (seen && ++waited <= 15) { g.setTimeout(poll, 200); return; }
       var url = seen;
       if (!url && g.performance.getEntriesByType) {

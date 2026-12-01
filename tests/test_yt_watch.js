@@ -283,7 +283,7 @@ describe('ytGrab (the bookmarklet)', () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via: 'xhr', playerStatus: 429 });
     W.ytGrab(BASE, MSG, f.g);
     await settle();
-    assert.deepStrictEqual(f.calls.alerts, ['FAILED [http 429]']);
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED [player http 429]']);
   });
 
   it('asks again itself, by the URL the timings saw, when it could not read the player\'s answer', async () => {
