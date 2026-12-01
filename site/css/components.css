@@ -496,10 +496,23 @@ a.pipe-run:hover { border-color: var(--fg4); }
      absolute-position overflow cannot be scrolled to. Pinning the anchor to its
      row's right edge keeps the menu on screen wherever the wrap puts it. */
   .header-actions > .export-pop { margin-left: auto; }
-  /* Preview header collapses to a single-column stack on narrow screens:
-     title, then the centered mode toggle, then the action row. */
-  .header.preview-header { display: flex; flex-direction: column; align-items: stretch; }
-  .header.preview-header > .preview-mode-toggle { align-self: center; }
+  /* Preview header on a narrow screen, where every row is taken from the
+     player and the list: the title cut to one line, then the mode toggle with
+     the actions beside it — on a row of their own only when they do not fit.
+     The video name is left to the video select when it shows one, and the
+     way home to its arrow — the word stays as the link's name, unseen. */
+  .header.preview-header { display: flex; flex-wrap: wrap; align-items: center; }
+  .header.preview-header > h1 { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .header.preview-header > h1 > a { flex: none; min-width: 32px; text-align: center; }
+  .header.preview-header > h1 > .nav-sep { display: none; }
+  .header.preview-header .nav-back__label {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .header.preview-header .p-title-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .header.preview-header > h1.has-video-select .p-title__video { display: none; }
+  .header.preview-header > h1 > .select-chip { flex: 0 1 auto; min-width: 0; max-width: 40%; margin-left: 0 !important; text-overflow: ellipsis; }
+  .header.preview-header > .header-actions { flex: 1 1 auto; width: auto; justify-content: flex-end; }
   .grid { grid-template-columns: 1fr; }
   .col-header.en { display: none; }
   /* Stack EN above its UK partner instead of hiding EN: a translation

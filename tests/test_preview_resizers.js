@@ -452,6 +452,20 @@ describe('maybeInstallResize', () => {
       'one observer per page, not one per navigation');
   });
 
+  it('follows the view header as its buttons come and go, and only while the view shows', () => {
+    const page = fakePage();
+    buildFromFakes(page).maybeInstallResize();
+    const obs = page.observers.resize.filter((o) => o.target === page.header);
+    assert.strictEqual(obs.length, 1);
+    page.header.offsetHeight = 102;
+    obs[0].cb();
+    assert.strictEqual(page.css('--view-header-h'), '102px');
+    page.preview.classList.remove('active');
+    page.header.offsetHeight = 0;
+    obs[0].cb();
+    assert.strictEqual(page.css('--view-header-h'), '102px', 'a hidden preview must not zero the review header');
+  });
+
   it('unpins the player while it leaves the list under 64px of the window', () => {
     const page = fakePage({ innerHeight: 800 });
     page.container.offsetHeight = 670;

@@ -5340,6 +5340,78 @@ class TestPreviewOnPhone:
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.wait_for_timeout(500)
 
+    HEADER_ROWS = """(() => {
+      const r = (s) => { const e = document.querySelector(s); if (!e) return {shown: false, missing: true};
+        const b = e.getBoundingClientRect();
+        return {top: b.top, bottom: b.bottom, left: b.left, right: b.right, shown: !!e.offsetParent}; };
+      return {toggle: r('#view-preview .preview-mode-toggle'), export: r('#btn-export'),
+              video_name: r('#p-title-video'), select: r('#preview-video-select'),
+              overflow: document.documentElement.scrollWidth - innerWidth};
+    })()"""
+
+    def _sign_in_look(self, page):
+        page.evaluate("""document.querySelectorAll('[data-gh-hide], #btn-preview-editor')
+          .forEach((b) => { b.style.display = 'none'; })""")
+
+    def test_header_puts_a_lone_export_beside_the_mode_toggle(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        self._sign_in_look(page)
+        rows = page.evaluate(self.HEADER_ROWS)
+        assert rows["export"]["top"] < rows["toggle"]["bottom"], f"export on a row of its own: {rows}"
+        assert rows["overflow"] <= 0, f"header pushes the page sideways: {rows}"
+
+    def test_header_actions_that_do_not_fit_wrap_inside_the_screen(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        page.click('.preview-mode-toggle [data-mode="marker"]')
+        rows = page.evaluate(self.HEADER_ROWS)
+        assert rows["overflow"] <= 0, f"header pushes the page sideways: {rows}"
+        assert rows["export"]["right"] <= 390, f"export off-screen: {rows}"
+
+    def test_title_leaves_the_video_name_to_the_video_select(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        rows = page.evaluate(self.HEADER_ROWS)
+        assert rows["select"]["shown"], f"fixture talk should offer a video select: {rows}"
+        assert not rows["video_name"].get("missing"), f"no video name in the title: {rows}"
+        assert not rows["video_name"]["shown"], f"video name shown twice: {rows}"
+
+    def test_title_shares_one_line_with_the_video_select(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        page.evaluate("document.getElementById('p-title').textContent = 'A very long talk title ' .repeat(6)")
+        line = page.evaluate("""(() => {
+          const h1 = document.querySelector('#view-preview > .header > h1').getBoundingClientRect();
+          const s = document.getElementById('preview-video-select').getBoundingClientRect();
+          return {h1_h: h1.height, select_h: s.height, h1_right: h1.right, viewport: innerWidth,
+                  overflow: document.documentElement.scrollWidth - innerWidth};
+        })()""")
+        assert line["h1_h"] <= line["select_h"] + 4, f"title wraps: {line}"
+        assert line["overflow"] <= 0, f"title pushes the page sideways: {line}"
+
+    BACK_LINK = """(() => {
+      const a = document.querySelector('#view-preview > .header > h1 > a');
+      const word = a.querySelector('[data-i18n]') || a;
+      const r = a.getBoundingClientRect();
+      return {word_w: word.getBoundingClientRect().width, named: a.textContent.replace(/\\s+/g, ' ').trim(),
+              w: r.width, h: r.height};
+    })()"""
+    NAMES = ("← Home", "← Головна")
+
+    def test_back_link_is_an_arrow_that_keeps_its_name(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        link = page.evaluate(self.BACK_LINK)
+        assert link["word_w"] <= 1, f"back link shows more than the arrow: {link}"
+        assert link["named"] in self.NAMES, f"back link lost its name: {link}"
+        assert link["w"] >= 32, f"arrow too small to tap: {link}"
+
+    def test_desktop_back_link_keeps_its_word(self, server, page):
+        self._goto_preview(server, page, 1280, 800)
+        link = page.evaluate(self.BACK_LINK)
+        assert link["word_w"] > 20 and link["named"] in self.NAMES, f"desktop back link changed: {link}"
+
+    def test_desktop_title_keeps_the_video_name(self, server, page):
+        self._goto_preview(server, page, 1280, 800)
+        rows = page.evaluate(self.HEADER_ROWS)
+        assert rows["video_name"]["shown"], f"desktop title lost the video name: {rows}"
+
     def test_video_box_is_no_taller_than_the_width_allows(self, server, page):
         self._goto_preview(server, page, 390, 844)
         box = page.evaluate("""(() => {
