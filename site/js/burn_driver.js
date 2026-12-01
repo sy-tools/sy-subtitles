@@ -1626,7 +1626,7 @@ function createBurnDriver(deps) {
     var panel = doc.getElementById('clip-panel');
     if (!panel) return;
     if (clipPanelPos) { moveClipPanel(clipPanelPos.left, clipPanelPos.top); return; }
-    var header = doc.querySelector && doc.querySelector('#view-preview .preview-header');
+    var header = doc.querySelector && doc.querySelector('#view-preview > .header');
     var rect = (header && header.getBoundingClientRect) ? header.getBoundingClientRect() : null;
     var top = rect ? Math.round(rect.bottom) + CLIP_PANEL_MARGIN : CLIP_PANEL_MARGIN;
     var p = defaultPanelPosition(panel.offsetWidth || 0, win.innerWidth || 0, top,

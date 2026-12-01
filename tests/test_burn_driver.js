@@ -966,6 +966,18 @@ describe('burn driver factory: the fragment panel', () => {
     assert.deepStrictEqual(opened(page), { shown: true, start: '00:00', end: '' });
   });
 
+  it('opens under the view header, at the right edge of the window', async () => {
+    const page = fakePage();
+    const header = { getBoundingClientRect: () => ({ bottom: 131 }) };
+    page.document.querySelector = (sel) => (sel === '#view-preview > .header' ? header : null);
+    Object.assign(page.els['clip-panel'], { offsetWidth: 300, offsetHeight: 200 });
+    driverOn(page);
+    await page.driver.openClipPanel();
+    assert.deepStrictEqual(
+      { left: page.els['clip-panel'].style.left, top: page.els['clip-panel'].style.top },
+      { left: '968px', top: '143px' });
+  });
+
   it('opens the same way when the preview state is gone by the time the player is read', async () => {
     const page = fakePage();
     page.preview.player = { getDuration: () => Promise.resolve(90) };
