@@ -899,6 +899,12 @@ body > * { position: relative; z-index: 1; }
   max-width: 100%;
   margin: 0 auto;
 }
+/* Embedded, the height alone would leave a narrow window (a phone) bars
+   around the picture, and the player handle would move the bars, not it. */
+#view-preview:not(.fs-mode) .video-wrap {
+  height: auto !important;
+  width: min(100%, calc(var(--preview-player-h, 54vh) * (var(--preview-aspect, 16 / 9))));
+}
 #view-preview .video-wrap iframe {
   position: absolute;
 }
@@ -936,6 +942,17 @@ body > * { position: relative; z-index: 1; }
 .preview-subs-resize:hover::before { opacity: 0.9; }
 .preview-player-resize.dragging,
 .preview-subs-resize.dragging { background: var(--border3); }
+/* A finger misses an 8px strip and scrolls the page instead. The extra reach
+   lies over the subtitle band, which takes no taps — not over the video,
+   whose own controls sit along its bottom edge. */
+@media (pointer: coarse) {
+  .preview-player-resize,
+  .preview-subs-resize { z-index: 2; }
+  .preview-player-resize::after,
+  .preview-subs-resize::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+  .preview-player-resize::after { bottom: -16px; }
+  .preview-subs-resize::after { top: -16px; }
+}
 body.preview-player-resize-active-body,
 body.preview-player-resize-active-body *,
 body.preview-subs-resize-active-body,
@@ -1141,6 +1158,9 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   z-index: 11;
   background: var(--bg);
 }
+/* js/preview_resizers.js: pinned, the player would leave the list no room. */
+#view-preview.active:not(.fs-mode)[data-chrome-pin="off"] .player-container,
+#view-preview.active:not(.fs-mode)[data-chrome-pin="off"] .preview-list summary { position: static; }
 .sync-player-video iframe,
 #sync-player-mount iframe,
 .video-wrap iframe {

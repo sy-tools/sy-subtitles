@@ -279,9 +279,22 @@ function createPreviewResizers(deps) {
 
   // The list summary pins itself under the sticky player, whose height moves
   // with the video, every cue and both handles — so it is observed, not read.
+  // Pinned, a player taller than the window less this leaves the list nowhere
+  // to show (a phone held sideways), so it scrolls away with the page instead.
+  const LIST_ROOM_PX = 64;
   let chromeObserved = false;
   function trackChromeHeight(container) {
-    const sync = () => doc.documentElement.style.setProperty('--preview-chrome-h', container.offsetHeight + 'px');
+    const sync = () => {
+      doc.documentElement.style.setProperty('--preview-chrome-h', container.offsetHeight + 'px');
+      const view = doc.getElementById('view-preview');
+      if (!view) return;
+      const fresh = doc.getElementById('freshness-bar');
+      const header = doc.querySelector('#view-preview .header');
+      const pinned = (fresh ? fresh.offsetHeight : 0) + (header ? header.offsetHeight : 0)
+        + container.offsetHeight + LIST_ROOM_PX;
+      if (pinned > win.innerHeight) view.setAttribute('data-chrome-pin', 'off');
+      else view.removeAttribute('data-chrome-pin');
+    };
     sync();
     if (chromeObserved) return;
     chromeObserved = true;
@@ -303,7 +316,11 @@ function createPreviewResizers(deps) {
           getStart: () => {
             const cs = win.getComputedStyle(doc.documentElement).getPropertyValue('--preview-player-h').trim();
             const p = parseFloat(cs);
-            return isFinite(p) ? p : loadNum(keyPlayer(), PREVIEW_PLAYER_DEF, PREVIEW_PLAYER_MIN, PREVIEW_PLAYER_MAX);
+            const set = isFinite(p) ? p : loadNum(keyPlayer(), PREVIEW_PLAYER_DEF, PREVIEW_PLAYER_MIN, PREVIEW_PLAYER_MAX);
+            // A narrow window draws the video lower than the value asks; from
+            // the value, the first part of a drag up would change nothing seen.
+            const drawn = wrap.offsetHeight / (win.innerHeight || 800) * 100;
+            return drawn > 0 ? Math.min(set, drawn) : set;
           },
           compute: (start, dy) => clamp(PREVIEW_PLAYER_MIN, start + (dy / (win.innerHeight||800)) * 100, PREVIEW_PLAYER_MAX),
           apply: applyPlayerVh,

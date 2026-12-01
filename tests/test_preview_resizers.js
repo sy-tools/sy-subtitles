@@ -451,6 +451,16 @@ describe('maybeInstallResize', () => {
     assert.strictEqual(page.observers.resize.filter((o) => o.target === page.container).length, 1,
       'one observer per page, not one per navigation');
   });
+
+  it('unpins the player while it leaves the list under 64px of the window', () => {
+    const page = fakePage({ innerHeight: 800 });
+    page.container.offsetHeight = 670;
+    buildFromFakes(page).maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-chrome-pin'), 'off');
+    page.container.offsetHeight = 660;
+    page.observers.resize.find((o) => o.target === page.container).cb();
+    assert.strictEqual(page.preview.getAttribute('data-chrome-pin'), null);
+  });
 });
 
 describe('stored player height', () => {
@@ -593,6 +603,16 @@ describe('player handle', () => {
     assert.strictEqual(page.css('--preview-player-h'), '18vh');
     page.winEv.dispatch('pointercancel');
     assert.strictEqual(page.storage.getItem('sy.preview_player.' + KEY), '18');
+  });
+
+  it('starts from the rendered video height when the window width holds it below the stored one', () => {
+    const page = fakePage({ innerHeight: 800 });
+    page.wrap.offsetHeight = 240;
+    buildFromFakes(page).maybeInstallResize();
+    const h = page.byId('preview-player-resize');
+    press(h, 0);
+    page.winEv.dispatch('pointermove', { clientY: -80 });
+    assert.strictEqual(page.css('--preview-player-h'), '20vh');
   });
 
   it('a press that never moved stores nothing', () => {

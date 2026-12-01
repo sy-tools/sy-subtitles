@@ -5324,6 +5324,68 @@ class TestStickyHeaders:
         assert hdr_top >= fb_bottom - 1
 
 
+class TestPreviewOnPhone:
+    """The list under the sticky player must stay reachable on a phone."""
+
+    SUMMARY_SHOWN = """(() => {
+      const s = document.querySelector('#view-preview .preview-list summary');
+      const r = s.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return {top: r.top, bottom: r.bottom, viewport: innerHeight, on_top: !!hit && s.contains(hit)};
+    })()"""
+
+    def _goto_preview(self, server, page, width, height):
+        page.set_viewport_size({"width": width, "height": height})
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        page.wait_for_selector("#mock-player", state="visible", timeout=10000)
+        page.wait_for_timeout(500)
+
+    def test_video_box_is_no_taller_than_the_width_allows(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        box = page.evaluate("""(() => {
+          const r = document.querySelector('#view-preview .video-wrap').getBoundingClientRect();
+          const a = (document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') || '16 / 9')
+            .split('/').map(Number);
+          return {w: r.width, h: r.height, aspect: a[0] / a[1]};
+        })()""")
+        assert box["h"] <= box["w"] / box["aspect"] + 1, f"letterboxed video box: {box}"
+
+    def test_list_summary_shows_under_the_player_held_upright(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        info = page.evaluate(self.SUMMARY_SHOWN)
+        assert info["on_top"] and info["bottom"] <= info["viewport"], f"summary hidden: {info}"
+
+    def test_list_rows_reachable_with_the_phone_sideways(self, server, page):
+        self._goto_preview(server, page, 844, 390)
+        info = page.evaluate("""(async () => {
+          const list = [...document.querySelectorAll('#marker-list, #edit-list')]
+            .find((l) => getComputedStyle(l).display !== 'none');
+          for (let i = 0; i < 30; i++) {
+            const li = document.createElement('li'); li.textContent = 'Row ' + i; list.appendChild(li);
+          }
+          const row = list.children[15];
+          row.scrollIntoView({block: 'center'});
+          await new Promise((r) => setTimeout(r, 150));
+          const r = row.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + 10, r.top + r.height / 2);
+          return {top: r.top, viewport: innerHeight, on_top: !!hit && row.contains(hit)};
+        })()""")
+        assert info["on_top"], f"row hidden under the player: {info}"
+
+    def test_player_handle_takes_a_touch_beside_its_thin_strip(self, server, page):
+        cdp = page.context.new_cdp_session(page)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+        self._goto_preview(server, page, 390, 844)
+        assert page.evaluate("matchMedia('(pointer: coarse)').matches"), "touch emulation did not take"
+        hit = page.evaluate("""(() => {
+          const h = document.getElementById('preview-player-resize');
+          const r = h.getBoundingClientRect();
+          const at = document.elementFromPoint(r.left + r.width / 2, r.bottom + 12);
+          return {strip: r.height, hit: at && (at.id || at.className)};
+        })()""")
+        assert hit["hit"] == "preview-player-resize", f"touch missed the handle: {hit}"
+
+
 class TestStickyHeaderWithSyncPlayer:
     """Regression: when the SyncPlayer is open on the review page, the
     player bar must not overlap the view header."""
