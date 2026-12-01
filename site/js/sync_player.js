@@ -28,6 +28,9 @@ function createSyncPlayer(deps) {
 
   var state = null;
   var btnSync = null;
+  // init()'s deferred reopen: bound to the video it was set for, so a switch or
+  // a leave within the tick drops it instead of opening another video.
+  var showTimer = null;
   var bar = null;
   var mount = null;
   var resizeHandle = null;
@@ -132,6 +135,7 @@ function createSyncPlayer(deps) {
   // startMs: open the player at this position (the preview's, carried by the
   // Preview · Review switcher) instead of where this player was left.
   function init(talkId, videoSlug, startMs) {
+    if (showTimer) { win.clearTimeout(showTimer); showTimer = null; }
     cacheDom();
     state = freshState(talkId, videoSlug);
     var saved = loadPersisted(talkId, videoSlug);
@@ -161,12 +165,17 @@ function createSyncPlayer(deps) {
     // Off the fresh state, so a previous video's "Hide video" doesn't carry over.
     updateToggleBtn();
     // Defer one tick so the caller finishes populating reviewState before show() reads it.
-    if (playable && (startAt || (saved && saved.open === true))) win.setTimeout(show, 0);
+    if (playable && (startAt || (saved && saved.open === true))) {
+      showTimer = win.setTimeout(function() { showTimer = null; show(); }, 0);
+    }
   }
 
   function destroy() {
     if (!state) return;
     if (persistTimer) { win.clearTimeout(persistTimer); persistTimer = null; }
+    // Left before the reopen ran: the player is still meant to be open, and
+    // saving the fresh closed state would forget that.
+    if (showTimer) { win.clearTimeout(showTimer); showTimer = null; state.open = true; }
     persistNow();
     // Not hide(): state.open must stay as saved across the navigation away.
     if (bar) bar.setAttribute('hidden', '');
