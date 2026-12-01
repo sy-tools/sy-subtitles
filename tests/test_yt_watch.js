@@ -133,15 +133,30 @@ function fakeYouTube(opts) {
         const q = 'lang=' + value.languageCode + (value.translationLanguage ? '&tlang=' + value.translationLanguage.languageCode : '');
         const path = '/api/timedtext?v=abcDEF123_-&' + q + '&fmt=srv3';
         const url = (opts.relative ? '' : 'https://www.youtube.com') + path;
-        if (opts.via === 'xhr') new g.XMLHttpRequest().open('GET', url, true);
-        else if (opts.via === 'fetch') g.fetch(url);
+        if (opts.via === 'xhr') {
+          const x = new g.XMLHttpRequest();
+          x.open('GET', url, true);
+          if (opts.playerXhrType === 'json') { x.responseType = 'json'; x.response = body(); }
+          else x.responseText = JSON.stringify(body());
+          x.status = opts.playerStatus || 200;
+          Promise.resolve().then(() => x._fire('load'));
+        } else if (opts.via === 'fetch') g.fetch(url);
         else if (opts.via === 'request') g.fetch({ url: url });
         else entries = entries.concat([{ name: url }]);
       }
     },
   };
-  function XMLHttpRequest() {}
+  function XMLHttpRequest() { this._on = {}; this.responseType = ''; }
   XMLHttpRequest.prototype.open = function () { calls.xhrOpened = (calls.xhrOpened || 0) + 1; };
+  XMLHttpRequest.prototype.addEventListener = function (ev, fn) { (this._on[ev] = this._on[ev] || []).push(fn); };
+  XMLHttpRequest.prototype._fire = function (ev) { (this._on[ev] || []).forEach(fn => fn.call(this)); };
+  function body() {
+    return opts.json || { events: [
+      { tStartMs: 0, dDurationMs: 1000, segs: [{ utf8: 'Hello ' }, { utf8: 'world' }] },
+      { tStartMs: 900, dDurationMs: 10, aAppend: 1, segs: [{ utf8: '\n' }] },
+      { tStartMs: 1500, dDurationMs: 500 },
+    ] };
+  }
   const g = {
     location: { href: 'https://www.youtube.com/watch?v=abcDEF123_-' },
     XMLHttpRequest,
@@ -153,11 +168,13 @@ function fakeYouTube(opts) {
     fetch(url) {
       calls.fetched.push(url);
       const status = opts.status || 200;
-      return Promise.resolve({ ok: status === 200, status, json: () => Promise.resolve(opts.json || { events: [
-        { tStartMs: 0, dDurationMs: 1000, segs: [{ utf8: 'Hello ' }, { utf8: 'world' }] },
-        { tStartMs: 900, dDurationMs: 10, aAppend: 1, segs: [{ utf8: '\n' }] },
-        { tStartMs: 1500, dDurationMs: 500 },
-      ] }) });
+      const res = {
+        ok: status === 200, status,
+        json: () => Promise.resolve(body()),
+        text: () => Promise.resolve(JSON.stringify(body())),
+        clone: () => res,
+      };
+      return Promise.resolve(res);
     },
     open() { calls.opened = true; return opts.blocked ? null : popup; },
     alert(m) { calls.alerts.push(m); },
@@ -249,15 +266,32 @@ describe('ytGrab (the bookmarklet)', () => {
       await settle();
       assert.deepStrictEqual(f.calls.alerts, []);
       assert.ok(f.popup.location, 'the watch page was opened');
-      assert.ok(f.calls.fetched.at(-1).startsWith('https://www.youtube.com/api/timedtext?'), f.calls.fetched.at(-1));
+      assert.strictEqual(f.calls.fetched.length, via === 'xhr' ? 0 : 1, 'YouTube is asked once, by its player: ' + f.calls.fetched);
+      assert.deepStrictEqual(W.parseWatchHash(f.popup.location.slice(BASE.length)).data.rows[0], [0, 1000, 'Hello world']);
     });
   }
 
-  it('reads a request the player made by a relative path', async () => {
-    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via: 'xhr', relative: true });
+  it('reads a player answer that came as parsed JSON', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via: 'xhr', playerXhrType: 'json' });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, []);
+    assert.strictEqual(f.calls.fetched.length, 0);
+  });
+
+  it('names the refusal the player itself got', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via: 'xhr', playerStatus: 429 });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.deepStrictEqual(f.calls.alerts, ['FAILED [http 429]']);
+  });
+
+  it('asks again itself, by the URL the timings saw, when it could not read the player\'s answer', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, relative: true });
     W.ytGrab(BASE, MSG, f.g);
     await settle();
     assert.ok(f.calls.fetched.at(-1).startsWith('https://www.youtube.com/api/timedtext?'), f.calls.fetched.at(-1));
+    assert.ok(f.popup.location);
   });
 
   it('puts the page\'s fetch and XHR back as they were, after success and failure', async () => {

@@ -5,10 +5,9 @@
 // endpoint does answer it under CORS, but with an empty body unless the URL
 // carries the token YouTube's own player mints. Minting one elsewhere means
 // impersonating that player, so the text is taken where the player has just
-// loaded it: a bookmarklet on youtube.com re-selects the track, catches the
-// URL of the player's request for it, fetches that same-origin, and
-// hands the cues to the watch page in the URL fragment (never sent to a
-// server). The page keeps the last few videos' tracks, so a reload or a
+// loaded it: a bookmarklet on youtube.com re-selects the track, reads the
+// player's own answer for it, and hands the cues to the watch page in the
+// URL fragment (never sent to a server). The page keeps the last few videos' tracks, so a reload or a
 // return through history plays with its captions.
 //
 // The bookmarklet is the source of ytGrab itself, and must stay
@@ -110,10 +109,11 @@
   // Runs on youtube.com as the bookmark. Captions off: a Ukrainian track if
   // the video has one, else YouTube's translation of the English (or first)
   // track. The track is unset and set again so the player fetches it anew,
-  // and that request is caught on its way out (the page's XHR and fetch,
-  // put back afterwards): a browser may keep no resource timings (Firefox's
-  // fingerprinting protection), and a long-watched page's buffer may be full. The timings stay a second
-  // witness, for a player that kept its own fetch from before the patch.
+  // and the player's own answer is read on its way in (the page's XHR and
+  // fetch, put back afterwards): YouTube refuses a second request for the
+  // same track with 429, and a browser may keep no resource timings
+  // (Firefox's fingerprinting protection). Only an answer that could not be
+  // read is asked for again, by the URL the patch or the timings saw.
   // A video not yet played (cued, as a shared link opens) loads no track,
   // so it is started muted and paused again once the track is in. The tab
   // is opened before any wait, while the click still counts as the
@@ -134,15 +134,46 @@
     var wasMuted = p.isMuted ? p.isMuted() : true;
     var MARK = '/api/timedtext';
     var seen = '';
-    var note = function (u) {
-      u = typeof u === 'string' ? u : (u && u.url) || '';
-      if (u.indexOf(MARK) >= 0) seen = u;
+    var answer = null;
+    var refused = 0;
+    var take = function (status, read) {
+      if (status !== 200) { refused = status; return; }
+      try {
+        var v = read();
+        answer = typeof v === 'string' ? JSON.parse(v) : v;
+      } catch (e) { /* unreadable: asked again below */ }
     };
+    var urlOf = function (u) { return typeof u === 'string' ? u : (u && u.url) || ''; };
     var realFetch = g.fetch;
     var Xhr = g.XMLHttpRequest;
     var realOpen = Xhr && Xhr.prototype.open;
-    g.fetch = function (input) { note(input); return realFetch.apply(this, arguments); };
-    if (realOpen) Xhr.prototype.open = function (m, u) { note(String(u)); return realOpen.apply(this, arguments); };
+    g.fetch = function (input) {
+      var out = realFetch.apply(this, arguments);
+      if (urlOf(input).indexOf(MARK) >= 0) {
+        seen = urlOf(input);
+        out.then(function (r) {
+          if (r.status !== 200) { refused = r.status; return null; }
+          return r.clone().text().then(function (t) { take(200, function () { return t; }); });
+        }).catch(function () { /* the player's own failure is the player's */ });
+      }
+      return out;
+    };
+    if (realOpen) {
+      Xhr.prototype.open = function (m, u) {
+        var x = this;
+        if (String(u).indexOf(MARK) >= 0) {
+          seen = String(u);
+          x.addEventListener('load', function () {
+            take(x.status, function () {
+              if (x.responseType === 'json') return x.response;
+              if (x.responseType === 'arraybuffer') return new g.TextDecoder().decode(x.response);
+              return x.responseText;
+            });
+          });
+        }
+        return realOpen.apply(this, arguments);
+      };
+    }
     var unpatch = function () {
       g.fetch = realFetch;
       if (realOpen) Xhr.prototype.open = realOpen;
@@ -154,32 +185,42 @@
       if (!wasMuted) p.unMute();
     };
     var fail = function (why) { finish(); win.close(); g.alert(msg.failed + ' [' + why + ']'); };
-    var tries = 0;
-    var poll = function () {
-      var url = seen;
-      if (!url && g.performance.getEntriesByType) {
-        var list = g.performance.getEntriesByType('resource');
-        for (var i = list.length - 1; i >= 0 && !url; i--) if (list[i].name.indexOf(MARK) >= 0) url = list[i].name;
-      }
-      if (!url) { if (++tries > 40) fail('track'); else g.setTimeout(poll, 200); return; }
+    var deliver = function (j, url) {
+      var rows = [];
+      (j && j.events || []).forEach(function (ev) {
+        if (!ev.segs) return;
+        var text = '';
+        ev.segs.forEach(function (s) { text += s.utf8 || ''; });
+        rows.push([ev.tStartMs || 0, ev.dDurationMs || 0, text]);
+      });
+      if (!rows.length) { fail('empty'); return; }
+      var u = new g.URL(url, g.location.href);
+      var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', rows: rows };
+      finish();
+      win.location = base + '#/watch/' + video.video_id + '&s=' + encodeURIComponent(JSON.stringify(data));
+    };
+    var askAgain = function (url) {
       var u = new g.URL(url, g.location.href);
       u.searchParams.set('fmt', 'json3');
       realFetch.call(g, u.toString(), { credentials: 'include' }).then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         return r.json().catch(function () { throw new Error('empty'); });
-      }).then(function (j) {
-        var rows = [];
-        (j.events || []).forEach(function (ev) {
-          if (!ev.segs) return;
-          var text = '';
-          ev.segs.forEach(function (s) { text += s.utf8 || ''; });
-          rows.push([ev.tStartMs || 0, ev.dDurationMs || 0, text]);
-        });
-        if (!rows.length) throw new Error('empty');
-        var data = { title: video.title || '', lang: u.searchParams.get('lang') || '', tlang: u.searchParams.get('tlang') || '', rows: rows };
-        finish();
-        win.location = base + '#/watch/' + video.video_id + '&s=' + encodeURIComponent(JSON.stringify(data));
-      }).catch(function (e) { fail(e && e.message || 'fetch'); });
+      }).then(function (j) { deliver(j, url); }).catch(function (e) { fail(e && e.message || 'fetch'); });
+    };
+    var tries = 0;
+    var waited = 0;
+    var poll = function () {
+      if (answer) { deliver(answer, seen); return; }
+      if (refused) { fail('http ' + refused); return; }
+      if (seen && ++waited <= 15) { g.setTimeout(poll, 200); return; }
+      var url = seen;
+      if (!url && g.performance.getEntriesByType) {
+        var list = g.performance.getEntriesByType('resource');
+        for (var i = list.length - 1; i >= 0 && !url; i--) if (list[i].name.indexOf(MARK) >= 0) url = list[i].name;
+      }
+      if (url) { askAgain(url); return; }
+      if (++tries > 40) fail('track');
+      else g.setTimeout(poll, 200);
     };
     var select = function () {
       try { p.loadModule('captions'); } catch (e) { /* already loaded */ }
