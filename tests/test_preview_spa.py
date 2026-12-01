@@ -5386,6 +5386,27 @@ class TestPreviewOnPhone:
         assert line["h1_h"] <= line["select_h"] + 4, f"title wraps: {line}"
         assert line["overflow"] <= 0, f"title pushes the page sideways: {line}"
 
+    BACK_LINK = """(() => {
+      const a = document.querySelector('#view-preview > .header > h1 > a');
+      const word = a.querySelector('[data-i18n]') || a;
+      const r = a.getBoundingClientRect();
+      return {word_w: word.getBoundingClientRect().width, named: a.textContent.replace(/\\s+/g, ' ').trim(),
+              w: r.width, h: r.height};
+    })()"""
+    NAMES = ("← Home", "← Головна")
+
+    def test_back_link_is_an_arrow_that_keeps_its_name(self, server, page):
+        self._goto_preview(server, page, 390, 844)
+        link = page.evaluate(self.BACK_LINK)
+        assert link["word_w"] <= 1, f"back link shows more than the arrow: {link}"
+        assert link["named"] in self.NAMES, f"back link lost its name: {link}"
+        assert link["w"] >= 32, f"arrow too small to tap: {link}"
+
+    def test_desktop_back_link_keeps_its_word(self, server, page):
+        self._goto_preview(server, page, 1280, 800)
+        link = page.evaluate(self.BACK_LINK)
+        assert link["word_w"] > 20 and link["named"] in self.NAMES, f"desktop back link changed: {link}"
+
     def test_desktop_title_keeps_the_video_name(self, server, page):
         self._goto_preview(server, page, 1280, 800)
         rows = page.evaluate(self.HEADER_ROWS)

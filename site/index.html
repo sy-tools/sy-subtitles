@@ -213,7 +213,7 @@
 <!-- === PREVIEW VIEW === -->
 <div id="view-preview" class="view">
   <div class="header preview-header">
-    <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span class="p-title-text"><span id="p-title"></span><span id="p-title-video" class="p-title__video"></span></span>
+    <h1><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="p-title-text"><span id="p-title"></span><span id="p-title-video" class="p-title__video"></span></span>
       <select id="preview-video-select" class="select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchPreviewVideo(this.value)"></select>
     </h1>
     <div class="preview-mode-toggle" role="group">
