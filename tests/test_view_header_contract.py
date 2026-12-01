@@ -37,7 +37,9 @@ class Route:
 INDEX_ROUTE = "/"
 
 ROUTES = {
-    INDEX_ROUTE: Route("", "view-index", "document.querySelectorAll('#index-content .talk-item').length > 0", None),
+    INDEX_ROUTE: Route(
+        "", "view-index", "document.querySelectorAll('#index-content .talk-item').length > 0", Rows(1, 1)
+    ),
     "/add": Route("#/add", "view-add", "document.getElementById('view-add').classList.contains('active')", Rows(1, 1)),
     "/review/": Route(
         f"#/review/{TALK}", "view-review", "document.querySelectorAll('#review-grid .cell.uk').length > 0", None
@@ -48,7 +50,7 @@ ROUTES = {
 }
 
 # Headers that are not the component yet. Only ever shrinks.
-LEGACY = {"view-index", "view-review", "view-preview"}
+LEGACY = {"view-review", "view-preview"}
 
 SLOTS = {"view-header__title", "view-header__aside", "view-header__mode", "header-actions"}
 

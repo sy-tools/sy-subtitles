@@ -190,7 +190,10 @@
 
 <!-- === INDEX VIEW === -->
 <div id="view-index" class="view">
-  <div class="header"><h1>SY Subtitles</h1><a href="#/add" data-i18n="add.link" style="color:var(--accent-green);font-size:13px;text-decoration:none;padding:4px 10px;border:1px solid var(--primary-border);border-radius:4px;">+ Add Talk</a></div>
+  <div class="header view-header">
+    <h1 class="view-header__title"><span class="view-header__name">SY Subtitles</span></h1>
+    <div class="view-header__aside"><a href="#/add" class="view-header__link" data-i18n="add.link">+ Add Talk</a></div>
+  </div>
   <div id="index-toolbar" style="max-width:800px;margin:8px auto;padding:0 20px;display:none">
     <input id="search-input" type="text" class="input" data-i18n-placeholder="search.placeholder" style="margin-bottom:6px">
     <div id="stats-bar" class="stats-bar"></div>
