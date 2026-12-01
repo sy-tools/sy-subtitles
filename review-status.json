@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29T09:16:39.168411+00:00",
+  "updated_at": "2026-12-01T00:37:20.081414+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1429,6 +1429,15 @@
       "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 1625
+    },
+    "1989-06-17_Shri-Mahakali-Puja-Let-us-get-very-powerfulGanesha-Shakti": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": 2043,
+      "updated_at": "2026-12-01T00:36:55Z",
+      "operator_stage": "translator",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2044
     }
   }
 }
