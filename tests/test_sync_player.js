@@ -596,6 +596,32 @@ describe('switching videos', () => {
     assert.strictEqual(page.docEv.count('keydown'), 1);
   });
 
+  it('a reopen still pending for the last video does not open the next one', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ open: true }) });
+    const { page, sp } = started({ storage });
+    sp.destroy();
+    sp.init('T', 'yt');
+    page.runTimers(0);
+    assert.strictEqual(sp.currentVideoSlug(), 'yt');
+    assert.strictEqual(sp.isOpen(), false);
+    assert.deepStrictEqual(page.players, []);
+  });
+
+  it('leaving before a saved-open player reopens keeps it saved open', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ open: true, lastTime: 12000 }) });
+    const { page, sp } = started({ storage });
+    sp.destroy();
+    assert.deepStrictEqual(page.saved('T', 'main'), { open: true, lastTime: 12000 });
+  });
+
+  it('a second init without a destroy drops the first one\'s pending reopen', () => {
+    const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ open: true }) });
+    const { page, sp } = started({ storage });
+    sp.init('T', 'yt');
+    page.runTimers(0);
+    assert.strictEqual(sp.isOpen(), false);
+  });
+
   it('events from the player of the last video are ignored', () => {
     const { page, sp } = opened();
     const old = page.player();
