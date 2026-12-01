@@ -11,6 +11,7 @@ from urllib.parse import quote, unquote
 import pytest
 import yaml
 
+from tests.e2e_caret import caret_to_end
 from tools.serve_auth_local import SpaHTTPServer
 from tools.vimeo_codec import decode_video_ref
 
@@ -1893,7 +1894,7 @@ class TestReviewEditing:
         self._goto_review(server, page)
         cell = page.locator(".cell.uk").first
         cell.click()
-        cell.press("End")
+        caret_to_end(page)
         cell.type(" edited")
         cell.press("Tab")
         page.wait_for_timeout(200)
@@ -1904,7 +1905,7 @@ class TestReviewEditing:
         self._goto_review(server, page)
         cell = page.locator(".cell.uk").first
         cell.click()
-        cell.press("End")
+        caret_to_end(page)
         cell.type(" edited")
         cell.press("Tab")
         page.wait_for_timeout(200)
@@ -1918,7 +1919,7 @@ class TestReviewEditing:
         self._goto_review(server, page)
         cell = page.locator(".cell.uk").first
         cell.click()
-        cell.press("End")
+        caret_to_end(page)
         cell.type(" edited")
         cell.press("Tab")
         page.wait_for_timeout(200)
@@ -5557,7 +5558,7 @@ class TestUkrainianPlurals:
         self._force_lang(page, "uk")
         cell = page.locator(".cell.uk .cell-text").first
         cell.click()
-        cell.press("End")
+        caret_to_end(page)
         cell.type(" edited")
         cell.press("Tab")
         page.wait_for_timeout(200)
@@ -6489,7 +6490,7 @@ class TestDestructiveButtonsInSync:
         page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         cell = page.locator(".cell.uk .cell-text").first
         cell.click()
-        cell.press("End")
+        caret_to_end(page)
         cell.type(" edited")
         cell.press("Tab")
         page.wait_for_timeout(200)
@@ -6533,7 +6534,7 @@ class TestRevertAllConfirmation:
         page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         cell = page.locator(".cell.uk .cell-text").first
         cell.click()
-        cell.press("End")
+        caret_to_end(page)
         cell.type(" edited")
         cell.press("Tab")
         page.wait_for_timeout(200)

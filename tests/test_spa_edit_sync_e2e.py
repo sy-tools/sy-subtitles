@@ -42,6 +42,7 @@ from urllib.parse import urlparse
 
 import pytest
 
+from tests.e2e_caret import caret_to_end
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
@@ -510,7 +511,7 @@ def _wait_chip_synced(pg, timeout=10000):
 def _edit_first_review_cell(pg, appended):
     cell = pg.locator(".cell.uk .cell-text").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(appended)
     cell.press("Tab")  # blur -> engine.flushSoon() (1.5s coalesce)
 
@@ -944,7 +945,7 @@ def test_preview_edit_syncs_to_video_scoped_target(server, browser):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(" PREVIEWSYNC")
     cell.press("Tab")  # blur -> flushSoon
 
@@ -1022,7 +1023,7 @@ def _edit_preview_block_at(pg, seconds, appended):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").last
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(appended)
     cell.press("Tab")
 
@@ -1755,7 +1756,7 @@ def test_edit_chip_is_hidden_in_marker_mode(server, browser):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(" X")
     cell.press("Tab")  # blur -> flushSoon
     pg.wait_for_selector("#sync-chip", state="visible", timeout=5000)
