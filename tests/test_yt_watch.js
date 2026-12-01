@@ -380,8 +380,10 @@ describe('ytGrab (the bookmarklet)', () => {
 describe('bookmarkletHref', () => {
   it('is a javascript: URL that carries the page base and messages', () => {
     const href = W.bookmarkletHref(BASE, MSG);
-    assert.ok(href.startsWith('javascript:'));
-    const code = decodeURIComponent(href.slice('javascript:'.length));
+    const [scheme, body] = [href.slice(0, href.indexOf(':')), href.slice(href.indexOf(':') + 1)];
+    assert.strictEqual(scheme, 'javascript');
+    const code = decodeURIComponent(body);
+    assert.match(code, /^void \(function ytGrab\(/);
     assert.ok(code.includes(JSON.stringify(BASE)) && code.includes('NOTRACKS'));
     assert.doesNotThrow(() => new Function(code.replace(/^void\s*/, '')), 'the bookmark must parse');
   });
