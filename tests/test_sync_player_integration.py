@@ -201,7 +201,13 @@ def real_youtube_page(browser, server):  # noqa: F811
 def _goto_review_srt_real(page, server):  # noqa: F811
     """Navigate to the review view and switch to SRT mode (real-Vimeo variant)."""
     goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-    page.wait_for_selector("#review-grid", timeout=15000)
+    # Not #review-grid: the router shows the view at once, and the talk opens in
+    # it only when the manifest has loaded (same race as test_sync_player.py).
+    page.wait_for_selector(
+        "#view-review.active #review-mode-select option[value='srt'][data-video='Test-Video']",
+        state="attached",
+        timeout=15000,
+    )
     page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
     page.wait_for_selector(".cell.uk", timeout=15000)
 
