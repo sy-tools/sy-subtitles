@@ -76,6 +76,7 @@
 <script src="js/fs_subs_scale.js"></script>
 <script src="js/fs_below_layout.js"></script>
 <script src="js/pending_action.js"></script>
+<script src="js/sticky_offsets.js"></script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
 </head>
@@ -1954,29 +1955,10 @@ document.addEventListener('DOMContentLoaded', function() {
       }, 200);
     });
   }
-  // Sticky view-headers sit directly under #freshness-bar; keep --freshness-h
-  // in sync with its actual height so wrapping (mobile, long branch names) can't
-  // hide the view header behind the freshness-bar.
-  var fb = document.getElementById('freshness-bar');
-  if (fb) {
-    var sync = function() {
-      document.documentElement.style.setProperty('--freshness-h', fb.offsetHeight + 'px');
-    };
-    sync();
-    if (window.ResizeObserver) new ResizeObserver(sync).observe(fb);
-    else window.addEventListener('resize', sync);
-  }
-  // --view-header-h tracks the review view's sticky header so the SyncPlayer
-  // bar can pin itself below it (otherwise the player covers the header).
-  var rh = document.querySelector('#view-review > .header');
-  if (rh) {
-    var syncRh = function() {
-      document.documentElement.style.setProperty('--view-header-h', rh.offsetHeight + 'px');
-    };
-    syncRh();
-    if (window.ResizeObserver) new ResizeObserver(syncRh).observe(rh);
-    else window.addEventListener('resize', syncRh);
-  }
+  // A view header sticks under #freshness-bar, and the sync player and the
+  // preview's player under the view header: both heights move (the bar wraps
+  // on a phone, a header's buttons come and go), so they are measured live.
+  createStickyOffsets({ document: document, window: window }).start();
 });
 
 // === PIPELINE RUNS (expert mode, signed in with write access) ===

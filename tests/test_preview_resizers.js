@@ -430,12 +430,6 @@ describe('maybeInstallResize', () => {
     assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
   });
 
-  it('measures the freshness bar and the view header for the sticky offset', () => {
-    const { page } = installed();
-    assert.strictEqual(page.css('--freshness-h'), '25px');
-    assert.strictEqual(page.css('--view-header-h'), '48px');
-  });
-
   it('tracks the sticky player height for the list summary to pin under', () => {
     const page = fakePage();
     page.container.offsetHeight = 640;
@@ -452,18 +446,26 @@ describe('maybeInstallResize', () => {
       'one observer per page, not one per navigation');
   });
 
-  it('follows the view header as its buttons come and go, and only while the view shows', () => {
-    const page = fakePage();
+  it('judges the pin again as the view header grows, and only while the view shows', () => {
+    const page = fakePage({ innerHeight: 800 });
+    page.container.offsetHeight = 660;
     buildFromFakes(page).maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-chrome-pin'), null);
     const obs = page.observers.resize.filter((o) => o.target === page.header);
     assert.strictEqual(obs.length, 1);
     page.header.offsetHeight = 102;
     obs[0].cb();
-    assert.strictEqual(page.css('--view-header-h'), '102px');
+    assert.strictEqual(page.preview.getAttribute('data-chrome-pin'), 'off');
     page.preview.classList.remove('active');
     page.header.offsetHeight = 0;
     obs[0].cb();
-    assert.strictEqual(page.css('--view-header-h'), '102px', 'a hidden preview must not zero the review header');
+    assert.strictEqual(page.preview.getAttribute('data-chrome-pin'), 'off', 'a hidden preview is not measured');
+  });
+
+  it('leaves the sticky offsets to their one meter', () => {
+    const { page } = installed();
+    assert.strictEqual(page.css('--freshness-h'), '');
+    assert.strictEqual(page.css('--view-header-h'), '');
   });
 
   it('unpins the player while it leaves the list under 64px of the window', () => {

@@ -280,8 +280,8 @@ function createPreviewResizers(deps) {
   // The sticky zone is the view header over the player, and both heights
   // move: the player's with the video, every cue and both handles, the
   // header's with the buttons sign-in and the mode show — so both are
-  // observed, not read once. The review view writes --view-header-h for its
-  // own header, so a hidden preview leaves it alone.
+  // observed, not read once. The header is only read here, for the pin:
+  // --view-header-h has its one writer in js/sticky_offsets.js.
   // Pinned, a player taller than the window less this leaves the list nowhere
   // to show (a phone held sideways), so it scrolls away with the page instead.
   const LIST_ROOM_PX = 64;
@@ -293,7 +293,6 @@ function createPreviewResizers(deps) {
       if (!view || !view.classList.contains('active')) return;
       const headerH = header ? header.offsetHeight : 0;
       doc.documentElement.style.setProperty('--preview-chrome-h', container.offsetHeight + 'px');
-      if (header) doc.documentElement.style.setProperty('--view-header-h', headerH + 'px');
       const fresh = doc.getElementById('freshness-bar');
       const pinned = (fresh ? fresh.offsetHeight : 0) + headerH + container.offsetHeight + LIST_ROOM_PX;
       if (pinned > win.innerHeight) view.setAttribute('data-chrome-pin', 'off');
@@ -378,12 +377,6 @@ function createPreviewResizers(deps) {
       doc.documentElement.style.removeProperty(CSS_SUBS_SCALE);
       _lastSubsH = NaN; _lastSubsScale = NaN;
     }
-
-    // Re-measured each time: the heights change with language toggle and wrap.
-    const fresh = doc.getElementById('freshness-bar');
-    const header = doc.querySelector('#view-preview .header');
-    if (fresh)  doc.documentElement.style.setProperty('--freshness-h',    fresh.offsetHeight + 'px');
-    if (header) doc.documentElement.style.setProperty('--view-header-h',  header.offsetHeight + 'px');
   }
 
   function maybeInstallResize() {
