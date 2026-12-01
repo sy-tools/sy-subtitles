@@ -49,7 +49,7 @@ ROUTES = {
     ),
 }
 
-# Headers that are not the component yet. Only ever shrinks.
+# Headers that are not the component yet.
 LEGACY = {"view-preview"}
 
 SLOTS = {"view-header__title", "view-header__aside", "view-header__mode", "header-actions"}
@@ -132,6 +132,15 @@ def test_a_view_header_is_the_component_unless_it_is_legacy():
         )
 
 
+def test_legacy_never_takes_a_header_in():
+    taken_in = sorted(LEGACY - {"view-preview"})
+    assert not taken_in, (
+        f"{taken_in} cannot be legacy: the list exists for the one header that was not migrated with the "
+        "others, and a header leaves it by becoming a .view-header. Build the view's header from the "
+        "component's slots (site/styleguide.html, 'View header') instead of listing it here."
+    )
+
+
 def test_legacy_lists_only_headers_still_to_migrate():
     headers = _headers()
     assert set(headers) >= LEGACY, f"LEGACY names views that do not exist: {LEGACY - set(headers)}"
@@ -186,12 +195,31 @@ def test_every_view_has_a_phone_route():
         )
 
 
+# `hash.startsWith('/x/')` or `hash === '/x'`, in either quote. The leading slash
+# keeps the empty-hash checks out.
+_ROUTER_BRANCH = re.compile(r"""\bhash\s*(?:\.startsWith\(\s*|={2,3}\s*)(['"])(/[^'"]*)\1""")
+
+
+def _router_branches(route_body):
+    return {match.group(2) for match in _ROUTER_BRANCH.finditer(route_body)}
+
+
+def test_the_router_guard_reads_a_branch_by_prefix_or_by_exact_match():
+    body = """
+      if (hash.startsWith('/preview/') || hash.startsWith("/review/")) {}
+      else if (hash === '/watch') {}
+      else if (hash == "/about") {}
+      if (location.hash && location.hash !== '') {}
+    """
+    assert _router_branches(body) == {"/preview/", "/review/", "/watch", "/about"}
+
+
 def test_every_router_branch_has_a_phone_route():
     html = (SITE / "index.html").read_text(encoding="utf-8")
     body = html[html.index("\nfunction route() {") :]
     body = body[: body.index("\n}\n")]
-    branches = set(re.findall(r"hash\.startsWith\('([^']+)'\)", body))
-    assert branches, "route() no longer branches on hash.startsWith — teach this guard the new router"
+    branches = _router_branches(body)
+    assert branches, "route() no longer branches on its hash — teach this guard the new router"
     assert branches | {INDEX_ROUTE} == set(ROUTES), (
         f"router branches and ROUTES disagree: {(branches | {INDEX_ROUTE}) ^ set(ROUTES)} — "
         "a new route needs its phone header measured, even when it borrows another route's view"

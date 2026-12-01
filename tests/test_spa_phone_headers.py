@@ -65,7 +65,8 @@ MEASURE = """async ([reach, exceptions]) => {
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   const header = document.querySelector('.view.active > .header');
   const shown = (e) => !!e && !!e.offsetParent;
-  const width = (e) => (e ? e.getBoundingClientRect().width : 0);
+  const box = (e) => e.getBoundingClientRect();
+  const width = (e) => (e ? box(e).width : 0);
   const takesAFinger = (e) => {
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     return [-reach, reach].every((dy) => { const at = document.elementFromPoint(x, y + dy); return !!at && e.contains(at); });
@@ -74,10 +75,12 @@ MEASURE = """async ([reach, exceptions]) => {
   const back = header.querySelector('.nav-back');
   const name = header.querySelector('.view-header__name');
   const pick = header.querySelector('.view-header__pick');
+  const rowTwo = [...header.querySelectorAll(':scope > .view-header__mode, :scope > .header-actions button, :scope > .header-actions a')].filter(shown);
+  const padding = getComputedStyle(header);
   return {
     height: header.offsetHeight,
     title_height: title ? title.getBoundingClientRect().height : null,
-    overflow: document.documentElement.scrollWidth - innerWidth,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     offset: getComputedStyle(document.documentElement).getPropertyValue('--view-header-h').trim(),
     too_small: [...header.querySelectorAll('a, button, select, [role="button"]')].filter(shown)
       .filter((e) => !exceptions.some((s) => e.matches(s)) && !takesAFinger(e))
@@ -87,8 +90,12 @@ MEASURE = """async ([reach, exceptions]) => {
       name: back.textContent.replace(/\\s+/g, ' ').trim(),
     },
     name_width: width(name),
+    name_right: shown(name) ? box(name).right : null,
+    name_limit: shown(pick) ? box(pick).left : title && box(title).right,
     pick_width: shown(pick) ? width(pick) : 0,
-    row_width: width(title),
+    bar_width: header.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight),
+    title_bottom: title && box(title).bottom,
+    row_two_top: rowTwo.length ? Math.min(...rowTwo.map((e) => box(e).top)) : null,
   };
 }"""
 
@@ -157,6 +164,42 @@ def test_header_does_not_push_the_page_sideways_on_a_phone(measured, prefix, sig
     assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
 
 
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.parametrize("prefix", MIGRATED)
+def test_name_ends_where_its_row_or_its_pick_does_on_a_phone(measured, prefix, signed_in, locale):
+    header = measured("phone", locale, prefix, signed_in)
+    assert header["name_right"] is None or header["name_right"] <= header["name_limit"] + 0.5, (
+        f"the name runs past its slot instead of being cut: {header}"
+    )
+
+
+TWO_ROWS = [
+    pytest.param(prefix, signed_in, id=f"{prefix}-{'signed-in' if signed_in else 'signed-out'}")
+    for prefix in MIGRATED
+    for signed_in in (False, True)
+    if (ROUTES[prefix].phone_rows.signed_in if signed_in else ROUTES[prefix].phone_rows.signed_out) > 1
+]
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("prefix, signed_in", TWO_ROWS)
+def test_actions_start_under_the_title_row_on_a_phone(measured, prefix, signed_in, locale):
+    header = measured("phone", locale, prefix, signed_in)
+    assert header["row_two_top"] is not None, f"a header declared with two rows shows no action: {header}"
+    assert header["row_two_top"] >= header["title_bottom"] - 0.5, f"an action sits in the title row: {header}"
+
+
+WIDER_THAN_THE_SCREEN = "document.querySelector('.view.active > .header').style.minWidth = '700px'"
+
+
+def test_the_sideways_measure_sees_a_header_wider_than_the_screen(measured):
+    # A phone's window.innerWidth grows with the page it has to fit, so a measure
+    # taken against it reads 0 for any overflow. This holds the instrument itself.
+    header = measured("phone", "en-US", "/add", first=WIDER_THAN_THE_SCREEN)
+    assert header["overflow"] >= 300, f"a 700px header on a 390px phone reads as fitting: {header}"
+
+
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", ALL_ROUTES)
 def test_sticky_offset_is_the_height_of_the_showing_header(measured, prefix, signed_in):
@@ -184,11 +227,12 @@ NOTHING_TO_PICK = "setHeaderPick(document.getElementById('review-mode-select'), 
 
 
 @pytest.mark.parametrize("locale", LOCALES)
-def test_review_title_gives_its_place_to_the_pick_that_repeats_it_on_a_phone(measured, locale):
-    header = measured("phone", locale, REVIEW)
+@pytest.mark.parametrize("signed_in", AUTH)
+def test_review_title_gives_its_place_to_the_pick_that_repeats_it_on_a_phone(measured, signed_in, locale):
+    header = measured("phone", locale, REVIEW, signed_in)
     assert header["pick_width"] > 0, f"the fixture talk should offer subtitles to review: {header}"
     assert header["name_width"] == 0, f"the talk is named twice, by the title and by the pick: {header}"
-    assert header["pick_width"] > header["row_width"] * 0.8, f"the pick does not take the row the title left: {header}"
+    assert header["pick_width"] > header["bar_width"] * 0.8, f"the pick does not take the row the title left: {header}"
 
 
 @pytest.mark.parametrize("locale", LOCALES)
@@ -196,12 +240,44 @@ def test_review_title_comes_back_where_there_is_nothing_to_pick_on_a_phone(measu
     header = measured("phone", locale, REVIEW, first=NOTHING_TO_PICK)
     assert header["pick_width"] == 0 and header["name_width"] > 0, f"a review header that names no talk: {header}"
     assert header["title_height"] <= ROW, f"title row wraps: {header}"
+    assert header["name_right"] <= header["name_limit"] + 0.5, f"the longest title is not cut to its row: {header}"
 
 
 @pytest.mark.parametrize("locale", LOCALES)
 def test_review_title_stands_beside_its_pick_on_a_desktop(measured, locale):
     header = measured("desktop", locale, REVIEW)
     assert header["name_width"] > 0 and header["pick_width"] > 0, f"desktop review header changed: {header}"
+
+
+SHOWING = """async () => {
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const view = document.querySelector('.view.active');
+  return {
+    view: view.id,
+    header: view.querySelector(':scope > .header').offsetHeight + 'px',
+    offset: getComputedStyle(document.documentElement).getPropertyValue('--view-header-h').trim(),
+  };
+}"""
+
+
+def test_sticky_offset_follows_navigation_inside_the_page(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
+    ctx = browser.new_context(locale="en-US", **DEVICES["phone"])
+    seen = []
+    try:
+        pg = ctx.new_page()
+        wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
+        pg.goto(f"{server}{SPA_URL}")
+        for prefix in (INDEX_ROUTE, "/review/", "/preview/", "/add", INDEX_ROUTE):
+            route = ROUTES[prefix]
+            pg.evaluate("(hash) => { location.hash = hash || '#/'; }", route.hash)
+            pg.wait_for_function(f"document.querySelector('.view.active').id === '{route.view}'", timeout=10000)
+            pg.wait_for_function(route.drawn_js, timeout=10000)
+            seen.append(pg.evaluate(SHOWING))
+    finally:
+        ctx.close()
+    assert [s["view"] for s in seen] == ["view-index", "view-review", "view-preview", "view-add", "view-index"]
+    stale = [s for s in seen if s["offset"] != s["header"]]
+    assert not stale, f"--view-header-h kept another view's header after a route change: {stale}"
 
 
 PHONE_FRAMES = """async () => {
@@ -213,7 +289,7 @@ PHONE_FRAMES = """async () => {
     const doc = f.contentDocument, header = doc.querySelector('.view-header');
     const label = doc.querySelector('.nav-back__label');
     return {
-      width: f.contentWindow.innerWidth,
+      width: doc.documentElement.clientWidth,
       is_header: !!header,
       rows: header && header.querySelectorAll(':scope > .view-header__mode, :scope > .header-actions').length ? 2 : 1,
       height: header && header.offsetHeight,

@@ -37,14 +37,15 @@ STRIP = """async () => {
   const cards = [...bar.children];
   const box = (e) => e.getBoundingClientRect();
   const style = getComputedStyle(cards[0]);
+  const screen = document.documentElement.clientWidth;
   return {
     filters: cards.map((c) => c.dataset.filter),
     rows: new Set(cards.map((c) => Math.round(box(c).top))).size,
     height: bar.offsetHeight,
-    cut_off: cards.filter((c) => box(c).left < 0 || box(c).right > innerWidth + 0.5).map((c) => c.dataset.filter),
+    cut_off: cards.filter((c) => box(c).left < 0 || box(c).right > screen + 0.5).map((c) => c.dataset.filter),
     hidden_sideways: bar.scrollWidth - bar.clientWidth,
     wrapped_labels: cards.filter((c) => box(c.querySelector('.label')).height > 20).map((c) => c.dataset.filter),
-    page_overflow: document.documentElement.scrollWidth - innerWidth,
+    page_overflow: document.documentElement.scrollWidth - screen,
     padding: style.padding,
     number_size: getComputedStyle(cards[0].querySelector('.num')).fontSize,
   };
@@ -119,6 +120,18 @@ def test_an_operator_sees_all_nine_stage_chips_on_a_phone(browser, server, lang)
     _assert_all_on_screen(strip)
 
 
+def test_the_strip_measure_sees_a_chip_pushed_off_the_screen(browser, server):  # noqa: F811
+    ctx, pg = _visitor_page(browser, [], STATUS, signed_in=False, tree=TREE)
+    try:
+        _strip(pg, server, "uk", PHONE, "all")
+        pg.evaluate("document.getElementById('stats-bar').style.flexWrap = 'nowrap'")
+        pg.evaluate("document.querySelector('#stats-bar .stat-card').style.minWidth = '500px'")
+        strip = pg.evaluate(STRIP)
+    finally:
+        ctx.close()
+    assert strip["cut_off"] and strip["page_overflow"] > 0, f"chips past the edge read as on screen: {strip}"
+
+
 LAST_ROW_OF_ONE = """() => {
   const bar = document.getElementById('stats-bar');
   [...bar.children].slice(0, -1).forEach((card) => { card.style.flexBasis = '100%'; });
@@ -150,7 +163,7 @@ CATALOG_STRIPS = """async () => {
     : new Promise((done) => f.addEventListener('load', done, {once: true}))));
   await Promise.all(frames.map((f) => f.contentDocument.fonts.ready));
   return frames.map((f) => f.contentDocument.querySelector('.stats-bar')).filter(Boolean).map((bar) => {
-    const cards = [...bar.children], width = bar.ownerDocument.defaultView.innerWidth;
+    const cards = [...bar.children], width = bar.ownerDocument.documentElement.clientWidth;
     return {
       chips: cards.length,
       rows: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top))).size,
