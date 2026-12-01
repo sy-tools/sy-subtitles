@@ -235,6 +235,45 @@ def test_review_title_gives_its_place_to_the_pick_that_repeats_it_on_a_phone(mea
     assert header["pick_width"] > header["bar_width"] * 0.8, f"the pick does not take the row the title left: {header}"
 
 
+NO_ACTION_TO_SHOW = "document.getElementById('btn-sync-player').style.display = 'none'"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_a_header_with_every_action_hidden_ends_at_its_title_row_on_a_phone(measured, locale):
+    header = measured("phone", locale, REVIEW, signed_in=True, first=NO_ACTION_TO_SHOW)
+    assert header["row_two_top"] is None, f"an action still shows: {header}"
+    assert header["height"] == ROW, f"an empty action row still takes room under the title: {header}"
+
+
+VIDEO_MENU = """() => {
+  SPA.toggleVideoPicker();
+  const menu = document.getElementById('video-picker-dropdown').getBoundingClientRect();
+  const button = document.getElementById('btn-sync-player').getBoundingClientRect();
+  return {open: menu.height > 0, gap: menu.top - button.bottom};
+}"""
+
+
+def _video_menu(browser, server, mock_player_js, mock_youtube_js, device):  # noqa: F811
+    ctx = browser.new_context(locale="en-US", **DEVICES[device])
+    try:
+        pg = ctx.new_page()
+        wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
+        pg.goto(f"{server}{SPA_URL}{ROUTES[REVIEW].hash}")
+        pg.wait_for_function(ROUTES[REVIEW].drawn_js, timeout=10000)
+        return pg.evaluate(VIDEO_MENU)
+    finally:
+        ctx.close()
+
+
+def test_the_video_menu_hangs_as_close_to_its_button_on_a_phone(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
+    desktop = _video_menu(browser, server, mock_player_js, mock_youtube_js, "desktop")
+    phone = _video_menu(browser, server, mock_player_js, mock_youtube_js, "phone")
+    assert desktop["open"] and phone["open"], f"the fixture talk has two videos to pick from: {desktop} {phone}"
+    assert phone["gap"] <= desktop["gap"] + 1, (
+        f"the room under the phone's action row pushed the menu off its button: {phone}"
+    )
+
+
 SUBTITLES_OF_A_VIDEO = "SPA.switchReviewMode('srt', 'Test-Video')"
 
 

@@ -2327,10 +2327,16 @@ html.help-sheet-open { overflow: hidden; }
   .view-header > .view-header__aside { order: 0; flex: 0 0 auto; }
   .view-header > .view-header__mode,
   .view-header > .header-actions { order: 2; }
-  /* The room under row two is on its items, not on the bar: a header with no
-     second row, or with every button of it hidden, then ends at row one. */
+  /* The room under row two is on its buttons — not on the bar, and not on the
+     wrapper round the video button, which stays in the row while its button is
+     hidden. A header with no second row, or with every button of it hidden,
+     then ends at row one. */
   .view-header > .view-header__mode,
-  .view-header > .header-actions > * { margin-bottom: var(--space-2); }
+  .view-header > .header-actions > :not(.video-picker),
+  .view-header > .header-actions > .video-picker > button { margin-bottom: var(--space-2); }
+  /* The video menu hangs from that wrapper, which ends under the room and not
+     at the button: its usual distance from the button, less the room. */
+  .view-header .video-picker > .video-dropdown { margin-top: calc(var(--space-1) - var(--space-2)); }
   .view-header > .header-actions { flex: 1 1 auto; width: auto; justify-content: flex-end; row-gap: 0; }
 
   /* The way home is its arrow; the word stays the link's name, unseen. */
