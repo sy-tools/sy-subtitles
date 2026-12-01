@@ -77,6 +77,8 @@
 <script src="js/fs_below_layout.js"></script>
 <script src="js/yt_watch.js"></script>
 <script src="js/pending_action.js"></script>
+<script src="js/sticky_offsets.js"></script>
+<script src="js/view_header.js"></script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
 </head>
@@ -194,7 +196,10 @@
 
 <!-- === INDEX VIEW === -->
 <div id="view-index" class="view">
-  <div class="header"><h1>SY Subtitles</h1><a href="#/add" data-i18n="add.link" style="color:var(--accent-green);font-size:13px;text-decoration:none;padding:4px 10px;border:1px solid var(--primary-border);border-radius:4px;">+ Add Talk</a></div>
+  <div class="header view-header">
+    <h1 class="view-header__title"><span class="view-header__name">SY Subtitles</span></h1>
+    <div class="view-header__aside"><a href="#/add" class="view-header__link" data-i18n="add.link">+ Add Talk</a></div>
+  </div>
   <div id="index-toolbar" style="max-width:800px;margin:8px auto;padding:0 20px;display:none">
     <input id="search-input" type="text" class="input" data-i18n-placeholder="search.placeholder" style="margin-bottom:6px">
     <div id="stats-bar" class="stats-bar"></div>
@@ -386,9 +391,9 @@
 
 <!-- === REVIEW VIEW === -->
 <div id="view-review" class="view">
-  <div class="header">
-    <h1><a href="#/" data-i18n="nav.back">&larr; Index</a> &middot; <span id="r-title"></span>
-      <select id="review-mode-select" class="review-mode-toggle select-chip" style="display:none;margin-left:8px;vertical-align:middle" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
+  <div class="header view-header">
+    <h1 class="view-header__title"><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name"><span id="r-title"></span></span>
+      <select id="review-mode-select" class="review-mode-toggle select-chip view-header__pick" style="display:none" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
       </select>
     </h1>
     <div class="header-actions">
@@ -425,8 +430,8 @@
 
 <!-- === ADD TALK VIEW === -->
 <div id="view-add" class="view">
-  <div class="header">
-    <h1><a href="#/" data-i18n="nav.back">&larr; Home</a> &middot; <span data-i18n="add.title">Add Talk</span></h1>
+  <div class="header view-header">
+    <h1 class="view-header__title"><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name" data-i18n="add.title">Add Talk</span></h1>
   </div>
   <div style="max-width:700px;margin:20px auto;padding:0 20px;">
     <!-- State 1: Setup (no data from bookmarklet) -->
@@ -1973,29 +1978,10 @@ document.addEventListener('DOMContentLoaded', function() {
       }, 200);
     });
   }
-  // Sticky view-headers sit directly under #freshness-bar; keep --freshness-h
-  // in sync with its actual height so wrapping (mobile, long branch names) can't
-  // hide the view header behind the freshness-bar.
-  var fb = document.getElementById('freshness-bar');
-  if (fb) {
-    var sync = function() {
-      document.documentElement.style.setProperty('--freshness-h', fb.offsetHeight + 'px');
-    };
-    sync();
-    if (window.ResizeObserver) new ResizeObserver(sync).observe(fb);
-    else window.addEventListener('resize', sync);
-  }
-  // --view-header-h tracks the review view's sticky header so the SyncPlayer
-  // bar can pin itself below it (otherwise the player covers the header).
-  var rh = document.querySelector('#view-review > .header');
-  if (rh) {
-    var syncRh = function() {
-      document.documentElement.style.setProperty('--view-header-h', rh.offsetHeight + 'px');
-    };
-    syncRh();
-    if (window.ResizeObserver) new ResizeObserver(syncRh).observe(rh);
-    else window.addEventListener('resize', syncRh);
-  }
+  // A view header sticks under #freshness-bar, and the sync player and the
+  // preview's player under the view header: both heights move (the bar wraps
+  // on a phone, a header's buttons come and go), so they are measured live.
+  createStickyOffsets({ document: document, window: window }).start();
 });
 
 // === PIPELINE RUNS (expert mode, signed in with write access) ===
@@ -4212,6 +4198,9 @@ function showReview(talkId) {
   // between (only the transcript option, no SRT-capable video).
   var modeSel = document.getElementById('review-mode-select');
   var savedObj = null;
+  // Each talk earns its own pick: one this browser knows nothing of builds no
+  // options, and would otherwise be shown under the options of the talk before.
+  if (modeSel) setHeaderPick(modeSel, false);
   if (modeSel && talk) {
     var saved = localStorage.getItem('sy_review_mode_' + talkId);
     try { savedObj = JSON.parse(saved); } catch(e) {}
@@ -4236,7 +4225,9 @@ function showReview(talkId) {
         && (talk.videos || []).some(function(v) { return v.hasSrt && v.slug === handoffVideo; })) {
       savedObj = { mode: 'srt', video: handoffVideo };
     }
-    var opts = '<option value="transcript">' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
+    // data-repeats-name: the option says the talk's title itself, so a phone
+    // need not show the title beside it. A subtitles option names a video.
+    var opts = '<option value="transcript" data-repeats-name>' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
     var srtOptCount = 0;
     (talk.videos || []).forEach(function(v) {
       if (v.hasSrt) {
@@ -4247,7 +4238,7 @@ function showReview(talkId) {
     });
     if (findingsOffered) opts += findingsOptionHtml(talk, savedObj && savedObj.mode === 'findings');
     modeSel.innerHTML = opts;
-    modeSel.style.display = srtOptCount >= 1 || findingsOffered ? '' : 'none';
+    setHeaderPick(modeSel, srtOptCount >= 1 || findingsOffered);
     if (!sourceCheckIndex) loadSourceCheck().then(function() { offerSourceFindingsLate(talk); });
   }
 
@@ -4458,7 +4449,7 @@ function reviewFindingsOffered(talk) {
 }
 
 function findingsOptionHtml(talk, selected) {
-  return '<option value="findings"' + (selected ? ' selected' : '') + '>'
+  return '<option value="findings" data-repeats-name' + (selected ? ' selected' : '') + '>'
     + esc(talk.title || talk.id) + ' [' + t('review.mode_findings') + ']</option>';
 }
 
@@ -4469,7 +4460,7 @@ function offerSourceFindingsLate(talk) {
   if (!modeSel || reviewState.talk !== talk) return;
   if (modeSel.querySelector('option[value="findings"]') || !reviewFindingsOffered(talk)) return;
   modeSel.insertAdjacentHTML('beforeend', findingsOptionHtml(talk, false));
-  modeSel.style.display = '';
+  setHeaderPick(modeSel, true);
 }
 
 // The address names the findings mode while it is open, so a reload or a
@@ -4544,8 +4535,9 @@ function selectReviewModeOption(mode, videoSlug) {
   if (!sel) return;
   for (var i = 0; i < sel.options.length; i++) {
     var o = sel.options[i];
-    if (o.value === mode && (mode !== 'srt' || o.dataset.video === videoSlug)) { sel.selectedIndex = i; return; }
+    if (o.value === mode && (mode !== 'srt' || o.dataset.video === videoSlug)) { sel.selectedIndex = i; break; }
   }
+  markHeaderPick(sel);
 }
 
 SPA.switchReviewMode = function(mode, videoSlug) {
