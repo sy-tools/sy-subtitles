@@ -42,7 +42,7 @@ ROUTES = {
     ),
     "/add": Route("#/add", "view-add", "document.getElementById('view-add').classList.contains('active')", Rows(1, 1)),
     "/review/": Route(
-        f"#/review/{TALK}", "view-review", "document.querySelectorAll('#review-grid .cell.uk').length > 0", None
+        f"#/review/{TALK}", "view-review", "document.querySelectorAll('#review-grid .cell.uk').length > 0", Rows(3, 2)
     ),
     "/preview/": Route(
         f"#/preview/{TALK}/Test-Video", "view-preview", "!!document.getElementById('mock-player')", None
@@ -50,7 +50,7 @@ ROUTES = {
 }
 
 # Headers that are not the component yet. Only ever shrinks.
-LEGACY = {"view-review", "view-preview"}
+LEGACY = {"view-preview"}
 
 SLOTS = {"view-header__title", "view-header__aside", "view-header__mode", "header-actions"}
 

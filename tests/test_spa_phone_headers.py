@@ -95,11 +95,13 @@ MEASURE = """async ([reach, exceptions]) => {
 
 @pytest.fixture(scope="module")
 def measured(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
-    """measure(device, locale, prefix, signed_in) — each combination is loaded once per worker."""
+    """measure(device, locale, prefix, signed_in, first) — each combination is loaded once per worker.
+
+    `first` is JS run on the page before it is measured."""
     seen = {}
 
-    def measure(device, locale, prefix, signed_in=False):
-        key = (device, locale, prefix, signed_in)
+    def measure(device, locale, prefix, signed_in=False, first=None):
+        key = (device, locale, prefix, signed_in, first)
         if key not in seen:
             ctx = browser.new_context(locale=locale, **DEVICES[device])
             try:
@@ -109,6 +111,8 @@ def measured(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
                 pg.wait_for_function(ROUTES[prefix].drawn_js, timeout=10000)
                 if signed_in:
                     pg.evaluate(SIGNED_IN_LOOK)
+                if first:
+                    pg.evaluate(first)
                 seen[key] = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
             finally:
                 ctx.close()
@@ -173,6 +177,31 @@ def test_back_link_is_an_arrow_that_keeps_its_name_on_a_phone(measured, prefix, 
 def test_back_link_keeps_its_word_on_a_desktop(measured, prefix, locale):
     back = measured("desktop", locale, prefix)["back"]
     assert back["label_width"] > 20 and back["name"] in BACK_NAMES, f"desktop back link changed: {back}"
+
+
+REVIEW = "/review/"
+NOTHING_TO_PICK = "setHeaderPick(document.getElementById('review-mode-select'), false)"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_review_title_gives_its_place_to_the_pick_that_repeats_it_on_a_phone(measured, locale):
+    header = measured("phone", locale, REVIEW)
+    assert header["pick_width"] > 0, f"the fixture talk should offer subtitles to review: {header}"
+    assert header["name_width"] == 0, f"the talk is named twice, by the title and by the pick: {header}"
+    assert header["pick_width"] > header["row_width"] * 0.8, f"the pick does not take the row the title left: {header}"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_review_title_comes_back_where_there_is_nothing_to_pick_on_a_phone(measured, locale):
+    header = measured("phone", locale, REVIEW, first=NOTHING_TO_PICK)
+    assert header["pick_width"] == 0 and header["name_width"] > 0, f"a review header that names no talk: {header}"
+    assert header["title_height"] <= ROW, f"title row wraps: {header}"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_review_title_stands_beside_its_pick_on_a_desktop(measured, locale):
+    header = measured("desktop", locale, REVIEW)
+    assert header["name_width"] > 0 and header["pick_width"] > 0, f"desktop review header changed: {header}"
 
 
 PHONE_FRAMES = """async () => {
