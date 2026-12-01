@@ -164,6 +164,26 @@ function createPreviewResizers(deps) {
     return { videoBox, BURN_GEOMETRY, fsScaleBand, fsBandLines, fsScaleForDrag };
   }
 
+  // The "subtitles below" layout's own scale: one per device, not per talk —
+  // it fits the screen, not the video — and never the burn's.
+  const KEY_BELOW_SCALE = 'sy.fs_below_scale';
+  const CSS_BELOW_SCALE = '--fs-below-scale';
+  function belowLib() {
+    if (typeof module !== 'undefined' && module.exports) return require('./fs_below_layout');
+    return { belowScaleBand, belowScaleForDrag, BELOW_SCALE_MIN, BELOW_SCALE_MAX, BELOW_DEFAULT_LINES };
+  }
+  function applyBelowScale(v) { doc.documentElement.style.setProperty(CSS_BELOW_SCALE, String(v)); }
+  function loadBelowScale() {
+    const raw = (() => { try { return storage.getItem(KEY_BELOW_SCALE); } catch(_) { return null; } })();
+    if (raw == null) return;
+    const { BELOW_SCALE_MIN, BELOW_SCALE_MAX } = belowLib();
+    applyBelowScale(loadNum(KEY_BELOW_SCALE, 1, BELOW_SCALE_MIN, BELOW_SCALE_MAX));
+  }
+  function resetBelowScale() {
+    doc.documentElement.style.removeProperty(CSS_BELOW_SCALE);
+    try { storage.removeItem(KEY_BELOW_SCALE); } catch(_){}
+  }
+
   // Fullscreen: the band's top edge is a second handle on the SAME value the
   // embedded handle stores (a height in px, PREVIEW_SUBS_DEF_PX = 1x), so the
   // next visit, the embedded overlay and the burn all read one scale.
@@ -189,7 +209,26 @@ function createPreviewResizers(deps) {
 
     let drag = null;
     const toPx = scale => scale * PREVIEW_SUBS_DEF_PX;
+    const isBelow = () => view.classList.contains('fs-mode') && view.getAttribute('data-fs-layout') === 'below';
+    // Below the video the handle moves a scale, not a height in px.
+    function beginBelowDrag() {
+      const { belowScaleBand, BELOW_SCALE_MIN, BELOW_SCALE_MAX, BELOW_DEFAULT_LINES } = belowLib();
+      const containerW = container.clientWidth, containerH = container.clientHeight;
+      const lines = parseInt(view.dataset.belowLines, 10) || BELOW_DEFAULT_LINES;
+      const range = belowScaleBand(containerW, containerH, lines, BURN_GEOMETRY, BELOW_SCALE_MIN, BELOW_SCALE_MAX);
+      const stored = parseFloat(doc.documentElement.style.getPropertyValue(CSS_BELOW_SCALE));
+      drag = {
+        below: true,
+        startScale: clamp(range.min, isFinite(stored) ? stored : 1, range.max),
+        lines, containerW, containerH, range,
+        geometry: BURN_GEOMETRY,
+        scaleMin: BELOW_SCALE_MIN, scaleMax: BELOW_SCALE_MAX,
+        moved: false,
+      };
+      return drag.startScale;
+    }
     function beginDrag() {
+      if (isBelow()) return beginBelowDrag();
       const box = videoBox(container.getBoundingClientRect(), view.style.getPropertyValue('--preview-aspect'));
       const videoW = box.right - box.left, videoH = box.bottom - box.top;
       const range = fsScaleBand(videoW, videoH, BURN_GEOMETRY, PREVIEW_SUBS_SCALE_MIN, PREVIEW_SUBS_SCALE_MAX);
@@ -213,19 +252,28 @@ function createPreviewResizers(deps) {
       upGrows: true,
       onMove: {
         getStart: beginDrag,
-        compute: (_start, dy) => toPx(fsScaleForDrag(Object.assign({}, drag, { dyUp: -dy }))),
+        compute: (_start, dy) => drag.below
+          ? belowLib().belowScaleForDrag(Object.assign({}, drag, { dyUp: -dy }))
+          : toPx(fsScaleForDrag(Object.assign({}, drag, { dyUp: -dy }))),
         // A press that never left its spot must change nothing: storing a
         // value is what turns the embedded overlay into its "tuned" look.
         apply: v => {
-          if (!drag.moved && v === toPx(drag.startScale)) return;
+          const start = drag.below ? drag.startScale : toPx(drag.startScale);
+          if (!drag.moved && v === start) return;
           drag.moved = true;
-          applySubsPx(v);
+          if (drag.below) applyBelowScale(v); else applySubsPx(v);
         },
-        clamp: v => clamp(toPx(drag.range.min), v, toPx(drag.range.max)),
-        smallStep: 6, bigStep: 18,
+        clamp: v => drag.below
+          ? clamp(drag.range.min, v, drag.range.max)
+          : clamp(toPx(drag.range.min), v, toPx(drag.range.max)),
+        get smallStep() { return isBelow() ? 0.05 : 6; },
+        get bigStep() { return isBelow() ? 0.15 : 18; },
       },
-      onCommit: v => { if (drag.moved) saveNum(keySubs(), v); },
-      onReset: resetSubsScale,
+      onCommit: v => {
+        if (!drag.moved) return;
+        if (drag.below) saveNum(KEY_BELOW_SCALE, v); else saveNum(keySubs(), v);
+      },
+      onReset: () => { if (isBelow()) resetBelowScale(); else resetSubsScale(); },
     });
   }
 
@@ -326,6 +374,7 @@ function createPreviewResizers(deps) {
   // and resize, and once 400ms in as a fallback for showPreview()'s own call,
   // which is the deterministic trigger.
   function start() {
+    loadBelowScale();
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', installFsSubsHandle);
     else installFsSubsHandle();
     win.addEventListener('hashchange', () => win.setTimeout(maybeInstallResize, 50));
