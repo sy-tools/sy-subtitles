@@ -2160,6 +2160,16 @@ var previewState = {};
 var fontsLanded = 0;
 if (document.fonts) document.fonts.addEventListener('loadingdone', function() { fontsLanded++; });
 
+// What the below band's measurements were taken in. `loadingdone` waits for
+// every font the page is loading, so the subtitle face can be drawn for a
+// while before it fires; what the band keeps must also turn on the face.
+var _subtitleFamily = '';
+function subtitleFontsKey() {
+  if (!_subtitleFamily) _subtitleFamily = getComputedStyle(document.documentElement).getPropertyValue('--f-subtitle').trim();
+  var ready = !!(document.fonts && _subtitleFamily && document.fonts.check('16px ' + _subtitleFamily));
+  return fontsLanded + (ready ? '+' : '-');
+}
+
 // === WATCH PAGE (js/yt_watch.js) ===
 // Any YouTube video in the preview's player, with the YouTube caption track
 // the bookmarklet handed over. The hand-over rides in the fragment once, and
@@ -2964,7 +2974,7 @@ function layOutCues(probe, texts) {
 var BELOW_METRICS_PX = 100;
 var _belowMetrics = { key: '', metrics: null };
 function belowCueMetrics(container, texts) {
-  var key = fontsLanded + '\n' + texts.join('\n');
+  var key = subtitleFontsKey() + '\n' + texts.join('\n');
   if (_belowMetrics.key === key) return _belowMetrics.metrics;
   var probe = belowProbe(container, 'fs-below-metrics', 'fs-below-probe fs-below-probe--unbroken');
   probe.style.fontSize = BELOW_METRICS_PX + 'px';
@@ -2981,7 +2991,7 @@ function belowCueMetrics(container, texts) {
 
 var _belowLinesCache = { key: '', lines: 0 };
 function measureBelowLines(container, texts, textW, fontPx) {
-  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
+  var key = textW + '@' + fontPx + '#' + subtitleFontsKey() + '\n' + texts.join('\n');
   if (_belowLinesCache.key === key) return _belowLinesCache.lines;
   var bounds = belowLineCandidates(belowCueMetrics(container, texts), fontPx, textW, BELOW_METRICS_PX);
   var lines = bounds.floor;
@@ -3058,7 +3068,7 @@ function layoutBelowBandIfStale() {
   // in the frame preview it changes shape while the window stays as it is.
   var container = document.querySelector('#view-preview .player-container');
   var key = (container ? container.clientWidth + 'x' + container.clientHeight : '')
-    + '*' + belowStoredScale() + '#' + fontsLanded
+    + '*' + belowStoredScale() + '#' + subtitleFontsKey()
     + '|' + lang + '|' + ((previewState.subtitles || []).length) + '|' + editSig;
   if (key === _belowLaidOut) return;
   _belowLaidOut = key;

@@ -286,3 +286,55 @@ def test_a_new_size_lays_out_only_the_cues_that_can_be_the_longest(page):  # noq
         }"""
     )
     assert laid_out < 5 * len(CUES) / 10, laid_out
+
+
+def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
+    # The page's other fonts can still be loading when the subtitle face lands,
+    # so no "all fonts done" event says the words measured so far were the
+    # fallback's: a font that never answers holds that event off here.
+    held = []
+    page.route("**/fonts/PT_Serif-Web-Regular.ttf", lambda route: held.append(route))
+    page.route("**/never-a-font.woff2", lambda route: None)
+    page.evaluate(
+        """() => {
+            const face = new FontFace('Never A Font', 'url(never-a-font.woff2)');
+            document.fonts.add(face);
+            face.load().catch(() => {});
+        }"""
+    )
+    _enter_below(page, 1280, 800)
+    landed_before = page.evaluate("() => fontsLanded")
+    assert held, "the band's first layout must have asked for the subtitle face"
+    for route in held:
+        route.continue_()
+    page.unroute("**/fonts/PT_Serif-Web-Regular.ttf")
+    assert page.evaluate(
+        """async () => {
+            await document.fonts.load('40px "SY Subtitle Serif"', 'Яґ');
+            return document.fonts.check('40px "SY Subtitle Serif"', 'Яґ');
+        }"""
+    )
+    assert page.evaluate("() => fontsLanded") == landed_before, "the all-fonts event must still be held off"
+    for scale in (0.5, 0.75, 1, 1.3):
+        got = page.evaluate(_FULL_COUNT, scale)
+        assert got["band"] == got["full"], (scale, got)
+    # The counts can agree by luck where the fallback is as wide as the face
+    # (Georgia on a Mac); the words' widths cannot.
+    kept, fresh = page.evaluate(
+        """() => {
+            const container = document.querySelector('#view-preview .player-container');
+            const texts = belowCueTexts();
+            const kept = belowCueMetrics(container, texts)[0].words;
+            const probe = document.createElement('div');
+            probe.className = 'fs-below-probe fs-below-probe--unbroken';
+            probe.style.fontSize = BELOW_METRICS_PX + 'px';
+            container.appendChild(probe);
+            const cue = document.createElement('div');
+            fillFullscreenSubtitle(cue, texts[0]);
+            probe.appendChild(cue);
+            const fresh = Array.from(cue.querySelectorAll('.fs-word'), w => w.getBoundingClientRect().width);
+            probe.remove();
+            return [kept, fresh];
+        }"""
+    )
+    assert kept == pytest.approx(fresh, abs=0.01)
