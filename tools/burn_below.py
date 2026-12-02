@@ -47,6 +47,13 @@ MAX_FRAME_SIDE = 1920
 BELOW_FONT_RATIO_MIN = 0.005
 BELOW_FONT_RATIO_MAX = 0.5
 
+# The band's share of the frame's height past which a render is refused. The
+# cap holds a band to belowMaxShare, but not under the smallest size: a cue
+# that never ends (a broken SRT) then takes whatever it needs, and just short
+# of the whole frame the picture left above it is a sliver — and the frame
+# around a 1:1 picture grows without bound.
+BAND_SHARE_LIMIT = 0.8
+
 # Any size works: the layout is the same at every resolution. Large, so the
 # share it yields carries no rounding of its own.
 _UNIT = 1000.0
@@ -130,8 +137,10 @@ def _frame_around(pic_w, pic_h, aspect, scale, count_lines):
     """The smallest even frame of `aspect` whose area above the band holds the picture."""
     font, lines = below_layout(_UNIT * aspect, _UNIT, scale, count_lines)
     share = band_height(lines, font) / _UNIT
-    if share >= 1:
-        raise ValueError(f"the band takes {share:.0%} of the frame: no room for the picture")
+    if share > BAND_SHARE_LIMIT:
+        raise ValueError(
+            f"the band takes {share:.0%} of the frame ({lines} lines at the smallest size): no room for the picture"
+        )
     if pic_w / pic_h >= aspect / (1 - share):
         width = _even_up(pic_w)
         height = _even_up(width / aspect)

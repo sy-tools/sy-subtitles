@@ -53,6 +53,8 @@ def main(argv: list[str] | None = None) -> None:
             validate_request_id(args.request_id)
         if args.layout is not None:
             validate_burn_layout(args.layout, args.frame, args.theme)
+        elif args.frame or args.theme:
+            raise InvalidWorkflowInput("--frame and --theme are judged with --layout; it was not given")
     except InvalidWorkflowInput as e:
         die(str(e))
 

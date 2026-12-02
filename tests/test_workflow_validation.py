@@ -522,3 +522,25 @@ def test_burn_layout_accepts_the_two_layouts_as_the_spa_sends_them(layout: str, 
 def test_burn_layout_rejects_the_rest(layout: str, frame: str, theme: str, word: str) -> None:
     with pytest.raises(InvalidWorkflowInput, match=word):
         validate_burn_layout(layout, frame, theme)
+
+
+def test_cli_judges_the_layout_with_its_frame_and_theme() -> None:
+    from tools.workflow_validation_cli import main as cli_main
+
+    assert cli_main(["--layout=below", "--frame=16:9", "--theme=dark"]) in (0, None)
+    assert cli_main(["--layout=over", "--frame=", "--theme="]) in (0, None)
+    for argv in (["--layout=below", "--frame=16:9"], ["--layout=over", "--frame=16:9"], ["--layout=", "--frame="]):
+        with pytest.raises(SystemExit) as exc:
+            cli_main(argv)
+        assert exc.value.code != 0, argv
+
+
+def test_cli_refuses_a_frame_or_theme_with_no_layout_to_judge_them_by() -> None:
+    # Passed alone they would be accepted unread, and the guard would have
+    # checked nothing while looking as if it had.
+    from tools.workflow_validation_cli import main as cli_main
+
+    for argv in (["--frame=16:9"], ["--theme=dark"], ["--talk-id=1993-09-19_X", "--frame=16x9"]):
+        with pytest.raises(SystemExit) as exc:
+            cli_main(argv)
+        assert exc.value.code != 0, argv

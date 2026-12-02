@@ -1305,7 +1305,8 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    every --fs-below-* on #view-preview): the video keeps the screen above the
    band, the band spans the screen under it and leaves the picture alone. Its
    height is fixed for the talk, so neither it nor the video moves between
-   cues. Not burned, so none of this is the burn's band. */
+   cues. A render can burn this layout too (tools/burn_below.py), from the
+   same numbers; none of it is the overlay burn's band. */
 #view-preview.fs-mode[data-fs-layout="below"] .player-container {
   --fs-area-h: calc(100cqh - var(--fs-below-h, 0px));
 }

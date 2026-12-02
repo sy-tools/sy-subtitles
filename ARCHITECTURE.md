@@ -556,7 +556,7 @@ function with a twin (`belowLayout` in `site/js/fs_below_layout.js`,
 `tests/fixtures/below_layout_cases.json`, and its numbers live with the rest of
 the burn's in `site/js/burn_geometry.js`. The frame is then sized around the
 picture so the picture is drawn 1:1 — never upscaled — and the whole frame is
-scaled down only past 1920 px on its long side. The band is sized over the
+scaled down only past `MAX_FRAME_SIDE` on its long side. The band is sized over the
 whole talk's cues even for a clip, so a fragment looks like the same moment of
 the full video. A below render adds one field to its run name,
 `below-{W:H}-{theme}`, just before the request id; an overlay render does not,

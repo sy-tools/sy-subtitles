@@ -218,6 +218,45 @@ class TestMain:
         width = int(doc.split("PlayResX: ")[1].split("\n")[0])
         assert float(_style(doc)[2]) == pytest.approx(width * 0.04 * LINE_ADVANCE, rel=0.002)
 
+    def test_no_cue_is_drawn_taller_than_the_band_was_planned_for(self, tmp_path, monkeypatch):
+        # The band is sized from a line count taken at the plan's font; a text
+        # wrapped at any other size would take more lines and run off the frame.
+        _, doc = self._below(tmp_path, monkeypatch, font_ratio="0.12")
+        style = _style(doc)
+        font_size, margin_top = float(style[2]), int(style[21])
+        height = int(doc.split("PlayResY: ")[1].split("\n")[0])
+        tallest = max(ev.count("\\N") + 1 for ev in _dialogues(doc))
+        assert tallest > 1, "the long cue must wrap, or this proves nothing"
+        assert margin_top + tallest * font_size <= height
+
+    def test_the_text_is_wrapped_at_the_size_it_is_drawn_at(self, tmp_path, monkeypatch):
+        sizes = []
+
+        def recording_measurer(font_file, font_px):
+            sizes.append(font_px)
+            return half_em_measurer(font_file, font_px)
+
+        srt_path = tmp_path / "uk.srt"
+        srt_path.write_text(SRT, encoding="utf-8")
+        ass_out, output = tmp_path / "subs.ass", tmp_path / "out.mp4"
+
+        def fake_run(cmd, **_kwargs):
+            if "-frames:v" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, "", LIBASS_SUCCESS_STDERR)
+            output.write_bytes(b"encoded")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        monkeypatch.setattr(burn_subtitles, "text_measurer", recording_measurer)
+        monkeypatch.setattr(burn_subtitles, "probe_dimensions", lambda _video: (640, 480))
+        monkeypatch.setattr(burn_subtitles.subprocess, "run", fake_run)
+        main(
+            ["--srt", str(srt_path), "--video", "in.mp4", "--output", str(output), "--ass-out", str(ass_out)]
+            + ["--font-ratio", "0.0711", "--padtop-ratio", "0.0741", "--padbot-ratio", "0.0333"]
+            + ["--layout", "below", "--frame=16:9", "--theme", "dark"]
+        )
+        drawn = float(_style(ass_out.read_text(encoding="utf-8"))[2]) / LINE_ADVANCE
+        assert sizes[-1] == pytest.approx(drawn, abs=0.01), "the document's measurer is not at the plan's font"
+
     def test_a_fragments_band_is_as_tall_as_the_whole_talks(self, tmp_path, monkeypatch):
         _, whole = self._below(tmp_path, monkeypatch)
         _, clip = self._below(tmp_path, monkeypatch, "--clip=0-3000")

@@ -191,3 +191,24 @@ class TestPlanFrame:
     def test_refuses_a_band_that_leaves_no_picture(self):
         with pytest.raises(ValueError, match="no room"):
             burn_below.plan_frame(640, 480, (3, 1), 0.5, always(40))
+
+    @pytest.mark.parametrize(
+        ("frame", "lines"),
+        [((298, 100), 12), ((3, 1), 11), ((3, 1), 10), ((2, 5), 80)],
+    )
+    def test_refuses_a_band_that_leaves_the_picture_a_sliver(self, frame, lines):
+        """A cue that never ends (a broken SRT) cannot be shrunk past the smallest size.
+
+        Just short of a full-frame band the frame grows without bound around
+        the picture, and scaling it back under the longest side collapses the
+        picture to nothing — once, without an end to the loop.
+        """
+        with pytest.raises(ValueError, match="no room"):
+            burn_below.plan_frame(640, 480, frame, 0.5, always(lines))
+
+    def test_the_share_a_band_may_take_is_past_anything_the_cap_allows(self):
+        # The cap holds a band to belowMaxShare unless the smallest size
+        # overrides it; the refusal must not fire on a band the cap accepted.
+        assert burn_below.BAND_SHARE_LIMIT > BELOW_MAX_SHARE
+        plan = burn_below.plan_frame(640, 480, (9, 16), 4, linear(95))
+        assert plan.band_height / plan.height <= BELOW_MAX_SHARE + 0.01

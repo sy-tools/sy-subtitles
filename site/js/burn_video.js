@@ -227,6 +227,9 @@ function burnHistoryEntries(runs, q) {
     if (!run || run.conclusion !== 'success') continue;
     var parsed = parseBurnRunTitle(run.display_title || run.name);
     if (!parsed || parsed.talkId !== q.talkId || parsed.videoSlug !== q.videoSlug) continue;
+    // A row cannot yet say a video has its subtitles below the picture; listed,
+    // it would pass for the overlay render of the same span, file name and all.
+    if (parsed.below) continue;
     var createdMs = Date.parse(run.created_at);
     // A run the viewer's slow clock places in the future is kept: the check
     // bounds age, not time of day.

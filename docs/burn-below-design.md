@@ -124,7 +124,7 @@ In `below`:
   above the band, as the player centres it.
 - A frame whose long side would exceed 1920 px is scaled down to fit, picture
   included (my call: a 1080p source in a 16:9 frame would otherwise become
-  2557×1438, and a 4K one would not finish inside the job limit; downscaling
+  2558×1438, and a 4K one would not finish inside the job limit; downscaling
   is not the stretching the anti-goal forbids).
 - ffmpeg filter chain: `[scale=…,]pad=W:H:x:y:color=<bg>,ass=…`. The ASS
   document has `PlayRes = W×H`, one top-centred text event per cue at the
@@ -143,7 +143,7 @@ In `below`:
 to 25 on 2025-12-04. "Validate inputs" checks them through
 `tools.workflow_validation` (layout and theme are enums; frame is `W:H` of
 1–5 digit integers with `0.4 <= W/H <= 3`; `below` requires frame and theme)
-and applies the font-ratio bounds of the chosen layout (`below`: `(0, 0.5]`,
+and applies the font-ratio bounds of the chosen layout (`below`: 0.005–0.5,
 the cap does the real limiting). Step names do not change — the SPA's progress
 model keys off them.
 

@@ -1372,3 +1372,19 @@ describe('buildBurnInputs clip digits', () => {
       /invalid clip/);
   });
 });
+
+describe('burnHistoryEntries and a render with the subtitles below', () => {
+  // The run name can say a video has its subtitles below the picture, but a
+  // row cannot yet. Listed as it stands, such a video would be offered as the
+  // overlay render of the same span, under the same file name.
+  const { burnHistoryEntries: entries } = require('../site/js/burn_video');
+  const NOW = Date.parse('2026-12-02T10:00:00Z');
+  const run = (id, title) => ({ id, conclusion: 'success', created_at: '2026-12-02T09:00:00Z', display_title: title });
+  const HEAD = 'Talk · 1993-09-19_Ganesha-Puja-Cabella/Talk · me · 100% · full';
+  const Q = { talkId: '1993-09-19_Ganesha-Puja-Cabella', videoSlug: 'Talk', login: 'me', nowMs: NOW };
+
+  it('leaves it out of the list until a row can tell it from the overlay render', () => {
+    const list = entries([run(2, HEAD + ' · below-9:16-light · req-b-2'), run(1, HEAD + ' · req-a-1')], Q);
+    assert.deepStrictEqual(list.map((e) => e.runId), [1]);
+  });
+});
