@@ -1,23 +1,24 @@
 // Fullscreen "subtitles below": the band under the video, sized from the
-// screen. Never burned, so only the font's width ratio, the side inset and the
-// line advance are borrowed from js/burn_geometry.js — the first so a 16:9
-// screen opens at the size the overlay layout draws.
+// screen. A render can burn the same band (tools/burn_below.py), so every
+// number here is read from js/burn_geometry.js, the copy the burner reads too.
 (function (root) {
   'use strict';
 
-  var BELOW_MAX_SHARE = 0.45;
-  var BELOW_SCALE_MIN = 0.5;
-  var BELOW_SCALE_MAX = 4;
-  var BELOW_DEFAULT_LINES = 2;
-  var BELOW_PAD_TOP_EM = 0.35;
-  var BELOW_PAD_BOTTOM_EM = 0.5;
+  var GEOMETRY = (typeof module !== 'undefined' && module.exports)
+    ? require('./burn_geometry') : root.BURN_GEOMETRY;
+  var BELOW_MAX_SHARE = GEOMETRY.belowMaxShare;
+  var BELOW_SCALE_MIN = GEOMETRY.belowScaleMin;
+  var BELOW_SCALE_MAX = GEOMETRY.belowScaleMax;
+  var BELOW_DEFAULT_LINES = GEOMETRY.belowDefaultLines;
+  var BELOW_PAD_TOP_EM = GEOMETRY.belowPadTopEm;
+  var BELOW_PAD_BOTTOM_EM = GEOMETRY.belowPadBottomEm;
 
   function clamp(min, value, max) {
     return Math.max(min, Math.min(max, value));
   }
 
-  function belowFontPx(containerW, scale, g) {
-    return containerW * g.fontWidthRatio * scale;
+  function belowFontPx(containerW, containerH, scale, g) {
+    return Math.min(containerW, containerH * g.belowFontAspectMax) * g.fontWidthRatio * scale;
   }
 
   function belowPads(fontPx, containerW, g) {
@@ -47,8 +48,32 @@
   function belowScaleBand(containerW, containerH, lines, g, scaleMin, scaleMax) {
     var perPxOfFont = belowBandHeight(lines, 1, g);
     var maxFont = (containerH * BELOW_MAX_SHARE) / perPxOfFont;
-    var max = clamp(scaleMin, maxFont / belowFontPx(containerW, 1, g), scaleMax);
+    var max = clamp(scaleMin, maxFont / belowFontPx(containerW, containerH, 1, g), scaleMax);
     return { min: scaleMin, max: max };
+  }
+
+  // The band for a frame: {font, lines}. `countLines(fontPx, textW)` is the
+  // most lines any cue takes at that size, or null with no cue to measure.
+  // tools/burn_below.py is this function's twin; tests/fixtures/
+  // below_layout_cases.json holds both to the same answers.
+  function belowLayout(containerW, containerH, scale, countLines, g) {
+    var textW = containerW - 2 * belowPads(1, containerW, g).side;
+    var fontFor = function (lines) {
+      var band = belowScaleBand(containerW, containerH, lines, g, BELOW_SCALE_MIN, BELOW_SCALE_MAX);
+      return belowFontPx(containerW, containerH, clamp(band.min, scale, band.max), g);
+    };
+    var font = fontFor(BELOW_DEFAULT_LINES);
+    var counted = countLines(font, textW);
+    var measurable = counted >= 1;
+    var lines = measurable ? counted : BELOW_DEFAULT_LINES;
+    // More lines than first assumed can push the band past its share: shrink
+    // to fit, and count again — a smaller font never wraps into more lines.
+    var capped = fontFor(lines);
+    if (capped < font) {
+      font = capped;
+      if (measurable) lines = countLines(font, textW);
+    }
+    return { font: font, lines: lines };
   }
 
   // What layoutBelowBand writes on #view-preview for components.css.
@@ -73,7 +98,7 @@
     var start = clamp(band.min, isFinite(drag.startScale) ? drag.startScale : 1, band.max);
     var dyUp = isFinite(drag.dyUp) ? drag.dyUp : 0;
     var fontDelta = dyUp / belowBandHeight(lines, 1, g);
-    return clamp(band.min, start + fontDelta / belowFontPx(drag.containerW, 1, g), band.max);
+    return clamp(band.min, start + fontDelta / belowFontPx(drag.containerW, drag.containerH, 1, g), band.max);
   }
 
   var api = {
@@ -88,6 +113,7 @@
     belowBandHeight: belowBandHeight,
     belowLinesFromHeights: belowLinesFromHeights,
     belowScaleBand: belowScaleBand,
+    belowLayout: belowLayout,
     belowBandProps: belowBandProps,
     belowScaleForDrag: belowScaleForDrag,
   };

@@ -18,15 +18,31 @@ const close = (a, b, eps) => assert.ok(Math.abs(a - b) < (eps || 1e-9), a + ' !=
 
 describe('belowFontPx', () => {
   it('starts a 16:9 screen at the overlay layout\'s own size', () => {
-    close(L.belowFontPx(1920, 1, G), 1920 * G.fontWidthRatio);
+    close(L.belowFontPx(1920, 1080, 1, G), 1920 * G.fontWidthRatio);
   });
 
   it('scales with the handle', () => {
-    close(L.belowFontPx(1920, 1.5, G), 1920 * G.fontWidthRatio * 1.5);
+    close(L.belowFontPx(1920, 1080, 1.5, G), 1920 * G.fontWidthRatio * 1.5);
   });
 
-  it('gives a wider screen a bigger font', () => {
-    assert.ok(L.belowFontPx(2560, 1, G) > L.belowFontPx(1920, 1, G));
+  it('gives a bigger screen of the same shape a bigger font', () => {
+    assert.ok(L.belowFontPx(2560, 1440, 1, G) > L.belowFontPx(1920, 1080, 1, G));
+  });
+
+  it('keeps a screen narrower than 16:9 at the font of its width', () => {
+    close(L.belowFontPx(1440, 1080, 1, G), 1440 * G.fontWidthRatio);
+    close(L.belowFontPx(1080, 1920, 1, G), 1080 * G.fontWidthRatio);
+  });
+
+  it('gives a screen wider than 16:9 the font of a 16:9 one as tall', () => {
+    // The band is there to use a wide screen: its letters stay the height a
+    // 16:9 screen gives them, and the extra width holds a longer line.
+    close(L.belowFontPx(2520, 1080, 1, G), 1920 * G.fontWidthRatio);
+    close(L.belowFontPx(2520, 1080, 1.5, G), 1920 * G.fontWidthRatio * 1.5);
+  });
+
+  it('takes the 16:9 bound from the geometry', () => {
+    close(G.belowFontAspectMax, 16 / 9, 1e-12);
   });
 });
 
@@ -73,7 +89,7 @@ describe('belowLinesFromHeights', () => {
 describe('belowScaleBand', () => {
   it('stops where the band reaches its share of the screen height', () => {
     const band = L.belowScaleBand(1920, 1080, 2, G, MIN, MAX);
-    const font = L.belowFontPx(1920, band.max, G);
+    const font = L.belowFontPx(1920, 1080, band.max, G);
     close(L.belowBandHeight(2, font, G), 1080 * L.BELOW_MAX_SHARE, 1e-6);
   });
 
@@ -84,12 +100,12 @@ describe('belowScaleBand', () => {
 
   it('keeps an upright phone\'s band inside its share too', () => {
     const band = L.belowScaleBand(390, 844, 3, G, MIN, MAX);
-    const font = L.belowFontPx(390, band.max, G);
+    const font = L.belowFontPx(390, 844, band.max, G);
     assert.ok(L.belowBandHeight(3, font, G) <= 844 * L.BELOW_MAX_SHARE + 1e-6);
   });
 
   it('never drops under the handle minimum', () => {
-    const band = L.belowScaleBand(3000, 200, 5, G, MIN, MAX);
+    const band = L.belowScaleBand(1920, 1080, 12, G, MIN, MAX);
     assert.deepStrictEqual(band, { min: MIN, max: MIN });
   });
 });
@@ -111,8 +127,8 @@ describe('belowScaleForDrag', () => {
 
   it('moves the band\'s top edge with the pointer', () => {
     const s = L.belowScaleForDrag(Object.assign({}, base, { dyUp: 40 }));
-    const h0 = L.belowBandHeight(2, L.belowFontPx(1920, 1, G), G);
-    const h1 = L.belowBandHeight(2, L.belowFontPx(1920, s, G), G);
+    const h0 = L.belowBandHeight(2, L.belowFontPx(1920, 1080, 1, G), G);
+    const h1 = L.belowBandHeight(2, L.belowFontPx(1920, 1080, s, G), G);
     close(h1 - h0, 40, 1e-6);
   });
 
@@ -127,5 +143,107 @@ describe('belowScaleForDrag', () => {
 
   it('treats a missing start or move as no change', () => {
     close(L.belowScaleForDrag(Object.assign({}, base, { startScale: NaN, dyUp: NaN })), 1);
+  });
+});
+
+describe('the band\'s numbers', () => {
+  // Burned as well as drawn (tools/burn_below.py), so the page keeps no number
+  // of its own: both read site/js/burn_geometry.js.
+  const pairs = {
+    BELOW_MAX_SHARE: 'belowMaxShare',
+    BELOW_SCALE_MIN: 'belowScaleMin',
+    BELOW_SCALE_MAX: 'belowScaleMax',
+    BELOW_DEFAULT_LINES: 'belowDefaultLines',
+    BELOW_PAD_TOP_EM: 'belowPadTopEm',
+    BELOW_PAD_BOTTOM_EM: 'belowPadBottomEm',
+  };
+
+  for (const name of Object.keys(pairs)) {
+    it(name + ' is read from the burn geometry', () => {
+      assert.strictEqual(typeof G[pairs[name]], 'number');
+      assert.strictEqual(L[name], G[pairs[name]]);
+    });
+  }
+
+  it('are not written a second time in the layout module', () => {
+    const src = require('node:fs').readFileSync(require.resolve('../site/js/fs_below_layout'), 'utf8');
+    assert.ok(!/var BELOW_[A-Z_]+ = [0-9.]+;/.test(src), 'a BELOW_* constant is a literal again');
+  });
+});
+
+describe('belowLayout', () => {
+  // The whole decision in one place — the font, then the lines it gives, then
+  // the cap those lines bring — because a render makes it too
+  // (tools/burn_below.py) and the two must land on the same band.
+  const always = n => () => n;
+
+  it('keeps the asked-for size while the band fits its share', () => {
+    const r = L.belowLayout(1920, 1080, 1, always(2), G);
+    close(r.font, 76.8);
+    assert.strictEqual(r.lines, 2);
+  });
+
+  it('assumes the default lines when there is no cue to measure', () => {
+    const r = L.belowLayout(1920, 1080, 1, always(null), G);
+    close(r.font, 76.8);
+    assert.strictEqual(r.lines, G.belowDefaultLines);
+  });
+
+  it('caps the size by the band\'s share for the default lines first', () => {
+    // 0.45 * 1080 / (2 * 1.325 + 0.85) = 138.857…
+    const r = L.belowLayout(1920, 1080, 3, always(2), G);
+    close(r.font, 486 / 3.5, 1e-6);
+  });
+
+  it('shrinks again when the cues take more lines than assumed, and recounts', () => {
+    const seen = [];
+    const count = (font, textW) => { seen.push([font, textW]); return seen.length === 1 ? 3 : 2; };
+    const r = L.belowLayout(1920, 1080, 3, count, G);
+    // 0.45 * 1080 / (3 * 1.325 + 0.85) = 100.725…
+    close(r.font, 486 / 4.825, 1e-6);
+    assert.strictEqual(r.lines, 2);
+    assert.strictEqual(seen.length, 2);
+    close(seen[1][0], r.font, 1e-9);
+  });
+
+  it('does not recount when the measured lines bring no tighter cap', () => {
+    let calls = 0;
+    const r = L.belowLayout(1080, 1920, 1, () => { calls++; return 4; }, G);
+    close(r.font, 43.2);
+    assert.strictEqual(r.lines, 4);
+    assert.strictEqual(calls, 1);
+  });
+
+  it('never goes under the smallest size, even past the share', () => {
+    const r = L.belowLayout(1920, 1080, 1, always(12), G);
+    close(r.font, 1920 * G.fontWidthRatio * G.belowScaleMin);
+  });
+
+  it('lets a screen wider than 16:9 hold a longer line at the same size', () => {
+    const perLine = (W, H) => {
+      let ems = 0;
+      L.belowLayout(W, H, 1, (font, textW) => { ems = textW / font; return 1; }, G);
+      return ems;
+    };
+    close(perLine(1440, 1080), perLine(1920, 1080), 1e-9);
+    assert.ok(perLine(2520, 1080) > perLine(1920, 1080) * 1.3);
+  });
+
+  it('measures within the frame less both side insets', () => {
+    let width = 0;
+    L.belowLayout(2000, 1000, 1, (font, textW) => { width = textW; return 1; }, G);
+    close(width, 2000 - 2 * L.belowPads(1, 2000, G).side);
+  });
+
+  it('lands where the burner\'s twin lands, case by case', () => {
+    const cases = require('./fixtures/below_layout_cases.json');
+    assert.ok(cases.length >= 8);
+    for (const c of cases) {
+      const count = c.k == null ? always(null) : font => Math.ceil(c.k * font / c.W);
+      const r = L.belowLayout(c.W, c.H, c.scale, count, G);
+      close(r.font, c.font, 1e-6);
+      assert.strictEqual(r.lines, c.lines, JSON.stringify(c));
+      close(L.belowBandHeight(r.lines, r.font, G), c.band, 1e-6);
+    }
   });
 });

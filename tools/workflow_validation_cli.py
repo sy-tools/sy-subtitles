@@ -7,6 +7,7 @@ import argparse
 from tools.workflow_validation import (
     InvalidWorkflowInput,
     die,
+    validate_burn_layout,
     validate_clip,
     validate_git_ref,
     validate_request_id,
@@ -29,6 +30,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--subs-scale")
     parser.add_argument("--clip", help="empty means the whole video")
     parser.add_argument("--request-id")
+    # Judged together, so all three or none: an empty frame is right for one
+    # layout and wrong for the other.
+    parser.add_argument("--layout")
+    parser.add_argument("--frame", default="")
+    parser.add_argument("--theme", default="")
     args = parser.parse_args(argv)
     try:
         if args.source_ref is not None:
@@ -45,6 +51,10 @@ def main(argv: list[str] | None = None) -> None:
             validate_clip(args.clip)
         if args.request_id is not None:
             validate_request_id(args.request_id)
+        if args.layout is not None:
+            validate_burn_layout(args.layout, args.frame, args.theme)
+        elif args.frame or args.theme:
+            raise InvalidWorkflowInput("--frame and --theme are judged with --layout; it was not given")
     except InvalidWorkflowInput as e:
         die(str(e))
 

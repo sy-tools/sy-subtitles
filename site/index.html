@@ -2932,23 +2932,12 @@ function layoutBelowBand() {
   if (!W || !H) return;
   var g = BURN_GEOMETRY;
   var texts = belowCueTexts();
-  var side = belowPads(1, W, g).side;
-  var fontFor = function(lines) {
-    var band = belowScaleBand(W, H, lines, g, BELOW_SCALE_MIN, BELOW_SCALE_MAX);
-    return belowFontPx(W, Math.max(band.min, Math.min(belowStoredScale(), band.max)), g);
-  };
-  var font = fontFor(BELOW_DEFAULT_LINES);
-  var lines = texts.length ? measureBelowLines(container, texts, W - 2 * side, font) : BELOW_DEFAULT_LINES;
-  // More lines than first assumed can push the band past its share: shrink to
-  // fit, and count again — a smaller font never wraps into more lines.
-  var capped = fontFor(lines);
-  if (capped < font) {
-    font = capped;
-    if (texts.length) lines = measureBelowLines(container, texts, W - 2 * side, font);
-  }
-  var props = belowBandProps(lines, font, W, g);
+  var band = belowLayout(W, H, belowStoredScale(), function(fontPx, textW) {
+    return texts.length ? measureBelowLines(container, texts, textW, fontPx) : null;
+  }, g);
+  var props = belowBandProps(band.lines, band.font, W, g);
   Object.keys(props).forEach(function(name) { view.style.setProperty(name, props[name]); });
-  view.dataset.belowLines = String(lines);
+  view.dataset.belowLines = String(band.lines);
 }
 
 // Called every frame by the render loop: re-lays the band only when what it is

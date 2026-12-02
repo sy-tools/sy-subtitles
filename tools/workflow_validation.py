@@ -44,6 +44,8 @@ SUBS_SCALE_MAX = 1000
 # widest stamp a safe integer spells; four is 0xffff ("1ekf"). The SPA's run-name
 # parser holds the same pattern (BURN_RUN_REQUEST_RE), pinned by a test.
 REQUEST_ID_RE = re.compile(r"req-[a-z0-9]{1,11}-[a-z0-9]{1,4}")
+BURN_LAYOUTS = ("over", "below")
+BURN_THEMES = ("light", "dark")
 
 
 class InvalidWorkflowInput(ValueError):
@@ -101,6 +103,35 @@ def validate_request_id(value: str) -> str:
     if not REQUEST_ID_RE.fullmatch(value):
         raise InvalidWorkflowInput(f"invalid request_id: {value!r}")
     return value
+
+
+def validate_burn_layout(layout: str, frame: str, theme: str) -> None:
+    """Validate which of the two layouts a burn renders, with what `below` needs.
+
+    A below render writes its frame and theme into the run name, where the SPA
+    reads them back from the right, so both are held to their exact shape: a
+    frame such as "16:9 · req-a-1" would otherwise forge the fields after it.
+    An overlay render takes neither, and one that carries them is refused
+    rather than silently rendered as something its caller did not ask for.
+    """
+    if layout not in BURN_LAYOUTS:
+        raise InvalidWorkflowInput(f"layout must be one of {', '.join(BURN_LAYOUTS)}; got {layout!r}")
+    if layout == "over":
+        if frame:
+            raise InvalidWorkflowInput(f"frame is for layout=below only; got {frame!r}")
+        if theme:
+            raise InvalidWorkflowInput(f"theme is for layout=below only; got {theme!r}")
+        return
+    # Imported here, not at the top: it reads site/js/burn_geometry.js, and the
+    # other workflows that import this module check out only what they need.
+    from tools.burn_below import parse_frame
+
+    try:
+        parse_frame(frame)
+    except ValueError as e:
+        raise InvalidWorkflowInput(str(e)) from None
+    if theme not in BURN_THEMES:
+        raise InvalidWorkflowInput(f"theme must be one of {', '.join(BURN_THEMES)}; got {theme!r}")
 
 
 def validate_clip(value: str) -> str:

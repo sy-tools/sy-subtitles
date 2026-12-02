@@ -155,7 +155,7 @@ describe('buildBurnInputs', () => {
     assert.deepStrictEqual(parseBurnRunTitle(title), {
       label: 'Ganesha Puja — Talk', talkId: '1993-09-19_Ganesha-Puja', videoSlug: 'Talk-Cabella',
       actor: 'SlavaSubotskiy', scalePct: 150,
-      clip: { startMs: 600000, endMs: 930500 }, requestId: requestId,
+      clip: { startMs: 600000, endMs: 930500 }, below: null, requestId: requestId,
     });
   });
 });
@@ -182,7 +182,7 @@ describe('parseBurnRunTitle', () => {
     assert.deepStrictEqual(parseBurnRunTitle(runTitle({ clip: '600000-930500' })), {
       label: 'Ganesha Puja — Talk, Cabella', talkId: TALK, videoSlug: SLUG,
       actor: 'SlavaSubotskiy', scalePct: 150,
-      clip: { startMs: 600000, endMs: 930500 }, requestId: 'req-mf1abc-2s3',
+      clip: { startMs: 600000, endMs: 930500 }, below: null, requestId: 'req-mf1abc-2s3',
     });
   });
 
@@ -1253,6 +1253,9 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
   }
 
   const LABEL = "inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug)";
+  // What the runner puts there: nothing for an overlay render, a field of its
+  // own (separator included) for a below-layout one.
+  const BELOW = "inputs.layout == 'below' && format(' · below-{0}-{1}', inputs.frame, inputs.theme) || ''";
 
   it('reads back every field the workflow writes, a separator inside the label included', () => {
     const title = render({
@@ -1262,6 +1265,7 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
       'github.actor': 'SlavaSubotskiy',
       "inputs.subs_scale || '100'": '150',
       "inputs.clip || 'full'": '600000-930500',
+      [BELOW]: '',
       'inputs.request_id': 'req-mtrnhgm2-158i'
     });
     assert.deepStrictEqual(parseBurnRunTitle(title), {
@@ -1271,6 +1275,30 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
       actor: 'SlavaSubotskiy',
       scalePct: 150,
       clip: { startMs: 600000, endMs: 930500 },
+      below: null,
+      requestId: 'req-mtrnhgm2-158i'
+    });
+  });
+
+  it('reads the frame and the theme a below-layout render adds', () => {
+    const title = render({
+      [LABEL]: 'Puja · Part 2 — Talk',
+      'inputs.talk_id': '1993-09-19_Ganesha-Puja-Cabella',
+      'inputs.video_slug': 'Talk',
+      'github.actor': 'SlavaSubotskiy',
+      "inputs.subs_scale || '100'": '130',
+      "inputs.clip || 'full'": 'full',
+      [BELOW]: ' · below-16:9-dark',
+      'inputs.request_id': 'req-mtrnhgm2-158i'
+    });
+    assert.deepStrictEqual(parseBurnRunTitle(title), {
+      label: 'Puja · Part 2 — Talk',
+      talkId: '1993-09-19_Ganesha-Puja-Cabella',
+      videoSlug: 'Talk',
+      actor: 'SlavaSubotskiy',
+      scalePct: 130,
+      clip: null,
+      below: { frame: '16:9', theme: 'dark' },
       requestId: 'req-mtrnhgm2-158i'
     });
   });
@@ -1283,12 +1311,46 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
       'github.actor': 'reviewer-2',
       "inputs.subs_scale || '100'": '100',
       "inputs.clip || 'full'": 'full',
+      [BELOW]: '',
       'inputs.request_id': 'req-a-1'
     });
     const parsed = parseBurnRunTitle(title);
     assert.ok(parsed, 'a run dispatched with the defaults must parse: ' + title);
     assert.strictEqual(parsed.clip, null);
     assert.strictEqual(parsed.scalePct, 100);
+  });
+});
+
+describe('parseBurnRunTitle and the below-layout field', () => {
+  const { parseBurnRunTitle } = require('../site/js/burn_video');
+  const HEAD = 'Talk · 1993-09-19_Ganesha-Puja-Cabella/Talk · reviewer-2 · 100% · full';
+
+  it('is absent from an overlay render, which parses as it always did', () => {
+    assert.strictEqual(parseBurnRunTitle(HEAD + ' · req-a-1').below, null);
+  });
+
+  it('carries any frame the workflow lets through', () => {
+    for (const frame of ['16:9', '9:16', '1568:757', '4:3', '20:9']) {
+      const parsed = parseBurnRunTitle(HEAD + ' · below-' + frame + '-light · req-a-1');
+      assert.deepStrictEqual(parsed && parsed.below, { frame, theme: 'light' }, frame);
+    }
+  });
+
+  it('does not move the fields before it', () => {
+    const parsed = parseBurnRunTitle(
+      'A · B · 1993-09-19_Ganesha-Puja-Cabella/Talk · reviewer-2 · 150% · 1000-5000 · below-4:3-dark · req-a-1');
+    assert.strictEqual(parsed.label, 'A · B');
+    assert.strictEqual(parsed.scalePct, 150);
+    assert.deepStrictEqual(parsed.clip, { startMs: 1000, endMs: 5000 });
+  });
+
+  it('refuses a field that only resembles one', () => {
+    // Read as a sixth field or not at all: taken for the clip instead, a
+    // malformed one would shift every field before it by a place.
+    for (const field of ['below-16x9-dark', 'below-16:9-sepia', 'below-016:9-dark', 'below-16:9', 'under-16:9-dark',
+      'below-16:9-dark-x', 'below-١٦:٩-dark']) {
+      assert.strictEqual(parseBurnRunTitle(HEAD + ' · ' + field + ' · req-a-1'), null, field);
+    }
   });
 });
 
@@ -1308,5 +1370,21 @@ describe('buildBurnInputs clip digits', () => {
   it('refuses an end of ten', () => {
     assert.throws(() => build('t', 'v', RATIOS, 'req-a-1', opts({ startMs: 0, endMs: 1000000000 })),
       /invalid clip/);
+  });
+});
+
+describe('burnHistoryEntries and a render with the subtitles below', () => {
+  // The run name can say a video has its subtitles below the picture, but a
+  // row cannot yet. Listed as it stands, such a video would be offered as the
+  // overlay render of the same span, under the same file name.
+  const { burnHistoryEntries: entries } = require('../site/js/burn_video');
+  const NOW = Date.parse('2026-12-02T10:00:00Z');
+  const run = (id, title) => ({ id, conclusion: 'success', created_at: '2026-12-02T09:00:00Z', display_title: title });
+  const HEAD = 'Talk · 1993-09-19_Ganesha-Puja-Cabella/Talk · me · 100% · full';
+  const Q = { talkId: '1993-09-19_Ganesha-Puja-Cabella', videoSlug: 'Talk', login: 'me', nowMs: NOW };
+
+  it('leaves it out of the list until a row can tell it from the overlay render', () => {
+    const list = entries([run(2, HEAD + ' · below-9:16-light · req-b-2'), run(1, HEAD + ' · req-a-1')], Q);
+    assert.deepStrictEqual(list.map((e) => e.runId), [1]);
   });
 });

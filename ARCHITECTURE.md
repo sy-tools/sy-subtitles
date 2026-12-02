@@ -73,6 +73,8 @@ sy-subtitles/
 │   ├── burn_subtitles.py           # SRT → ASS → ffmpeg+libass burned-in video
 │   ├── render_gate.py              # Blocks a burn gate step until the encode passes N%
 │   ├── burn_clip.py                # A burn's clip: the one parser, cue re-basing, rendered span
+│   ├── burn_below.py               # The frame of a burn with the subtitles below the picture
+│   ├── burn_theme.py               # That burn's two colours, read from site/css/tokens.css
 │   ├── build_map.py / build_srt.py # Subtitle builder (prepare → LLM → assemble)
 │   ├── builder_data.py             # Whisper / EN-SRT timing query interface
 │   ├── validate_subtitles.py       # SRT validation (text, CPS, overlaps, gaps)
@@ -542,6 +544,23 @@ last, because `workflow_dispatch` returns no run id and matching that token is
 how the SPA finds the run it just started. The segments are read from the
 right, since the label is free text and may contain the separator itself.
 `subs_scale` changes nothing in the picture; it is recorded only to be listed.
+
+**Two layouts, as fullscreen has two.** `layout=over` (the default) draws the
+text on the picture, on a gradient band. `layout=below` keeps the picture
+clear: the output frame is extended to the `frame` aspect that was asked for
+and the text sits in a flat band under the picture, painted in the `theme`
+the render was ordered in. That band is fullscreen's "subtitles below" layout,
+which is laid out from the *frame*, not the video — so the decision is one
+function with a twin (`belowLayout` in `site/js/fs_below_layout.js`,
+`below_layout` in `tools/burn_below.py`), held together by
+`tests/fixtures/below_layout_cases.json`, and its numbers live with the rest of
+the burn's in `site/js/burn_geometry.js`. The frame is then sized around the
+picture so the picture is drawn 1:1 — never upscaled — and the whole frame is
+scaled down only past `MAX_FRAME_SIDE` on its long side. The band is sized over the
+whole talk's cues even for a clip, so a fragment looks like the same moment of
+the full video. A below render adds one field to its run name,
+`below-{W:H}-{theme}`, just before the request id; an overlay render does not,
+so a page still running an older shell keeps listing those.
 
 **A clip is cut by the render, not by the download.** The whole video is still
 downloaded. ffmpeg seeks on the input side, so the output clock starts at zero,
