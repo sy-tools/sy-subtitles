@@ -3017,7 +3017,7 @@ function layoutBelowBand() {
   var props = belowBandProps(band.lines, band.font, W, g);
   Object.keys(props).forEach(function(name) { view.style.setProperty(name, props[name]); });
   view.dataset.belowLines = String(band.lines);
-  if (view.hasAttribute('data-fs-frame')) paintFrameSize(band.font / belowFontPx(W, 1, g));
+  if (view.hasAttribute('data-fs-frame')) paintFrameSize(band.font / belowFontPx(W, H, 1, g));
   recordBelowBox();
 }
 

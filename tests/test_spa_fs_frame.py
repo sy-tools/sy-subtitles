@@ -235,8 +235,9 @@ def _drawn_percent(pg):
     return pg.evaluate(
         """() => {
             const vp = document.getElementById('view-preview');
-            const w = vp.querySelector('.player-container').clientWidth;
-            return Math.round(parseFloat(vp.style.getPropertyValue('--fs-below-font')) / (w * BURN_GEOMETRY.fontWidthRatio) * 100);
+            const c = vp.querySelector('.player-container');
+            const base = Math.min(c.clientWidth, c.clientHeight * 16 / 9) * BURN_GEOMETRY.fontWidthRatio;
+            return Math.round(parseFloat(vp.style.getPropertyValue('--fs-below-font')) / base * 100);
         }"""
     )
 
@@ -245,6 +246,13 @@ def test_the_bar_says_the_subtitle_size_it_opened_at(page):  # noqa: F811
     _open(page, device_scale=0.57)
     assert _size_label(page).endswith("57%")
     assert _drawn_percent(page) == 57
+
+
+@pytest.mark.parametrize("frame", ["16:9", "20:9", "4:3"])
+def test_the_bar_says_100_percent_on_every_frame_at_100_percent(page, frame):  # noqa: F811
+    _open(page, choice={"on": True, "frame": frame, "scale": 1})
+    assert _size_label(page).endswith("100%")
+    assert _drawn_percent(page) == 100
 
 
 def test_the_bar_follows_the_size_line_while_it_is_dragged(page):  # noqa: F811
