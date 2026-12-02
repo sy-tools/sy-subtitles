@@ -5,10 +5,22 @@ with a listen backlog of 5, and the page fetches its ~40 scripts at once: the
 excess connections are reset (macOS) or dropped into SYN retransmits (Linux),
 so a module silently fails to load or the load outlasts `Page.goto`'s timeout —
 a red shard that passes on a rerun and looks like a flake.
+
+A bare handler also speaks HTTP/1.0 and closes after every response, so one
+load of the page opens some 70 connections, and each closed one holds its local
+port for 30 s (TIME_WAIT). macOS has 16 384 such ports: a parallel browser run
+uses them up, `connect()` fails with EADDRNOTAVAIL, and a page loses its
+navigation (`net::ERR_ADDRESS_INVALID`) or, silently, one of its scripts — in
+whichever tests are loading at that moment. `SpaHTTPServer` keeps connections.
 """
 
 import ast
+import functools
+import http.client
+import http.server
 import re
+import threading
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -80,6 +92,74 @@ def test_the_guard_sees_a_bare_server_however_it_is_imported(line):
 def test_the_guard_lets_the_shared_server_through():
     assert not BARE_SERVER.search("httpd = SpaHTTPServer(addr, Handler)")
     assert not BARE_SERVER.search("class SpaHTTPServer(http.server.ThreadingHTTPServer):")
+
+
+class CountsConnections:
+    connections = 0
+
+    def get_request(self):
+        self.connections += 1
+        return super().get_request()
+
+
+class CountingSpaServer(CountsConnections, SpaHTTPServer):
+    pass
+
+
+class CountingBareServer(CountsConnections, http.server.ThreadingHTTPServer):
+    pass
+
+
+def _connections_opened_by_two_requests(server_class, handler):
+    with server_class(("127.0.0.1", 0), handler) as httpd:
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            with closing(http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)) as conn:
+                for _ in range(2):
+                    conn.request("GET", "/a.js")
+                    assert conn.getresponse().read() == b"a"
+        finally:
+            httpd.shutdown()
+        return httpd.connections
+
+
+def _class_serving(directory):
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=directory, **kwargs)
+
+    return Handler
+
+
+HANDLER_SHAPES = {
+    "a fixture's class": _class_serving,
+    "a partial": lambda directory: functools.partial(http.server.SimpleHTTPRequestHandler, directory=directory),
+    "the stand's": lambda directory: functools.partial(serve_auth_local.Handler, directory=directory),
+}
+
+
+@pytest.fixture
+def served(tmp_path):
+    (tmp_path / "a.js").write_bytes(b"a")
+    return str(tmp_path)
+
+
+@pytest.mark.parametrize("shape", HANDLER_SHAPES)
+def test_a_connection_is_kept_for_the_next_request(shape, served):
+    handler = HANDLER_SHAPES[shape](served)
+    assert _connections_opened_by_two_requests(CountingSpaServer, handler) == 1
+
+
+def test_a_bare_server_opens_a_connection_for_every_request(served):
+    handler = HANDLER_SHAPES["a partial"](served)
+    assert _connections_opened_by_two_requests(CountingBareServer, handler) == 2
+
+
+def test_the_handler_the_server_is_given_is_left_as_it_was(served):
+    handler = _class_serving(served)
+    with SpaHTTPServer(("127.0.0.1", 0), handler):
+        pass
+    assert handler.protocol_version == http.server.SimpleHTTPRequestHandler.protocol_version == "HTTP/1.0"
 
 
 def _units(tree):
