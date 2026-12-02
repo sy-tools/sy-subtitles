@@ -2356,6 +2356,9 @@ html.help-sheet-open { overflow: hidden; }
   /* The video menu hangs from that wrapper, which ends under the room and not
      at the button: its usual distance from the button, less the room. */
   .view-header .video-picker > .video-dropdown { margin-top: calc(var(--space-1) - var(--space-2)); }
+  /* The actions start a row of their own here, so the picker's button is at
+     the left edge: the menu opens rightwards from it and stays on the screen. */
+  .view-header .video-picker > .video-dropdown { left: 0; right: auto; }
   .view-header > .header-actions { flex: 1 1 auto; width: auto; justify-content: flex-end; row-gap: 0; }
 
   /* The way home is its arrow; the word stays the link's name, unseen. */

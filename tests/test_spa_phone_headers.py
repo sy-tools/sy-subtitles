@@ -157,11 +157,11 @@ def measured(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
 
 @pytest.fixture
 def opened(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
-    """opened(device, prefix) — a page of its own on that route, for a test that acts on it."""
+    """opened(device, prefix, locale) — a page of its own on that route, for a test that acts on it."""
     contexts = []
 
-    def open_route(device, prefix):
-        contexts.append(browser.new_context(locale="en-US", **DEVICES[device]))
+    def open_route(device, prefix, locale="en-US"):
+        contexts.append(browser.new_context(locale=locale, **DEVICES[device]))
         pg = contexts[-1].new_page()
         wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
         pg.goto(f"{server}{SPA_URL}{PAGES[prefix].hash}")
@@ -336,6 +336,38 @@ def test_the_video_menu_hangs_as_close_to_its_button_on_a_phone(opened):
     assert abs(phone["gap"] - desktop["gap"]) <= 1, (
         f"the menu hangs at a different distance from its button on a phone: {phone} vs desktop {desktop}"
     )
+
+
+LONG_VIDEO_TITLES = (
+    "reviewState.talk.videos.forEach((v) => {"
+    " v.title = 'Evening Program, the second camera, restored from the tape of the whole evening'; })"
+)
+MENU_EDGES = """() => {
+  SPA.toggleVideoPicker();
+  const menu = document.getElementById('video-picker-dropdown').getBoundingClientRect();
+  const button = document.getElementById('btn-sync-player').getBoundingClientRect();
+  return {open: menu.height > 0, left: menu.left, right: menu.right, screen: document.documentElement.clientWidth,
+          button_left: button.left, button_right: button.right};
+}"""
+
+
+@pytest.mark.parametrize("titles", [None, LONG_VIDEO_TITLES], ids=["short-titles", "long-titles"])
+@pytest.mark.parametrize("locale", LOCALES)
+def test_the_video_menu_opens_inside_the_screen_on_a_phone(opened, locale, titles):
+    pg = opened("phone", REVIEW, locale)
+    if titles:
+        pg.evaluate(titles)
+    menu = pg.evaluate(MENU_EDGES)
+    assert menu["open"], f"the fixture talk has two videos to pick from: {menu}"
+    assert menu["left"] >= 0 and menu["right"] <= menu["screen"], f"the menu runs off the screen: {menu}"
+    assert abs(menu["left"] - menu["button_left"]) <= 1, f"the menu does not hang from its button's edge: {menu}"
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_the_video_menu_hangs_from_its_buttons_right_edge_on_a_desktop(opened, locale):
+    menu = opened("desktop", REVIEW, locale).evaluate(MENU_EDGES)
+    assert menu["open"], f"the fixture talk has two videos to pick from: {menu}"
+    assert abs(menu["right"] - menu["button_right"]) <= 1, f"the menu left its button's right edge: {menu}"
 
 
 SUBTITLES_OF_A_VIDEO = "SPA.switchReviewMode('srt', 'Test-Video')"
