@@ -105,7 +105,9 @@ def test_the_box_is_recorded_when_the_browser_answers_even_if_nothing_is_laid_ou
     _enter_below(page, 1280, 720)
     assert page.evaluate("() => localStorage.getItem('sy.fs_below_box')") is None
     page.evaluate(PRETEND_NATIVE_FULLSCREEN)
-    page.evaluate("() => document.dispatchEvent(new Event('fullscreenchange'))")
+    # As after a real toggle: an answer nobody asked for is a late entry the
+    # page undoes instead of adopting.
+    page.evaluate("() => { SY_FS_WANTED = true; document.dispatchEvent(new Event('fullscreenchange')); }")
     assert page.evaluate("() => localStorage.getItem('sy.fs_below_box')") == "1280x720"
 
 
