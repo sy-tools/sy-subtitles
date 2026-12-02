@@ -813,6 +813,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   .talk-nav { margin: 0 var(--space-1); gap: var(--space-1); }
   .talk-nav__item { padding: 1px var(--space-1); }
   .freshness-bar__side { gap: var(--space-1); }
+  #freshness-bar .branch-btn, #freshness-bar .prefs-trigger { padding-left: var(--space-1); padding-right: var(--space-1); }
 }
 
 /* Review badges */
