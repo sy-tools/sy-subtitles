@@ -429,11 +429,12 @@ def test_the_player_has_no_fullscreen_of_its_own(server, page):  # noqa: F811
 
 
 @YT
-def test_the_preview_player_keeps_its_fullscreen(server, page):  # noqa: F811
+def test_the_preview_player_has_no_fullscreen_of_its_own_either(server, page):  # noqa: F811
     _open_preview(page, server)
-    src, allow = page.evaluate("[_vimeoPlayer._src, _vimeoPlayer._allow]")
-    assert "fullscreen" in allow
-    assert "fs=0" not in src
+    src, allow, allow_fs = page.evaluate("[_vimeoPlayer._src, _vimeoPlayer._allow, _vimeoPlayer._allowFullscreen]")
+    assert "fs=0" in src
+    assert "fullscreen" not in allow
+    assert allow_fs is False
 
 
 @YT
