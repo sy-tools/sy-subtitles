@@ -69,9 +69,13 @@ function vimeoEmbed(url) {
   return '';
 }
 
-// opts: {origin, preview}. origin defaults to the page's: the YouTube player
-// only talks to the page it was told about. preview: the preview player's
-// embed (VIMEO_PREVIEW_PARAMS) rather than the sync player's.
+// opts: {origin, preview, noFullscreen}. origin defaults to the page's: the
+// YouTube player only talks to the page it was told about. preview: the
+// preview player's embed (VIMEO_PREVIEW_PARAMS) rather than the sync
+// player's. noFullscreen: no fullscreen button of YouTube's own — it shows
+// the video alone, without our subtitles. Vimeo has no such parameter; its
+// button goes with the iframe's fullscreen permission, which the caller
+// withholds as well.
 function embedUrl(source, opts) {
   opts = opts || {};
   var origin = opts.origin;
@@ -84,6 +88,7 @@ function embedUrl(source, opts) {
     if (origin === undefined) origin = typeof location !== 'undefined' ? location.origin : '';
     return 'https://www.youtube.com/embed/' + source.id
       + '?enablejsapi=1&cc_load_policy=0&rel=0&iv_load_policy=3&playsinline=1'
+      + (opts.noFullscreen ? '&fs=0' : '')
       + '&origin=' + encodeURIComponent(origin);
   }
   return '';

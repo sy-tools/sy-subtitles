@@ -785,10 +785,18 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
   names and runs no JavaScript, and a fragment never reaches a server. So the
   link names a static page, `s/<token>/`, which `tools/share_pages.py` writes
   at deploy for every video with subtitles on `main`, with the talk's title
-  and the YouTube frame (the app's icon where there is none), and which
-  forwards to the app by script — never by a meta refresh, which Telegram
-  follows to a page without the tags. A video with subtitles only on a branch
-  has no page; `site/404.html` forwards its link the same way, without a card.
+  and the YouTube frame (the app's icon where there is none). The page shows
+  the app inside itself (an iframe filling it) rather than forwarding to it:
+  the address in the browser stays the one with the card, so a viewer who
+  passes it on from the browser passes the card on too — the app's own
+  address hands on `#/s/...`, of which a crawler sees nothing. Never a meta
+  refresh either: Telegram follows it to a page without the tags. A video
+  with subtitles only on a branch has no page; `site/404.html` shows its link
+  the same way, without a card.
+- **No fullscreen of the player's own.** The player's iframe gets no
+  fullscreen permission and YouTube's `fs=0`, so neither YouTube nor Vimeo
+  offers its button: it would show the video alone, without the subtitles.
+  The page's own corner button keeps them.
   WhatsApp reads `robots.txt` at the origin root only, the one in
   `sy-tools/sy-tools.github.io`, which has to allow `/sy-subtitles/s/`.
 

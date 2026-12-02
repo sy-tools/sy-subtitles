@@ -2647,7 +2647,8 @@ function showPreview(talkId, videoSlug, watch) {
   // re-runs route()) must NOT tear down the player — that would reset
   // playback. Detect it and keep the live player + position; only the lighter
   // marker/edit state below is refreshed.
-  var playerSrc = video ? embedUrl(video.source, { preview: true }) : '';
+  var shared = !!(watch && watch.share);
+  var playerSrc = video ? embedUrl(video.source, { preview: true, noFullscreen: shared }) : '';
   var oldIframe = document.getElementById('vimeo-player');
   var sameVideo = canReusePreviewPlayer(previewState, talkId, videoSlug, !!oldIframe);
 
@@ -2656,8 +2657,10 @@ function showPreview(talkId, videoSlug, watch) {
     // Replace iframe to avoid a stale SDK player when switching videos.
     iframe = document.createElement('iframe');
     iframe.id = 'vimeo-player';
-    iframe.allow = 'autoplay; fullscreen';
-    iframe.allowFullscreen = true;
+    // A share link's player gets no fullscreen of its own: it would show the
+    // video alone, without the subtitles; the page's own (.fs-enter) keeps them.
+    iframe.allow = shared ? 'autoplay' : 'autoplay; fullscreen';
+    iframe.allowFullscreen = !shared;
     iframe.style.cssText = oldIframe.style.cssText || 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;';
     if (playerSrc) iframe.src = playerSrc;
     oldIframe.parentNode.replaceChild(iframe, oldIframe);

@@ -5,13 +5,13 @@
 A share link opens the app at `#/s/<token>`, and a fragment never reaches a
 server: Telegram's and WhatsApp's crawlers fetch the page a URL names and run
 no JavaScript. So the link names `s/<token>/` instead, written here at deploy
-with the video's Open Graph tags and frame; the page forwards a person on to
-the app with the choices the link carries (`site/js/share_link.js`).
+with the video's Open Graph tags and frame; the page shows the app inside
+itself with the choices the link carries (`site/js/share_link.js`).
 
 `<token>` is `share_token()`, twin of `shareToken` in that module: a hash, so
 neither the talk nor the video id is in the link or on the page. A video
 whose subtitles exist only on a branch has no page here; `site/404.html`
-forwards its link all the same, without a preview card.
+shows its link all the same, without a preview card.
 """
 
 import argparse
@@ -120,13 +120,30 @@ def _frame(ref: str, fetch) -> Frame | None:
     return None
 
 
-# Forwarded by script, never by <meta http-equiv="refresh">: Telegram's crawler
-# follows a refresh to the app, which has no Open Graph tags, and then shows
-# no preview at all. A local stand's `repo` goes on in the app's own query.
-_FORWARD = """var p = new URLSearchParams(location.search), repo = p.get('repo');
+# The app opens inside this page rather than in place of it: the address in
+# the browser stays this one, so passing it on from the browser (its address
+# bar, a phone's share sheet) passes on the card too. Forwarding to the app's
+# own address handed on `#/s/...`, which a crawler never sees past `#`.
+# Never a <meta http-equiv="refresh">: Telegram's crawler follows it to the
+# app, which has no Open Graph tags, and then shows no preview at all. A local
+# stand's `repo` goes on in the app's own query.
+_FRAME = """var p = new URLSearchParams(location.search), repo = p.get('repo');
 p.delete('repo');
 var q = p.toString();
-location.replace('../../' + (repo ? '?repo=' + encodeURIComponent(repo) : '') + %s + (q ? '?' + q : ''));"""
+var f = document.createElement('iframe');
+f.src = '../../' + (repo ? '?repo=' + encodeURIComponent(repo) : '') + %s + (q ? '?' + q : '');
+f.allow = 'autoplay; fullscreen';
+f.allowFullscreen = true;
+f.title = document.title;
+document.body.appendChild(f);
+f.focus();"""
+
+# The app fills the page; color-scheme keeps the moment before it paints
+# from flashing white on a dark screen.
+_STYLE = (
+    ":root{color-scheme:light dark}html,body{margin:0;height:100%;overflow:hidden}"
+    "iframe{position:fixed;inset:0;width:100%;height:100%;border:0}"
+)
 
 
 def _esc(value) -> str:
@@ -160,10 +177,11 @@ def page_html(page: SharePage, pages_base: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_esc(page.title)}</title>
 {metas}
-<script>{_FORWARD % json.dumps(route).replace('"', "'")}</script>
+<style>{_STYLE}</style>
 </head>
 <body>
-<p><a href="../../{_esc(route)}">{_esc(page.title)}</a></p>
+<noscript><p><a href="../../{_esc(route)}">{_esc(page.title)}</a></p></noscript>
+<script>{_FRAME % json.dumps(route).replace('"', "'")}</script>
 </body>
 </html>
 """

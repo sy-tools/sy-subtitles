@@ -5,11 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>SY Subtitles</title>
+<style>
+:root { color-scheme: light dark; }
+html, body { margin: 0; height: 100%; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<p id="not-found">Сторінку не знайдено.</p>
 <script>
 // GitHub Pages serves this for any path it has no file for. A share link to
 // a video whose subtitles are only on a branch is one: tools/share_pages.py
-// writes pages for main alone. It forwards like those pages do, by script
-// and never by a meta refresh, which messengers' crawlers follow.
+// writes pages for main alone. Like those pages, it shows the app inside
+// itself, so the address in the browser stays the share link — and never
+// forwards by a meta refresh, which messengers' crawlers follow.
 (function () {
   var m = location.pathname.match(/^(.*\/)s\/([0-9a-f]{10})\/?$/);
   if (!m) return;
@@ -20,11 +29,15 @@
   var target = new URL(m[1] + (repo ? '?repo=' + encodeURIComponent(repo) : '') + '#/s/' + m[2] + (q ? '?' + q : ''),
     location.origin);
   if (target.origin !== location.origin) return;
-  location.replace(target.href);
+  document.getElementById('not-found').hidden = true;
+  document.documentElement.style.overflow = 'hidden';
+  var f = document.createElement('iframe');
+  f.src = target.href;
+  f.allow = 'autoplay; fullscreen';
+  f.allowFullscreen = true;
+  document.body.appendChild(f);
+  f.focus();
 })();
 </script>
-</head>
-<body>
-<p>Сторінку не знайдено.</p>
 </body>
 </html>

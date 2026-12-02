@@ -123,11 +123,16 @@ def test_no_video_id_reaches_the_page(tmp_path):
     assert "2001-01-01_T" not in html
 
 
-def test_the_page_forwards_by_script_never_by_meta_refresh(tmp_path):
+def test_the_page_shows_the_app_in_place_never_forwarding(tmp_path):
     _talk(tmp_path, "2001-01-01_T", _meta("T", [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
     [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
     html = (tmp_path / "site" / "s" / page.token / "index.html").read_text()
     assert not re.search(r"<meta[^>]*http-equiv", html, re.IGNORECASE)
+    assert "location.replace" not in html
+    assert "iframe" in html
+    # Same-origin frames may go fullscreen by default in Chromium, not in
+    # every browser; the app's corner button needs it.
+    assert "f.allow = 'autoplay; fullscreen';" in html and "f.allowFullscreen = true;" in html
     assert f"'#/s/{page.token}'" in html or f'"#/s/{page.token}"' in html
 
 
@@ -157,7 +162,8 @@ def test_a_video_missing_from_meta_is_skipped(tmp_path):
     assert [p.slug for p in pages] == ["main"]
 
 
-def test_the_not_found_page_forwards_a_share_link_to_the_app():
+def test_the_not_found_page_shows_a_share_link_in_place():
     html = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
     assert not re.search(r"<meta[^>]*http-equiv", html, re.IGNORECASE)
-    assert "#/s/" in html
+    assert "location.replace" not in html
+    assert "#/s/" in html and "iframe" in html
