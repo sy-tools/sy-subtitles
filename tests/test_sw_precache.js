@@ -61,7 +61,6 @@ function cssFonts() {
 }
 
 const shellAssets = () => swArray('SHELL_ASSETS');
-const shellCdn = () => swArray('SHELL_CDN');
 
 describe('SW shell precache', () => {
   it('precaches the app shell roots (./, index.html, icon.png)', () => {
@@ -131,23 +130,11 @@ describe('SW shell precache', () => {
   });
 });
 
-describe('SW CDN precache', () => {
-  it('every precached CDN url is loaded verbatim by index.html (catches version drift)', () => {
-    const html = fs.readFileSync('site/index.html', 'utf8');
-    const cdn = shellCdn();
-    assert.ok(cdn.length > 0, 'expected at least one SHELL_CDN entry');
-    for (const url of cdn) {
-      assert.ok(
-        html.includes('<script src="' + url + '"'),
-        `SHELL_CDN '${url}' is not loaded verbatim by index.html — a version/url bump on the page would silently break offline boot`,
-      );
-    }
-  });
-
+describe('SW precache of the vendored libraries', () => {
   it('precaches js-yaml (essential to parse meta.yaml offline)', () => {
     assert.ok(
-      shellCdn().some((u) => /js-yaml/.test(u)),
-      'js-yaml must stay in SHELL_CDN — without it, meta.yaml cannot be parsed on an offline first visit',
+      shellAssets().includes('js/vendor/js-yaml.min.js'),
+      'js-yaml must stay in SHELL_ASSETS — without it, meta.yaml cannot be parsed on an offline first visit',
     );
   });
 });

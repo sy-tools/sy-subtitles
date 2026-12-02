@@ -202,8 +202,10 @@ def sanitize_edited_text(text: str, lang: str) -> str:
 _UK_CONTENT_RE = re.compile(r"(^|/)(transcript_uk\.txt|uk\.txt|[^/]*uk[^/]*\.srt)$")
 
 # Fixtures are captured raw input -- amruta page dumps, pipeline snapshots. They
-# contain dirty text BY DESIGN and must never be rewritten or flagged.
-_UNSCANNED_PREFIXES = ("tests/fixtures/",)
+# contain dirty text BY DESIGN and must never be rewritten or flagged. Vendored
+# libraries are upstream's bytes: js-yaml matches U+00A0 with a literal one, and
+# "fixing" it would change what the parser accepts.
+_UNSCANNED_PREFIXES = ("tests/fixtures/", "site/js/vendor/")
 
 
 def is_uk_content_path(path: str) -> bool:

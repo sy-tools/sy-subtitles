@@ -25,7 +25,6 @@ const pinned = (c, path, v) => 'https://raw.githubusercontent.com/o/r/' + c + '/
 
 describe('isImmutable — versioned/static assets safe to cache-first', () => {
   it('matches every immutable pattern', () => {
-    assert.strictEqual(isImmutable('https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js'), true);
     assert.strictEqual(isImmutable('https://player.vimeo.com/api/player.js'), true);
     assert.strictEqual(isImmutable('https://sy-tools.github.io/sy-subtitles/icon.png'), true);
   });
@@ -144,7 +143,6 @@ describe('pickStrategy — the routing the fetch handler applies', () => {
     assert.strictEqual(pickStrategy('https://raw.githubusercontent.com/o/r/state/review-status.json'), 'network-first');
   });
   it('immutable assets are cache-first', () => {
-    assert.strictEqual(pickStrategy('https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js'), 'cache-first');
     assert.strictEqual(pickStrategy('https://player.vimeo.com/api/player.js'), 'cache-first');
     assert.strictEqual(pickStrategy('https://sy-tools.github.io/sy-subtitles/icon.png'), 'cache-first');
   });
@@ -199,7 +197,7 @@ describe('cacheKeyFor — commit-pinned content is cached by blob, not by commit
     const urls = [
       'https://raw.githubusercontent.com/o/r/main/talks/x/meta.yaml',
       pinned(C1, 'talks/x/meta.yaml'),
-      'https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js',
+      'https://player.vimeo.com/api/player.js',
       'not a url',
     ];
     urls.forEach((u) => assert.strictEqual(cacheKeyFor(u), u));
