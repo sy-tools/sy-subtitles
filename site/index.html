@@ -2311,7 +2311,15 @@ function paintShareNative() {
   view.dataset.shareNative = !shareNativeAvailable(view) ? 'none' : fsEl() === view ? 'on' : 'off';
 }
 
-function enterShareMode(layout) {
+// The theme the sender chose on the portal, worn for this visit only: the
+// viewer's own stays stored, and comes back when the route is left.
+function applyThemeAttr(mode) {
+  if (mode === 'dark' || mode === 'light') document.documentElement.setAttribute('data-theme', mode);
+  else document.documentElement.removeAttribute('data-theme');
+}
+
+function enterShareMode(layout, theme) {
+  applyThemeAttr(theme);
   var view = document.getElementById('view-preview');
   view.classList.add('active');
   view.dataset.share = '1';
@@ -2341,6 +2349,7 @@ function leaveShareMode() {
     } catch (e) {}
   }
   setShareNote('');
+  applyThemeAttr(readPref(localStorage, 'theme'));
   // The link's size was drawn and never stored; this device's comes back.
   if (window.restoreBelowScale) window.restoreBelowScale();
 }
@@ -2438,7 +2447,7 @@ function loadSharedVideo(link) {
 
 function showShare(hash) {
   var link = ShareLink.parseShareHash(hash);
-  enterShareMode(link ? link.layout : 'overlay');
+  enterShareMode(link ? link.layout : 'overlay', link ? link.theme : 'auto');
   if (!link) { setShareNote('missing', t('share.missing')); return; }
   applyShareScale(link);
   var entry = location.hash;
@@ -2563,6 +2572,7 @@ SPA.copyShareLink = function(layout) {
     scale: layout === 'below' ? belowStoredScale() : shareOverlayScale(),
     time: withTime ? s.currentTime : null,
     layout: layout,
+    theme: readPref(localStorage, 'theme'),
   };
   var repo = new URLSearchParams(location.search).get('repo');
   var editsLeftOut = shareLeavesEditsOut();
@@ -7621,8 +7631,7 @@ SPA.submitAddTalk = function() {
   // 'auto' is the ABSENCE of a choice: the attribute comes off and writePref
   // clears the key, so the page follows prefers-color-scheme again.
   SPA.setTheme = function(mode) {
-    if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', mode);
+    applyThemeAttr(mode);
     writePref(localStorage, 'theme', mode);
     renderPrefsMenu();
   };

@@ -70,6 +70,12 @@ describe('shareUrl', () => {
     assert.strictEqual(u.searchParams.get('u'), '1');
   });
 
+  it('carries the sender\'s theme, leaving out auto', () => {
+    assert.strictEqual(S.shareUrl(BASE, '0123456789', { theme: 'auto' }), BASE + 's/0123456789/');
+    assert.strictEqual(S.shareUrl(BASE, '0123456789', { theme: 'dark' }), BASE + 's/0123456789/?c=d');
+    assert.strictEqual(S.shareUrl(BASE, '0123456789', { theme: 'light' }), BASE + 's/0123456789/?c=l');
+  });
+
   it('leaves out a start at the very beginning', () => {
     assert.strictEqual(S.shareUrl(BASE, '0123456789', { time: 0.4 }), BASE + 's/0123456789/');
   });
@@ -84,24 +90,24 @@ describe('shareUrl', () => {
 describe('parseShareHash', () => {
   it('reads back every choice shareUrl wrote', () => {
     const url = new URL(S.shareUrl('https://h/p/', 'abcdef0123', {
-      branch: 'feat/x', lang: 'en', scale: 0.8, time: 61, layout: 'below',
+      branch: 'feat/x', lang: 'en', scale: 0.8, time: 61, layout: 'below', theme: 'light',
     }));
     const hash = '#/s/abcdef0123' + url.search;
     assert.deepStrictEqual(S.parseShareHash(hash), {
-      token: 'abcdef0123', branch: 'feat/x', lang: 'en', scale: 0.8, time: 61, layout: 'below',
+      token: 'abcdef0123', branch: 'feat/x', lang: 'en', scale: 0.8, time: 61, layout: 'below', theme: 'light',
     });
   });
 
   it('fills the defaults for a bare link', () => {
     assert.deepStrictEqual(S.parseShareHash('#/s/abcdef0123'), {
-      token: 'abcdef0123', branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay',
+      token: 'abcdef0123', branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay', theme: 'auto',
     });
   });
 
   it('drops a value it cannot trust instead of failing the link', () => {
-    const got = S.parseShareHash('#/s/abcdef0123?b=%%%&l=EN1&z=99&t=-5&u=7');
+    const got = S.parseShareHash('#/s/abcdef0123?b=%%%&l=EN1&z=99&t=-5&u=7&c=x');
     assert.deepStrictEqual(got, {
-      token: 'abcdef0123', branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay',
+      token: 'abcdef0123', branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay', theme: 'auto',
     });
   });
 

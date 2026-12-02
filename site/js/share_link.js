@@ -14,7 +14,8 @@
 //
 // Choices travel as short query keys, a default never written: b (branch,
 // masked), l (language), z (subtitle scale), t (start, whole seconds), u
-// (subtitles under the video). Masking the branch is obfuscation, not
+// (subtitles under the video), c (theme: d dark, l light — the sender's
+// portal choice; auto follows the viewer's device). Masking the branch is obfuscation, not
 // secrecy — this file ships in the public app.
 (function (root) {
   'use strict';
@@ -27,7 +28,8 @@
   // a decoded name is checked against it before it goes into a URL path.
   var BRANCH_RE = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
   var KEY = 'sahaja-yoga-subtitles';
-  var DEFAULTS = { branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay' };
+  var DEFAULTS = { branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay', theme: 'auto' };
+  var THEME_CODES = { dark: 'd', light: 'l' };
   // Both fullscreen layouts' own limits lie inside this; past it a value was
   // not written by shareUrl.
   var SCALE_MIN = 0.25;
@@ -94,6 +96,7 @@
     }
     if (typeof o.time === 'number' && isFinite(o.time) && Math.floor(o.time) > 0) q.push('t=' + Math.floor(o.time));
     if (o.layout === 'below') q.push('u=1');
+    if (THEME_CODES[o.theme]) q.push('c=' + THEME_CODES[o.theme]);
     return q.join('&');
   }
 
@@ -121,6 +124,7 @@
       scale: DEFAULTS.scale,
       time: DEFAULTS.time,
       layout: DEFAULTS.layout,
+      theme: DEFAULTS.theme,
     };
     var branch = decodeBranch(p.get('b'));
     if (branch) out.branch = branch;
@@ -130,6 +134,9 @@
     var t = /^\d+$/.test(p.get('t') || '') ? parseInt(p.get('t'), 10) : NaN;
     if (isFinite(t) && t > 0) out.time = t;
     if (p.get('u') === '1') out.layout = 'below';
+    Object.keys(THEME_CODES).forEach(function (name) {
+      if (p.get('c') === THEME_CODES[name]) out.theme = name;
+    });
     return out;
   }
 

@@ -766,7 +766,9 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
   video — the first 10 hex digits of SHA-256 of `<talk>/<video>`, so no id is
   in it and it stays short — and, each only when it is not the default, the
   branch (masked like a `video_ref`: obfuscation, not secrecy), the subtitle
-  language, size and start, and the layout. The size is where it starts: the
+  language, size and start, the layout, and the theme the sender chose on the
+  portal (auto, the default, follows the viewer's device; the viewer's own
+  stored theme is left alone and comes back when they leave the link). The size is where it starts: the
   viewer can still drag it, and it is never stored as theirs.
 - **Which text it shows.** The files of the branch the sender had on screen,
   or of the sender's edit-sync branch once their edits are on it; the button

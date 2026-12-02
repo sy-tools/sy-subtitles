@@ -370,3 +370,34 @@ def test_leaving_the_preview_closes_the_share_menu(server, page):  # noqa: F811
     page.evaluate("location.hash = '#/'")
     page.wait_for_function("!document.getElementById('view-preview').classList.contains('active')")
     assert page.evaluate("document.getElementById('share-menu').hidden")
+
+
+def _theme(pg):
+    return pg.evaluate("document.documentElement.getAttribute('data-theme')")
+
+
+@YT
+def test_the_link_shows_the_sender_s_theme_and_keeps_the_viewer_s(server, page):  # noqa: F811
+    page.add_init_script("localStorage.setItem('sy_theme', 'light')")
+    _open(page, server, "c=d")
+    assert _theme(page) == "dark"
+    assert page.evaluate("localStorage.getItem('sy_theme')") == "light"
+    page.evaluate("location.hash = '#/'")
+    page.wait_for_function("document.documentElement.getAttribute('data-theme') === 'light'")
+
+
+@YT
+def test_a_link_in_auto_follows_the_device(server, page):  # noqa: F811
+    page.add_init_script("localStorage.setItem('sy_theme', 'dark')")
+    _open(page, server)
+    assert _theme(page) is None
+
+
+@YT
+def test_the_copied_link_carries_the_portal_theme(server, page):  # noqa: F811
+    page.add_init_script("localStorage.setItem('sy_theme', 'light')")
+    _open_preview(page, server)
+    page.click("#btn-share")
+    page.click("#share-over")
+    page.wait_for_function("!!window._clipText")
+    assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/?c=l"
