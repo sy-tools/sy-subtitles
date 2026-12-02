@@ -421,7 +421,7 @@
     </div>
   </section>
   <div class="player-container">
-    <div class="video-wrap"><iframe id="vimeo-player" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
+    <div class="video-wrap"><iframe id="vimeo-player" allow="autoplay"></iframe></div>
     <div id="fs-idle-shield" class="fs-idle-shield" aria-hidden="true"></div>
     <!-- After the shield, whose data-state the handle's CSS reads as a sibling. -->
     <div id="fs-subs-resize" class="fs-subs-resize"></div>
@@ -2647,8 +2647,7 @@ function showPreview(talkId, videoSlug, watch) {
   // re-runs route()) must NOT tear down the player — that would reset
   // playback. Detect it and keep the live player + position; only the lighter
   // marker/edit state below is refreshed.
-  var shared = !!(watch && watch.share);
-  var playerSrc = video ? embedUrl(video.source, { preview: true, noFullscreen: shared }) : '';
+  var playerSrc = video ? embedUrl(video.source, { preview: true }) : '';
   var oldIframe = document.getElementById('vimeo-player');
   var sameVideo = canReusePreviewPlayer(previewState, talkId, videoSlug, !!oldIframe);
 
@@ -2657,10 +2656,7 @@ function showPreview(talkId, videoSlug, watch) {
     // Replace iframe to avoid a stale SDK player when switching videos.
     iframe = document.createElement('iframe');
     iframe.id = 'vimeo-player';
-    // A share link's player gets no fullscreen of its own: it would show the
-    // video alone, without the subtitles; the page's own (.fs-enter) keeps them.
-    iframe.allow = shared ? 'autoplay' : 'autoplay; fullscreen';
-    iframe.allowFullscreen = !shared;
+    iframe.allow = PLAYER_ALLOW;
     iframe.style.cssText = oldIframe.style.cssText || 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;';
     if (playerSrc) iframe.src = playerSrc;
     oldIframe.parentNode.replaceChild(iframe, oldIframe);

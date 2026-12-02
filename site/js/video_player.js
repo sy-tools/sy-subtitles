@@ -51,6 +51,9 @@ var YT_READY_TIMEOUT_MS = 15000;
 // cursor shield. The sync player keeps Vimeo's bare embed, captions included.
 var VIMEO_PREVIEW_PARAMS = 'texttrack=false&transcript=0';
 
+// The permissions every player's iframe gets — no fullscreen (see embedUrl).
+var PLAYER_ALLOW = 'autoplay';
+
 var addQueryParam = typeof withQueryParam === 'function' ? withQueryParam : require('./load_token').withQueryParam;
 
 function isPlayableSource(source) {
@@ -69,13 +72,13 @@ function vimeoEmbed(url) {
   return '';
 }
 
-// opts: {origin, preview, noFullscreen}. origin defaults to the page's: the
-// YouTube player only talks to the page it was told about. preview: the
-// preview player's embed (VIMEO_PREVIEW_PARAMS) rather than the sync
-// player's. noFullscreen: no fullscreen button of YouTube's own — it shows
-// the video alone, without our subtitles. Vimeo has no such parameter; its
-// button goes with the iframe's fullscreen permission, which the caller
-// withholds as well.
+// opts: {origin, preview}. origin defaults to the page's: the YouTube player
+// only talks to the page it was told about. preview: the preview player's
+// embed (VIMEO_PREVIEW_PARAMS) rather than the sync player's.
+//
+// No player has a fullscreen of its own (fs=0 here, PLAYER_ALLOW on the
+// iframe): it shows the video alone, without our subtitles. Vimeo has no
+// such parameter; its button goes with the iframe's fullscreen permission.
 function embedUrl(source, opts) {
   opts = opts || {};
   var origin = opts.origin;
@@ -88,7 +91,7 @@ function embedUrl(source, opts) {
     if (origin === undefined) origin = typeof location !== 'undefined' ? location.origin : '';
     return 'https://www.youtube.com/embed/' + source.id
       + '?enablejsapi=1&cc_load_policy=0&rel=0&iv_load_policy=3&playsinline=1'
-      + (opts.noFullscreen ? '&fs=0' : '')
+      + '&fs=0'
       + '&origin=' + encodeURIComponent(origin);
   }
   return '';
@@ -475,6 +478,7 @@ if (typeof module !== 'undefined' && module.exports) {
     YT_READY_TIMEOUT_MS: YT_READY_TIMEOUT_MS,
     YT_SEEK_HOLD_MS: YT_SEEK_HOLD_MS,
     VIMEO_PREVIEW_PARAMS: VIMEO_PREVIEW_PARAMS,
+    PLAYER_ALLOW: PLAYER_ALLOW,
     isPlayableSource: isPlayableSource,
     vimeoEmbed: vimeoEmbed,
     embedUrl: embedUrl,

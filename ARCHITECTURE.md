@@ -796,10 +796,11 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
   refresh either: Telegram follows it to a page without the tags. A video
   with subtitles only on a branch has no page; `site/404.html` shows its link
   the same way, without a card.
-- **No fullscreen of the player's own.** The player's iframe gets no
-  fullscreen permission and YouTube's `fs=0`, so neither YouTube nor Vimeo
-  offers its button: it would show the video alone, without the subtitles.
-  The page's own corner button keeps them.
+- **No fullscreen of the player's own** — here as in every player of the app
+  (preview, watch page, review): the iframe gets no fullscreen permission
+  (`PLAYER_ALLOW`) and YouTube `fs=0`, so neither YouTube nor Vimeo offers its
+  button. It would show the video alone, without the subtitles. The page's own
+  fullscreen keeps them.
   WhatsApp reads `robots.txt` at the origin root only, the one in
   `sy-tools/sy-tools.github.io`, which has to allow `/sy-subtitles/s/`.
 

@@ -54,7 +54,7 @@ function createSyncPlayer(deps) {
 
   function videoLib() {
     if (typeof module !== 'undefined' && module.exports) return require('./video_player');
-    return { isPlayableSource: isPlayableSource, embedUrl: embedUrl };
+    return { isPlayableSource: isPlayableSource, embedUrl: embedUrl, PLAYER_ALLOW: PLAYER_ALLOW };
   }
 
   function freshState(talkId, videoSlug) {
@@ -307,8 +307,7 @@ function createSyncPlayer(deps) {
 
     clearMount();
     var iframe = doc.createElement('iframe');
-    iframe.allow = 'autoplay; fullscreen';
-    iframe.setAttribute('allowfullscreen', '');
+    iframe.allow = videoLib().PLAYER_ALLOW;
     iframe.src = src;
     mount.appendChild(iframe);
 

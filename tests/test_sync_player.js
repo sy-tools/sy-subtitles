@@ -708,8 +708,10 @@ describe('show, hide, toggle', () => {
     const { iframe, source } = page.made[0];
     assert.strictEqual(source, VIMEO);
     assert.strictEqual(iframe.tagName, 'IFRAME');
-    assert.strictEqual(iframe.allow, 'autoplay; fullscreen');
-    assert.strictEqual(iframe.getAttribute('allowfullscreen'), '');
+    // No fullscreen of the player's own: it would show the video alone,
+    // without the subtitles.
+    assert.strictEqual(iframe.allow, 'autoplay');
+    assert.strictEqual(iframe.getAttribute('allowfullscreen'), null);
     assert.strictEqual(iframe.src, 'https://player.vimeo.com/video/123?h=abcdef');
     assert.deepStrictEqual(page.mount.children, [iframe]);
     assert.strictEqual(page.posters.length, 1);

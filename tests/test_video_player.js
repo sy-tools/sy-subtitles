@@ -79,17 +79,11 @@ describe('embedUrl', () => {
       'https://player.vimeo.com/video/123456');
   });
 
-  it('builds the YouTube embed with the JS API on, captions, related videos and annotations off', () => {
+  it('builds the YouTube embed with the JS API on, captions, related videos, annotations and its own fullscreen off', () => {
     const yt = 'https://www.youtube.com/embed/AbCdEfGhIjK?enablejsapi=1&cc_load_policy=0&rel=0'
-      + '&iv_load_policy=3&playsinline=1&origin=' + encodeURIComponent(ORIGIN);
+      + '&iv_load_policy=3&playsinline=1&fs=0&origin=' + encodeURIComponent(ORIGIN);
     assert.strictEqual(embedUrl(YT_SOURCE, { origin: ORIGIN }), yt);
     assert.strictEqual(embedUrl(YT_SOURCE, { origin: ORIGIN, preview: true }), yt);
-  });
-
-  it('builds a YouTube embed with no fullscreen button of its own when asked', () => {
-    const src = embedUrl(YT_SOURCE, { origin: ORIGIN, preview: true, noFullscreen: true });
-    assert.match(src, /[?&]fs=0(&|$)/);
-    assert.doesNotMatch(embedUrl(YT_SOURCE, { origin: ORIGIN, preview: true }), /[?&]fs=/);
   });
 
   it('builds nothing for a Drive mirror, which has no player', () => {
