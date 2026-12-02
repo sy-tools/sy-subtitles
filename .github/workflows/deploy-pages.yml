@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry1.outputs.page_url || steps.deploy_retry2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -86,6 +86,34 @@ jobs:
         with:
           path: site
 
+      # GitHub's listing of a run's artifacts can lag the upload that just
+      # finalized one, so the publish fails on "No artifacts named github-pages
+      # were found" (actions/deploy-pages#451; here since 2026-11-17, about one
+      # run in eight, at the same sub-second gap as the runs that pass). Others
+      # measured the lag at up to ~6 s, once over 1.5 s; hence 30 s, then 60 s.
+      # The retry lives here, not in a re-run of the job: a re-run uploads a
+      # second artifact and every publish then fails on "Multiple artifacts".
+      # The last attempt is the one allowed to fail the job.
       - name: Deploy
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait for the artifact to be listed
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy (second attempt)
+        id: deploy_retry1
+        if: steps.deploy.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait longer for the artifact to be listed
+        if: steps.deploy.outcome == 'failure' && steps.deploy_retry1.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy (last attempt)
+        id: deploy_retry2
+        if: steps.deploy.outcome == 'failure' && steps.deploy_retry1.outcome == 'failure'
         uses: actions/deploy-pages@v5
