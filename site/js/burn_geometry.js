@@ -15,6 +15,14 @@
 //   lineAdvance     libass steps one ASS FontSize per line: PT Serif's
 //                   (usWinAscent + usWinDescent) / unitsPerEm, in em — pinned to
 //                   the TTF's metrics by tests/test_burn_subtitles.py
+//
+// The below* numbers are the layout with the subtitles in a band UNDER the
+// picture (js/fs_below_layout.js draws it, tools/burn_below.py burns it). There
+// the frame is the whole screen or the whole output frame, not the video:
+//   belowMaxShare   the most of the frame's height the band may take
+//   belowScaleMin/Max  the band the size handle moves in, x fontWidthRatio
+//   belowDefaultLines  the lines assumed before any cue has been measured
+//   belowPadTopEm/BottomEm  over / under the text, in em of the band's font
 var BURN_GEOMETRY = {
   "fontWidthRatio": 0.04,
   "fontRatioMin": 0.02,
@@ -24,7 +32,13 @@ var BURN_GEOMETRY = {
   "padBotPx": 36,
   "sideInsetRatio": 0.07,
   "wrapSafety": 0.98,
-  "lineAdvance": 1.325
+  "lineAdvance": 1.325,
+  "belowMaxShare": 0.45,
+  "belowScaleMin": 0.5,
+  "belowScaleMax": 4,
+  "belowDefaultLines": 2,
+  "belowPadTopEm": 0.35,
+  "belowPadBottomEm": 0.5
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = BURN_GEOMETRY;
