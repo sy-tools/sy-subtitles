@@ -9,6 +9,12 @@ var _burnGeometry = (
     : BURN_GEOMETRY
 );
 
+var _parseBurnFrame = (
+  typeof require !== 'undefined' && typeof module !== 'undefined'
+    ? require('./burn_below').parseBurnFrame
+    : parseBurnFrame
+);
+
 // The branch whose burn-subtitles.yml runs. A dispatch runs the workflow file
 // of the ref it names, so testing a workflow change from the UI would silently
 // run the OLD file; `window.__SY_BURN_REF` lets a local stand point at the
@@ -85,6 +91,10 @@ var BURN_SCALE_PCT_MAX = 1000;
 // as long as it is listed.
 //
 // `opts.clip` is {startMs, endMs} for a fragment, or absent for the whole video.
+//
+// `opts.below` is {frame, theme} for a render with the subtitles below the
+// picture, or absent for the overlay render — which then sends none of the
+// three layout inputs, so a workflow ref from before they existed accepts it.
 function buildBurnInputs(talkId, videoSlug, ratios, requestId, opts) {
   var sourceRef = opts && opts.sourceRef;
   if (typeof sourceRef !== 'string' || !sourceRef) {
@@ -101,6 +111,13 @@ function buildBurnInputs(talkId, videoSlug, ratios, requestId, opts) {
                                              Math.round(subsScale * 100),
                                              BURN_SCALE_PCT_MAX)),
                  clip: burnClipInput(opts.clip) };
+  if (opts.below) {
+    if (!_parseBurnFrame(opts.below.frame)) throw new Error('burn: invalid frame');
+    if (BURN_THEMES.indexOf(opts.below.theme) < 0) throw new Error('burn: invalid theme');
+    inputs.layout = 'below';
+    inputs.frame = opts.below.frame;
+    inputs.theme = opts.below.theme;
+  }
   for (var i = 0; i < BURN_RATIO_KEYS.length; i++) {
     var key = BURN_RATIO_KEYS[i];
     var value = ratios ? ratios[key] : undefined;
@@ -112,6 +129,9 @@ function buildBurnInputs(talkId, videoSlug, ratios, requestId, opts) {
   }
   return inputs;
 }
+
+// Mirrors BURN_THEMES in tools/workflow_validation.py.
+var BURN_THEMES = ['light', 'dark'];
 
 // '' (empty, not omitted) for the whole video. A span the render would refuse
 // throws here, instead of dispatching a run that is refused after the wait.
@@ -227,9 +247,6 @@ function burnHistoryEntries(runs, q) {
     if (!run || run.conclusion !== 'success') continue;
     var parsed = parseBurnRunTitle(run.display_title || run.name);
     if (!parsed || parsed.talkId !== q.talkId || parsed.videoSlug !== q.videoSlug) continue;
-    // A row cannot yet say a video has its subtitles below the picture; listed,
-    // it would pass for the overlay render of the same span, file name and all.
-    if (parsed.below) continue;
     var createdMs = Date.parse(run.created_at);
     // A run the viewer's slow clock places in the future is kept: the check
     // bounds age, not time of day.
@@ -245,6 +262,7 @@ function burnHistoryEntries(runs, q) {
       mine: !!login && parsed.actor.toLowerCase() === login,
       scalePct: parsed.scalePct,
       clip: parsed.clip,
+      below: parsed.below,
       requestId: parsed.requestId
     });
   }
@@ -310,6 +328,17 @@ function measureBurnRatios(geometry) {
     padtop_ratio: FS_PADTOP_RATIO,
     padbot_ratio: FS_PADBOT_RATIO,
   };
+}
+
+// The ratios of a render with the subtitles below the picture. `fontRatio` is
+// of the output frame's height and is NOT held to the overlay band above: the
+// frame's own cap limits it (tools/burn_below.py). The pads are unused by that
+// layout but required inputs of the workflow.
+function belowBurnRatios(fontRatio) {
+  if (typeof fontRatio !== 'number' || !isFinite(fontRatio) || fontRatio <= 0) {
+    throw new Error('burn: invalid font ratio');
+  }
+  return { font_ratio: fontRatio, padtop_ratio: FS_PADTOP_RATIO, padbot_ratio: FS_PADBOT_RATIO };
 }
 
 // The fullscreen band's CSS has no fallback for these properties on purpose: a
@@ -715,6 +744,8 @@ if (typeof module !== 'undefined' && module.exports) {
     FS_PADTOP_RATIO: FS_PADTOP_RATIO,
     FS_PADBOT_RATIO: FS_PADBOT_RATIO,
     measureBurnRatios: measureBurnRatios,
+    belowBurnRatios: belowBurnRatios,
+    BURN_THEMES: BURN_THEMES,
     applyBurnGeometry: applyBurnGeometry,
     burnWords: burnWords,
     fillFullscreenSubtitle: fillFullscreenSubtitle,

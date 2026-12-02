@@ -98,11 +98,14 @@
   }
 
   // A fragment adds its span, in dashes: a colon is illegal in Windows file
-  // names and in macOS Finder.
-  function burnedVideoName(talkId, videoSlug, clip) {
-    var base = talkId + '__' + videoSlug + '__uk';
-    if (!clip) return base + '.mp4';
-    return base + '__' + fileClock(clip.startMs) + '_' + fileClock(clip.endMs) + '.mp4';
+  // names and in macOS Finder. A render with the subtitles below the picture
+  // (`below` = {frame, theme}) adds that, or it would save over the overlay
+  // render of the same video.
+  function burnedVideoName(talkId, videoSlug, clip, below) {
+    var name = talkId + '__' + videoSlug + '__uk';
+    if (clip) name += '__' + fileClock(clip.startMs) + '_' + fileClock(clip.endMs);
+    if (below) name += '__below-' + String(below.frame).replace(':', 'x') + '-' + below.theme;
+    return name + '.mp4';
   }
 
   var api = {

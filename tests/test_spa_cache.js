@@ -3694,8 +3694,8 @@ describe('burn video wiring', () => {
     const called = [...EXPORT_POP.matchAll(/on[a-z]+="SPA\.(\w+)\(/g)].map((m) => m[1]);
     assert.deepStrictEqual([...new Set(called)].sort(),
       ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel',
-       'toggleExportMenu', 'videoItemAction'],
-      'the control is one toggle, two items and the two choices under the video item');
+       'setBurnBelow', 'toggleExportMenu', 'videoItemAction'],
+      'the control is one toggle, two items, the two choices under the video item and where the subtitles go');
     for (const fn of called) {
       assert.ok(new RegExp('SPA\\.' + fn + '\\s*=').test(html),
         'SPA.' + fn + ' must exist — the markup calls it inline');
@@ -3953,6 +3953,11 @@ describe('burn video driver behaviour', () => {
   // real parsing, formatting and clamping.
   const CLIP_TIME = require('../site/js/clip_time');
   const PANEL = require('../site/js/float_panel');
+  // js/burn_below.js is pure and tested in tests/test_burn_below.js; the driver
+  // gets the real functions.
+  const BELOW_LIB = require('../site/js/burn_below');
+  const BELOW_NAMES = ['burnFrameName', 'parseBurnFrame', 'readBelowBox', 'readBelowChoice',
+    'readBelowDeviceScale', 'resolveBelowRender', 'resolvedTheme', 'writeBelowChoice'];
 
   function makeHarness(over) {
     const els = {};
@@ -3962,7 +3967,7 @@ describe('burn video driver behaviour', () => {
       activeElement: null,
       getElementById: function (id) { return els[id] || null; },
       querySelector: function () { return null; },
-      documentElement: {},
+      documentElement: { getAttribute: function () { return null; } },
       createElement: function (tag) {
         const el = makeEl('created', doc);
         el.tagName = String(tag || '').toUpperCase();
@@ -4075,6 +4080,7 @@ describe('burn video driver behaviour', () => {
       defaultPanelPosition: PANEL.defaultPanelPosition,
       panelClearOf: PANEL.panelClearOf,
       parseAspect: require('../site/js/video_player.js').parseAspect,
+      belowBurnRatios: PHASE_MODEL.belowBurnRatios,
       currentLang: 'en',
       burnStateKey: function (a, b) { return 'burn:' + a + ':' + b; },
       listRunArtifacts: function () { return Promise.resolve([]); },
@@ -4112,7 +4118,9 @@ describe('burn video driver behaviour', () => {
       'findEocd', 'readCentralDirectory', 'pickMp4Entry', 'localDataOffset',
       'burnHistorySince', 'burnHistoryEntries', 'burnClipProblem',
       'historyRowState', 'historyWhen', 'burnedVideoName', 'formatClipTime',
-      'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect'];
+      'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect',
+      'belowBurnRatios'].concat(BELOW_NAMES);
+    Object.assign(env, BELOW_LIB);
     const createBurnDriver = new Function(siblings.join(','), DRIVER + '\nreturn createBurnDriver;')
       .apply(null, siblings.map(function (n) { return env[n]; }));
     env.api = createBurnDriver({

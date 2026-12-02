@@ -732,6 +732,34 @@ a click, a tap or Enter pins it open. On a narrow or touch screen the choices un
 item instead, indented, and the chevron turns to point down.</p>
 <div id="sg-export-choices" style="height: 150px; display: flex; justify-content: flex-end; align-items: flex-start"></div>
 
+<h3>Where the subtitles go</h3>
+<p style="color:var(--fg4)"><code>.export-option</code> is a setting of the next render — the whole
+video or a fragment — not an errand of its own, so it is a tick box rather than an item: ticked,
+the video is made with the subtitles in a band <strong>below</strong> the picture, as fullscreen's
+second layout draws them. Under its name it says what that would produce, because both come from
+this device and are otherwise invisible until the video exists: the frame (this screen's, called
+by a common name where it has one) and the text size.</p>
+<div style="display: flex; gap: var(--space-4); flex-wrap: wrap">
+  <div class="export-menu" style="position: static">
+    <label class="export-option">
+      <input type="checkbox" checked>
+      <span class="export-option__text">
+        <span class="export-item__label">Subtitles below the video</span>
+        <span class="export-option__detail">this screen · 16:10 · 100%</span>
+      </span>
+    </label>
+  </div>
+  <div class="export-menu" style="position: static">
+    <label class="export-option">
+      <input type="checkbox">
+      <span class="export-option__text">
+        <span class="export-item__label">Subtitles below the video</span>
+        <span class="export-option__detail">9:16 · 130%</span>
+      </span>
+    </label>
+  </div>
+</div>
+
 <h3>Videos already created</h3>
 <p style="color:var(--fg4)">Under the item: every finished render of this video whose artifact
 still exists, by anyone, newest first. A row <strong>is</strong> a download. It says when, then
@@ -962,6 +990,7 @@ click on the video gives the keys back.</p>
 })();
 </script>
 <script src="js/burn_geometry.js"></script>
+<script src="js/burn_below.js"></script>
 <script src="js/burn_video.js"></script>
 <script src="js/export_menu.js"></script>
 <script src="js/clip_time.js"></script>

@@ -251,3 +251,30 @@ describe('export menu — the icon', () => {
       'the glyph is decorative — the control carries the accessible name');
   });
 });
+
+describe('export menu — the file of a render with the subtitles below', () => {
+  const TALK = '1975-03-29_Public-Program';
+  const VIDEO = 'Dadar-Mumbai';
+  const BELOW = { frame: '16:9', theme: 'dark' };
+
+  it('says so in the name, or it would save over the overlay render of the same video', () => {
+    assert.strictEqual(M.burnedVideoName(TALK, VIDEO, null, BELOW),
+      '1975-03-29_Public-Program__Dadar-Mumbai__uk__below-16x9-dark.mp4');
+    assert.notStrictEqual(M.burnedVideoName(TALK, VIDEO, null, BELOW), M.burnedVideoName(TALK, VIDEO, null));
+  });
+
+  it('puts it after a fragment\'s span', () => {
+    assert.strictEqual(M.burnedVideoName(TALK, VIDEO, { startMs: 600000, endMs: 930500 }, BELOW),
+      '1975-03-29_Public-Program__Dadar-Mumbai__uk__00-10-00_00-15-30-500__below-16x9-dark.mp4');
+  });
+
+  it('tells two frames and two themes of one video apart', () => {
+    const names = [BELOW, { frame: '9:16', theme: 'dark' }, { frame: '16:9', theme: 'light' }]
+      .map((below) => M.burnedVideoName(TALK, VIDEO, null, below));
+    assert.strictEqual(new Set(names).size, 3);
+  });
+
+  it('writes no colon: Windows and Finder refuse one in a file name', () => {
+    assert.ok(!M.burnedVideoName(TALK, VIDEO, null, { frame: '1568:757', theme: 'light' }).includes(':'));
+  });
+});

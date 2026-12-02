@@ -522,6 +522,52 @@ class TestSpaContract:
                 assert field.fullmatch(f"below-{frame}-{theme}"), (frame, theme)
         assert accepted == 9 * len(BURN_THEMES)
 
+    @staticmethod
+    def _below_js(name):
+        with open("site/js/burn_below.js", encoding="utf-8") as f:
+            match = re.search(rf"^  var {name} = (.+);$", f.read(), re.M)
+        assert match, f"{name} is no longer declared in site/js/burn_below.js"
+        return match.group(1)
+
+    def test_the_frames_the_spa_offers_are_frames_the_workflow_accepts(self):
+        import ast
+
+        from tools.workflow_validation import BURN_THEMES, validate_burn_layout
+
+        presets = ast.literal_eval(self._below_js("BURN_FRAME_PRESETS"))
+        assert presets, "the SPA offers no frame at all"
+        for frame in presets:
+            for theme in BURN_THEMES:
+                validate_burn_layout("below", frame, theme)
+
+    def test_the_spa_holds_a_screen_to_the_frames_the_workflow_accepts(self):
+        # The SPA clamps this screen's box before dispatching; with other
+        # bounds than the guard's, an ultrawide monitor or an upright phone
+        # would order a render the run refuses minutes later.
+        from tools.burn_below import FRAME_ASPECT_MAX, FRAME_ASPECT_MIN
+
+        assert float(self._below_js("BURN_FRAME_ASPECT_MIN")) == FRAME_ASPECT_MIN
+        assert float(self._below_js("BURN_FRAME_ASPECT_MAX")) == FRAME_ASPECT_MAX
+
+    def test_the_spa_names_the_themes_the_workflow_accepts(self):
+        import ast
+
+        from tools.workflow_validation import BURN_THEMES
+
+        assert tuple(ast.literal_eval(self._js("BURN_THEMES"))) == BURN_THEMES
+
+    def test_every_size_the_spa_can_order_is_inside_the_below_font_band(self):
+        # font_ratio = min(frame aspect, 16:9) * fontWidthRatio * the handle's
+        # scale (js/burn_below.js), and the guard refuses one outside its band
+        # after the wait.
+        from tools.burn_below import BELOW_FONT_RATIO_MAX, BELOW_FONT_RATIO_MIN, FRAME_ASPECT_MAX, FRAME_ASPECT_MIN
+        from tools.burn_geometry import BELOW_FONT_ASPECT_MAX, BELOW_SCALE_MAX, BELOW_SCALE_MIN, FONT_WIDTH_RATIO
+
+        smallest = min(FRAME_ASPECT_MIN, BELOW_FONT_ASPECT_MAX) * FONT_WIDTH_RATIO * BELOW_SCALE_MIN
+        largest = min(FRAME_ASPECT_MAX, BELOW_FONT_ASPECT_MAX) * FONT_WIDTH_RATIO * BELOW_SCALE_MAX
+        assert smallest > BELOW_FONT_RATIO_MIN
+        assert largest < BELOW_FONT_RATIO_MAX
+
     def test_the_subtitle_size_band_is_the_same_number_in_the_spa(self):
         # The SPA clamps the measured size into this band before dispatching and
         # refuses to list a run outside it. A band only one side knows either

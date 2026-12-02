@@ -23,7 +23,7 @@ const PAGE_ENTRY_POINTS = [
   'burnFullVideo', 'burnMakeHover', 'clipPanelDragStart', 'closeClipPanel',
   'createClip', 'downloadSrt', 'onBurnDocumentClick', 'onBurnKeydown',
   'onClipInput', 'openClipPanel', 'placeClipPanel', 'refreshBurnHistory',
-  'resumeBurnWatch', 'retranslateBurnPanel', 'setBurnFollowing',
+  'resumeBurnWatch', 'retranslateBurnPanel', 'setBurnBelow', 'setBurnFollowing',
   'setClipFromPlayer', 'stopBurnTimer', 'syncBurnFollowing', 'toggleExportMenu',
   'updateExportUi', 'videoItemAction'];
 
@@ -72,7 +72,8 @@ const IDS = ['btn-export', 'export-menu', 'export-video', 'btn-burn-video',
   'burn-run-link', 'burn-error', 'view-preview', 'burn-make', 'burn-make-menu',
   'btn-burn-full', 'btn-burn-clip', 'export-history', 'burn-history-spinner',
   'burn-history-note', 'burn-history-list', 'clip-panel', 'clip-start',
-  'clip-end', 'clip-problem', 'btn-clip-create', 'prefs-menu', 'freshness-bar'];
+  'clip-end', 'clip-problem', 'btn-clip-create', 'prefs-menu', 'freshness-bar',
+  'burn-below', 'burn-below-detail'];
 const HIDDEN_AT_START = ['export-menu', 'burn-track', 'burn-run-link', 'burn-error',
   'burn-make-menu', 'burn-history-spinner', 'burn-history-note',
   'burn-history-list', 'clip-panel', 'clip-problem'];
@@ -108,6 +109,7 @@ function fakePage() {
   const page = {
     els: {}, created: [], timers: [], toasts: [], confirms: [], fetches: [],
     listeners: [], store: new Map(), confirmAnswer: true, subsScale: '1',
+    themeAttr: null, prefersDark: false, screen: { width: 1728, height: 1117 },
     preview: { talkId: 't', videoSlug: 'v', player: null, srtLang: 'uk', edits: {} },
     editSync: null,
     manifest: { talks: [{ id: 't', title: 'Ganesha Puja', videos: [{ slug: 'v', title: 'Talk, Cabella' }] }] },
@@ -129,7 +131,7 @@ function fakePage() {
   let nextTimer = 1;
   page.document = {
     activeElement: null,
-    documentElement: { style: {} },
+    documentElement: { style: {}, getAttribute: (k) => (k === 'data-theme' ? page.themeAttr : null) },
     getElementById: (id) => page.els[id] || null,
     querySelector: () => null,
     createElement: (tag) => {
@@ -145,6 +147,8 @@ function fakePage() {
     setTimeout: (fn, ms) => { const id = nextTimer++; page.timers.push({ id, fn, ms }); return id; },
     clearTimeout: (id) => { page.timers = page.timers.filter((tm) => tm.id !== id); },
     getComputedStyle: () => ({ getPropertyValue: (p) => (p === '--preview-subs-scale' ? page.subsScale : '') }),
+    matchMedia: (q) => ({ matches: /dark/.test(q) && page.prefersDark }),
+    get screen() { return page.screen; },
     addEventListener: (type, fn) => page.listeners.push({ type, fn }),
     removeEventListener: (type, fn) => { page.listeners = page.listeners.filter((l) => l.type !== type || l.fn !== fn); },
   };
@@ -260,8 +264,8 @@ function historyRun(id, over) {
   return {
     id, conclusion: 'success', created_at: iso(Date.now() - o.ageMs),
     html_url: 'https://github.com/o/r/actions/runs/' + id,
-    display_title: ['Ganesha Puja — Talk', TALK + '/' + SLUG, o.actor, o.scale + '%', o.clip,
-                    'req-' + id.toString(36) + '-a'].join(' · '),
+    display_title: ['Ganesha Puja — Talk', TALK + '/' + SLUG, o.actor, o.scale + '%', o.clip]
+      .concat(o.below ? [o.below] : [], ['req-' + id.toString(36) + '-a']).join(' · '),
   };
 }
 function historyPage(runs) {
@@ -569,6 +573,159 @@ describe('burn driver factory: dispatch', () => {
   });
 });
 
+describe('burn driver factory: the subtitles below the picture', () => {
+  const BELOW = require(path.join(ROOT, 'site', 'js', 'burn_below.js'));
+  const GEOMETRY = require(path.join(ROOT, 'site', 'js', 'burn_geometry.js'));
+  const choose = (page, choice) => page.store.set(BELOW.BELOW_CHOICE_KEY, JSON.stringify(choice));
+
+  it('is off until asked for: the dispatch is the overlay render\'s, input for input', async () => {
+    const page = fakePage();
+    // Everything a below render would read is set, and none of it may leak in.
+    page.store.set(BELOW.BELOW_BOX_KEY, '1728x1080');
+    page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
+    page.themeAttr = 'dark';
+    driverOn(page);
+    await page.driver.startBurn();
+    const d = page.lastDispatch();
+    const ratios = BURN_VIDEO.measureBurnRatios({ videoWidth: 16, videoHeight: 9, subsScale: 1 });
+    assert.deepStrictEqual(d.inputs, {
+      talk_id: 't', video_slug: 'v', request_id: d.inputs.request_id, source_ref: 'main',
+      run_label: 'Ganesha Puja — Talk, Cabella', subs_scale: '100', clip: '',
+      font_ratio: String(ratios.font_ratio), padtop_ratio: String(ratios.padtop_ratio),
+      padbot_ratio: String(ratios.padbot_ratio),
+    });
+  });
+
+  it('ticked, the next render is ordered below the picture and stays so across a reload', async () => {
+    const page = fakePage();
+    driverOn(page);
+    page.driver.setBurnBelow(true);
+    const reloaded = fakePage();
+    reloaded.store = page.store;
+    driverOn(reloaded);
+    await reloaded.driver.startBurn();
+    assert.strictEqual(reloaded.lastDispatch().inputs.layout, 'below');
+  });
+
+  it('unticked again, the next render is the overlay one', async () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: '4:3', scale: 1.5 });
+    driverOn(page);
+    page.driver.setBurnBelow(false);
+    assert.deepStrictEqual(BELOW.readBelowChoice(page.storage), { on: false, frame: '4:3', scale: 1.5 },
+      'the frame and the size chosen for renders outlive the tick');
+    await page.driver.startBurn();
+    assert.ok(!('layout' in page.lastDispatch().inputs));
+  });
+
+  it('orders the frame fullscreen last filled here, in the theme on screen', async () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: 'screen', scale: null });
+    page.store.set(BELOW.BELOW_BOX_KEY, '1728x1080');
+    page.themeAttr = 'dark';
+    driverOn(page);
+    await page.driver.startBurn();
+    const inputs = page.lastDispatch().inputs;
+    assert.strictEqual(inputs.frame, '1728:1080');
+    assert.strictEqual(inputs.theme, 'dark');
+  });
+
+  it('falls back to the screen itself before fullscreen was ever opened here', async () => {
+    const page = fakePage();
+    page.els['view-preview'].requestFullscreen = () => {};
+    choose(page, { on: true, frame: 'screen', scale: null });
+    driverOn(page);
+    await page.driver.startBurn();
+    assert.strictEqual(page.lastDispatch().inputs.frame, '1728:1117');
+  });
+
+  it('falls back to the window where the browser has no fullscreen to give', async () => {
+    // A phone without the Fullscreen API fills the viewport, and its
+    // screen.width x height stays upright however the phone is held.
+    const page = fakePage();
+    page.screen = { width: 390, height: 844 };
+    page.window.innerWidth = 844;
+    page.window.innerHeight = 390;
+    choose(page, { on: true, frame: 'screen', scale: null });
+    driverOn(page);
+    await page.driver.startBurn();
+    assert.strictEqual(page.lastDispatch().inputs.frame, '844:390');
+  });
+
+  it('follows the system theme while the interface does', async () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: 'screen', scale: null });
+    page.prefersDark = true;
+    driverOn(page);
+    await page.driver.startBurn();
+    assert.strictEqual(page.lastDispatch().inputs.theme, 'dark');
+  });
+
+  it('keeps to a theme the interface is pinned to, whatever the system says', async () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: 'screen', scale: null });
+    page.prefersDark = true;
+    page.themeAttr = 'light';
+    driverOn(page);
+    await page.driver.startBurn();
+    assert.strictEqual(page.lastDispatch().inputs.theme, 'light');
+  });
+
+  it('sizes the text from this device\'s fullscreen size, not the overlay preview\'s', async () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: '16:9', scale: null });
+    page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
+    page.subsScale = '2';
+    driverOn(page);
+    await page.driver.startBurn();
+    const inputs = page.lastDispatch().inputs;
+    assert.strictEqual(inputs.subs_scale, '130');
+    assert.strictEqual(inputs.font_ratio, String((16 / 9) * GEOMETRY.fontWidthRatio * 1.3));
+  });
+
+  it('orders a fragment the same way', async () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: '4:3', scale: null });
+    driverOn(page);
+    await page.driver.startBurn({ clip: { startMs: 1000, endMs: 5000 } });
+    const inputs = page.lastDispatch().inputs;
+    assert.strictEqual(inputs.clip, '1000-5000');
+    assert.strictEqual(inputs.layout, 'below');
+    assert.strictEqual(inputs.frame, '4:3');
+  });
+
+  it('shows the box as it is stored, and beside it the frame and the size a render would get', () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: 'screen', scale: null });
+    page.store.set(BELOW.BELOW_BOX_KEY, '1728x1080');
+    page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
+    driverOn(page);
+    page.driver.updateExportUi();
+    assert.strictEqual(page.els['burn-below'].checked, true);
+    assert.strictEqual(page.els['burn-below-detail'].textContent, 'T:export.below_screen · 16:10 · T:history.scale');
+  });
+
+  it('puts the frame\'s name and the size in percent into the line, not their placeholders', () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: 'screen', scale: null });
+    page.store.set(BELOW.BELOW_BOX_KEY, '1728x1080');
+    page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
+    page.deps.t = (k) => ({ 'history.scale': '{n}%', 'export.below_screen': 'this screen' }[k] || 'T:' + k);
+    driverOn(page);
+    page.driver.updateExportUi();
+    assert.strictEqual(page.els['burn-below-detail'].textContent, 'this screen · 16:10 · 130%');
+  });
+
+  it('names a chosen frame without calling it this screen', () => {
+    const page = fakePage();
+    choose(page, { on: false, frame: '9:16', scale: null });
+    driverOn(page);
+    page.driver.updateExportUi();
+    assert.strictEqual(page.els['burn-below'].checked, false);
+    assert.strictEqual(page.els['burn-below-detail'].textContent, '9:16 · T:history.scale');
+  });
+});
+
 describe('burn driver factory: following a run', () => {
   it('looks for the dispatched run every five seconds until it appears, then follows its job', async () => {
     const page = fakePage();
@@ -827,6 +984,25 @@ describe('burn driver factory: downloads', () => {
     assert.strictEqual(rowPart(page, 8, 'export-history__detail').textContent, 'T:history.scale · T:history.full');
   });
 
+  it('says which videos have the subtitles below the picture, and in what frame', async () => {
+    const page = historyPage([historyRun(9, { below: 'below-1728:1080-dark' }), historyRun(8)]);
+    driverOn(page);
+    page.driver.toggleExportMenu();
+    await settle();
+    assert.strictEqual(rowPart(page, 9, 'export-history__detail').textContent,
+      'T:history.scale · T:history.full · T:history.below');
+    assert.strictEqual(rowPart(page, 8, 'export-history__detail').textContent, 'T:history.scale · T:history.full');
+  });
+
+  it('names the frame of a below video as a screen would be named, at the size it was made', async () => {
+    const page = historyPage([historyRun(9, { below: 'below-1728:1080-dark', scale: 130 })]);
+    page.deps.t = (k) => ({ 'history.scale': '{n}%', 'history.below': 'below {frame}', 'history.full': 'full' }[k] || 'T:' + k);
+    driverOn(page);
+    page.driver.toggleExportMenu();
+    await settle();
+    assert.strictEqual(rowPart(page, 9, 'export-history__detail').textContent, '130% · full · below 16:10');
+  });
+
   it('names a missing Actions permission when the list cannot be read', async () => {
     const page = historyPage([]);
     page.historyResult = () => Promise.reject(Object.assign(new Error('no'), { status: 403 }));
@@ -835,6 +1011,18 @@ describe('burn driver factory: downloads', () => {
     await settle();
     assert.strictEqual(page.els['burn-history-note'].textContent, 'T:burn.no_actions_permission');
     assert.strictEqual(page.els['burn-history-note'].hidden, false);
+  });
+
+  it('saves a below video under a name of its own, never over the overlay render\'s', async () => {
+    const page = historyPage([historyRun(7, { below: 'below-9:16-dark' })]);
+    page.artifacts = [{ id: 9, size_in_bytes: ZIP.length, expired: false }];
+    page.respond = () => Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, body: bodyOf(ZIP) });
+    driverOn(page);
+    page.driver.toggleExportMenu();
+    await settle();
+    await page.driver.downloadBurned(7);
+    const anchor = page.created[page.created.length - 1];
+    assert.strictEqual(anchor.download, TALK + '__' + SLUG + '__uk__below-9x16-dark.mp4');
   });
 
   it('downloads a listed video into memory where there is no save dialog', async () => {

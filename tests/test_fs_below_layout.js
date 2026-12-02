@@ -46,9 +46,13 @@ describe('belowFontPx', () => {
   });
 });
 
+// What a line may fill, as a share of the frame: the burn's insets, then its
+// wrapSafety headroom inside them (wrap_text in tools/burn_subtitles.py).
+const WRAP_SHARE = (1 - 2 * G.sideInsetRatio) * G.wrapSafety;
+
 describe('belowPads', () => {
-  it('pads the sides by the burn\'s inset of the screen width', () => {
-    close(L.belowPads(80, 2000, G).side, 2000 * G.sideInsetRatio);
+  it('pads the sides down to the burner\'s wrap limit, so a render breaks the lines the screen does', () => {
+    close(2000 - 2 * L.belowPads(80, 2000, G).side, 2000 * WRAP_SHARE);
   });
 
   it('pads above and below in ems of the font', () => {
@@ -116,7 +120,8 @@ describe('belowBandProps', () => {
     assert.strictEqual(p['--fs-below-font'], '60px');
     assert.strictEqual(p['--fs-below-pad-top'], 60 * L.BELOW_PAD_TOP_EM + 'px');
     assert.strictEqual(p['--fs-below-pad-bottom'], 60 * L.BELOW_PAD_BOTTOM_EM + 'px');
-    assert.strictEqual(p['--fs-below-side'], 2000 * G.sideInsetRatio + 'px');
+    close(parseFloat(p['--fs-below-side']), 2000 * (1 - WRAP_SHARE) / 2);
+    assert.ok(/px$/.test(p['--fs-below-side']));
     assert.strictEqual(p['--fs-below-h'], L.belowBandHeight(2, 60, G) + 'px');
   });
 });
@@ -233,6 +238,7 @@ describe('belowLayout', () => {
     let width = 0;
     L.belowLayout(2000, 1000, 1, (font, textW) => { width = textW; return 1; }, G);
     close(width, 2000 - 2 * L.belowPads(1, 2000, G).side);
+    close(width, 2000 * WRAP_SHARE);
   });
 
   it('lands where the burner\'s twin lands, case by case', () => {

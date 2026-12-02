@@ -21,11 +21,14 @@
     return Math.min(containerW, containerH * g.belowFontAspectMax) * g.fontWidthRatio * scale;
   }
 
+  // The side pad is the burner's wrap limit — its insets, then its wrapSafety
+  // headroom inside them — so a render of this band breaks each line where
+  // the screen does. The overlay layout pads the same way (--fs-side-pad-ratio).
   function belowPads(fontPx, containerW, g) {
     return {
       top: fontPx * BELOW_PAD_TOP_EM,
       bottom: fontPx * BELOW_PAD_BOTTOM_EM,
-      side: containerW * g.sideInsetRatio,
+      side: containerW * (1 - g.wrapSafety * (1 - 2 * g.sideInsetRatio)) / 2,
     };
   }
 
