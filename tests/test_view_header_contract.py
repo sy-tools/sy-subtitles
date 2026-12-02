@@ -237,6 +237,20 @@ def test_the_catalog_shows_every_part_a_view_header_is_built_from():
     )
 
 
+def test_the_catalog_shows_every_mark_the_script_keeps_on_a_title():
+    # The marks are set by js/view_header.js, never written in index.html, so
+    # the guard above cannot see them: they are read from the script itself.
+    script = (SITE / "js" / "view_header.js").read_text(encoding="utf-8")
+    marks = set(re.findall(r"classList\.toggle\('([\w-]+)'", script))
+    assert marks, "js/view_header.js no longer toggles a class — teach this guard how it marks a title"
+    examples = [n for n in _parse("styleguide.html").descendants() if "view-header" in n.classes]
+    shown = {name for example in examples for node in example.descendants() for name in node.classes}
+    assert marks <= shown, (
+        f"site/styleguide.html draws no .view-header example in the state {sorted(marks - shown)}: "
+        "a phone lays the title out differently under each mark"
+    )
+
+
 def test_the_catalog_shows_the_view_header_on_a_desktop_and_on_a_phone():
     examples = [n for n in _parse("styleguide.html").descendants() if "view-header" in n.classes]
     assert examples, "site/styleguide.html has no .view-header example"

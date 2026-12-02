@@ -14,6 +14,7 @@ from urllib.parse import quote
 import pytest
 
 from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
+    MOCK_TREE,
     SAMPLE_META,
     SPA_URL,
     mock_player_js,
@@ -22,7 +23,7 @@ from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
     spa_path,
     wire_spa_mocks,
 )
-from tests.test_view_header_contract import INDEX_ROUTE, ROUTES, Route
+from tests.test_view_header_contract import INDEX_ROUTE, ROUTES, Route, Rows
 
 pytestmark = pytest.mark.e2e
 
@@ -46,6 +47,7 @@ REACH = ROW // 2 - 1
 # 1988-12-11, the longest title in talks/.
 LONGEST_TITLE = "Adi Shakti Puja: The steadiness of the mind is very important for the marriages"
 LONG_TITLE_META = SAMPLE_META.replace("Test Talk: Subtitle Preview", LONGEST_TITLE)
+ONE_VIDEO_META = LONG_TITLE_META.split("- slug: Test-Video-2")[0]
 
 TOUCH_EXCEPTIONS = {
     "select.view-header__pick": "a native select: a 30px chip alone in a 44px row, nothing beside it to hit instead",
@@ -106,6 +108,8 @@ MEASURE = """async ([reach, exceptions]) => {
     back: back && {
       label_width: width(back.querySelector('.nav-back__label')),
       name: back.textContent.replace(/\\s+/g, ' ').trim(),
+      width: width(back),
+      height: box(back).height,
     },
     title_marks: title ? ['has-pick', 'named-by-pick'].filter((mark) => title.classList.contains(mark)) : [],
     name_width: width(name),
@@ -118,24 +122,25 @@ MEASURE = """async ([reach, exceptions]) => {
     bar_width: header.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight),
     title_bottom: title && box(title).bottom,
     row_two_top: rowTwo.length ? Math.min(...rowTwo.map((e) => box(e).top)) : null,
+    actions: [...header.querySelectorAll(':scope > .header-actions button')].filter(shown).map((e) => e.id),
   };
 }"""
 
 
 @pytest.fixture(scope="module")
 def measured(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
-    """measure(device, locale, prefix, signed_in, first) — each combination is loaded once per worker.
+    """measure(device, locale, prefix, signed_in, first, meta) — each combination is loaded once per worker.
 
-    `first` is JS run on the page before it is measured."""
+    `first` is JS run on the page before it is measured; `meta` is the fixture talk's meta.yaml."""
     seen = {}
 
-    def measure(device, locale, prefix, signed_in=False, first=None):
-        key = (device, locale, prefix, signed_in, first)
+    def measure(device, locale, prefix, signed_in=False, first=None, meta=LONG_TITLE_META):
+        key = (device, locale, prefix, signed_in, first, meta)
         if key not in seen:
             ctx = browser.new_context(locale=locale, **DEVICES[device])
             try:
                 pg = ctx.new_page()
-                wire_spa_mocks(pg, LONG_TITLE_META, mock_player_js, mock_youtube_js)
+                wire_spa_mocks(pg, meta, mock_player_js, mock_youtube_js)
                 pg.goto(f"{server}{SPA_URL}{PAGES[prefix].hash}")
                 pg.wait_for_function(PAGES[prefix].drawn_js, timeout=10000)
                 if signed_in:
@@ -253,6 +258,9 @@ def test_back_link_is_an_arrow_that_keeps_its_name_on_a_phone(measured, prefix, 
     back = measured("phone", locale, prefix)["back"]
     assert back["label_width"] <= 1, f"the way home shows more than its arrow: {back}"
     assert back["name"] in BACK_NAMES, f"the way home lost its name: {back}"
+    # The reach test above taps above and below a control's centre, and an
+    # arrow is a narrow glyph: its box is held to a finger both ways here.
+    assert back["width"] >= ROW and back["height"] >= ROW, f"the arrow alone is no target for a finger: {back}"
 
 
 @pytest.mark.parametrize("locale", LOCALES)
@@ -375,7 +383,6 @@ def test_review_title_stands_beside_its_pick_on_a_desktop(measured, locale):
 
 
 PREVIEW = "/preview/"
-ONE_VIDEO = "setHeaderPick(document.getElementById('preview-video-select'), false)"
 LONG_VIDEO_NAME = (
     "document.getElementById('preview-video-select').options[0].textContent = "
     "'Evening Program, the second camera, restored from the tape'"
@@ -389,6 +396,13 @@ def test_preview_title_stays_beside_the_pick_that_names_a_video_on_a_phone(measu
     assert header["pick_width"] > 0, f"the fixture talk should offer two videos to pick from: {header}"
     assert header["name_width"] > 0, f"the pick names a video and the talk is named nowhere: {header}"
     assert header["picked_width"] == 0, f"the video is named twice, by the title and by the pick: {header}"
+    unsqueezed = measured("desktop", locale, PREVIEW, signed_in)["pick_width"]
+    assert 0 < unsqueezed <= 0.4 * header["bar_width"], (
+        f"the fixture's video names should fit the pick's share: {header}"
+    )
+    assert abs(header["pick_width"] - unsqueezed) <= 0.5, (
+        f"the longest title squeezed the pick from the {unsqueezed}px its video names take: {header}"
+    )
 
 
 @pytest.mark.parametrize("locale", LOCALES)
@@ -403,11 +417,56 @@ def test_preview_pick_takes_two_fifths_of_the_row_at_most_on_a_phone(measured, l
 
 
 @pytest.mark.parametrize("locale", LOCALES)
-def test_preview_title_says_the_video_where_there_is_nothing_to_pick_on_a_phone(measured, locale):
-    header = measured("phone", locale, PREVIEW, first=ONE_VIDEO)
-    assert header["pick_width"] == 0, f"a pick still shows: {header}"
+@pytest.mark.parametrize("device", DEVICES)
+def test_preview_of_a_talk_with_one_video_offers_no_pick_and_names_the_video(measured, device, locale):
+    header = measured(device, locale, PREVIEW, meta=ONE_VIDEO_META)
+    assert header["pick_width"] == 0, f"a pick with nothing to pick from: {header}"
+    assert header["title_marks"] == [], f"the title is marked for a pick that does not show: {header}"
     assert header["picked_width"] > 0, f"a talk with one video shows its name nowhere: {header}"
-    assert header["title_height"] <= ROW, f"title row wraps: {header}"
+    if device == "phone":
+        assert header["title_height"] <= ROW, f"title row wraps: {header}"
+
+
+PICK_LEFT_SHOWING = "setHeaderPick(document.getElementById('preview-video-select'), true)"
+
+
+def test_preview_of_a_talk_with_one_video_puts_away_the_pick_left_showing(
+    browser,
+    server,  # noqa: F811
+    mock_player_js,  # noqa: F811
+    mock_youtube_js,  # noqa: F811
+):
+    # The pick is one element for every talk, so a talk with two videos leaves
+    # it showing for the next. The talk list is held back until the page is in
+    # that state: the preview draws only once it has the list.
+    held, listing = [], {"released": False}
+
+    def talk_list(route):
+        if listing["released"]:
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(MOCK_TREE))
+        else:
+            held.append(route)
+
+    ctx = browser.new_context(locale="en-US", **DEVICES["phone"])
+    try:
+        pg = ctx.new_page()
+        wire_spa_mocks(pg, ONE_VIDEO_META, mock_player_js, mock_youtube_js)
+        pg.route("**/api.github.com/**", talk_list)
+        pg.goto(f"{server}{SPA_URL}{PAGES[PREVIEW].hash}")
+        pg.wait_for_function("typeof setHeaderPick === 'function' && !!document.getElementById('preview-video-select')")
+        pg.evaluate(PICK_LEFT_SHOWING)
+        left_showing = pg.evaluate("getComputedStyle(document.getElementById('preview-video-select')).display")
+        listing["released"] = True
+        for route in held:
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(MOCK_TREE))
+        pg.wait_for_function(PAGES[PREVIEW].drawn_js, timeout=10000)
+        header = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
+    finally:
+        ctx.close()
+    assert left_showing != "none", "the pick was not showing before the talk drew, so nothing was put to the test"
+    assert header["pick_width"] == 0, f"the pick of the talk before is still offered: {header}"
+    assert header["title_marks"] == [], f"the title is still marked for it: {header}"
+    assert header["picked_width"] > 0, f"a talk with one video shows its name nowhere: {header}"
 
 
 @pytest.mark.parametrize("locale", LOCALES)
@@ -443,6 +502,24 @@ def test_preview_actions_of_the_marker_mode_wrap_inside_the_screen_on_a_phone(me
     # Signed out, the mode brings its own pair of buttons, and they are not the edit mode's.
     header = measured("phone", locale, PREVIEW, first=MARKERS)
     rows = PAGES[PREVIEW].phone_rows.signed_out
+    assert header["height"] <= ROW + (rows - 1) * (ROW + ROW_GAP), f"taller than {rows} row(s): {header}"
+    assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
+    assert not header["too_small"], f"a tap {REACH}px off centre misses {header['too_small']}"
+    assert header["title_height"] <= ROW, f"title row wraps: {header}"
+
+
+# An edit waiting to be sent brings "Clear all (1)" into the actions, and the
+# header may then take a row more than ROUTES allows a talk with nothing pending.
+ONE_EDIT_PENDING = "previewState.edits[previewState.srtLang || 'uk'] = {0: 'An edit not sent yet'}; updateClearBtn()"
+ROWS_WITH_CLEAR_ALL = Rows(signed_out=4, signed_in=3)
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("signed_in", AUTH)
+def test_preview_header_with_work_to_clear_takes_one_row_more_at_most_on_a_phone(measured, signed_in, locale):
+    header = measured("phone", locale, PREVIEW, signed_in, first=ONE_EDIT_PENDING)
+    rows = ROWS_WITH_CLEAR_ALL.signed_in if signed_in else ROWS_WITH_CLEAR_ALL.signed_out
+    assert "btn-clear-all" in header["actions"], f"the pending edit should bring Clear all: {header}"
     assert header["height"] <= ROW + (rows - 1) * (ROW + ROW_GAP), f"taller than {rows} row(s): {header}"
     assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
     assert not header["too_small"], f"a tap {REACH}px off centre misses {header['too_small']}"
