@@ -217,8 +217,8 @@ function createPreviewResizers(deps) {
     const toPx = scale => scale * PREVIEW_SUBS_DEF_PX;
     const isBelow = () => view.classList.contains('fs-mode') && view.getAttribute('data-fs-layout') === 'below';
     // In the frame preview the size belongs to the render being set up, not
-    // to this device: it is handed to the preview (`scale` null = follow the
-    // device again) and the device's own key is left alone.
+    // to this device: it is handed to the preview and the device's own key is
+    // left alone. A reset is 100%, as it is in fullscreen.
     const isFramed = () => view.hasAttribute('data-fs-frame');
     const tellFrame = scale => view.dispatchEvent(new win.CustomEvent('sy:fs-frame-scale', { detail: { scale } }));
     // Below the video the handle moves a scale, not a height in px.
@@ -288,7 +288,7 @@ function createPreviewResizers(deps) {
       },
       onReset: () => {
         if (!isBelow()) resetSubsScale();
-        else if (isFramed()) { restoreBelowScale(); tellFrame(null); }
+        else if (isFramed()) { applyBelowScale(1); tellFrame(1); }
         else resetBelowScale();
       },
     });

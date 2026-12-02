@@ -231,6 +231,7 @@
   <div class="fs-frame-bar" role="toolbar" aria-labelledby="fs-frame-title">
     <span id="fs-frame-title" class="fs-frame-bar__title" data-i18n="frame.title">Video frame</span>
     <div id="fs-frame-chips" class="fs-frame-chips" role="group" aria-labelledby="fs-frame-title"></div>
+    <span id="fs-frame-size" class="fs-frame-bar__size"></span>
     <span class="fs-frame-bar__actions">
       <button id="fs-frame-cancel" type="button" class="btn btn--ghost btn--sm" onclick="SPA.closeFramePreview(false)" data-i18n="modal.cancel">Cancel</button>
       <button id="fs-frame-done" type="button" class="btn btn--primary btn--sm" onclick="SPA.closeFramePreview(true)" data-i18n="frame.done">Done</button>
@@ -3016,7 +3017,15 @@ function layoutBelowBand() {
   var props = belowBandProps(band.lines, band.font, W, g);
   Object.keys(props).forEach(function(name) { view.style.setProperty(name, props[name]); });
   view.dataset.belowLines = String(band.lines);
+  if (view.hasAttribute('data-fs-frame')) paintFrameSize(band.font / belowFontPx(W, 1, g));
   recordBelowBox();
+}
+
+// The size as drawn, which is the size the render gets: a size past the
+// band's cap is drawn at the cap, and burned at it too.
+function paintFrameSize(scale) {
+  var label = document.getElementById('fs-frame-size');
+  if (label) label.textContent = t('frame.size').replace('{n}', Math.round(scale * 100));
 }
 
 // Kept for the render that copies this layout (js/burn_below.js): the frame it

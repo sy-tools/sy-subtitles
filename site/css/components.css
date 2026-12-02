@@ -1876,6 +1876,7 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
   border-bottom: 1px solid var(--border);
 }
 .fs-frame-bar__title { color: var(--fg4); }
+.fs-frame-bar__size { color: var(--fg3); font-variant-numeric: tabular-nums; }
 .fs-frame-bar__actions { display: inline-flex; gap: var(--space-2); }
 .fs-frame-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
 .fs-frame-chip {

@@ -770,8 +770,9 @@ this one. The frame is tried on in a preview that <strong>is</strong> fullscreen
 the same player, band and size line — boxed to the chosen shape
 (<code>#view-preview.fs-mode[data-fs-frame]</code>) over <code>.fs-frame-layer</code>, the scrim.
 <code>.fs-frame-bar</code> runs along the top of the scrim: the frames as
-<code>.fs-frame-chip</code> toggles (<code>aria-pressed</code>) — this screen first, then the common ones — and the two ways
-out. The size line inside the frame sets the <em>render's</em> size here, not the device's. It is
+<code>.fs-frame-chip</code> toggles (<code>aria-pressed</code>) — this screen first, then the common ones — the subtitle size
+as drawn (<code>.fs-frame-bar__size</code>), and the two ways out. The size line inside the frame
+sets the <em>render's</em> size here, not the device's; its double-click sets 100%. It is
 a modal, not a fullscreen: the cursor is never hidden and nothing is marked.</p>
 <div style="position: relative; height: 240px; overflow: hidden; border-radius: var(--radius-md)">
   <div class="fs-frame-layer" style="position: absolute; z-index: 0">
@@ -785,6 +786,7 @@ a modal, not a fullscreen: the cursor is never hidden and nothing is marked.</p>
         <button type="button" class="fs-frame-chip" aria-pressed="false">20:9</button>
         <button type="button" class="fs-frame-chip" aria-pressed="false">9:16</button>
       </div>
+      <span class="fs-frame-bar__size">Subtitle size 100%</span>
       <span class="fs-frame-bar__actions">
         <button type="button" class="btn btn--ghost btn--sm">Cancel</button>
         <button type="button" class="btn btn--primary btn--sm">Done</button>

@@ -213,15 +213,46 @@ def test_it_opens_at_the_size_a_render_would_get(page):  # noqa: F811
     assert own["font"] < following["font"]
 
 
-def test_resetting_the_size_line_goes_back_to_following_the_device(page):  # noqa: F811
-    _open(page, choice={"on": True, "frame": "16:9", "scale": 2}, device_scale=1.2)
+def test_resetting_the_size_line_sets_the_render_to_100_percent(page):  # noqa: F811
+    _open(page, choice={"on": True, "frame": "16:9", "scale": 2}, device_scale=0.57)
     s = _state(page)
     page.mouse.dblclick(s["handle"]["left"] + s["handle"]["width"] / 2, s["handle"]["top"] + s["handle"]["height"] / 2)
     _settle(page)
-    assert float(_state(page)["scale"]) == pytest.approx(1.2)
+    assert float(_state(page)["scale"]) == pytest.approx(1)
+    assert _size_label(page).endswith("100%")
     page.locator("#fs-frame-done").click()
     _settle(page)
-    assert _frame(page)["choice"] == {"on": True, "frame": "16:9", "scale": None}
+    f = _frame(page)
+    assert f["choice"] == {"on": True, "frame": "16:9", "scale": 1}
+    assert f["deviceStored"] == "0.57"
+
+
+def _size_label(pg):
+    return pg.evaluate("() => document.getElementById('fs-frame-size').textContent.trim()")
+
+
+def _drawn_percent(pg):
+    return pg.evaluate(
+        """() => {
+            const vp = document.getElementById('view-preview');
+            const w = vp.querySelector('.player-container').clientWidth;
+            return Math.round(parseFloat(vp.style.getPropertyValue('--fs-below-font')) / (w * BURN_GEOMETRY.fontWidthRatio) * 100);
+        }"""
+    )
+
+
+def test_the_bar_says_the_subtitle_size_it_opened_at(page):  # noqa: F811
+    _open(page, device_scale=0.57)
+    assert _size_label(page).endswith("57%")
+    assert _drawn_percent(page) == 57
+
+
+def test_the_bar_follows_the_size_line_while_it_is_dragged(page):  # noqa: F811
+    _open(page, device_scale=0.7)
+    _drag(page, -30)
+    shown = _drawn_percent(page)
+    assert shown > 70
+    assert _size_label(page).endswith(f"{shown}%")
 
 
 def test_a_cancelled_drag_changes_nothing(page):  # noqa: F811
