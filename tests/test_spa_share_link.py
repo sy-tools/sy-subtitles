@@ -1,0 +1,300 @@
+"""A share link (#/s/<token>): one video, fullscreen, nothing else — opened by
+anyone who has the link (js/share_link.js, tools/share_pages.py)."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from tests.test_preview_spa import (  # noqa: F401 — fixtures
+    GATE_TEST_HASH,
+    MOCK_TREE,
+    mock_player_js,
+    mock_youtube_js,
+    page,
+    server,
+    spa_path,
+)
+from tools import share_pages
+
+pytestmark = pytest.mark.e2e
+
+TALK = "2001-01-01_Test-Talk"
+VIDEO = "Test-Video"
+TOKEN = share_pages.share_token(TALK, VIDEO)
+YT = pytest.mark.parametrize("page", ["youtube"], indirect=True)
+TREE_EN = dict(MOCK_TREE, tree=MOCK_TREE["tree"] + [{"path": f"talks/{TALK}/{VIDEO}/final/en.srt", "type": "blob"}])
+
+
+def _open(pg, base, query="", wait_subs=True):
+    pg.goto(f"{base}/index.html#/s/{TOKEN}" + (f"?{query}" if query else ""))
+    pg.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
+    if wait_subs:
+        pg.wait_for_function("!!(window.previewState && previewState.subtitles && previewState.subtitles.length)")
+
+
+def _overlay_at(pg, sec):
+    pg.evaluate("(s) => window._vimeoPlayer._setTime(s)", sec)
+    pg.wait_for_timeout(150)
+    return pg.evaluate("document.getElementById('subtitle-overlay').textContent")
+
+
+def _shown(pg, selector):
+    return pg.evaluate(
+        "(sel) => { const el = document.querySelector(sel); return !!el && el.getClientRects().length > 0; }",
+        selector,
+    )
+
+
+def _enc_branch(pg, name):
+    return pg.evaluate("(n) => ShareLink.encodeBranch(n)", name)
+
+
+def _route_trees(pg, by_ref):
+    asked = []
+
+    def handle(route):
+        m = re.search(r"/git/trees/(.+)\?recursive=1$", route.request.url)
+        ref = m.group(1) if m else ""
+        asked.append(ref)
+        body = by_ref.get(ref)
+        if body is None:
+            route.fulfill(status=404, content_type="application/json", body='{"message":"Not Found"}')
+        else:
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    pg.route("**/api.github.com/**/git/trees/**", handle)
+    return asked
+
+
+@YT
+def test_the_link_opens_the_video_fullscreen_with_its_subtitles(server, page):  # noqa: F811
+    _open(page, server)
+    assert page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
+    assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") is None
+    assert _overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
+def test_nothing_but_the_player_is_on_the_page(server, page):  # noqa: F811
+    _open(page, server)
+    for sel in ("#freshness-bar", "#view-preview .header", ".preview-list", "#talk-nav", ".controls"):
+        assert not _shown(page, sel), sel
+
+
+@YT
+def test_the_link_needs_no_passphrase(server, page):  # noqa: F811
+    page.add_init_script(f"window.__SY_GATE_HASH = '{GATE_TEST_HASH}';")
+    _open(page, server)
+    assert not _shown(page, "#sy-gate-input")
+    assert page.evaluate("location.hash") == f"#/s/{TOKEN}"
+
+
+@YT
+def test_subtitles_below_the_video(server, page):  # noqa: F811
+    _open(page, server, "u=1")
+    assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
+    assert _overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
+def test_the_language_the_link_names(server, page):  # noqa: F811
+    _route_trees(page, {"main": TREE_EN})
+    _open(page, server, "l=en")
+    assert _overlay_at(page, 2) == "First subtitle block"
+
+
+@YT
+def test_the_link_starts_at_its_moment(server, page):  # noqa: F811
+    _open(page, server, "t=7")
+    page.wait_for_function("window._vimeoPlayer._currentTime === 7")
+
+
+@YT
+def test_the_subtitle_size_the_link_names(server, page):  # noqa: F811
+    _open(page, server, "z=1.5")
+    assert page.evaluate("document.documentElement.style.getPropertyValue('--preview-subs-scale')") == "1.5"
+
+
+@YT
+def test_the_size_below_the_video_is_not_kept_as_this_device_s(server, page):  # noqa: F811
+    page.add_init_script("localStorage.setItem('sy.fs_below_scale', '1.2')")
+    _open(page, server, "u=1&z=0.8")
+    assert page.evaluate("document.documentElement.style.getPropertyValue('--fs-below-scale')") == "0.8"
+    assert page.evaluate("localStorage.getItem('sy.fs_below_scale')") == "1.2"
+
+
+@YT
+def test_the_size_can_still_be_changed_by_dragging(server, page):  # noqa: F811
+    _open(page, server, "z=1.5")
+    _overlay_at(page, 2)
+    box = page.locator("#fs-subs-resize").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y - 40)
+    page.mouse.move(x, y - 80)
+    page.mouse.up()
+    scale = float(page.evaluate("document.documentElement.style.getPropertyValue('--preview-subs-scale')"))
+    assert scale > 1.5
+
+
+@YT
+def test_the_text_on_the_shared_branch(server, page):  # noqa: F811
+    feat = dict(MOCK_TREE, sha="f" * 40)
+    asked = _route_trees(page, {"feat/x": feat, "main": MOCK_TREE})
+    srt_urls = []
+    page.on("request", lambda r: srt_urls.append(r.url) if r.url.endswith(".srt") else None)
+    page.goto(f"{server}/index.html")
+    enc = _enc_branch(page, "feat/x")
+    _open(page, server, f"b={enc}")
+    assert asked[-1] == "feat/x"
+    assert any(f"/{'f' * 40}/talks/{TALK}/{VIDEO}/final/uk.srt" in u for u in srt_urls), srt_urls
+
+
+@YT
+def test_a_branch_merged_and_gone_falls_back_to_main(server, page):  # noqa: F811
+    asked = _route_trees(page, {"main": MOCK_TREE})
+    page.goto(f"{server}/index.html")
+    enc = _enc_branch(page, "feat/gone")
+    _open(page, server, f"b={enc}")
+    assert asked[-2:] == ["feat/gone", "main"]
+    assert _overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
+def test_edits_kept_on_this_device_are_not_shown(server, page):  # noqa: F811
+    page.add_init_script(
+        f"localStorage.setItem('srt_edits_{TALK}_{VIDEO}_uk', JSON.stringify({{'0': 'Локальна правка'}}))"
+    )
+    _open(page, server)
+    assert _overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
+def test_an_unknown_link_says_so(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html#/s/0000000000")
+    page.wait_for_selector("#share-note", state="visible")
+    assert page.locator("#share-note").get_attribute("data-state") == "missing"
+
+
+@YT
+def test_fullscreen_cannot_be_left(server, page):  # noqa: F811
+    _open(page, server)
+    page.keyboard.press("Escape")
+    page.keyboard.press("f")
+    page.wait_for_timeout(100)
+    page.evaluate("document.getElementById('fs-enter').click()")
+    page.wait_for_timeout(100)
+    assert page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
+    assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") is None
+
+
+@YT
+def test_the_corner_offers_the_browser_s_own_fullscreen(server, page):  # noqa: F811
+    _open(page, server)
+    assert page.evaluate("document.getElementById('view-preview').dataset.shareNative") == "off"
+    assert page.evaluate("getComputedStyle(document.getElementById('fs-enter')).display") == "flex"
+    assert page.evaluate("getComputedStyle(document.getElementById('fs-exit')).display") == "none"
+
+
+@YT
+def test_the_note_hides_the_empty_player_s_glyph(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html#/s/0000000000")
+    page.wait_for_selector("#share-note", state="visible")
+    glyph = "getComputedStyle(document.querySelector('#view-preview .video-wrap'), '::after').content"
+    assert page.evaluate(glyph) == "none"
+
+
+@YT
+def test_the_mark_key_does_nothing(server, page):  # noqa: F811
+    _open(page, server)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    _overlay_at(page, 2)
+    page.keyboard.press("m")
+    page.wait_for_timeout(100)
+    assert errors == []
+    assert not page.evaluate("!!document.querySelector('.cell-text, #marker-list li')")
+
+
+@YT
+def test_the_static_page_forwards_to_the_app_with_its_choices(server, page):  # noqa: F811
+    sp = share_pages.SharePage(TOKEN, TALK, VIDEO, "Test Talk", "01.01.2001", "")
+    body = share_pages.page_html(sp, f"{server}/")
+    page.route(
+        f"{server}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body),
+    )
+    page.goto(f"{server}/s/{TOKEN}/?l=en&u=1")
+    page.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    assert page.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?l=en&u=1"
+
+
+@YT
+def test_the_not_found_page_forwards_a_link_with_no_static_page(server, page):  # noqa: F811
+    body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    page.route(
+        f"{server}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=404, content_type="text/html; charset=utf-8", body=body),
+    )
+    page.goto(f"{server}/s/{TOKEN}/?t=7")
+    page.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    assert page.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?t=7"
+
+
+def _open_preview(pg, base):
+    pg.add_init_script(
+        "navigator.clipboard.writeText = function(t) { window._clipText = t; return Promise.resolve(); };"
+    )
+    pg.goto(f"{base}/index.html#/preview/{TALK}/{VIDEO}")
+    pg.wait_for_function(
+        "window._vimeoPlayer && window.previewState && previewState.subtitles && previewState.subtitles.length"
+    )
+
+
+@YT
+def test_the_share_button_sits_right_of_the_download(server, page):  # noqa: F811
+    _open_preview(page, server)
+    assert _shown(page, "#btn-share")
+    order = page.evaluate(
+        "[...document.querySelectorAll('#view-preview .header-actions > *')]"
+        ".filter(e => e.getClientRects().length).map(e => e.id || e.className)"
+    )
+    assert order.index("share-pop") == order.index("export-pop") + 1, order
+
+
+@YT
+def test_copying_the_link_with_subtitles_over_the_video(server, page):  # noqa: F811
+    _open_preview(page, server)
+    page.click("#btn-share")
+    page.click("#share-over")
+    page.wait_for_function("!!window._clipText")
+    assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/"
+
+
+@YT
+def test_copying_the_link_with_subtitles_below_from_the_moment_shown(server, page):  # noqa: F811
+    _open_preview(page, server)
+    page.evaluate("window._vimeoPlayer._setTime(125.6)")
+    page.wait_for_timeout(150)
+    page.click("#btn-share")
+    assert "00:02:05" in page.text_content("#share-time-label")
+    page.check("#share-time")
+    page.click("#share-below")
+    page.wait_for_function("!!window._clipText")
+    assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/?t=125&u=1"
+
+
+@YT
+def test_the_link_carries_the_language_and_size_on_screen(server, page):  # noqa: F811
+    page.add_init_script(f"localStorage.setItem('sy.preview_subs_h.{TALK}.{VIDEO}', '180')")
+    _route_trees(page, {"main": TREE_EN})
+    _open_preview(page, server)
+    page.select_option("#srt-lang-select", "en")
+    page.wait_for_function("previewState.subtitles[0].text === 'First subtitle block'")
+    page.click("#btn-share")
+    page.click("#share-over")
+    page.wait_for_function("!!window._clipText")
+    assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/?l=en&z=1.5"

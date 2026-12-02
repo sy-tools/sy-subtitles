@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SY Subtitles</title>
+<script>
+// GitHub Pages serves this for any path it has no file for. A share link to
+// a video whose subtitles are only on a branch is one: tools/share_pages.py
+// writes pages for main alone. It forwards like those pages do, by script
+// and never by a meta refresh, which messengers' crawlers follow.
+(function () {
+  var m = location.pathname.match(/^(.*\/)s\/([0-9a-f]{10})\/?$/);
+  if (!m) return;
+  var p = new URLSearchParams(location.search), repo = p.get('repo');
+  p.delete('repo');
+  var q = p.toString();
+  location.replace(m[1] + (repo ? '?repo=' + encodeURIComponent(repo) : '') + '#/s/' + m[2] + (q ? '?' + q : ''));
+})();
+</script>
+</head>
+<body>
+<p>Сторінку не знайдено.</p>
+</body>
+</html>

@@ -814,6 +814,16 @@ refuse the click. The list is discovered afresh on every open with one request, 
 space after the text, so that it can appear and vanish without moving a single row.</p>
 <div id="sg-history-rows"></div>
 
+<h2>Share menu</h2>
+<p style="color:var(--fg4)">Right of the download button in the preview header, and built from the
+same parts: <code>.export-pop</code> anchors it, <code>.export-menu</code> floats under it,
+<code>.export-option</code> holds its one setting and <code>.export-item</code> its two rows. The
+setting starts the link at the player's moment (the label follows the player while the menu is
+open); each row copies a link that opens in one fullscreen layout, over the video or below it. The
+glyph is the real <code>ShareLink.shareIconSvg()</code> — linked nodes, not an arrow out of a box,
+which beside the download arrow would read as its opposite.</p>
+<div id="sg-share-pop" style="height: 170px; display: flex; justify-content: flex-end; align-items: flex-start"></div>
+
 <h2>Operator card actions</h2>
 <p style="color:var(--fg4)">What an operator sees on a talk card in operator mode
 (<code>.op-actions</code>). At <em>QA</em> one primary button sets the
@@ -883,6 +893,19 @@ corner cannot end fullscreen unseen. White on the picture like the grip.</p>
             background: linear-gradient(to bottom, #5b6b7a 0%, #1c1c1c 100%)">
   <button class="fs-exit" type="button" aria-label="Exit fullscreen"
           style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+</div>
+
+<h2>Fullscreen of a share link</h2>
+<p style="color:var(--fg4)">A share link opens in the page's own fullscreen, and that is all
+there is: no bar above, no way out. The browser's fullscreen needs a press, so the corner offers
+it (<code>.fs-enter</code>, the exit's shape and place, on every screen — fading with the cursor
+or the touch chrome); once it is on, the exit (touch) or Esc gives it back, and the page stays.
+Where the browser has none (an iPhone), neither shows. While the video is found, or when it cannot
+be, <code>.share-note</code> says so over the empty player.</p>
+<div style="position: relative; height: 120px; border-radius: var(--radius-md); background: var(--bg3)">
+  <button class="fs-enter" type="button" aria-label="Full screen"
+          style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+  <p class="share-note" data-state="missing">This link no longer leads to a video</p>
 </div>
 
 <h2>Fullscreen, subtitles below</h2>
@@ -1028,6 +1051,7 @@ click on the video gives the keys back.</p>
 <script src="js/burn_below.js"></script>
 <script src="js/burn_video.js"></script>
 <script src="js/export_menu.js"></script>
+<script src="js/share_link.js"></script>
 <script src="js/clip_time.js"></script>
 <script>
   // The two choices, the list of created videos and the floating panel — drawn
@@ -1041,6 +1065,15 @@ click on the video gives the keys back.</p>
     document.querySelectorAll('[data-sg-export-icon]').forEach(function (button) {
       button.innerHTML = exportIconSvg();
     });
+    document.getElementById('sg-share-pop').innerHTML =
+      '<span class="export-pop">'
+      + '<button class="btn btn--icon" aria-label="Share" aria-expanded="true">' + ShareLink.shareIconSvg() + '</button>'
+      + '<div class="export-menu">'
+      + '<div class="export-option"><label class="export-option__check"><input type="checkbox">'
+      + '<span class="export-item__label">Start at 00:12:34</span></label></div>'
+      + '<button class="export-item"><span class="export-item__label">Copy the link: subtitles over the video</span></button>'
+      + '<button class="export-item"><span class="export-item__label">Copy the link: subtitles below the video</span></button>'
+      + '</div></span>';
     document.getElementById('sg-export-choices').innerHTML =
       '<span class="export-pop">'
       + '<button class="btn btn--icon" aria-label="Download">' + exportIconSvg() + '</button>'

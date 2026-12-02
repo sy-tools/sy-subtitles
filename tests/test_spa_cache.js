@@ -3094,7 +3094,7 @@ describe('burn video wiring', () => {
   // header row. Taken as far as the player container it would also swallow
   // #btn-clear-all, whose onclick would then read as part of the menu.
   const EXPORT_POP = html.slice(html.indexOf('<span class="export-pop"'),
-                                html.indexOf('<button id="btn-clear-all"'));
+                                html.indexOf('<span id="share-pop"'));
 
   it('loads both burn modules as plain script tags', () => {
     for (const mod of BURN_MODULES) {
@@ -6609,7 +6609,7 @@ describe('burn video driver behaviour', () => {
     assert.ok(s1 > -1 && e1 > s1 && s2 > -1 && e2 > s2,
       'sync wiring blocks not found in index.html');
     const names = ['destroyEditSync', 'clearAuth', 'updateAuthUI', 'showToast',
-      't', 'paintSyncChip', 'editSync', 'previewMarkerModeActive', 'updateExportUi'];
+      't', 'paintSyncChip', 'editSync', 'previewMarkerModeActive', 'updateExportUi', 'updateShareUi'];
     const stubs = {
       destroyEditSync: function () {},
       clearAuth: function () {},
@@ -6619,7 +6619,8 @@ describe('burn video driver behaviour', () => {
       paintSyncChip: function () {},
       editSync: env.editSync,
       previewMarkerModeActive: function () { return false; },
-      updateExportUi: env.api.updateExportUi
+      updateExportUi: env.api.updateExportUi,
+      updateShareUi: function () {}
     };
     return new Function(names.join(','),
       html.slice(s1, e1) + '\n' + html.slice(s2, e2) +
@@ -6706,7 +6707,8 @@ describe('burn video driver behaviour', () => {
       document: env.document,
       previewState: env.previewState,
       t: env.t,
-      updateExportUi: env.api.updateExportUi
+      updateExportUi: env.api.updateExportUi,
+      updateShareUi: function () {}
     };
     return new Function(names.join(','),
       html.slice(s, e) + '\nreturn { updateClearBtn: updateClearBtn };')

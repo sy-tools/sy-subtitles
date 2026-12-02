@@ -493,6 +493,9 @@ a.pipe-run:hover { border-color: var(--fg4); }
      absolute-position overflow cannot be scrolled to. Pinning the anchor to its
      row's right edge keeps the menu on screen wherever the wrap puts it. */
   .header-actions > .export-pop { margin-left: auto; }
+  /* The share menu's anchor follows the download's on the same row; a second
+     auto margin would split the free space and part the two. */
+  .header-actions > .export-pop + .export-pop { margin-left: 0; }
   .grid { grid-template-columns: 1fr; }
   .col-header.en { display: none; }
   /* Stack EN above its UK partner instead of hiding EN: a translation
@@ -1054,13 +1057,13 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
    to leave by. Top right, diagonally across from the grip and clear of the
    control bar, whose menus open upwards at the right. White on the picture
    like the grip. Faded, it still takes a tap: the first one only brings it back. */
-.fs-exit {
+.fs-exit, .fs-enter {
   display: none; align-items: center; justify-content: center;
   width: 44px; height: 44px; padding: 10px; border: 0; border-radius: var(--radius-pill);
   background: var(--overlay-bg); color: #fff; cursor: pointer;
   transition: opacity .2s ease;
 }
-.fs-exit svg { width: 100%; height: 100%; }
+.fs-exit svg, .fs-enter svg { width: 100%; height: 100%; }
 #view-preview.fs-mode[data-touch-fs="visible"] .fs-exit,
 #view-preview.fs-mode[data-touch-fs="hidden"] .fs-exit {
   display: flex; position: absolute; top: 12px; right: 12px; z-index: 10002;
@@ -2211,6 +2214,28 @@ body.sy-fs-frame { overflow: hidden; }
 .prefs-action svg { width: 14px; height: 14px; color: var(--fg5); flex: none; }
 a.prefs-action { text-decoration: none; }
 
+/* A share link (#/s/<token>) is the preview view in its fullscreen and nothing
+   else: the bar above every page would be a way out to the rest of the app.
+   The corner button offers the browser's own fullscreen, which needs a press;
+   once it is on, the touch exit button is the way back (Esc on a keyboard). */
+body.sy-share #freshness-bar { display: none !important; }
+#view-preview.fs-mode[data-share][data-share-native="off"] .fs-enter {
+  display: flex; position: absolute; top: 12px; right: 12px; z-index: 10002;
+}
+#view-preview.fs-mode[data-share]:not([data-share-native="on"]) .fs-exit { display: none; }
+#view-preview[data-share] .fs-idle-shield[data-state="hidden"] ~ .fs-enter:not(:hover),
+#view-preview[data-share][data-touch-fs="hidden"] .fs-enter { opacity: 0; }
+.share-note {
+  position: absolute; inset: 0; z-index: 10001;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0; padding: var(--space-6);
+  text-align: center; font-size: var(--text-lg); color: var(--fg3);
+  pointer-events: none;
+}
+.share-note[hidden] { display: none; }
+/* The empty player's play glyph would sit under the words. */
+#view-preview[data-share-note] .video-wrap::after { content: none; }
+
 /* The watch page (#/watch) is the preview view with a note on top and none of
    a talk's own controls: no edits, markers or downloads exist for a video that
    is not ours. A video arrives only through the bookmark, so until one does
@@ -2502,6 +2527,14 @@ html.help-sheet-open { overflow: hidden; }
   .view-header .has-pick .view-header__picked { display: none; }
   .view-header .named-by-pick > .view-header__name { display: none; }
   .view-header .named-by-pick > select.view-header__pick { flex: 1 1 auto; min-width: 0; max-width: none; }
+
+  /* The preview's two icon menus (download, share) ride in the switch's row,
+     which has room for them, and its text buttons take the row under it:
+     in one block the four did not fit a row, and the last icon took a
+     fourth. The actions' wrapper steps out so its buttons can be placed. */
+  #view-preview > .view-header > .header-actions { display: contents; }
+  #view-preview > .view-header > .header-actions > * { order: 3; }
+  #view-preview > .view-header > .header-actions > .export-pop { order: 2; }
 
   /* The link keeps its size and answers over the row's full height. */
   .view-header__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%;

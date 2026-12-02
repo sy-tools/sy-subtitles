@@ -500,7 +500,8 @@ that landed meanwhile. A leftover refresh PR (red, or not merged in time) is
 closed before the next one opens. An unchanged list opens nothing.
 
 ### deploy-pages.yml
-Deploys `site/` to GitHub Pages on changes under `site/`.
+Deploys `site/` to GitHub Pages on changes under `site/`, and on the talk
+files a share link's page is written from (see "Share links").
 
 ### glossary-release.yml
 Tags and packages glossary releases.
@@ -752,6 +753,40 @@ repository's ingest workflow publishes.
 The service worker leaves `<video>`/`<audio>` and any `Range` request to the
 network (`bypassesWorker` in `site/js/sw_routing.js`): answering them through
 the worker broke seeking after a pause.
+
+### Share links
+
+The preview's share button copies a link to the video on screen, for anyone
+to watch without the passphrase — the way an unlisted video is shared:
+knowing the link is the whole permission. It opens one thing, the player in
+the fullscreen layout the sender picked, and offers no way into the rest of
+the app (`#/s/<token>`, `showShare` in `site/index.html`).
+
+- **What the link holds** (`site/js/share_link.js`): a token for the talk and
+  video — the first 10 hex digits of SHA-256 of `<talk>/<video>`, so no id is
+  in it and it stays short — and, each only when it is not the default, the
+  branch (masked like a `video_ref`: obfuscation, not secrecy), the subtitle
+  language, size and start, and the layout. The size is where it starts: the
+  viewer can still drag it, and it is never stored as theirs.
+- **Which text it shows.** The files of the branch the sender had on screen,
+  or of the sender's edit-sync branch once their edits are on it; the button
+  waits while edits are on screen that no branch has yet. A branch is shared
+  to show work not merged yet; once it is merged and deleted, the link falls
+  back to `main`, where that work now is. A share never shows anyone's local
+  edits: it takes the watch page's path through `showPreview`.
+- **Finding the video.** The app reads the branch's tree (one API call),
+  hashes each video that has subtitles until one matches, and reads that
+  talk's `meta.yaml` and SRT at the tree's commit. Nothing else loads.
+- **Messenger previews.** A crawler reads Open Graph tags from the page a URL
+  names and runs no JavaScript, and a fragment never reaches a server. So the
+  link names a static page, `s/<token>/`, which `tools/share_pages.py` writes
+  at deploy for every video with subtitles on `main`, with the talk's title
+  and the YouTube frame (the app's icon where there is none), and which
+  forwards to the app by script — never by a meta refresh, which Telegram
+  follows to a page without the tags. A video with subtitles only on a branch
+  has no page; `site/404.html` forwards its link the same way, without a card.
+  WhatsApp reads `robots.txt` at the origin root only, the one in
+  `sy-tools/sy-tools.github.io`, which has to allow `/sy-subtitles/s/`.
 
 ## Review Tracking
 

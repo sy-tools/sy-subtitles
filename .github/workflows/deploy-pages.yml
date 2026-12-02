@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      # A share link's static page (tools/share_pages.py) carries its talk's
+      # title and exists once the video has subtitles.
+      - 'talks/*/meta.yaml'
+      - 'talks/*/*/final/*.srt'
+      - 'tools/share_pages.py'
   workflow_dispatch:
 
 permissions:
@@ -25,6 +30,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
 
       - name: Stamp build info
@@ -62,6 +68,18 @@ jobs:
             exit 1
           }
           echo "Gate hash injected (length=${#HASH})"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Write the share links' pages
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          pip install 'pyyaml>=6.0.3'
+          python -m tools.share_pages --talks talks --site site --pages-base "$PAGES_BASE_URL/"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
