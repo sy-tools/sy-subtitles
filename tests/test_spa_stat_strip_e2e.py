@@ -201,3 +201,63 @@ def test_the_catalog_draws_the_strip_at_phone_width_with_few_chips_and_with_many
     )
     assert all(s["cut_off"] == 0 for s in strips), f"a chip is cut off in the phone frame: {strips}"
     assert [s["rows"] for s in strips if s["chips"] == 3] == [1], f"three chips wrap in the phone frame: {strips}"
+
+
+PRESSED = (
+    "Object.fromEntries([...document.querySelectorAll('#stats-bar .stat-card')]"
+    ".map((c) => [c.dataset.filter, c.getAttribute('aria-pressed')]))"
+)
+
+
+def _tab_to(pg, selector, limit=40):
+    for _ in range(limit):
+        pg.keyboard.press("Tab")
+        if pg.evaluate(f"document.activeElement.matches({selector!r})"):
+            return
+    raise AssertionError(f"Tab never reached {selector}")
+
+
+@pytest.mark.parametrize("key", ["Enter", " "], ids=["enter", "space"])
+def test_a_stat_chip_is_reached_and_pressed_from_the_keyboard(browser, server, key):  # noqa: F811
+    ctx, pg = _visitor_page(browser, [], STATUS, signed_in=False, tree=TREE)
+    try:
+        pg.set_viewport_size(DESKTOP)
+        pg.goto(f"{server}{SPA_URL}")
+        pg.wait_for_selector(".stat-card[data-filter='in-review']", timeout=10000)
+        before = pg.evaluate(PRESSED)
+        active_before = pg.evaluate("document.querySelector('.stat-card.active').dataset.filter")
+        _tab_to(pg, ".stat-card[data-filter='in-review']")
+        pg.keyboard.press(key)
+        pg.wait_for_function("document.querySelector('.stat-card.active').dataset.filter === 'in-review'")
+        after = pg.evaluate(PRESSED)
+        focused = pg.evaluate("document.activeElement.dataset.filter")
+    finally:
+        ctx.close()
+    assert before == {f: str(f == active_before).lower() for f in before}, (
+        f"aria-pressed is not the active chip: {before}"
+    )
+    assert active_before != "in-review", "the chip under test was pressed already, so pressing it proves nothing"
+    assert after == {"all": "false", "needs-review": "false", "in-review": "true"}, after
+    assert focused == "in-review", f"pressing the chip moved focus away from it: {focused}"
+
+
+TEXT_INSET = """() => [...document.querySelectorAll('#stats-bar .stat-card')].map((c) => {
+  const s = getComputedStyle(c);
+  const start = c.getBoundingClientRect().left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+  const text = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().left; };
+  return {filter: c.dataset.filter, num: text(c.querySelector('.num')) - start, label: text(c.querySelector('.label')) - start};
+})"""
+
+
+@pytest.mark.parametrize("viewport", [DESKTOP, PHONE], ids=["desktop", "phone"])
+def test_a_stat_chip_reads_from_its_left_edge(browser, server, viewport):  # noqa: F811
+    ctx, pg = _visitor_page(browser, [], STATUS, signed_in=False, tree=TREE)
+    try:
+        pg.set_viewport_size(viewport)
+        pg.goto(f"{server}{SPA_URL}")
+        pg.wait_for_selector(".stat-card[data-filter='in-review']", timeout=10000)
+        insets = pg.evaluate(TEXT_INSET)
+    finally:
+        ctx.close()
+    off = [i for i in insets if abs(i["num"]) > 0.5 or abs(i["label"]) > 0.5]
+    assert not off, f"a chip's number or label does not start at its left edge: {off}"

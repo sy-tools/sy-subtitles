@@ -188,14 +188,18 @@ offers, and is hidden when there is nothing to switch to. Beside it,
 <code>.talk-nav__amruta</code> is the talk's page on amruta.org (the card's date-and-arrow link),
 shown only when the talk has one. The bar takes <code>.freshness-bar--talk</code> while the nav
 is shown, which centres it; the bar's height does not change. Below 600px the date drops and the
-arrow alone stays, and so does the "Updated" text — the switcher keeps its place.</p>
+arrow alone stays, and so does the "Updated" text — the switcher keeps its place. On a phone no
+control in the bar breaks its own text (that would grow the bar a row and push every sticky header down);
+the room comes from the bar's edges, which take the view headers' gutter, and at 360px and under from
+tighter spacing between the controls, so the bar stays one row down to 320px. Each side of the bar is a
+<code>.freshness-bar__side</code>.</p>
 <div class="freshness-bar--talk" style="background:var(--bg2);border:1px solid var(--border);padding:4px 20px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--fg6);font-family:var(--f-mono)">
-  <div style="display:flex;align-items:center;gap:8px;flex:1 1 0"><button class="branch-btn">main &#x25BE;</button></div>
+  <div class="freshness-bar__side" style="flex:1 1 0"><button class="branch-btn">main &#x25BE;</button></div>
   <nav class="talk-nav" aria-label="Preview or review the talk">
     <span class="talk-nav__switch"><a class="talk-nav__item" href="#">Preview</a><a class="talk-nav__item" aria-current="page">Review</a></span>
     <a class="talk-nav__amruta" href="#" title="Open on amruta.org"><span class="talk-nav__date">1993-07-04</span> &#x2197;</a>
   </nav>
-  <div style="display:flex;align-items:center;gap:8px;flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
+  <div class="freshness-bar__side" style="flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
 </div>
 
 <h2>View header (<code>.view-header</code>)</h2>
@@ -585,7 +589,9 @@ their own section; wording folds away, as in the Markdown report.</p>
 
 <h2>Stat strip (<code>.stats-bar</code>)</h2>
 <p>The index's filter: one <code>.stat-card</code> per group of talks — a number over a label, tinted by
-<code>.info</code>, <code>.warn</code> or <code>.good</code>, with <code>.active</code> on the one applied. A
+<code>.info</code>, <code>.warn</code> or <code>.good</code>, with <code>.active</code> (and
+<code>aria-pressed="true"</code>) on the one applied. Each is a <code>&lt;button&gt;</code>, so the keyboard reaches it
+and Enter or Space applies it; it is styled to look like the tile it always was. A
 visitor has three, a reviewer a fourth for their own talks, expert mode five, and an operator one per stage:
 nine.</p>
 <p>On a phone the cards are compact and each row's cards fill it — all but the last card, which keeps its own
@@ -596,23 +602,23 @@ gutters, so a row breaks here where it breaks in the app.</p>
 <h3>A visitor's three</h3>
 <div data-sg-phone style="padding:0 var(--space-6)">
   <div class="stats-bar">
-    <div class="stat-card info"><div class="num">136</div><div class="label">Всі</div></div>
-    <div class="stat-card warn active"><div class="num">122</div><div class="label">Потребує перевірки</div></div>
-    <div class="stat-card info"><div class="num">14</div><div class="label">На перевірці</div></div>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">136</span><span class="label">Всі</span></button>
+    <button type="button" class="stat-card warn active" aria-pressed="true"><span class="num">122</span><span class="label">Потребує перевірки</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">14</span><span class="label">На перевірці</span></button>
   </div>
 </div>
 <h3>An operator's nine</h3>
 <div data-sg-phone style="padding:0 var(--space-6)">
   <div class="stats-bar">
-    <div class="stat-card info active"><div class="num">161</div><div class="label">Усі</div></div>
-    <div class="stat-card info"><div class="num">4</div><div class="label">Нові</div></div>
-    <div class="stat-card info"><div class="num">2</div><div class="label">Пайплайн</div></div>
-    <div class="stat-card info"><div class="num">21</div><div class="label">У перекладача</div></div>
-    <div class="stat-card info"><div class="num">3</div><div class="label">Рев’ю PR</div></div>
-    <div class="stat-card warn"><div class="num">5</div><div class="label">QA</div></div>
-    <div class="stat-card warn"><div class="num">2</div><div class="label">До відправки</div></div>
-    <div class="stat-card good"><div class="num">124</div><div class="label">Надіслано до Amruta</div></div>
-    <div class="stat-card warn"><div class="num">1</div><div class="label">Потребує уваги</div></div>
+    <button type="button" class="stat-card info active" aria-pressed="true"><span class="num">161</span><span class="label">Усі</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">4</span><span class="label">Нові</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">2</span><span class="label">Пайплайн</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">21</span><span class="label">У перекладача</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">3</span><span class="label">Рев’ю PR</span></button>
+    <button type="button" class="stat-card warn" aria-pressed="false"><span class="num">5</span><span class="label">QA</span></button>
+    <button type="button" class="stat-card warn" aria-pressed="false"><span class="num">2</span><span class="label">До відправки</span></button>
+    <button type="button" class="stat-card good" aria-pressed="false"><span class="num">124</span><span class="label">Надіслано до Amruta</span></button>
+    <button type="button" class="stat-card warn" aria-pressed="false"><span class="num">1</span><span class="label">Потребує уваги</span></button>
   </div>
 </div>
 

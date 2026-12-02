@@ -104,8 +104,8 @@
 </script>
 
 <!-- === FRESHNESS BAR (global, all views) === -->
-<div id="freshness-bar" style="background:var(--bg2);border-bottom:1px solid var(--border);padding:4px 20px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--fg6);position:sticky;top:0;z-index:30;">
-  <div style="display:flex;align-items:center;gap:8px;">
+<div id="freshness-bar" style="background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--fg6);position:sticky;top:0;z-index:30;">
+  <div class="freshness-bar__side">
     <span id="gh-avatar-wrap" class="gh-avatar-wrap"><img id="gh-avatar" src="" alt="" onclick="SPA.ghAccountMenu()" style="display:none;width:20px;height:20px;border-radius:50%;cursor:pointer;border:1px solid var(--border2);vertical-align:middle;"><svg id="gh-avatar-badge" class="gh-avatar-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M13.5 7.5 11 10"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></span>
     <button id="gh-login-btn" onclick="SPA.ghLogin()" data-i18n="auth.login" data-i18n-title="auth.login_title" style="display:none;background:none;color:var(--fg5);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;">GitHub</button>
     <div class="branch-selector">
@@ -138,7 +138,7 @@
     </span>
     <a id="talk-nav-amruta" class="talk-nav__amruta" target="_blank" rel="noopener" title="Open on amruta.org" data-i18n-title="link.amruta" hidden><span class="talk-nav__date"></span> &#x2197;</a>
   </nav>
-  <div style="display:flex;align-items:center;gap:8px;">
+  <div class="freshness-bar__side">
     <span id="stale-indicator" style="display:none;align-items:center;gap:6px;background:var(--bg4);color:var(--fg3);border:1px solid var(--border3);border-radius:10px;padding:1px 4px 1px 8px;font-size:11px;">
       <span class="stale-text"></span>
       <button class="stale-x" onclick="SPA.dismissStale()" data-i18n-title="stale.dismiss" style="background:none;border:none;color:var(--fg5);cursor:pointer;font-size:13px;line-height:1;padding:0 2px;">&#x00D7;</button>
@@ -1475,8 +1475,9 @@ function renderStats() {
   cards.forEach(function(c) {
     var active = activeFilter === c.filter ? ' active' : '';
     var num = hasSearch ? c.f + '<span style="font-size:12px;color:var(--fg5)">/' + c.t + '</span>' : '' + c.t;
-    bar.innerHTML += '<div class="stat-card ' + c.cls + active + '" data-filter="' + c.filter + '" onclick="SPA.filterTalks(\'' + c.filter + '\')">' +
-      '<div class="num">' + num + '</div><div class="label">' + c.label + '</div></div>';
+    bar.innerHTML += '<button type="button" class="stat-card ' + c.cls + active + '" data-filter="' + c.filter + '"' +
+      ' aria-pressed="' + (activeFilter === c.filter) + '" onclick="SPA.filterTalks(\'' + c.filter + '\')">' +
+      '<span class="num">' + num + '</span><span class="label">' + c.label + '</span></button>';
   });
   bar.style.display = 'flex';
 }
@@ -1952,6 +1953,7 @@ SPA.filterTalks = function(filter) {
   localStorage.setItem(activeFilterKey(), activeFilter);
   document.querySelectorAll('.stat-card').forEach(function(c) {
     c.classList.toggle('active', c.dataset.filter === activeFilter);
+    c.setAttribute('aria-pressed', String(c.dataset.filter === activeFilter));
   });
   renderIndex(document.getElementById('index-content'));
   syncIndexUrl();
@@ -6142,6 +6144,7 @@ function updateAuthUI() {
   loginBtn.style.display = (ghClientId() && !user) ? '' : 'none';
   var wrap = document.getElementById('gh-avatar-wrap');
   if (wrap) wrap.classList.toggle('gh-avatar--readonly', !!user && !writeUser);
+  if (wrap) wrap.classList.toggle('gh-avatar--none', !user);
   // Enlightenment marks (avatar aura + dawn thread, pure CSS off this class)
   // — write sessions only; read-only keeps the grayscale degraded look.
   document.body.classList.toggle('gh-write', !!writeUser);
