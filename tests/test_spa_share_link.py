@@ -267,6 +267,66 @@ def test_the_app_inside_the_static_page_can_still_go_fullscreen(server, page):  
     app.wait_for_function("document.getElementById('view-preview').dataset.shareNative === 'on'")
 
 
+def _serve_static_page(pg, base):
+    sp = share_pages.SharePage(TOKEN, TALK, VIDEO, "Test Talk", "01.01.2001", "")
+    body = share_pages.page_html(sp, f"{base}/")
+    pg.route(
+        f"{base}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body),
+    )
+
+
+@YT
+def test_keys_reach_the_app_inside_the_static_page(server, page):  # noqa: F811
+    _serve_static_page(page, server)
+    page.goto(f"{server}/s/{TOKEN}/")
+    app = _app_frame(page)
+    app.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_timeout(300)
+    page.keyboard.press("ArrowRight")
+    app.wait_for_function("_vimeoPlayer.getCurrentTime() >= 5")
+
+
+# The bands a phone leaves around the page (the notch, in landscape) are the
+# page's own background: the colour of the player's surfaces, as in the app.
+@YT
+@pytest.mark.parametrize(
+    "scheme, query, expected",
+    [
+        ("light", "", "rgb(240, 233, 215)"),
+        ("dark", "", "rgb(30, 26, 20)"),
+        ("light", "?c=d", "rgb(30, 26, 20)"),
+        ("dark", "?c=l", "rgb(240, 233, 215)"),
+    ],
+)
+def test_the_static_page_s_background_is_the_player_surface_of_the_link_s_theme(
+    server,  # noqa: F811
+    page,  # noqa: F811
+    scheme,
+    query,
+    expected,
+):
+    page.emulate_media(color_scheme=scheme)
+    _serve_static_page(page, server)
+    page.goto(f"{server}/s/{TOKEN}/{query}")
+    page.wait_for_function("getComputedStyle(document.documentElement).backgroundColor !== 'rgba(0, 0, 0, 0)'")
+    assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == expected
+
+
+@YT
+def test_the_not_found_page_s_frame_is_named_and_painted(server, page):  # noqa: F811
+    page.emulate_media(color_scheme="light")
+    body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    page.route(
+        f"{server}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=404, content_type="text/html; charset=utf-8", body=body),
+    )
+    page.goto(f"{server}/s/{TOKEN}/?c=d")
+    _app_frame(page)
+    assert page.evaluate("document.querySelector('iframe').title")
+    page.wait_for_function("getComputedStyle(document.documentElement).backgroundColor === 'rgb(30, 26, 20)'")
+
+
 @YT
 def test_the_not_found_page_shows_a_link_with_no_static_page(server, page):  # noqa: F811
     body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")

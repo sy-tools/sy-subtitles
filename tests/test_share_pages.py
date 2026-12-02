@@ -132,7 +132,8 @@ def test_the_page_shows_the_app_in_place_never_forwarding(tmp_path):
     assert "iframe" in html
     # Same-origin frames may go fullscreen by default in Chromium, not in
     # every browser; the app's corner button needs it.
-    assert "f.allow = 'autoplay; fullscreen';" in html and "f.allowFullscreen = true;" in html
+    assert re.search(r"\.allow\s*=\s*'autoplay; fullscreen'", html)
+    assert re.search(r"\.allowFullscreen\s*=\s*true", html)
     assert f"'#/s/{page.token}'" in html or f'"#/s/{page.token}"' in html
 
 

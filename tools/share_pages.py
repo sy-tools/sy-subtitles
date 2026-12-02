@@ -129,6 +129,7 @@ def _frame(ref: str, fetch) -> Frame | None:
 # stand's `repo` goes on in the app's own query.
 _FRAME = """var p = new URLSearchParams(location.search), repo = p.get('repo');
 p.delete('repo');
+if (p.get('c') === 'd' || p.get('c') === 'l') document.documentElement.dataset.theme = p.get('c') === 'd' ? 'dark' : 'light';
 var q = p.toString();
 var f = document.createElement('iframe');
 f.src = '../../' + (repo ? '?repo=' + encodeURIComponent(repo) : '') + %s + (q ? '?' + q : '');
@@ -138,10 +139,13 @@ f.title = document.title;
 document.body.appendChild(f);
 f.focus();"""
 
-# The app fills the page; color-scheme keeps the moment before it paints
-# from flashing white on a dark screen.
+# The app fills the page. The page's own background is what a phone shows in
+# the bands it leaves around it (the notch, in landscape), where the app's
+# safe-area padding cannot reach from inside a frame: the player surface
+# (--bg3), in the link's theme, as the app pads them. color-scheme keeps the
+# moment before the tokens load from flashing white on a dark screen.
 _STYLE = (
-    ":root{color-scheme:light dark}html,body{margin:0;height:100%;overflow:hidden}"
+    ":root{color-scheme:light dark}html{background:var(--bg3)}html,body{margin:0;height:100%;overflow:hidden}"
     "iframe{position:fixed;inset:0;width:100%;height:100%;border:0}"
 )
 
@@ -177,6 +181,7 @@ def page_html(page: SharePage, pages_base: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_esc(page.title)}</title>
 {metas}
+<link rel="stylesheet" href="../../css/tokens.css">
 <style>{_STYLE}</style>
 </head>
 <body>
