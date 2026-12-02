@@ -7,12 +7,14 @@ name: Burn subtitles
 # from the RIGHT because the leading label is free text and may contain " · ".
 # No truncation guard: GitHub keeps a 422-character display_title intact, and
 # this format's worst case over the corpus is ~365.
+# A below-layout render adds one field before the request id; an overlay render
+# does not, so a page still running an older shell keeps listing those.
 run-name: >-
   ${{ inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug) }}
   · ${{ inputs.talk_id }}/${{ inputs.video_slug }}
   · ${{ github.actor }}
   · ${{ inputs.subs_scale || '100' }}%
-  · ${{ inputs.clip || 'full' }}
+  · ${{ inputs.clip || 'full' }}${{ inputs.layout == 'below' && format(' · below-{0}-{1}', inputs.frame, inputs.theme) || '' }}
   · ${{ inputs.request_id }}
 
 on:
@@ -25,7 +27,9 @@ on:
         description: Video subfolder name
         required: true
       font_ratio:
-        description: Subtitle font height as a fraction of frame height
+        description: >-
+          Subtitle font height as a fraction of frame height. layout=below: of
+          the OUTPUT frame's height, before the band's own cap
         required: true
         default: "0.0711"
       padtop_ratio:
@@ -53,8 +57,6 @@ on:
           back to talk_id/video_slug without it
         required: false
         default: ""
-      # Ten inputs, the limit workflow_dispatch has historically allowed: check
-      # the current one before adding an eleventh.
       subs_scale:
         description: >-
           Subtitle size set in the preview, whole percent (10-1000). Recorded in
@@ -65,6 +67,21 @@ on:
         description: >-
           Render only START_MS-END_MS of the video, e.g. 60000-90000; empty
           renders all of it
+        required: false
+        default: ""
+      layout:
+        description: >-
+          over draws the subtitles on the picture. below extends the frame and
+          puts them in a band under the picture, as fullscreen's second layout
+          does; it needs frame and theme
+        required: false
+        default: over
+      frame:
+        description: "layout=below only: the output frame's aspect as W:H, e.g. 16:9"
+        required: false
+        default: ""
+      theme:
+        description: "layout=below only: light or dark, the interface theme the band is painted in"
         required: false
         default: ""
 
@@ -129,6 +146,9 @@ jobs:
           SUBS_SCALE: ${{ inputs.subs_scale }}
           CLIP: ${{ inputs.clip }}
           REQUEST_ID: ${{ inputs.request_id }}
+          LAYOUT: ${{ inputs.layout }}
+          FRAME: ${{ inputs.frame }}
+          THEME: ${{ inputs.theme }}
         run: |
           set -euo pipefail
           # --flag="$VALUE", never two words: argparse reads a clip such as
@@ -137,7 +157,8 @@ jobs:
           # right, so an unchecked one could forge the fields before it.
           python3 -m tools.workflow_validation_cli \
             --talk-id "$TALK_ID" --video-slug "$VIDEO_SLUG" \
-            --subs-scale="$SUBS_SCALE" --clip="$CLIP" --request-id="$REQUEST_ID"
+            --subs-scale="$SUBS_SCALE" --clip="$CLIP" --request-id="$REQUEST_ID" \
+            --layout="$LAYOUT" --frame="$FRAME" --theme="$THEME"
           test -f "content/talks/$TALK_ID/$VIDEO_SLUG/final/uk.srt" \
             || { echo "::error::no final/uk.srt for $TALK_ID/$VIDEO_SLUG"; exit 1; }
           # Checked here so a video no runner can fetch (no link, or YouTube
@@ -153,6 +174,7 @@ jobs:
           import os
           import sys
 
+          from tools.burn_below import BELOW_FONT_RATIO_MAX, BELOW_FONT_RATIO_MIN
           from tools.burn_geometry import FONT_RATIO_MAX, FONT_RATIO_MIN
 
           BOUNDS = {
@@ -160,6 +182,10 @@ jobs:
               "PADTOP_RATIO": (0.0, 0.5),
               "PADBOT_RATIO": (0.0, 0.5),
           }
+          # A below render sizes its text from the frame, not the video, and
+          # is limited by the band's share of that frame rather than this band.
+          if os.environ["LAYOUT"] == "below":
+              BOUNDS["FONT_RATIO"] = (BELOW_FONT_RATIO_MIN, BELOW_FONT_RATIO_MAX)
           for name, (low, high) in BOUNDS.items():
               raw = os.environ[name]
               try:
@@ -200,6 +226,9 @@ jobs:
           PADTOP_RATIO: ${{ inputs.padtop_ratio }}
           PADBOT_RATIO: ${{ inputs.padbot_ratio }}
           CLIP: ${{ inputs.clip }}
+          LAYOUT: ${{ inputs.layout }}
+          FRAME: ${{ inputs.frame }}
+          THEME: ${{ inputs.theme }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/burn/out
@@ -242,7 +271,10 @@ jobs:
               --padbot-ratio "$PADBOT_RATIO" \
               --ass-out /tmp/burn/subs.ass \
               --progress-file /tmp/burn/progress.txt \
-              --clip="$CLIP"
+              --clip="$CLIP" \
+              --layout "$LAYOUT" \
+              --frame="$FRAME" \
+              --theme="$THEME"
             echo $? > /tmp/burn/exit_code
           ' > /tmp/burn/render.log 2>&1 < /dev/null &
           # Return only once ffmpeg has written its first sample, so the first

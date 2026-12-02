@@ -6,6 +6,7 @@ from tools.workflow_validation import (
     DRIVE_ID_RE,
     YOUTUBE_ID_RE,
     InvalidWorkflowInput,
+    validate_burn_layout,
     validate_clip,
     validate_git_ref,
     validate_request_id,
@@ -484,3 +485,40 @@ def test_cli_refuses_a_request_id_that_forges_run_name_fields(capsys: pytest.Cap
         main([f"--request-id={FORGED_REQUEST_ID}"])
     assert excinfo.value.code == 1
     assert capsys.readouterr().err.startswith("::error::invalid request_id")
+
+
+@pytest.mark.parametrize(
+    ("layout", "frame", "theme"),
+    [
+        ("over", "", ""),
+        ("below", "16:9", "dark"),
+        ("below", "9:16", "light"),
+        ("below", "1568:757", "light"),
+    ],
+)
+def test_burn_layout_accepts_the_two_layouts_as_the_spa_sends_them(layout: str, frame: str, theme: str) -> None:
+    validate_burn_layout(layout, frame, theme)
+
+
+@pytest.mark.parametrize(
+    ("layout", "frame", "theme", "word"),
+    [
+        ("", "", "", "layout"),
+        ("beside", "16:9", "dark", "layout"),
+        ("Below", "16:9", "dark", "layout"),
+        ("below", "", "dark", "frame"),
+        ("below", "16x9", "dark", "frame"),
+        ("below", "16:9 · req-a-1", "dark", "frame"),
+        ("below", "1:9", "dark", "frame"),
+        ("below", "16:9", "", "theme"),
+        ("below", "16:9", "sepia", "theme"),
+        ("below", "16:9", "dark · req-a-1", "theme"),
+        # An overlay render writes neither into its run name, so one that
+        # carries them was dispatched by something that misunderstands it.
+        ("over", "16:9", "", "frame"),
+        ("over", "", "dark", "theme"),
+    ],
+)
+def test_burn_layout_rejects_the_rest(layout: str, frame: str, theme: str, word: str) -> None:
+    with pytest.raises(InvalidWorkflowInput, match=word):
+        validate_burn_layout(layout, frame, theme)

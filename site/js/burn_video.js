@@ -154,41 +154,60 @@ var BURN_RUN_SCALE_RE = /^([1-9][0-9]{1,3})%$/;
 var BURN_RUN_CLIP_RE = /^(0|[1-9][0-9]{0,8})-([1-9][0-9]{0,8})$/;
 var BURN_RUN_REQUEST_RE = /^req-[a-z0-9]+-[a-z0-9]+$/;
 
+// The frame mirrors _FRAME_RE in tools/burn_below.py; the themes, BURN_THEMES in
+// tools/workflow_validation.py.
+var BURN_RUN_BELOW_RE = /^below-([1-9][0-9]{0,4}:[1-9][0-9]{0,4})-(light|dark)$/;
+
 // Every run is named
 //   {label} · {talk_id}/{video_slug} · {actor} · {subs_scale}% · {START-END or full} · {request_id}
-// so the runs list alone describes every video. A name that does not fit
-// (an old two-segment "label · request_id" among them) yields null.
+// so the runs list alone describes every video. A render with the subtitles
+// below the picture has one more field, before the request id:
+//   … · {START-END or full} · below-{W:H}-{theme} · {request_id}
+// A name that does not fit (an old two-segment "label · request_id" among
+// them) yields null.
 function parseBurnRunTitle(title) {
   if (typeof title !== 'string') return null;
   // Cut from the RIGHT, one separator at a time, rather than split: the
   // free-text label may contain the separator or end in half of one
   // ("Ganesha Puja ·"), and a split would read every field one place over. No
-  // field may contain a space, so the five cuts can only land between fields.
-  var fields = [];
+  // field may contain a space, so the cuts can only land between fields.
   var label = title;
-  for (var f = 0; f < 5; f++) {
+  function cut() {
     var at = label.lastIndexOf(BURN_TITLE_SEP);
     if (at < 0) return null;
-    fields.unshift(label.slice(at + BURN_TITLE_SEP.length));
+    var field = label.slice(at + BURN_TITLE_SEP.length);
     label = label.slice(0, at);
+    return field;
   }
-  var place = BURN_RUN_PLACE_RE.exec(fields[0]);
-  var scale = BURN_RUN_SCALE_RE.exec(fields[2]);
-  if (!place || !BURN_RUN_ACTOR_RE.test(fields[1]) || !scale
-      || !BURN_RUN_REQUEST_RE.test(fields[4])) {
+  var requestField = cut();
+  var clipField = cut();
+  // Only a well-formed field is the layout's; anything else in this place is
+  // the clip, and a malformed one then fails as a clip instead of shifting
+  // every field before it.
+  var layout = clipField === null ? null : BURN_RUN_BELOW_RE.exec(clipField);
+  if (layout) clipField = cut();
+  var scaleField = cut();
+  var actorField = cut();
+  var placeField = cut();
+  if (placeField === null) return null;
+  var place = BURN_RUN_PLACE_RE.exec(placeField);
+  var scale = BURN_RUN_SCALE_RE.exec(scaleField);
+  if (!place || !BURN_RUN_ACTOR_RE.test(actorField) || !scale
+      || !BURN_RUN_REQUEST_RE.test(requestField)) {
     return null;
   }
   var scalePct = Number(scale[1]);
   if (scalePct < BURN_SCALE_PCT_MIN || scalePct > BURN_SCALE_PCT_MAX) return null;
   var clip = null;
-  if (fields[3] !== 'full') {
-    var span = BURN_RUN_CLIP_RE.exec(fields[3]);
+  if (clipField !== 'full') {
+    var span = BURN_RUN_CLIP_RE.exec(clipField);
     if (!span || Number(span[1]) >= Number(span[2])) return null;
     clip = { startMs: Number(span[1]), endMs: Number(span[2]) };
   }
   return { label: label, talkId: place[1],
-           videoSlug: place[2], actor: fields[1], scalePct: scalePct, clip: clip,
-           requestId: fields[4] };
+           videoSlug: place[2], actor: actorField, scalePct: scalePct, clip: clip,
+           below: layout ? { frame: layout[1], theme: layout[2] } : null,
+           requestId: requestField };
 }
 
 // Each rule stops one way of listing a video wrongly:

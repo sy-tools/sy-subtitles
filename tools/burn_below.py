@@ -40,6 +40,13 @@ _FRAME_RE = re.compile(r"([1-9][0-9]{0,4}):([1-9][0-9]{0,4})")
 # Past this the whole frame is scaled down, picture included.
 MAX_FRAME_SIDE = 1920
 
+# What --font-ratio may be for this layout: the font as a share of the frame's
+# height BEFORE the band's cap, which does the real limiting. The smallest
+# scale on the narrowest frame is 0.008 and the largest on the widest 0.48;
+# the bounds sit just outside, so a float's last digit never refuses a render.
+BELOW_FONT_RATIO_MIN = 0.005
+BELOW_FONT_RATIO_MAX = 0.5
+
 # Any size works: the layout is the same at every resolution. Large, so the
 # share it yields carries no rounding of its own.
 _UNIT = 1000.0

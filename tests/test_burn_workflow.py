@@ -54,15 +54,35 @@ CONTRACT_STEPS = [
 ]
 
 
+# The one expression that writes a field of its own, separator included: a
+# below-layout render says so, an overlay render keeps the name it always had.
+BELOW_FIELD = "inputs.layout == 'below' && format(' · below-{0}-{1}', inputs.frame, inputs.theme) || ''"
+
 # run-name, split on its " · " separators. Read back by the SPA from the right.
 RUN_NAME_SEGMENTS = [
     "${{ inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug) }}",
     "${{ inputs.talk_id }}/${{ inputs.video_slug }}",
     "${{ github.actor }}",
     "${{ inputs.subs_scale || '100' }}%",
-    "${{ inputs.clip || 'full' }}",
+    "${{ inputs.clip || 'full' }}${{ " + BELOW_FIELD + " }}",
     "${{ inputs.request_id }}",
 ]
+
+RUN_NAME_VALUES = {
+    "inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug)": "Puja · Part 2 — Talk",
+    "inputs.talk_id": "1993-09-19_Ganesha-Puja-Cabella",
+    "inputs.video_slug": "talk",
+    "github.actor": "SlavaSubotskiy",
+    "inputs.subs_scale || '100'": "120",
+    "inputs.clip || 'full'": "60000-90000",
+    "inputs.request_id": "req-abc-1",
+}
+
+
+def _rendered_run_name(below_field):
+    values = dict(RUN_NAME_VALUES, **{BELOW_FIELD: below_field})
+    return re.sub(r"\$\{\{ (.+?) \}\}", lambda m: values[m.group(1)], _doc()["run-name"])
+
 
 # "1993" in Arabic-Indic digits. Python's \d matches these, a browser's does not
 # — so this is the one string that tells the two apart, and the run-name patterns
@@ -105,7 +125,20 @@ class TestInputs:
             "run_label",
             "subs_scale",
             "clip",
+            "layout",
+            "frame",
+            "theme",
         }
+
+    def test_the_layout_inputs_are_optional_and_default_to_the_overlay_burn(self):
+        # A dispatch that sends none of them — every SPA from before the below
+        # layout, and every hand-started run — must render as it always did.
+        inputs = _doc()[True]["workflow_dispatch"]["inputs"]
+        assert inputs["layout"]["required"] is False
+        assert inputs["layout"]["default"] == "over"
+        for name in ("frame", "theme"):
+            assert inputs[name]["required"] is False
+            assert inputs[name]["default"] == ""
 
     def test_the_two_render_record_inputs_are_optional_with_neutral_defaults(self):
         # A dispatch that sends neither — a hand-started run, or an SPA from
@@ -119,7 +152,20 @@ class TestInputs:
     def test_run_name_is_the_six_segments_in_the_contract_order(self):
         # The SPA parses display_title back into these fields, so the order and
         # the " · " separator are a contract, not formatting.
-        assert _doc()["run-name"].split(" · ") == RUN_NAME_SEGMENTS
+        assert _doc()["run-name"] == " · ".join(RUN_NAME_SEGMENTS)
+
+    def test_an_overlay_render_keeps_the_five_fields_it_always_had(self):
+        # A page still running an older shell lists videos by reading exactly
+        # five fields; an overlay run named any other way would vanish from it.
+        label, *fields = _rendered_run_name("").rsplit(" · ", 5)
+        assert label == "Puja · Part 2 — Talk"
+        assert fields == ["1993-09-19_Ganesha-Puja-Cabella/talk", "SlavaSubotskiy", "120%", "60000-90000", "req-abc-1"]
+
+    def test_a_below_render_names_its_frame_and_theme_before_the_request_id(self):
+        label, *fields = _rendered_run_name(" · below-16:9-dark").rsplit(" · ", 6)
+        assert label == "Puja · Part 2 — Talk"
+        assert fields[-2:] == ["below-16:9-dark", "req-abc-1"]
+        assert fields[-3] == "60000-90000"
 
     def test_run_name_leads_with_the_human_label_and_ends_with_request_id(self):
         # The label first: a run is found by eye in the Actions list, the way a
@@ -129,23 +175,6 @@ class TestInputs:
         segments = _doc()["run-name"].split(" · ")
         assert "inputs.run_label" in segments[0]
         assert segments[-1] == "${{ inputs.request_id }}"
-
-    def test_a_label_containing_the_separator_still_parses_from_the_right(self):
-        # The label is free text; the SPA reads the last five segments from the
-        # right, so a " · " inside the label shifts nothing.
-        values = {
-            "inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug)": "Puja · Part 2 — Talk",
-            "inputs.talk_id": "1993-09-19_Ganesha-Puja-Cabella",
-            "inputs.video_slug": "talk",
-            "github.actor": "SlavaSubotskiy",
-            "inputs.subs_scale || '100'": "120",
-            "inputs.clip || 'full'": "60000-90000",
-            "inputs.request_id": "req-abc-1",
-        }
-        title = re.sub(r"\$\{\{ (.+?) \}\}", lambda m: values[m.group(1)], _doc()["run-name"])
-        label, *fields = title.rsplit(" · ", 5)
-        assert label == "Puja · Part 2 — Talk"
-        assert fields == ["1993-09-19_Ganesha-Puja-Cabella/talk", "SlavaSubotskiy", "120%", "60000-90000", "req-abc-1"]
 
     def test_the_content_ref_defaults_to_the_published_subtitles(self):
         # A hand-started run that names no ref renders what is on main, which is
@@ -293,6 +322,14 @@ class TestValidation:
         assert '--subs-scale="$SUBS_SCALE"' in run
         assert '--clip="$CLIP"' in run
 
+    def test_guard_cli_checks_the_layout_with_its_frame_and_theme(self):
+        step = _step("Validate inputs")
+        for env, name in (("LAYOUT", "layout"), ("FRAME", "frame"), ("THEME", "theme")):
+            assert step["env"][env] == "${{ inputs." + name + " }}"
+        run = _commands(step["run"])
+        for flag in ('--layout="$LAYOUT"', '--frame="$FRAME"', '--theme="$THEME"'):
+            assert flag in run, flag
+
     @pytest.mark.integration
     @pytest.mark.parametrize(
         ("ratios", "exit_code"),
@@ -320,9 +357,35 @@ class TestValidation:
             FONT_RATIO=ratios[0],
             PADTOP_RATIO=ratios[1],
             PADBOT_RATIO=ratios[2],
+            LAYOUT="over",
         )
         done = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
         assert done.returncode == exit_code, f"{ratios} -> {done.returncode}: {done.stdout}"
+
+    @pytest.mark.integration
+    @pytest.mark.parametrize(
+        ("font_ratio", "exit_code"),
+        [
+            ("0.0711", 0),
+            ("0.3", 0),  # past the overlay band: the frame's own cap limits a below render
+            ("0.5", 0),
+            ("0.005", 0),
+            ("0.51", 1),
+            ("0.004", 1),
+            ("0", 1),
+            ("nan", 1),
+        ],
+    )
+    def test_a_below_render_has_its_own_font_band(self, font_ratio, exit_code):
+        run = _step("Validate inputs")["run"]
+        script = "set -euo pipefail\n" + run[run.index("python3 - <<") :]
+        env = dict(os.environ, FONT_RATIO=font_ratio, PADTOP_RATIO="0.0741", PADBOT_RATIO="0.0333", LAYOUT="below")
+        done = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+        assert done.returncode == exit_code, f"{font_ratio} -> {done.returncode}: {done.stdout}"
+
+    def test_the_below_font_band_comes_from_the_frame_module(self):
+        run = _step("Validate inputs")["run"]
+        assert "from tools.burn_below import BELOW_FONT_RATIO_MAX, BELOW_FONT_RATIO_MIN" in run
 
     def test_the_font_ratio_band_comes_from_the_geometry_file(self):
         """The guard, the burner and the browser clamp share one font band.
@@ -386,7 +449,8 @@ class TestSpaContract:
         import ast
 
         separator = ast.literal_eval(self._js("BURN_TITLE_SEP"))
-        assert _doc()["run-name"].split(separator) == RUN_NAME_SEGMENTS
+        assert _doc()["run-name"] == separator.join(RUN_NAME_SEGMENTS)
+        assert f"format('{separator}below-" in BELOW_FIELD
 
     @staticmethod
     def _js_regex(name):
@@ -424,6 +488,39 @@ class TestSpaContract:
         for value in ["req-abc", "req--1", "req-ABC-1", "req-abc-1-x", "xreq-abc-1", "req-abc-1 "]:
             assert not REQUEST_ID_RE.fullmatch(value), value
             assert not spa.fullmatch(value), value
+
+    def test_the_spa_reads_back_every_frame_and_theme_the_workflow_lets_through(self):
+        # The field sits just before the request id. One the guard accepts and
+        # the SPA cannot read would be taken for the clip, and the video would
+        # never be listed; the reverse cannot happen to a run that succeeded.
+        from tools.workflow_validation import BURN_THEMES, InvalidWorkflowInput, validate_burn_layout
+
+        field = self._js_regex("BURN_RUN_BELOW_RE")
+        frames = ["16:9", "9:16", "4:3", "20:9", "16:10", "1568:757", "2:5", "3:1", "99999:40000"]
+        frames += [
+            "16x9",
+            "016:9",
+            "16:09",
+            "1:9",
+            "9:1",
+            "100000:9",
+            "16:9 ",
+            " 16:9",
+            "16:9:1",
+            "",
+            ARABIC_INDIC_1993 + ":1000",
+        ]
+        themes = [*BURN_THEMES, "sepia", "Dark", "", "dark "]
+        accepted = 0
+        for frame in frames:
+            for theme in themes:
+                try:
+                    validate_burn_layout("below", frame, theme)
+                except InvalidWorkflowInput:
+                    continue
+                accepted += 1
+                assert field.fullmatch(f"below-{frame}-{theme}"), (frame, theme)
+        assert accepted == 9 * len(BURN_THEMES)
 
     def test_the_subtitle_size_band_is_the_same_number_in_the_spa(self):
         # The SPA clamps the measured size into this band before dispatching and
@@ -507,6 +604,16 @@ class TestBurn:
         run = _step("Start render")["run"]
         assert "tools.burn_subtitles" in run
         for flag in ("--font-ratio", "--padtop-ratio", "--padbot-ratio"):
+            assert flag in run, flag
+
+    def test_passes_the_layout_with_its_frame_and_theme(self):
+        step = _step("Start render")
+        for env, name in (("LAYOUT", "layout"), ("FRAME", "frame"), ("THEME", "theme")):
+            assert step["env"][env] == "${{ inputs." + name + " }}"
+        run = _commands(step["run"])
+        # The equals form for the two that may be empty: argparse reads a bare
+        # empty word after a flag as a missing value on some Pythons.
+        for flag in ('--layout "$LAYOUT"', '--frame="$FRAME"', '--theme="$THEME"'):
             assert flag in run, flag
 
     def test_burns_the_validated_ukrainian_srt(self):
@@ -662,6 +769,9 @@ class TestRenderLauncherInjection:
             TALK_ID=f'x"; touch {pwned}; #',
             VIDEO_SLUG=f"v'; touch {pwned}; #",
             CLIP=f'1"; touch {pwned}; #',
+            LAYOUT=f'below"; touch {pwned}; #',
+            FRAME=f"16:9'; touch {pwned}; #",
+            THEME=f'dark"; touch {pwned}; #',
             FONT_RATIO="0.0711",
             PADTOP_RATIO="0.0741",
             PADBOT_RATIO="0.0333",
