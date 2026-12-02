@@ -95,6 +95,20 @@ def test_the_box_is_recorded_once_fullscreen_below_is_really_on_screen(page):  #
     assert page.evaluate("() => localStorage.getItem('sy.fs_below_box')") == "1280x720"
 
 
+def test_the_box_is_recorded_when_the_browser_answers_even_if_nothing_is_laid_out_again(page):  # noqa: F811
+    """A window already as large as the screen is not laid out again on entering fullscreen.
+
+    The band's own layout would then never see the settled box, so the answer
+    itself (fullscreenchange) records it.
+    """
+    page.evaluate("() => localStorage.removeItem('sy.fs_below_box')")
+    _enter_below(page, 1280, 720)
+    assert page.evaluate("() => localStorage.getItem('sy.fs_below_box')") is None
+    page.evaluate(PRETEND_NATIVE_FULLSCREEN)
+    page.evaluate("() => document.dispatchEvent(new Event('fullscreenchange'))")
+    assert page.evaluate("() => localStorage.getItem('sy.fs_below_box')") == "1280x720"
+
+
 def test_the_overlay_layouts_box_is_never_recorded(page):  # noqa: F811
     page.evaluate("() => localStorage.removeItem('sy.fs_below_box')")
     _enter_below(page, 1280, 720)

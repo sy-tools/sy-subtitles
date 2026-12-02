@@ -660,8 +660,9 @@ screen", which is **not** `screen.width × screen.height` everywhere: a notched
 laptop reports the whole panel while fullscreen fills the area under the notch,
 and a phone without the Fullscreen API fills the viewport. So the page records
 the player container's size each time fullscreen-below settles
-(`sy.fs_below_box`) and orders that; the screen's own size is only the answer
-before the first record. The band on screen pads its sides down to the burner's
+(`sy.fs_below_box`) and orders that. Before the first record the answer is
+the screen's own size where the browser can hand the screen over, and the
+window's where it cannot. The band on screen pads its sides down to the burner's
 wrap limit, as the overlay layout does, so the render breaks every line where
 the screen broke it — `tests/test_burn_below_fidelity.py` compares the two in
 pixels, libass against Chromium.

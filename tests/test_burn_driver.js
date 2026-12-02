@@ -580,9 +580,20 @@ describe('burn driver factory: the subtitles below the picture', () => {
 
   it('is off until asked for: the dispatch is the overlay render\'s, input for input', async () => {
     const page = fakePage();
+    // Everything a below render would read is set, and none of it may leak in.
+    page.store.set(BELOW.BELOW_BOX_KEY, '1728x1080');
+    page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
+    page.themeAttr = 'dark';
     driverOn(page);
     await page.driver.startBurn();
-    for (const key of ['layout', 'frame', 'theme']) assert.ok(!(key in page.lastDispatch().inputs), key);
+    const d = page.lastDispatch();
+    const ratios = BURN_VIDEO.measureBurnRatios({ videoWidth: 16, videoHeight: 9, subsScale: 1 });
+    assert.deepStrictEqual(d.inputs, {
+      talk_id: 't', video_slug: 'v', request_id: d.inputs.request_id, source_ref: 'main',
+      run_label: 'Ganesha Puja — Talk, Cabella', subs_scale: '100', clip: '',
+      font_ratio: String(ratios.font_ratio), padtop_ratio: String(ratios.padtop_ratio),
+      padbot_ratio: String(ratios.padbot_ratio),
+    });
   });
 
   it('ticked, the next render is ordered below the picture and stays so across a reload', async () => {
@@ -621,10 +632,24 @@ describe('burn driver factory: the subtitles below the picture', () => {
 
   it('falls back to the screen itself before fullscreen was ever opened here', async () => {
     const page = fakePage();
+    page.els['view-preview'].requestFullscreen = () => {};
     choose(page, { on: true, frame: 'screen', scale: null });
     driverOn(page);
     await page.driver.startBurn();
     assert.strictEqual(page.lastDispatch().inputs.frame, '1728:1117');
+  });
+
+  it('falls back to the window where the browser has no fullscreen to give', async () => {
+    // A phone without the Fullscreen API fills the viewport, and its
+    // screen.width x height stays upright however the phone is held.
+    const page = fakePage();
+    page.screen = { width: 390, height: 844 };
+    page.window.innerWidth = 844;
+    page.window.innerHeight = 390;
+    choose(page, { on: true, frame: 'screen', scale: null });
+    driverOn(page);
+    await page.driver.startBurn();
+    assert.strictEqual(page.lastDispatch().inputs.frame, '844:390');
   });
 
   it('follows the system theme while the interface does', async () => {
@@ -678,6 +703,17 @@ describe('burn driver factory: the subtitles below the picture', () => {
     page.driver.updateExportUi();
     assert.strictEqual(page.els['burn-below'].checked, true);
     assert.strictEqual(page.els['burn-below-detail'].textContent, 'T:export.below_screen · 16:10 · T:history.scale');
+  });
+
+  it('puts the frame\'s name and the size in percent into the line, not their placeholders', () => {
+    const page = fakePage();
+    choose(page, { on: true, frame: 'screen', scale: null });
+    page.store.set(BELOW.BELOW_BOX_KEY, '1728x1080');
+    page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
+    page.deps.t = (k) => ({ 'history.scale': '{n}%', 'export.below_screen': 'this screen' }[k] || 'T:' + k);
+    driverOn(page);
+    page.driver.updateExportUi();
+    assert.strictEqual(page.els['burn-below-detail'].textContent, 'this screen · 16:10 · 130%');
   });
 
   it('names a chosen frame without calling it this screen', () => {
@@ -958,6 +994,15 @@ describe('burn driver factory: downloads', () => {
     assert.strictEqual(rowPart(page, 8, 'export-history__detail').textContent, 'T:history.scale · T:history.full');
   });
 
+  it('names the frame of a below video as a screen would be named, at the size it was made', async () => {
+    const page = historyPage([historyRun(9, { below: 'below-1728:1080-dark', scale: 130 })]);
+    page.deps.t = (k) => ({ 'history.scale': '{n}%', 'history.below': 'below {frame}', 'history.full': 'full' }[k] || 'T:' + k);
+    driverOn(page);
+    page.driver.toggleExportMenu();
+    await settle();
+    assert.strictEqual(rowPart(page, 9, 'export-history__detail').textContent, '130% · full · below 16:10');
+  });
+
   it('names a missing Actions permission when the list cannot be read', async () => {
     const page = historyPage([]);
     page.historyResult = () => Promise.reject(Object.assign(new Error('no'), { status: 403 }));
@@ -966,6 +1011,18 @@ describe('burn driver factory: downloads', () => {
     await settle();
     assert.strictEqual(page.els['burn-history-note'].textContent, 'T:burn.no_actions_permission');
     assert.strictEqual(page.els['burn-history-note'].hidden, false);
+  });
+
+  it('saves a below video under a name of its own, never over the overlay render\'s', async () => {
+    const page = historyPage([historyRun(7, { below: 'below-9:16-dark' })]);
+    page.artifacts = [{ id: 9, size_in_bytes: ZIP.length, expired: false }];
+    page.respond = () => Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, body: bodyOf(ZIP) });
+    driverOn(page);
+    page.driver.toggleExportMenu();
+    await settle();
+    await page.driver.downloadBurned(7);
+    const anchor = page.created[page.created.length - 1];
+    assert.strictEqual(anchor.download, TALK + '__' + SLUG + '__uk__below-9x16-dark.mp4');
   });
 
   it('downloads a listed video into memory where there is no save dialog', async () => {

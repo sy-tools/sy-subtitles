@@ -378,11 +378,22 @@ function createBurnDriver(deps) {
       render: resolveBelowRender({
         choice: choice,
         box: readBelowBox(storage),
-        screen: win.screen ? { w: win.screen.width, h: win.screen.height } : null,
+        screen: fullscreenRoom(),
         deviceScale: readBelowDeviceScale(storage),
         theme: resolvedTheme(doc.documentElement.getAttribute('data-theme'), !!(media && media.matches))
       })
     };
+  }
+
+  // The box fullscreen would fill, for a device that has not recorded one yet:
+  // the screen where the browser can hand it over, the window where it cannot
+  // (a phone without the Fullscreen API fills the viewport, and its
+  // screen.width x height stays upright however the phone is held).
+  function fullscreenRoom() {
+    var view = doc.getElementById('view-preview');
+    var canTakeScreen = !!(view && (view.requestFullscreen || view.webkitRequestFullscreen));
+    if (canTakeScreen && win.screen) return { w: win.screen.width, h: win.screen.height };
+    return { w: win.innerWidth, h: win.innerHeight };
   }
 
   function belowScaleText(scale) {
