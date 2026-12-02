@@ -64,7 +64,7 @@ def _frame(pg):
                 box: rect(vp),
                 bar: rect(bar),
                 container: rect(vp.querySelector('.player-container')),
-                chips: chips.map(c => ({id: c.dataset.frame, checked: c.getAttribute('aria-checked') === 'true',
+                chips: chips.map(c => ({id: c.dataset.frame, checked: c.getAttribute('aria-pressed') === 'true',
                                         text: c.textContent.trim()})),
                 native: !!document.fullscreenElement,
                 shield: document.getElementById('fs-idle-shield').dataset.state || '',
@@ -74,6 +74,8 @@ def _frame(pg):
                 cssScale: document.documentElement.style.getPropertyValue('--fs-below-scale'),
                 recordedBox: localStorage.getItem('sy.fs_below_box'),
                 markers: (previewState.markers || []).length,
+                focus: document.activeElement ? (document.activeElement.id || document.activeElement.dataset.frame || '') : '',
+                bodyOverflow: getComputedStyle(document.body).overflow,
                 viewport: [innerWidth, innerHeight],
             };
         }"""
@@ -298,3 +300,44 @@ def test_closing_gives_the_page_back_as_it_was(page):  # noqa: F811
     assert "sy-fs-frame" not in left["bodyClass"]
     assert left["transform"] in ("none", "")
     assert json.dumps(left)
+
+
+def test_the_keyboard_lands_on_the_chosen_frame_and_goes_back_where_it_came_from(page):  # noqa: F811
+    _open(page, choice={"on": False, "frame": "4:3", "scale": None})
+    assert _frame(page)["focus"] == "4:3", "opened, the toolbar has the keyboard, on the frame in use"
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    _settle(page)
+    f = _frame(page)
+    assert [c["id"] for c in f["chips"] if c["checked"]] == ["20:9"], "the next chip, chosen from the keyboard"
+    assert f["focus"] == "20:9", "repainting the chips must not drop the keyboard"
+    # Signed out, as this page is, the render's controls are not displayed and
+    # cannot take focus; a reviewer who opened the preview had them on screen.
+    page.evaluate("() => document.querySelectorAll('[data-gh-only]').forEach(el => { el.style.display = ''; })")
+    page.keyboard.press("Escape")
+    _settle(page)
+    page.wait_for_function("() => !document.getElementById('export-menu').hidden")
+    assert page.evaluate("() => document.activeElement && document.activeElement.id") == "btn-burn-frame"
+
+
+def test_the_page_behind_does_not_scroll(page):  # noqa: F811
+    _open(page)
+    assert _frame(page)["bodyOverflow"] == "hidden"
+    page.keyboard.press("Escape")
+    _settle(page)
+    assert _frame(page)["bodyOverflow"] != "hidden"
+
+
+def test_leaving_the_page_closes_it_and_keeps_nothing(page):  # noqa: F811
+    before = {"on": False, "frame": "4:3", "scale": None}
+    _open(page, choice=before)
+    _pick(page, "9:16")
+    page.evaluate("() => { location.hash = '#/'; }")
+    page.wait_for_function("() => !document.getElementById('view-preview').hasAttribute('data-fs-frame')")
+    _settle(page)
+    f = _frame(page)
+    assert f["layerHidden"] and not f["fsMode"]
+    assert f["choice"] == before
+    assert page.evaluate("() => document.getElementById('export-menu').hidden"), (
+        "the menu belongs to the page that was left; it must not be opened over another"
+    )

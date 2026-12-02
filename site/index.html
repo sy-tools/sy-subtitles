@@ -230,7 +230,7 @@
 <div id="fs-frame-layer" class="fs-frame-layer" hidden>
   <div class="fs-frame-bar" role="toolbar" aria-labelledby="fs-frame-title">
     <span id="fs-frame-title" class="fs-frame-bar__title" data-i18n="frame.title">Video frame</span>
-    <div id="fs-frame-chips" class="fs-frame-chips" role="radiogroup" aria-labelledby="fs-frame-title"></div>
+    <div id="fs-frame-chips" class="fs-frame-chips" role="group" aria-labelledby="fs-frame-title"></div>
     <span class="fs-frame-bar__actions">
       <button id="fs-frame-cancel" type="button" class="btn btn--ghost btn--sm" onclick="SPA.closeFramePreview(false)" data-i18n="modal.cancel">Cancel</button>
       <button id="fs-frame-done" type="button" class="btn btn--primary btn--sm" onclick="SPA.closeFramePreview(true)" data-i18n="frame.done">Done</button>
@@ -3146,19 +3146,28 @@ function paintFramePreview() {
   var wh = parseBurnFrame(render.frame);
   view.style.setProperty('--fs-frame-aspect', String(wh[0] / wh[1]));
   showBelowScale(render.scale);
-  // What "this screen" comes to is said on its chip; the others are their own names.
+  // What "this screen" comes to is said on its chip; the others are their own
+  // names. Built once and then repainted in place: a rebuilt chip would drop
+  // the keyboard's focus on every choice.
   var screenName = burnBelowRenderFor({ frame: 'screen', scale: null }).frameName;
-  chips.textContent = '';
-  burnFrameChoices().forEach(function(id) {
-    var chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'fs-frame-chip';
-    chip.setAttribute('role', 'radio');
-    chip.setAttribute('aria-checked', String(id === fsFrameDraft.frame));
-    chip.dataset.frame = id;
+  if (!chips.firstChild) {
+    burnFrameChoices().forEach(function(id) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'fs-frame-chip';
+      chip.dataset.frame = id;
+      chip.addEventListener('click', function() {
+        if (!fsFrameDraft) return;
+        fsFrameDraft.frame = id;
+        paintFramePreview();
+      });
+      chips.appendChild(chip);
+    });
+  }
+  Array.prototype.forEach.call(chips.children, function(chip) {
+    var id = chip.dataset.frame;
+    chip.setAttribute('aria-pressed', String(id === fsFrameDraft.frame));
     chip.textContent = id === 'screen' ? t('export.below_screen') + ' · ' + screenName : id;
-    chip.addEventListener('click', function() { fsFrameDraft.frame = id; paintFramePreview(); });
-    chips.appendChild(chip);
   });
   // The chips wrap on a narrow window, so the bar's height is measured, and
   // the frame is boxed under whatever it came to.
@@ -3181,6 +3190,10 @@ SPA.openFramePreview = function() {
   document.body.classList.add('sy-fs-frame');
   layer.hidden = false;
   paintFramePreview();
+  // The page under the scrim is out of reach; the keyboard starts on the
+  // frame in use.
+  var pressed = layer.querySelector('.fs-frame-chip[aria-pressed="true"]');
+  if (pressed) pressed.focus();
 };
 
 // keep: true for Done, false for Cancel and Escape.
@@ -3203,10 +3216,15 @@ SPA.closeFramePreview = function(keep) {
   // the two "create" items are one step away. After this turn, not in it: the
   // click on Done is still on its way to the document, where it counts as a
   // click outside the menu and would close it again.
+  // Only on the page it was opened from: a route change closes the preview
+  // too, and the menu belongs to the page that was left.
   setTimeout(function() {
     var menu = document.getElementById('export-menu');
     var button = document.getElementById('btn-export');
-    if (menu && menu.hidden && button && !button.disabled && !fsFramed()) toggleExportMenu();
+    if (!menu || !button || button.disabled || fsFramed() || !view.classList.contains('active')) return;
+    if (menu.hidden) toggleExportMenu();
+    var opener = document.getElementById('btn-burn-frame');
+    if (opener) opener.focus();
   }, 0);
 };
 
@@ -3221,6 +3239,9 @@ SPA.closeFramePreview = function(keep) {
     paintFramePreview();
   });
   window.addEventListener('resize', function() { if (fsFrameDraft) paintFramePreview(); });
+  // The frame is the preview view itself; over any other page it would be a
+  // box of nothing with a toolbar.
+  window.addEventListener('hashchange', function() { if (fsFrameDraft) SPA.closeFramePreview(false); });
 })();
 
 // Escape out of CSS-only fullscreen (native Esc is handled by the browser).

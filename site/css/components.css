@@ -1888,7 +1888,9 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
   cursor: pointer;
 }
 .fs-frame-chip:hover { border-color: var(--link); color: var(--link); }
-.fs-frame-chip[aria-checked="true"] { color: var(--fg); background: var(--bg4); border-color: var(--border3); }
+.fs-frame-chip[aria-pressed="true"] { color: var(--fg); background: var(--bg4); border-color: var(--border3); }
+/* The page under the scrim must not scroll behind it. */
+body.sy-fs-frame { overflow: hidden; }
 /* As large as fits under the toolbar, in the frame's shape, centred. The
    toolbar's height is measured (its chips wrap on a narrow window) and
    arrives as --fs-frame-bar-h. No safe-area padding: this is a box in the
