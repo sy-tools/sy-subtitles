@@ -235,6 +235,10 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 .stats-bar { display: flex; gap: 12px; flex-wrap: wrap; max-width: 800px; margin: 12px auto; padding: 0 20px; }
 .stat-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px;
   min-width: 80px; cursor: pointer; transition: border-color 0.15s; }
+/* A <button>, so the keyboard reaches it: drop what the UA gives a button and
+   the tile looks as the <div> it replaced did. */
+.stat-card { font: inherit; color: inherit; text-align: inherit; letter-spacing: inherit; text-transform: inherit; }
+.stat-card .num, .stat-card .label { display: block; }
 .stat-card:hover { border-color: var(--fg6); }
 .stat-card.active { border-color: var(--link); background: var(--stat-active-bg); }
 .stat-card .num { font-size: 22px; font-weight: 600; color: var(--fg); }

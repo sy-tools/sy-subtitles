@@ -1475,8 +1475,9 @@ function renderStats() {
   cards.forEach(function(c) {
     var active = activeFilter === c.filter ? ' active' : '';
     var num = hasSearch ? c.f + '<span style="font-size:12px;color:var(--fg5)">/' + c.t + '</span>' : '' + c.t;
-    bar.innerHTML += '<div class="stat-card ' + c.cls + active + '" data-filter="' + c.filter + '" onclick="SPA.filterTalks(\'' + c.filter + '\')">' +
-      '<div class="num">' + num + '</div><div class="label">' + c.label + '</div></div>';
+    bar.innerHTML += '<button type="button" class="stat-card ' + c.cls + active + '" data-filter="' + c.filter + '"' +
+      ' aria-pressed="' + (activeFilter === c.filter) + '" onclick="SPA.filterTalks(\'' + c.filter + '\')">' +
+      '<span class="num">' + num + '</span><span class="label">' + c.label + '</span></button>';
   });
   bar.style.display = 'flex';
 }
@@ -1952,6 +1953,7 @@ SPA.filterTalks = function(filter) {
   localStorage.setItem(activeFilterKey(), activeFilter);
   document.querySelectorAll('.stat-card').forEach(function(c) {
     c.classList.toggle('active', c.dataset.filter === activeFilter);
+    c.setAttribute('aria-pressed', String(c.dataset.filter === activeFilter));
   });
   renderIndex(document.getElementById('index-content'));
   syncIndexUrl();
