@@ -339,6 +339,10 @@ class TestPathClassification:
         assert not is_scanned_path("tests/fixtures/amruta_parsed.json")
         assert not is_scanned_path("tests/fixtures/pipeline_snapshots/x/work/uk_blocks.json")
 
+    def test_vendored_third_party_code_is_not_scanned(self):
+        assert not is_scanned_path("site/js/vendor/js-yaml.min.js")
+        assert not is_scanned_path("site/js/vendor/typo.js")
+
     def test_ordinary_source_is_scanned(self):
         assert is_scanned_path("tools/text_normalize.py")
         assert is_scanned_path("talks/2000-07-23_Guru-Puja/transcript_uk.txt")

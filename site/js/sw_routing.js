@@ -1,7 +1,7 @@
 // Service-worker routing decision — which caching strategy a request gets.
 // The strategy mechanics stay in sw.js; only the pure decision lives here.
 
-// Versioned CDN bundles and static images — safe to serve cache-first.
+// Vimeo's player API and static images — safe to serve cache-first.
 //
 // The two hunspell files are here for their size: 9 MB that changes only when
 // the dictionary is re-vendored. Re-fetching them each session, for a feature
@@ -10,7 +10,6 @@
 // it grows with every talk added, and must keep revalidating or a translator is
 // underlined for vocabulary the project has already accepted.
 var IMMUTABLE_PATTERNS = [
-  'cdn.jsdelivr.net',
   'player.vimeo.com/api',
   '/icon.png',
   '/dict/uk_UA.aff',

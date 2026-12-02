@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 22;
+var CACHE_VERSION = 23;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this
@@ -23,6 +23,19 @@ var SHELL_ASSETS = [
   'icon.png',
   'manifest.webmanifest',
   'fonts/PT_Serif-Web-Regular.ttf',
+  'fonts/Fraunces-italic-latin-ext.woff2',
+  'fonts/Fraunces-italic-latin.woff2',
+  'fonts/Fraunces-normal-latin-ext.woff2',
+  'fonts/Fraunces-normal-latin.woff2',
+  'fonts/Inter-normal-cyrillic-ext.woff2',
+  'fonts/Inter-normal-cyrillic.woff2',
+  'fonts/Inter-normal-latin-ext.woff2',
+  'fonts/Inter-normal-latin.woff2',
+  'fonts/JetBrainsMono-normal-cyrillic-ext.woff2',
+  'fonts/JetBrainsMono-normal-cyrillic.woff2',
+  'fonts/JetBrainsMono-normal-latin-ext.woff2',
+  'fonts/JetBrainsMono-normal-latin.woff2',
+  'js/vendor/js-yaml.min.js',
   'css/tokens.css',
   'css/components.css',
   'js/preferences.js',
@@ -97,9 +110,6 @@ var SHELL_ASSETS = [
 // The 9 MB dictionary is deliberately absent: the hints are opt-in, not boot.
 var WORKER_ASSETS = ['js/typo_worker.js', 'js/vendor/typo.js'];
 
-// Cross-origin libs the shell needs to boot (js-yaml parses every meta.yaml).
-var SHELL_CDN = ['https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js'];
-
 self.addEventListener('install', function(e) {
   // Not gated on the precache: a single failed asset (a 404, a quota error, a
   // Cache-API-restricted private window) would leave the user stuck on the old
@@ -107,14 +117,7 @@ self.addEventListener('install', function(e) {
   self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then(function(c) {
-      return c.addAll(SHELL_ASSETS.concat(WORKER_ASSETS)).then(function() {
-        return Promise.all(SHELL_CDN.map(function(u) {
-          // A CDN hiccup must not fail the install.
-          return c.add(u).catch(function(err) {
-            console.warn('[SW] CDN precache skipped:', u, err);
-          });
-        }));
-      });
+      return c.addAll(SHELL_ASSETS.concat(WORKER_ASSETS));
     }).catch(function(err) {
       // Swallowed so the worker still activates with live network routing:
       // only offline boot is degraded.

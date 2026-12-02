@@ -671,10 +671,8 @@ ROW_INDEX = {
 }
 
 
-# The labels are JetBrains Mono from Google Fonts; wherever that does not load
-# the local monospace fallback takes its place, so the spare room depends on the
-# machine (about 36px on macOS, under 6px on the Linux runners). A pixel margin
-# here would measure the runner, not the layout: one line is the requirement.
+# One line is the requirement, not a pixel margin: the spare room depends on how
+# each platform rasterises the font, and a margin would measure that, not the layout.
 def test_a_two_video_row_fits_one_line_at_the_desktop_card_width(server, browser):  # noqa: F811
     ctx, pg = _page(browser, [], OPERATOR, tree=ROW_TREE)
     pg.route("**/raw.githubusercontent.com/**/state/source-check/index.json", lambda r: _json(r, 200, ROW_INDEX))
