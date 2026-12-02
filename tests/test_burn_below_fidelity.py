@@ -94,13 +94,21 @@ def _shown_lines(pg, width, height, text):
 
 
 def _open(pg, width, height, scale):
-    pg.evaluate(
-        """(scale) => {
+    # The face first, and the page told of it: the band counts its lines when
+    # it is laid out, and before the font lands it would count them in a
+    # fallback's widths — one line more or less than the burner counts.
+    loaded = pg.evaluate(
+        """async (scale) => {
             document.documentElement.setAttribute('data-theme', 'dark');
             document.documentElement.style.setProperty('--fs-below-scale', String(scale));
+            await document.fonts.load('40px "SY Subtitle Serif"', 'Яґ');
+            await document.fonts.ready;
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            return document.fonts.check('40px "SY Subtitle Serif"', 'Яґ');
         }""",
         scale,
     )
+    assert loaded, "the subtitle face did not load: every measurement below would be a fallback's"
     _enter_below(pg, width, height, cues=CUES)
 
 
