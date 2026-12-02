@@ -4720,6 +4720,7 @@ class TestAddTalkForm:
         assert "transcript_en_base64" in clip, clip[:400]
 
 
+@pytest.mark.third_party_page
 class TestBookmarkletExtraction:
     """E2E for the add-talk bookmarklet's page scraping.
 

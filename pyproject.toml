@@ -14,4 +14,6 @@ markers = [
     "golden: regression checks over shipped talk corpora (see GOLDEN_TALKS_SCOPE).",
     "slow: wall-clock heavy (>1s) tests.",
     "flaky: known-flaky tests retried via pytest-rerunfailures.",
+    "real_network: browser test that talks to the real Vimeo/YouTube on purpose; the offline guard (tests/e2e_offline.py) lets its requests through.",
+    "third_party_page: browser test that loads a captured foreign page; the offline guard still cuts its requests but does not fail on them.",
 ]

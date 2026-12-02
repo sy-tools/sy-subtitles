@@ -138,7 +138,11 @@ SY_E2E_REAL_YOUTUBE=<video_ref> pytest tests/test_sync_player_integration.py -k 
 
 Every other test runs against mocked fixtures (GitHub API, meta.yaml, SRTs,
 and both players: `tests/fixtures/mock_vimeo_player.js`,
-`tests/fixtures/mock_youtube_player.js`) and makes no outbound calls. The two
+`tests/fixtures/mock_youtube_player.js`) and makes no outbound calls — the
+`browser` fixture enforces it (`tests/e2e_offline.py`): a request that leaves
+the machine is cut unless the test routed it, and one to a host outside the
+app's services fails the test. `real_network` (the suite above) lets requests
+through; `third_party_page` tolerates a captured foreign page's own. The two
 mocks share one test handle (`window._vimeoPlayer`, `_setTime`, `_fire`, …),
 so a player suite runs over both providers by parametrizing its `page`
 fixture: `@pytest.mark.parametrize("page", PROVIDERS, indirect=True)`

@@ -66,7 +66,7 @@ _SKIP_REAL_YOUTUBE = _YOUTUBE_ENV == "0"
 _REAL_YOUTUBE_REF = _YOUTUBE_ENV if _YOUTUBE_ENV and not _SKIP_REAL_YOUTUBE else TEST_YOUTUBE_REF
 _SKIP_REAL_YOUTUBE_REASON = "SY_E2E_REAL_YOUTUBE=0 — real YouTube network access disabled"
 
-pytestmark = pytest.mark.e2e
+pytestmark = [pytest.mark.e2e, pytest.mark.real_network]
 
 
 def _meta_for(ref):
