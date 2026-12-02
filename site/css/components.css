@@ -755,11 +755,13 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
 
 /* Freshness bar */
 #freshness-bar {
+  padding: 4px 20px;
   font-family: var(--f-mono);
   letter-spacing: 0.04em;
   font-size: 11px;
 }
 #freshness-bar .branch-btn { font-size: 11px; }
+.freshness-bar__side { display: flex; align-items: center; gap: 8px; }
 #last-updated { font-style: italic; font-family: var(--f-serif); letter-spacing: 0; }
 
 /* A talk's preview and review screens carry .talk-nav in the middle of the
@@ -794,6 +796,19 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   /* And too narrow for "Updated N min ago" beside the switcher; the refresh
      button stays. */
   #freshness-bar.freshness-bar--talk #last-updated { display: none; }
+  /* A squeezed control wraps its own text and the bar grows a row, so on a
+     phone nothing in it breaks, and the room comes from the bar's edges (the
+     view headers' gutter) and from the gap a signed-out bar keeps for an
+     avatar it does not show. */
+  #freshness-bar { padding-left: var(--space-4); padding-right: var(--space-4); }
+  #freshness-bar button, #freshness-bar a { white-space: nowrap; }
+  .gh-avatar-wrap.gh-avatar--none { display: none; }
+}
+/* The narrowest phones need the spacing between the bar's controls too. */
+@media (max-width: 360px) {
+  .talk-nav { margin: 0 var(--space-1); gap: var(--space-1); }
+  .talk-nav__item { padding: 1px var(--space-1); }
+  .freshness-bar__side { gap: var(--space-1); }
 }
 
 /* Review badges */

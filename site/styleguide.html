@@ -188,14 +188,18 @@ offers, and is hidden when there is nothing to switch to. Beside it,
 <code>.talk-nav__amruta</code> is the talk's page on amruta.org (the card's date-and-arrow link),
 shown only when the talk has one. The bar takes <code>.freshness-bar--talk</code> while the nav
 is shown, which centres it; the bar's height does not change. Below 600px the date drops and the
-arrow alone stays, and so does the "Updated" text — the switcher keeps its place.</p>
+arrow alone stays, and so does the "Updated" text — the switcher keeps its place. On a phone no
+control in the bar breaks its own text (that would grow the bar a row and push every sticky header down);
+the room comes from the bar's edges, which take the view headers' gutter, and at 360px and under from
+tighter spacing between the controls, so the bar stays one row down to 320px. Each side of the bar is a
+<code>.freshness-bar__side</code>.</p>
 <div class="freshness-bar--talk" style="background:var(--bg2);border:1px solid var(--border);padding:4px 20px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--fg6);font-family:var(--f-mono)">
-  <div style="display:flex;align-items:center;gap:8px;flex:1 1 0"><button class="branch-btn">main &#x25BE;</button></div>
+  <div class="freshness-bar__side" style="flex:1 1 0"><button class="branch-btn">main &#x25BE;</button></div>
   <nav class="talk-nav" aria-label="Preview or review the talk">
     <span class="talk-nav__switch"><a class="talk-nav__item" href="#">Preview</a><a class="talk-nav__item" aria-current="page">Review</a></span>
     <a class="talk-nav__amruta" href="#" title="Open on amruta.org"><span class="talk-nav__date">1993-07-04</span> &#x2197;</a>
   </nav>
-  <div style="display:flex;align-items:center;gap:8px;flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
+  <div class="freshness-bar__side" style="flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
 </div>
 
 <h2>View header (<code>.view-header</code>)</h2>
