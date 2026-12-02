@@ -37,8 +37,19 @@ CUES = [
 INK_THRESHOLD = 160
 
 
+# Side to side the two agree to about 3% of the em, as the overlay burn's
+# fidelity test holds them: a line broken elsewhere is off by a word.
 def _tolerance_px(font_px):
     return max(2, 0.03 * font_px)
+
+
+# Up and down they are given twice that. The text hangs from the band's top
+# pad in both, but each rasteriser settles the baseline on its own pixel:
+# measured, Chromium draws 0-1 px higher than libass on macOS and 2-3 px
+# higher on Linux at 50-70 px type. A cue in the wrong place is off by the
+# pad (a third of an em) or by a line — far past this.
+def _vertical_tolerance_px(font_px):
+    return max(3, 0.06 * font_px)
 
 
 def _cue(index, text):
@@ -134,10 +145,11 @@ def test_the_band_is_as_tall_in_the_render_as_on_screen(page, width, height, sca
 def test_the_burned_band_draws_the_lines_the_screen_shows(page, width, height, scale):  # noqa: F811
     _open(page, width, height, scale)
     cues, plan = _planned(width, height, scale)
-    tolerance = _tolerance_px(plan.font_px)
+    across, down = _tolerance_px(plan.font_px), _vertical_tolerance_px(plan.font_px)
     for index, text in enumerate(CUES):
         burned = _burned_lines(cues, plan, index)
         shown = _shown_lines(page, width, height, text)
         assert len(burned) == len(shown), (text, burned, shown)
-        for b, s in zip(burned, shown, strict=True):
-            assert all(abs(p - q) <= tolerance for p, q in zip(b, s, strict=True)), (text, burned, shown)
+        for (b_left, b_top, b_right, b_bottom), (s_left, s_top, s_right, s_bottom) in zip(burned, shown, strict=True):
+            assert abs(b_left - s_left) <= across and abs(b_right - s_right) <= across, (text, burned, shown)
+            assert abs(b_top - s_top) <= down and abs(b_bottom - s_bottom) <= down, (text, burned, shown)
