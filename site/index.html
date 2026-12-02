@@ -1204,6 +1204,7 @@ function route() {
   // re-arming the loop.
   stopBurnTimer();
   setBurnFollowing(false);
+  closeShareMenu();
 
   // Soft passphrase gate: a gated route reached while locked (e.g. a pasted
   // deep link) redirects to the index and prompts there; only a correct
@@ -2399,6 +2400,7 @@ function loadSharedVideo(link) {
   if (token) headers.Authorization = 'Bearer ' + token;
   return ShareLink.loadShareTree({ fetch: fetch.bind(window), api: API, branch: link.branch, headers: headers })
     .then(function(tree) {
+      if (tree.droppedAuth) { clearAuth(); updateAuthUI(); }
       return ShareLink.findShareTarget(tree.tree, link.token, window.crypto.subtle).then(function(target) {
         if (!target) throw shareFailure('missing');
         function read(path) {
@@ -2474,6 +2476,15 @@ function shareOverlayScale() {
   return isFinite(v) && v > 0 ? v : 1;
 }
 
+// Edits on screen in a session that cannot sync them: they will reach no
+// branch from here, so the link shows the text without them, and says so.
+function shareLeavesEditsOut() {
+  var s = previewState;
+  if (!s || (editSync && editSync.talkId === s.talkId)) return false;
+  var edits = s.edits && s.edits[s.srtLang || 'uk'];
+  return !!edits && Object.keys(edits).length > 0;
+}
+
 // Null while the screen shows edits no branch has yet (js/share_link.js shareRef).
 function currentShareRef() {
   var s = previewState;
@@ -2511,14 +2522,33 @@ function closeShareMenu() {
   shareTimeTimer = null;
 }
 
+// The token is hashed when the menu opens, not on the click: Safari lets a
+// page write the clipboard only within the press, and an await in between
+// (crypto.subtle answers with a promise) is enough to lose it.
+var shareTokenCache = { key: '', token: '' };
+function shareTokenKey(s) { return s.talkId + '/' + s.videoSlug; }
+function warmShareToken() {
+  var s = previewState;
+  if (!s || !s.talkId || s.watch) return Promise.resolve('');
+  var key = shareTokenKey(s);
+  if (shareTokenCache.key === key) return Promise.resolve(shareTokenCache.token);
+  return ShareLink.shareToken(s.talkId, s.videoSlug, window.crypto.subtle).then(function(token) {
+    shareTokenCache = { key: key, token: token };
+    return token;
+  });
+}
+
 SPA.toggleShareMenu = function() {
   var menu = document.getElementById('share-menu');
   if (!menu) return;
   if (!menu.hidden) { closeShareMenu(); return; }
+  var exportMenu = document.getElementById('export-menu');
+  if (exportMenu && !exportMenu.hidden) toggleExportMenu();
   menu.hidden = false;
   document.getElementById('btn-share').setAttribute('aria-expanded', 'true');
   paintShareTime();
   shareTimeTimer = setInterval(paintShareTime, 500);
+  warmShareToken();
 };
 
 SPA.copyShareLink = function(layout) {
@@ -2534,13 +2564,16 @@ SPA.copyShareLink = function(layout) {
     layout: layout,
   };
   var repo = new URLSearchParams(location.search).get('repo');
-  return ShareLink.shareToken(s.talkId, s.videoSlug, window.crypto.subtle).then(function(token) {
-    var url = ShareLink.shareUrl(sharePageBase(), token, opts, repo);
-    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('no clipboard');
-    return navigator.clipboard.writeText(url);
-  }).then(function() {
+  var copied = t(shareLeavesEditsOut() ? 'share.copied_without_edits' : 'share.copied');
+  function write(token) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return Promise.reject(new Error('no clipboard'));
+    return navigator.clipboard.writeText(ShareLink.shareUrl(sharePageBase(), token, opts, repo));
+  }
+  var key = shareTokenKey(s);
+  var written = shareTokenCache.key === key ? write(shareTokenCache.token) : warmShareToken().then(write);
+  return written.then(function() {
     closeShareMenu();
-    showToast(t('share.copied'));
+    showToast(copied, 6000);
   }, function(err) {
     console.warn('[share] copy failed:', err);
     showToast(t('share.copy_failed'));

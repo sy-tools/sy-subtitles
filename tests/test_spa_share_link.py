@@ -314,3 +314,59 @@ def test_the_not_found_page_never_forwards_to_another_host(server, page):  # noq
     page.goto(f"{server}//evil.example/s/{TOKEN}/")
     page.wait_for_timeout(300)
     assert page.evaluate("location.origin") == server
+
+
+@YT
+def test_a_sign_in_github_no_longer_accepts_still_opens_the_link(server, page):  # noqa: F811
+    page.add_init_script("localStorage.setItem('sy_gh_token', 'gho_stale')")
+
+    def handle(route):
+        if route.request.headers.get("authorization"):
+            route.fulfill(status=401, content_type="application/json", body='{"message":"Bad credentials"}')
+        else:
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(MOCK_TREE))
+
+    page.route("**/api.github.com/**/git/trees/**", handle)
+    _open(page, server)
+    assert _overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
+def test_opening_the_share_menu_closes_the_download_one(server, page):  # noqa: F811
+    _open_preview(page, server)
+    page.click("#btn-export")
+    page.wait_for_selector("#export-menu", state="visible")
+    page.click("#btn-share")
+    assert page.is_visible("#share-menu")
+    assert not page.is_visible("#export-menu")
+
+
+@YT
+def test_the_link_is_written_within_the_click(server, page):  # noqa: F811
+    _open_preview(page, server)
+    page.click("#btn-share")
+    page.wait_for_timeout(200)
+    written = page.evaluate(
+        """() => { window._clipText = null; document.getElementById('share-over').click(); return window._clipText; }"""
+    )
+    assert written == f"{server}/s/{TOKEN}/"
+
+
+@YT
+def test_edits_on_this_device_only_are_named_when_the_link_is_copied(server, page):  # noqa: F811
+    page.add_init_script(f"localStorage.setItem('srt_edits_{TALK}_{VIDEO}_uk', JSON.stringify({{'0': 'Правка'}}))")
+    _open_preview(page, server)
+    page.click("#btn-share")
+    page.click("#share-over")
+    page.wait_for_function("!!window._clipText")
+    toast = page.text_content("#toast")
+    assert toast == page.evaluate("t('share.copied_without_edits')")
+
+
+@YT
+def test_leaving_the_preview_closes_the_share_menu(server, page):  # noqa: F811
+    _open_preview(page, server)
+    page.click("#btn-share")
+    page.evaluate("location.hash = '#/'")
+    page.wait_for_function("!document.getElementById('view-preview').classList.contains('active')")
+    assert page.evaluate("document.getElementById('share-menu').hidden")

@@ -770,7 +770,9 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
   viewer can still drag it, and it is never stored as theirs.
 - **Which text it shows.** The files of the branch the sender had on screen,
   or of the sender's edit-sync branch once their edits are on it; the button
-  waits while edits are on screen that no branch has yet. A branch is shared
+  waits while edits are on screen that are still on their way to it. A sender
+  who cannot sync (signed out, no write access) has edits that reach no
+  branch: the link shows the text without them, and the copy says so. A branch is shared
   to show work not merged yet; once it is merged and deleted, the link falls
   back to `main`, where that work now is. A share never shows anyone's local
   edits: it takes the watch page's path through `showPreview`.

@@ -177,13 +177,27 @@
   // it) the same work is on main. GitHub answers a missing ref with 404 or,
   // for some names, 422. Any other refusal is not a missing branch and is
   // passed on — a rate limit must not quietly show main's text instead.
+  // A sign-in GitHub no longer accepts (401) is dropped and the read made
+  // again without it — the tree is public — with droppedAuth set so the page
+  // can sign the viewer out.
   // opts: {fetch, api, branch, headers}
   function loadShareTree(opts) {
+    var headers = opts.headers || {};
+    var droppedAuth = false;
     function read(ref) {
-      return opts.fetch(treeUrl(opts.api, ref), { headers: opts.headers || {} }).then(function (r) {
+      return opts.fetch(treeUrl(opts.api, ref), { headers: headers }).then(function (r) {
+        if (r.status === 401 && headers.Authorization) {
+          headers = Object.assign({}, headers);
+          delete headers.Authorization;
+          droppedAuth = true;
+          return read(ref);
+        }
         if (r.ok) {
           return r.json().then(function (data) {
-            return { ref: ref, commitSha: data.sha || '', tree: data.tree || [], fellBack: ref !== opts.branch };
+            return {
+              ref: ref, commitSha: data.sha || '', tree: data.tree || [],
+              fellBack: ref !== opts.branch, droppedAuth: droppedAuth,
+            };
           });
         }
         var err = new Error('tree ' + ref + ': HTTP ' + r.status);

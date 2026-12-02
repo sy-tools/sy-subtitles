@@ -191,7 +191,7 @@ describe('loadShareTree', () => {
   it('reads the shared branch', async () => {
     const f = fakeFetch({ 'feat/x': { status: 200, body: { sha: 'c1', tree: [{ path: 'p' }] } } });
     const got = await S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'feat/x', headers: {} });
-    assert.deepStrictEqual(got, { ref: 'feat/x', commitSha: 'c1', tree: [{ path: 'p' }], fellBack: false });
+    assert.deepStrictEqual(got, { ref: 'feat/x', commitSha: 'c1', tree: [{ path: 'p' }], fellBack: false, droppedAuth: false });
   });
 
   it('falls back to main once the shared branch is gone', async () => {
@@ -207,6 +207,23 @@ describe('loadShareTree', () => {
     await assert.rejects(S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'feat/x', headers: {} }),
       (e) => e.status === 403);
     assert.strictEqual(f.asked.length, 1);
+  });
+
+  it('reads again without a sign-in GitHub refuses, and says it dropped it', async () => {
+    const asked = [];
+    const f = (url, init) => {
+      const auth = !!(init && init.headers && init.headers.Authorization);
+      asked.push(auth);
+      return Promise.resolve({
+        ok: !auth, status: auth ? 401 : 200, headers: { get: () => null },
+        json: () => Promise.resolve({ sha: 'c0', tree: [] }),
+      });
+    };
+    const got = await S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'main',
+      headers: { Authorization: 'Bearer stale' } });
+    assert.deepStrictEqual(asked, [true, false]);
+    assert.strictEqual(got.droppedAuth, true);
+    assert.strictEqual(got.ref, 'main');
   });
 
   it('names the branch in the path as the index does, each segment escaped', async () => {
