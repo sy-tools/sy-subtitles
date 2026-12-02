@@ -34,6 +34,19 @@ def _open(pg, base, query="", wait_subs=True):
         pg.wait_for_function("!!(window.previewState && previewState.subtitles && previewState.subtitles.length)")
 
 
+def _app_frame(pg):
+    pg.wait_for_selector("iframe")
+    pg.wait_for_function("document.querySelector('iframe').contentWindow.location.hash.startsWith('#/s/')")
+    return next(f for f in pg.frames if f != pg.main_frame and "#/s/" in f.url)
+
+
+def _fills_the_window(pg):
+    return pg.evaluate(
+        "(() => { const r = document.querySelector('iframe').getBoundingClientRect();"
+        " return r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight; })()"
+    )
+
+
 def _overlay_at(pg, sec):
     pg.evaluate("(s) => window._vimeoPlayer._setTime(s)", sec)
     pg.wait_for_timeout(150)
@@ -220,7 +233,7 @@ def test_the_mark_key_does_nothing(server, page):  # noqa: F811
 
 
 @YT
-def test_the_static_page_forwards_to_the_app_with_its_choices(server, page):  # noqa: F811
+def test_the_static_page_shows_the_app_with_its_choices_at_its_own_address(server, page):  # noqa: F811
     sp = share_pages.SharePage(TOKEN, TALK, VIDEO, "Test Talk", "01.01.2001", "")
     body = share_pages.page_html(sp, f"{server}/")
     page.route(
@@ -228,20 +241,108 @@ def test_the_static_page_forwards_to_the_app_with_its_choices(server, page):  # 
         lambda route: route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body),
     )
     page.goto(f"{server}/s/{TOKEN}/?l=en&u=1")
-    page.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
-    assert page.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?l=en&u=1"
+    app = _app_frame(page)
+    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    assert app.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?l=en&u=1"
+    # The address stays the one with a card, so passing it on from the
+    # browser passes the card on too.
+    assert page.evaluate("location.pathname + location.search") == f"/s/{TOKEN}/?l=en&u=1"
+    assert _fills_the_window(page)
 
 
 @YT
-def test_the_not_found_page_forwards_a_link_with_no_static_page(server, page):  # noqa: F811
+def test_the_app_inside_the_static_page_can_still_go_fullscreen(server, page):  # noqa: F811
+    sp = share_pages.SharePage(TOKEN, TALK, VIDEO, "Test Talk", "01.01.2001", "")
+    body = share_pages.page_html(sp, f"{server}/")
+    page.route(
+        f"{server}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body),
+    )
+    page.goto(f"{server}/s/{TOKEN}/")
+    app = _app_frame(page)
+    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    assert app.evaluate("document.fullscreenEnabled")
+    assert app.evaluate("document.getElementById('view-preview').dataset.shareNative") == "off"
+    app.evaluate("document.getElementById('fs-enter').click()")
+    app.wait_for_function("document.getElementById('view-preview').dataset.shareNative === 'on'")
+
+
+def _serve_static_page(pg, base):
+    sp = share_pages.SharePage(TOKEN, TALK, VIDEO, "Test Talk", "01.01.2001", "")
+    body = share_pages.page_html(sp, f"{base}/")
+    pg.route(
+        f"{base}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body),
+    )
+
+
+@YT
+def test_keys_reach_the_app_inside_the_static_page(server, page):  # noqa: F811
+    _serve_static_page(page, server)
+    page.goto(f"{server}/s/{TOKEN}/")
+    app = _app_frame(page)
+    app.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_timeout(300)
+    page.keyboard.press("ArrowRight")
+    app.wait_for_function("_vimeoPlayer.getCurrentTime() >= 5")
+
+
+# The bands a phone leaves around the page (the notch, in landscape) are the
+# page's own background: the colour of the player's surfaces, as in the app.
+@YT
+@pytest.mark.parametrize(
+    "scheme, query, expected",
+    [
+        ("light", "", "rgb(240, 233, 215)"),
+        ("dark", "", "rgb(30, 26, 20)"),
+        ("light", "?c=d", "rgb(30, 26, 20)"),
+        ("dark", "?c=l", "rgb(240, 233, 215)"),
+    ],
+)
+def test_the_static_page_s_background_is_the_player_surface_of_the_link_s_theme(
+    server,  # noqa: F811
+    page,  # noqa: F811
+    scheme,
+    query,
+    expected,
+):
+    page.emulate_media(color_scheme=scheme)
+    _serve_static_page(page, server)
+    page.goto(f"{server}/s/{TOKEN}/{query}")
+    page.wait_for_function("getComputedStyle(document.documentElement).backgroundColor !== 'rgba(0, 0, 0, 0)'")
+    assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == expected
+    if query:
+        want = "dark" if query == "?c=d" else "light"
+        _app_frame(page).wait_for_function(f"document.documentElement.getAttribute('data-theme') === '{want}'")
+
+
+@YT
+def test_the_not_found_page_s_frame_is_named_and_painted(server, page):  # noqa: F811
+    page.emulate_media(color_scheme="light")
+    body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    page.route(
+        f"{server}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=404, content_type="text/html; charset=utf-8", body=body),
+    )
+    page.goto(f"{server}/s/{TOKEN}/?c=d")
+    _app_frame(page)
+    assert page.evaluate("document.querySelector('iframe').title")
+    page.wait_for_function("getComputedStyle(document.documentElement).backgroundColor === 'rgb(30, 26, 20)'")
+
+
+@YT
+def test_the_not_found_page_shows_a_link_with_no_static_page(server, page):  # noqa: F811
     body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
     page.route(
         f"{server}/s/{TOKEN}/**",
         lambda route: route.fulfill(status=404, content_type="text/html; charset=utf-8", body=body),
     )
     page.goto(f"{server}/s/{TOKEN}/?t=7")
-    page.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
-    assert page.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?t=7"
+    app = _app_frame(page)
+    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    assert app.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?t=7"
+    assert page.evaluate("location.pathname + location.search") == f"/s/{TOKEN}/?t=7"
+    assert _fills_the_window(page)
 
 
 def _open_preview(pg, base):
@@ -301,7 +402,7 @@ def test_the_link_carries_the_language_and_size_on_screen(server, page):  # noqa
 
 
 @YT
-def test_the_not_found_page_never_forwards_to_another_host(server, page):  # noqa: F811
+def test_the_not_found_page_never_opens_another_host(server, page):  # noqa: F811
     body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
     page.route(
         "**/evil.example/**",
@@ -314,6 +415,25 @@ def test_the_not_found_page_never_forwards_to_another_host(server, page):  # noq
     page.goto(f"{server}//evil.example/s/{TOKEN}/")
     page.wait_for_timeout(300)
     assert page.evaluate("location.origin") == server
+    assert all(f.url == "about:blank" or f.url.startswith(server) for f in page.frames)
+
+
+@YT
+def test_the_player_has_no_fullscreen_of_its_own(server, page):  # noqa: F811
+    # Its own fullscreen would show the video alone, without the subtitles.
+    _open(page, server)
+    src, allow, allow_fs = page.evaluate("[_vimeoPlayer._src, _vimeoPlayer._allow, _vimeoPlayer._allowFullscreen]")
+    assert "fs=0" in src
+    assert "fullscreen" not in allow
+    assert allow_fs is False
+
+
+@YT
+def test_the_preview_player_keeps_its_fullscreen(server, page):  # noqa: F811
+    _open_preview(page, server)
+    src, allow = page.evaluate("[_vimeoPlayer._src, _vimeoPlayer._allow]")
+    assert "fullscreen" in allow
+    assert "fs=0" not in src
 
 
 @YT

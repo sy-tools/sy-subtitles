@@ -33,6 +33,9 @@
     this._startsMuted = [];
     this._destroyed = false;
     this._src = element && element.getAttribute ? element.getAttribute('src') : null;
+    // What the page let the player do, read before the element is swapped out.
+    this._allow = element && element.getAttribute ? element.getAttribute('allow') : null;
+    this._allowFullscreen = element ? !!element.allowFullscreen : null;
     if (typeof document !== 'undefined' && element && element.parentNode) {
       var div = document.createElement('div');
       div.id = 'mock-player';

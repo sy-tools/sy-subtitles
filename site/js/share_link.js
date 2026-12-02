@@ -4,8 +4,9 @@
 //
 // The link is the static page tools/share_pages.py writes for the video,
 // s/<token>/, because a messenger's crawler reads Open Graph tags from the
-// page a URL names and never runs the app. The page forwards to the app's
-// #/s/<token> route with the choices it was given.
+// page a URL names and never runs the app. The page shows the app's
+// #/s/<token> route inside itself, with the choices it was given, so the
+// address in the browser stays the one with the card.
 //
 // The token is the first TOKEN_LEN hex digits of SHA-256("<talk>/<video>"),
 // computed the same way by the Python twin (tests/fixtures/

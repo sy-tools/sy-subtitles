@@ -86,6 +86,12 @@ describe('embedUrl', () => {
     assert.strictEqual(embedUrl(YT_SOURCE, { origin: ORIGIN, preview: true }), yt);
   });
 
+  it('builds a YouTube embed with no fullscreen button of its own when asked', () => {
+    const src = embedUrl(YT_SOURCE, { origin: ORIGIN, preview: true, noFullscreen: true });
+    assert.match(src, /[?&]fs=0(&|$)/);
+    assert.doesNotMatch(embedUrl(YT_SOURCE, { origin: ORIGIN, preview: true }), /[?&]fs=/);
+  });
+
   it('builds nothing for a Drive mirror, which has no player', () => {
     assert.strictEqual(embedUrl(GD_SOURCE, { origin: ORIGIN }), '');
   });
