@@ -604,6 +604,14 @@ body.sync-player-resizing, body.sync-player-resizing * {
   height: var(--fs-video-h) !important;
 }
 #view-preview.fs-mode .player-container { flex: 1; max-width: 100%; margin: 0; width: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: size; }
+/* In fullscreen the margins beside (or above) a video narrower than the
+   screen are its letterbox, whichever provider — one plane with the band
+   below it. Out of fullscreen they are the page's warm surface ("Player
+   surfaces"); left so here, Vimeo's (boxed to the video) showed a grey frame
+   between the picture and the black band, where YouTube's were black. The
+   light theme has no letterbox: the surface stays. */
+#view-preview.fs-mode .player-container,
+#view-preview.fs-mode .video-wrap { background: var(--player-letterbox, var(--bg3)) !important; }
 #view-preview.fs-mode .video-wrap { flex: 1; padding-bottom: 0; height: 100%; }
 #view-preview.fs-mode .video-wrap iframe,
 #view-preview.fs-mode .video-wrap > div { position: relative; width: 100%; height: 100%; }

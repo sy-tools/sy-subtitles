@@ -106,6 +106,45 @@ def test_the_band_is_one_plane_with_the_letterbox_in_the_themes_text_colour(page
     )
 
 
+_PAINTED_AT = """([x, y]) => {
+    for (let el = document.elementFromPoint(x, y); el; el = el.parentElement) {
+        const c = getComputedStyle(el).backgroundColor;
+        if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c;
+    }
+    return null;
+}"""
+
+
+# A video narrower than the screen leaves margins beside it. They are the
+# video's letterbox, as YouTube's always were: Vimeo's showed the fullscreen
+# surface instead, a grey frame between the picture and a black band.
+@pytest.mark.parametrize("provider", [None, "yt"])
+@pytest.mark.parametrize("layout", ["below", None])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_margins_beside_a_narrow_video_are_its_letterbox(page, theme, layout, provider):  # noqa: F811
+    page.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", theme)
+    _enter_below(page, 1280, 800, aspect="4 / 3", provider=provider)
+    if layout is None:
+        page.evaluate("document.getElementById('view-preview').removeAttribute('data-fs-layout'); layoutBelowBand()")
+        _settle(page)
+    s = _state(page)
+    assert s["iframe"]["width"] < 1200, s["iframe"]
+    letterbox = page.evaluate(
+        "() => { const d = document.createElement('div');"
+        " d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--player-letterbox, transparent)';"
+        " document.getElementById('view-preview').appendChild(d);"
+        " const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }"
+    )
+    expected = (
+        letterbox
+        if letterbox != "rgba(0, 0, 0, 0)"
+        else page.evaluate("getComputedStyle(document.getElementById('view-preview')).backgroundColor")
+    )
+    page.evaluate("document.querySelectorAll('.fs-idle-shield').forEach(e => e.style.visibility = 'hidden')")
+    assert page.evaluate(_PAINTED_AT, [8, 200]) == expected
+    assert page.evaluate(_PAINTED_AT, [1272, 200]) == expected
+
+
 def test_the_band_holds_its_height_across_cues_and_gaps(page):  # noqa: F811
     _enter_below(page, 1280, 800)
     heights = []
