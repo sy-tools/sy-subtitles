@@ -311,6 +311,9 @@ def test_the_static_page_s_background_is_the_player_surface_of_the_link_s_theme(
     page.goto(f"{server}/s/{TOKEN}/{query}")
     page.wait_for_function("getComputedStyle(document.documentElement).backgroundColor !== 'rgba(0, 0, 0, 0)'")
     assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == expected
+    if query:
+        want = "dark" if query == "?c=d" else "light"
+        _app_frame(page).wait_for_function(f"document.documentElement.getAttribute('data-theme') === '{want}'")
 
 
 @YT
