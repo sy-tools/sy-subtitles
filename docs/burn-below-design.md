@@ -166,10 +166,15 @@ with frames extracted and looked at.
 - Download menu: a row under the "create video" item, above the history list:
   a checkbox "Subtitles below the video" and, beside it, the frame's ratio
   ("this screen · 16:10"). The state is per device (`localStorage`).
-- "This screen" is the box fullscreen fills: `screen.width × screen.height`
-  where the Fullscreen API exists, else the viewport (CSS-only fullscreen).
-  A ratio within 1% of a listed one is shown by its name, otherwise as
-  `N.NN:1`.
+- "This screen" is the box fullscreen really fills, which `screen.width ×
+  screen.height` is not everywhere: a notched laptop reports the panel, and
+  fullscreen uses the area under the notch (about 3% less height); a phone
+  without the Fullscreen API fills the viewport. So the box is **recorded**:
+  each time fullscreen-below settles, the player container's size is stored
+  per device, and "this screen" is that record. Before the first record it
+  falls back to `screen.width × screen.height` (my call, after the builder
+  check). A ratio within 1% of a listed one is shown by its name, otherwise
+  as `N.NN:1`.
 - With the box ticked, "create the full video" and "create a fragment"
   dispatch `layout=below`, `frame`, `theme` (the resolved interface theme) and
   a `font_ratio` computed from the device's below scale
@@ -197,8 +202,25 @@ and the render at 84.3%, and a cue could break differently in the two.
 - Inside the frame the player and the size line work as in fullscreen. The
   size dragged here is the **render's** setting: it starts from the device's
   below scale but is stored separately and never written back to it.
-- Done stores `{frame, scale}` per device; the menu row shows the choice and
-  the next render uses it. Cancel leaves the previous choice.
+- Done stores the choice per device; the menu row shows it and the next
+  render uses it. Cancel leaves the previous choice. What is stored (my
+  calls, after the builder check):
+  - the frame as a **name**, not a number: `screen` keeps following the
+    recorded box (another monitor, a rotated phone), a listed ratio stays
+    itself;
+  - the size only if it was changed in the preview. Until then a render
+    follows the device's below scale; once changed, the render has its own.
+    Resetting the size line in the preview (its existing double-click) drops
+    the stored size, and the render follows the device again. The menu row
+    shows the size in percent beside the ratio, so a render that no longer
+    follows fullscreen is never a surprise.
+- The preview is a **modal that borrows the layout**, not fullscreen (my
+  call, after the builder check). Everything that keys off `fs-mode` to mean
+  "the viewer is watching" stays off in it: F, Shift+F and a double-click do
+  not toggle it, the mark key records nothing, the cursor is never hidden,
+  the touch exit button is not shown, and a foreign `fullscreenchange` (the
+  player's own fullscreen button) does not close it. Only Done, Cancel and
+  Escape leave it.
 - Everything that reads the window where it means the frame is moved to the
   container (`layoutBelowBandIfStale` keys on `window.innerWidth/innerHeight`
   today).
