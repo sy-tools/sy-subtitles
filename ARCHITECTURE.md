@@ -651,6 +651,21 @@ workflow pin the shared shape against each other from both languages
 `tests/test_burn_workflow.py` pins the separator, the shortest clip and the
 retention).
 
+**Where the subtitles go is a setting of the render, not a third errand.** A
+tick box under the item orders the next render — whole or fragment — with the
+subtitles below the picture (`layout=below`). What is ordered is decided in
+`site/js/burn_below.js`: the theme on screen, the device's own below size
+(`sy.fs_below_scale`, the handle's key), and the frame. The frame is "this
+screen", which is **not** `screen.width × screen.height` everywhere: a notched
+laptop reports the whole panel while fullscreen fills the area under the notch,
+and a phone without the Fullscreen API fills the viewport. So the page records
+the player container's size each time fullscreen-below settles
+(`sy.fs_below_box`) and orders that; the screen's own size is only the answer
+before the first record. The band on screen pads its sides down to the burner's
+wrap limit, as the overlay layout does, so the render breaks every line where
+the screen broke it — `tests/test_burn_below_fidelity.py` compares the two in
+pixels, libass against Chromium.
+
 The fragment panel is deliberately **not modal**: the reviewer finds the
 boundaries by playing and seeking the player underneath it, and its buttons read
 the player's position at millisecond precision. It refuses what the workflow

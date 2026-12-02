@@ -63,6 +63,7 @@
 <script src="js/my_work.js"></script>
 <script src="js/operator.js"></script>
 <script src="js/burn_geometry.js"></script>
+<script src="js/burn_below.js"></script>
 <script src="js/burn_video.js"></script>
 <script src="js/pipeline_dispatch.js"></script>
 <script src="js/burn_artifact.js"></script>
@@ -293,6 +294,18 @@
                  link to, so there is nothing to point at for the first ~60s. -->
             <a id="burn-run-link" class="burn-panel__link" href="#" target="_blank" rel="noopener" hidden data-i18n="burn.view_run">View run</a>
             <p id="burn-error" class="burn-panel__error" role="alert" hidden></p>
+            <!-- A setting of the next render, full or fragment, not an errand of
+                 its own: where the subtitles go. What it would produce — the
+                 frame and the text size — is written under it, because both
+                 come from this device and are otherwise invisible until the
+                 video is made. -->
+            <label class="export-option">
+              <input type="checkbox" id="burn-below" onchange="SPA.setBurnBelow(this.checked)">
+              <span class="export-option__text">
+                <span class="export-item__label" data-i18n="export.below">Subtitles below the video</span>
+                <span id="burn-below-detail" class="export-option__detail"></span>
+              </span>
+            </label>
           </div>
           <!-- Every finished, not-yet-expired render of THIS video, by anyone: the
                one place a burned video is downloaded from. Discovered afresh on
@@ -599,6 +612,7 @@ var placeClipPanel = burnDriver.placeClipPanel;
 var refreshBurnHistory = burnDriver.refreshBurnHistory;
 var resumeBurnWatch = burnDriver.resumeBurnWatch;
 var retranslateBurnPanel = burnDriver.retranslateBurnPanel;
+var setBurnBelow = burnDriver.setBurnBelow;
 var setBurnFollowing = burnDriver.setBurnFollowing;
 var setClipFromPlayer = burnDriver.setClipFromPlayer;
 var stopBurnTimer = burnDriver.stopBurnTimer;
@@ -2938,6 +2952,24 @@ function layoutBelowBand() {
   var props = belowBandProps(band.lines, band.font, W, g);
   Object.keys(props).forEach(function(name) { view.style.setProperty(name, props[name]); });
   view.dataset.belowLines = String(band.lines);
+  recordBelowBox();
+}
+
+// Kept for the render that copies this layout (js/burn_below.js): the frame it
+// asks for is the box this screen's fullscreen really gives the player.
+function recordBelowBox() {
+  var view = document.getElementById('view-preview');
+  var container = view && view.querySelector('.player-container');
+  if (!container) return;
+  if (!belowBoxIsFinal({
+    fsMode: view.classList.contains('fs-mode'),
+    layout: view.getAttribute('data-fs-layout'),
+    hasNativeFullscreen: !!(view.requestFullscreen || view.webkitRequestFullscreen),
+    nativeIsOn: fsEl() === view,
+  })) return;
+  var storage = null;
+  try { storage = window.localStorage; } catch (_) {}
+  writeBelowBox(storage, container.clientWidth, container.clientHeight);
 }
 
 // Called every frame by the render loop: re-lays the band only when what it is
@@ -3040,6 +3072,9 @@ function syncFsMode() {
     el.classList.add('fs-mode');
     document.body.classList.add('sy-fs-active');
     SY_CSS_ONLY_FS = false;
+    // A window already as large as the screen is not laid out again on
+    // entering, so the band's own layout would never see the settled box.
+    recordBelowBox();
   } else if (!native && el.classList.contains('fs-mode') && !SY_CSS_ONLY_FS) {
     el.classList.remove('fs-mode');
     document.body.classList.remove('sy-fs-active');
@@ -4078,6 +4113,7 @@ SPA.downloadSrt = downloadSrt;
 SPA.videoItemAction = videoItemAction;
 SPA.burnFullVideo = burnFullVideo;
 SPA.burnMakeHover = burnMakeHover;
+SPA.setBurnBelow = setBurnBelow;
 SPA.openClipPanel = openClipPanel;
 SPA.closeClipPanel = closeClipPanel;
 SPA.setClipFromPlayer = setClipFromPlayer;

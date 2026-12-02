@@ -1816,6 +1816,27 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
    Every finished render of this video whose artifact still exists, newest
    first, by anyone. A row IS a download; its transfer readout is the row's own
    continuation, the way the render readout is the video item's. */
+/* A setting of the render rather than an errand: a tick box in the items' own
+   rhythm, with what it would produce written small under its name, the way a
+   created video's row carries its size and span. */
+.export-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--f-sans);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--fg2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.export-option:hover { background: var(--bg3); }
+/* Tinted but drawn by the browser, as every tick box here is; nudged down to
+   sit on the first line rather than above it. */
+.export-option input { flex: none; width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--link); cursor: pointer; }
+.export-option__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.export-option__detail { font-size: var(--text-xs); color: var(--fg4); font-variant-numeric: tabular-nums; }
 .export-history {
   display: flex;
   flex-direction: column;

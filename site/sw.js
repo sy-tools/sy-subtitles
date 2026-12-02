@@ -81,6 +81,7 @@ var SHELL_ASSETS = [
   'js/my_work.js',
   'js/operator.js',
   'js/burn_geometry.js',
+  'js/burn_below.js',
   'js/burn_video.js',
   'js/pipeline_dispatch.js',
   'js/burn_artifact.js',

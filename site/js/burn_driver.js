@@ -15,7 +15,7 @@ function burnDriverLib() {
   if (typeof module !== 'undefined' && module.exports) {
     return Object.assign({ parseAspect: require('./video_player').parseAspect },
       require('./burn_video'), require('./burn_artifact'), require('./export_menu'),
-      require('./clip_time'), require('./float_panel'));
+      require('./clip_time'), require('./float_panel'), require('./burn_below'));
   }
   return {
     BURN_WORKFLOW: BURN_WORKFLOW,
@@ -33,6 +33,7 @@ function burnDriverLib() {
     makeRequestId: makeRequestId,
     matchRun: matchRun,
     measureBurnRatios: measureBurnRatios,
+    belowBurnRatios: belowBurnRatios,
     renderEtaSeconds: renderEtaSeconds,
     findEocd: findEocd,
     localDataOffset: localDataOffset,
@@ -52,7 +53,15 @@ function burnDriverLib() {
     clampPanelPosition: clampPanelPosition,
     defaultPanelPosition: defaultPanelPosition,
     panelClearOf: panelClearOf,
-    parseAspect: parseAspect
+    parseAspect: parseAspect,
+    burnFrameName: burnFrameName,
+    parseBurnFrame: parseBurnFrame,
+    readBelowBox: readBelowBox,
+    readBelowChoice: readBelowChoice,
+    readBelowDeviceScale: readBelowDeviceScale,
+    resolveBelowRender: resolveBelowRender,
+    resolvedTheme: resolvedTheme,
+    writeBelowChoice: writeBelowChoice
   };
 }
 
@@ -105,6 +114,7 @@ function createBurnDriver(deps) {
       makeRequestId = lib.makeRequestId,
       matchRun = lib.matchRun,
       measureBurnRatios = lib.measureBurnRatios,
+      belowBurnRatios = lib.belowBurnRatios,
       renderEtaSeconds = lib.renderEtaSeconds;
   // js/burn_artifact.js
   var findEocd = lib.findEocd,
@@ -130,6 +140,15 @@ function createBurnDriver(deps) {
       panelClearOf = lib.panelClearOf;
   // js/video_player.js
   var parseAspect = lib.parseAspect;
+  // js/burn_below.js
+  var burnFrameName = lib.burnFrameName,
+      parseBurnFrame = lib.parseBurnFrame,
+      readBelowBox = lib.readBelowBox,
+      readBelowChoice = lib.readBelowChoice,
+      readBelowDeviceScale = lib.readBelowDeviceScale,
+      resolveBelowRender = lib.resolveBelowRender,
+      resolvedTheme = lib.resolvedTheme,
+      writeBelowChoice = lib.writeBelowChoice;
 
   // The browser may play the cross-origin video but never read its bytes, so the
   // re-encode happens in Actions. This file is DOM glue only; the decisions live
@@ -286,6 +305,7 @@ function createBurnDriver(deps) {
       if (unsettled) closeExportMenu();
     }
     renderVideoItem();
+    paintBelowRow();
     // Without write access the panel goes but the menu stays (its subtitle
     // download needs no account) — so no surface closed, and the poll has to be
     // stopped by name here.
@@ -345,6 +365,46 @@ function createBurnDriver(deps) {
   function burnWrongLangText() {
     var lang = String((deps.previewState() && deps.previewState().srtLang) || '').toUpperCase();
     return t('burn.wrong_lang').replace('{lang}', lang);
+  }
+
+  // What a render with the subtitles below the picture would be ordered with
+  // right now. Read afresh each time: the theme, the recorded fullscreen box
+  // and the size can all change while the menu is closed.
+  function belowRender() {
+    var media = win.matchMedia ? win.matchMedia('(prefers-color-scheme: dark)') : null;
+    var choice = readBelowChoice(storage);
+    return {
+      choice: choice,
+      render: resolveBelowRender({
+        choice: choice,
+        box: readBelowBox(storage),
+        screen: win.screen ? { w: win.screen.width, h: win.screen.height } : null,
+        deviceScale: readBelowDeviceScale(storage),
+        theme: resolvedTheme(doc.documentElement.getAttribute('data-theme'), !!(media && media.matches))
+      })
+    };
+  }
+
+  function belowScaleText(scale) {
+    return t('history.scale').replace('{n}', Math.round(scale * 100));
+  }
+
+  function paintBelowRow() {
+    var box = doc.getElementById('burn-below');
+    var detail = doc.getElementById('burn-below-detail');
+    if (!box || !detail) return;
+    var below = belowRender();
+    box.checked = below.choice.on;
+    var parts = [below.render.frameName, belowScaleText(below.render.scale)];
+    if (below.render.followsScreen) parts.unshift(t('export.below_screen'));
+    detail.textContent = parts.join(' · ');
+  }
+
+  function setBurnBelow(on) {
+    var choice = readBelowChoice(storage);
+    choice.on = !!on;
+    writeBelowChoice(storage, choice);
+    paintBelowRow();
   }
 
   // meta.yaml carries no video dimensions and the iframe is cross-origin, but
@@ -495,6 +555,7 @@ function createBurnDriver(deps) {
   function retranslateBurnPanel() {
     renderBurnHistory();
     paintClipProblem();
+    paintBelowRow();
     var group = doc.getElementById('export-video');
     // A closed menu is repainted too, or reopening it would reveal stale text.
     if (!group || !burnLastProgress) return;
@@ -730,7 +791,8 @@ function createBurnDriver(deps) {
     resetVideoItem();
     setBurnRunLink('');
     return burnGeometry().then(function(geometry) {
-      var ratios = measureBurnRatios(geometry);
+      var below = belowRender();
+      var ratios = below.choice.on ? belowBurnRatios(below.render.fontRatio) : measureBurnRatios(geometry);
       var requestId = makeRequestId(Date.now());
       var titles = burnRunTitles(talkId, videoSlug);
       var inputs = buildBurnInputs(talkId, videoSlug, ratios, requestId, {
@@ -738,8 +800,9 @@ function createBurnDriver(deps) {
         talkTitle: titles.talkTitle,
         videoTitle: titles.videoTitle,
         // Written into the run name, for the list of created videos.
-        subsScale: geometry.subsScale,
-        clip: clip
+        subsScale: below.choice.on ? below.render.scale : geometry.subsScale,
+        clip: clip,
+        below: below.choice.on ? { frame: below.render.frame, theme: below.render.theme } : null
       });
       // TWO refs, deliberately: the workflow and tools/ from burnRef(), the
       // subtitles from `source_ref`. An edit-sync branch is never fast-forwarded,
@@ -1295,7 +1358,7 @@ function createBurnDriver(deps) {
     var talkId = deps.previewState() && deps.previewState().talkId;
     var videoSlug = deps.previewState() && deps.previewState().videoSlug;
     // Not the archive entry's name, which is the same for every render of a video.
-    var name = burnedVideoName(talkId, videoSlug, entry.clip);
+    var name = burnedVideoName(talkId, videoSlug, entry.clip, entry.below);
     delete burnRowErrors[runId];
     // From the click, not the first byte: locating the mp4 is itself three requests.
     setBurnDownload({ talkId: talkId, videoSlug: videoSlug, runId: runId,
@@ -1492,6 +1555,12 @@ function createBurnDriver(deps) {
     return li;
   }
 
+  // '1728:1080' reads as nothing; the frame's name ('16:10') is what was chosen.
+  function belowFrameName(frame) {
+    var wh = parseBurnFrame(frame);
+    return wh ? burnFrameName(wh[0], wh[1]) : frame;
+  }
+
   // Everything a row says, from state kept outside it: the entry, the transfer
   // slot, the landed claim and the row's error.
   function paintBurnRow(runId) {
@@ -1509,7 +1578,8 @@ function createBurnDriver(deps) {
       ? formatClipTime(e.clip.startMs, { trimZeroMs: true }) + '–'
         + formatClipTime(e.clip.endMs, { trimZeroMs: true })
       : t('history.full');
-    row.detail.textContent = t('history.scale').replace('{n}', e.scalePct) + ' · ' + span;
+    row.detail.textContent = t('history.scale').replace('{n}', e.scalePct) + ' · ' + span
+      + (e.below ? ' · ' + t('history.below').replace('{frame}', belowFrameName(e.below.frame)) : '');
     var fresh = !!(burnJustFinished && burnJustFinished.requestId === e.requestId);
     row.badge.textContent = fresh ? t('history.new') : '';
     row.badge.hidden = !fresh;
@@ -1813,6 +1883,7 @@ function createBurnDriver(deps) {
     refreshBurnHistory: refreshBurnHistory,
     resumeBurnWatch: resumeBurnWatch,
     retranslateBurnPanel: retranslateBurnPanel,
+    setBurnBelow: setBurnBelow,
     setBurnFollowing: setBurnFollowing,
     setClipFromPlayer: setClipFromPlayer,
     stopBurnTimer: stopBurnTimer,

@@ -289,7 +289,7 @@ describe('burnHistoryEntries', () => {
       runId: 11,
       createdMs: Date.parse('2026-09-12T10:00:00Z'),
       actor: 'SlavaSubotskiy', mine: true, scalePct: 150,
-      clip: { startMs: 600000, endMs: 930500 }, requestId: 'req-mf1abc-2s3',
+      clip: { startMs: 600000, endMs: 930500 }, below: null, requestId: 'req-mf1abc-2s3',
     }]);
   });
 
@@ -1373,18 +1373,64 @@ describe('buildBurnInputs clip digits', () => {
   });
 });
 
-describe('burnHistoryEntries and a render with the subtitles below', () => {
-  // The run name can say a video has its subtitles below the picture, but a
-  // row cannot yet. Listed as it stands, such a video would be offered as the
-  // overlay render of the same span, under the same file name.
+describe('buildBurnInputs for a render with the subtitles below', () => {
+  const { buildBurnInputs: build, belowBurnRatios } = require('../site/js/burn_video');
+  const G = require('../site/js/burn_geometry');
+  const RATIOS = { font_ratio: 0.07, padtop_ratio: 0.07, padbot_ratio: 0.03 };
+  const OPTS = { sourceRef: 'main', subsScale: 1 };
+
+  it('sends nothing new for the overlay render, so an older workflow still accepts it', () => {
+    const inputs = build('talk', 'slug', RATIOS, 'req-1', OPTS);
+    for (const key of ['layout', 'frame', 'theme']) assert.ok(!(key in inputs), key);
+  });
+
+  it('names the layout with its frame and theme', () => {
+    const inputs = build('talk', 'slug', RATIOS, 'req-1',
+      Object.assign({ below: { frame: '16:9', theme: 'dark' } }, OPTS));
+    assert.strictEqual(inputs.layout, 'below');
+    assert.strictEqual(inputs.frame, '16:9');
+    assert.strictEqual(inputs.theme, 'dark');
+  });
+
+  it('refuses a frame or a theme the workflow would refuse after the wait', () => {
+    for (const below of [{ frame: '16x9', theme: 'dark' }, { frame: '1:9', theme: 'dark' },
+      { frame: '16:9', theme: 'sepia' }, { frame: '16:9' }, { theme: 'dark' }, {}]) {
+      assert.throws(() => build('talk', 'slug', RATIOS, 'req-1', Object.assign({ below }, OPTS)),
+        /burn: invalid (frame|theme)/, JSON.stringify(below));
+    }
+  });
+
+  it('carries the font as it was asked for: the overlay band does not apply', () => {
+    const ratios = belowBurnRatios(0.3);
+    assert.strictEqual(ratios.font_ratio, 0.3);
+    assert.ok(ratios.font_ratio > G.fontRatioMax);
+    const inputs = build('talk', 'slug', ratios, 'req-1',
+      Object.assign({ below: { frame: '16:9', theme: 'dark' } }, OPTS));
+    assert.strictEqual(inputs.font_ratio, '0.3');
+  });
+
+  it('still sends both pad ratios, which the workflow requires of every render', () => {
+    const ratios = belowBurnRatios(0.07);
+    assert.strictEqual(ratios.padtop_ratio, G.padTopPx / G.refHeight);
+    assert.strictEqual(ratios.padbot_ratio, G.padBotPx / G.refHeight);
+  });
+
+  it('refuses a font that is not a size', () => {
+    for (const bad of [0, -1, NaN, Infinity, '0.07', null]) {
+      assert.throws(() => belowBurnRatios(bad), /burn: invalid font ratio/, String(bad));
+    }
+  });
+});
+
+describe('burnHistoryEntries and the below layout', () => {
   const { burnHistoryEntries: entries } = require('../site/js/burn_video');
   const NOW = Date.parse('2026-12-02T10:00:00Z');
   const run = (id, title) => ({ id, conclusion: 'success', created_at: '2026-12-02T09:00:00Z', display_title: title });
   const HEAD = 'Talk · 1993-09-19_Ganesha-Puja-Cabella/Talk · me · 100% · full';
   const Q = { talkId: '1993-09-19_Ganesha-Puja-Cabella', videoSlug: 'Talk', login: 'me', nowMs: NOW };
 
-  it('leaves it out of the list until a row can tell it from the overlay render', () => {
+  it('says which renders are below the picture, and in what frame and theme', () => {
     const list = entries([run(2, HEAD + ' · below-9:16-light · req-b-2'), run(1, HEAD + ' · req-a-1')], Q);
-    assert.deepStrictEqual(list.map((e) => e.runId), [1]);
+    assert.deepStrictEqual(list.map((e) => e.below), [{ frame: '9:16', theme: 'light' }, null]);
   });
 });
