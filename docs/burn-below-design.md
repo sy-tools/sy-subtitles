@@ -1,6 +1,6 @@
 # Burned video with the subtitles below the picture
 
-Status: approved approach (owner, 2026-12-01), implementation in three PRs.
+Status: approved approach (owner, 2026-12-01); built in three PRs, #2057, #2058 and the frame preview.
 
 ## Intent
 

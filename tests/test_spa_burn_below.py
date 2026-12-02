@@ -31,7 +31,8 @@ def _row(pg):
             const detail = document.getElementById('burn-below-detail');
             const cs = getComputedStyle(row);
             return {checked: box.checked, detail: detail.textContent, display: cs.display,
-                    cursor: cs.cursor, label: row.querySelector('[data-i18n="export.below"]').textContent,
+                    cursor: getComputedStyle(box.closest('label')).cursor,
+                    label: row.querySelector('[data-i18n="export.below"]').textContent,
                     stored: localStorage.getItem('sy.burn_below'),
                     inVideoGroup: !!row.closest('#export-video'),
                     beforeHistory: !!(row.compareDocumentPosition(document.getElementById('export-history'))

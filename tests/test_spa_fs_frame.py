@@ -1,0 +1,300 @@
+"""The frame preview: fullscreen-below in a box, for choosing a render's frame.
+
+A render with the subtitles below the picture can be ordered for another
+screen than this one. The frame is chosen in a preview that is the real
+fullscreen layout — the same player, band and size line — boxed to the chosen
+shape over the dimmed page. It is a modal that borrows the layout, not a
+fullscreen: nothing that means "the viewer is watching" may happen in it.
+"""
+
+import json
+
+import pytest
+
+from tests.test_spa_fs_below import _drag, _state
+from tests.test_spa_fs_subtitle_box import CUES, _settle, page, served_site  # noqa: F401 — fixtures
+from tools.burn_geometry import BELOW_SCALE_MIN, FONT_WIDTH_RATIO
+
+pytestmark = pytest.mark.e2e
+
+
+def _open(pg, vw=1280, vh=800, box="1728x1080", choice=None, device_scale=None):
+    pg.set_viewport_size({"width": vw, "height": vh})
+    pg.evaluate(
+        """({cues, box, choice, deviceScale}) => {
+            localStorage.removeItem('sy.burn_below');
+            localStorage.removeItem('sy.fs_below_scale');
+            document.documentElement.style.removeProperty('--fs-below-scale');
+            if (box) localStorage.setItem('sy.fs_below_box', box); else localStorage.removeItem('sy.fs_below_box');
+            if (choice) localStorage.setItem('sy.burn_below', JSON.stringify(choice));
+            if (deviceScale) {
+                localStorage.setItem('sy.fs_below_scale', String(deviceScale));
+                document.documentElement.style.setProperty('--fs-below-scale', String(deviceScale));
+            }
+            const vp = document.getElementById('view-preview');
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            vp.classList.add('active');
+            const fr = document.getElementById('vimeo-player');
+            fr.src = 'about:blank#loaded';
+            fr.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;';
+            previewState = {subtitles: cues.map(text => ({text})), srtLang: 'uk', edits: {}, markers: [],
+                            mode: 'markers', currentTime: 0, lastText: ''};
+            vp.style.setProperty('--preview-aspect', '4 / 3');
+            SPA.openFramePreview();
+        }""",
+        {"cues": CUES, "box": box, "choice": choice, "deviceScale": device_scale},
+    )
+    _settle(pg)
+
+
+def _frame(pg):
+    return pg.evaluate(
+        """() => {
+            const rect = el => { const r = el.getBoundingClientRect();
+                return {left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height}; };
+            const vp = document.getElementById('view-preview');
+            const layer = document.getElementById('fs-frame-layer');
+            const bar = layer.querySelector('.fs-frame-bar');
+            const chips = [...document.querySelectorAll('#fs-frame-chips .fs-frame-chip')];
+            return {
+                open: vp.hasAttribute('data-fs-frame'),
+                fsMode: vp.classList.contains('fs-mode'),
+                layout: vp.getAttribute('data-fs-layout'),
+                layerHidden: layer.hidden,
+                box: rect(vp),
+                bar: rect(bar),
+                container: rect(vp.querySelector('.player-container')),
+                chips: chips.map(c => ({id: c.dataset.frame, checked: c.getAttribute('aria-checked') === 'true',
+                                        text: c.textContent.trim()})),
+                native: !!document.fullscreenElement,
+                shield: document.getElementById('fs-idle-shield').dataset.state || '',
+                exitShown: getComputedStyle(document.getElementById('fs-exit')).display !== 'none',
+                choice: JSON.parse(localStorage.getItem('sy.burn_below') || 'null'),
+                deviceStored: localStorage.getItem('sy.fs_below_scale'),
+                cssScale: document.documentElement.style.getPropertyValue('--fs-below-scale'),
+                recordedBox: localStorage.getItem('sy.fs_below_box'),
+                markers: (previewState.markers || []).length,
+                viewport: [innerWidth, innerHeight],
+            };
+        }"""
+    )
+
+
+def _pick(pg, frame_id):
+    pg.locator(f'#fs-frame-chips .fs-frame-chip[data-frame="{frame_id}"]').click()
+    _settle(pg)
+
+
+def _aspect(box):
+    return box["width"] / box["height"]
+
+
+def test_it_opens_this_screens_shape_as_a_box_over_the_page(page):  # noqa: F811
+    _open(page)
+    f = _frame(page)
+    assert f["open"] and f["fsMode"] and f["layout"] == "below"
+    assert not f["layerHidden"]
+    assert not f["native"], "a preview must not take the screen"
+    assert _aspect(f["box"]) == pytest.approx(1728 / 1080, rel=0.005)
+    vw, vh = f["viewport"]
+    assert f["box"]["left"] >= 0 and f["box"]["right"] <= vw
+    assert f["box"]["bottom"] <= vh
+    assert f["box"]["top"] >= f["bar"]["bottom"], "the toolbar stays clear of the frame"
+    assert f["box"]["left"] + f["box"]["width"] / 2 == pytest.approx(vw / 2, abs=1)
+    # As large as fits: it touches the room it was given on one axis.
+    assert f["box"]["width"] > 0.6 * vw or f["box"]["height"] > 0.6 * (vh - f["bar"]["bottom"])
+
+
+def test_the_chips_are_this_screen_then_the_common_screens(page):  # noqa: F811
+    _open(page)
+    chips = _frame(page)["chips"]
+    assert [c["id"] for c in chips] == ["screen", "16:9", "16:10", "4:3", "20:9", "9:16"]
+    assert [c["checked"] for c in chips] == [True, False, False, False, False, False]
+    assert "16:10" in chips[0]["text"], "this screen says what shape it is"
+
+
+@pytest.mark.parametrize(("frame_id", "aspect"), [("16:9", 16 / 9), ("4:3", 4 / 3), ("20:9", 20 / 9), ("9:16", 9 / 16)])
+def test_a_chip_reshapes_the_frame(page, frame_id, aspect):  # noqa: F811
+    _open(page)
+    _pick(page, frame_id)
+    f = _frame(page)
+    assert _aspect(f["box"]) == pytest.approx(aspect, rel=0.005)
+    assert [c["id"] for c in f["chips"] if c["checked"]] == [frame_id]
+    assert f["box"]["bottom"] <= f["viewport"][1] and f["box"]["top"] >= f["bar"]["bottom"]
+    s = _state(page)
+    # The band is laid out from the frame: across all of it, at its foot, in
+    # the frame's own share of font.
+    assert s["band"]["left"] == pytest.approx(f["box"]["left"], abs=1)
+    assert s["band"]["width"] == pytest.approx(f["box"]["width"], abs=1)
+    assert s["band"]["bottom"] == pytest.approx(f["box"]["bottom"], abs=1)
+    assert s["font"] <= f["container"]["width"] * FONT_WIDTH_RATIO + 0.05
+    assert s["font"] >= f["container"]["width"] * FONT_WIDTH_RATIO * BELOW_SCALE_MIN - 0.05
+
+
+def test_done_keeps_the_frame_for_the_next_render_and_ticks_the_box(page):  # noqa: F811
+    _open(page)
+    _pick(page, "9:16")
+    page.locator("#fs-frame-done").click()
+    _settle(page)
+    f = _frame(page)
+    assert not f["open"] and not f["fsMode"] and f["layerHidden"]
+    assert f["choice"] == {"on": True, "frame": "9:16", "scale": None}
+    row = page.evaluate(
+        "() => ({checked: document.getElementById('burn-below').checked,"
+        " detail: document.getElementById('burn-below-detail').textContent})"
+    )
+    assert row["checked"] is True
+    assert "9:16" in row["detail"]
+
+
+def test_leaving_by_a_click_lands_back_in_the_download_menu(page):  # noqa: F811
+    """Where it was opened from: the row says what was chosen, "create" is one step away.
+
+    The click that leaves the preview is also a click outside the menu, which
+    closes the menu — so it must be reopened after that click has run its course.
+    """
+    _open(page)
+    assert page.evaluate("() => !document.getElementById('btn-export').disabled"), "precondition: the menu can open"
+    page.locator("#fs-frame-done").click()
+    _settle(page)
+    assert page.evaluate("() => !document.getElementById('export-menu').hidden")
+
+    page.evaluate("() => { if (!document.getElementById('export-menu').hidden) SPA.toggleExportMenu(); }")
+    _open(page)
+    page.locator("#fs-frame-cancel").click()
+    _settle(page)
+    assert page.evaluate("() => !document.getElementById('export-menu').hidden")
+
+
+def test_cancel_and_escape_leave_the_choice_as_it_was(page):  # noqa: F811
+    before = {"on": False, "frame": "4:3", "scale": None}
+    _open(page, choice=before)
+    assert [c["id"] for c in _frame(page)["chips"] if c["checked"]] == ["4:3"]
+    _pick(page, "9:16")
+    page.locator("#fs-frame-cancel").click()
+    _settle(page)
+    assert not _frame(page)["open"]
+    assert _frame(page)["choice"] == before
+
+    _open(page, choice=before)
+    _pick(page, "20:9")
+    page.keyboard.press("Escape")
+    _settle(page)
+    assert not _frame(page)["open"]
+    assert _frame(page)["choice"] == before
+
+
+def test_the_size_set_here_is_the_renders_not_the_devices(page):  # noqa: F811
+    _open(page, device_scale=0.7)
+    start = _state(page)
+    _drag(page, -30)
+    grown = _state(page)
+    assert grown["font"] > start["font"]
+    assert _frame(page)["deviceStored"] == "0.7", "dragging in the preview must not move the device's own size"
+    page.locator("#fs-frame-done").click()
+    _settle(page)
+    f = _frame(page)
+    assert f["choice"]["scale"] == pytest.approx(float(grown["scale"]), abs=1e-6)
+    assert f["choice"]["scale"] > 0.7
+    assert f["deviceStored"] == "0.7"
+    assert f["cssScale"] == "0.7", "fullscreen itself is back at the device's size"
+
+
+def test_it_opens_at_the_size_a_render_would_get(page):  # noqa: F811
+    _open(page, device_scale=1.2)
+    following = _state(page)
+    page.keyboard.press("Escape")
+    _open(page, choice={"on": True, "frame": "screen", "scale": 0.8}, device_scale=1.2)
+    own = _state(page)
+    assert float(following["scale"]) == pytest.approx(1.2)
+    assert float(own["scale"]) == pytest.approx(0.8)
+    assert own["font"] < following["font"]
+
+
+def test_resetting_the_size_line_goes_back_to_following_the_device(page):  # noqa: F811
+    _open(page, choice={"on": True, "frame": "16:9", "scale": 2}, device_scale=1.2)
+    s = _state(page)
+    page.mouse.dblclick(s["handle"]["left"] + s["handle"]["width"] / 2, s["handle"]["top"] + s["handle"]["height"] / 2)
+    _settle(page)
+    assert float(_state(page)["scale"]) == pytest.approx(1.2)
+    page.locator("#fs-frame-done").click()
+    _settle(page)
+    assert _frame(page)["choice"] == {"on": True, "frame": "16:9", "scale": None}
+
+
+def test_a_cancelled_drag_changes_nothing(page):  # noqa: F811
+    _open(page, choice={"on": True, "frame": "16:9", "scale": None}, device_scale=1.2)
+    _drag(page, -30)
+    page.keyboard.press("Escape")
+    _settle(page)
+    f = _frame(page)
+    assert f["choice"] == {"on": True, "frame": "16:9", "scale": None}
+    assert f["cssScale"] == "1.2"
+
+
+def test_it_is_a_modal_not_a_fullscreen(page):  # noqa: F811
+    _open(page, box="1728x1080")
+    page.evaluate(
+        """() => {
+            const view = document.getElementById('view-preview');
+            Object.defineProperty(document, 'fullscreenElement', {configurable: true, get: () => view});
+            layoutBelowBand();
+            delete document.fullscreenElement;
+        }"""
+    )
+    f = _frame(page)
+    assert f["recordedBox"] == "1728x1080", "the frame is not the box fullscreen fills on this screen"
+    assert f["shield"] in ("", "off"), "the cursor is never hidden over a preview"
+    assert not f["exitShown"]
+
+    page.keyboard.press("f")
+    page.keyboard.press("Shift+F")
+    _settle(page)
+    assert _frame(page)["open"], "F belongs to fullscreen; the preview is left by Done, Cancel or Escape"
+
+    page.keyboard.press("m")
+    _settle(page)
+    f = _frame(page)
+    assert f["open"]
+    assert f["markers"] == 0, "nobody is watching: a mark made here would be a mark on nothing"
+
+    page.evaluate("() => SPA.toggleFullscreen('below')")
+    _settle(page)
+    assert _frame(page)["open"]
+
+
+def test_a_player_leaving_its_own_fullscreen_does_not_close_it(page):  # noqa: F811
+    _open(page)
+    page.evaluate("() => document.dispatchEvent(new Event('fullscreenchange'))")
+    _settle(page)
+    assert _frame(page)["open"]
+
+
+@pytest.mark.parametrize(("vw", "vh"), [(390, 844), (844, 390), (1920, 1080)])
+@pytest.mark.parametrize("frame_id", ["screen", "9:16", "20:9"])
+def test_the_frame_fits_any_window_under_its_toolbar(page, vw, vh, frame_id):  # noqa: F811
+    _open(page, vw, vh)
+    _pick(page, frame_id)
+    f = _frame(page)
+    assert f["bar"]["left"] >= 0 and f["bar"]["right"] <= vw + 0.5
+    assert f["box"]["top"] >= f["bar"]["bottom"] - 0.5
+    assert f["box"]["left"] >= -0.5 and f["box"]["right"] <= vw + 0.5
+    assert f["box"]["bottom"] <= vh + 0.5
+    assert f["box"]["width"] >= 120 and f["box"]["height"] >= 60
+
+
+def test_closing_gives_the_page_back_as_it_was(page):  # noqa: F811
+    _open(page)
+    page.locator("#fs-frame-cancel").click()
+    _settle(page)
+    left = page.evaluate(
+        """() => {
+            const vp = document.getElementById('view-preview');
+            return {frameVar: vp.style.getPropertyValue('--fs-frame-aspect'), layout: vp.getAttribute('data-fs-layout'),
+                    bodyClass: document.body.className, transform: getComputedStyle(vp).transform};
+        }"""
+    )
+    assert left["frameVar"] == ""
+    assert "sy-fs-frame" not in left["bodyClass"]
+    assert left["transform"] in ("none", "")
+    assert json.dumps(left)

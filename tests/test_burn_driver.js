@@ -20,8 +20,9 @@ const SRC = fs.readFileSync(path.join(ROOT, 'site', MODULE), 'utf8');
 const TAG = '<script src="js/burn_driver.js"></script>';
 
 const PAGE_ENTRY_POINTS = [
-  'burnFullVideo', 'burnMakeHover', 'clipPanelDragStart', 'closeClipPanel',
-  'createClip', 'downloadSrt', 'onBurnDocumentClick', 'onBurnKeydown',
+  'burnBelowChoice', 'burnBelowRenderFor', 'burnFullVideo', 'burnMakeHover',
+  'clipPanelDragStart', 'closeClipPanel',
+  'createClip', 'downloadSrt', 'keepBurnBelow', 'onBurnDocumentClick', 'onBurnKeydown',
   'onClipInput', 'openClipPanel', 'placeClipPanel', 'refreshBurnHistory',
   'resumeBurnWatch', 'retranslateBurnPanel', 'setBurnBelow', 'setBurnFollowing',
   'setClipFromPlayer', 'stopBurnTimer', 'syncBurnFollowing', 'toggleExportMenu',
@@ -714,6 +715,27 @@ describe('burn driver factory: the subtitles below the picture', () => {
     driverOn(page);
     page.driver.updateExportUi();
     assert.strictEqual(page.els['burn-below-detail'].textContent, 'this screen · 16:10 · 130%');
+  });
+
+  it('tells the frame preview what a draft would be rendered with, without keeping it', () => {
+    const page = fakePage();
+    choose(page, { on: false, frame: 'screen', scale: null });
+    page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
+    driverOn(page);
+    const followed = page.driver.burnBelowRenderFor({ frame: '9:16', scale: null });
+    assert.strictEqual(followed.frame, '9:16');
+    assert.strictEqual(followed.scale, 1.3, 'no size of its own: the device\'s');
+    assert.strictEqual(page.driver.burnBelowRenderFor({ frame: '9:16', scale: 2 }).scale, 2);
+    assert.deepStrictEqual(page.driver.burnBelowChoice(), { on: false, frame: 'screen', scale: null });
+  });
+
+  it('keeps what the preview settled on, ticks the box, and says so in the row', () => {
+    const page = fakePage();
+    driverOn(page);
+    page.driver.keepBurnBelow({ frame: '4:3', scale: 1.5 });
+    assert.deepStrictEqual(BELOW.readBelowChoice(page.storage), { on: true, frame: '4:3', scale: 1.5 });
+    assert.strictEqual(page.els['burn-below'].checked, true);
+    assert.strictEqual(page.els['burn-below-detail'].textContent, '4:3 · T:history.scale');
   });
 
   it('names a chosen frame without calling it this screen', () => {

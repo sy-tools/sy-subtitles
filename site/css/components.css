@@ -1818,25 +1818,97 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
    continuation, the way the render readout is the video item's. */
 /* A setting of the render rather than an errand: a tick box in the items' own
    rhythm, with what it would produce written small under its name, the way a
-   created video's row carries its size and span. */
+   created video's row carries its size and span. That second line is also the
+   way to change it (it opens the frame preview), so it is a button — one that
+   reads as text until the pointer is on it. */
 .export-option {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: 2px;
   padding: var(--space-2) var(--space-3);
   font-family: var(--f-sans);
   font-size: var(--text-sm);
   line-height: 1.35;
   color: var(--fg2);
   border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 .export-option:hover { background: var(--bg3); }
+.export-option__check { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
 /* Tinted but drawn by the browser, as every tick box here is; nudged down to
    sit on the first line rather than above it. */
-.export-option input { flex: none; width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--link); cursor: pointer; }
-.export-option__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.export-option__detail { font-size: var(--text-xs); color: var(--fg4); font-variant-numeric: tabular-nums; }
+.export-option__check input { flex: none; width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--link); cursor: pointer; }
+.export-option__detail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  /* Under the name, not under the box. */
+  margin-left: calc(15px + var(--space-2));
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  color: var(--fg4);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.export-option__detail:hover { color: var(--link); }
+.export-option__detail .export-item__chevron { color: inherit; }
+/* --- Frame preview: fullscreen-below in a box (SPA.openFramePreview) ---
+   The layer is the scrim and carries the toolbar; the frame is #view-preview
+   itself, one step above it, wearing the fullscreen class in a box of the
+   chosen shape. Everything inside the box is laid out from the player
+   container (cqw / cqh), which is why a box is all it takes. */
+.fs-frame-layer { position: fixed; inset: 0; z-index: 9998; background: var(--overlay-bg); }
+.fs-frame-layer[hidden] { display: none; }
+.fs-frame-bar {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--f-sans);
+  font-size: var(--text-sm);
+  color: var(--fg2);
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.fs-frame-bar__title { color: var(--fg4); }
+.fs-frame-bar__actions { display: inline-flex; gap: var(--space-2); }
+.fs-frame-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+.fs-frame-chip {
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg3);
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.fs-frame-chip:hover { border-color: var(--link); color: var(--link); }
+.fs-frame-chip[aria-checked="true"] { color: var(--fg); background: var(--bg4); border-color: var(--border3); }
+/* As large as fits under the toolbar, in the frame's shape, centred. The
+   toolbar's height is measured (its chips wrap on a narrow window) and
+   arrives as --fs-frame-bar-h. No safe-area padding: this is a box in the
+   page, not the screen. */
+#view-preview.fs-mode[data-fs-frame] {
+  --fs-frame-gap: var(--space-4);
+  --fs-frame-room-h: calc(100dvh - var(--fs-frame-bar-h, 0px));
+  inset: auto;
+  left: 50%;
+  top: calc(var(--fs-frame-bar-h, 0px) + var(--fs-frame-room-h) / 2);
+  transform: translate(-50%, -50%);
+  width: min(100vw - 2 * var(--fs-frame-gap),
+             (var(--fs-frame-room-h) - 2 * var(--fs-frame-gap)) * var(--fs-frame-aspect, 1.7778));
+  aspect-ratio: var(--fs-frame-aspect, 1.7778);
+  padding: 0;
+  box-shadow: 0 0 0 1px var(--border3);
+}
+/* Nobody is watching: no exit button to find, no mark to show as heard. */
+#view-preview.fs-mode[data-fs-frame] .fs-exit,
+#view-preview.fs-mode[data-fs-frame] .fs-capture-dot { display: none !important; }
 .export-history {
   display: flex;
   flex-direction: column;

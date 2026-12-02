@@ -3693,9 +3693,10 @@ describe('burn video wiring', () => {
     // function nobody defined is a dead control that no other test can see.
     const called = [...EXPORT_POP.matchAll(/on[a-z]+="SPA\.(\w+)\(/g)].map((m) => m[1]);
     assert.deepStrictEqual([...new Set(called)].sort(),
-      ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel',
+      ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel', 'openFramePreview',
        'setBurnBelow', 'toggleExportMenu', 'videoItemAction'],
-      'the control is one toggle, two items, the two choices under the video item and where the subtitles go');
+      'the control is one toggle, two items, the two choices under the video item, '
+      + 'and where the subtitles go with the way to choose their frame');
     for (const fn of called) {
       assert.ok(new RegExp('SPA\\.' + fn + '\\s*=').test(html),
         'SPA.' + fn + ' must exist — the markup calls it inline');

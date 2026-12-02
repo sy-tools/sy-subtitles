@@ -183,6 +183,12 @@ function createPreviewResizers(deps) {
     doc.documentElement.style.removeProperty(CSS_BELOW_SCALE);
     try { storage.removeItem(KEY_BELOW_SCALE); } catch(_){}
   }
+  // The frame preview draws the band at a size of its own without storing
+  // it; this puts the device's back.
+  function restoreBelowScale() {
+    doc.documentElement.style.removeProperty(CSS_BELOW_SCALE);
+    loadBelowScale();
+  }
 
   // Fullscreen: the band's top edge is a second handle on the SAME value the
   // embedded handle stores (a height in px, PREVIEW_SUBS_DEF_PX = 1x), so the
@@ -210,6 +216,11 @@ function createPreviewResizers(deps) {
     let drag = null;
     const toPx = scale => scale * PREVIEW_SUBS_DEF_PX;
     const isBelow = () => view.classList.contains('fs-mode') && view.getAttribute('data-fs-layout') === 'below';
+    // In the frame preview the size belongs to the render being set up, not
+    // to this device: it is handed to the preview (`scale` null = follow the
+    // device again) and the device's own key is left alone.
+    const isFramed = () => view.hasAttribute('data-fs-frame');
+    const tellFrame = scale => view.dispatchEvent(new win.CustomEvent('sy:fs-frame-scale', { detail: { scale } }));
     // Below the video the handle moves a scale, not a height in px.
     function beginBelowDrag() {
       const { belowScaleBand, BELOW_SCALE_MIN, BELOW_SCALE_MAX, BELOW_DEFAULT_LINES } = belowLib();
@@ -271,9 +282,15 @@ function createPreviewResizers(deps) {
       },
       onCommit: v => {
         if (!drag.moved) return;
-        if (drag.below) saveNum(KEY_BELOW_SCALE, v); else saveNum(keySubs(), v);
+        if (!drag.below) saveNum(keySubs(), v);
+        else if (isFramed()) tellFrame(v);
+        else saveNum(KEY_BELOW_SCALE, v);
       },
-      onReset: () => { if (isBelow()) resetBelowScale(); else resetSubsScale(); },
+      onReset: () => {
+        if (!isBelow()) resetSubsScale();
+        else if (isFramed()) { restoreBelowScale(); tellFrame(null); }
+        else resetBelowScale();
+      },
     });
   }
 
@@ -397,7 +414,7 @@ function createPreviewResizers(deps) {
     win.setTimeout(maybeInstallResize, 400);
   }
 
-  return { start, maybeInstallResize, applySubsPx };
+  return { start, maybeInstallResize, applySubsPx, showBelowScale: applyBelowScale, restoreBelowScale };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
