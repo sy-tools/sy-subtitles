@@ -298,3 +298,19 @@ def test_the_link_carries_the_language_and_size_on_screen(server, page):  # noqa
     page.click("#share-over")
     page.wait_for_function("!!window._clipText")
     assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/?l=en&z=1.5"
+
+
+@YT
+def test_the_not_found_page_never_forwards_to_another_host(server, page):  # noqa: F811
+    body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    page.route(
+        "**/evil.example/**",
+        lambda route: route.fulfill(status=200, content_type="text/html", body="<p>elsewhere</p>"),
+    )
+    page.route(
+        f"{server}//evil.example/s/{TOKEN}/",
+        lambda route: route.fulfill(status=404, content_type="text/html; charset=utf-8", body=body),
+    )
+    page.goto(f"{server}//evil.example/s/{TOKEN}/")
+    page.wait_for_timeout(300)
+    assert page.evaluate("location.origin") == server

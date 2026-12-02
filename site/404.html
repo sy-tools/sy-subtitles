@@ -16,7 +16,11 @@
   var p = new URLSearchParams(location.search), repo = p.get('repo');
   p.delete('repo');
   var q = p.toString();
-  location.replace(m[1] + (repo ? '?repo=' + encodeURIComponent(repo) : '') + '#/s/' + m[2] + (q ? '?' + q : ''));
+  // A path opening with two slashes would make the target another host's.
+  var target = new URL(m[1] + (repo ? '?repo=' + encodeURIComponent(repo) : '') + '#/s/' + m[2] + (q ? '?' + q : ''),
+    location.origin);
+  if (target.origin !== location.origin) return;
+  location.replace(target.href);
 })();
 </script>
 </head>
