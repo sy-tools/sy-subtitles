@@ -105,8 +105,13 @@ def test_the_hand_over_leaves_the_address_short_and_names_the_track(server, page
 
 def test_the_same_video_later_plays_with_the_kept_track(server, page):  # noqa: F811
     _handover(server, page)
+    # A hash-only goto returns before the page routes it, and the index's
+    # route clears the hash: run late, it cleared the watch page's address
+    # and the reload opened the index (30% of CI runs).
     page.goto(f"{server}/index.html#/")
+    page.wait_for_function("document.querySelector('#view-index.active') && location.hash === ''")
     page.goto(f"{server}/index.html#/watch/{VID}")
+    page.wait_for_function("document.querySelector('#view-preview.active[data-watch]')")
     page.reload()
     page.wait_for_function("window._vimeoPlayer")
     assert _overlay_at(page, 6) == "і тому"
