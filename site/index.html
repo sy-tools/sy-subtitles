@@ -2174,6 +2174,9 @@ function showWatch(hash) {
   });
   if (!id) {
     view.dataset.watch = 'empty';
+    // showPreview puts a talk's video pick away, and this branch never
+    // reaches it: without this the title stays marked for the pick.
+    setHeaderPick(document.getElementById('preview-video-select'), false);
     document.getElementById('p-title').textContent = t('watch.title');
     document.getElementById('p-title-video').textContent = '';
     document.title = t('watch.title');

@@ -107,6 +107,7 @@ MEASURE = """async ([reach, exceptions]) => {
       label_width: width(back.querySelector('.nav-back__label')),
       name: back.textContent.replace(/\\s+/g, ' ').trim(),
     },
+    title_marks: title ? ['has-pick', 'named-by-pick'].filter((mark) => title.classList.contains(mark)) : [],
     name_width: width(name),
     name_right: shown(name) ? box(name).right : null,
     name_limit: shown(pick) ? box(pick).left : title && box(title).right,
@@ -466,7 +467,9 @@ def test_watch_header_drops_the_controls_of_the_talk_left_behind(opened):
     pg.wait_for_function(PAGES[WATCH].drawn_js, timeout=10000)
     header = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
     assert talk["pick_width"] > 0 and talk["row_two_top"] is not None, f"the talk should open with its controls: {talk}"
+    assert talk["title_marks"] == ["has-pick"], f"the talk's title should be marked for its pick: {talk}"
     assert header["pick_width"] == 0 and header["row_two_top"] is None, f"the talk's controls stayed: {header}"
+    assert header["title_marks"] == [], f"the title is still marked for a pick the page does not show: {header}"
     assert header["height"] == ROW, f"not one row: {header}"
     assert header["offset"] == f"{ROW}px", f"--view-header-h kept the talk's header: {header}"
 
