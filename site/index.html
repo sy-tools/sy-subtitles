@@ -2933,20 +2933,19 @@ function belowCueTexts() {
   return texts;
 }
 
-var _belowLinesCache = { key: '', lines: 0 };
-function measureBelowLines(container, texts, textW, fontPx) {
-  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
-  if (_belowLinesCache.key === key) return _belowLinesCache.lines;
-  var probe = document.getElementById('fs-below-probe');
+function belowProbe(container, id, className) {
+  var probe = document.getElementById(id);
   if (!probe) {
     probe = document.createElement('div');
-    probe.id = 'fs-below-probe';
-    probe.className = 'fs-below-probe';
+    probe.id = id;
+    probe.className = className;
     probe.setAttribute('aria-hidden', 'true');
     container.appendChild(probe);
   }
-  probe.style.width = textW + 'px';
-  probe.style.fontSize = fontPx + 'px';
+  return probe;
+}
+
+function layOutCues(probe, texts) {
   probe.textContent = '';
   var frag = document.createDocumentFragment();
   texts.forEach(function(text) {
@@ -2955,9 +2954,45 @@ function measureBelowLines(container, texts, textW, fontPx) {
     frag.appendChild(cue);
   });
   probe.appendChild(frag);
-  var heights = Array.prototype.map.call(probe.children, function(c) { return c.getBoundingClientRect().height; });
+  return probe.children;
+}
+
+// The talk's words, each cue on one unbroken line at BELOW_METRICS_PX: laid
+// out once per talk and font, so a new size needs the browser only for the
+// few cues they leave in doubt (belowLineCandidates).
+var BELOW_METRICS_PX = 100;
+var _belowMetrics = { key: '', metrics: null };
+function belowCueMetrics(container, texts) {
+  var key = fontsLanded + '\n' + texts.join('\n');
+  if (_belowMetrics.key === key) return _belowMetrics.metrics;
+  var probe = belowProbe(container, 'fs-below-metrics', 'fs-below-probe fs-below-probe--unbroken');
+  probe.style.fontSize = BELOW_METRICS_PX + 'px';
+  var metrics = Array.prototype.map.call(layOutCues(probe, texts), function(cue) {
+    var words = Array.prototype.map.call(cue.querySelectorAll('.fs-word'), function(w) { return w.getBoundingClientRect().width; });
+    var whole = cue.firstChild ? cue.firstChild.getBoundingClientRect().width : 0;
+    var inWords = words.reduce(function(a, b) { return a + b; }, 0);
+    return { words: words, space: words.length > 1 ? (whole - inWords) / (words.length - 1) : 0 };
+  });
   probe.textContent = '';
-  var lines = belowLinesFromHeights(heights, fontPx, BURN_GEOMETRY);
+  _belowMetrics = { key: key, metrics: metrics };
+  return metrics;
+}
+
+var _belowLinesCache = { key: '', lines: 0 };
+function measureBelowLines(container, texts, textW, fontPx) {
+  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
+  if (_belowLinesCache.key === key) return _belowLinesCache.lines;
+  var bounds = belowLineCandidates(belowCueMetrics(container, texts), fontPx, textW, BELOW_METRICS_PX);
+  var lines = bounds.floor;
+  if (bounds.candidates.length) {
+    var probe = belowProbe(container, 'fs-below-probe', 'fs-below-probe');
+    probe.style.width = textW + 'px';
+    probe.style.fontSize = fontPx + 'px';
+    var cues = layOutCues(probe, bounds.candidates.map(function(i) { return texts[i]; }));
+    var heights = Array.prototype.map.call(cues, function(c) { return c.getBoundingClientRect().height; });
+    probe.textContent = '';
+    lines = Math.max(lines, belowLinesFromHeights(heights, fontPx, BURN_GEOMETRY));
+  }
   _belowLinesCache = { key: key, lines: lines };
   return lines;
 }

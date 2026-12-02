@@ -231,3 +231,58 @@ def test_the_handle_stays_while_the_pointer_is_the_players(page):  # noqa: F811
     _enter_below(page, 1280, 800)
     page.evaluate("() => { document.getElementById('fs-idle-shield').dataset.state = 'vimeo'; }")
     assert _state(page)["handle"]["display"] == "block", "the player's menus open upwards, never over the band"
+
+
+_FULL_COUNT = """(scale) => {
+    document.documentElement.style.setProperty('--fs-below-scale', String(scale));
+    layoutBelowBand();
+    const view = document.getElementById('view-preview');
+    const container = view.querySelector('.player-container');
+    const font = parseFloat(view.style.getPropertyValue('--fs-below-font'));
+    const textW = container.clientWidth - 2 * parseFloat(view.style.getPropertyValue('--fs-below-side'));
+    const probe = document.createElement('div');
+    probe.className = 'fs-below-probe';
+    probe.style.width = textW + 'px';
+    probe.style.fontSize = font + 'px';
+    container.appendChild(probe);
+    belowCueTexts().forEach(text => {
+        const cue = document.createElement('div');
+        fillFullscreenSubtitle(cue, text);
+        probe.appendChild(cue);
+    });
+    const heights = Array.from(probe.children, c => c.getBoundingClientRect().height);
+    probe.remove();
+    return {band: Number(view.dataset.belowLines), full: belowLinesFromHeights(heights, font, BURN_GEOMETRY)};
+}"""
+
+
+@pytest.mark.parametrize(("vw", "vh"), [(1280, 800), (1600, 900), (844, 390)])
+def test_the_band_counts_the_lines_every_cue_laid_out_would(page, vw, vh):  # noqa: F811
+    _enter_below(page, vw, vh)
+    for scale in (0.5, 0.75, 0.9, 1, 1.1, 1.3, 1.7, 2.4, 3.2):
+        got = page.evaluate(_FULL_COUNT, scale)
+        assert got["band"] == got["full"], (scale, got)
+
+
+def test_a_new_size_lays_out_only_the_cues_that_can_be_the_longest(page):  # noqa: F811
+    # A drag of the size line asks for a new size every frame: laying the whole
+    # talk out each time froze the page.
+    _enter_below(page, 1280, 800)
+    laid_out = page.evaluate(
+        """() => {
+            let added = 0;
+            const watch = new MutationObserver(list => list.forEach(m => {
+                if (m.target.id === 'fs-below-probe') added += m.addedNodes.length;
+            }));
+            watch.observe(document.querySelector('#view-preview .player-container'), {childList: true, subtree: true});
+            for (const scale of [1.01, 1.02, 1.03, 1.04, 1.05]) {
+                document.documentElement.style.setProperty('--fs-below-scale', String(scale));
+                layoutBelowBand();
+            }
+            const records = watch.takeRecords();
+            records.forEach(m => { if (m.target.id === 'fs-below-probe') added += m.addedNodes.length; });
+            watch.disconnect();
+            return added;
+        }"""
+    )
+    assert laid_out < 5 * len(CUES) / 10, laid_out
