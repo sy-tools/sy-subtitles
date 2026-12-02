@@ -1,0 +1,70 @@
+"""Browser tests run offline: a request that leaves this machine is cut.
+
+A test that reaches the network reads whatever production holds at that moment
+(roles.yaml, the source-check index), so its outcome moves with the repo's
+live state, not with the code under test. A test's own route still answers
+first: Playwright runs the most recently registered route before older ones,
+and this one is registered when the context is made.
+
+A cut request to a service the app is built on is expected; one to any other
+host means the page grew a third-party dependency, and fails the test.
+"""
+
+import re
+from urllib.parse import urlparse
+
+REMOTE = re.compile(r"^https?://(?!(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?/)")
+
+APP_SERVICES = frozenset(
+    {
+        "api.github.com",
+        "github.com",
+        "raw.githubusercontent.com",
+        "sy-subtitles-oauth.sy-tools.workers.dev",
+        "player.vimeo.com",
+        "www.youtube.com",
+        "i.ytimg.com",
+        "player.mediadelivery.net",
+        "iframe.mediadelivery.net",
+    }
+)
+
+
+class Guard:
+    def __init__(self):
+        self.online = False
+        self.strangers = []
+
+    def handle(self, route):
+        if self.online:
+            route.fallback()
+            return
+        url = route.request.url
+        if urlparse(url).hostname not in APP_SERVICES:
+            self.strangers.append(url)
+        route.abort("blockedbyclient")
+
+    def attach(self, context):
+        context.route(REMOTE, self.handle)
+
+
+GUARD = Guard()
+
+
+class OfflineBrowser:
+    def __init__(self, browser, guard=GUARD):
+        self._browser = browser
+        self._guard = guard
+
+    def new_context(self, *args, **kwargs):
+        context = self._browser.new_context(*args, **kwargs)
+        self._guard.attach(context)
+        return context
+
+    def new_page(self, *args, **kwargs):
+        page = self._browser.new_page(*args, **kwargs)
+        self._guard.attach(page.context)
+        return page
+
+    def __getattr__(self, name):
+        return getattr(self._browser, name)

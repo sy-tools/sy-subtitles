@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.e2e_offline import GUARD, OfflineBrowser
 from tools.config import OptimizeConfig
 from tools.srt_utils import parse_srt
 
@@ -86,5 +87,21 @@ def browser():
         pytest.skip("playwright not installed")
     with sync_playwright() as p:
         b = p.chromium.launch()
-        yield b
+        yield OfflineBrowser(b)
         b.close()
+
+
+@pytest.fixture(autouse=True)
+def _offline(request):
+    """Fail a test whose page reached for a host the app is not built on.
+
+    `real_network` tests talk to the real services on purpose; a
+    `third_party_page` test loads a captured foreign page, whose own
+    requests are cut but say nothing about the app. See tests/e2e_offline.py.
+    """
+    GUARD.online = request.node.get_closest_marker("real_network") is not None
+    GUARD.strangers.clear()
+    yield
+    strangers, GUARD.strangers = GUARD.strangers, []
+    if strangers and not request.node.get_closest_marker("third_party_page"):
+        pytest.fail("the page requested hosts outside the app's services:\n" + "\n".join(sorted(set(strangers))))
