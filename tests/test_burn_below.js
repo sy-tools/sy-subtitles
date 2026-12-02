@@ -267,3 +267,26 @@ describe('resolvedTheme', () => {
     assert.strictEqual(B.resolvedTheme('auto', true), 'dark');
   });
 });
+
+describe('the frame preview and the recorded box', () => {
+  it('never records a preview\'s box: its shape was chosen, it is no screen\'s', () => {
+    assert.strictEqual(B.belowBoxIsFinal({ fsMode: true, layout: 'below', framed: true,
+      hasNativeFullscreen: false, nativeIsOn: false }), false);
+    assert.strictEqual(B.belowBoxIsFinal({ fsMode: true, layout: 'below', framed: true,
+      hasNativeFullscreen: true, nativeIsOn: true }), false);
+  });
+});
+
+describe('burnFrameChoices', () => {
+  it('offers this screen first, then the list', () => {
+    assert.deepStrictEqual(B.burnFrameChoices(), ['screen'].concat(B.BURN_FRAME_PRESETS));
+  });
+
+  it('offers nothing readBelowChoice would not read back', () => {
+    for (const frame of B.burnFrameChoices()) {
+      const storage = memoryStorage();
+      B.writeBelowChoice(storage, { on: true, frame, scale: null });
+      assert.strictEqual(B.readBelowChoice(storage).frame, frame);
+    }
+  });
+});

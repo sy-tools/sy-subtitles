@@ -86,11 +86,12 @@
   }
 
   // Whether the player container is, right now, the box fullscreen-below fills.
-  // q: {fsMode, layout, hasNativeFullscreen, nativeIsOn}. The class goes on
-  // before the browser's own fullscreen answers, and until it does the
-  // container is still the window's size.
+  // q: {fsMode, layout, framed, hasNativeFullscreen, nativeIsOn}. The class
+  // goes on before the browser's own fullscreen answers, and until it does the
+  // container is still the window's size. The frame preview wears the same
+  // class and layout in a box of a CHOSEN shape, which is no screen's.
   function belowBoxIsFinal(q) {
-    if (!q.fsMode || q.layout !== 'below') return false;
+    if (!q.fsMode || q.layout !== 'below' || q.framed) return false;
     return !q.hasNativeFullscreen || !!q.nativeIsOn;
   }
 
@@ -149,8 +150,14 @@
     };
   }
 
+  // What the frame preview offers, in order: this screen, then the list.
+  function burnFrameChoices() {
+    return ['screen'].concat(BURN_FRAME_PRESETS);
+  }
+
   var api = {
     BURN_FRAME_PRESETS: BURN_FRAME_PRESETS,
+    burnFrameChoices: burnFrameChoices,
     BURN_FRAME_ASPECT_MIN: BURN_FRAME_ASPECT_MIN,
     BURN_FRAME_ASPECT_MAX: BURN_FRAME_ASPECT_MAX,
     BELOW_CHOICE_KEY: BELOW_CHOICE_KEY,

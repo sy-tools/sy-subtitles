@@ -48,6 +48,50 @@
     return max;
   }
 
+  // How far the browser's own line can stray from the sum of its measured
+  // words: a word's width against its neighbouring space shifts with kerning,
+  // and sizes round. Wider than anything seen, since too wide only lays out a
+  // few more cues, while too narrow would miss the longest one.
+  var WIDTH_SLACK = 0.02;
+  var SPACE_SLACK_EM = 0.06;
+
+  // CSS's greedy wrap over measured words: a word that does not fit starts the
+  // next line, and one wider than the line still takes one of its own.
+  function belowGreedyLines(widths, space, limit) {
+    if (!widths.length) return 1;
+    var lines = 1, used = widths[0];
+    for (var i = 1; i < widths.length; i++) {
+      if (used + space + widths[i] <= limit) used += space + widths[i];
+      else { lines++; used = widths[i]; }
+    }
+    return lines;
+  }
+
+  // metrics: per cue {words: [width…], space}, measured once at `refPx`. Each
+  // cue is wrapped twice, its words a little narrower and a little wider than
+  // measured; the true count lies between, as greedy wrapping never needs
+  // more lines for narrower words. `floor` is the most lines the talk surely
+  // takes, `candidates` the cues that could take more — the only ones the
+  // browser then has to lay out.
+  function belowLineCandidates(metrics, fontPx, textW, refPx) {
+    var k = fontPx / refPx, slackSpace = SPACE_SLACK_EM * refPx;
+    var wrapped = function (cue, grow) {
+      return belowGreedyLines(
+        cue.words.map(function (w) { return w * k * (1 + grow * WIDTH_SLACK); }),
+        Math.max(0, cue.space + grow * slackSpace) * k, textW);
+    };
+    var floor = 1, most = [];
+    for (var i = 0; i < metrics.length; i++) {
+      var cue = metrics[i];
+      if (!cue.words.length) { most.push(Infinity); continue; }
+      floor = Math.max(floor, wrapped(cue, -1));
+      most.push(wrapped(cue, 1));
+    }
+    var candidates = [];
+    for (var j = 0; j < most.length; j++) if (most[j] > floor) candidates.push(j);
+    return { floor: floor, candidates: candidates };
+  }
+
   function belowScaleBand(containerW, containerH, lines, g, scaleMin, scaleMax) {
     var perPxOfFont = belowBandHeight(lines, 1, g);
     var maxFont = (containerH * BELOW_MAX_SHARE) / perPxOfFont;
@@ -115,6 +159,8 @@
     belowPads: belowPads,
     belowBandHeight: belowBandHeight,
     belowLinesFromHeights: belowLinesFromHeights,
+    belowGreedyLines: belowGreedyLines,
+    belowLineCandidates: belowLineCandidates,
     belowScaleBand: belowScaleBand,
     belowLayout: belowLayout,
     belowBandProps: belowBandProps,

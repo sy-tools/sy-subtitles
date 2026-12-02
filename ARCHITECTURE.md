@@ -667,6 +667,21 @@ wrap limit, as the overlay layout does, so the render breaks every line where
 the screen broke it — `tests/test_burn_below_fidelity.py` compares the two in
 pixels, libass against Chromium.
 
+**Another screen's frame is tried on, not described.** The line under the tick
+box opens the **frame preview**: `#view-preview` wears the fullscreen class and
+the below layout inside a box of the chosen shape (`[data-fs-frame]`), over a
+scrim that carries the toolbar — this screen, then a short list of common
+ones. Nothing is rebuilt for it: fullscreen-below is laid out from the player
+container, so a box is all it takes, and the player, the band and the size
+line in it are the real ones. Two things differ, both on purpose. The size
+dragged there is the **render's**, kept with the chosen frame and never
+written to the device's own (`js/preview_resizers.js` hands it over instead
+of storing it); resetting the line goes back to following the device. And it
+is a **modal that borrows a layout**, not a fullscreen: everything that reads
+the fullscreen class to mean "someone is watching" — the cursor's idle shield,
+the touch exit, marks made in the background, F and a double click, the box
+recorded for "this screen" — asks `fsFramed()` first and stays out.
+
 The fragment panel is deliberately **not modal**: the reviewer finds the
 boundaries by playing and seeking the player underneath it, and its buttons read
 the player's position at millisecond precision. It refuses what the workflow

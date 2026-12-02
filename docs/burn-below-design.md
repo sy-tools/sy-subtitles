@@ -1,6 +1,6 @@
 # Burned video with the subtitles below the picture
 
-Status: approved approach (owner, 2026-12-01), implementation in three PRs.
+Status: approved approach (owner, 2026-12-01); built in three PRs, #2057, #2058 and the frame preview.
 
 ## Intent
 
@@ -219,17 +219,19 @@ and the render at 84.3%, and a cue could break differently in the two.
     itself;
   - the size only if it was changed in the preview. Until then a render
     follows the device's below scale; once changed, the render has its own.
-    Resetting the size line in the preview (its existing double-click) drops
-    the stored size, and the render follows the device again. The menu row
-    shows the size in percent beside the ratio, so a render that no longer
-    follows fullscreen is never a surprise.
+    Resetting the size line in the preview (its existing double-click) sets
+    100%, as it does in fullscreen (owner, after trying it: a reset back to
+    the device's own size read as 100% and was not). The toolbar shows the
+    size in percent as drawn, live while the line is dragged; the menu row
+    shows it beside the ratio, so a render that no longer follows fullscreen
+    is never a surprise.
 - The preview is a **modal that borrows the layout**, not fullscreen (my
   call, after the builder check). Everything that keys off `fs-mode` to mean
   "the viewer is watching" stays off in it: F, Shift+F and a double-click do
   not toggle it, the mark key records nothing, the cursor is never hidden,
   the touch exit button is not shown, and a foreign `fullscreenchange` (the
-  player's own fullscreen button) does not close it. Only Done, Cancel and
-  Escape leave it.
+  player's own fullscreen button) does not close it. Done, Cancel and Escape
+  leave it; so does leaving the page, which keeps nothing.
 - Everything that reads the window where it means the frame is moved to the
   container (`layoutBelowBandIfStale` keys on `window.innerWidth/innerHeight`
   today).

@@ -370,9 +370,9 @@ function createBurnDriver(deps) {
   // What a render with the subtitles below the picture would be ordered with
   // right now. Read afresh each time: the theme, the recorded fullscreen box
   // and the size can all change while the menu is closed.
-  function belowRender() {
+  function belowRender(draft) {
     var media = win.matchMedia ? win.matchMedia('(prefers-color-scheme: dark)') : null;
-    var choice = readBelowChoice(storage);
+    var choice = draft || readBelowChoice(storage);
     return {
       choice: choice,
       render: resolveBelowRender({
@@ -415,6 +415,24 @@ function createBurnDriver(deps) {
     var choice = readBelowChoice(storage);
     choice.on = !!on;
     writeBelowChoice(storage, choice);
+    paintBelowRow();
+  }
+
+  // For the frame preview (index.html), which tries a frame and a size on
+  // before they are kept: what a render would be ordered with for `draft`
+  // ({frame, scale}), and the choice as it stands.
+  function burnBelowChoice() {
+    return readBelowChoice(storage);
+  }
+
+  function burnBelowRenderFor(draft) {
+    return belowRender({ on: true, frame: draft.frame, scale: draft.scale }).render;
+  }
+
+  // Keeping a frame is asking for the layout: nobody sets up a render they
+  // do not mean to make.
+  function keepBurnBelow(draft) {
+    writeBelowChoice(storage, { on: true, frame: draft.frame, scale: draft.scale });
     paintBelowRow();
   }
 
@@ -1880,12 +1898,15 @@ function createBurnDriver(deps) {
 
   return {
     // The page's entry points: index.html gives each one a global of its name.
+    burnBelowChoice: burnBelowChoice,
+    burnBelowRenderFor: burnBelowRenderFor,
     burnFullVideo: burnFullVideo,
     burnMakeHover: burnMakeHover,
     clipPanelDragStart: clipPanelDragStart,
     closeClipPanel: closeClipPanel,
     createClip: createClip,
     downloadSrt: downloadSrt,
+    keepBurnBelow: keepBurnBelow,
     onBurnDocumentClick: onBurnDocumentClick,
     onBurnKeydown: onBurnKeydown,
     onClipInput: onClipInput,

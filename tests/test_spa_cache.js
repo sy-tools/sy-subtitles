@@ -3693,9 +3693,10 @@ describe('burn video wiring', () => {
     // function nobody defined is a dead control that no other test can see.
     const called = [...EXPORT_POP.matchAll(/on[a-z]+="SPA\.(\w+)\(/g)].map((m) => m[1]);
     assert.deepStrictEqual([...new Set(called)].sort(),
-      ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel',
+      ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel', 'openFramePreview',
        'setBurnBelow', 'toggleExportMenu', 'videoItemAction'],
-      'the control is one toggle, two items, the two choices under the video item and where the subtitles go');
+      'the control is one toggle, two items, the two choices under the video item, '
+      + 'and where the subtitles go with the way to choose their frame');
     for (const fn of called) {
       assert.ok(new RegExp('SPA\\.' + fn + '\\s*=').test(html),
         'SPA.' + fn + ' must exist — the markup calls it inline');
@@ -3810,9 +3811,10 @@ describe('burn video wiring', () => {
   it('leaves the keys pressed inside the fragment panel to its own controls', () => {
     // Space on "set the player's current time" must press that button, not
     // toggle playback under it — the same reason the preferences panel is exempt.
-    assert.ok(html.includes("closest('.prefs, .float-panel, .export-pop')"),
-      'the preview shortcuts must stand aside inside the fragment panel and the ' +
-      'download menu, or Space on a choice or a row plays the video instead');
+    assert.ok(html.includes("closest('.prefs, .float-panel, .export-pop, .fs-frame-bar')"),
+      'the preview shortcuts must stand aside inside the fragment panel, the ' +
+      'download menu and the frame preview\'s toolbar, or Space on a choice or a ' +
+      'row plays the video instead');
   });
 
   it('takes the fragment panel away with the other controls in fullscreen', () => {

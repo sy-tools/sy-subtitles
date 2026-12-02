@@ -736,27 +736,62 @@ item instead, indented, and the chevron turns to point down.</p>
 <p style="color:var(--fg4)"><code>.export-option</code> is a setting of the next render — the whole
 video or a fragment — not an errand of its own, so it is a tick box rather than an item: ticked,
 the video is made with the subtitles in a band <strong>below</strong> the picture, as fullscreen's
-second layout draws them. Under its name it says what that would produce, because both come from
-this device and are otherwise invisible until the video exists: the frame (this screen's, called
-by a common name where it has one) and the text size.</p>
+second layout draws them. Under its name it says what that would produce, because all of it comes
+from this device and is otherwise invisible until the video exists: the frame (this screen's,
+called by a common name where it has one) and the text size. That line,
+<code>.export-option__detail</code>, is also the way to change them — a button that reads as text
+until the pointer is on it, and opens the frame preview below.</p>
 <div style="display: flex; gap: var(--space-4); flex-wrap: wrap">
   <div class="export-menu" style="position: static">
-    <label class="export-option">
-      <input type="checkbox" checked>
-      <span class="export-option__text">
+    <div class="export-option">
+      <label class="export-option__check">
+        <input type="checkbox" checked>
         <span class="export-item__label">Subtitles below the video</span>
-        <span class="export-option__detail">this screen · 16:10 · 100%</span>
-      </span>
-    </label>
+      </label>
+      <button type="button" class="export-option__detail"><span>this screen · 16:10 · 100%</span>
+        <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></button>
+    </div>
   </div>
   <div class="export-menu" style="position: static">
-    <label class="export-option">
-      <input type="checkbox">
-      <span class="export-option__text">
+    <div class="export-option">
+      <label class="export-option__check">
+        <input type="checkbox">
         <span class="export-item__label">Subtitles below the video</span>
-        <span class="export-option__detail">9:16 · 130%</span>
+      </label>
+      <button type="button" class="export-option__detail"><span>9:16 · 130%</span>
+        <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></button>
+    </div>
+  </div>
+</div>
+
+<h3>The frame preview</h3>
+<p style="color:var(--fg4)">A render with the subtitles below can be made for another screen than
+this one. The frame is tried on in a preview that <strong>is</strong> fullscreen's below layout —
+the same player, band and size line — boxed to the chosen shape
+(<code>#view-preview.fs-mode[data-fs-frame]</code>) over <code>.fs-frame-layer</code>, the scrim.
+<code>.fs-frame-bar</code> runs along the top of the scrim: the frames as
+<code>.fs-frame-chip</code> toggles (<code>aria-pressed</code>) — this screen first, then the common ones — the subtitle size
+as drawn (<code>.fs-frame-bar__size</code>), and the two ways out. The size line inside the frame
+sets the <em>render's</em> size here, not the device's; its double-click sets 100%. It is
+a modal, not a fullscreen: the cursor is never hidden and nothing is marked.</p>
+<div style="position: relative; height: 240px; overflow: hidden; border-radius: var(--radius-md)">
+  <div class="fs-frame-layer" style="position: absolute; z-index: 0">
+    <div class="fs-frame-bar" role="toolbar">
+      <span class="fs-frame-bar__title">Video frame</span>
+      <div class="fs-frame-chips" role="group">
+        <button type="button" class="fs-frame-chip" aria-pressed="false">this screen · 16:10</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="true">16:9</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">16:10</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">4:3</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">20:9</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">9:16</button>
+      </div>
+      <span class="fs-frame-bar__size">Subtitle size 100%</span>
+      <span class="fs-frame-bar__actions">
+        <button type="button" class="btn btn--ghost btn--sm">Cancel</button>
+        <button type="button" class="btn btn--primary btn--sm">Done</button>
       </span>
-    </label>
+    </div>
   </div>
 </div>
 

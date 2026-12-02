@@ -98,6 +98,10 @@
   });
   resizers.start();
   window.maybeInstallResize = resizers.maybeInstallResize;
+  // For the frame preview, which draws the band at a render's size and then
+  // gives fullscreen its own back.
+  window.showBelowScale = resizers.showBelowScale;
+  window.restoreBelowScale = resizers.restoreBelowScale;
 })();
 </script>
 
@@ -219,6 +223,21 @@
 </div>
 
 <!-- === PREVIEW VIEW === -->
+<!-- The frame preview's page: a scrim over everything, and the toolbar that
+     chooses the frame. #view-preview itself becomes the frame — the real
+     fullscreen-below layout, boxed (SPA.openFramePreview) — so this is its
+     sibling, never its child: fullscreen hides what it contains. -->
+<div id="fs-frame-layer" class="fs-frame-layer" hidden>
+  <div class="fs-frame-bar" role="toolbar" aria-labelledby="fs-frame-title">
+    <span id="fs-frame-title" class="fs-frame-bar__title" data-i18n="frame.title">Video frame</span>
+    <div id="fs-frame-chips" class="fs-frame-chips" role="group" aria-labelledby="fs-frame-title"></div>
+    <span id="fs-frame-size" class="fs-frame-bar__size"></span>
+    <span class="fs-frame-bar__actions">
+      <button id="fs-frame-cancel" type="button" class="btn btn--ghost btn--sm" onclick="SPA.closeFramePreview(false)" data-i18n="modal.cancel">Cancel</button>
+      <button id="fs-frame-done" type="button" class="btn btn--primary btn--sm" onclick="SPA.closeFramePreview(true)" data-i18n="frame.done">Done</button>
+    </span>
+  </div>
+</div>
 <div id="view-preview" class="view">
   <div class="header view-header view-header--switch">
     <h1 class="view-header__title"><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name"><span id="p-title"></span><span id="p-title-video" class="view-header__picked"></span></span>
@@ -299,13 +318,19 @@
                  frame and the text size — is written under it, because both
                  come from this device and are otherwise invisible until the
                  video is made. -->
-            <label class="export-option">
-              <input type="checkbox" id="burn-below" onchange="SPA.setBurnBelow(this.checked)">
-              <span class="export-option__text">
+            <div class="export-option">
+              <label class="export-option__check">
+                <input type="checkbox" id="burn-below" onchange="SPA.setBurnBelow(this.checked)">
                 <span class="export-item__label" data-i18n="export.below">Subtitles below the video</span>
-                <span id="burn-below-detail" class="export-option__detail"></span>
-              </span>
-            </label>
+              </label>
+              <!-- The line that says what a render would get is also the way
+                   to change it: it opens the frame preview. -->
+              <button id="btn-burn-frame" type="button" class="export-option__detail" onclick="SPA.openFramePreview()"
+                      data-i18n-title="export.below_change">
+                <span id="burn-below-detail"></span>
+                <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polyline points="9 6 15 12 9 18"/></svg></span>
+              </button>
+            </div>
           </div>
           <!-- Every finished, not-yet-expired render of THIS video, by anyone: the
                one place a burned video is downloaded from. Discovered afresh on
@@ -598,12 +623,15 @@ var burnDriver = (function() {
     },
   });
 })();
+var burnBelowChoice = burnDriver.burnBelowChoice;
+var burnBelowRenderFor = burnDriver.burnBelowRenderFor;
 var burnFullVideo = burnDriver.burnFullVideo;
 var burnMakeHover = burnDriver.burnMakeHover;
 var clipPanelDragStart = burnDriver.clipPanelDragStart;
 var closeClipPanel = burnDriver.closeClipPanel;
 var createClip = burnDriver.createClip;
 var downloadSrt = burnDriver.downloadSrt;
+var keepBurnBelow = burnDriver.keepBurnBelow;
 var onBurnDocumentClick = burnDriver.onBurnDocumentClick;
 var onBurnKeydown = burnDriver.onBurnKeydown;
 var onClipInput = burnDriver.onClipInput;
@@ -2132,6 +2160,16 @@ var previewState = {};
 var fontsLanded = 0;
 if (document.fonts) document.fonts.addEventListener('loadingdone', function() { fontsLanded++; });
 
+// What the below band's measurements were taken in. `loadingdone` waits for
+// every font the page is loading, so the subtitle face can be drawn for a
+// while before it fires; what the band keeps must also turn on the face.
+var _subtitleFamily = '';
+function subtitleFontsKey() {
+  if (!_subtitleFamily) _subtitleFamily = getComputedStyle(document.documentElement).getPropertyValue('--f-subtitle').trim();
+  var ready = !!(document.fonts && _subtitleFamily && document.fonts.check('16px ' + _subtitleFamily));
+  return fontsLanded + (ready ? '+' : '-');
+}
+
 // === WATCH PAGE (js/yt_watch.js) ===
 // Any YouTube video in the preview's player, with the YouTube caption track
 // the bookmarklet handed over. The hand-over rides in the fragment once, and
@@ -2837,6 +2875,8 @@ function flashFsCaptureDot() {
 
 SPA.addMarkOrEdit = function() {
   if (previewState && previewState.watch) return;
+  // Nobody is watching in the frame preview: a mark there marks nothing.
+  if (fsFramed()) return;
   var inBackground = previewIsFullscreen();
   if (previewState.mode === 'edit') SPA.addEdit({ inBackground: inBackground });
   else SPA.addMarker({ inBackground: inBackground });
@@ -2904,20 +2944,19 @@ function belowCueTexts() {
   return texts;
 }
 
-var _belowLinesCache = { key: '', lines: 0 };
-function measureBelowLines(container, texts, textW, fontPx) {
-  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
-  if (_belowLinesCache.key === key) return _belowLinesCache.lines;
-  var probe = document.getElementById('fs-below-probe');
+function belowProbe(container, id, className) {
+  var probe = document.getElementById(id);
   if (!probe) {
     probe = document.createElement('div');
-    probe.id = 'fs-below-probe';
-    probe.className = 'fs-below-probe';
+    probe.id = id;
+    probe.className = className;
     probe.setAttribute('aria-hidden', 'true');
     container.appendChild(probe);
   }
-  probe.style.width = textW + 'px';
-  probe.style.fontSize = fontPx + 'px';
+  return probe;
+}
+
+function layOutCues(probe, texts) {
   probe.textContent = '';
   var frag = document.createDocumentFragment();
   texts.forEach(function(text) {
@@ -2926,9 +2965,45 @@ function measureBelowLines(container, texts, textW, fontPx) {
     frag.appendChild(cue);
   });
   probe.appendChild(frag);
-  var heights = Array.prototype.map.call(probe.children, function(c) { return c.getBoundingClientRect().height; });
+  return probe.children;
+}
+
+// The talk's words, each cue on one unbroken line at BELOW_METRICS_PX: laid
+// out once per talk and font, so a new size needs the browser only for the
+// few cues they leave in doubt (belowLineCandidates).
+var BELOW_METRICS_PX = 100;
+var _belowMetrics = { key: '', metrics: null };
+function belowCueMetrics(container, texts) {
+  var key = subtitleFontsKey() + '\n' + texts.join('\n');
+  if (_belowMetrics.key === key) return _belowMetrics.metrics;
+  var probe = belowProbe(container, 'fs-below-metrics', 'fs-below-probe fs-below-probe--unbroken');
+  probe.style.fontSize = BELOW_METRICS_PX + 'px';
+  var metrics = Array.prototype.map.call(layOutCues(probe, texts), function(cue) {
+    var words = Array.prototype.map.call(cue.querySelectorAll('.fs-word'), function(w) { return w.getBoundingClientRect().width; });
+    var whole = cue.firstChild ? cue.firstChild.getBoundingClientRect().width : 0;
+    var inWords = words.reduce(function(a, b) { return a + b; }, 0);
+    return { words: words, space: words.length > 1 ? (whole - inWords) / (words.length - 1) : 0 };
+  });
   probe.textContent = '';
-  var lines = belowLinesFromHeights(heights, fontPx, BURN_GEOMETRY);
+  _belowMetrics = { key: key, metrics: metrics };
+  return metrics;
+}
+
+var _belowLinesCache = { key: '', lines: 0 };
+function measureBelowLines(container, texts, textW, fontPx) {
+  var key = textW + '@' + fontPx + '#' + subtitleFontsKey() + '\n' + texts.join('\n');
+  if (_belowLinesCache.key === key) return _belowLinesCache.lines;
+  var bounds = belowLineCandidates(belowCueMetrics(container, texts), fontPx, textW, BELOW_METRICS_PX);
+  var lines = bounds.floor;
+  if (bounds.candidates.length) {
+    var probe = belowProbe(container, 'fs-below-probe', 'fs-below-probe');
+    probe.style.width = textW + 'px';
+    probe.style.fontSize = fontPx + 'px';
+    var cues = layOutCues(probe, bounds.candidates.map(function(i) { return texts[i]; }));
+    var heights = Array.prototype.map.call(cues, function(c) { return c.getBoundingClientRect().height; });
+    probe.textContent = '';
+    lines = Math.max(lines, belowLinesFromHeights(heights, fontPx, BURN_GEOMETRY));
+  }
   _belowLinesCache = { key: key, lines: lines };
   return lines;
 }
@@ -2952,7 +3027,15 @@ function layoutBelowBand() {
   var props = belowBandProps(band.lines, band.font, W, g);
   Object.keys(props).forEach(function(name) { view.style.setProperty(name, props[name]); });
   view.dataset.belowLines = String(band.lines);
+  if (view.hasAttribute('data-fs-frame')) paintFrameSize(band.font / belowFontPx(W, H, 1, g));
   recordBelowBox();
+}
+
+// The size as drawn, which is the size the render gets: a size past the
+// band's cap is drawn at the cap, and burned at it too.
+function paintFrameSize(scale) {
+  var label = document.getElementById('fs-frame-size');
+  if (label) label.textContent = t('frame.size').replace('{n}', Math.round(scale * 100));
 }
 
 // Kept for the render that copies this layout (js/burn_below.js): the frame it
@@ -2964,6 +3047,7 @@ function recordBelowBox() {
   if (!belowBoxIsFinal({
     fsMode: view.classList.contains('fs-mode'),
     layout: view.getAttribute('data-fs-layout'),
+    framed: view.hasAttribute('data-fs-frame'),
     hasNativeFullscreen: !!(view.requestFullscreen || view.webkitRequestFullscreen),
     nativeIsOn: fsEl() === view,
   })) return;
@@ -2980,7 +3064,11 @@ function layoutBelowBandIfStale() {
   var edits = (previewState.edits && previewState.edits[lang]) || {};
   var editSig = 0;
   for (var k in edits) editSig += 1 + String(edits[k]).length;
-  var key = window.innerWidth + 'x' + window.innerHeight + '*' + belowStoredScale() + '#' + fontsLanded
+  // The player container, not the window: the band is laid out from it, and
+  // in the frame preview it changes shape while the window stays as it is.
+  var container = document.querySelector('#view-preview .player-container');
+  var key = (container ? container.clientWidth + 'x' + container.clientHeight : '')
+    + '*' + belowStoredScale() + '#' + subtitleFontsKey()
     + '|' + lang + '|' + ((previewState.subtitles || []).length) + '|' + editSig;
   if (key === _belowLaidOut) return;
   _belowLaidOut = key;
@@ -3007,6 +3095,9 @@ const fsEl = () => document.fullscreenElement
 SPA.toggleFullscreen = function(layout) {
   var el = document.getElementById('view-preview');
   if (!el) return;
+  // F, Shift+F and a double click mean fullscreen; the frame preview wears
+  // its class but has its own ways out (Done, Cancel, Escape, leaving the page).
+  if (el.hasAttribute('data-fs-frame')) return;
   var nativeIsOn = fsEl() === el;
   var cssIsOn = el.classList.contains('fs-mode');
 
@@ -3058,6 +3149,9 @@ SPA.toggleFullscreen = function(layout) {
 function syncFsMode() {
   var el = document.getElementById('view-preview');
   if (!el) return;
+  // The player's own fullscreen button fires this too; the frame preview was
+  // never the browser's fullscreen and has nothing to follow.
+  if (el.hasAttribute('data-fs-frame')) return;
   var native = fsEl();
   if (native === el && !SY_FS_WANTED) {
     try {
@@ -3084,10 +3178,146 @@ function syncFsMode() {
 ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
   .forEach(ev => document.addEventListener(ev, syncFsMode));
 
+// --- The frame preview: fullscreen-below in a box (js/burn_below.js) ---
+// A render with the subtitles below the picture can be ordered for another
+// screen than this one. The frame is tried on here: #view-preview wears the
+// fullscreen class and the below layout, boxed to the frame's shape by
+// components.css ([data-fs-frame]), so the band, the player and the size line
+// are the real ones. It is a modal, not a fullscreen — see fsFramed()'s callers.
+var fsFrameDraft = null;   // {frame, scale} while the preview is open
+var fsFrameInerted = [];   // what the preview put out of reach, to give back
+
+function fsFramed() {
+  var view = document.getElementById('view-preview');
+  return !!view && view.hasAttribute('data-fs-frame');
+}
+
+function paintFramePreview() {
+  var view = document.getElementById('view-preview');
+  var layer = document.getElementById('fs-frame-layer');
+  var chips = document.getElementById('fs-frame-chips');
+  if (!view || !layer || !chips || !fsFrameDraft) return;
+  var render = burnBelowRenderFor(fsFrameDraft);
+  var wh = parseBurnFrame(render.frame);
+  view.style.setProperty('--fs-frame-aspect', String(wh[0] / wh[1]));
+  showBelowScale(render.scale);
+  // What "this screen" comes to is said on its chip; the others are their own
+  // names. Built once and then repainted in place: a rebuilt chip would drop
+  // the keyboard's focus on every choice.
+  var screenName = burnBelowRenderFor({ frame: 'screen', scale: null }).frameName;
+  if (!chips.firstChild) {
+    burnFrameChoices().forEach(function(id) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'fs-frame-chip';
+      chip.dataset.frame = id;
+      chip.addEventListener('click', function() {
+        if (!fsFrameDraft) return;
+        fsFrameDraft.frame = id;
+        paintFramePreview();
+      });
+      chips.appendChild(chip);
+    });
+  }
+  Array.prototype.forEach.call(chips.children, function(chip) {
+    var id = chip.dataset.frame;
+    chip.setAttribute('aria-pressed', String(id === fsFrameDraft.frame));
+    chip.textContent = id === 'screen' ? t('export.below_screen') + ' · ' + screenName : id;
+  });
+  // The chips wrap on a narrow window, so the bar's height is measured, and
+  // the frame is boxed under whatever it came to.
+  var bar = layer.querySelector('.fs-frame-bar');
+  view.style.setProperty('--fs-frame-bar-h', (bar ? bar.offsetHeight : 0) + 'px');
+  layoutBelowBand();
+}
+
+SPA.openFramePreview = function() {
+  var view = document.getElementById('view-preview');
+  var layer = document.getElementById('fs-frame-layer');
+  if (!view || !layer || view.classList.contains('fs-mode')) return;
+  var choice = burnBelowChoice();
+  fsFrameDraft = { frame: choice.frame, scale: choice.scale };
+  // The attributes before the class: what follows the class (the cursor's
+  // idle shield, the touch exit) reads them to stay out of a preview.
+  view.setAttribute('data-fs-layout', 'below');
+  view.setAttribute('data-fs-frame', '');
+  view.classList.add('fs-mode');
+  document.body.classList.add('sy-fs-frame');
+  layer.hidden = false;
+  // The scrim stops a pointer; this stops the keyboard and a screen reader
+  // from walking into the page under it. Only what was reachable is noted,
+  // so closing gives back exactly that.
+  fsFrameInerted = Array.prototype.filter.call(document.body.children, function(el) {
+    return el !== layer && el !== view && !el.inert && !/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName);
+  });
+  fsFrameInerted.forEach(function(el) { el.inert = true; });
+  paintFramePreview();
+  // The keyboard starts on the frame in use.
+  var pressed = layer.querySelector('.fs-frame-chip[aria-pressed="true"]');
+  if (pressed) pressed.focus();
+};
+
+// keep: true for Done, false for Cancel and Escape.
+SPA.closeFramePreview = function(keep) { leaveFramePreview(keep, true); };
+
+// toMenu: back into the download menu it was opened from — unless it is being
+// closed because the page under it is going away.
+function leaveFramePreview(keep, toMenu) {
+  var view = document.getElementById('view-preview');
+  var layer = document.getElementById('fs-frame-layer');
+  if (!view || !fsFrameDraft) return;
+  if (keep) keepBurnBelow(fsFrameDraft);
+  fsFrameDraft = null;
+  view.classList.remove('fs-mode');
+  view.removeAttribute('data-fs-frame');
+  view.removeAttribute('data-fs-layout');
+  view.style.removeProperty('--fs-frame-aspect');
+  view.style.removeProperty('--fs-frame-bar-h');
+  document.body.classList.remove('sy-fs-frame');
+  if (layer) layer.hidden = true;
+  fsFrameInerted.forEach(function(el) { el.inert = false; });
+  fsFrameInerted = [];
+  restoreBelowScale();
+  updateExportUi();
+  if (!toMenu) return;
+  // Back to where it was opened from: the row now says what was chosen, and
+  // the two "create" items are one step away. After this turn, not in it: the
+  // click on Done is still on its way to the document, where it counts as a
+  // click outside the menu and would close it again.
+  setTimeout(function() {
+    var menu = document.getElementById('export-menu');
+    var button = document.getElementById('btn-export');
+    if (!menu || !button || button.disabled || fsFramed() || !view.classList.contains('active')) return;
+    if (menu.hidden) toggleExportMenu();
+    var opener = document.getElementById('btn-burn-frame');
+    if (opener) opener.focus();
+  }, 0);
+}
+
+(function() {
+  var view = document.getElementById('view-preview');
+  if (!view) return;
+  // The size line reports here instead of storing the device's own size
+  // (js/preview_resizers.js): `scale` null means "follow the device again".
+  view.addEventListener('sy:fs-frame-scale', function(e) {
+    if (!fsFrameDraft) return;
+    fsFrameDraft.scale = e.detail.scale;
+    paintFramePreview();
+  });
+  window.addEventListener('resize', function() { if (fsFrameDraft) paintFramePreview(); });
+  // The frame is the preview view itself; over any other page it would be a
+  // box of nothing with a toolbar, and over another talk's, that talk in the
+  // frame of this one's draft.
+  window.addEventListener('hashchange', function() { leaveFramePreview(false, false); });
+})();
+
 // Escape out of CSS-only fullscreen (native Esc is handled by the browser).
 document.addEventListener('keydown', function(e) {
   if (e.key !== 'Escape') return;
   var el = document.getElementById('view-preview');
+  // Spent here: the download menu and the fragment panel listen for Escape
+  // too, and one press must not close them along with the preview.
+  if (el && el.hasAttribute('data-fs-frame')) { e.preventDefault(); SPA.closeFramePreview(false); return; }
   if (el && el.classList.contains('fs-mode') && !document.fullscreenElement) {
     el.classList.remove('fs-mode');
     document.body.classList.remove('sy-fs-active');
@@ -3113,7 +3343,7 @@ var fsTouchChrome = (function() {
   });
   var hover = window.matchMedia ? window.matchMedia('(hover: hover)') : null;
   function follow() {
-    if (hover && !hover.matches && view.classList.contains('fs-mode')) chrome.enter();
+    if (hover && !hover.matches && view.classList.contains('fs-mode') && !fsFramed()) chrome.enter();
     else chrome.exit();
   }
   new MutationObserver(follow).observe(view, { attributes: true, attributeFilter: ['class'] });
@@ -3200,7 +3430,9 @@ var fsCursorIdle = (function() {
   });
   var hover = window.matchMedia ? window.matchMedia('(hover: hover)') : null;
   function follow() {
-    if ((!hover || hover.matches) && view.classList.contains('fs-mode')) {
+    // Not in the frame preview: its toolbar needs the pointer, and with the
+    // shield off the player takes its own clicks.
+    if ((!hover || hover.matches) && view.classList.contains('fs-mode') && !fsFramed()) {
       idle.enter();
       if (shield.dataset.state === 'off' || !shield.dataset.state) reclaimFocus();
       shield.dataset.state = idle.state();
@@ -4139,10 +4371,11 @@ document.addEventListener('keydown', function(e) {
   // swallowing Space would preventDefault() the option's own click, so it would
   // play the video instead of choosing a theme. The fragment panel is the same
   // case, with its "set the player's current time" buttons, and so is the
-  // download menu: Space on one of its choices or rows must press it. Scoped to
+  // download menu: Space on one of its choices or rows must press it — and the
+  // frame preview's toolbar, where the keyboard starts on a chip. Scoped to
   // these surfaces — the player's other buttons deliberately leave Space to the
   // video.
-  if (e.target && e.target.closest && e.target.closest('.prefs, .float-panel, .export-pop')) return;
+  if (e.target && e.target.closest && e.target.closest('.prefs, .float-panel, .export-pop, .fs-frame-bar')) return;
   if (isFullscreenKey(e)) { SPA.toggleFullscreen(fullscreenLayout(e)); return; }
   // preventDefault: the handler moves focus into the new comment field, and
   // the press would otherwise go on to type its own letter there.
