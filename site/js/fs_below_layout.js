@@ -17,8 +17,8 @@
     return Math.max(min, Math.min(max, value));
   }
 
-  function belowFontPx(containerW, scale, g) {
-    return containerW * g.fontWidthRatio * scale;
+  function belowFontPx(containerW, containerH, scale, g) {
+    return Math.min(containerW, containerH * g.belowFontAspectMax) * g.fontWidthRatio * scale;
   }
 
   function belowPads(fontPx, containerW, g) {
@@ -48,7 +48,7 @@
   function belowScaleBand(containerW, containerH, lines, g, scaleMin, scaleMax) {
     var perPxOfFont = belowBandHeight(lines, 1, g);
     var maxFont = (containerH * BELOW_MAX_SHARE) / perPxOfFont;
-    var max = clamp(scaleMin, maxFont / belowFontPx(containerW, 1, g), scaleMax);
+    var max = clamp(scaleMin, maxFont / belowFontPx(containerW, containerH, 1, g), scaleMax);
     return { min: scaleMin, max: max };
   }
 
@@ -60,7 +60,7 @@
     var textW = containerW - 2 * belowPads(1, containerW, g).side;
     var fontFor = function (lines) {
       var band = belowScaleBand(containerW, containerH, lines, g, BELOW_SCALE_MIN, BELOW_SCALE_MAX);
-      return belowFontPx(containerW, clamp(band.min, scale, band.max), g);
+      return belowFontPx(containerW, containerH, clamp(band.min, scale, band.max), g);
     };
     var font = fontFor(BELOW_DEFAULT_LINES);
     var counted = countLines(font, textW);
@@ -98,7 +98,7 @@
     var start = clamp(band.min, isFinite(drag.startScale) ? drag.startScale : 1, band.max);
     var dyUp = isFinite(drag.dyUp) ? drag.dyUp : 0;
     var fontDelta = dyUp / belowBandHeight(lines, 1, g);
-    return clamp(band.min, start + fontDelta / belowFontPx(drag.containerW, 1, g), band.max);
+    return clamp(band.min, start + fontDelta / belowFontPx(drag.containerW, drag.containerH, 1, g), band.max);
   }
 
   var api = {

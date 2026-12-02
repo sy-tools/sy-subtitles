@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from .burn_geometry import (
     BELOW_DEFAULT_LINES,
+    BELOW_FONT_ASPECT_MAX,
     BELOW_MAX_SHARE,
     BELOW_PAD_BOTTOM_EM,
     BELOW_PAD_TOP_EM,
@@ -42,10 +43,11 @@ MAX_FRAME_SIDE = 1920
 
 # What --font-ratio may be for this layout: the font as a share of the frame's
 # height BEFORE the band's cap, which does the real limiting. The smallest
-# scale on the narrowest frame is 0.008 and the largest on the widest 0.48;
-# the bounds sit just outside, so a float's last digit never refuses a render.
+# scale on the narrowest frame is 0.008 and the largest on any frame 16:9 or
+# wider 0.284; the bounds sit just outside, so a float's last digit never
+# refuses a render.
 BELOW_FONT_RATIO_MIN = 0.005
-BELOW_FONT_RATIO_MAX = 0.5
+BELOW_FONT_RATIO_MAX = 0.3
 
 # The band's share of the frame's height past which a render is refused. The
 # cap holds a band to belowMaxShare, but not under the smallest size: a cue
@@ -70,6 +72,16 @@ def parse_frame(text):
     return width, height
 
 
+def font_base(width, height):
+    """The band's font at scale 1 — `belowFontPx` in the page."""
+    return min(width, height * BELOW_FONT_ASPECT_MAX) * FONT_WIDTH_RATIO
+
+
+def scale_for_font_ratio(font_ratio, frame):
+    """The size handle's scale a `--font-ratio` (of the frame's height) was sent for."""
+    return font_ratio / font_base(frame[0] / frame[1], 1)
+
+
 def band_height(lines, font_px):
     return lines * LINE_ADVANCE * font_px + font_px * (BELOW_PAD_TOP_EM + BELOW_PAD_BOTTOM_EM)
 
@@ -89,8 +101,8 @@ def below_layout(width, height, scale, count_lines):
 
     def font_for(lines):
         max_font = height * BELOW_MAX_SHARE / band_height(lines, 1)
-        scale_max = _clamp(BELOW_SCALE_MIN, max_font / (width * FONT_WIDTH_RATIO), BELOW_SCALE_MAX)
-        return width * FONT_WIDTH_RATIO * _clamp(BELOW_SCALE_MIN, scale, scale_max)
+        scale_max = _clamp(BELOW_SCALE_MIN, max_font / font_base(width, height), BELOW_SCALE_MAX)
+        return font_base(width, height) * _clamp(BELOW_SCALE_MIN, scale, scale_max)
 
     font = font_for(BELOW_DEFAULT_LINES)
     counted = count_lines(font, text_width)

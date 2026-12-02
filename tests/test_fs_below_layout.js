@@ -18,15 +18,31 @@ const close = (a, b, eps) => assert.ok(Math.abs(a - b) < (eps || 1e-9), a + ' !=
 
 describe('belowFontPx', () => {
   it('starts a 16:9 screen at the overlay layout\'s own size', () => {
-    close(L.belowFontPx(1920, 1, G), 1920 * G.fontWidthRatio);
+    close(L.belowFontPx(1920, 1080, 1, G), 1920 * G.fontWidthRatio);
   });
 
   it('scales with the handle', () => {
-    close(L.belowFontPx(1920, 1.5, G), 1920 * G.fontWidthRatio * 1.5);
+    close(L.belowFontPx(1920, 1080, 1.5, G), 1920 * G.fontWidthRatio * 1.5);
   });
 
-  it('gives a wider screen a bigger font', () => {
-    assert.ok(L.belowFontPx(2560, 1, G) > L.belowFontPx(1920, 1, G));
+  it('gives a bigger screen of the same shape a bigger font', () => {
+    assert.ok(L.belowFontPx(2560, 1440, 1, G) > L.belowFontPx(1920, 1080, 1, G));
+  });
+
+  it('keeps a screen narrower than 16:9 at the font of its width', () => {
+    close(L.belowFontPx(1440, 1080, 1, G), 1440 * G.fontWidthRatio);
+    close(L.belowFontPx(1080, 1920, 1, G), 1080 * G.fontWidthRatio);
+  });
+
+  it('gives a screen wider than 16:9 the font of a 16:9 one as tall', () => {
+    // The band is there to use a wide screen: its letters stay the height a
+    // 16:9 screen gives them, and the extra width holds a longer line.
+    close(L.belowFontPx(2520, 1080, 1, G), 1920 * G.fontWidthRatio);
+    close(L.belowFontPx(2520, 1080, 1.5, G), 1920 * G.fontWidthRatio * 1.5);
+  });
+
+  it('takes the 16:9 bound from the geometry', () => {
+    close(G.belowFontAspectMax, 16 / 9, 1e-12);
   });
 });
 
@@ -73,7 +89,7 @@ describe('belowLinesFromHeights', () => {
 describe('belowScaleBand', () => {
   it('stops where the band reaches its share of the screen height', () => {
     const band = L.belowScaleBand(1920, 1080, 2, G, MIN, MAX);
-    const font = L.belowFontPx(1920, band.max, G);
+    const font = L.belowFontPx(1920, 1080, band.max, G);
     close(L.belowBandHeight(2, font, G), 1080 * L.BELOW_MAX_SHARE, 1e-6);
   });
 
@@ -84,12 +100,12 @@ describe('belowScaleBand', () => {
 
   it('keeps an upright phone\'s band inside its share too', () => {
     const band = L.belowScaleBand(390, 844, 3, G, MIN, MAX);
-    const font = L.belowFontPx(390, band.max, G);
+    const font = L.belowFontPx(390, 844, band.max, G);
     assert.ok(L.belowBandHeight(3, font, G) <= 844 * L.BELOW_MAX_SHARE + 1e-6);
   });
 
   it('never drops under the handle minimum', () => {
-    const band = L.belowScaleBand(3000, 200, 5, G, MIN, MAX);
+    const band = L.belowScaleBand(1920, 1080, 12, G, MIN, MAX);
     assert.deepStrictEqual(band, { min: MIN, max: MIN });
   });
 });
@@ -111,8 +127,8 @@ describe('belowScaleForDrag', () => {
 
   it('moves the band\'s top edge with the pointer', () => {
     const s = L.belowScaleForDrag(Object.assign({}, base, { dyUp: 40 }));
-    const h0 = L.belowBandHeight(2, L.belowFontPx(1920, 1, G), G);
-    const h1 = L.belowBandHeight(2, L.belowFontPx(1920, s, G), G);
+    const h0 = L.belowBandHeight(2, L.belowFontPx(1920, 1080, 1, G), G);
+    const h1 = L.belowBandHeight(2, L.belowFontPx(1920, 1080, s, G), G);
     close(h1 - h0, 40, 1e-6);
   });
 
@@ -199,8 +215,18 @@ describe('belowLayout', () => {
   });
 
   it('never goes under the smallest size, even past the share', () => {
-    const r = L.belowLayout(1920, 200, 1, always(2), G);
+    const r = L.belowLayout(1920, 1080, 1, always(12), G);
     close(r.font, 1920 * G.fontWidthRatio * G.belowScaleMin);
+  });
+
+  it('lets a screen wider than 16:9 hold a longer line at the same size', () => {
+    const perLine = (W, H) => {
+      let ems = 0;
+      L.belowLayout(W, H, 1, (font, textW) => { ems = textW / font; return 1; }, G);
+      return ems;
+    };
+    close(perLine(1440, 1080), perLine(1920, 1080), 1e-9);
+    assert.ok(perLine(2520, 1080) > perLine(1920, 1080) * 1.3);
   });
 
   it('measures within the frame less both side insets', () => {

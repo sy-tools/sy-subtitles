@@ -79,9 +79,10 @@ in a render: the output frame). With frame width `W`, height `H`, geometry `g`
 (`site/js/burn_geometry.js`) and a scale `s`:
 
 ```
-font(L)  = W * g.fontWidthRatio * clamp(s, g.belowScaleMin, scaleMax(L))
+base     = min(W, H * g.belowFontAspectMax) * g.fontWidthRatio   # belowFontAspectMax = 16/9
+font(L)  = base * clamp(s, g.belowScaleMin, scaleMax(L))
 scaleMax(L) = clamp(g.belowScaleMin,
-                    H * g.belowMaxShare / bandPerFontPx(L) / (W * g.fontWidthRatio),
+                    H * g.belowMaxShare / bandPerFontPx(L) / base,
                     g.belowScaleMax)
 bandPerFontPx(L) = L * g.lineAdvance + g.belowPadTopEm + g.belowPadBottomEm
 textWidth = W * (1 - 2 * g.sideInsetRatio)          # wrap limit: * g.wrapSafety
@@ -99,6 +100,14 @@ this font" callback, and gets a Python twin. The constants now local to
 `BELOW_DEFAULT_LINES`, the two pads) move into the `BURN_GEOMETRY` object, the
 one copy both languages read.
 
+**The font's base (owner, after trying the preview).** Up to 16:9 the base
+is 4% of the width, so a line holds the same ~42 characters on 4:3 as on
+16:9. Past 16:9 it is the base of a 16:9 frame as tall: the letters keep
+their height and the extra width holds a longer line (~52 characters on
+20:9, ~55 on 21:9) — the band is there to use a wide screen. Following the
+height everywhere was rejected: 9:16 would hold ~13 characters a line. 100%
+on 16:9 is exactly what it was.
+
 `L` is counted over the **whole talk** even for a fragment, as on screen (my
 call: a fragment then looks like the same moment of the full video, and the
 frame preview needs no notion of the fragment).
@@ -112,7 +121,7 @@ frame preview needs no notion of the fragment).
 In `below`:
 
 - `--font-ratio` is the requested font size as a fraction of the frame
-  **height**, before the band-share cap (`aspect * fontWidthRatio * s`). The
+  **height**, before the band-share cap (`base / H * s`). The
   burner runs the algorithm above with its own line counter (`wrap_text` and
   the PT Serif measurer) and so applies the same cap the screen does.
   `--padtop-ratio` / `--padbot-ratio` are accepted and ignored.
@@ -143,7 +152,7 @@ In `below`:
 to 25 on 2025-12-04. "Validate inputs" checks them through
 `tools.workflow_validation` (layout and theme are enums; frame is `W:H` of
 1–5 digit integers with `0.4 <= W/H <= 3`; `below` requires frame and theme)
-and applies the font-ratio bounds of the chosen layout (`below`: 0.005–0.5,
+and applies the font-ratio bounds of the chosen layout (`below`: 0.005–0.3,
 the cap does the real limiting). Step names do not change — the SPA's progress
 model keys off them.
 

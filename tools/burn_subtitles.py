@@ -24,13 +24,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .burn_below import parse_frame, plan_frame
+from .burn_below import parse_frame, plan_frame, scale_for_font_ratio
 from .burn_clip import ClipError, parse_clip, rebase_cues, seconds_text
 from .burn_geometry import (
     BELOW_PAD_TOP_EM,
     FONT_RATIO_MAX,
     FONT_RATIO_MIN,
-    FONT_WIDTH_RATIO,
     LINE_ADVANCE,
     SIDE_INSET_RATIO,
     WRAP_SAFETY,
@@ -816,9 +815,7 @@ def main(argv=None):
         try:
             frame = parse_frame(args.frame)
             colours = below_colors(args.theme)
-            # --font-ratio is of the frame's height; the layout works in the
-            # size handle's scale, a multiple of fontWidthRatio of its width.
-            scale = args.font_ratio / (frame[0] / frame[1] * FONT_WIDTH_RATIO)
+            scale = scale_for_font_ratio(args.font_ratio, frame)
             plan = plan_frame(width, height, frame, scale, cue_line_counter(all_cues, args.font_file))
         except ValueError as e:
             raise SystemExit(f"below layout: {e}") from None

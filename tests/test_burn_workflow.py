@@ -367,10 +367,10 @@ class TestValidation:
         ("font_ratio", "exit_code"),
         [
             ("0.0711", 0),
-            ("0.3", 0),  # past the overlay band: the frame's own cap limits a below render
-            ("0.5", 0),
+            ("0.2", 0),  # past the overlay band: the frame's own cap limits a below render
+            ("0.3", 0),
             ("0.005", 0),
-            ("0.51", 1),
+            ("0.31", 1),
             ("0.004", 1),
             ("0", 1),
             ("nan", 1),

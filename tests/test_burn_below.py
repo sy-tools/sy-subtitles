@@ -17,6 +17,7 @@ from tools.burn_geometry import (
     BELOW_MAX_SHARE,
     BELOW_PAD_BOTTOM_EM,
     BELOW_PAD_TOP_EM,
+    BELOW_SCALE_MAX,
     BELOW_SCALE_MIN,
     FONT_WIDTH_RATIO,
     LINE_ADVANCE,
@@ -62,8 +63,16 @@ class TestBelowLayout:
         assert len(seen) == 2
 
     def test_never_goes_under_the_smallest_size(self):
-        font, _ = burn_below.below_layout(1920, 200, 1, always(2))
+        font, _ = burn_below.below_layout(1920, 1080, 1, always(12))
         assert font == pytest.approx(1920 * FONT_WIDTH_RATIO * BELOW_SCALE_MIN)
+
+    def test_a_frame_narrower_than_16_9_keeps_the_font_of_its_width(self):
+        font, _ = burn_below.below_layout(1440, 1080, 1, always(2))
+        assert font == pytest.approx(1440 * FONT_WIDTH_RATIO)
+
+    def test_a_frame_wider_than_16_9_keeps_the_font_of_a_16_9_one_as_tall(self):
+        font, _ = burn_below.below_layout(2520, 1080, 1, always(2))
+        assert font == pytest.approx(1920 * FONT_WIDTH_RATIO)
 
     def test_measures_within_the_frame_less_both_side_insets(self):
         widths = []
@@ -140,7 +149,7 @@ class TestPlanFrame:
         assert (plan.width, plan.height) == (1138, 640)
         assert plan.band_height == 159
         assert (plan.pic_x, plan.pic_y) == (248, 0)
-        assert plan.font_px == pytest.approx(1138 * FONT_WIDTH_RATIO)
+        assert plan.font_px == pytest.approx(640 * 16 / 9 * FONT_WIDTH_RATIO), "1138:640 is a hair wider than 16:9"
         _check(plan, (640, 480), (16, 9), capped=False)
 
     def test_a_picture_wider_than_its_area_gets_margins_above_and_below(self):
@@ -169,9 +178,16 @@ class TestPlanFrame:
 
     def test_the_font_is_the_frames_not_the_pictures(self):
         narrow = burn_below.plan_frame(640, 480, (4, 3), 1, always(2))
-        wide = burn_below.plan_frame(640, 480, (20, 9), 1, always(2))
-        assert wide.font_px / wide.width == pytest.approx(narrow.font_px / narrow.width)
+        wide = burn_below.plan_frame(640, 480, (16, 9), 1, always(2))
+        # Rounded to even pixels, a 16:9 frame comes out a hair wider or narrower.
+        assert wide.font_px / wide.width == pytest.approx(narrow.font_px / narrow.width, rel=1e-3)
         assert wide.width > narrow.width
+
+    def test_a_frame_wider_than_16_9_holds_a_longer_line(self):
+        wide = burn_below.plan_frame(640, 480, (16, 9), 1, always(2))
+        wider = burn_below.plan_frame(640, 480, (20, 9), 1, always(2))
+        assert wider.font_px / wider.height == pytest.approx(wide.font_px / wide.height)
+        assert wider.width / wider.font_px > wide.width / wide.font_px * 1.2
 
     @pytest.mark.parametrize(
         ("video", "frame", "scale", "k"),
@@ -194,7 +210,7 @@ class TestPlanFrame:
 
     @pytest.mark.parametrize(
         ("frame", "lines"),
-        [((298, 100), 12), ((3, 1), 11), ((3, 1), 10), ((2, 5), 80)],
+        [((298, 100), 17), ((3, 1), 17), ((3, 1), 18), ((2, 5), 80)],
     )
     def test_refuses_a_band_that_leaves_the_picture_a_sliver(self, frame, lines):
         """A cue that never ends (a broken SRT) cannot be shrunk past the smallest size.
@@ -212,3 +228,20 @@ class TestPlanFrame:
         assert burn_below.BAND_SHARE_LIMIT > BELOW_MAX_SHARE
         plan = burn_below.plan_frame(640, 480, (9, 16), 4, linear(95))
         assert plan.band_height / plan.height <= BELOW_MAX_SHARE + 0.01
+
+
+class TestFontRatio:
+    @pytest.mark.parametrize("frame", [(16, 9), (20, 9), (4, 3), (9, 16), (3, 1), (2, 5)])
+    @pytest.mark.parametrize("scale", [BELOW_SCALE_MIN, 1, 2.5])
+    def test_reads_back_the_scale_the_page_sent(self, frame, scale):
+        sent = burn_below.font_base(frame[0] / frame[1], 1) * scale
+        assert burn_below.scale_for_font_ratio(sent, frame) == pytest.approx(scale)
+
+    @pytest.mark.parametrize("frame", [(2, 5), (9, 16), (4, 3), (16, 9), (20, 9), (3, 1)])
+    @pytest.mark.parametrize("scale", [BELOW_SCALE_MIN, BELOW_SCALE_MAX])
+    def test_every_frame_and_scale_is_inside_the_workflows_bounds(self, frame, scale):
+        sent = burn_below.font_base(frame[0] / frame[1], 1) * scale
+        assert burn_below.BELOW_FONT_RATIO_MIN < sent < burn_below.BELOW_FONT_RATIO_MAX
+
+    def test_the_bounds_sit_just_outside_what_a_frame_can_ask(self):
+        assert 2 * burn_below.font_base(16 / 9, 1) * BELOW_SCALE_MAX > burn_below.BELOW_FONT_RATIO_MAX
