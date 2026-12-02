@@ -29,7 +29,7 @@ from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
 # only the scheduling is not — so retry rather than widen the timeout forever.
 pytestmark = [pytest.mark.e2e, pytest.mark.flaky(reruns=2, reruns_delay=2)]
 
-CACHE = "sy-subtitles-c23"  # CACHE_NAME in sw.js (CACHE_VERSION = 23)
+CACHE = "sy-subtitles-c24"  # CACHE_NAME in sw.js (CACHE_VERSION = 24)
 SW_WAIT_MS = 15000
 CACHE_WAIT_MS = 10000
 
@@ -85,7 +85,7 @@ class TestServiceWorker:
         # Seed a sentinel under the icon.png key; cache-first must return it
         # without going to the network.
         page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " await c.put(location.origin + '/icon.png',"
             " new Response('SENTINEL', {headers: {'content-type': 'text/plain'}})); }"
         )
@@ -97,7 +97,7 @@ class TestServiceWorker:
         # Seed a stale sentinel for index.html; network-first must prefer the
         # live response when the network is reachable.
         page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " await c.put(location.origin + '/index.html',"
             " new Response('STALE', {headers: {'content-type': 'text/html'}})); }"
         )
@@ -112,7 +112,7 @@ class TestServiceWorker:
         _register_sw(page, server)
         page.evaluate("() => fetch('styleguide.html', {cache: 'no-store'}).then(r => r.text())")
         kept = page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " for (let i = 0; i < 50; i++) {"
             "   if (await c.match(location.origin + '/styleguide.html')) return true;"
             "   await new Promise(r => setTimeout(r, 100)); }"
@@ -137,14 +137,14 @@ class TestServiceWorker:
         # with a sentinel before activation; it (and its entry) must survive.
         page.goto(f"{server}/index.html")
         page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " await c.put(location.origin + '/keep', new Response('KEEP')); }"
         )
         page.evaluate("() => navigator.serviceWorker.register('sw.js')")
         page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=SW_WAIT_MS)
         assert CACHE in page.evaluate("() => caches.keys()")
         survived = page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " const r = await c.match(location.origin + '/keep'); return r ? await r.text() : null; }"
         )
         assert survived == "KEEP", "activate wrongly purged the current-version cache"
@@ -167,14 +167,14 @@ class TestServiceWorker:
         _register_sw(page, server)
         _wait_until(
             page,
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " const us = (await c.keys()).map(r => r.url);"
             " return us.some(u => u.split('?')[0].endsWith('/index.html'))"
             " && us.filter(u => u.includes('/js/')).length >= 11"
             " && us.some(u => u.endsWith('/icon.png')); }",
         )
         shell = page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " const us = (await c.keys()).map(r => r.url);"
             " return { index: us.some(u => u.split('?')[0].endsWith('/index.html')),"
             " js: us.filter(u => u.includes('/js/')).length,"
@@ -205,11 +205,11 @@ class TestServiceWorkerOffline:
         # icon.png, so delete it first to exercise the genuine miss path.)
         _register_sw(page, server)
         page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " await c.delete(location.origin + '/icon.png'); }"
         )
         miss = page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " return !!(await c.match(location.origin + '/icon.png')); }"
         )
         assert miss is False, "precondition: icon.png must not be cached yet"
@@ -265,7 +265,7 @@ class TestServiceWorkerOffline:
         status = page.evaluate("async () => (await fetch('definitely-missing-asset.js')).status")
         assert status == 404, f"expected a 404 from the test server, got {status}"
         cached = page.evaluate(
-            "async () => { const c = await caches.open('sy-subtitles-c23');"
+            "async () => { const c = await caches.open('sy-subtitles-c24');"
             " return !!(await c.match(location.origin + '/definitely-missing-asset.js')); }"
         )
         assert cached is False, "a 404 response was wrongly written to the cache"
@@ -283,6 +283,24 @@ class TestServiceWorkerOffline:
         finally:
             self._go_online(page)
 
+    def test_a_deploy_stamped_shell_file_keeps_one_offline_copy(self, server, page):  # noqa: F811
+        _register_sw(page, server)
+        page.evaluate("() => fetch('js/sw_routing.js?shell=0123456789ab')")
+        _wait_until_cached(page, "/js/sw_routing.js")
+        page.evaluate("() => fetch('js/sw_routing.js?shell=ba9876543210')")
+        page.wait_for_timeout(300)
+        keys = page.evaluate(
+            "async () => (await (await caches.open('sy-subtitles-c24')).keys())"
+            ".map((r) => r.url).filter((u) => u.includes('/js/sw_routing.js'))"
+        )
+        assert keys == [f"{server}/js/sw_routing.js"], f"a deploy stamp leaked into the cache key: {keys}"
+        self._go_offline(page)
+        try:
+            body = page.evaluate("async () => (await (await fetch('js/sw_routing.js?shell=fedcba987654')).text())")
+            assert "pickStrategy" in body, "a stamped shell file is not served offline"
+        finally:
+            self._go_online(page)
+
     def test_sha_versioned_content_is_served_cache_first(self, server, page):  # noqa: F811
         # Subtitle/transcript URLs are read at a commit and carry ?v=<blob sha>,
         # so they are immutable by URL → cache-first, keyed without the commit.
@@ -293,7 +311,7 @@ class TestServiceWorkerOffline:
         key = "https://raw.githubusercontent.com/o/r/@/talks/x/uk/final/uk.srt?v=" + "b" * 40
         srt_url = "https://raw.githubusercontent.com/o/r/" + "a" * 40 + "/talks/x/uk/final/uk.srt?v=" + "b" * 40
         page.evaluate(
-            "async (u) => { const c = await caches.open('sy-subtitles-c23');"
+            "async (u) => { const c = await caches.open('sy-subtitles-c24');"
             " await c.put(u, new Response('CACHED-SRT',"
             " {status: 200, headers: {'content-type': 'text/plain'}})); }",
             key,
@@ -309,7 +327,7 @@ class TestServiceWorkerOffline:
         _register_sw(page, server)
         url = "https://raw.githubusercontent.com/o/r/main/talks/x/meta.yaml"
         page.evaluate(
-            "async (u) => { const c = await caches.open('sy-subtitles-c23');"
+            "async (u) => { const c = await caches.open('sy-subtitles-c24');"
             " await c.put(u, new Response('CACHED-META',"
             " {status: 200, headers: {'content-type': 'text/plain'}})); }",
             url,
@@ -331,7 +349,7 @@ class TestServiceWorkerOffline:
         _register_sw(page, server)
         api = "https://api.github.com/git/trees/main?recursive=1"
         page.evaluate(
-            "async (u) => { const c = await caches.open('sy-subtitles-c23');"
+            "async (u) => { const c = await caches.open('sy-subtitles-c24');"
             " await c.put(u, new Response('SHOULD-NOT-BE-SERVED', {status: 200})); }",
             api,
         )
