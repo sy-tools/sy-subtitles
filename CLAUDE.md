@@ -241,7 +241,10 @@ that live nowhere else.
   on the displayed video's box — never pixels, never the screen. The font is
   one file, `site/fonts/`, which the fullscreen preview also loads: a system
   font would differ per device, and Georgia (what the preview used to fall
-  back to) may not be served as a web font.
+  back to) may not be served as a web font. Its second layout puts the text
+  in a band BELOW the picture; there the fractions are of the output frame,
+  as fullscreen's own below layout is laid out from the screen, and the
+  picture is never upscaled to fill it.
 - `text_export` — SRT → plain text.
 - `amruta_captions` — `source/en.srt` for a YouTube video, from amruta's
   public `captions_zip` repository (a Vimeo video gets its own from Vimeo).
