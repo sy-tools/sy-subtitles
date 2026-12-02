@@ -103,6 +103,18 @@ function cacheKeyFor(url) {
   return u.toString();
 }
 
+// The deploy stamps the page's own css/ and js/ with ?shell=<version>
+// (tools/stamp_shell_assets.py) so a fresh page never runs on files cached
+// before it. The bytes are those of the same path, one deploy later: keyed
+// without the stamp, a file keeps one entry instead of one per deploy, and an
+// offline page of any version finds it.
+function shellCacheKey(url) {
+  var u = new URL(url);
+  if (!u.searchParams.has('shell')) return url;
+  u.searchParams.delete('shell');
+  return u.toString();
+}
+
 function pickStrategy(url) {
   // MUST stay ahead of the isApiOrRaw branch below, which matches
   // api.github.com too and would route the API network-first (see isApiHost).
@@ -134,6 +146,7 @@ if (typeof module !== 'undefined' && module.exports) {
     hasImmutableVersion: hasImmutableVersion,
     isCommitPinnedRaw: isCommitPinnedRaw,
     cacheKeyFor: cacheKeyFor,
+    shellCacheKey: shellCacheKey,
     pickStrategy: pickStrategy,
   };
 }

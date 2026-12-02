@@ -17,6 +17,7 @@ const {
   hasImmutableVersion,
   pickStrategy,
   cacheKeyFor,
+  shellCacheKey,
 } = require('../site/js/sw_routing');
 
 const C1 = 'a'.repeat(40);
@@ -249,5 +250,28 @@ describe('YouTube player hosts — network-only', () => {
   it('matches the host, not a substring', () => {
     assert.strictEqual(pickStrategy('https://evil.com/?x=www.youtube.com'), 'network-first');
     assert.strictEqual(pickStrategy('https://www.youtube.com.evil.com/iframe_api'), 'network-first');
+  });
+});
+
+describe('shellCacheKey — a deploy-stamped shell file keeps one cache entry', () => {
+  const ORIGIN = 'https://sy-tools.github.io/sy-subtitles/';
+
+  it('drops the ?shell= stamp, so every deploy overwrites the same entry', () => {
+    assert.strictEqual(shellCacheKey(ORIGIN + 'css/components.css?shell=0123456789ab'), ORIGIN + 'css/components.css');
+    assert.strictEqual(shellCacheKey(ORIGIN + 'js/i18n.js?shell=ba9876543210'), ORIGIN + 'js/i18n.js');
+  });
+
+  it('keeps any other query, which may name different content', () => {
+    assert.strictEqual(shellCacheKey(ORIGIN + 'js/x.js?shell=0123456789ab&v=2'), ORIGIN + 'js/x.js?v=2');
+    assert.strictEqual(shellCacheKey(ORIGIN + 'js/x.js?v=2'), ORIGIN + 'js/x.js?v=2');
+  });
+
+  it('leaves an unstamped URL as it is', () => {
+    assert.strictEqual(shellCacheKey(ORIGIN + 'css/components.css'), ORIGIN + 'css/components.css');
+  });
+
+  it('a stamped shell file is still network-first, not cache-first by its query', () => {
+    assert.strictEqual(pickStrategy(ORIGIN + 'css/components.css?shell=0123456789ab'), 'network-first');
+    assert.strictEqual(pickStrategy(ORIGIN + 'js/i18n.js?shell=0123456789ab'), 'network-first');
   });
 });

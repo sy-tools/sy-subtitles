@@ -350,6 +350,10 @@ that live nowhere else.
   only live progress channel the SPA has into a running job.
 - `burn_clip` — the one reading of a burn's `clip` input: the input guard, the
   render and the span the gates measure all parse it here.
+- `stamp_shell_assets` — deploy-time `?shell=<version>` on the page's own css/
+  and js/. Pages caches every file for ten minutes under a URL that never
+  changes, so without it a fresh index.html could run on the stylesheet and
+  scripts a browser cached before the deploy.
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.

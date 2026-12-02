@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 23;
+var CACHE_VERSION = 24;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this
@@ -143,7 +143,8 @@ function networkFirst(request) {
   return fetch(request).then(function(response) {
     if (response.ok) {
       var clone = response.clone();
-      caches.open(CACHE_NAME).then(function(c) { c.put(request, clone); });
+      var key = shellCacheKey(request.url);
+      caches.open(CACHE_NAME).then(function(c) { c.put(key === request.url ? request : key, clone); });
     }
     return response;
   }).catch(function() {

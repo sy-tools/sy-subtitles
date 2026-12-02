@@ -2594,6 +2594,18 @@ describe('Deploy stamps in HTML', () => {
     assert.ok(!wf.includes('APP_DEPLOY_SHA'), 'stale APP_DEPLOY_SHA stamp left in the workflow');
   });
 
+  it('deploy-pages.yml stamps the shell assets with the version it stamps the page with', () => {
+    var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
+    assert.ok(
+      wf.includes('python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION"'),
+      'css/ and js/ are not stamped with ?shell=<version> at deploy',
+    );
+    assert.ok(
+      wf.indexOf('SHELL_VERSION=$(bash tools/compute_shell_version.sh)') < wf.indexOf('tools.stamp_shell_assets'),
+      'the assets are stamped before the version is computed',
+    );
+  });
+
   it('APP_DEPLOY_DATE placeholder for sed', () => {
     assert.ok(html.includes("var APP_DEPLOY_DATE = '';"));
   });
