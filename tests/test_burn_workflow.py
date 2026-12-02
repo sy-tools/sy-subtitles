@@ -557,13 +557,14 @@ class TestSpaContract:
         assert tuple(ast.literal_eval(self._js("BURN_THEMES"))) == BURN_THEMES
 
     def test_every_size_the_spa_can_order_is_inside_the_below_font_band(self):
-        # font_ratio = frame aspect * fontWidthRatio * the handle's scale, and
-        # the guard refuses one outside its band after the wait.
+        # font_ratio = min(frame aspect, 16:9) * fontWidthRatio * the handle's
+        # scale (js/burn_below.js), and the guard refuses one outside its band
+        # after the wait.
         from tools.burn_below import BELOW_FONT_RATIO_MAX, BELOW_FONT_RATIO_MIN, FRAME_ASPECT_MAX, FRAME_ASPECT_MIN
-        from tools.burn_geometry import BELOW_SCALE_MAX, BELOW_SCALE_MIN, FONT_WIDTH_RATIO
+        from tools.burn_geometry import BELOW_FONT_ASPECT_MAX, BELOW_SCALE_MAX, BELOW_SCALE_MIN, FONT_WIDTH_RATIO
 
-        smallest = FRAME_ASPECT_MIN * FONT_WIDTH_RATIO * BELOW_SCALE_MIN
-        largest = FRAME_ASPECT_MAX * FONT_WIDTH_RATIO * BELOW_SCALE_MAX
+        smallest = min(FRAME_ASPECT_MIN, BELOW_FONT_ASPECT_MAX) * FONT_WIDTH_RATIO * BELOW_SCALE_MIN
+        largest = min(FRAME_ASPECT_MAX, BELOW_FONT_ASPECT_MAX) * FONT_WIDTH_RATIO * BELOW_SCALE_MAX
         assert smallest > BELOW_FONT_RATIO_MIN
         assert largest < BELOW_FONT_RATIO_MAX
 

@@ -144,8 +144,8 @@
       theme: THEMES.indexOf(q.theme) >= 0 ? q.theme : 'light',
       scale: scale,
       // Of the frame's height, before the band's own cap: what --font-ratio
-      // means for this layout (tools/burn_subtitles.py).
-      fontRatio: (wh[0] / wh[1]) * g.fontWidthRatio * scale,
+      // means for this layout (tools/burn_below.py scale_for_font_ratio).
+      fontRatio: Math.min(wh[0] / wh[1], g.belowFontAspectMax) * g.fontWidthRatio * scale,
     };
   }
 

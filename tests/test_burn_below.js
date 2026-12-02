@@ -184,7 +184,7 @@ describe('resolveBelowRender', () => {
     assert.strictEqual(r.followsScreen, false);
   });
 
-  it('sizes the text as fullscreen does on this device: a share of the frame\'s width', () => {
+  it('sizes the text as fullscreen does on this device: a share of a 16:10 frame\'s width', () => {
     const r = B.resolveBelowRender(Object.assign({}, base, { deviceScale: 1.3 }));
     assert.strictEqual(r.scale, 1.3);
     // font / frame height = (W / H) * fontWidthRatio * scale
@@ -196,6 +196,12 @@ describe('resolveBelowRender', () => {
       { choice: { on: true, frame: '16:9', scale: 2 }, deviceScale: 1.3 }));
     assert.strictEqual(r.scale, 2);
     close(r.fontRatio, (16 / 9) * G.fontWidthRatio * 2);
+  });
+
+  it('asks a frame wider than 16:9 for the font of a 16:9 one as tall', () => {
+    const r = B.resolveBelowRender(Object.assign({}, base,
+      { choice: { on: true, frame: '20:9', scale: 1 } }));
+    close(r.fontRatio, (16 / 9) * G.fontWidthRatio);
   });
 
   it('keeps the size inside the handle\'s band', () => {
