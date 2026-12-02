@@ -8,6 +8,8 @@ const { indexHtml, sourcesMentioning } = require('./spa_sources');
 // [subtitles]"). While one of the first kind is chosen the title is marked
 // .named-by-pick, and a phone then drops the name; with the mark left behind
 // on another option — or on a hidden pick — the header names nothing at all.
+// While the pick shows at all the title is .has-pick, and a phone drops the
+// part of the name that only says what is picked (.view-header__picked).
 
 const MODULE = 'js/view_header.js';
 const { setHeaderPick, markHeaderPick } = require('../site/' + MODULE);
@@ -22,19 +24,21 @@ function fakePick(options, selectedIndex = 0) {
   return { select: { style: { display: 'none' }, parentNode: title, options, selectedIndex }, classes };
 }
 
+const marks = (classes) => [...classes].sort();
+
 describe('view header pick', () => {
   it('shows the pick, and marks the title while the chosen option repeats the name', () => {
     const { select, classes } = fakePick([option(true), option(false)]);
     setHeaderPick(select, true);
     assert.strictEqual(select.style.display, '');
-    assert.deepStrictEqual([...classes], ['named-by-pick']);
+    assert.deepStrictEqual(marks(classes), ['has-pick', 'named-by-pick']);
   });
 
-  it('leaves the title unmarked while the chosen option names something else', () => {
+  it('does not call the name repeated while the chosen option names something else', () => {
     const { select, classes } = fakePick([option(true), option(false)], 1);
     setHeaderPick(select, true);
     assert.strictEqual(select.style.display, '');
-    assert.deepStrictEqual([...classes], []);
+    assert.deepStrictEqual(marks(classes), ['has-pick']);
   });
 
   it('follows the choice as it changes', () => {
@@ -42,10 +46,10 @@ describe('view header pick', () => {
     setHeaderPick(select, true);
     select.selectedIndex = 1;
     markHeaderPick(select);
-    assert.deepStrictEqual([...classes], []);
+    assert.deepStrictEqual(marks(classes), ['has-pick']);
     select.selectedIndex = 0;
     markHeaderPick(select);
-    assert.deepStrictEqual([...classes], ['named-by-pick']);
+    assert.deepStrictEqual(marks(classes), ['has-pick', 'named-by-pick']);
   });
 
   it('hides the pick and gives the name back', () => {
@@ -53,13 +57,20 @@ describe('view header pick', () => {
     setHeaderPick(select, true);
     setHeaderPick(select, false);
     assert.strictEqual(select.style.display, 'none');
-    assert.deepStrictEqual([...classes], []);
+    assert.deepStrictEqual(marks(classes), []);
   });
 
-  it('leaves the title unmarked for a pick with nothing chosen', () => {
+  it('says only that it shows while nothing is chosen', () => {
     const { select, classes } = fakePick([], -1);
     setHeaderPick(select, true);
-    assert.deepStrictEqual([...classes], []);
+    assert.deepStrictEqual(marks(classes), ['has-pick']);
+  });
+});
+
+describe('the preview pick', () => {
+  it('is shown and hidden only through setHeaderPick', () => {
+    assert.deepStrictEqual(sourcesMentioning(/videoSel\.style\.display/), []);
+    assert.deepStrictEqual(sourcesMentioning(/setHeaderPick\(videoSel,/), ['index.html']);
   });
 });
 

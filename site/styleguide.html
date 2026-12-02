@@ -228,13 +228,28 @@ viewport it is in, so a phone layout cannot be shown in this page itself.</p>
 </div>
 
 <h3>A pick that narrows the name, a switch and actions</h3>
-<p>Beside the name the pick keeps its own width, up to two fifths of the row, and the name is cut to what is left.</p>
-<div class="header view-header" data-sg-phone>
-  <h1 class="view-header__title"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Shri Mahakali Puja: Let us get very powerful</span>
+<p>Beside the name the pick keeps its own width, up to two fifths of the row, and the name is cut to what is left.
+The part of the name that only says what is picked is a <code>.view-header__picked</code>: while the pick shows,
+the title is <code>.has-pick</code> (<code>setHeaderPick</code> in <code>js/view_header.js</code> keeps the mark)
+and on a phone that part is left to the pick. With nothing to pick the name says it in full.</p>
+<p>A header that holds a switch says so, <code>.view-header--switch</code>: on a wide screen the switch then stands
+in the middle of the bar, between two columns of one width, and stays there while the title and the buttons beside
+it change. On a phone its segments keep their size next to buttons that grow to <code>--touch-min</code>.</p>
+<div class="header view-header view-header--switch" data-sg-phone>
+  <h1 class="view-header__title has-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Shri Mahakali Puja: Let us get very powerful<span class="view-header__picked"> — Puja Talk, Germany</span></span>
     <select class="select-chip view-header__pick"><option>Puja Talk, Germany</option><option>Evening Program</option></select>
   </h1>
   <div class="view-header__mode preview-mode-toggle" role="group"><button type="button" class="chip active">Редагування</button><button type="button" class="chip">Маркери</button></div>
   <div class="header-actions"><button type="button" class="btn">Копіювати все</button></div>
+</div>
+
+<h3>A switch and the one action of a signed-in session</h3>
+<p>The preview as a reviewer with write access has it: the switch and the export button (see "Export menu")
+share the second row, so the whole header is two.</p>
+<div class="header view-header view-header--switch" data-sg-phone>
+  <h1 class="view-header__title"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Guru Puja: The State of Guru<span class="view-header__picked"> — Puja Talk</span></span></h1>
+  <div class="view-header__mode preview-mode-toggle" role="group"><button type="button" class="chip active">Редагування</button><button type="button" class="chip">Маркери</button></div>
+  <div class="header-actions"><span class="export-pop"><button type="button" class="btn btn--icon" aria-label="Download" data-sg-export-icon></button></span></div>
 </div>
 
 <h3>A pick whose chosen option says the name again</h3>
@@ -955,6 +970,10 @@ click on the video gives the keys back.</p>
     var chevron = '<span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24"'
       + ' width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"'
       + ' stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg></span>';
+    // The view header's examples show the same button, closed.
+    document.querySelectorAll('[data-sg-export-icon]').forEach(function (button) {
+      button.innerHTML = exportIconSvg();
+    });
     document.getElementById('sg-export-choices').innerHTML =
       '<span class="export-pop">'
       + '<button class="btn btn--icon" aria-label="Download">' + exportIconSvg() + '</button>'

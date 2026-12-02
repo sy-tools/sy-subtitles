@@ -3118,7 +3118,7 @@ describe('burn video wiring', () => {
   });
 
   it('places the button in the preview header actions', () => {
-    const header = html.slice(html.indexOf('preview-header'),
+    const header = html.slice(html.indexOf('id="view-preview"'),
                               html.indexOf('player-container'));
     assert.ok(header.includes('btn-burn-video'),
       'the button belongs in the preview .header-actions cluster');
