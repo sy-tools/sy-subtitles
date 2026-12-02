@@ -66,6 +66,9 @@ ALLOWLIST = {
     # current language — pinned by tests/test_spa_cache.js
     # ("re-composes the render button's tooltip on a language toggle").
     "btn.title = unsettled ? t('burn.wait_for_sync') : t('export.title');",
+    # The share button's, the same two-way choice; translatePage() calls
+    # updateShareUi() next to updateExportUi().
+    "btn.title = unsettled ? t('burn.wait_for_sync') : t('share.title');",
     "item.title = s.reasonKey === 'burn.wrong_lang' ? burnWrongLangText() : '';",
     # The help sheet's edit form (help_admin_view.js) is drawn whole by
     # helpAdminRender(), labels and all. The sheet is modal, so the language

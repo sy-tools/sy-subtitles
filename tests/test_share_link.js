@@ -1,0 +1,249 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const S = require('../site/js/share_link');
+
+const subtle = globalThis.crypto.subtle;
+const VECTORS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'share_token_vectors.json'), 'utf8'));
+
+describe('shareToken', () => {
+  it('is the same token tools/share_pages.py names the static page by', async () => {
+    for (const v of VECTORS) {
+      assert.strictEqual(await S.shareToken(v.talk_id, v.video_slug, subtle), v.token, v.talk_id);
+    }
+  });
+
+  it('is ten lowercase hex digits', async () => {
+    assert.match(await S.shareToken('2001-01-01_Test-Talk', 'Test-Video', subtle), /^[0-9a-f]{10}$/);
+  });
+
+  it('tells two videos of one talk apart', async () => {
+    const a = await S.shareToken('2001-01-01_Test-Talk', 'Test-Video', subtle);
+    const b = await S.shareToken('2001-01-01_Test-Talk', 'Test-Video-2', subtle);
+    assert.notStrictEqual(a, b);
+  });
+});
+
+describe('encodeBranch / decodeBranch', () => {
+  it('round-trips a branch name', () => {
+    for (const name of ['sync/2001-01-01_Test-Talk/Test-Video-uk', 'feat/x', 'a']) {
+      assert.strictEqual(S.decodeBranch(S.encodeBranch(name)), name);
+    }
+  });
+
+  it('does not show the name in the link', () => {
+    const enc = S.encodeBranch('sync/2001-01-01_Test-Talk/Test-Video-uk');
+    assert.ok(!/Test|sync|2001/.test(enc), enc);
+    assert.match(enc, /^[A-Za-z0-9_-]+$/);
+  });
+
+  it('refuses what is not a branch name', () => {
+    assert.strictEqual(S.decodeBranch(''), null);
+    assert.strictEqual(S.decodeBranch('!!!'), null);
+    assert.strictEqual(S.decodeBranch(S.encodeBranch('a b')), null);
+    assert.strictEqual(S.decodeBranch(S.encodeBranch('../x')), null);
+  });
+});
+
+describe('shareUrl', () => {
+  const BASE = 'https://sy-tools.github.io/sy-subtitles/';
+
+  it('is the static page alone when every choice is the default', () => {
+    assert.strictEqual(
+      S.shareUrl(BASE, '0123456789', { branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay' }),
+      BASE + 's/0123456789/',
+    );
+  });
+
+  it('carries only what differs from the default, the branch masked', () => {
+    const url = S.shareUrl(BASE, '0123456789', {
+      branch: 'feat/x', lang: 'en', scale: 1.256, time: 754.9, layout: 'below',
+    });
+    const u = new URL(url);
+    assert.strictEqual(u.pathname, '/sy-subtitles/s/0123456789/');
+    assert.strictEqual(S.decodeBranch(u.searchParams.get('b')), 'feat/x');
+    assert.strictEqual(u.searchParams.get('l'), 'en');
+    assert.strictEqual(u.searchParams.get('z'), '1.26');
+    assert.strictEqual(u.searchParams.get('t'), '754');
+    assert.strictEqual(u.searchParams.get('u'), '1');
+  });
+
+  it('carries the sender\'s theme, leaving out auto', () => {
+    assert.strictEqual(S.shareUrl(BASE, '0123456789', { theme: 'auto' }), BASE + 's/0123456789/');
+    assert.strictEqual(S.shareUrl(BASE, '0123456789', { theme: 'dark' }), BASE + 's/0123456789/?c=d');
+    assert.strictEqual(S.shareUrl(BASE, '0123456789', { theme: 'light' }), BASE + 's/0123456789/?c=l');
+  });
+
+  it('leaves out a start at the very beginning', () => {
+    assert.strictEqual(S.shareUrl(BASE, '0123456789', { time: 0.4 }), BASE + 's/0123456789/');
+  });
+
+  it('keeps a local stand\'s repo so the forwarded page can boot', () => {
+    const u = new URL(S.shareUrl('http://localhost:8000/', '0123456789', { lang: 'en' }, 'sy-tools/sy-subtitles'));
+    assert.strictEqual(u.searchParams.get('repo'), 'sy-tools/sy-subtitles');
+    assert.strictEqual(u.searchParams.get('l'), 'en');
+  });
+});
+
+describe('parseShareHash', () => {
+  it('reads back every choice shareUrl wrote', () => {
+    const url = new URL(S.shareUrl('https://h/p/', 'abcdef0123', {
+      branch: 'feat/x', lang: 'en', scale: 0.8, time: 61, layout: 'below', theme: 'light',
+    }));
+    const hash = '#/s/abcdef0123' + url.search;
+    assert.deepStrictEqual(S.parseShareHash(hash), {
+      token: 'abcdef0123', branch: 'feat/x', lang: 'en', scale: 0.8, time: 61, layout: 'below', theme: 'light',
+    });
+  });
+
+  it('fills the defaults for a bare link', () => {
+    assert.deepStrictEqual(S.parseShareHash('#/s/abcdef0123'), {
+      token: 'abcdef0123', branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay', theme: 'auto',
+    });
+  });
+
+  it('drops a value it cannot trust instead of failing the link', () => {
+    const got = S.parseShareHash('#/s/abcdef0123?b=%%%&l=EN1&z=99&t=-5&u=7&c=x');
+    assert.deepStrictEqual(got, {
+      token: 'abcdef0123', branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay', theme: 'auto',
+    });
+  });
+
+  it('is null for anything that is not a share link', () => {
+    assert.strictEqual(S.parseShareHash('#/preview/x/y'), null);
+    assert.strictEqual(S.parseShareHash('#/s/'), null);
+    assert.strictEqual(S.parseShareHash('#/s/xyz'), null);
+  });
+});
+
+describe('isShareHash', () => {
+  it('recognises the route with and without its choices', () => {
+    assert.ok(S.isShareHash('#/s/abcdef0123'));
+    assert.ok(S.isShareHash('#/s/abcdef0123?l=en'));
+    assert.ok(!S.isShareHash('#/settings'));
+    assert.ok(!S.isShareHash(''));
+  });
+});
+
+describe('shareRef', () => {
+  it('is the branch on screen when nothing is being synced', () => {
+    assert.strictEqual(S.shareRef({ branch: 'feat/x', sync: null, pendingEdits: 0 }), 'feat/x');
+  });
+
+  it('is the edits\' own branch once they have reached it', () => {
+    for (const status of ['synced', 'ready']) {
+      assert.strictEqual(S.shareRef({ branch: 'main', sync: { branch: 'sync/a', status }, pendingEdits: 2 }), 'sync/a');
+    }
+  });
+
+  it('is null while edits on screen have not reached any branch yet', () => {
+    assert.strictEqual(S.shareRef({ branch: 'main', sync: { branch: 'sync/a', status: 'syncing' }, pendingEdits: 1 }), null);
+    assert.strictEqual(S.shareRef({ branch: 'main', sync: { branch: null, status: 'pending' }, pendingEdits: 1 }), null);
+  });
+
+  it('is the branch on screen when the sync has nothing of this language to carry', () => {
+    assert.strictEqual(S.shareRef({ branch: 'main', sync: { branch: null, status: 'idle' }, pendingEdits: 0 }), 'main');
+  });
+});
+
+describe('shareCandidates', () => {
+  it('lists each video that has a subtitle file, once', () => {
+    const tree = [
+      { path: 'talks/T1/main/final/uk.srt' },
+      { path: 'talks/T1/main/final/en.srt' },
+      { path: 'talks/T1/other/source/en.srt' },
+      { path: 'talks/T1/meta.yaml' },
+      { path: 'talks/T2/v/final/uk.srt' },
+    ];
+    assert.deepStrictEqual(S.shareCandidates(tree), [
+      { talkId: 'T1', videoSlug: 'main' },
+      { talkId: 'T2', videoSlug: 'v' },
+    ]);
+  });
+});
+
+describe('findShareTarget', () => {
+  it('finds the video a token names', async () => {
+    const tree = [{ path: 'talks/T1/a/final/uk.srt' }, { path: 'talks/T2/b/final/uk.srt' }];
+    const token = await S.shareToken('T2', 'b', subtle);
+    assert.deepStrictEqual(await S.findShareTarget(tree, token, subtle), { talkId: 'T2', videoSlug: 'b' });
+  });
+
+  it('is null when no video has that token', async () => {
+    assert.strictEqual(await S.findShareTarget([{ path: 'talks/T1/a/final/uk.srt' }], '0000000000', subtle), null);
+  });
+});
+
+describe('loadShareTree', () => {
+  function fakeFetch(answers) {
+    const asked = [];
+    const fn = (url) => {
+      asked.push(url);
+      const ref = decodeURIComponent(url.match(/git\/trees\/(.+)\?recursive=1$/)[1]);
+      const a = answers[ref] || { status: 404 };
+      return Promise.resolve({
+        ok: a.status === 200,
+        status: a.status,
+        headers: { get: () => null },
+        json: () => Promise.resolve(a.body),
+      });
+    };
+    fn.asked = asked;
+    return fn;
+  }
+
+  it('reads the shared branch', async () => {
+    const f = fakeFetch({ 'feat/x': { status: 200, body: { sha: 'c1', tree: [{ path: 'p' }] } } });
+    const got = await S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'feat/x', headers: {} });
+    assert.deepStrictEqual(got, { ref: 'feat/x', commitSha: 'c1', tree: [{ path: 'p' }], fellBack: false, droppedAuth: false });
+  });
+
+  it('falls back to main once the shared branch is gone', async () => {
+    const f = fakeFetch({ main: { status: 200, body: { sha: 'c0', tree: [] } } });
+    const got = await S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'feat/x', headers: {} });
+    assert.strictEqual(got.ref, 'main');
+    assert.strictEqual(got.fellBack, true);
+    assert.strictEqual(f.asked.length, 2);
+  });
+
+  it('does not fall back when GitHub refused for another reason', async () => {
+    const f = fakeFetch({ 'feat/x': { status: 403 }, main: { status: 200, body: { sha: 'c0', tree: [] } } });
+    await assert.rejects(S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'feat/x', headers: {} }),
+      (e) => e.status === 403);
+    assert.strictEqual(f.asked.length, 1);
+  });
+
+  it('reads again without a sign-in GitHub refuses, and says it dropped it', async () => {
+    const asked = [];
+    const f = (url, init) => {
+      const auth = !!(init && init.headers && init.headers.Authorization);
+      asked.push(auth);
+      return Promise.resolve({
+        ok: !auth, status: auth ? 401 : 200, headers: { get: () => null },
+        json: () => Promise.resolve({ sha: 'c0', tree: [] }),
+      });
+    };
+    const got = await S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'main',
+      headers: { Authorization: 'Bearer stale' } });
+    assert.deepStrictEqual(asked, [true, false]);
+    assert.strictEqual(got.droppedAuth, true);
+    assert.strictEqual(got.ref, 'main');
+  });
+
+  it('names the branch in the path as the index does, each segment escaped', async () => {
+    const f = fakeFetch({ 'feat/x y': { status: 200, body: { sha: 'c1', tree: [] } } });
+    await S.loadShareTree({ fetch: f, api: 'https://api/r', branch: 'feat/x y', headers: {} });
+    assert.strictEqual(f.asked[0], 'https://api/r/git/trees/feat/x%20y?recursive=1');
+  });
+});
+
+describe('shareIconSvg', () => {
+  it('is a stroked glyph that takes the text colour, hidden from assistive tech', () => {
+    const svg = S.shareIconSvg();
+    assert.match(svg, /^<svg /);
+    assert.match(svg, /stroke="currentColor"/);
+    assert.match(svg, /aria-hidden="true"/);
+  });
+});

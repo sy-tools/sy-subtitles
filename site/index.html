@@ -74,6 +74,7 @@
 <script src="js/fs_subs_scale.js"></script>
 <script src="js/fs_below_layout.js"></script>
 <script src="js/yt_watch.js"></script>
+<script src="js/share_link.js"></script>
 <script src="js/pending_action.js"></script>
 <script src="js/sticky_offsets.js"></script>
 <script src="js/view_header.js"></script>
@@ -350,6 +351,29 @@
           </div>
         </div>
       </span>
+      <!-- A link anyone can open, to this video as it is on screen: the
+           subtitles of this language from the branch they are read from, at
+           this size, from this moment if asked (js/share_link.js). Two rows,
+           one per fullscreen layout, because the link opens in that one alone. -->
+      <span id="share-pop" class="export-pop">
+        <button id="btn-share" class="btn btn--icon" onclick="SPA.toggleShareMenu()"
+                aria-haspopup="true" aria-expanded="false" aria-controls="share-menu"
+                data-i18n-title="share.title" data-i18n-aria-label="share.title"></button>
+        <div id="share-menu" class="export-menu" hidden>
+          <div class="export-option">
+            <label class="export-option__check">
+              <input type="checkbox" id="share-time">
+              <span id="share-time-label" class="export-item__label"></span>
+            </label>
+          </div>
+          <button id="share-over" class="export-item" onclick="SPA.copyShareLink('overlay')">
+            <span class="export-item__label" data-i18n="share.over">Copy the link: subtitles over the video</span>
+          </button>
+          <button id="share-below" class="export-item" onclick="SPA.copyShareLink('below')">
+            <span class="export-item__label" data-i18n="share.below">Copy the link: subtitles below the video</span>
+          </button>
+        </div>
+      </span>
       <button id="btn-clear-all" class="btn btn--danger" style="display:none" onclick="SPA.clearAll()" data-i18n="btn.clear_all">Clear all</button>
     </div>
   </div>
@@ -403,6 +427,12 @@
     <div id="fs-subs-resize" class="fs-subs-resize"></div>
     <button id="fs-exit" type="button" class="fs-exit" data-i18n-title="preview.fs_exit" data-i18n-aria-label="preview.fs_exit"
             aria-label="Exit fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+    <!-- A share link opens in the page's own fullscreen; the browser's needs a
+         press, so this offers it (share mode only, where the browser has one). -->
+    <button id="fs-enter" type="button" class="fs-enter" onclick="SPA.toggleFullscreen()"
+            data-i18n-title="share.fs_enter" data-i18n-aria-label="share.fs_enter"
+            aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+    <p id="share-note" class="share-note" data-state="" aria-live="polite" hidden></p>
     <div id="fs-capture-dot" class="fs-capture-dot" aria-hidden="true"></div>
     <div id="subtitle-overlay"></div>
     <div class="controls">
@@ -816,6 +846,7 @@ function translatePage() {
   // Same reason for the render button's tooltip: it names the previewed
   // subtitle language, so it is composed text, not a fixed key.
   updateExportUi();
+  updateShareUi();
 }
 
 // === SPA Router ===
@@ -1149,6 +1180,7 @@ SPA.switchSubLang = function(lang) {
     // A render is only possible for the language the workflow burns, so the
     // button's availability changes with the language shown.
     updateExportUi();
+    updateShareUi();
   });
 };
 
@@ -1172,6 +1204,7 @@ function route() {
   // re-arming the loop.
   stopBurnTimer();
   setBurnFollowing(false);
+  closeShareMenu();
 
   // Soft passphrase gate: a gated route reached while locked (e.g. a pasted
   // deep link) redirects to the index and prompts there; only a correct
@@ -1196,6 +1229,8 @@ function route() {
   document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
   // showPreview / showReview draw it again for the talk they open.
   hideScreenNav();
+  var sharing = ShareLink.isShareHash('#' + hash);
+  if (!sharing) leaveShareMode();
 
   if (hash.startsWith('/preview/')) {
     var parts = hash.split('/'); // ['', 'preview', talk_id, video_slug]
@@ -1220,6 +1255,8 @@ function route() {
     }).catch(function() {
       showReview(reviewId);
     });
+  } else if (sharing) {
+    showShare('#' + hash);
   } else if (hash.startsWith('/watch')) {
     document.getElementById('view-preview').classList.add('active');
     showWatch(hash);
@@ -2247,8 +2284,328 @@ function showWatch(hash) {
   setWatchNote(data ? 'track' : 'none', id, data);
 }
 
-// watch: {source, title, subtitles, startSec} for a video that is not a talk's (the watch
-// page, showWatch): no edits, markers, burns or talk navigation, and the
+// === SHARE LINK (js/share_link.js) ===
+// The preview view in its fullscreen and nothing else, for anyone who has the
+// link: no passphrase (route() gates only the talk screens), no way out to
+// the rest of the app, and the subtitles as the branch has them — never this
+// device's own edits, which is why it goes through showPreview's watch path.
+function setShareNote(state, text) {
+  var note = document.getElementById('share-note');
+  if (!note) return;
+  note.dataset.state = state || '';
+  note.textContent = text || '';
+  note.hidden = !state;
+  document.getElementById('view-preview').toggleAttribute('data-share-note', !!state);
+}
+
+function shareNativeAvailable(view) {
+  return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled)
+    && (view.requestFullscreen || view.webkitRequestFullscreen));
+}
+
+// What the corner button offers: the browser's fullscreen, the way back from
+// it, or nothing where the browser has none (an iPhone's Safari).
+function paintShareNative() {
+  var view = document.getElementById('view-preview');
+  if (!view || !view.hasAttribute('data-share')) return;
+  view.dataset.shareNative = !shareNativeAvailable(view) ? 'none' : fsEl() === view ? 'on' : 'off';
+}
+
+// The theme the sender chose on the portal, worn for this visit only: the
+// viewer's own stays stored, and comes back when the route is left.
+function applyThemeAttr(mode) {
+  if (mode === 'dark' || mode === 'light') document.documentElement.setAttribute('data-theme', mode);
+  else document.documentElement.removeAttribute('data-theme');
+}
+
+function enterShareMode(layout, theme) {
+  applyThemeAttr(theme);
+  var view = document.getElementById('view-preview');
+  view.classList.add('active');
+  view.dataset.share = '1';
+  delete view.dataset.watch;
+  if (layout === 'below') view.setAttribute('data-fs-layout', 'below');
+  else view.removeAttribute('data-fs-layout');
+  view.classList.add('fs-mode');
+  document.body.classList.add('sy-fs-active', 'sy-share');
+  SY_CSS_ONLY_FS = true;
+  paintShareNative();
+}
+
+function leaveShareMode() {
+  var view = document.getElementById('view-preview');
+  if (!view || !view.hasAttribute('data-share')) return;
+  delete view.dataset.share;
+  delete view.dataset.shareNative;
+  view.classList.remove('fs-mode');
+  view.removeAttribute('data-fs-layout');
+  document.body.classList.remove('sy-fs-active', 'sy-share');
+  SY_CSS_ONLY_FS = false;
+  SY_FS_WANTED = false;
+  if (fsEl()) {
+    try {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (e) {}
+  }
+  setShareNote('');
+  applyThemeAttr(readPref(localStorage, 'theme'));
+  // The link's size was drawn and never stored; this device's comes back.
+  if (window.restoreBelowScale) window.restoreBelowScale();
+}
+
+// A share link's page stays fullscreen: what toggles is only the browser's
+// own fullscreen over it, which needs a press and so cannot open with it.
+function toggleShareNative(view) {
+  if (fsEl()) {
+    SY_FS_WANTED = false;
+    try {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (e) {
+      console.warn('[share] exitFullscreen failed:', e);
+    }
+    return;
+  }
+  var reqFn = view.requestFullscreen || view.webkitRequestFullscreen;
+  if (!reqFn) return;
+  SY_FS_WANTED = true;
+  try {
+    var req = reqFn.call(view);
+    if (req && typeof req.catch === 'function') req.catch(function() { SY_FS_WANTED = false; });
+  } catch (e) {
+    SY_FS_WANTED = false;
+  }
+}
+
+function applyShareScale(link) {
+  if (link.layout === 'below') window.showBelowScale(link.scale);
+  else document.documentElement.style.setProperty('--preview-subs-scale', String(link.scale));
+}
+
+function shareFailure(state) {
+  var err = new Error('share: ' + state);
+  err.shareState = state;
+  return err;
+}
+
+function shareFailureText(err) {
+  if (err && err.shareState === 'missing') return { state: 'missing', text: t('share.missing') };
+  var resp = err && err.response;
+  if (resp) {
+    var info = rateLimitInfo(err.status, function(n) { return resp.headers.get(n); });
+    var min = info.rateLimited ? minutesUntilReset(info.rlReset, Date.now()) : null;
+    if (min) return { state: 'rate_limit', text: t('error.rate_limit_nocache').replace('{min}', min) };
+  }
+  return { state: 'error', text: t('share.error') };
+}
+
+// The video a link's token names, from the tree of the branch it was shared
+// from (or main's, once that branch is merged and gone), read at that tree's
+// commit so the two files agree with each other.
+function loadSharedVideo(link) {
+  var headers = {};
+  var token = getAuthToken();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  return ShareLink.loadShareTree({ fetch: fetch.bind(window), api: API, branch: link.branch, headers: headers })
+    .then(function(tree) {
+      if (tree.droppedAuth) { clearAuth(); updateAuthUI(); }
+      return ShareLink.findShareTarget(tree.tree, link.token, window.crypto.subtle).then(function(target) {
+        if (!target) throw shareFailure('missing');
+        function read(path) {
+          var blob = tree.tree.find(function(e) { return e.path === path; });
+          if (!blob) return Promise.reject(shareFailure('missing'));
+          return fetch(rawFileUrl(RAW_ROOT, tree.commitSha, tree.ref, path, blob.sha)).then(function(r) {
+            if (!r.ok) throw shareFailure('error');
+            return r.text();
+          });
+        }
+        var dir = 'talks/' + target.talkId + '/';
+        return Promise.all([
+          read(dir + 'meta.yaml'),
+          read(dir + target.videoSlug + '/final/' + link.lang + '.srt'),
+        ]).then(function(texts) {
+          var talk = { id: target.talkId };
+          applyMetaText(talk, texts[0], {
+            parseYaml: jsyaml.load,
+            decodeVideoSource: decodeVideoSource,
+            warn: console.warn.bind(console),
+          });
+          var videos = talk.videos || [];
+          var video = videos.find(function(v) { return v.slug === target.videoSlug; });
+          if (!video || !video.source) throw shareFailure('missing');
+          return {
+            talkId: talk.id,
+            video: video,
+            title: videos.length > 1 ? talk.title + ' — ' + video.title : talk.title,
+            subtitles: parseSRT(texts[1]),
+          };
+        });
+      });
+    });
+}
+
+function showShare(hash) {
+  var link = ShareLink.parseShareHash(hash);
+  enterShareMode(link ? link.layout : 'overlay', link ? link.theme : 'auto');
+  if (!link) { setShareNote('missing', t('share.missing')); return; }
+  applyShareScale(link);
+  var entry = location.hash;
+  if (previewState && previewState.watch && previewState.watch.share
+      && previewState.watch.share.token === link.token && previewState.player) {
+    setShareNote('');
+    return;
+  }
+  setShareNote('loading', t('share.loading'));
+  loadSharedVideo(link).then(function(got) {
+    if (location.hash !== entry) return;
+    setShareNote('');
+    showPreview('share:' + got.talkId, got.video.slug, {
+      source: got.video.source,
+      title: got.title,
+      subtitles: got.subtitles,
+      startSec: link.time,
+      share: link,
+    });
+  }).catch(function(err) {
+    if (location.hash !== entry) return;
+    console.warn('[share] the link could not be opened:', err);
+    var f = shareFailureText(err);
+    setShareNote(f.state, f.text);
+  });
+}
+
+// --- The share button on a talk's preview ---
+function sharePageBase() {
+  return location.origin + location.pathname.replace(/[^/]*$/, '');
+}
+
+function shareOverlayScale() {
+  var v = parseFloat(document.documentElement.style.getPropertyValue('--preview-subs-scale'));
+  return isFinite(v) && v > 0 ? v : 1;
+}
+
+// Edits on screen in a session that cannot sync them: they will reach no
+// branch from here, so the link shows the text without them, and says so.
+function shareLeavesEditsOut() {
+  var s = previewState;
+  if (!s || (editSync && editSync.talkId === s.talkId)) return false;
+  var edits = s.edits && s.edits[s.srtLang || 'uk'];
+  return !!edits && Object.keys(edits).length > 0;
+}
+
+// Null while the screen shows edits no branch has yet (js/share_link.js shareRef).
+function currentShareRef() {
+  var s = previewState;
+  if (!s || !s.talkId || s.watch) return null;
+  var sync = (editSync && editSync.talkId === s.talkId) ? editSync.getInfo() : null;
+  var edits = s.edits && s.edits[s.srtLang || 'uk'];
+  return ShareLink.shareRef({ branch: BRANCH, sync: sync, pendingEdits: edits ? Object.keys(edits).length : 0 });
+}
+
+function updateShareUi() {
+  var btn = document.getElementById('btn-share');
+  if (!btn) return;
+  if (!btn.firstChild) btn.innerHTML = ShareLink.shareIconSvg();
+  var unsettled = !!previewState && !previewState.watch && currentShareRef() === null;
+  btn.disabled = unsettled;
+  btn.title = unsettled ? t('burn.wait_for_sync') : t('share.title');
+  if (unsettled) closeShareMenu();
+}
+
+var shareTimeTimer = null;
+function paintShareTime() {
+  var label = document.getElementById('share-time-label');
+  var sec = Math.floor((previewState && previewState.currentTime) || 0);
+  var hms = [Math.floor(sec / 3600), Math.floor(sec % 3600 / 60), sec % 60]
+    .map(function(n) { return String(n).padStart(2, '0'); }).join(':');
+  if (label) label.textContent = t('share.time').replace('{time}', hms);
+}
+
+function closeShareMenu() {
+  var menu = document.getElementById('share-menu');
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  document.getElementById('btn-share').setAttribute('aria-expanded', 'false');
+  clearInterval(shareTimeTimer);
+  shareTimeTimer = null;
+}
+
+// The token is hashed when the menu opens, not on the click: Safari lets a
+// page write the clipboard only within the press, and an await in between
+// (crypto.subtle answers with a promise) is enough to lose it.
+var shareTokenCache = { key: '', token: '' };
+function shareTokenKey(s) { return s.talkId + '/' + s.videoSlug; }
+function warmShareToken() {
+  var s = previewState;
+  if (!s || !s.talkId || s.watch) return Promise.resolve('');
+  var key = shareTokenKey(s);
+  if (shareTokenCache.key === key) return Promise.resolve(shareTokenCache.token);
+  return ShareLink.shareToken(s.talkId, s.videoSlug, window.crypto.subtle).then(function(token) {
+    shareTokenCache = { key: key, token: token };
+    return token;
+  });
+}
+
+SPA.toggleShareMenu = function() {
+  var menu = document.getElementById('share-menu');
+  if (!menu) return;
+  if (!menu.hidden) { closeShareMenu(); return; }
+  var exportMenu = document.getElementById('export-menu');
+  if (exportMenu && !exportMenu.hidden) toggleExportMenu();
+  menu.hidden = false;
+  document.getElementById('btn-share').setAttribute('aria-expanded', 'true');
+  paintShareTime();
+  shareTimeTimer = setInterval(paintShareTime, 500);
+  // A failure here is met again, and reported, by the copy.
+  warmShareToken().catch(function() {});
+};
+
+SPA.copyShareLink = function(layout) {
+  var s = previewState;
+  var ref = currentShareRef();
+  if (!s || ref === null) { showToast(t('burn.wait_for_sync')); return Promise.resolve(); }
+  var withTime = document.getElementById('share-time').checked;
+  var opts = {
+    branch: ref,
+    lang: s.srtLang || 'uk',
+    scale: layout === 'below' ? belowStoredScale() : shareOverlayScale(),
+    time: withTime ? s.currentTime : null,
+    layout: layout,
+    theme: readPref(localStorage, 'theme'),
+  };
+  var repo = new URLSearchParams(location.search).get('repo');
+  var editsLeftOut = shareLeavesEditsOut();
+  function write(token) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return Promise.reject(new Error('no clipboard'));
+    return navigator.clipboard.writeText(ShareLink.shareUrl(sharePageBase(), token, opts, repo));
+  }
+  var key = shareTokenKey(s);
+  var written = shareTokenCache.key === key ? write(shareTokenCache.token) : warmShareToken().then(write);
+  return written.then(function() {
+    closeShareMenu();
+    if (editsLeftOut) showToast(t('share.copied_without_edits'), 6000);
+    else showToast(t('share.copied'));
+  }, function(err) {
+    console.warn('[share] copy failed:', err);
+    showToast(t('share.copy_failed'));
+  });
+};
+
+document.addEventListener('click', function(e) {
+  var menu = document.getElementById('share-menu');
+  if (!menu || menu.hidden) return;
+  if (e.target && e.target.closest && e.target.closest('#share-pop')) return;
+  closeShareMenu();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  var menu = document.getElementById('share-menu');
+  if (menu && !menu.hidden) closeShareMenu();
+});
+
+// watch: {source, title, subtitles, startSec[, share]} for a video that is not a talk's (the watch
+// page, showWatch; a share link, showShare): no edits, markers, burns or talk navigation, and the
 // subtitles come with it rather than from the repo.
 function showPreview(talkId, videoSlug, watch) {
   document.getElementById('view-preview').classList.add('active');
@@ -2275,7 +2632,8 @@ function showPreview(talkId, videoSlug, watch) {
 
   document.getElementById('p-title').textContent = watch ? watch.title : talk ? talk.title : talkId;
   document.getElementById('p-title-video').textContent = watch ? '' : ' — ' + (video ? video.title : videoSlug);
-  document.title = watch ? watch.title + ' – ' + t('watch.title') : (video ? video.title : videoSlug) + ' – Preview';
+  document.title = watch ? (watch.share ? watch.title : watch.title + ' – ' + t('watch.title'))
+    : (video ? video.title : videoSlug) + ' – Preview';
 
   // Only the fullscreen band draws in the subtitle face, so nothing else makes
   // the browser fetch it: load it with the preview, not when fullscreen first
@@ -2313,7 +2671,8 @@ function showPreview(talkId, videoSlug, watch) {
 
   var availLangs = (talk && talk._srtLangs && talk._srtLangs[videoSlug]) || ['uk'];
   var savedSrtLang = localStorage.getItem('sy_srt_lang_' + talkId);
-  var defaultLang = (savedSrtLang && availLangs.indexOf(savedSrtLang) !== -1) ? savedSrtLang
+  var defaultLang = watch && watch.share ? watch.share.lang
+    : (savedSrtLang && availLangs.indexOf(savedSrtLang) !== -1) ? savedSrtLang
     : availLangs.indexOf('uk') !== -1 ? 'uk' : availLangs[0];
 
   var persisted = loadPreviewState(talkId, videoSlug, localStorage);
@@ -2417,6 +2776,7 @@ function showPreview(talkId, videoSlug, watch) {
   // before the async manifest resolved, so this is where preview attaches.
   ensureEditSync();
   ensureMarkerSync();   // marker mode → the markers issue engine
+  updateShareUi();
 
   // Capture the entry {talkId, videoSlug} so fetch-settled callbacks
   // from a stale entry don't mutate state for the next one if the user
@@ -3043,7 +3403,7 @@ function paintFrameSize(scale) {
 function recordBelowBox() {
   var view = document.getElementById('view-preview');
   var container = view && view.querySelector('.player-container');
-  if (!container) return;
+  if (!container || view.hasAttribute('data-share')) return;
   if (!belowBoxIsFinal({
     fsMode: view.classList.contains('fs-mode'),
     layout: view.getAttribute('data-fs-layout'),
@@ -3098,6 +3458,7 @@ SPA.toggleFullscreen = function(layout) {
   // F, Shift+F and a double click mean fullscreen; the frame preview wears
   // its class but has its own ways out (Done, Cancel, Escape, leaving the page).
   if (el.hasAttribute('data-fs-frame')) return;
+  if (el.hasAttribute('data-share')) { toggleShareNative(el); return; }
   var nativeIsOn = fsEl() === el;
   var cssIsOn = el.classList.contains('fs-mode');
 
@@ -3152,6 +3513,11 @@ function syncFsMode() {
   // The player's own fullscreen button fires this too; the frame preview was
   // never the browser's fullscreen and has nothing to follow.
   if (el.hasAttribute('data-fs-frame')) return;
+  if (el.hasAttribute('data-share')) {
+    if (!fsEl()) SY_FS_WANTED = false;
+    paintShareNative();
+    return;
+  }
   var native = fsEl();
   if (native === el && !SY_FS_WANTED) {
     try {
@@ -3318,6 +3684,8 @@ document.addEventListener('keydown', function(e) {
   // Spent here: the download menu and the fragment panel listen for Escape
   // too, and one press must not close them along with the preview.
   if (el && el.hasAttribute('data-fs-frame')) { e.preventDefault(); SPA.closeFramePreview(false); return; }
+  // A share link has no page behind its fullscreen to go back to.
+  if (el && el.hasAttribute('data-share')) return;
   if (el && el.classList.contains('fs-mode') && !document.fullscreenElement) {
     el.classList.remove('fs-mode');
     document.body.classList.remove('sy-fs-active');
@@ -5532,6 +5900,7 @@ function renderSyncStatus(status, info) {
   // for the sync" stays dead after the cloud turns green. No cycle:
   // updateExportUi() never paints the chip back.
   updateExportUi();
+  updateShareUi();
 }
 
 // The chip is the whole signed-in lifecycle: its dropdown carries the PR
@@ -7262,8 +7631,7 @@ SPA.submitAddTalk = function() {
   // 'auto' is the ABSENCE of a choice: the attribute comes off and writePref
   // clears the key, so the page follows prefers-color-scheme again.
   SPA.setTheme = function(mode) {
-    if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', mode);
+    applyThemeAttr(mode);
     writePref(localStorage, 'theme', mode);
     renderPrefsMenu();
   };

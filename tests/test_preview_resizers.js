@@ -72,6 +72,7 @@ function fakeEl(page, props) {
     captured: [],
     setAttribute(k, v) { attrs.set(k, String(v)); },
     getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    hasAttribute(k) { return attrs.has(k); },
     removeAttribute(k) { attrs.delete(k); },
     addEventListener: ev.addEventListener,
     removeEventListener: ev.removeEventListener,
@@ -818,6 +819,33 @@ describe('fullscreen subtitle handle', () => {
     const { page } = fsPage({ storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '200' }) });
     page.fsHandle.dispatch('dblclick');
     assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), null);
+  });
+
+  it('on a share link a drag changes the size and stores nothing', () => {
+    const { page } = fsPage({ hash: '#/s/0123456789' });
+    page.preview.setAttribute('data-share', '1');
+    page.root.style.setProperty('--preview-subs-scale', '1.5');
+    press(page.fsHandle, 500);
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    page.winEv.dispatch('pointerup');
+    assert.ok(parseFloat(page.css('--preview-subs-scale')) > 1.5);
+    assert.deepStrictEqual([...page.storage.map.keys()], []);
+  });
+
+  it('on a share link a double click sets 100% and forgets nothing of this device', () => {
+    const storage = fakeStorage({ 'sy.fs_below_scale': '1.2', ['sy.preview_subs_h.__default']: '200' });
+    const { page } = fsPage({ hash: '#/s/0123456789', storage });
+    page.preview.setAttribute('data-share', '1');
+    page.preview.classList.add('fs-mode');
+    page.preview.setAttribute('data-fs-layout', 'below');
+    page.root.style.setProperty('--fs-below-scale', '0.8');
+    page.fsHandle.dispatch('dblclick');
+    assert.strictEqual(page.css('--fs-below-scale'), '1');
+    assert.strictEqual(storage.getItem('sy.fs_below_scale'), '1.2');
+    page.preview.removeAttribute('data-fs-layout');
+    page.fsHandle.dispatch('dblclick');
+    assert.strictEqual(page.css('--preview-subs-scale'), '1');
+    assert.strictEqual(storage.getItem('sy.preview_subs_h.__default'), '200');
   });
 
   it('without its markup, nothing is adopted or observed', () => {

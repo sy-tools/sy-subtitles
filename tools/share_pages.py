@@ -1,0 +1,214 @@
+"""Share pages: the static page a share link names, one per video with subtitles.
+
+    python -m tools.share_pages --talks talks --site site --pages-base <url>
+
+A share link opens the app at `#/s/<token>`, and a fragment never reaches a
+server: Telegram's and WhatsApp's crawlers fetch the page a URL names and run
+no JavaScript. So the link names `s/<token>/` instead, written here at deploy
+with the video's Open Graph tags and frame; the page forwards a person on to
+the app with the choices the link carries (`site/js/share_link.js`).
+
+`<token>` is `share_token()`, twin of `shareToken` in that module: a hash, so
+neither the talk nor the video id is in the link or on the page. A video
+whose subtitles exist only on a branch has no page here; `site/404.html`
+forwards its link all the same, without a preview card.
+"""
+
+import argparse
+import concurrent.futures
+import hashlib
+import html
+import json
+import sys
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import NamedTuple
+
+import yaml
+
+from tools.vimeo_codec import decode_video_source
+
+TOKEN_LEN = 10
+SITE_NAME = "SY Subtitles"
+# WhatsApp drops the image from a preview when it is much larger than this.
+MAX_IMAGE_BYTES = 300_000
+# YouTube's frames, largest first. maxresdefault is missing for some uploads;
+# hqdefault always exists, letterboxed to 4:3.
+YT_FRAMES = (("maxresdefault.jpg", 1280, 720), ("hqdefault.jpg", 480, 360))
+# A frame is an extra, so a slow host costs the deploy little.
+FETCH_TIMEOUT_S = 10
+FETCH_WORKERS = 16
+
+
+class Frame(NamedTuple):
+    data: bytes
+    width: int
+    height: int
+
+
+@dataclass
+class SharePage:
+    token: str
+    talk_id: str
+    slug: str
+    title: str
+    description: str
+    video_ref: str
+    frame: Frame | None = None
+
+
+def share_token(talk_id: str, slug: str) -> str:
+    return hashlib.sha256(f"{talk_id}/{slug}".encode()).hexdigest()[:TOKEN_LEN]
+
+
+def _date(value) -> str:
+    text = str(value or "")
+    parts = text.split("-")
+    return f"{parts[2]}.{parts[1]}.{parts[0]}" if len(parts) == 3 else text
+
+
+def _description(meta: dict) -> str:
+    parts = [_date(meta.get("date")), str(meta.get("location") or "").strip()]
+    return " · ".join(p for p in parts if p)
+
+
+def _pages_for(talk_dir: Path) -> list[SharePage]:
+    meta = yaml.safe_load((talk_dir / "meta.yaml").read_text(encoding="utf-8")) or {}
+    videos = meta.get("videos") or []
+    title = str(meta.get("title") or talk_dir.name)
+    pages = []
+    for video in videos:
+        slug = video.get("slug")
+        if not slug or not any((talk_dir / slug / "final").glob("*.srt")):
+            continue
+        page_title = f"{title} — {video.get('title') or slug}" if len(videos) > 1 else title
+        pages.append(
+            SharePage(
+                share_token(talk_dir.name, slug),
+                talk_dir.name,
+                slug,
+                page_title,
+                _description(meta),
+                video.get("video_ref") or "",
+            )
+        )
+    return pages
+
+
+def _fetch(url: str) -> bytes | None:
+    try:
+        with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT_S) as r:
+            return r.read() if r.status == 200 else None
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return None
+
+
+def _frame(ref: str, fetch) -> Frame | None:
+    try:
+        source = decode_video_source(ref)
+    except ValueError:
+        return None
+    if source.provider != "yt":
+        return None
+    for name, width, height in YT_FRAMES:
+        data = fetch(f"https://i.ytimg.com/vi/{source.id}/{name}")
+        # YouTube answers a missing size with a tiny grey placeholder.
+        if data and 2000 < len(data) < MAX_IMAGE_BYTES:
+            return Frame(data, width, height)
+    return None
+
+
+# Forwarded by script, never by <meta http-equiv="refresh">: Telegram's crawler
+# follows a refresh to the app, which has no Open Graph tags, and then shows
+# no preview at all. A local stand's `repo` goes on in the app's own query.
+_FORWARD = """var p = new URLSearchParams(location.search), repo = p.get('repo');
+p.delete('repo');
+var q = p.toString();
+location.replace('../../' + (repo ? '?repo=' + encodeURIComponent(repo) : '') + %s + (q ? '?' + q : ''));"""
+
+
+def _esc(value) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def page_html(page: SharePage, pages_base: str) -> str:
+    url = f"{pages_base}s/{page.token}/"
+    if page.frame:
+        image, width, height, card = url + "frame.jpg", page.frame.width, page.frame.height, "summary_large_image"
+    else:
+        image, width, height, card = pages_base + "icon.png", 180, 180, "summary"
+    tags = [
+        ("property", "og:type", "video.other"),
+        ("property", "og:site_name", SITE_NAME),
+        ("property", "og:title", page.title),
+        ("property", "og:description", page.description),
+        ("property", "og:url", url),
+        ("property", "og:image", image),
+        ("property", "og:image:width", width),
+        ("property", "og:image:height", height),
+        ("name", "twitter:card", card),
+        ("name", "robots", "noindex"),
+    ]
+    metas = "\n".join(f'<meta {kind}="{key}" content="{_esc(value)}">' for kind, key, value in tags)
+    route = f"#/s/{page.token}"
+    return f"""<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{_esc(page.title)}</title>
+{metas}
+<script>{_FORWARD % json.dumps(route).replace('"', "'")}</script>
+</head>
+<body>
+<p><a href="../../{_esc(route)}">{_esc(page.title)}</a></p>
+</body>
+</html>
+"""
+
+
+def build(talks: Path, site: Path, pages_base: str, fetch=_fetch) -> list[SharePage]:
+    pages = []
+    for meta in sorted(Path(talks).glob("*/meta.yaml")):
+        pages.extend(_pages_for(meta.parent))
+    seen = {}
+    for page in pages:
+        other = seen.setdefault(page.token, page)
+        if other is not page:
+            raise RuntimeError(
+                f"share token {page.token} names both {other.talk_id}/{other.slug} and {page.talk_id}/{page.slug}"
+            )
+    with concurrent.futures.ThreadPoolExecutor(FETCH_WORKERS) as pool:
+        frames = pool.map(lambda p: _frame(p.video_ref, fetch), pages)
+        for page, frame in zip(pages, frames, strict=True):
+            page.frame = frame
+    base = pages_base.rstrip("/") + "/"
+    for page in pages:
+        out = Path(site) / "s" / page.token
+        out.mkdir(parents=True, exist_ok=True)
+        if page.frame:
+            (out / "frame.jpg").write_bytes(page.frame.data)
+        (out / "index.html").write_text(page_html(page, base), encoding="utf-8")
+    return pages
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--talks", default="talks", help="the talks directory")
+    parser.add_argument("--site", default="site", help="the site being deployed; pages go to its s/")
+    parser.add_argument("--pages-base", required=True, help="the site's own Pages URL")
+    args = parser.parse_args(argv)
+    try:
+        pages = build(Path(args.talks), Path(args.site), args.pages_base)
+    except RuntimeError as e:
+        print(f"::error::{e}")
+        sys.exit(1)
+    # Counts only: a frame URL would print the video's id into a public log.
+    framed = sum(1 for p in pages if p.frame)
+    print(f"share pages: {len(pages)}, with a frame: {framed}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,163 @@
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from tools import share_pages
+from tools.vimeo_codec import encode_video_ref
+
+VECTORS = json.loads((Path(__file__).parent / "fixtures" / "share_token_vectors.json").read_text(encoding="utf-8"))
+BASE = "https://sy-tools.github.io/sy-subtitles/"
+YT_ID = "AbCdEfGhIjK"
+JPEG = b"\xff\xd8\xff" + b"0" * 5000
+
+
+def _talk(root, talk_id, meta, srts):
+    d = root / "talks" / talk_id
+    d.mkdir(parents=True)
+    (d / "meta.yaml").write_text(meta, encoding="utf-8")
+    for rel in srts:
+        p = d / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("1\n00:00:01,000 --> 00:00:02,000\nx\n", encoding="utf-8")
+
+
+def _meta(title, videos, date="2001-01-01", location="Mumbai, India"):
+    lines = [f"title: '{title}'", f"date: '{date}'", f"location: {location}", "videos:"]
+    for slug, vtitle, ref in videos:
+        lines += [f"- slug: {slug}", f"  title: {vtitle}"]
+        if ref:
+            lines.append(f"  video_ref: {ref}")
+    return "\n".join(lines) + "\n"
+
+
+YT_REF = encode_video_ref(f"https://www.youtube.com/watch?v={YT_ID}")
+VIMEO_REF = encode_video_ref("https://vimeo.com/123456789/abcdef0123")
+
+
+def _fetch_ok(url):
+    return JPEG if "maxresdefault" in url else None
+
+
+def _fetch_none(url):
+    return None
+
+
+@pytest.mark.parametrize("v", VECTORS, ids=lambda v: v["token"])
+def test_token_is_the_one_the_app_computes(v):
+    assert share_pages.share_token(v["talk_id"], v["video_slug"]) == v["token"]
+
+
+def test_a_page_is_written_for_each_video_with_subtitles(tmp_path):
+    _talk(
+        tmp_path,
+        "2001-01-01_Test-Talk",
+        _meta("Test Talk", [("A", "Part A", YT_REF), ("B", "Part B", YT_REF), ("C", "No subs", YT_REF)]),
+        ["A/final/uk.srt", "B/final/en.srt", "C/source/en.srt"],
+    )
+    out = tmp_path / "site"
+    pages = share_pages.build(tmp_path / "talks", out, BASE, fetch=_fetch_ok)
+    tokens = {share_pages.share_token("2001-01-01_Test-Talk", s) for s in ("A", "B")}
+    assert {p.token for p in pages} == tokens
+    for token in tokens:
+        assert (out / "s" / token / "index.html").is_file()
+
+
+def test_the_page_carries_the_talk_and_its_frame(tmp_path):
+    _talk(tmp_path, "2001-01-01_T", _meta("Shri Ganesha Puja", [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
+    out = tmp_path / "site"
+    [page] = share_pages.build(tmp_path / "talks", out, BASE, fetch=_fetch_ok)
+    html = (out / "s" / page.token / "index.html").read_text(encoding="utf-8")
+    url = f"{BASE}s/{page.token}/"
+    assert '<meta property="og:title" content="Shri Ganesha Puja">' in html
+    assert '<meta property="og:description" content="01.01.2001 · Mumbai, India">' in html
+    assert f'<meta property="og:url" content="{url}">' in html
+    assert f'<meta property="og:image" content="{url}frame.jpg">' in html
+    assert '<meta name="twitter:card" content="summary_large_image">' in html
+    assert (out / "s" / page.token / "frame.jpg").read_bytes() == JPEG
+
+
+def test_a_talk_of_several_videos_names_the_video_too(tmp_path):
+    _talk(
+        tmp_path,
+        "2001-01-01_T",
+        _meta("Seminar", [("d1", "Day 1", YT_REF), ("d2", "Day 2", YT_REF)]),
+        ["d1/final/uk.srt", "d2/final/uk.srt"],
+    )
+    pages = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+    html = (tmp_path / "site" / "s" / share_pages.share_token("2001-01-01_T", "d2") / "index.html").read_text()
+    assert len(pages) == 2
+    assert '<meta property="og:title" content="Seminar — Day 2">' in html
+
+
+def test_without_a_frame_the_page_shows_the_app_icon(tmp_path):
+    _talk(tmp_path, "2001-01-01_T", _meta("T", [("main", "Talk", VIMEO_REF)]), ["main/final/uk.srt"])
+    [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_none)
+    d = tmp_path / "site" / "s" / page.token
+    html = (d / "index.html").read_text()
+    assert f'<meta property="og:image" content="{BASE}icon.png">' in html
+    assert '<meta name="twitter:card" content="summary">' in html
+    assert not (d / "frame.jpg").exists()
+
+
+def test_the_smaller_youtube_frame_is_taken_when_the_large_one_is_missing(tmp_path):
+    _talk(tmp_path, "2001-01-01_T", _meta("T", [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        return JPEG if "hqdefault" in url else None
+
+    [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=fetch)
+    html = (tmp_path / "site" / "s" / page.token / "index.html").read_text()
+    assert [u.rsplit("/", 1)[1] for u in asked] == ["maxresdefault.jpg", "hqdefault.jpg"]
+    assert '<meta property="og:image:width" content="480">' in html
+
+
+def test_no_video_id_reaches_the_page(tmp_path):
+    _talk(tmp_path, "2001-01-01_T", _meta("T", [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
+    [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+    html = (tmp_path / "site" / "s" / page.token / "index.html").read_text()
+    assert YT_ID not in html
+    assert "2001-01-01_T" not in html
+
+
+def test_the_page_forwards_by_script_never_by_meta_refresh(tmp_path):
+    _talk(tmp_path, "2001-01-01_T", _meta("T", [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
+    [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+    html = (tmp_path / "site" / "s" / page.token / "index.html").read_text()
+    assert not re.search(r"<meta[^>]*http-equiv", html, re.IGNORECASE)
+    assert f"'#/s/{page.token}'" in html or f'"#/s/{page.token}"' in html
+
+
+def test_markup_in_a_title_is_escaped(tmp_path):
+    _talk(tmp_path, "2001-01-01_T", _meta('A "B" <i>C</i>', [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
+    [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+    html = (tmp_path / "site" / "s" / page.token / "index.html").read_text()
+    assert "<i>C</i>" not in html
+    assert 'content="A &quot;B&quot; &lt;i&gt;C&lt;/i&gt;"' in html
+
+
+def test_two_videos_sharing_a_token_fail_the_build(tmp_path, monkeypatch):
+    _talk(
+        tmp_path,
+        "2001-01-01_T",
+        _meta("T", [("a", "A", YT_REF), ("b", "B", YT_REF)]),
+        ["a/final/uk.srt", "b/final/uk.srt"],
+    )
+    monkeypatch.setattr(share_pages, "share_token", lambda talk_id, slug: "0000000000")
+    with pytest.raises(RuntimeError, match="share token"):
+        share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+
+
+def test_a_video_missing_from_meta_is_skipped(tmp_path):
+    _talk(tmp_path, "2001-01-01_T", _meta("T", [("main", "Talk", YT_REF)]), ["main/final/uk.srt", "gone/final/uk.srt"])
+    pages = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+    assert [p.slug for p in pages] == ["main"]
+
+
+def test_the_not_found_page_forwards_a_share_link_to_the_app():
+    html = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    assert not re.search(r"<meta[^>]*http-equiv", html, re.IGNORECASE)
+    assert "#/s/" in html

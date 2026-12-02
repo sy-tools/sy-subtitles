@@ -94,6 +94,7 @@ var SHELL_ASSETS = [
   'js/fs_subs_scale.js',
   'js/fs_below_layout.js',
   'js/yt_watch.js',
+  'js/share_link.js',
   'js/paragraph_timing.js',
   'js/html_escape.js',
   'js/srt_align.js',

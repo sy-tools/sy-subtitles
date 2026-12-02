@@ -220,6 +220,9 @@ function createPreviewResizers(deps) {
     // to this device: it is handed to the preview and the device's own key is
     // left alone. A reset is 100%, as it is in fullscreen.
     const isFramed = () => view.hasAttribute('data-fs-frame');
+    // A share link's size is the sender's, drawn for this visit: dragging it
+    // must not become this device's own size for its talks.
+    const isShared = () => view.hasAttribute('data-share');
     const tellFrame = scale => view.dispatchEvent(new win.CustomEvent('sy:fs-frame-scale', { detail: { scale } }));
     // Below the video the handle moves a scale, not a height in px.
     function beginBelowDrag() {
@@ -281,12 +284,13 @@ function createPreviewResizers(deps) {
         get bigStep() { return isBelow() ? 0.15 : 18; },
       },
       onCommit: v => {
-        if (!drag.moved) return;
+        if (!drag.moved || isShared()) return;
         if (!drag.below) saveNum(keySubs(), v);
         else if (isFramed()) tellFrame(v);
         else saveNum(KEY_BELOW_SCALE, v);
       },
       onReset: () => {
+        if (isShared()) { if (isBelow()) applyBelowScale(1); else applySubsPx(toPx(1)); return; }
         if (!isBelow()) resetSubsScale();
         else if (isFramed()) { applyBelowScale(1); tellFrame(1); }
         else resetBelowScale();
