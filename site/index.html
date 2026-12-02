@@ -325,7 +325,7 @@
               <!-- The line that says what a render would get is also the way
                    to change it: it opens the frame preview. -->
               <button id="btn-burn-frame" type="button" class="export-option__detail" onclick="SPA.openFramePreview()"
-                      data-i18n-title="export.below_change" data-i18n-aria-label="export.below_change">
+                      data-i18n-title="export.below_change">
                 <span id="burn-below-detail"></span>
                 <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polyline points="9 6 15 12 9 18"/></svg></span>
               </button>
@@ -3042,7 +3042,7 @@ SPA.toggleFullscreen = function(layout) {
   var el = document.getElementById('view-preview');
   if (!el) return;
   // F, Shift+F and a double click mean fullscreen; the frame preview wears
-  // its class but is left only by Done, Cancel or Escape.
+  // its class but has its own ways out (Done, Cancel, Escape, leaving the page).
   if (el.hasAttribute('data-fs-frame')) return;
   var nativeIsOn = fsEl() === el;
   var cssIsOn = el.classList.contains('fs-mode');
@@ -3131,6 +3131,7 @@ function syncFsMode() {
 // components.css ([data-fs-frame]), so the band, the player and the size line
 // are the real ones. It is a modal, not a fullscreen — see fsFramed()'s callers.
 var fsFrameDraft = null;   // {frame, scale} while the preview is open
+var fsFrameInerted = [];   // what the preview put out of reach, to give back
 
 function fsFramed() {
   var view = document.getElementById('view-preview');
@@ -3189,15 +3190,25 @@ SPA.openFramePreview = function() {
   view.classList.add('fs-mode');
   document.body.classList.add('sy-fs-frame');
   layer.hidden = false;
+  // The scrim stops a pointer; this stops the keyboard and a screen reader
+  // from walking into the page under it. Only what was reachable is noted,
+  // so closing gives back exactly that.
+  fsFrameInerted = Array.prototype.filter.call(document.body.children, function(el) {
+    return el !== layer && el !== view && !el.inert && !/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName);
+  });
+  fsFrameInerted.forEach(function(el) { el.inert = true; });
   paintFramePreview();
-  // The page under the scrim is out of reach; the keyboard starts on the
-  // frame in use.
+  // The keyboard starts on the frame in use.
   var pressed = layer.querySelector('.fs-frame-chip[aria-pressed="true"]');
   if (pressed) pressed.focus();
 };
 
 // keep: true for Done, false for Cancel and Escape.
-SPA.closeFramePreview = function(keep) {
+SPA.closeFramePreview = function(keep) { leaveFramePreview(keep, true); };
+
+// toMenu: back into the download menu it was opened from — unless it is being
+// closed because the page under it is going away.
+function leaveFramePreview(keep, toMenu) {
   var view = document.getElementById('view-preview');
   var layer = document.getElementById('fs-frame-layer');
   if (!view || !fsFrameDraft) return;
@@ -3210,14 +3221,15 @@ SPA.closeFramePreview = function(keep) {
   view.style.removeProperty('--fs-frame-bar-h');
   document.body.classList.remove('sy-fs-frame');
   if (layer) layer.hidden = true;
+  fsFrameInerted.forEach(function(el) { el.inert = false; });
+  fsFrameInerted = [];
   restoreBelowScale();
   updateExportUi();
+  if (!toMenu) return;
   // Back to where it was opened from: the row now says what was chosen, and
   // the two "create" items are one step away. After this turn, not in it: the
   // click on Done is still on its way to the document, where it counts as a
   // click outside the menu and would close it again.
-  // Only on the page it was opened from: a route change closes the preview
-  // too, and the menu belongs to the page that was left.
   setTimeout(function() {
     var menu = document.getElementById('export-menu');
     var button = document.getElementById('btn-export');
@@ -3226,7 +3238,7 @@ SPA.closeFramePreview = function(keep) {
     var opener = document.getElementById('btn-burn-frame');
     if (opener) opener.focus();
   }, 0);
-};
+}
 
 (function() {
   var view = document.getElementById('view-preview');
@@ -3240,15 +3252,18 @@ SPA.closeFramePreview = function(keep) {
   });
   window.addEventListener('resize', function() { if (fsFrameDraft) paintFramePreview(); });
   // The frame is the preview view itself; over any other page it would be a
-  // box of nothing with a toolbar.
-  window.addEventListener('hashchange', function() { if (fsFrameDraft) SPA.closeFramePreview(false); });
+  // box of nothing with a toolbar, and over another talk's, that talk in the
+  // frame of this one's draft.
+  window.addEventListener('hashchange', function() { leaveFramePreview(false, false); });
 })();
 
 // Escape out of CSS-only fullscreen (native Esc is handled by the browser).
 document.addEventListener('keydown', function(e) {
   if (e.key !== 'Escape') return;
   var el = document.getElementById('view-preview');
-  if (el && el.hasAttribute('data-fs-frame')) { SPA.closeFramePreview(false); return; }
+  // Spent here: the download menu and the fragment panel listen for Escape
+  // too, and one press must not close them along with the preview.
+  if (el && el.hasAttribute('data-fs-frame')) { e.preventDefault(); SPA.closeFramePreview(false); return; }
   if (el && el.classList.contains('fs-mode') && !document.fullscreenElement) {
     el.classList.remove('fs-mode');
     document.body.classList.remove('sy-fs-active');
@@ -4302,10 +4317,11 @@ document.addEventListener('keydown', function(e) {
   // swallowing Space would preventDefault() the option's own click, so it would
   // play the video instead of choosing a theme. The fragment panel is the same
   // case, with its "set the player's current time" buttons, and so is the
-  // download menu: Space on one of its choices or rows must press it. Scoped to
+  // download menu: Space on one of its choices or rows must press it — and the
+  // frame preview's toolbar, where the keyboard starts on a chip. Scoped to
   // these surfaces — the player's other buttons deliberately leave Space to the
   // video.
-  if (e.target && e.target.closest && e.target.closest('.prefs, .float-panel, .export-pop')) return;
+  if (e.target && e.target.closest && e.target.closest('.prefs, .float-panel, .export-pop, .fs-frame-bar')) return;
   if (isFullscreenKey(e)) { SPA.toggleFullscreen(fullscreenLayout(e)); return; }
   // preventDefault: the handler moves focus into the new comment field, and
   // the press would otherwise go on to type its own letter there.

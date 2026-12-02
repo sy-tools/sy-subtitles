@@ -228,8 +228,8 @@ and the render at 84.3%, and a cue could break differently in the two.
   "the viewer is watching" stays off in it: F, Shift+F and a double-click do
   not toggle it, the mark key records nothing, the cursor is never hidden,
   the touch exit button is not shown, and a foreign `fullscreenchange` (the
-  player's own fullscreen button) does not close it. Only Done, Cancel and
-  Escape leave it.
+  player's own fullscreen button) does not close it. Done, Cancel and Escape
+  leave it; so does leaving the page, which keeps nothing.
 - Everything that reads the window where it means the frame is moved to the
   container (`layoutBelowBandIfStale` keys on `window.innerWidth/innerHeight`
   today).

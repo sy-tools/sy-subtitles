@@ -3811,9 +3811,10 @@ describe('burn video wiring', () => {
   it('leaves the keys pressed inside the fragment panel to its own controls', () => {
     // Space on "set the player's current time" must press that button, not
     // toggle playback under it — the same reason the preferences panel is exempt.
-    assert.ok(html.includes("closest('.prefs, .float-panel, .export-pop')"),
-      'the preview shortcuts must stand aside inside the fragment panel and the ' +
-      'download menu, or Space on a choice or a row plays the video instead');
+    assert.ok(html.includes("closest('.prefs, .float-panel, .export-pop, .fs-frame-bar')"),
+      'the preview shortcuts must stand aside inside the fragment panel, the ' +
+      'download menu and the frame preview\'s toolbar, or Space on a choice or a ' +
+      'row plays the video instead');
   });
 
   it('takes the fragment panel away with the other controls in fullscreen', () => {

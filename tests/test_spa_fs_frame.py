@@ -249,10 +249,12 @@ def test_it_is_a_modal_not_a_fullscreen(page):  # noqa: F811
     assert f["shield"] in ("", "off"), "the cursor is never hidden over a preview"
     assert not f["exitShown"]
 
-    page.keyboard.press("f")
-    page.keyboard.press("Shift+F")
+    page.locator("body").press("f")
+    page.locator("body").press("Shift+F")
     _settle(page)
-    assert _frame(page)["open"], "F belongs to fullscreen; the preview is left by Done, Cancel or Escape"
+    f = _frame(page)
+    assert f["open"], "F belongs to fullscreen, not to the preview"
+    assert f["fsMode"] and not f["layerHidden"], "and must not take the layout out from under the scrim"
 
     page.keyboard.press("m")
     _settle(page)
@@ -262,7 +264,8 @@ def test_it_is_a_modal_not_a_fullscreen(page):  # noqa: F811
 
     page.evaluate("() => SPA.toggleFullscreen('below')")
     _settle(page)
-    assert _frame(page)["open"]
+    f = _frame(page)
+    assert f["open"] and f["fsMode"] and not f["layerHidden"]
 
 
 def test_a_player_leaving_its_own_fullscreen_does_not_close_it(page):  # noqa: F811
@@ -293,10 +296,15 @@ def test_closing_gives_the_page_back_as_it_was(page):  # noqa: F811
         """() => {
             const vp = document.getElementById('view-preview');
             return {frameVar: vp.style.getPropertyValue('--fs-frame-aspect'), layout: vp.getAttribute('data-fs-layout'),
+                    barVar: vp.style.getPropertyValue('--fs-frame-bar-h'),
+                    inert: [...document.body.children].filter(el => el.inert).map(el => el.id || el.tagName),
                     bodyClass: document.body.className, transform: getComputedStyle(vp).transform};
         }"""
     )
     assert left["frameVar"] == ""
+    assert left["layout"] is None, "the layout attribute would turn the next plain fullscreen into the below one"
+    assert left["barVar"] == ""
+    assert left["inert"] == [], "the page must be within reach again"
     assert "sy-fs-frame" not in left["bodyClass"]
     assert left["transform"] in ("none", "")
     assert json.dumps(left)
@@ -341,3 +349,119 @@ def test_leaving_the_page_closes_it_and_keeps_nothing(page):  # noqa: F811
     assert page.evaluate("() => document.getElementById('export-menu').hidden"), (
         "the menu belongs to the page that was left; it must not be opened over another"
     )
+
+
+def test_space_presses_the_toolbars_buttons_instead_of_playing_the_video(page):  # noqa: F811
+    """The preview's page-wide Space is play / pause; on a focused button it is that button's."""
+    _open(page, choice={"on": False, "frame": "4:3", "scale": None})
+    page.evaluate("() => { window.__plays = 0; SPA.togglePlay = () => { window.__plays++; }; }")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Space")
+    _settle(page)
+    f = _frame(page)
+    assert [c["id"] for c in f["chips"] if c["checked"]] == ["20:9"]
+    page.locator("#fs-frame-done").focus()
+    page.keyboard.press("Space")
+    _settle(page)
+    assert not _frame(page)["open"], "Space on Done is Done"
+    assert page.evaluate("() => window.__plays") == 0
+
+
+def test_escape_closes_the_preview_and_nothing_else(page):  # noqa: F811
+    """One key, one surface: whatever else listens for Escape must see it already spent."""
+    _open(page)
+    page.evaluate(
+        "() => document.addEventListener('keydown', e => { if (e.key === 'Escape') window.__spent = e.defaultPrevented; })"
+    )
+    page.keyboard.press("Escape")
+    _settle(page)
+    assert not _frame(page)["open"]
+    assert page.evaluate("() => window.__spent") is True
+
+
+def test_the_page_under_the_scrim_is_out_of_the_keyboards_reach(page):  # noqa: F811
+    _open(page)
+    reach = page.evaluate(
+        """() => {
+            const layer = document.getElementById('fs-frame-layer');
+            const view = document.getElementById('view-preview');
+            const others = [...document.body.children].filter(el =>
+                el !== layer && el !== view && !['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE'].includes(el.tagName));
+            return {others: others.length, reachable: others.filter(el => !el.inert).map(el => el.id || el.tagName),
+                    layer: layer.inert, view: view.inert};
+        }"""
+    )
+    assert reach["others"] > 0
+    assert reach["reachable"] == []
+    assert reach["layer"] is False and reach["view"] is False
+
+
+def test_the_line_that_opens_it_is_read_as_what_it_says(page):  # noqa: F811
+    """Its text is the render's frame and size; a label of its own would replace that for a screen reader."""
+    page.evaluate("() => { localStorage.setItem('sy.fs_below_box', '1728x1080'); updateExportUi(); }")
+    opener = page.evaluate(
+        """() => { const b = document.getElementById('btn-burn-frame');
+                   return {label: b.getAttribute('aria-label'), title: b.title, text: b.textContent.trim()}; }"""
+    )
+    assert opener["label"] is None
+    assert opener["title"]
+    assert "16:10" in opener["text"]
+
+
+def test_going_to_another_talk_does_not_open_its_menu(page):  # noqa: F811
+    _open(page)
+    page.evaluate("() => { location.hash = '#/preview/1993-09-19_Another-Talk/Talk'; }")
+    page.wait_for_function("() => !document.getElementById('view-preview').hasAttribute('data-fs-frame')")
+    _settle(page)
+    page.wait_for_timeout(50)
+    assert page.evaluate("() => document.getElementById('export-menu').hidden")
+
+
+def test_a_narrower_window_refits_the_frame_under_a_taller_toolbar(page):  # noqa: F811
+    _open(page, 1280, 800)
+    wide = _frame(page)
+    page.set_viewport_size({"width": 380, "height": 800})
+    _settle(page)
+    narrow = _frame(page)
+    assert narrow["bar"]["height"] > wide["bar"]["height"], "precondition: the chips wrapped"
+    assert narrow["box"]["top"] >= narrow["bar"]["bottom"] - 0.5
+    assert narrow["box"]["right"] <= 380.5
+
+
+def test_a_frame_that_changes_shape_is_laid_out_again_though_the_window_did_not(page):  # noqa: F811
+    """The band is laid out from the player container; in the preview only that changes."""
+    _open(page)
+    # Once first, so the layout is on record as done for this frame: the
+    # second call is then the one that has to notice the change by itself.
+    page.evaluate("async () => { await document.fonts.ready; layoutBelowBandIfStale(); layoutBelowBandIfStale(); }")
+    _settle(page)
+    before = _state(page)["font"]
+    page.evaluate(
+        """() => {
+            document.getElementById('view-preview').style.setProperty('--fs-frame-aspect', String(9 / 16));
+            layoutBelowBandIfStale();
+        }"""
+    )
+    _settle(page)
+    assert _state(page)["font"] < before * 0.7
+
+
+def test_a_touch_screen_gets_no_exit_button_to_fade(page):  # noqa: F811
+    """With no hover, real fullscreen shows an exit button that fades; the preview has its own ways out."""
+    page.add_init_script(
+        """(() => { const real = window.matchMedia.bind(window);
+            window.matchMedia = q => /hover: hover/.test(q)
+                ? {matches: false, media: q, addEventListener() {}, removeEventListener() {}} : real(q); })()"""
+    )
+    page.reload()
+    page.wait_for_function("() => window.SPA && SPA.openFramePreview")
+    page.evaluate(
+        "() => { const vp = document.getElementById('view-preview'); vp.classList.add('active', 'fs-mode'); }"
+    )
+    _settle(page)
+    assert page.evaluate("() => document.getElementById('view-preview').dataset.touchFs") == "visible", (
+        "precondition: on this page real fullscreen does bring the touch chrome"
+    )
+    page.evaluate("() => document.getElementById('view-preview').classList.remove('fs-mode')")
+    _open(page)
+    assert page.evaluate("() => document.getElementById('view-preview').dataset.touchFs") == "off"
