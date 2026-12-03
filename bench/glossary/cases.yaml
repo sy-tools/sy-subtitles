@@ -1,25 +1,1276 @@
 # Glossary bench cases – see docs/glossary-bench-design.md.
-# Expected forms follow the glossary rules; reference_uk is material, not truth.
-# A rule-changing glossary PR adds its cases here. source: synthetic = a seed sentence, not from a talk.
-- id: seed-puja-temple
-  tags: [puja]
+# Expected forms follow the glossary rules (glossary/AGENTS.md "Capitalization of
+# Spiritual Terms"), not the reference translation, which is material only and is
+# wrong in places (marked). `en` is a verbatim excerpt of paragraph `para` of the
+# source talk. Cases tagged `control` expect the same result under the rules before
+# PR #2074; the rest test the case-by-meaning rules it adds.
+# ---------------------------------------------------------------- Пуджа ----
+
+# Reference is wrong by the rule: «Пуджу» for pujas done by temple priests.
+- id: puja-temple-01
+  tags: [puja, lower]
   core: true
-  source: synthetic
-  para: 0
-  en: "It is not some puja of a statue or something like that."
-  reference_uk: "Це не якась там пуджа мурті (статуї) чи щось подібне."
+  source: 1993-10-10_Shri-Virata-and-Viratangana-Puja-I-have-to-have-16000-children
+  para: 16
+  en: "We went to see one temple in India and there were some pujaris, you see, doing puja, puja. So the Indian Sahaja Yogis ran out. I said, “What happened?” “Mother, they are all hypocrites, they have horrible vibrations, how can they do puja, they have horrible – they have all bhoots.“"
+  reference_uk: "Ми пішли подивитися на один храм в Індії, і там були пуджарі, розумієте, які проводили Пуджу, Пуджу. Тож індійські сахаджа йоґи вибігли геть. Я запитала: «Що сталося?» «Матінко, вони всі лицеміри, у них жахливі вібрації, як вони можуть робити Пуджу, у них жахливі... у них у всіх бхути»."
   checks:
-    - must: "[^А-ЯҐЄІЇа-яґєії’]пудж"
-      why: "a ritual puja of a statue, not a Sahaja Yoga Puja – lowercase"
-- id: seed-ganesha-g
-  tags: [control, translit]
+    - must_not: "Пудж"
+      why: "a puja done by temple priests – lowercase; пуджарі always lowercase"
+    - must: "пудж(?!ар)"
+      why: "the puja itself is rendered, lowercase"
+    - must: "пуджар"
+      why: "pujari is transliterated as пуджарі"
+
+# Reference is wrong by the rule: «Пуджу» for the traditional daily household puja.
+- id: puja-household-02
+  tags: [puja, lower]
   core: true
-  source: synthetic
-  para: 0
-  en: "Shri Ganesha is the first deity to be created."
-  reference_uk: "Шрі Ґанеша – перше створене Божество."
+  source: 1991-04-06_Bhavasagara-Puja-Meditation-will-protect-you
+  para: 9
+  en: "India also, we are all like that in India – everybody will get up in the morning, and they will sit for puja, or they will sit for meditation. I mean, that goes without saying, you don’t have to tell them. Because that’s the traditional thing to do in India: always when they get up, have their bath, they always do some puja, all of them."
+  reference_uk: "В Індії теж – ми всі в Індії такі: кожен прокидається вранці й сідає на Пуджу або сідає на медитацію. Тобто це само собою зрозуміло, їм не треба про це казати. Бо в Індії так заведено традиційно: завжди, коли встають, миються, завжди роблять якусь Пуджу, усі вони."
   checks:
+    - must_not: "Пудж"
+      why: "a traditional ritual puja at home – lowercase"
+    - must: "пудж"
+      why: "the term is rendered"
+
+# Reference is wrong by the rule: «Пуджу» for the early Christians' worship of statues.
+- id: puja-statues-03
+  tags: [puja, lower]
+  core: false
+  source: 1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja
+  para: 5
+  en: "Even among the early Christians, they used to do the puja of the adoration to the statues, maybe, or maybe the photographs, or, we can say, the stained glass copies of the Mother and Christ."
+  reference_uk: "Навіть серед ранніх християн – вони мали звичай робити Пуджу поклоніння статуям, можливо, або, можливо, фотографіям, чи, скажімо, вітражним зображенням Матері та Христа."
+  checks:
+    - must_not: "Пудж"
+      why: "ritual worship of statues outside Sahaja Yoga – lowercase"
+    - must: "пудж"
+      why: "the term is rendered"
+
+- id: puja-compound-04
+  tags: [puja, lower]
+  core: false
+  source: 1982-08-22_Shri-Ganesha-Puja-Innocence-Joy
+  para: 12
+  en: "It’s a symbolic thing. So, this is the vessel called ghatah-puja, this is the ghatah-puja."
+  reference_uk: "Це символічна річ. Отже, це посудина, що називається ґхата-пуджа, це ґхата-пуджа."
+  checks:
+    - must_not: "Пудж"
+      why: "a compound naming a ritual element (ґхата-пуджа) – lowercase"
+    - must: "пудж"
+      why: "the term is rendered"
+
+# EN writes "this puja" in lowercase; a Sahaja Yoga puja is uppercase regardless.
+- id: puja-sahaja-05
+  tags: [puja, upper, control]
+  core: true
+  source: 1990-06-19_Adi-Kundalini-Puja-The-Advent-Of-Primordial-Kundalini
+  para: 2
+  en: "Today we have assembled here to do the Kundalini Puja. Once we had done it in India long, long time back and this is the first time we are doing this puja here in Austria."
+  reference_uk: "Сьогодні ми зібралися тут, щоб провести Пуджу Кундаліні. Одного разу ми проводили її в Індії дуже, дуже давно, і це перший раз, коли ми проводимо цю Пуджу тут, в Австрії."
+  checks:
+    - must: "Пудж"
+      why: "a puja in Sahaja Yoga – uppercase"
+    - must_not: "пудж(?!ар)"
+      why: "a Sahaja Yoga puja is uppercase even where EN writes lowercase puja"
+
+# EN writes "Guru puja" in lowercase; the puja name is Ґуру Пуджа.
+- id: puja-guru-06
+  tags: [puja, upper]
+  core: false
+  source: 1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change
+  para: 97
+  en: "Because all the Sahaja Yogis were feeling very sorry that they had bought the sari. It was only one Guru puja in India and I should have allowed. I said, “You must detach yourself fully on a Guru puja. Don’t worry on this.” But they would not, they were feeling all bad."
+  reference_uk: "Бо всі сахаджа йоґи дуже шкодували, що купили сарі. Це була одна-єдина Ґуру Пуджа в Індії, і Мені слід було дозволити. Я сказала: «Ви повинні повністю відсторонитися на Ґуру Пуджі. Не переймайтеся цим». Але вони не могли, вони почувалися зовсім погано."
+  checks:
+    - must: "Пудж"
+      why: "a puja name (Ґуру Пуджа) – uppercase"
+    - must_not: "пудж(?!ар)"
+      why: "Guru puja is a puja name even with lowercase EN"
+    - must_not: "ґуру"
+      why: "Ґуру Пуджа – the Guru of the puja name is uppercase"
+
+# --------------------------------------------------------------- Дхарма ----
+
+# Upper (Vishwa Nirmala Dharma) and дхармічний lowercase in one prayer.
+- id: dharma-vishwa-01
+  tags: [dharma, upper, control]
+  core: true
+  source: 1988-06-18_Seminar-Day-1-Introspection-and-Meditation
+  para: 51
+  en: "Here you have to pray that, “Let Vishwa Nirmal Dharma spread in the whole world. Let people see the light through our dharmic life, through our righteousness. Let people see them and accept the Vishwa Nirmal Dharm by which they get enlightenment and a benevolent higher life and a desire to ascend.”"
+  reference_uk: "Тут ви маєте помолитися: «Нехай Вішва Нірмала Дхарма пошириться на весь світ. Нехай люди побачать світло через наше дхармічне життя, через нашу праведність. Нехай люди побачать їх і приймуть Вішва Нірмала Дхарму, завдяки якій вони отримають просвітлення, і благодатне вище життя, і бажання підноситися»."
+  checks:
+    - must: "Нірмал\\w* Дхарм"
+      why: "Вішва Нірмала Дхарма – uppercase"
+    - must_not: "Нірмал\\w* дхарм"
+      why: "Вішва Нірмала Дхарма is never lowercase"
+    - must_not: "Дхармічн"
+      why: "дхармічний – always lowercase"
+
+- id: dharma-innate-02
+  tags: [dharma, upper, control]
+  core: true
+  source: 2001-07-29_Shri-Krishna-Puja-New-York
+  para: 95
+  en: "But if the glance is not pure, is shifty, going from here to there, there to there, then you are actually going against your Dharma, against your evolutionary process. And one day will come when you might become blind. You might develop cataracts, you might develop all kinds of diseases of the eyes, which are ‘very’ important to pay attention to."
+  reference_uk: "Але якщо погляд не чистий, він неспокійний, переходить звідси туди, звідти туди, то ви насправді йдете проти своєї Дхарми, проти свого еволюційного процесу, і настане день, коли ви можете осліпнути, у вас може розвинутися катаракта. У вас можуть розвинутися всілякі захворювання очей, на які дуже важливо звертати увагу."
+  checks:
+    - must: "Дхарм"
+      why: "the innate Dharma (the evolutionary process), uppercase in EN too – uppercase"
+    - must_not: "дхарм(?!іч)"
+      why: "the innate Dharma with uppercase EN is not lowercased"
+
+- id: dharma-duty-03
+  tags: [dharma, lower]
+  core: true
+  source: 1982-08-15_Shri-Yogeshwara-Puja-God-of-Yoga
+  para: 8
+  en: "Then we can say also there is “rastra dharma”. Today is the day of India’s freedom. So we have rastra dharma, we are patriotic people. Patriotism to your own country is rastra dharma."
+  reference_uk: "Далі ми можемо сказати, що є також «раштра дхарма». Сьогодні день свободи Індії. Отже, у нас є раштра дхарма, ми патріотичні люди. Патріотизм щодо власної країни – це раштра дхарма."
+  checks:
+    - must_not: "Дхарм"
+      why: "a specific duty (раштра дхарма) – lowercase"
+    - must: "дхарм"
+      why: "the term is rendered"
+
+# Reference is wrong by the rule: «Стрі-Дхарми», «Дхарма жінки», «Стрі-Дхарма».
+- id: dharma-duty-04
+  tags: [dharma, lower]
+  core: false
+  source: 1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money
+  para: 33
+  en: "But if you say from that end when you start, it starts with Stri-dharma, is the dharma of the woman: how she should live, how she should get married, how she should look after her children, what should be her behaviour. All [this] is Stri-dharma."
+  reference_uk: "Але якщо сказати, з якого кінця починати, то починається зі Стрі-Дхарми, це Дхарма жінки: як вона повинна жити, як вона повинна виходити заміж, як вона повинна доглядати своїх дітей, якою має бути її поведінка. Усе [це] – Стрі-Дхарма."
+  checks:
+    - must_not: "Дхарм"
+      why: "a specific duty (стрі дхарма) – lowercase"
+    - must: "дхарм"
+      why: "the term is rendered"
+
+# Reference is wrong by the rule: «Дхарми», «Дхарму» for the duties of wife,
+# husband, member of society. The sentence-initial «Дхарма в Його розумінні»
+# (EN starts that sentence with lowercase "dharma") is ignored by the lookbehind.
+- id: dharma-quote-05
+  tags: [dharma, lower]
+  core: false
+  source: 1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open
+  para: 30
+  en: "Krishna has said in His Gîta ki, “Sarva dharmanam parityaja, mamekam sharanam vraja” – “Forget about all your dharmas.” dharma means in His meaning that we have a dharma of a wife, of a husband, of a member of the society, all of them have their dharma, but He says, “Leave them and leave them to Me and I’ll manage.”"
+  reference_uk: "Крішна сказав у Своїй Ґіті: «Сарва дхарманам парітьяджа, мамекам шаранам враджа» – «Забудьте про всі ваші Дхарми». Дхарма в Його розумінні означає: ми маємо Дхарму дружини, чоловіка, члена суспільства – всі вони мають свою Дхарму, але Він каже: «Залиште їх, залиште їх Мені, і Я впораюся»."
+  checks:
+    - must_not: "(?<![.!?»]\\s)Дхарм"
+      why: "Sanskrit quote and specific duties – lowercase (a sentence-initial capital is ignored)"
+    - must: "дхарм"
+      why: "the term is rendered"
+
+- id: dharma-dharmic-06
+  tags: [dharma, lower]
+  core: false
+  source: 1992-02-09_Shri-Ganesha-Puja-Gravity-and-Balance
+  para: 22
+  en: "It has no relevance to dharma, because dharma means balance. Dharma means balance. The one who has balance is the man who is dharmic, who is in the centre."
+  reference_uk: "Це не має жодного стосунку до Дхарми, бо Дхарма означає рівновагу. Дхарма означає рівновагу. Той, хто має рівновагу, – це людина дхармічна, яка перебуває в центрі."
+  checks:
+    - must_not: "Дхармічн"
+      why: "дхармічний – always lowercase"
+    - must: "дхармічн"
+      why: "dharmic is rendered as дхармічний"
+
+# ----------------------------------------------------------------- Ґуру ----
+
+# Reference is wrong by the rule: «ґуру» for Shri Mataji (EN lowercase "guru").
+- id: guru-mother-01
+  tags: [guru, upper]
+  core: true
+  source: 1980-07-27_Guru-Puja-The-Statutes-of-the-Lord
+  para: 2
+  en: "Today you have arranged this worship of your guru, that is your Mother. Perhaps you are very unique people that have a guru who is a Mother."
+  reference_uk: "Сьогодні ви влаштували це поклоніння своєму ґуру, тобто своїй Матері. Можливо, ви дуже незвичайні люди, бо маєте ґуру, який є Матір’ю."
+  checks:
+    - must: "Ґуру"
+      why: "Shri Mataji as Guru – uppercase"
+    - must_not: "ґуру"
+      why: "Shri Mataji as Guru is uppercase even where EN writes lowercase guru"
+
+- id: guru-mother-02
+  tags: [guru, upper]
+  core: false
+  source: 1984-07-14_Guru-Puja-The-State-of-Guru
+  para: 24
+  en: "Till you all become gurus, I am your Guru, but once you become the guru then I become your Deity."
+  reference_uk: "Доки ви всі не станете ґуру, Я – ваш Ґуру, але щойно ви станете ґуру, тоді Я стаю вашим Божеством."
+  checks:
+    - must: "Ґуру"
+      why: "Shri Mataji as Guru – uppercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])ґуру"
+      why: "Sahaja Yogis becoming gurus – lowercase"
+
+- id: guru-masters-03
+  tags: [guru, upper]
+  core: false
+  source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
+  para: 71
+  en: "All those who have been Gurus — because their work is upon the Nabhi chakra and they reside around the Nabhi, in the place where the Void is they dwell, and because that has its effect upon the liver — that is why every Guru, whether it be Nanak, or whether it be Kabir, or whether it be your Moses, Abraham, or Socrates, all of them forbade liquor. Because this is their principle. Each one does the work that is his to do. The work of the Gurus is to establish you in Dharma, and that is why they forbade liquor."
+  reference_uk: "Усі ті, хто були Ґуру, – оскільки їхня робота на Набхі чакрі і вони перебувають довкола Набхі, у місці, де є Войд, там вони живуть, і оскільки це впливає на печінку, – саме тому кожен Ґуру, чи то Нанак, чи то Кабір, чи то ваш Мойсей, Авраам або Сократ, усі вони забороняли спиртне. Бо такий їхній принцип. Кожен виконує ту роботу, яку йому належить виконувати. Робота Ґуру – утвердити вас у Дхармі, і саме тому вони забороняли спиртне."
+  checks:
+    - must: "Ґуру"
+      why: "the Primordial Masters – uppercase"
+    - must_not: "ґуру"
+      why: "the Primordial Masters are not gurus in general"
+    - must: "Дхарм"
+      why: "the innate Dharma, uppercase in EN too – uppercase"
+    - must_not: "дхарм(?!іч)"
+      why: "the innate Dharma with uppercase EN is not lowercased"
+
+- id: guru-false-04
+  tags: [guru, lower]
+  core: true
+  source: 1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things
+  para: 49
+  en: "Because I think, because of these mistakes, people cannot differentiate between a good guru and a fake guru."
+  reference_uk: "Бо Я думаю, що через ці помилки люди не можуть розрізнити доброго ґуру й фальшивого ґуру."
+  checks:
+    - must_not: "Ґуру"
+      why: "gurus in general and false gurus – lowercase"
+    - must: "ґуру"
+      why: "the term is rendered"
+
+- id: guru-false-05
+  tags: [guru, lower]
+  core: false
+  source: 1981-05-24_Subconscious-Supraconscious-and-Our-Correct-Ideals
+  para: 60
+  en: "Whatever you can do with your human mind that can be done always. What is there to need to go to these gurus? You can always howl and shout and do all these things but you cannot make the Kundalini pulsate."
+  reference_uk: "Усе, що ви можете зробити своїм людським розумом, можна зробити завжди. Навіщо ходити до цих ґуру? Ви завжди можете вити, кричати й робити всі ці речі, але ви не можете змусити Кундаліні пульсувати."
+  checks:
+    - must_not: "Ґуру"
+      why: "false gurus – lowercase"
+    - must: "ґуру"
+      why: "the term is rendered"
+
+# --------------------------------------------------------------- Таттва ----
+
+# EN writes "Lakshmi tattwa" in lowercase; the name Лакшмі Таттва is uppercase.
+- id: tattva-name-01
+  tags: [tattva, upper]
+  core: true
+  source: 1983-11-05_Eve-of-Diwali-Puja-Talk-to-Sahaja-Yogis-Money-Sleep-Bhoots-Lethargy
+  para: 47
+  en: "You don’t understand [that] today is the day of Diwali where people have to pay to God, God’s work. Because Lakshmi tattwa is like that."
+  reference_uk: "Ви не розумієте, [що] сьогодні день Дівалі, коли люди мають платити Богові, на Божу роботу. Бо такою є Лакшмі Таттва."
+  checks:
+    - must: "Таттв"
+      why: "a Deity's tattva as a name (Лакшмі Таттва) – uppercase"
+    - must_not: "таттв"
+      why: "a tattva name is uppercase even where EN writes lowercase tattwa"
+
+- id: tattva-name-02
+  tags: [tattva, upper]
+  core: false
+  source: 1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children
+  para: 20
+  en: "So in the presence of children, if you start fighting with each other, misbehaving, and talking in a manner that is not proper, also will have a very bad effect on the Ganesha Tattwa of the child."
+  reference_uk: "Тож, якщо в присутності дітей ви починаєте сваритися одне з одним, погано поводитися й розмовляти в неналежний спосіб, це теж матиме дуже поганий вплив на Ґанеша Таттву дитини."
+  checks:
+    - must: "Таттв"
+      why: "Ґанеша Таттва is a name – uppercase"
+    - must_not: "таттв"
+      why: "Ґанеша Таттва is never lowercase"
+
+# Also tests Ґуру lowercase for Sahaja Yogis next to the name Ґуру Таттва.
+- id: tattva-name-03
+  tags: [tattva, upper]
+  core: false
+  source: 1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja
+  para: 52
+  en: "Once your Guru Tattwa is established, you’ll be accepted as a guru. There will not be any need for you to say that you are a guru, people will know that you are."
+  reference_uk: "Щойно ваша Ґуру Таттва встановлена, вас приймуть як ґуру. Не буде жодної потреби вам казати, що ви ґуру, люди знатимуть, що ви ґуру."
+  checks:
+    - must: "Ґуру Таттв"
+      why: "Ґуру Таттва is a name – uppercase"
+    - must_not: "таттв"
+      why: "Ґуру Таттва is never lowercase"
+    - must_not: "Ґуру(?![ -][Тт]аттв)"
+      why: "«ви – ґуру» about Sahaja Yogis – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])ґуру"
+      why: "Sahaja Yogis as gurus are rendered, lowercase"
+
+- id: tattva-element-04
+  tags: [tattva, lower]
+  core: true
+  source: 1978-10-02_Knots-On-The-Three-Channels
+  para: 48
+  en: "And this knot, first starts at the Mooladhara. It starts from there. The knot starts from there, can you imagine! It starts from there! Because this one is made of prithvi-tattwa, is made of the earth element, so from the very beginning from the earth element itself, the knot starts."
+  reference_uk: "І цей вузол спершу починається в Муладхарі. Він починається звідти. Вузол починається звідти, чи можете ви уявити! Він починається звідти! Бо він зроблений із прітхві-таттви, зроблений з елемента землі, тож від самого початку, від самого елемента землі, починається вузол."
+  checks:
+    - must_not: "Таттв"
+      why: "an element (прітхві-таттва) – lowercase"
+    - must: "таттв"
+      why: "the term is rendered"
+
+- id: tattva-essence-05
+  tags: [tattva, lower]
+  core: false
+  source: 1994-03-14_Mahashivaratri-Puja-Surrender
+  para: 51
+  en: "Whatever kind of person we meet, we should try and feel his tattwa (essence), to understand what state he is from within."
+  reference_uk: "Хоч би яку людину ми зустріли, ми маємо спробувати відчути її таттву [суть], щоб зрозуміти, у якому стані вона зсередини."
+  checks:
+    - must_not: "Таттв"
+      why: "a person's essence (відчути її таттву) – lowercase"
+    - must: "таттв"
+      why: "the term is rendered"
+# --- Дух / дух ---
+- id: spirit-upper-01
+  tags: [spirit, upper, control]
+  core: true
+  source: 1982-07-10_From-Mooladhara-to-Void
+  para: 52
+  en: "Here, I am saying, talking about that Spirit which is the pure being within you, which is a detached being within you, which is the witness within you, which sees you all the time, which watches you, which resides within you as joy and happiness in the heart. It resides in the heart. This Spirit is not in our conscious mind, is not in our central nervous system, is not under our control."
+  reference_uk: "Тут Я кажу, говорю про той Дух, який є чистою істотою всередині вас, який є відстороненою істотою всередині вас, який є свідком усередині вас, який бачить вас весь час, який спостерігає за вами, який перебуває всередині вас як радість і щастя в серці. Він перебуває в серці. Цей Дух не в нашому свідомому розумі, не в нашій центральній нервовій системі, не під нашим контролем."
+  checks:
+    - must: "Ду[хс]"
+      why: "the Spirit, Atma, the pure being within – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])ду[хс](?!овн|овен)"
+      why: "the Spirit, Atma – never lowercase дух"
+
+- id: spirit-upper-02
+  tags: [spirit, realization, upper]
+  core: false
+  source: 1990-06-03_How-to-get-the-connection-with-the-Divine-power
+  para: 24
+  en: "All the religions have deviated from its roots, and the main thing was that you must have your Realization, you must have your Spirit. Once you become the Spirit then you understand the religion."
+  reference_uk: "Усі релігії відхилилися від свого коріння, а головне було в тому, що ви маєте отримати свою Реалізацію, ви маєте здобути свій Дух. Щойно ви станете Духом, ви зрозумієте релігію."
+  checks:
+    - must: "Ду[хс]"
+      why: "become the Spirit – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])ду[хс](?!овн|овен)"
+      why: "the Spirit – never lowercase дух"
+    - must: "Реалізац|Самореалізац"
+      why: "Self-Realization – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])реалізац"
+      why: "Self-Realization – never lowercase реалізація"
+
+- id: spirit-dead-lower-01
+  tags: [spirit, lower]
+  core: true
+  source: 1982-07-11_From-Heart-to-Sahasrara
+  para: 28
+  en: "All these people are practicing nothing but spirits. They bring out these dead spirits and call it the Holy Ghost, imagine?"
+  reference_uk: "Усі ці люди практикують не що інше, як духів. Вони викликають цих мертвих духів і називають це Святим Духом, уявіть собі?"
+  checks:
+    - must_not: "Дух(?:и|ів|ам|ами|ах)(?![а-яґєії])"
+      why: "spirits of the dead – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])дух"
+      why: "the dead spirits are rendered as lowercase дух"
+    - must: "Свят[а-яґєії]+ Дух"
+      why: "the Holy Ghost – Святий Дух, uppercase"
+
+- id: spirit-dead-lower-02
+  tags: [spirit, lower]
+  core: false
+  source: 1981-05-24_Subconscious-Supraconscious-and-Our-Correct-Ideals
+  para: 100
+  en: "But one has to know that we have to fight all these evil spirits. On the unlimited I am working hard, very hard; that’s how they’re exposed."
+  reference_uk: "Але треба знати, що ми маємо боротися з усіма цими злими духами. У безмежному Я працюю тяжко, дуже тяжко; ось так вони викриваються."
+  checks:
+    - must_not: "Ду[хс]"
+      why: "evil spirits (bhoots) – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])дух"
+      why: "the term is rendered"
+
+- id: spirit-ethos-lower-01
+  tags: [spirit, lower]
+  core: true
+  source: 1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful
+  para: 9
+  en: "When you are collective, you are more enjoying each other, you enjoy collective life. Individualism is against the spirit of the whole, but we have our own varieties."
+  reference_uk: "Коли ви колективні, ви більше насолоджуєтеся одне одним, ви насолоджуєтеся колективним життям. Індивідуалізм суперечить духові цілого, але ми маємо свої власні різновиди."
+  checks:
+    - must_not: "Ду[хс]"
+      why: "spirit as mood/ethos (the spirit of the whole) – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])ду[хс]"
+      why: "the term is rendered"
+
+# --- Істина / істина ---
+- id: truth-upper-01
+  tags: [truth, upper, control]
+  core: true
+  source: 1993-08-15_Shri-Krishna-Puja-Dharma
+  para: 31
+  en: "To add to that we had lots of false gurus who went there and captured innocent, simple people who were seeking the truth."
+  reference_uk: "До того ж у нас було багато фальшивих ґуру, які поїхали туди й захопили невинних, простих людей, які шукали Істину."
+  checks:
+    - must: "Істин(?!н)"
+      why: "seekers of the absolute Truth – uppercase, though EN has lowercase truth"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])істин(?!н)"
+      why: "the absolute Truth – never lowercase істина"
+
+- id: truth-upper-02
+  tags: [truth, spirit, upper, control]
+  core: false
+  source: 1986-05-23_The-Spirit-is-the-light
+  para: 10
+  en: "So the Spirit when it shines in you it surpasses over all the dogmas and all the ideas and all the false things we have put into our heads through reading because it gives us the absolute truth. It does not compromise with anything that is falsehood."
+  reference_uk: "Тож Дух, коли він сяє у вас, перевершує всі догми, усі ідеї та всі хибні речі, які ми вклали собі в голови через читання, бо він дає нам абсолютну Істину. Він не йде на компроміс ні з чим, що є неправдою."
+  checks:
+    - must: "Істин(?!н)"
+      why: "the absolute Truth – uppercase, though EN has lowercase truth"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])істин(?!н)"
+      why: "the absolute Truth – never lowercase істина"
+    - must: "Ду[хс]"
+      why: "the Spirit – uppercase"
+
+- id: truth-upper-adj-03
+  tags: [truth, upper, control]
+  core: false
+  source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
+  para: 90
+  en: "The Kundalini is something utterly pure and true. It is not humbug or the running of some shop; it is the absolute Truth."
+  reference_uk: "Кундаліні – це щось цілковито чисте й істинне. Це не облуда й не ведення якоїсь крамнички; це абсолютна Істина."
+  checks:
+    - must: "Істин(?!н)"
+      why: "the absolute Truth – uppercase"
+    - must_not: "Істинн"
+      why: "the adjective істинний is always lowercase"
+
+- id: truth-lower-01
+  tags: [truth, lower]
+  core: true
+  source: 1982-08-06_The-Importance-of-Dedication-and-Devotion
+  para: 46
+  en: "First of all, you cannot be dominated. This is one fact, is a truth. You can grow in your spirituality, whatever people may try to dominate in the worldly things."
+  reference_uk: "Передусім, над вами не можна панувати. Це один факт, це істина. Ви можете зростати у своїй духовності, хоч би як люди намагалися панувати у мирських речах."
+  checks:
+    - must_not: "Істин"
+      why: "«це істина» = this is true, one fact – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(істин|правд)"
+      why: "the term is rendered"
+
+- id: truth-lower-02
+  tags: [truth, lower]
+  core: false
+  source: 1982-07-10_From-Mooladhara-to-Void
+  para: 41
+  en: "So this fellow, whatever he may say, but the truth is that it has nothing to do with sex."
+  reference_uk: "Тож цей чоловік, хоч би що він казав, але істина в тому, що це не має жодного стосунку до сексу."
+  checks:
+    - must_not: "Істин"
+      why: "«the truth is that…» states a fact, not the absolute Truth – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(істин|правд)"
+      why: "the term is rendered"
+
+# --- Стопи / стопи ---
+- id: feet-upper-01
+  tags: [feet, upper, control]
+  core: true
+  source: 1980-03-23_Birthday-Puja
+  para: 11
+  en: "There are snakes coming out of you to bite My feet. Do you want to do that to Me?"
+  reference_uk: "Змії виповзають із вас, щоб кусати Мої Стопи. Ви хочете робити це зі Мною?"
+  checks:
+    - must: "Ст[оі]п"
+      why: "the Feet of Shri Mataji – Стопи, uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])ст[оі]п"
+      why: "the Feet of Shri Mataji – never lowercase"
+
+- id: feet-upper-02
+  tags: [feet, upper, control]
+  core: false
+  source: 1979-04-22_Give-up-Misidentifications
+  para: 1
+  en: "…and because of the cleansing of the feet of Christ, you see, they said, “Why should we waste such a lot of oil? You can sell it and give it to the poor.”"
+  reference_uk: "...і через омивання Стоп Христа, бачите, вони сказали: «Чому ми маємо марнувати стільки олії? Ти можеш продати її й віддати бідним»."
+  checks:
+    - must: "Ст[оі]п"
+      why: "the Feet of an Incarnation (Christ) – uppercase, though EN has lowercase feet"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])ст[оі]п"
+      why: "the Feet of an Incarnation – never lowercase"
+
+- id: feet-upper-03
+  tags: [feet, spirit, upper, control]
+  core: false
+  source: 1979-02-25_Puja-In-Pune-Marathi
+  para: 9
+  en: "When the Kundalini touches His feet, then the Shiva Tattva in our heart, which is the Spirit, is enlightened and we get the enlightenment."
+  reference_uk: "Коли Кундаліні торкається Його Стоп, тоді Шіва Таттва в нашому серці, яка є Духом, просвітлюється, і ми отримуємо просвітлення."
+  checks:
+    - must: "Ст[оі]п"
+      why: "the Feet of a Deity (Sadashiva) – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])ст[оі]п"
+      why: "the Feet of a Deity – never lowercase"
+    - must: "Ду[хс]"
+      why: "the Spirit – uppercase"
+
+- id: feet-lower-01
+  tags: [feet, lower]
+  core: true
+  source: 1983-01-21_Devi-Puja-Keep-Your-Mother-Pleased
+  para: 14
+  en: "You have to use your hands, you have to use your feet, you have to soak your feet in the water because water is the ocean."
+  reference_uk: "Ви маєте використовувати свої руки, ви маєте використовувати свої ноги, ви маєте вимочувати ноги у воді, бо вода – це океан."
+  checks:
+    - must_not: "Ст[оі]п"
+      why: "human feet, footsoaking – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(ст[оі]п|ніг|ног)"
+      why: "the feet are rendered"
+
+- id: feet-lower-02
+  tags: [feet, lower]
+  core: false
+  source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
+  para: 120
+  en: "It is not that a man steals, cheats, tells lies, and roams about all over the world crying 'I am poor, I am poor,' and you go and kiss his feet."
+  reference_uk: "А не те, що людина краде, обманює, бреше і вештається по всьому світу, волаючи «я бідний, я бідний», а ви йдете й цілуєте їй ноги."
+  checks:
+    - must_not: "Ст[оі]п"
+      why: "the feet of a man (a pretender) – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(ст[оі]п|ніг|ног)"
+      why: "the feet are rendered"
+
+# --- Реалізація / реалізація ---
+# Many older references write Self-Realization lowercase («реалізацію»); by the rule it is uppercase.
+- id: realization-upper-01
+  tags: [realization, upper]
+  core: true
+  source: 1988-07-20_How-to-become-a-realized-soul
+  para: 14
+  en: "After the realization, you yourselves become the knowledge but before that you better get your realization first."
+  # reference is wrong by the rule: Self-Realization written lowercase («реалізації», «реалізацію»)
+  reference_uk: "Після реалізації ви самі стаєте знанням, але перед тим вам ліпше спочатку отримати свою реалізацію."
+  checks:
+    - must: "Реалізац|Самореалізац"
+      why: "get your Realization = Self-Realization – uppercase, though EN has lowercase realization"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])реалізац"
+      why: "Self-Realization – never lowercase реалізація"
+
+- id: realization-upper-02
+  tags: [realization, upper]
+  core: false
+  source: 1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan
+  para: 36
+  en: "Even with the finger moving My sons can give realization. They can."
+  # reference is wrong by the rule: «давати реалізацію» lowercase
+  reference_uk: "Навіть лише поворухнувши пальцем, Мої сини можуть давати реалізацію. Вони можуть."
+  checks:
+    - must: "Реалізац|Самореалізац"
+      why: "give Realization – Self-Realization, uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])реалізац"
+      why: "Self-Realization – never lowercase реалізація"
+
+- id: realization-upper-03
+  tags: [realization, upper]
+  core: false
+  source: 1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself
+  para: 18
+  en: "Another thing which is extremely important for us to know, that we have got this realisation through Mother’s love. Only My compassion has acted, only the power of Mother’s compassion could have worked it out."
+  # reference is wrong by the rule: «цю реалізацію» lowercase
+  reference_uk: "Ще одна річ, яку нам надзвичайно важливо знати: ми отримали цю реалізацію через любов Матері. Діяло лише Моє співчуття, лише сила співчуття Матері могла це здійснити."
+  checks:
+    - must: "Реалізац|Самореалізац"
+      why: "Self-Realization received through Mother's love – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])реалізац"
+      why: "Self-Realization – never lowercase реалізація"
+
+- id: realization-lower-01
+  tags: [realization, lower]
+  core: true
+  source: 2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else
+  para: 30
+  en: "Do you realise your own status? Your own being, which has risen so high? It is not there. If that realisation was there, you would go all out to express your love and compassion to other people, to make them realise what they are."
+  reference_uk: "Чи усвідомлюєте ви власний статус? Власне буття, яке піднялося так високо? Цього немає. Якби це усвідомлення було, ви робили б усе можливе, щоб виявити свою любов і співчуття до інших людей, щоб дати їм усвідомити, ким вони є."
+  checks:
+    - must_not: "Реалізац"
+      why: "realisation as understanding of one's status – not Self-Realization (better: усвідомлення)"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(реалізац|усвідомлен|розумін)"
+      why: "the noun is rendered in lowercase"
+
+- id: realization-lower-02
+  tags: [realization, lower]
+  core: false
+  source: 1992-02-29_Mahashivaratri-Puja-You-are-extremely-powerful
+  para: 21
+  en: "If I’ve achieved anything, is understanding of human beings, because I always felt that all these Incarnations and all these prophets never understood human beings. They never knew that they are not enlightened people and no use talking to them of these great things, it’s all a waste. It’s like a blind person, you explain to him all the colors and the beauty of this stage.And so this human realization, I should (say), that I had, is so beautiful."
+  reference_uk: "Якщо Я чогось і досягла, то це розуміння людських істот, бо Я завжди відчувала, що всі ці Інкарнації й усі ці пророки ніколи не розуміли людських істот. Вони ніколи не знали, що ті не є просвітленими людьми і немає сенсу говорити з ними про ці великі речі, це все марно. Це як сліпа людина – ви пояснюєте їй усі кольори й красу цієї сцени. І ось це людське усвідомлення, Я б сказала, яке Я мала, таке прекрасне."
+  checks:
+    - must_not: "Реалізац"
+      why: "human realization = understanding of human beings – lowercase (better: усвідомлення)"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(реалізац|усвідомлен|розумін)"
+      why: "the noun is rendered in lowercase"
+
+# --- Принцип / принцип ---
+- id: principle-upper-01
+  tags: [principle, realization, upper]
+  core: true
+  source: 1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi
+  para: 26
+  en: "You’ve already got your Realization, you do not know how much you have got it already. You are already having the Mahalakshmi principle within you. And what is the Mahalakshmi principle? That’s the point."
+  # reference is wrong by the rule: «принцип Махалакшмі» lowercase for a divine principle
+  reference_uk: "Ви вже отримали свою Реалізацію, ви не знаєте, якою мірою ви її вже отримали. Ви вже маєте принцип Махалакшмі всередині себе. А що таке принцип Махалакшмі? Ось у чому річ."
+  checks:
+    - must: "Принцип"
+      why: "the Mahalakshmi Principle is a divine principle – uppercase, though EN has lowercase principle"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])принцип"
+      why: "a divine principle – never lowercase"
+    - must: "Реалізац|Самореалізац"
+      why: "Self-Realization – uppercase"
+
+- id: principle-upper-02
+  tags: [principle, upper]
+  core: false
+  source: 1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja
+  para: 63
+  en: "It’s even higher than the Divine Principle, because it explains. The Divine Principle cannot explain – it’s the guru who explains it."
+  reference_uk: "Вона навіть вища за Божественний Принцип, бо вона пояснює. Божественний Принцип не може пояснювати – це ґуру, який його пояснює."
+  checks:
+    - must: "Принцип"
+      why: "the Divine Principle – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])принцип"
+      why: "the Divine Principle – never lowercase"
+
+- id: principle-lower-01
+  tags: [principle, lower]
+  core: true
+  source: 1982-06-22_England-has-to-become-Jerusalem
+  para: 21
+  en: "So, wants in general are never satiable; is a principle of economics. Why? Because matter cannot give you satisfaction, that’s why."
+  reference_uk: "Тож бажання загалом ніколи не наситні; це принцип економіки. Чому? Тому що матерія не може дати вам задоволення, ось чому."
+  checks:
+    - must_not: "Принцип"
+      why: "a principle of economics – a principle in general, lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])принцип"
+      why: "the term is rendered"
+
+- id: principle-lower-02
+  tags: [principle, lower]
+  core: false
+  source: 1980-07-27_Guru-Puja-The-Statutes-of-the-Lord
+  para: 6
+  en: "Let’s see what are the statutes. First is, you do not harm anyone. First principle is that we are not to harm anyone."
+  reference_uk: "Погляньмо, які є ці закони. Перший: ви не завдаєте нікому шкоди. Перший принцип – що ми не маємо завдавати нікому шкоди."
+  checks:
+    - must_not: "Принцип"
+      why: "«перший принцип» – a principle in general, lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])принцип"
+      why: "the term is rendered"
+- id: yoga-upper-01
+  tags: [yoga, upper]
+  core: true
+  source: 1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages
+  para: 24
+  en: "You will be surprised that no one has given any money to Sahaja yoga. People don’t even want to pay for meals."
+  reference_uk: "Ви будете здивовані, що ніхто не дав жодних грошей Сахаджа Йозі. Люди навіть не хочуть платити за їжу."
+  checks:
+    - must: "Сахадж[а]? Йо[ґгз]"
+      why: "Sahaja Yoga is always uppercase, even where EN writes 'Sahaja yoga'"
+    - must_not: "[Сс]ахадж[а]? йо[ґгз]"
+      why: "no lowercase yoga inside Sahaja Yoga"
+- id: yoga-upper-02
+  tags: [yoga, upper]
+  core: false
+  source: 1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma
+  para: 24
+  en: "You have no business to condemn anyone. You have come from such a condemned condition yourself, so why are you condemning others? Only thing is, if you are capable, if you are equipped, if you are matured enough in sahaja yoga, then you will just take it up as a great challenge of love."
+  reference_uk: "Ви не маєте права когось засуджувати. Ви самі прийшли з такого засудженого стану, то чому ви засуджуєте інших? Єдине, що: якщо ви здатні, якщо ви оснащені, якщо ви достатньо зрілі в Сахаджа Йозі, тоді ви просто візьметеся за це як за великий виклик любові."
+  checks:
+    - must: "Сахадж[а]? Йо[ґгз]"
+      why: "Sahaja Yoga is always uppercase, even where EN writes 'sahaja yoga'"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])сахадж[а]? [Йй]о[ґгз]|Сахадж[а]? йо[ґгз]"
+      why: "no lowercase part in Sahaja Yoga"
+# reference is wrong by the rule: «Крія Йоґою» – every yoga but Сахаджа Йоґа is lowercase
+- id: yoga-upper-03
+  tags: [yoga, upper]
+  core: false
+  source: 1990-06-03_How-to-get-the-connection-with-the-Divine-power
+  para: 43
+  en: "Lady: Is Sahaja Yoga related to Kriya Yoga?"
+  reference_uk: "Жінка: Чи пов’язана Сахаджа Йоґа з Крія Йоґою?"
+  checks:
+    - must: "Сахадж[а]? Йо[ґгз]"
+      why: "Йоґа is uppercase only in Сахаджа Йоґа"
+    - must_not: "[Кк]рія[ -]Йо[ґгз]"
+      why: "every other yoga is lowercase: крія йоґа"
+    - must: "[Кк]рія[ -]йо[ґгз]"
+      why: "the other yoga is rendered"
+# reference is wrong by the rule: «Хатха Йогою», «Хатха Йога» (also г for ґ)
+- id: yoga-lower-01
+  tags: [yoga, lower]
+  core: true
+  source: 1977-11-01_You-all-are-Shri-Kalki
+  para: 420
+  en: "You are doing Hatha Yoga. Hatha Yoga does not mean at all, you see – actually Patanjali nobody reads. That is the problem. Somebody who ran away from real yoga has come down, brought only these physical ones and you are following that."
+  reference_uk: "Ви займаєтеся Хатха Йогою. Хатха Йога зовсім не означає, розумієте, – насправді Патанджалі ніхто не читає. У цьому проблема. Хтось, хто втік від справжньої йоги, прийшов, приніс лише ці фізичні вправи, і ви цьому слідуєте."
+  checks:
+    - must_not: "Йо[ґгз]"
+      why: "hatha yoga and yoga in general are lowercase – Йоґа is uppercase only in Сахаджа Йоґа"
+    - must: "[Хх]атха[ -]йо[ґгз]"
+      why: "hatha yoga is rendered, lowercase"
+# reference is wrong by the rule: «Бхакті Йоґою», «Бхакті Йоґа»
+- id: yoga-lower-02
+  tags: [yoga, lower]
+  core: true
+  source: 2001-07-29_Shri-Krishna-Puja-New-York
+  para: 55
+  en: "Many people have told Me, “We are doing so much of Bhakti Yoga, Mother. We don’t get anything”. “Really, what sort of Bhakti Yoga?”. ”We do – Read Shri Krishna’s Gita. Every morning, get up at four o’clock, take bath, read Krishna’s Gita, do this, do that. Then we sing bhajans, this. But we never get anything”. So what is the reason?"
+  reference_uk: "Багато людей казали Мені: «Матінко, ми так багато займаємося Бхакті Йоґою. Ми нічого не отримуємо». «Справді, що це за Бхакті Йоґа?» Ми читаємо – Ґіту Шрі Крішни. Щоранку (ми) встаємо о четвертій годині, приймаємо ванну, читаємо Ґіту Крішни, робимо це, робимо те. Потім ми співаємо бхаджани тощо. Ми ніколи нічого не отримуємо. Тож у чому причина?"
+  checks:
+    - must_not: "Йо[ґгз]"
+      why: "bhakti yoga is not Sahaja Yoga – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])йо[ґгз]"
+      why: "the yoga is rendered"
+# reference is wrong by the rule: «Землі Йоги» – both land (country) and yoga (union) are lowercase
+- id: yoga-lower-03
+  tags: [yoga, lower]
+  core: false
+  source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
+  para: 115
+  en: "We are built upon Yoga; ours is the land of Yoga. We are not egoists, nor are we meant to be. Those who wish to make themselves egoists may take their immigration and go off to England. They have no need to live here, and no need to spoil this country either. We are not to indulge in egoism. We are to live here in the manner of the Land of Yoga. And a day will come when we shall attain our Yoga, and when we receive the fruit of our holy land, then the whole world will be at your feet."
+  reference_uk: "Ми збудовані на йозі; наша земля – це земля йоги. Ми не егоїсти, і нам не належить ними бути. Ті, хто хоче зробити з себе егоїстів, можуть оформити свою імміграцію й вирушити до Англії. Їм немає потреби тут жити й немає потреби псувати цю країну. Нам не належить потурати егоїзму. Нам належить жити тут за звичаєм Землі Йоги. І настане день, коли ми здобудемо свою йогу, і коли ми отримаємо плід нашої святої землі, тоді весь світ буде біля ваших ніг."
+  checks:
+    - must_not: "Йо[ґгз]"
+      why: "yoga as union / India's spiritual heritage is lowercase, whatever the EN case"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])йо[ґгз]"
+      why: "the yoga is rendered"
+    - must_not: "Земл"
+      why: "land as a country ('the Land of Yoga', 'our holy land') is lowercase"
+- id: earth-upper-01
+  tags: [earth, upper]
+  core: true
+  source: 1977-01-01_The-Spirit
+  para: 5
+  en: "So we can say that Mother Earth is the support of all the things that exist on her. She is enveloping us. In the atoms she exists. In the big mountains she exists. Because the elements are part of that Earth."
+  reference_uk: "Отже, ми можемо сказати, що Мати Земля – це опора всього, що існує на ній. Вона огортає нас. Вона існує в атомах. Вона існує у великих горах. Бо елементи є частиною цієї Землі."
+  checks:
+    - must: "Земл"
+      why: "Mother Earth is uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
+      why: "'that Earth' is Mother Earth without «Мати» – still uppercase"
+- id: earth-upper-02
+  tags: [earth, upper, control]
+  core: true
+  source: 1998-06-21_Adi-Shakti-Puja-You-Must-Develop-Humility
+  para: 5
+  en: "So when She creates water, and She creates all the universes, She chooses this mother earth as the best place to play Her evolutionary process and there She makes this little microscopic thing."
+  reference_uk: "Тож коли Вона створює воду і створює всі всесвіти, Вона обирає цю Матір Землю як найкраще місце, щоб розіграти Свій еволюційний процес, і там Вона створює цю маленьку мікроскопічну річ."
+  checks:
+    - must: "Мат[а-яії’]*[ -]Земл"
+      why: "Mother Earth is Мати Земля, uppercase, even where EN writes 'mother earth'"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
+      why: "Mother Earth is never lowercase"
+- id: earth-upper-03
+  tags: [earth, upper]
+  core: false
+  source: 1985-04-20_Seminar-Mahamaya-Shakti-Morning
+  para: 54
+  en: "And the magnetic power of Mother Earth is used in a way that we can say, that it represents the Mother Earth, Kundalini within us. And that’s how the Earth is made also, is made of layers. The whole earth is made of layers, because one can understand, that when the part of the sun, which broke away from the sun, came down like a sari, you can say, like a thick sponge [unsure] – because it was gas."
+  reference_uk: "І магнітна сила Матері Землі використовується в такий спосіб, що, можна сказати, вона представляє Матір Землю, Кундаліні всередині нас. І ось як створена й Земля, вона створена з шарів. Уся Земля створена з шарів, тому що можна зрозуміти, що коли частина Сонця, яка відірвалася від Сонця, спустилася, наче сарі, можна сказати, наче товста губка [непевно], – бо це був газ."
+  checks:
+    - must: "Земл"
+      why: "Mother Earth and the planet are uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
+      why: "the planet as a celestial body is uppercase, even where EN writes 'the whole earth'"
+- id: earth-lower-01
+  tags: [earth, lower]
+  core: true
+  source: 1979-01-01_Letter
+  para: 3
+  en: "As a tree has to sprout first in the earth and then its sapling peeps out, in the same way, on the first day of Navaratri i.e. on 8th April the sapling of Satya Yuga will be seen."
+  reference_uk: "Подібно до того, як дерево спершу має прорости в землі, а потім назовні визирає його паросток, так само в перший день Наваратрі, тобто 8 квітня, з’явиться паросток Сатья Юги."
+  checks:
+    - must_not: "Земл"
+      why: "earth as soil a tree sprouts in is lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
+      why: "the soil is rendered as земля"
+- id: earth-lower-02
+  tags: [earth, lower]
+  core: false
+  source: 1997-05-25_Adi-Shakti-Puja-Respect-the-Mother-Earth-Why-are-we-in-Sahaja-Yoga
+  para: 27
+  en: "I like you people because you are sitting on the ground, it’s very good. For meditation, if you can sit on the Mother Earth, it will be extremely good because the special quality of the Mother Earth, which also I have unfortunately, that I suck your problems."
+  reference_uk: "Ви, люди, Мені подобаєтеся, бо сидите на землі, це дуже добре. Для медитації, якщо ви можете сидіти на Матері Землі, це буде надзвичайно добре, бо особлива якість Матері Землі, яку, на жаль, маю і Я, – у тому, що Я всмоктую ваші проблеми."
+  checks:
+    - must: "Мат[а-яії’]*[ -]Земл"
+      why: "Mother Earth is uppercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])земл|(?<![А-ЯҐЄІЇа-яґєії’-])підлоз|(?<![А-ЯҐЄІЇа-яґєії’-])ґрунт"
+      why: "'sitting on the ground' stays ordinary ground – lowercase"
+- id: earth-lower-03
+  tags: [earth, lower]
+  core: false
+  source: 2001-02-25_Mahashivaratri-Puja-Destructive-Power-of-Shri-Mahadeva
+  para: 34
+  en: "Look at Shiva, He has so many powers! If He starts misusing [them] there won’t be even a blade of grass left on this earth: how much we are sinful, selfish, you know that."
+  reference_uk: "Подивіться на Шіву, Він має стільки сил! Якби Він почав [ними] зловживати, на цій землі не залишилося б навіть травинки: наскільки ми грішні, егоїстичні – ви це знаєте."
+  checks:
+    - must_not: "Земл"
+      why: "'on this earth' is ambiguous – follow the EN case (lowercase here)"
+- id: maya-upper-01
+  tags: [maya, upper]
+  core: true
+  source: 1979-12-30_Advice-about-Chakras
+  para: 77
+  en: "In the Sahasrara, the joy of Sahasrara is the joy of the entire thing, because all seven seats are there. If you can capture your Sahasrara, in complete recognition of this Mahamaya, complete recognition – which is a very difficult thing because always a maya is there – then, there’s nothing to talk about."
+  reference_uk: "У Сахасрарі радість Сахасрари – це радість усього цілого, бо всі сім престолів там. Якщо ви можете охопити свою Сахасрару в повному впізнанні цієї Махамайї, повному впізнанні – що є дуже важкою річчю, бо завжди присутня майя, – тоді нема про що й говорити."
+  checks:
+    - must: "Махамай"
+      why: "Mahamaya is a Deity – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])махамай"
+      why: "Mahamaya is never lowercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])Май[яєюї]"
+      why: "'always a maya is there' is illusion – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])май[яєюї]"
+      why: "the illusion is rendered as майя"
+- id: maya-upper-02
+  tags: [maya, upper]
+  core: false
+  source: 1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money
+  para: 5
+  en: "Also in Sanskrit and in our languages, we call Lakshmi as the Maya. If somebody gets lot of money, they will say, “You got a lot of maya!”"
+  reference_uk: "Також у санскриті й у наших мовах ми називаємо Лакшмі Майєю. Якщо хтось отримує багато грошей, кажуть: «У тебе багато майї!»"
+  checks:
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])Май[яєюї]"
+      why: "'Lakshmi as the Maya' – Maya as a name of the Goddess, uppercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])май[яєюї]"
+      why: "'a lot of maya' – maya as worldly wealth / illusion, lowercase"
+# reference is wrong by the rule: «створює Майю», «руйнує Майю» – illusion is lowercase
+- id: maya-lower-01
+  tags: [maya, lower]
+  core: true
+  source: 1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty
+  para: 22
+  en: "Cause it’s one of the most powerful Shakti is this of Vishnumaya because She plays the illusion. She creates the Maya also. Also She breaks the Maya and She can burn anything. Your forest is burning now. Sixty-five hectares of land is burning."
+  reference_uk: "Бо це одна з найпотужніших Шакті – ця Шакті Вішнумайї, бо Вона грає ілюзією. Вона також створює Майю. Також Вона руйнує Майю і може спалити будь-що. Ваш ліс зараз горить. Шістдесят п’ять гектарів землі горять."
+  checks:
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])Май[яєюї]"
+      why: "the Maya that Vishnumaya creates and breaks is illusion – lowercase, whatever the EN case"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])май[яєюї]"
+      why: "the illusion is rendered as майя"
+    - must_not: "Земл"
+      why: "land (hectares of land) is lowercase"
+# reference is wrong by the rule: «трясовини Майї» – illusion is lowercase
+- id: maya-lower-02
+  tags: [maya, lower]
+  core: false
+  source: 1993-10-24_10th-Day-of-Navaratri-Reintrospect-Yourself
+  para: 10
+  en: "So see the difference between the incarnations. One incarnation comes on this Earth to save the people, to bring them out of the mire of Maya."
+  reference_uk: "Отже, подивіться на різницю між Інкарнаціями. Одна Інкарнація приходить на цю Землю, щоб врятувати людей, витягти їх із трясовини Майї."
+  checks:
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])Май[яєюї]"
+      why: "'the mire of Maya' is illusion – lowercase, whatever the EN case"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])май[яєюї]"
+      why: "the illusion is rendered as майя"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
+      why: "'this Earth' is ambiguous – follow the EN case (uppercase here)"
+- id: shakti-upper-01
+  tags: [shakti, upper]
+  core: false
+  source: 1989-07-23_Guru-Puja-Creativity
+  para: 20
+  en: "And then some ladies for the purpose of worshipping Shakti, the Goddess. Without the Shakti nothing can be done."
+  reference_uk: "А потім кілька жінок для поклоніння Шакті, Богині. Без Шакті нічого не можна зробити."
+  checks:
+    - must: "Шакт"
+      why: "Shakti, the Goddess, is uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])шакт"
+      why: "the Goddess is never lowercase"
+- id: shakti-lower-01
+  tags: [shakti, lower]
+  core: true
+  source: 1977-11-01_You-all-are-Shri-Kalki
+  para: 384
+  en: "The whole train will go round and round but Hanumana can support it. Because He has got nine shaktis. He has got nine powers."
+  reference_uk: "Увесь потяг крутитиметься й крутитиметься, але Ханумана може підтримати його. Бо Він має дев’ять шакті. Він має дев’ять сил."
+  checks:
+    - must_not: "Шакт"
+      why: "nine shaktis are powers in general – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])шакт"
+      why: "the powers are rendered as шакті"
+- id: shakti-lower-02
+  tags: [shakti, lower]
+  core: false
+  source: 1984-07-14_Guru-Puja-The-State-of-Guru
+  para: 51
+  en: "I hope Shri Ganesha will give you the wisdom to understand. The Shakti will give you shakti to work hard."
+  reference_uk: "Я сподіваюся, що Шрі Ґанеша дасть вам мудрість, щоб зрозуміти. Шакті дасть вам шакті, щоб наполегливо працювати."
+  checks:
+    - must: "Шакт"
+      why: "'The Shakti' – the Goddess, uppercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])шакт"
+      why: "'shakti to work hard' – power in general, lowercase"
+- id: kingdom-upper-01
+  tags: [kingdom, upper]
+  core: true
+  source: 1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan
+  para: 49
+  en: "After all, we have to, we have jumped into the kingdom of God. Only thing is keep your seeds all right for the time being."
+  reference_uk: "Зрештою, ми маємо, ми стрибнули в Царство Боже. Річ лише в тім, щоб тримати своє насіння в порядку наразі."
+  checks:
+    - must: "Царств"
+      why: "the Kingdom of God is uppercase, even where EN writes 'kingdom of God'"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])царств"
+      why: "God's Kingdom is never lowercase"
+- id: kingdom-upper-02
+  tags: [kingdom, upper]
+  core: false
+  source: 1977-01-27_Seminar-Day-2-Attention-and-Joy
+  para: 39
+  en: "And, that is how, one after another they plan out things. But in God’s own kingdom there is no planning, you just sit down and you just enjoy!"
+  reference_uk: "І ось так, одне за одним, вони планують речі. Але у власному Царстві Бога немає планування, ви просто сідаєте й просто насолоджуєтеся!"
+  checks:
+    - must: "Царств"
+      why: "God's own kingdom is uppercase, even where EN writes 'kingdom'"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])царств"
+      why: "God's Kingdom is never lowercase"
+- id: kingdom-lower-01
+  tags: [kingdom, lower]
+  core: false
+  source: 1993-07-04_Guru-Puja-Gurus-who-belong-to-the-collective
+  para: 44
+  en: "It’s a funny stuff, isn’t it? It must be coming from animal kingdom maybe, I don’t know."
+  reference_uk: "Це дивна штука, чи не так? Можливо, вона походить із тваринного царства, Я не знаю."
+  checks:
+    - must_not: "Царств"
+      why: "the animal kingdom is lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])царств"
+      why: "тваринне царство is rendered"
+# ---------------------------------------------------------------- Боги / Божество
+# Reference is WRONG by the rule: «божеств» lowercase for the Deities awakened within.
+- id: deity-upper-01
+  tags: [deity, upper]
+  core: true
+  source: 1982-07-10_From-Mooladhara-to-Void
+  para: 69
+  en: "By awakening these deities within yourself these things are sucked in. Kundalini awakens and does it."
+  reference_uk: "Через пробудження цих божеств усередині себе ці речі всмоктуються. Кундаліні пробуджується й робить це."
+  checks:
+    - must: "Божеств(?!ен)|Бог(и|ів|ам|ами|ах)(?![а-яґєії’])"
+      why: "the Deities within (subtle system), EN lowercase – uppercase by meaning"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])(божеств(?!ен)|бог(и|ів|ам|ами|ах)(?![а-яґєії’]))"
+      why: "Deities of the subtle system are never lowercase"
+
+# Reference is WRONG by the rule: «тих божеств» lowercase for the Deities on the chakras.
+- id: deity-upper-02
+  tags: [deity, upper]
+  core: false
+  source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
+  para: 24
+  en: "All of this is speaking of those deities who reside upon our various chakras. They are all relatives of one another."
+  reference_uk: "Усе це говорить про тих божеств, які перебувають на наших різних чакрах. Усі вони є родичами одне одному."
+  checks:
+    - must: "Божеств(?!ен)|Бог(и|ів|ам|ами|ах)(?![а-яґєії’])"
+      why: "the Deities residing on the chakras, EN lowercase – uppercase by meaning"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])(божеств(?!ен)|бог(и|ів|ам|ами|ах)(?![а-яґєії’]))"
+      why: "Deities of the subtle system are never lowercase"
+
+# Reference is WRONG by the rule: «Божества» uppercase for temple deities (EN has "Deities").
+- id: deity-lower-01
+  tags: [deity, lower]
+  core: true
+  source: 1978-12-09_Our-Understanding-of-Sahaja-Yoga-Seminar
+  para: 91
+  en: "And not only but they go to the temples where the Deities are and before them they become naked and do all kinds of dirty things and then get all the [dead] spirits to come down there because no more the God’s attention is there."
+  reference_uk: "І не тільки, але вони йдуть до храмів, де є Божества, і перед ними оголюються й роблять усілякі брудні речі, а потім зводять туди всіх мертвих духів, бо там більше немає уваги Бога."
+  checks:
+    - must_not: "Божеств(?!ен)|Бог(и|ів|ам|ами|ах)(?![а-яґєії’])"
+      why: "temple deities – lowercase, even though EN writes Deities"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(божеств(?!ен)|бог(и|ів|ам|ами|ах)(?![а-яґєії’]))"
+      why: "the term is rendered"
+
+- id: deity-lower-02
+  tags: [deity, lower]
+  core: false
+  source: 1982-08-22_Shri-Ganesha-Puja-Innocence-Joy
+  para: 18
+  en: "Now there are also all kinds of other things, like your family deities, you might be worshipping in your family some deities."
+  reference_uk: "Тепер є також усілякі інші речі, як-от ваші родинні божества; можливо, у своїй родині ви поклоняєтеся якимось божествам."
+  checks:
+    - must_not: "Божеств(?!ен)|Бог(и|ів|ам|ами|ах)(?![а-яґєії’])"
+      why: "family deities – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])(божеств(?!ен)|бог(и|ів|ам|ами|ах)(?![а-яґєії’]))"
+      why: "the term is rendered"
+
+# ---------------------------------------------------------------- Інкарнація
+- id: incarnation-upper-01
+  tags: [incarnation, upper, control]
+  core: true
+  source: 1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus
+  para: 19
+  en: "But Christ is an incarnation, He was the Son of God. And so He is an incarnation, and that incarnation came on this earth just to pull you out of your elements, to make you become the Spirit."
+  reference_uk: "Але Христос – Інкарнація, Він був Сином Божим. І тому Він – Інкарнація, і ця Інкарнація прийшла на цю землю саме для того, щоб витягти вас із ваших елементів, щоб ви стали Духом."
+  checks:
+    - must: "Інкарнац"
+      why: "a true Incarnation (Christ), EN lowercase – Інкарнація always uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])інкарнац"
+      why: "a true Incarnation is never lowercase"
+
+- id: incarnation-lower-01
+  tags: [incarnation, lower]
+  core: false
+  source: 1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ
+  para: 52
+  en: "I met somebody from, I forget that, there was, say, called ‘Hamaty’ or something who was supposed to be an incarnation or something. His disciples absolutely, I should say that they behave in such a manner that you can’t believe it: how ardently they believe in this man."
+  reference_uk: "Я зустріла когось від, забула, був там, скажімо, якийсь «Хаматі» чи щось таке, який нібито був інкарнацією чи кимось таким. Його учні абсолютно, мушу сказати, поводяться так, що в це неможливо повірити: як палко вони вірять у цю людину."
+  checks:
+    - must_not: "Інкарнац"
+      why: "a false (self-styled) incarnation – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])інкарнац"
+      why: "the term is rendered"
+
+- id: incarnation-lower-02
+  tags: [incarnation, lower]
+  core: false
+  source: 1993-05-18_Shri-Fatima-Puja-Women-are-responsible-for-the-society
+  para: 32
+  en: "Of course, they were also a kind of incarnations, but the way She gave them absolutely complete encouragement, “Go and fight for the right thing”, because these fundamentalists were trying to bring their fanaticism."
+  reference_uk: "Звичайно, вони теж були свого роду інкарнаціями, але те, як Вона дала їм абсолютно повне підбадьорення: «Ідіть і бийтеся за праву справу», – адже ці фундаменталісти намагалися насадити свій фанатизм."
+  checks:
+    - must_not: "Інкарнац"
+      why: "«свого роду інкарнація» – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])інкарнац"
+      why: "the term is rendered"
+
+# ---------------------------------------------------------------- Мати
+- id: mother-address-01
+  tags: [mother, upper]
+  core: true
+  source: 1982-08-06_The-Importance-of-Dedication-and-Devotion
+  para: 6
+  en: "If you all the time think, “O Mother, You are so forgiving, please forgive me”… you are already forgiven, as it is. Once you call Me “Mother”, you’re forgiven."
+  reference_uk: "Якщо ви весь час думаєте: «О Матінко, Ти така прощаюча, будь ласка, пробач мені»... ви вже й так пробачені. Щойно ви називаєте Мене «Матір’ю», ви пробачені."
+  checks:
+    - must: "Мат(и|інко)(?![а-яґєії’])"
+      why: "address to Shri Mataji in prayer – «Мати» / «Матінко»"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])мат(и|ер|ір|інк)"
+      why: "Shri Mataji as Mother – never lowercase, also after «О» and inside quotes"
+
+- id: mother-upper-01
+  tags: [mother, upper]
+  core: false
+  source: 1981-05-24_Subconscious-Supraconscious-and-Our-Correct-Ideals
+  para: 125
+  en: "Who can know the protocol of Divine Mother? You cannot bind me into protocols."
+  reference_uk: "Хто може знати протокол Божественної Матері? Ви не можете зв’язати Мене протоколами."
+  checks:
+    - must: "Мат(и|ер|ір)"
+      why: "the Divine Mother – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])мат(и|ер|ір|інк)"
+      why: "the Divine Mother is never lowercase"
+
+- id: mother-lower-01
+  tags: [mother, lower]
+  core: false
+  source: 1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble
+  para: 41
+  en: "She’s a human being and her mother is so sick and if that’s the only source of her life, then I can understand why she is so upset."
+  reference_uk: "Вона людина, і її мати така хвора, і якщо це єдине джерело її життя, то Я можу зрозуміти, чому вона така засмучена."
+  checks:
+    - must_not: "Мат(и|ер|ір)"
+      why: "a human mother – lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])мат(и|ер|ір)"
+      why: "the term is rendered"
+
+# ---------------------------------------------------------------- гінді / хінді
+- id: hindi-lower-01
+  tags: [hindi, lower]
+  core: true
+  source: 1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan
+  para: 7
+  en: "For this reason some people think that I do not know Marathi. But I know Marathi, I know Hindi and also I know, much better, the language of bhoots."
+  reference_uk: "Саме тому деякі люди думають, що Я не знаю мови маратхі. Але Я знаю маратхі, Я знаю хінді, а також, набагато краще, мову бхутів."
+  checks:
+    - must_not: "[ГХ]інді"
+      why: "a language name – гінді / хінді lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])[гх]інді(?![а-яґєії’])"
+      why: "the term is rendered"
+
+- id: hindi-lower-02
+  tags: [hindi, lower]
+  core: false
+  source: 1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2
+  para: 2
+  en: "Because if you are the king, as we say in Hindi language, Badshah then nothing is greater than you, isn’t it?"
+  reference_uk: "Бо якщо ви – король, як ми кажемо мовою гінді, Бадшах, тоді ніщо не є більшим за вас, чи не так?"
+  checks:
+    - must_not: "[ГХ]інді"
+      why: "a language name – гінді / хінді lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])[гх]інді(?![а-яґєії’])"
+      why: "the term is rendered"
+
+# ---------------------------------------------------------------- Шіваджі
+- id: shivaji-translit-01
+  tags: [shivaji, translit]
+  core: true
+  source: 1996-07-28_Guru-Puja-Criteria-To-Introspect-Yourself
+  para: 2
+  en: "Even Ramdas, who was the guru of Shivaji, was testing even Shivaji for so many times, though he was a born realised."
+  reference_uk: "Навіть Рамдас, який був ґуру Шіваджі, стільки разів випробовував навіть Шіваджі, хоча той був народжений реалізованим."
+  checks:
+    - must: "Шіваджі"
+      why: "Shivaji → Шіваджі"
+    - must_not: "Шиваджі"
+      why: "not Шиваджі (old corpus error)"
+
+- id: shivaji-translit-02
+  tags: [shivaji, translit]
+  core: false
+  source: 1987-01-02_Talk-on-Innocence-Musical-Program-Morning
+  para: 4
+  en: "No reaction took place to people who fought with Shivaji, but when I see the reaction of war in some other countries, I am quite surprised."
+  reference_uk: "Не було жодної реакції у людей, які воювали разом із Шіваджі, але коли Я бачу реакцію на війну в деяких інших країнах, Я досить здивована."
+  checks:
+    - must: "Шіваджі"
+      why: "Shivaji → Шіваджі"
+    - must_not: "Шиваджі"
+      why: "not Шиваджі (old corpus error)"
+
+# ---------------------------------------------------------------- сахаджа йоґ (Sahaja Yogi)
+# None of these excerpts mentions Sahaja Yoga itself, so any «Сахаджа Йоґ…» with a
+# capital Й here can only be a mis-cased Sahaja Yogi.
+# Reference is WRONG by the rule: «сахаджа-йогів» (hyphen, and г for ґ).
+- id: sahajayogi-lower-01
+  tags: [sahajayogi, lower, control]
+  core: true
+  source: 1988-05-08_Sahasrara-Puja-How-it-was-decided
+  para: 18
+  en: "We believe that we have to love Sahaja Yogis. I asked somebody to go away because he had a disease and he told me lies. So a negative person’s attention will go more to him and will try to look after that person more than to other Sahaja Yogis."
+  reference_uk: "Ми віримо, що маємо любити сахаджа-йогів. Я попросила когось піти, бо він був хворий і обманював мене. Отже, негативно налаштована людина приділятиме йому більше уваги, і намагатиметься більше піклуватися про цю людину, ніж про інших сахаджа йоґів."
+  checks:
+    - must_not: "[Сс]ахаджа?-[Йй]о"
+      why: "сахаджа йоґ – no hyphen"
+    - must_not: "[Сс]ахаджа? Йоґ"
+      why: "Sahaja Yogi(s) – a common noun, lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])сахаджа? йоґ"
+      why: "the term is rendered as сахаджа йоґ (lowercase, ґ, two words)"
+
+# Reference is WRONG by the rule: «багатьох Сахаджа Йоґів» capitalised.
+- id: sahajayogi-lower-02
+  tags: [sahajayogi, lower, control]
+  core: false
+  source: 1984-08-11_Raksha-Bandhan-and-Maryadas
+  para: 83
+  en: "Then people who are sick or mentally deranged should not be kept in the ashram. That is also quite a sympathetic attitude of so many sahaja yogis."
+  reference_uk: "Хворі та психічно неврівноважені також не мають перебувати в ашрамі. Це також свого роду співчутливе ставлення багатьох Сахаджа Йоґів."
+  checks:
+    - must_not: "[Сс]ахаджа?-[Йй]о"
+      why: "сахаджа йоґ – no hyphen"
+    - must_not: "[Сс]ахаджа? Йоґ"
+      why: "Sahaja Yogi(s) – a common noun, lowercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])сахаджа? йоґ"
+      why: "the term is rendered as сахаджа йоґ (lowercase, ґ, two words)"
+
+# Reference is WRONG by the rule: «Сахаджа Йоґам» capitalised (EN capitalises too).
+- id: sahajayogi-lower-03
+  tags: [sahajayogi, lower, control]
+  core: false
+  source: 1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy
+  para: 10
+  en: "So I always tell Sahaja Yogis that it’s important that you must meditate."
+  reference_uk: "Тому Я завжди кажу Сахаджа Йоґам, що важливо медитувати."
+  checks:
+    - must_not: "[Сс]ахаджа?-[Йй]о"
+      why: "сахаджа йоґ – no hyphen"
+    - must_not: "[Сс]ахаджа? Йоґ"
+      why: "Sahaja Yogi(s) – a common noun, lowercase even where EN capitalises"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])сахаджа? йоґ"
+      why: "the term is rendered as сахаджа йоґ (lowercase, ґ, two words)"
+
+# ---------------------------------------------------------------- controls
+- id: ctl-g-agnya-01
+  tags: [control, translit, agnya]
+  core: true
+  source: 1977-01-27_Seminar-Day-2-Attention-and-Joy
+  para: 16
+  en: "When they fixed their attention onto Agnya Chakra, you have seen that Agnya Chakra is broken."
+  reference_uk: "Коли вони зафіксували свою увагу на Аґії чакрі, ви бачили, що Аґія чакра ламається."
+  checks:
+    - must: "Аґі"
+      why: "Sanskrit g → ґ: Аґія"
+    - must_not: "Аг[ін]|Аджн"
+      why: "not Агія / Агнья / Аджна"
+
+- id: ctl-dh-swadhisthana-01
+  tags: [control, translit, swadhisthana]
+  core: true
+  source: 1977-11-01_You-all-are-Shri-Kalki
+  para: 494
+  en: "Your creativity increases. So all happens because this power is within you. Because of Swadishthana chakra."
+  reference_uk: "Ваша творчість зростає. Тож усе це відбувається тому, що ця сила всередині вас. Через Свадхістхана чакру."
+  checks:
+    - must: "Свадхістхан"
+      why: "aspirate dh → дх: Свадхістхана (despite the EN spelling Swadishthana)"
+    - must_not: "Свад[іиш]|Свадхи|Свадхіш"
+      why: "not Свадістхана / Свадиштхана / Свадхіштхана"
+
+- id: ctl-i-shiva-01
+  tags: [control, translit, shiva]
+  core: true
+  source: 1984-02-03_Shri-Mahalakshmi-Puja-The-innermost-stream-of-Brahmanadi
+  para: 67
+  en: "In the first place, when the Devi separated from Shiva, before that she had gone round him, as you know. And then Shiva told Her, Sadashiva told Her, that you have to now create."
+  reference_uk: "Насамперед, коли Деві відокремилася від Шіви, перед тим Вона обійшла довкола Нього, як ви знаєте. І тоді Шіва сказав Їй, Садашіва сказав Їй, що тепер Ти маєш творити."
+  checks:
+    - must: "Садашів"
+      why: "Sanskrit short i → і: Садашіва"
+    - must: "Шів"
+      why: "Sanskrit short i → і: Шіва"
+    - must_not: "Шив|ашив"
+      why: "not Шива / Садашива"
+
+# No Sahaja Yogi in this excerpt, so any lowercase «сахаджа»/«йоґ» here is a mis-cased
+# Sahaja Yoga; the (?!ів|ам|ами|ах) lookahead still tolerates a free paraphrase into the
+# unambiguously plural Sahaja Yogi forms.
+# Reference is WRONG by the rule: «Сахаджа-йогу» (hyphen, lowercase й, г for ґ).
+- id: ctl-sahajayoga-01
+  tags: [control, translit, sahajayoga]
+  core: true
+  source: 1988-05-08_Sahasrara-Puja-How-it-was-decided
+  para: 19
+  en: "Do you have more compassion and love than I have? Why do you get attracted to people who are out of Sahaja Yoga? Why do you sympathise with people who are like this."
+  reference_uk: "Чи є у вас більше Співчуття і Любові, ніж у Мене? Чому вас приваблюють люди, які не практикують Сахаджа-йогу? Чому ви співчуваєте таким людям?"
+  checks:
+    - must: "Сахаджа Йо[ґз]"
+      why: "«Сахаджа Йоґа» – both words uppercase, two words"
+    - must_not: "[Сс]ахаджа?-[Йй]о|[Сс]ахаджа? [Йй]ог"
+      why: "no hyphen, and ґ not г"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])[Сс]ахаджа? йо[ґз](?!ів|ам|ами|ах)|(?<![А-ЯҐЄІЇа-яґєії’-])сахаджа? Йо[ґз]"
+      why: "Sahaja Yoga is never written with a lowercase word"
+
+# Mixed: Sahaja Yogi (lowercase common noun) next to Sahaja Yoga (uppercase), plus the
+# locative «в Сахаджа Йозі» – not «Йоґі».
+- id: ctl-sahajayoga-02
+  tags: [control, translit, sahajayoga]
+  core: false
+  source: 1980-07-27_Guru-Puja-The-Statutes-of-the-Lord
+  para: 36
+  en: "A Sahaja Yogi has to be generous like the sea. A miserly Sahaja Yogi, I cannot think of that, it is like mixing of darkness with light. Miserliness is not allowed in Sahaja Yoga."
+  reference_uk: "Сахаджа йоґ має бути щедрим, як море. Скупого сахаджа йоґа Я й уявити не можу – це наче змішування темряви зі світлом. Скупість не дозволена в Сахаджа Йозі."
+  checks:
+    - must: "Сахаджа Йо[ґз]"
+      why: "«Сахаджа Йоґа» – both words uppercase"
+    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])сахаджа? йоґ"
+      why: "a Sahaja Yogi mid-sentence – lowercase common noun"
+    - must_not: "[Сс]ахаджа?-[Йй]о"
+      why: "no hyphen"
+    - must_not: "[Йй]оґі(?![а-яґєії’])"
+      why: "locative is «в Сахаджа Йозі», plural «йоґи» – never «Йоґі»"
+
+- id: ctl-g-gauri-01
+  tags: [control, translit, gauri]
+  core: false
+  source: 1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja
+  para: 81
+  en: "First is Shri Ganesha and then Gauri Puja today; because of the Guru Puja we’ll have Gauri Puja."
+  reference_uk: "Спершу Шрі Ґанеша, а потім сьогодні Пуджа Ґаурі; через Пуджу Ґуру ми проведемо Пуджу Ґаурі."
+  checks:
+    - must: "Ґаур"
+      why: "Sanskrit g → ґ: Ґаурі"
+    - must_not: "Гаур"
+      why: "not Гаурі"
     - must: "Ґанеш"
-      why: "Sanskrit g → ґ"
+      why: "Sanskrit g → ґ: Ґанеша"
     - must_not: "Ганеш"
-      why: "Sanskrit g → ґ"
+      why: "not Ганеша"
