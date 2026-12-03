@@ -77,5 +77,32 @@ def test_report_full_mode_labels_noise_and_lists_judge():
 
 def test_report_shows_size_delta_and_cost():
     text = render_report(_ctx(_variant("main", [["Пуджа", "Ґанеша"]]), _variant("glossary/x", [["пуджа", "Ґанеша"]])))
-    assert "| total | 150 | 150 | +0 |" in text
+    assert "| all files | | 150 | 150 | +0 |" in text
     assert "$0.50" in text  # one run per variant at $0.25
+
+
+def test_size_table_totals_what_the_prompt_loads_apart_from_all_files():
+    base = _variant("main", [["Пуджа", "Ґанеша"]])
+    cand = _variant("glossary/x", [["пуджа", "Ґанеша"]])
+    for v, ctx_bytes in ((base, 50), (cand, 70)):
+        v.sizes["terms_context.yaml"] = FileSize(ctx_bytes, ctx_bytes, 3, 1)
+        v.sizes["README.md"] = FileSize(1000, 1000, 40, None)
+    base = VariantResult(**{**base.__dict__, "loaded": frozenset({"AGENTS.md", "terms_context.yaml"})})
+    cand = VariantResult(**{**cand.__dict__, "loaded": frozenset({"AGENTS.md", "terms_context.yaml"})})
+    table = render_report(_ctx(base, cand)).split("## Context size")[1].split("##")[0]
+    assert "| README.md | no | 1000 | 1000 | +0 |" in table
+    assert "| terms_context.yaml | yes | 50 | 70 | +20 |" in table
+    assert "| loaded by the prompt | | 150 | 170 | +20 |" in table
+    assert "| all files | | 1150 | 1170 | +20 |" in table
+
+
+def test_verdict_counts_the_glossary_the_prompt_loads():
+    base = _variant("main", [["Пуджа", "Ґанеша"]])
+    cand = _variant("glossary/x", [["пуджа", "Ґанеша"]])
+    cand.sizes["README.md"] = FileSize(5000, 5000, 1, None)
+    cand.sizes["AGENTS.md"] = FileSize(130, 130, 5, None)
+    loaded = frozenset({"AGENTS.md", "terms_context.yaml"})
+    base = VariantResult(**{**base.__dict__, "loaded": loaded})
+    cand = VariantResult(**{**cand.__dict__, "loaded": loaded})
+    verdict = render_report(_ctx(base, cand)).split("\n\n")[1]
+    assert "Loaded glossary +30 bytes" in verdict

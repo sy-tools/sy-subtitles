@@ -6,6 +6,7 @@ The verdict never claims more than the runs support: one run per variant is
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from tools.bench_cases import Case
@@ -23,6 +24,7 @@ class VariantResult:
     sizes: dict[str, FileSize]
     findings: list[Finding]
     judge_cost: float | None
+    loaded: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -85,11 +87,16 @@ def _verdict(ctx: ReportContext) -> str:
             parts.append(f"{name}: {_pct(b)} → {_pct(c)} ({label(spread(b), spread(c))})")
         else:
             parts.append(f"{name}: no valid runs")
-    total = size_delta(ctx.base.sizes, ctx.cand.sizes)["total"]
     cost = _cost(ctx.base) + _cost(ctx.cand)
-    return (
-        f"**Verdict ({ctx.mode}):** " + "; ".join(parts) + f". Glossary size {total.bytes:+,} bytes. Cost ${cost:.2f}."
-    )
+    return f"**Verdict ({ctx.mode}):** " + "; ".join(parts) + f". {_size_phrase(ctx)}. Cost ${cost:.2f}."
+
+
+def _size_phrase(ctx: ReportContext) -> str:
+    if not (ctx.base.loaded or ctx.cand.loaded):  # results saved before the prompt's files were recorded
+        return f"Glossary size {size_delta(ctx.base.sizes, ctx.cand.sizes)['total'].bytes:+,} bytes"
+    lb = sum(s.bytes for n, s in ctx.base.sizes.items() if n in ctx.base.loaded)
+    lc = sum(s.bytes for n, s in ctx.cand.sizes.items() if n in ctx.cand.loaded)
+    return f"Loaded glossary {lc - lb:+,} bytes"
 
 
 def _variant_table(ctx: ReportContext) -> list[str]:
@@ -124,17 +131,27 @@ def _prompt(v: VariantResult) -> str:
     return "ref" if v.prompt_from == "ref" else "prompt: bench checkout (ref has no template)"
 
 
-def _size_table(ctx: ReportContext) -> list[str]:
-    delta = size_delta(ctx.base.sizes, ctx.cand.sizes)
-    rows = ["| file | base bytes | candidate bytes | delta |", "|---|---|---|---|"]
-    for name, d in delta.items():
-        if name == "total":
-            b, c = sum(s.bytes for s in ctx.base.sizes.values()), sum(s.bytes for s in ctx.cand.sizes.values())
-        else:
-            b = ctx.base.sizes[name].bytes if name in ctx.base.sizes else 0
-            c = ctx.cand.sizes[name].bytes if name in ctx.cand.sizes else 0
-        rows.append(f"| {name} | {b} | {c} | {d.bytes:+} |")
+def size_rows(
+    base: dict[str, FileSize], cand: dict[str, FileSize], base_loaded: Iterable[str], cand_loaded: Iterable[str]
+) -> list[str]:
+    """Bytes per glossary file, totalled twice: what the prompt loads is the context the change costs."""
+    base_loaded, cand_loaded = set(base_loaded), set(cand_loaded)
+    rows = ["| file | loaded | base bytes | candidate bytes | delta |", "|---|---|---|---|---|"]
+    for name in sorted(set(base) | set(cand)):
+        b = base[name].bytes if name in base else 0
+        c = cand[name].bytes if name in cand else 0
+        loaded = "yes" if name in base_loaded | cand_loaded else "no"
+        rows.append(f"| {name} | {loaded} | {b} | {c} | {c - b:+} |")
+    lb = sum(s.bytes for n, s in base.items() if n in base_loaded)
+    lc = sum(s.bytes for n, s in cand.items() if n in cand_loaded)
+    tb, tc = sum(s.bytes for s in base.values()), sum(s.bytes for s in cand.values())
+    rows.append(f"| loaded by the prompt | | {lb} | {lc} | {lc - lb:+} |")
+    rows.append(f"| all files | | {tb} | {tc} | {tc - tb:+} |")
     return rows
+
+
+def _size_table(ctx: ReportContext) -> list[str]:
+    return size_rows(ctx.base.sizes, ctx.cand.sizes, ctx.base.loaded, ctx.cand.loaded)
 
 
 def _reading(ctx: ReportContext) -> list[str]:

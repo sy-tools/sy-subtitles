@@ -3,7 +3,7 @@
 import pytest
 
 from tests.bench_fixtures import commit, git, init_repo
-from tools.bench_variant import glossary_size, materialize, size_delta
+from tools.bench_variant import glossary_size, materialize, prompt_files, size_delta
 
 BASE_FILES = {
     "glossary/AGENTS.md": "# rules\nПуджа – uppercase\n",
@@ -86,3 +86,12 @@ def test_size_delta_has_total(repo):
     delta = size_delta(base, cand)
     assert delta["terms_context.yaml"].bytes == -len(BASE_FILES["glossary/terms_context.yaml"].encode())
     assert delta["total"].bytes == sum(f.bytes for f in cand.values()) - sum(f.bytes for f in base.values())
+
+
+def test_prompt_files_are_the_glossary_files_the_prompt_names():
+    prompt = (
+        "1. glossary/AGENTS.md – rules\n"
+        "2. glossary/terms_lookup.yaml – EN→UK (374 terms)\n"
+        "Follow glossary/AGENTS.md. Write talks/x/transcript_uk.txt."
+    )
+    assert prompt_files(prompt) == {"AGENTS.md", "terms_lookup.yaml"}

@@ -128,3 +128,9 @@ def test_run_full_mode_judges_each_run(repo, tmp_path, monkeypatch):
     )
     assert len(calls) == 8  # 2 variants × 2 runs × (translate + judge)
     assert "## Judge" in (out / "report.md").read_text(encoding="utf-8")
+
+
+def test_size_subcommand_totals_the_files_the_prompt_loads(repo, capsys):
+    assert gb.main(["--repo", str(repo), "size", "--base", "main", "--candidate", "cand"]) == 0
+    out = capsys.readouterr().out
+    assert "| loaded by the prompt |" in out and "| all files |" in out

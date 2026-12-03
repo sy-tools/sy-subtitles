@@ -7,6 +7,7 @@ bench's, so two variants differ only in what the glossary change touches.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -60,6 +61,14 @@ def materialize(repo: Path, ref: str) -> Iterator[Variant]:
             _git(repo, "worktree", "remove", "--force", str(path), check=False)
             shutil.rmtree(tmp, ignore_errors=True)
             _git(repo, "worktree", "prune", check=False)
+
+
+_PROMPT_FILE = re.compile(r"glossary/([\w.-]+\.(?:md|ya?ml))")
+
+
+def prompt_files(prompt: str) -> set[str]:
+    """The glossary files a translate prompt tells the agent to read."""
+    return set(_PROMPT_FILE.findall(prompt))
 
 
 def _entries(path: Path, text: str) -> int | None:

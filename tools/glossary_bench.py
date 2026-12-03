@@ -25,7 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 from tools.bench_cases import CASES_REL, load_case_ids_at, parse_cases, split_output
-from tools.bench_report import ReportContext, VariantResult, render_report
+from tools.bench_report import ReportContext, VariantResult, render_report, size_rows
 from tools.bench_run import (
     Finding,
     RunMeta,
@@ -38,7 +38,7 @@ from tools.bench_run import (
     translate,
 )
 from tools.bench_score import classify, score_run
-from tools.bench_variant import FileSize, glossary_size, materialize
+from tools.bench_variant import TEMPLATE_REL, FileSize, glossary_size, materialize, prompt_files
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_REL = ".github/workflows/subtitle-pipeline.yml"
@@ -64,6 +64,7 @@ def _run_variant(repo, ref, side, cases, out, args, settings, env_base, mode) ->
                 info.update(
                     prompt_from=variant.prompt_from,
                     sizes={k: asdict(v) for k, v in glossary_size(variant.path / "glossary").items()},
+                    loaded=sorted(_loaded(variant)),
                 )
                 tr = translate(variant, cases, run_dir, settings, iso_mode, env, extra, exec_fn=EXEC)
                 if mode == "full" and tr.paragraphs is not None:
@@ -105,7 +106,16 @@ def _load_variant(out: Path, side: str, info: dict, cases) -> VariantResult:
             except (ValueError, json.JSONDecodeError, KeyError):
                 pass
     sizes = {k: FileSize(**v) for k, v in info.get("sizes", {}).items()}
-    return VariantResult(info["ref"], info.get("prompt_from", "ref"), runs, metas, sizes, findings, judge_cost or None)
+    return VariantResult(
+        info["ref"],
+        info.get("prompt_from", "ref"),
+        runs,
+        metas,
+        sizes,
+        findings,
+        judge_cost or None,
+        frozenset(info.get("loaded", ())),
+    )
 
 
 def write_report(out: Path) -> Path:
@@ -180,22 +190,18 @@ def cmd_report(args) -> int:
     return 0
 
 
+def _loaded(variant) -> set[str]:
+    return prompt_files((variant.path / TEMPLATE_REL).read_text(encoding="utf-8"))
+
+
 def cmd_size(args) -> int:
     repo = Path(args.repo).resolve()
-    sizes = {}
+    sizes, loaded = {}, {}
     for side, ref in (("base", args.base), ("candidate", args.candidate)):
         with materialize(repo, ref) as variant:
             sizes[side] = glossary_size(variant.path / "glossary")
-    names = sorted(set(sizes["base"]) | set(sizes["candidate"]))
-    print(
-        "| file | base bytes | candidate bytes | delta | base entries | candidate entries |\n|---|---|---|---|---|---|"
-    )
-    for name in names:
-        b, c = sizes["base"].get(name), sizes["candidate"].get(name)
-        bb, cb = (b.bytes if b else 0), (c.bytes if c else 0)
-        print(f"| {name} | {bb} | {cb} | {cb - bb:+} | {b.entries if b else '–'} | {c.entries if c else '–'} |")
-    tb, tc = sum(s.bytes for s in sizes["base"].values()), sum(s.bytes for s in sizes["candidate"].values())
-    print(f"| total | {tb} | {tc} | {tc - tb:+} | | |")
+            loaded[side] = _loaded(variant)
+    print("\n".join(size_rows(sizes["base"], sizes["candidate"], loaded["base"], loaded["candidate"])))
     return 0
 
 
