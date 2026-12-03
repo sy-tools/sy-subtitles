@@ -73,7 +73,6 @@ Case follows **meaning**: uppercase for the sacred or higher sense, lowercase
 for the ordinary one. Do not copy the case of the English transcript – it is
 inconsistent there (e.g. *puja* is lowercase in most EN occurrences). Only when
 the meaning is genuinely ambiguous, follow the case of the EN original.
-Examples and corpus usage: `terms_context.yaml`.
 
 | Term | Uppercase | Lowercase |
 |---|---|---|
