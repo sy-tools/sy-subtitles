@@ -1,0 +1,25 @@
+# Glossary bench cases – see docs/glossary-bench-design.md.
+# Expected forms follow the glossary rules; reference_uk is material, not truth.
+# A rule-changing glossary PR adds its cases here. source: synthetic = a seed sentence, not from a talk.
+- id: seed-puja-temple
+  tags: [puja]
+  core: true
+  source: synthetic
+  para: 0
+  en: "It is not some puja of a statue or something like that."
+  reference_uk: "Це не якась там пуджа мурті (статуї) чи щось подібне."
+  checks:
+    - must: "[^А-ЯҐЄІЇа-яґєії’]пудж"
+      why: "a ritual puja of a statue, not a Sahaja Yoga Puja – lowercase"
+- id: seed-ganesha-g
+  tags: [control, translit]
+  core: true
+  source: synthetic
+  para: 0
+  en: "Shri Ganesha is the first deity to be created."
+  reference_uk: "Шрі Ґанеша – перше створене Божество."
+  checks:
+    - must: "Ґанеш"
+      why: "Sanskrit g → ґ"
+    - must_not: "Ганеш"
+      why: "Sanskrit g → ґ"
