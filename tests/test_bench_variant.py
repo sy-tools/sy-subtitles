@@ -95,3 +95,10 @@ def test_prompt_files_are_the_glossary_files_the_prompt_names():
         "Follow glossary/AGENTS.md. Write talks/x/transcript_uk.txt."
     )
     assert prompt_files(prompt) == {"AGENTS.md", "terms_lookup.yaml"}
+
+
+def test_variant_hides_expected_answers_and_reference_translations(repo):
+    commit(repo, {"bench/glossary/cases.yaml": "- id: x\n", "talks/t/transcript_uk.txt": "еталон\n"}, "answers")
+    with materialize(repo, "cand") as v:
+        assert not (v.path / "bench").exists()
+        assert not (v.path / "talks").exists()

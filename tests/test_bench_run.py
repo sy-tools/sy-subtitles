@@ -161,8 +161,15 @@ def test_allowlist_replaces_skip_permissions():
 
 def test_repo_allowlist_loads_and_excludes_network_and_interpreters():
     allowed = load_allowlist(ROOT / "bench/glossary/allowed_tools.txt")
-    assert {"Read", "Write", "Bash(cat:*)", "Bash(grep:*)"} <= set(allowed)
+    assert {"Read", "Bash(cat:*)", "Bash(grep:*)"} <= set(allowed)
     assert not any(a.startswith(("Bash(curl", "Bash(python", "Bash(git", "WebFetch")) for a in allowed)
+
+
+def test_repo_allowlist_leaves_file_writes_to_accept_edits():
+    # an unscoped Write/Edit rule lets the agent write anywhere (probed); acceptEdits
+    # alone allows writes in the working tree and refuses them outside it
+    allowed = load_allowlist(ROOT / "bench/glossary/allowed_tools.txt")
+    assert not any(a.split("(")[0] in ("Write", "Edit") for a in allowed)
 
 
 def test_no_allowlist_keeps_ci_args():
@@ -207,7 +214,7 @@ def test_translate_saves_artifacts_and_runs_in_variant(variant, tmp_path):
     assert "talks/_bench_glossary/transcript_en.txt" in prompt
     en = (variant.path / "talks/_bench_glossary/transcript_en.txt").read_text(encoding="utf-8")
     assert en.splitlines()[5:] == ["First paragraph.", "Second paragraph."]
-    for name in ("stream.jsonl", "transcript_uk.txt", "meta.json"):
+    for name in ("stream-1.jsonl", "transcript_uk.txt", "meta.json"):
         assert (out / name).exists()
     assert json.loads((out / "meta.json").read_text())["cost_usd"] == 0.5
 
@@ -232,3 +239,85 @@ def test_judge_tolerates_prose_around_json(tmp_path):
     text = 'Here you go:\n```json\n[{"case_id": "b", "term": "t", "written": "w", "required": "r", "severity": "minor"}]\n```'
     findings, _ = judge(CASES, ["x", "y"], tmp_path, tmp_path / "j", SETTINGS, {}, [], exec_fn=_judge_exec(text))
     assert [f.case_id for f in findings] == ["b"]
+
+
+def _result_stream(cost: float, is_error: bool) -> str:
+    return (
+        _event(type="result", subtype="error" if is_error else "success", is_error=is_error, total_cost_usd=cost) + "\n"
+    )
+
+
+def test_translate_keeps_every_attempt_and_sums_their_cost(variant, tmp_path):
+    out = tmp_path / "out"
+    answers = iter([(1, _result_stream(0.3, True)), (0, None)])
+
+    def fake(cmd, cwd=None, **kw):
+        code, stream = next(answers)
+        if stream is None:
+            return FakeClaude(["ok"])(cmd, cwd=cwd, **kw)
+        return subprocess.CompletedProcess(cmd, code, stream, "")
+
+    run = translate(variant, CASES, out, SETTINGS, "login", {}, [], exec_fn=fake)
+    assert run.meta.ok and run.meta.cost_usd == pytest.approx(0.8)
+    assert (out / "stream-1.jsonl").exists() and (out / "stream-2.jsonl").exists()
+
+
+def test_translate_timeout_is_a_failed_attempt(variant, tmp_path):
+    calls = []
+
+    def fake(cmd, cwd=None, **kw):
+        calls.append(cmd)
+        raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+
+    run = translate(variant, CASES, tmp_path / "out", SETTINGS, "login", {}, [], exec_fn=fake)
+    assert len(calls) == 2 and not run.meta.ok and "timed out" in run.meta.error and run.paragraphs is None
+
+
+def test_translate_never_retries_an_interrupted_agent(variant, tmp_path):
+    calls = []
+
+    def fake(cmd, cwd=None, **kw):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, -2, "", "")
+
+    run = translate(variant, CASES, tmp_path / "out", SETTINGS, "login", {}, [], exec_fn=fake)
+    assert len(calls) == 1 and not run.meta.ok
+
+
+def test_translate_does_not_start_once_the_bench_is_stopping(variant, tmp_path):
+    import threading
+
+    stop = threading.Event()
+    stop.set()
+    fake = FakeClaude([])
+    run = translate(variant, CASES, tmp_path / "out", SETTINGS, "login", {}, [], exec_fn=fake, stop=stop)
+    assert fake.calls == [] and not run.meta.ok and run.meta.error == "stopped"
+
+
+def test_translate_limits_the_agent_to_the_tools_translation_needs(variant, tmp_path):
+    fake = FakeClaude(["ok"])
+    translate(variant, CASES, tmp_path / "out", SETTINGS, "login", {}, [], exec_fn=fake)
+    cmd = fake.calls[0]["cmd"]
+    assert cmd[cmd.index("--tools") + 1] == "Read,Write,Edit,Glob,Grep,Bash"
+
+
+@pytest.mark.parametrize(
+    "items",
+    [["not an object"], [{"case_id": "zzz", "severity": "minor"}], [{"case_id": "a", "severity": "fatal"}]],
+)
+def test_judge_rejects_malformed_findings(tmp_path, items):
+    (tmp_path / "AGENTS.md").write_text("rules", encoding="utf-8")
+    with pytest.raises(ValueError):
+        judge(CASES, ["x", "y"], tmp_path, tmp_path / "j", SETTINGS, {}, [], exec_fn=_judge_exec(json.dumps(items)))
+
+
+def test_an_agent_killed_by_a_signal_stops_the_bench(variant, tmp_path):
+    import threading
+
+    stop = threading.Event()
+
+    def fake(cmd, cwd=None, **kw):
+        return subprocess.CompletedProcess(cmd, -2, "", "")
+
+    translate(variant, CASES, tmp_path / "out", SETTINGS, "login", {}, [], exec_fn=fake, stop=stop)
+    assert stop.is_set()

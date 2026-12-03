@@ -106,3 +106,11 @@ def test_verdict_counts_the_glossary_the_prompt_loads():
     cand = VariantResult(**{**cand.__dict__, "loaded": loaded})
     verdict = render_report(_ctx(base, cand)).split("\n\n")[1]
     assert "Loaded glossary +30 bytes" in verdict
+
+
+def test_tokens_per_run_count_only_runs_that_reported_usage():
+    failed = RunMeta(False, error="timed out")
+    base = _variant("main", [["Пуджа", "Ґанеша"]])
+    base = VariantResult(**{**base.__dict__, "runs": base.runs * 2, "metas": [META, failed]})
+    text = render_report(_ctx(base, _variant("glossary/x", [["пуджа", "Ґанеша"]])))
+    assert "| tokens per run (mean) | 100 | 100 |" in text

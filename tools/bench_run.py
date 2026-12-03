@@ -7,9 +7,10 @@ runs. Isolation:
 - without it: the owner's login, project settings only (no user hooks,
   plugins or MCP), and the report says so.
 
-Instead of ``--dangerously-skip-permissions`` the bench passes an allowlist,
-so an agent on the owner's machine can only use the tools translation needs.
-See docs/glossary-bench-design.md.
+Instead of ``--dangerously-skip-permissions`` the bench passes an allowlist
+and a fixed toolset, so an agent on the owner's machine gets the file tools and
+the shell commands translation needs, nothing that spawns agents, schedules or
+reaches the network. See docs/glossary-bench-design.md.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import json
 import re
 import shlex
 import subprocess
+import threading
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
@@ -34,6 +36,7 @@ BENCH_TALK = "_bench_glossary"
 JUDGE_PROMPT = Path(__file__).resolve().parents[1] / "bench" / "glossary" / "judge_prompt.md"
 TRANSLATE_STEP = "Translate to Ukrainian"
 SKIP = "--dangerously-skip-permissions"
+TRANSLATE_TOOLS = "Read,Write,Edit,Glob,Grep,Bash"
 Exec = Callable[..., subprocess.CompletedProcess]
 
 
@@ -160,6 +163,22 @@ def parse_stream(lines: Iterable[str], cwd: Path) -> RunMeta:
     )
 
 
+def _attempt(exec_fn: Exec, cmd: list[str], cwd: Path, env: Mapping[str, str], timeout: int):
+    try:
+        proc = exec_fn(
+            cmd, cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout
+        )
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else exc.stdout or ""
+        return out, RunMeta(False, error=f"timed out after {timeout} s"), None
+    meta = parse_stream((proc.stdout or "").splitlines(), cwd)
+    if proc.returncode != 0 and meta.ok:
+        meta = RunMeta(
+            **{**asdict(meta), "ok": False, "error": f"exit {proc.returncode}: {(proc.stderr or '')[-300:]}"}
+        )
+    return proc.stdout or "", meta, proc.returncode
+
+
 def translate(
     variant: Variant,
     cases: list[Case],
@@ -172,6 +191,7 @@ def translate(
     exec_fn: Exec = subprocess.run,
     retries: int = 1,
     timeout: int = 3600,
+    stop: threading.Event | None = None,
 ) -> TranslateRun:
     talk = variant.path / "talks" / BENCH_TALK
     talk.mkdir(parents=True, exist_ok=True)
@@ -179,26 +199,23 @@ def translate(
     prompt = render((variant.path / TEMPLATE_REL).read_text(encoding="utf-8"), BENCH_TALK)
     out_dir.mkdir(parents=True, exist_ok=True)
     uk = talk / "transcript_uk.txt"
-    meta, raw = RunMeta(False, error="not run"), ""
-    for _ in range(retries + 1):
+    cmd = claude_cmd(settings, prompt, [*extra, "--tools", TRANSLATE_TOOLS])
+    meta, cost = RunMeta(False, error="stopped"), 0.0
+    for n in range(1, retries + 2):
+        if stop is not None and stop.is_set():
+            break
         uk.unlink(missing_ok=True)
-        proc = exec_fn(
-            claude_cmd(settings, prompt, extra),
-            cwd=variant.path,
-            env=dict(env),
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-        (out_dir / "stream.jsonl").write_text(proc.stdout or "", encoding="utf-8")
-        meta = parse_stream((proc.stdout or "").splitlines(), variant.path)
-        if proc.returncode != 0 and meta.ok:
-            meta = RunMeta(
-                **{**asdict(meta), "ok": False, "error": f"exit {proc.returncode}: {(proc.stderr or '')[-300:]}"}
-            )
+        stream, meta, code = _attempt(exec_fn, cmd, variant.path, env, timeout)
+        (out_dir / f"stream-{n}.jsonl").write_text(stream, encoding="utf-8")
+        cost += meta.cost_usd or 0
         if meta.ok:
             break
+        if code is not None and code < 0:
+            # a signal: Ctrl-C reaches the agents before the bench's main thread sees it
+            if stop is not None:
+                stop.set()
+            break
+    meta = RunMeta(**{**asdict(meta), "cost_usd": cost or meta.cost_usd})
     raw = uk.read_text(encoding="utf-8") if meta.ok and uk.exists() else ""
     (out_dir / "transcript_uk.txt").write_text(raw, encoding="utf-8")
     paragraphs = split_output(raw, len(cases)) if raw else None
@@ -258,14 +275,25 @@ def judge(
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "judge.json").write_text(proc.stdout or "", encoding="utf-8")
     reply = json.loads(proc.stdout)
-    findings = [
-        Finding(
-            str(f["case_id"]),
-            str(f.get("term", "")),
-            str(f.get("written", "")),
-            str(f.get("required", "")),
-            f.get("severity", "minor"),
+    return parse_findings(str(reply.get("result", "")), {c.id for c in cases}), reply.get("total_cost_usd")
+
+
+def parse_findings(text: str, case_ids: set[str]) -> list[Finding]:
+    """The judge's JSON array; anything malformed fails loudly rather than reading as "no findings"."""
+    findings = []
+    for i, f in enumerate(_json_array(text)):
+        if not isinstance(f, dict) or f.get("case_id") not in case_ids:
+            raise ValueError(f"judge finding {i} names no known case: {f!r}"[:300])
+        severity = f.get("severity", "minor")
+        if severity not in ("minor", "major"):
+            raise ValueError(f"judge finding {i} has severity {severity!r}")
+        findings.append(
+            Finding(
+                str(f["case_id"]),
+                str(f.get("term", "")),
+                str(f.get("written", "")),
+                str(f.get("required", "")),
+                severity,
+            )
         )
-        for f in _json_array(str(reply.get("result", "")))
-    ]
-    return findings, reply.get("total_cost_usd")
+    return findings

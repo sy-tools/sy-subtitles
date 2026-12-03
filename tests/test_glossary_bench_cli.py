@@ -134,3 +134,77 @@ def test_size_subcommand_totals_the_files_the_prompt_loads(repo, capsys):
     assert gb.main(["--repo", str(repo), "size", "--base", "main", "--candidate", "cand"]) == 0
     out = capsys.readouterr().out
     assert "| loaded by the prompt |" in out and "| all files |" in out
+
+
+def _args(out, *extra):
+    return ["run", "--base", "main", "--candidate", "cand", "--out", str(out), *extra]
+
+
+def test_run_writes_its_context_before_any_paid_call(repo, tmp_path, monkeypatch):
+    out = tmp_path / "res"
+    run, _ = _fake({"base": "Це Пуджа статуї.\nШрі Ганеша.\n", "cand": "Це пуджа статуї.\nШрі Ґанеша.\n"})
+    seen = []
+
+    def spy(cmd, **kw):
+        seen.append((out / "context.json").exists())
+        return run(cmd, **kw)
+
+    monkeypatch.setattr(gb, "EXEC", spy)
+    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "cheap")]) == 0
+    assert seen and all(seen)
+
+
+def test_run_rejects_an_unknown_ref_before_any_paid_call(repo, tmp_path, monkeypatch, capsys):
+    run, calls = _fake({"base": "", "cand": ""})
+    monkeypatch.setattr(gb, "EXEC", run)
+    args = ["run", "--base", "main", "--candidate", "no-such-ref", "--mode", "cheap", "--out", str(tmp_path / "r")]
+    assert gb.main(["--repo", str(repo), *args]) != 0
+    assert calls == [] and "no-such-ref" in capsys.readouterr().err
+
+
+def test_a_crashed_run_is_reported_and_the_other_runs_finish(repo, tmp_path, monkeypatch):
+    run, calls = _fake({"base": "Це Пуджа статуї.\nШрі Ганеша.\n", "cand": "Це пуджа статуї.\nШрі Ґанеша.\n"})
+
+    def crashing(cmd, cwd=None, **kw):
+        if "пуджа" not in (Path(cwd) / "glossary/terms_lookup.yaml").read_text(encoding="utf-8"):
+            raise RuntimeError("boom in base")
+        return run(cmd, cwd=cwd, **kw)
+
+    monkeypatch.setattr(gb, "EXEC", crashing)
+    out = tmp_path / "res"
+    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "cheap")]) == 0
+    report = (out / "report.md").read_text(encoding="utf-8")
+    assert "| valid runs | 0/1 | 1/1 |" in report and "boom in base" in report
+
+
+def test_a_failed_judge_is_reported_not_shown_as_no_findings(repo, tmp_path, monkeypatch, capsys):
+    run, _ = _fake({"base": "Це Пуджа статуї.\nШрі Ганеша.\n", "cand": "Це пуджа статуї.\nШрі Ґанеша.\n"})
+
+    def bad_judge(cmd, **kw):
+        if cmd[cmd.index("--output-format") + 1] == "json":
+            return subprocess.CompletedProcess(cmd, 0, "this is not json", "")
+        return run(cmd, **kw)
+
+    monkeypatch.setattr(gb, "EXEC", bad_judge)
+    out = tmp_path / "res"
+    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "full", "--runs", "1")]) == 0
+    judge = (out / "report.md").read_text(encoding="utf-8").split("## Judge")[1]
+    assert "judge failed" in judge and "0 findings" not in judge
+    assert "cost: $" in capsys.readouterr().out
+
+
+def test_ctrl_c_stops_the_bench_and_keeps_what_finished(repo, tmp_path, monkeypatch):
+    import _thread
+
+    calls = []
+
+    def interrupted(cmd, **kw):
+        calls.append(cmd)
+        _thread.interrupt_main()
+        return subprocess.CompletedProcess(cmd, -2, "", "")
+
+    monkeypatch.setattr(gb, "EXEC", interrupted)
+    out = tmp_path / "res"
+    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "full", "--runs", "3")]) == 130
+    assert len(calls) <= 2  # no retry after a signal, no further runs
+    assert (out / "report.md").exists()

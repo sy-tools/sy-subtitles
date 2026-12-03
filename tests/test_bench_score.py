@@ -67,15 +67,30 @@ def test_spread_mean_lo_hi():
 
 
 def test_flips_use_majority_over_valid_runs_only():
-    base = [score_run([PUJA, G], ["Пуджа", "Ґанеша"]), score_run([PUJA, G], None)]
+    base = [score_run([PUJA, G], ["Це Пуджа", "Ґанеша"]), score_run([PUJA, G], None)]
     cand = [
-        score_run([PUJA, G], ["пуджа", "Ґанеша"]),
-        score_run([PUJA, G], ["пуджа", "Ганеша"]),
-        score_run([PUJA, G], ["Пуджа", "Ґанеша"]),
+        score_run([PUJA, G], ["Це пуджа", "Ґанеша"]),
+        score_run([PUJA, G], ["Це пуджа", "Ганеша"]),
+        score_run([PUJA, G], ["Це Пуджа", "Ґанеша"]),
     ]
     out = flips([PUJA, G], base, cand)
     assert [f.case_id for f in out] == ["puja"]
     f = out[0]
     assert (f.base_pass, round(f.cand_pass, 3)) == (0.0, 0.667)
-    assert f.base_output == "Пуджа" and f.cand_output == "пуджа"
+    assert f.base_output == "Це Пуджа" and f.cand_output == "Це пуджа"
     assert f.failing_whys == ("lowercase", "not uppercase")
+
+
+LOWER_PUJA = Case("p", ("puja",), True, "s", 0, "x", "", (Check("must_not", "Пудж", "temple puja – lowercase"),))
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Пуджа почалася, і це була пуджа.", "Він прийшов. Пуджа почалася.", "Він сказав: «Пуджа почалася»."],
+)
+def test_must_not_capital_ignores_a_sentence_initial_word(text):
+    assert score_run([LOWER_PUJA], [text]).results["p"].passed
+
+
+def test_must_not_capital_still_fails_mid_sentence():
+    assert not score_run([LOWER_PUJA], ["Це була Пуджа статуї."]).results["p"].passed

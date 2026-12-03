@@ -19,7 +19,8 @@ import os
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+import threading
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -27,12 +28,11 @@ from pathlib import Path
 from tools.bench_cases import CASES_REL, load_case_ids_at, parse_cases, split_output
 from tools.bench_report import ReportContext, VariantResult, render_report, size_rows
 from tools.bench_run import (
-    Finding,
     RunMeta,
-    _json_array,
     isolation,
     judge,
     load_allowlist,
+    parse_findings,
     permission_args,
     read_ci_settings,
     translate,
@@ -54,32 +54,55 @@ def _cases_text(repo: Path, ref: str) -> tuple[str, str]:
     return (repo / CASES_REL).read_text(encoding="utf-8"), "bench"
 
 
-def _run_variant(repo, ref, side, cases, out, args, settings, env_base, mode) -> dict:
+def _run_variant(repo, ref, side, cases, out, args, settings, env_base, mode, stop, publish) -> dict:
     info: dict = {"ref": ref}
     for n in range(1, args.runs + 1):
+        if stop.is_set():
+            break
         run_dir = out / side / f"run-{n}"
-        with tempfile.TemporaryDirectory(prefix="glossary-bench-config-") as cfg:
-            iso_mode, env, extra = isolation(env_base, Path(cfg))
-            with materialize(repo, ref) as variant:
-                info.update(
-                    prompt_from=variant.prompt_from,
-                    sizes={k: asdict(v) for k, v in glossary_size(variant.path / "glossary").items()},
-                    loaded=sorted(_loaded(variant)),
-                )
-                tr = translate(variant, cases, run_dir, settings, iso_mode, env, extra, exec_fn=EXEC)
-                if mode == "full" and tr.paragraphs is not None:
-                    try:
-                        judge(
-                            cases, tr.paragraphs, variant.path / "glossary", run_dir, settings, env, extra, exec_fn=EXEC
-                        )
-                    except (ValueError, json.JSONDecodeError) as exc:
-                        (run_dir / "judge_error.txt").write_text(str(exc), encoding="utf-8")
-        info["isolation"] = iso_mode
+        try:
+            _one_run(repo, ref, cases, run_dir, settings, env_base, mode, stop, info)
+        except Exception as exc:  # one broken run must not throw away the paid ones
+            _record_crash(run_dir, exc)
+        publish(side, info)
     return info
 
 
+def _one_run(repo, ref, cases, run_dir, settings, env_base, mode, stop, info) -> None:
+    with tempfile.TemporaryDirectory(prefix="glossary-bench-config-") as cfg:
+        iso_mode, env, extra = isolation(env_base, Path(cfg))
+        info["isolation"] = iso_mode
+        with materialize(repo, ref) as variant:
+            info.update(
+                prompt_from=variant.prompt_from,
+                sizes={k: asdict(v) for k, v in glossary_size(variant.path / "glossary").items()},
+                loaded=sorted(_loaded(variant)),
+            )
+            tr = translate(variant, cases, run_dir, settings, iso_mode, env, extra, exec_fn=EXEC, stop=stop)
+            if mode == "full" and tr.paragraphs is not None and not stop.is_set():
+                try:
+                    judge(cases, tr.paragraphs, variant.path / "glossary", run_dir, settings, env, extra, exec_fn=EXEC)
+                except Exception as exc:
+                    (run_dir / "judge_error.txt").write_text(f"{type(exc).__name__}: {exc}", encoding="utf-8")
+
+
+def _record_crash(run_dir: Path, exc: Exception) -> None:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    meta = {**asdict(RunMeta(False, error=f"{type(exc).__name__}: {exc}"[:500])), "valid": False}
+    (run_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    (run_dir / "transcript_uk.txt").write_text("", encoding="utf-8")
+
+
+def _json_or_empty(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8") or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _load_variant(out: Path, side: str, info: dict, cases) -> VariantResult:
-    runs, metas, findings, judge_cost = [], [], [], 0.0
+    runs, metas, findings, judge_errors, judge_cost = [], [], [], [], 0.0
     for run_dir in sorted((out / side).glob("run-*"), key=lambda p: int(p.name.split("-")[1])):
         meta_raw = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
         fields = {k: meta_raw[k] for k in RunMeta.__dataclass_fields__ if k in meta_raw}
@@ -88,23 +111,17 @@ def _load_variant(out: Path, side: str, info: dict, cases) -> VariantResult:
         metas.append(RunMeta(**fields))
         text = (run_dir / "transcript_uk.txt").read_text(encoding="utf-8")
         runs.append(score_run(cases, split_output(text, len(cases)) if text else None))
-        judge_file = run_dir / "judge.json"
+        judge_error, judge_file = run_dir / "judge_error.txt", run_dir / "judge.json"
         if judge_file.exists():
+            judge_cost += _json_or_empty(judge_file).get("total_cost_usd") or 0
+        if judge_error.exists():
+            judge_errors.append(f"{run_dir.name}: {judge_error.read_text(encoding='utf-8')}")
+        elif judge_file.exists():
             try:
                 reply = json.loads(judge_file.read_text(encoding="utf-8"))
-                judge_cost += reply.get("total_cost_usd") or 0
-                for f in _json_array(str(reply.get("result", ""))):
-                    findings.append(
-                        Finding(
-                            str(f["case_id"]),
-                            str(f.get("term", "")),
-                            str(f.get("written", "")),
-                            str(f.get("required", "")),
-                            f.get("severity", "minor"),
-                        )
-                    )
-            except (ValueError, json.JSONDecodeError, KeyError):
-                pass
+                findings += parse_findings(str(reply.get("result", "")), {c.id for c in cases})
+            except (ValueError, AttributeError) as exc:
+                judge_errors.append(f"{run_dir.name}: {exc}")
     sizes = {k: FileSize(**v) for k, v in info.get("sizes", {}).items()}
     return VariantResult(
         info["ref"],
@@ -115,6 +132,7 @@ def _load_variant(out: Path, side: str, info: dict, cases) -> VariantResult:
         findings,
         judge_cost or None,
         frozenset(info.get("loaded", ())),
+        tuple(judge_errors),
     )
 
 
@@ -141,8 +159,27 @@ def write_report(out: Path) -> Path:
     return path
 
 
+def _unknown_refs(repo: Path, refs) -> list[str]:
+    return [
+        ref
+        for ref in refs
+        if subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], capture_output=True
+        ).returncode
+        != 0
+    ]
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def cmd_run(args) -> int:
     repo = Path(args.repo).resolve()
+    unknown = _unknown_refs(repo, (args.base, args.candidate))
+    if unknown:
+        print(f"unknown ref: {', '.join(unknown)}", file=sys.stderr)
+        return 2
     settings = read_ci_settings(repo / WORKFLOW_REL)
     allowed = None if args.no_allowlist else load_allowlist(repo / ALLOWLIST_REL)
     settings = type(settings)(settings.model, permission_args(settings.args, allowed))
@@ -160,29 +197,50 @@ def cmd_run(args) -> int:
     (out / "cases.yaml").write_text(text, encoding="utf-8")
     env_base = dict(os.environ)
     refs = {"base": args.base, "candidate": args.candidate}
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = {
-            side: pool.submit(_run_variant, repo, refs[side], side, cases, out, args, settings, env_base, args.mode)
-            for side in SIDES
-        }
-        variants = {side: f.result() for side, f in futures.items()}
+    # everything a rescore needs is on disk before the first paid call, and kept current after each run
     context = {
         "base_ref": args.base,
         "cand_ref": args.candidate,
         "mode": args.mode,
-        "isolation": variants["candidate"].get("isolation", "?"),
+        "isolation": isolation(env_base, out)[0],
         "allowlist": allowed is not None,
         "cases_from": cases_from,
         "classes": classify(cases, load_case_ids_at(repo, args.base)),
         "model": settings.model,
-        "variants": variants,
+        "variants": {side: {"ref": refs[side]} for side in SIDES},
     }
-    (out / "context.json").write_text(json.dumps(context, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_json(out / "context.json", context)
+    lock, stop = threading.Lock(), threading.Event()
+
+    def publish(side: str, info: dict) -> None:
+        with lock:
+            context["variants"][side] = dict(info)
+            _write_json(out / "context.json", context)
+
+    interrupted = False
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [
+            pool.submit(
+                _run_variant, repo, refs[side], side, cases, out, args, settings, env_base, args.mode, stop, publish
+            )
+            for side in SIDES
+        ]
+        try:
+            while wait(futures, timeout=0.5).not_done:
+                pass
+        except KeyboardInterrupt:
+            # the agents got the same SIGINT; stop() keeps the threads from retrying or starting new runs
+            stop.set()
+            interrupted = True
+            wait(futures)
     path = write_report(out)
-    cost = sum(json.loads(p.read_text()).get("cost_usd") or 0 for p in out.glob("*/run-*/meta.json"))
-    cost += sum(json.loads(p.read_text() or "{}").get("total_cost_usd") or 0 for p in out.glob("*/run-*/judge.json"))
-    print(f"report: {path}\ncost: ${cost:.2f}")
-    return 0
+    cost = sum(_json_or_empty(p).get("cost_usd") or 0 for p in out.glob("*/run-*/meta.json"))
+    cost += sum(_json_or_empty(p).get("total_cost_usd") or 0 for p in out.glob("*/run-*/judge.json"))
+    print(
+        f"report: {path}\ncost: ${cost:.2f}"
+        + ("\nstopped: the report covers the runs that finished" if interrupted else "")
+    )
+    return 130 if interrupted else 0
 
 
 def cmd_report(args) -> int:

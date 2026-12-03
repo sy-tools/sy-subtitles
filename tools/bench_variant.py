@@ -21,6 +21,7 @@ from typing import Literal
 import yaml
 
 TEMPLATE_REL = "templates/translate_prompt.md"
+HIDDEN = ("bench", "talks")
 _GIT_LOCK = threading.Lock()  # variants are built in parallel; git worktree add/remove race
 
 
@@ -50,6 +51,10 @@ def materialize(repo: Path, ref: str) -> Iterator[Variant]:
     with _GIT_LOCK:
         _git(repo, "worktree", "add", "--detach", str(path), "HEAD")
     try:
+        # the expected answers and the reviewed translation of every test paragraph
+        # are in the checkout; the agent could grep them
+        for rel in HIDDEN:
+            shutil.rmtree(path / rel, ignore_errors=True)
         shutil.rmtree(path / "glossary", ignore_errors=True)  # a file the ref deleted must not linger
         _git(path, "checkout", ref, "--", "glossary/")
         has_template = _git(repo, "cat-file", "-e", f"{ref}:{TEMPLATE_REL}", check=False).returncode == 0

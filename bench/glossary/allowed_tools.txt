@@ -1,10 +1,10 @@
 # Tools the translator agent may use in a bench run, instead of
-# --dangerously-skip-permissions. Writes are confined to the working tree
-# (--permission-mode acceptEdits). No network, no interpreters, no git.
+# --dangerously-skip-permissions. No network, no interpreters, no git.
+# File writes come from --permission-mode acceptEdits, which allows them inside
+# the working tree and refuses them outside it. Never list Write or Edit here:
+# an unscoped rule lets the agent write anywhere on the machine (probed).
 # Every run records permission denials: grow this list from evidence.
 Read
-Write
-Edit
 Glob
 Grep
 Bash(cat:*)

@@ -57,13 +57,21 @@ def normalize_output(text: str) -> str:
     return normalize_uk_typography(sanitize_file_text(text))
 
 
+_SENTENCE_START = re.compile(r"(?:^|[.!?…]\s+|[:.!?…]?\s*«)$")
+
+
+def _found(check: Check, text: str) -> bool:
+    for m in re.finditer(check.pattern, text):
+        # a forbidden capital is only the agent's choice mid-sentence; at a
+        # sentence start Ukrainian orthography forces it
+        if check.kind == "must_not" and m.group(0)[:1].isupper() and _SENTENCE_START.search(text[: m.start()]):
+            continue
+        return True
+    return False
+
+
 def _failures(case: Case, text: str) -> tuple[Check, ...]:
-    out = []
-    for check in case.checks:
-        found = re.search(check.pattern, text) is not None
-        if found != (check.kind == "must"):
-            out.append(check)
-    return tuple(out)
+    return tuple(c for c in case.checks if _found(c, text) != (c.kind == "must"))
 
 
 def score_run(cases: list[Case], paragraphs: list[str] | None) -> RunScore:

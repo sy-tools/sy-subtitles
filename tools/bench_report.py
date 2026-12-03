@@ -25,6 +25,7 @@ class VariantResult:
     findings: list[Finding]
     judge_cost: float | None
     loaded: frozenset[str] = frozenset()
+    judge_errors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -110,12 +111,17 @@ def _variant_table(ctx: ReportContext) -> list[str]:
 
     rows += [
         f"| valid runs | {sum(r.valid for r in ctx.base.runs)}/{len(ctx.base.runs)} | {sum(r.valid for r in ctx.cand.runs)}/{len(ctx.cand.runs)} |",
-        f"| tokens per run (mean) | {_fmt_int(_mean([_tokens(m) for m in ctx.base.metas]))} | {_fmt_int(_mean([_tokens(m) for m in ctx.cand.metas]))} |",
+        f"| tokens per run (mean) | {_fmt_int(_mean_tokens(ctx.base))} | {_fmt_int(_mean_tokens(ctx.cand))} |",
         f"| cost | ${_cost(ctx.base):.2f} | ${_cost(ctx.cand):.2f} |",
         f"| minutes per run (mean) | {_fmt_min(ctx.base)} | {_fmt_min(ctx.cand)} |",
         f"| prompt | {_prompt(ctx.base)} | {_prompt(ctx.cand)} |",
     ]
     return rows
+
+
+def _mean_tokens(v: VariantResult) -> float | None:
+    # a run that died before its result event reported no usage, not zero tokens
+    return _mean([_tokens(m) for m in v.metas if m.usage])
 
 
 def _fmt_int(value: float | None) -> str:
@@ -167,6 +173,9 @@ def _reading(ctx: ReportContext) -> list[str]:
                 tools[name] = tools.get(name, 0) + n
         denials = sorted({d for m in v.metas for d in m.denials})
         lines.append(f"- {side}: tools {tools or '–'}; denied: {', '.join(denials) or 'none'}")
+        for n, m in enumerate(v.metas, 1):
+            if not m.ok:
+                lines.append(f"- {side} run-{n} failed: {m.error or 'unknown error'}")
     return lines
 
 
@@ -192,6 +201,11 @@ def _judge(ctx: ReportContext) -> list[str]:
         "",
     ]
     for side, v in (("base", ctx.base), ("candidate", ctx.cand)):
+        for err in v.judge_errors:
+            out.append(f"- {side}: judge failed ({err})")
+        if v.judge_errors and not v.findings:
+            out.append("")
+            continue
         out.append(f"**{side}** – {len(v.findings)} findings")
         for f in v.findings:
             out.append(f"- `{f.case_id}` {f.severity}: {f.written} → {f.required} ({f.term})")
