@@ -1,0 +1,203 @@
+"""Glossary bench report: one markdown page per base-vs-candidate run.
+
+The verdict never claims more than the runs support: one run per variant is
+"single run – unverified", overlapping ranges are "within noise".
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from tools.bench_cases import Case
+from tools.bench_run import Finding, RunMeta
+from tools.bench_score import RunScore, flips, label, spread
+from tools.bench_variant import FileSize, size_delta
+
+
+@dataclass(frozen=True)
+class VariantResult:
+    ref: str
+    prompt_from: str
+    runs: list[RunScore]
+    metas: list[RunMeta]
+    sizes: dict[str, FileSize]
+    findings: list[Finding]
+    judge_cost: float | None
+
+
+@dataclass(frozen=True)
+class ReportContext:
+    base_ref: str
+    cand_ref: str
+    mode: str
+    isolation: str
+    allowlist: bool
+    cases_from: str
+    cases: list[Case]
+    classes: dict[str, str]
+    base: VariantResult
+    cand: VariantResult
+
+
+def _rate(run: RunScore, ids: set[str]) -> float | None:
+    hits = [r.passed for cid, r in run.results.items() if cid in ids]
+    return sum(hits) / len(hits) if hits else None
+
+
+def _rates(v: VariantResult, ids: set[str]) -> list[float]:
+    return [r for r in (_rate(run, ids) for run in v.runs if run.valid) if r is not None]
+
+
+def _pct(values: list[float]) -> str:
+    if not values:
+        return "–"
+    s = spread(values)
+    return f"{s.mean:.0%}" if s.n == 1 or s.lo == s.hi else f"{s.mean:.0%} ({s.lo:.0%}–{s.hi:.0%})"
+
+
+def _tokens(meta: RunMeta) -> int:
+    u = meta.usage
+    return int(u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0))
+
+
+def _mean(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def _cost(v: VariantResult) -> float:
+    return sum(m.cost_usd or 0 for m in v.metas) + (v.judge_cost or 0)
+
+
+def _groups(ctx: ReportContext) -> dict[str, set[str]]:
+    groups = {"all": {c.id for c in ctx.cases}}
+    for name in ("new", "control"):
+        ids = {cid for cid, cls in ctx.classes.items() if cls == name}
+        if ids:
+            groups["new rule" if name == "new" else "control"] = ids
+    return groups
+
+
+def _verdict(ctx: ReportContext) -> str:
+    parts = []
+    for name, ids in _groups(ctx).items():
+        b, c = _rates(ctx.base, ids), _rates(ctx.cand, ids)
+        if b and c:
+            parts.append(f"{name}: {_pct(b)} → {_pct(c)} ({label(spread(b), spread(c))})")
+        else:
+            parts.append(f"{name}: no valid runs")
+    total = size_delta(ctx.base.sizes, ctx.cand.sizes)["total"]
+    cost = _cost(ctx.base) + _cost(ctx.cand)
+    return (
+        f"**Verdict ({ctx.mode}):** " + "; ".join(parts) + f". Glossary size {total.bytes:+,} bytes. Cost ${cost:.2f}."
+    )
+
+
+def _variant_table(ctx: ReportContext) -> list[str]:
+    rows = ["| | base | candidate |", "|---|---|---|"]
+    for name, ids in _groups(ctx).items():
+        rows.append(f"| {name} | {_pct(_rates(ctx.base, ids))} | {_pct(_rates(ctx.cand, ids))} |")
+    tags = sorted({t for c in ctx.cases for t in c.tags})
+    for tag in tags:
+        ids = {c.id for c in ctx.cases if tag in c.tags}
+        rows.append(f"| tag `{tag}` | {_pct(_rates(ctx.base, ids))} | {_pct(_rates(ctx.cand, ids))} |")
+
+    rows += [
+        f"| valid runs | {sum(r.valid for r in ctx.base.runs)}/{len(ctx.base.runs)} | {sum(r.valid for r in ctx.cand.runs)}/{len(ctx.cand.runs)} |",
+        f"| tokens per run (mean) | {_fmt_int(_mean([_tokens(m) for m in ctx.base.metas]))} | {_fmt_int(_mean([_tokens(m) for m in ctx.cand.metas]))} |",
+        f"| cost | ${_cost(ctx.base):.2f} | ${_cost(ctx.cand):.2f} |",
+        f"| minutes per run (mean) | {_fmt_min(ctx.base)} | {_fmt_min(ctx.cand)} |",
+        f"| prompt | {_prompt(ctx.base)} | {_prompt(ctx.cand)} |",
+    ]
+    return rows
+
+
+def _fmt_int(value: float | None) -> str:
+    return "–" if value is None else f"{value:,.0f}"
+
+
+def _fmt_min(v: VariantResult) -> str:
+    mean = _mean([m.duration_ms / 60000 for m in v.metas if m.duration_ms])
+    return "–" if mean is None else f"{mean:.1f}"
+
+
+def _prompt(v: VariantResult) -> str:
+    return "ref" if v.prompt_from == "ref" else "prompt: bench checkout (ref has no template)"
+
+
+def _size_table(ctx: ReportContext) -> list[str]:
+    delta = size_delta(ctx.base.sizes, ctx.cand.sizes)
+    rows = ["| file | base bytes | candidate bytes | delta |", "|---|---|---|---|"]
+    for name, d in delta.items():
+        if name == "total":
+            b, c = sum(s.bytes for s in ctx.base.sizes.values()), sum(s.bytes for s in ctx.cand.sizes.values())
+        else:
+            b = ctx.base.sizes[name].bytes if name in ctx.base.sizes else 0
+            c = ctx.cand.sizes[name].bytes if name in ctx.cand.sizes else 0
+        rows.append(f"| {name} | {b} | {c} | {d.bytes:+} |")
+    return rows
+
+
+def _reading(ctx: ReportContext) -> list[str]:
+    lines = []
+    for side, v in (("base", ctx.base), ("candidate", ctx.cand)):
+        read = {p.split("/")[-1] for m in v.metas for p in m.files_read if p.startswith("glossary/")}
+        unread = sorted(set(v.sizes) - read)
+        if unread and v.metas:
+            lines.append(f"- {side}: glossary files never read: {', '.join(unread)}")
+        tools: dict[str, int] = {}
+        for m in v.metas:
+            for name, n in m.tool_counts.items():
+                tools[name] = tools.get(name, 0) + n
+        denials = sorted({d for m in v.metas for d in m.denials})
+        lines.append(f"- {side}: tools {tools or '–'}; denied: {', '.join(denials) or 'none'}")
+    return lines
+
+
+def _flips(ctx: ReportContext) -> list[str]:
+    by_id = {c.id: c for c in ctx.cases}
+    out = []
+    for f in flips(ctx.cases, ctx.base.runs, ctx.cand.runs):
+        case = by_id[f.case_id]
+        out += [
+            f"### {f.case_id} ({ctx.classes.get(f.case_id, '?')}): base {f.base_pass:.0%} → candidate {f.cand_pass:.0%}",
+            f"- EN: {case.en}",
+            f"- base: {f.base_output}",
+            f"- candidate: {f.cand_output}",
+            f"- failing: {'; '.join(f.failing_whys) or '–'}",
+            "",
+        ]
+    return out or ["No case changed its result."]
+
+
+def _judge(ctx: ReportContext) -> list[str]:
+    out = [
+        "Informational: each variant is judged against its own rules, so the numbers do not compare across a rule change.",
+        "",
+    ]
+    for side, v in (("base", ctx.base), ("candidate", ctx.cand)):
+        out.append(f"**{side}** – {len(v.findings)} findings")
+        for f in v.findings:
+            out.append(f"- `{f.case_id}` {f.severity}: {f.written} → {f.required} ({f.term})")
+        out.append("")
+    return out
+
+
+def render_report(ctx: ReportContext) -> str:
+    sections = [
+        f"# Glossary bench: `{ctx.base_ref}` vs `{ctx.cand_ref}`",
+        _verdict(ctx),
+        "\n".join(_variant_table(ctx)),
+        "## Context size\n\n" + "\n".join(_size_table(ctx)),
+        "## Agent behaviour\n\n" + "\n".join(_reading(ctx)),
+        "## Flips\n\n" + "\n".join(_flips(ctx)),
+    ]
+    if ctx.mode == "full":
+        sections.append("## Judge\n\n" + "\n".join(_judge(ctx)))
+    allow = "allowlist (bench/glossary/allowed_tools.txt)" if ctx.allowlist else "CI flags as-is"
+    sections.append(
+        "## Isolation\n\n"
+        f"- mode: {ctx.isolation} ({'fresh config dir, OAuth token' if ctx.isolation == 'token' else 'owner login, project settings only; ~/.claude/CLAUDE.md still loads'})\n"
+        f"- MCP: strict, none; permissions: {allow}\n"
+        f"- cases from: {ctx.cases_from}"
+    )
+    return "\n\n".join(sections) + "\n"

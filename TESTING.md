@@ -201,3 +201,25 @@ pipeline's optimizer flags.
 > removed in `c72e1b53` ("drop uk.map … legacy cleanup"). `retime_snapshot`
 > covers segmentation changes; creating a snapshot for a **new** talk from
 > scratch still has no tool.
+
+## Glossary bench
+
+`python -m tools.glossary_bench` checks a glossary change before it merges:
+it runs the real translator agent – the prompt in `templates/translate_prompt.md`,
+the model and flags of the CI translate step – on the paragraphs in
+`bench/glossary/cases.yaml`, once per glossary variant (two git refs), and
+scores the output with each case's `must` / `must_not` checks.
+
+- `size --base main --candidate <ref>` – glossary size per file, no LLM.
+- `run … --mode cheap` – the `core` cases, one run per variant, no verdict
+  beyond "single run – unverified": a smoke test.
+- `run … --mode full [--runs 3]` – all cases, several runs, the run-to-run
+  spread, and an informational LLM judge.
+- `report DIR` – rescore saved runs.
+
+Runs are isolated from your own Claude setup: with `CLAUDE_CODE_OAUTH_TOKEN`
+set (`claude setup-token`) a fresh config dir, otherwise your login with
+project settings only. Permissions come from `bench/glossary/allowed_tools.txt`
+instead of `--dangerously-skip-permissions`. Results land in `bench/results/`
+(gitignored). A rule-changing glossary PR adds its cases: cases the base ref
+lacks are scored as "new rule", the rest as "control".

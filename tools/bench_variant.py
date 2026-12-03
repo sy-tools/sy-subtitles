@@ -10,6 +10,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from typing import Literal
 import yaml
 
 TEMPLATE_REL = "templates/translate_prompt.md"
+_GIT_LOCK = threading.Lock()  # variants are built in parallel; git worktree add/remove race
 
 
 @dataclass(frozen=True)
@@ -44,7 +46,8 @@ def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
 def materialize(repo: Path, ref: str) -> Iterator[Variant]:
     tmp = Path(tempfile.mkdtemp(prefix="glossary-bench-"))
     path = tmp / "wt"
-    _git(repo, "worktree", "add", "--detach", str(path), "HEAD")
+    with _GIT_LOCK:
+        _git(repo, "worktree", "add", "--detach", str(path), "HEAD")
     try:
         shutil.rmtree(path / "glossary", ignore_errors=True)  # a file the ref deleted must not linger
         _git(path, "checkout", ref, "--", "glossary/")
@@ -53,9 +56,10 @@ def materialize(repo: Path, ref: str) -> Iterator[Variant]:
             _git(path, "checkout", ref, "--", TEMPLATE_REL)
         yield Variant(ref, path, "ref" if has_template else "bench")
     finally:
-        _git(repo, "worktree", "remove", "--force", str(path), check=False)
-        shutil.rmtree(tmp, ignore_errors=True)
-        _git(repo, "worktree", "prune", check=False)
+        with _GIT_LOCK:
+            _git(repo, "worktree", "remove", "--force", str(path), check=False)
+            shutil.rmtree(tmp, ignore_errors=True)
+            _git(repo, "worktree", "prune", check=False)
 
 
 def _entries(path: Path, text: str) -> int | None:
