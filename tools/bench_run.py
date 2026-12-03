@@ -1,0 +1,271 @@
+"""Glossary bench runner: the real translator agent, isolated, via `claude -p`.
+
+Model and flags come from the CI translate step, so the bench runs what CI
+runs. Isolation:
+- with ``CLAUDE_CODE_OAUTH_TOKEN`` set: a fresh, empty ``CLAUDE_CONFIG_DIR``,
+  like a CI runner;
+- without it: the owner's login, project settings only (no user hooks,
+  plugins or MCP), and the report says so.
+
+Instead of ``--dangerously-skip-permissions`` the bench passes an allowlist,
+so an agent on the owner's machine can only use the tools translation needs.
+See docs/glossary-bench-design.md.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import subprocess
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Literal
+
+import yaml
+
+from tools.bench_cases import Case, compose_talk, split_output
+from tools.bench_variant import TEMPLATE_REL, Variant
+from tools.render_prompt import render
+
+BENCH_TALK = "_bench_glossary"
+JUDGE_PROMPT = Path(__file__).resolve().parents[1] / "bench" / "glossary" / "judge_prompt.md"
+TRANSLATE_STEP = "Translate to Ukrainian"
+SKIP = "--dangerously-skip-permissions"
+Exec = Callable[..., subprocess.CompletedProcess]
+
+
+@dataclass(frozen=True)
+class CiSettings:
+    model: str
+    args: list[str]
+
+
+@dataclass(frozen=True)
+class RunMeta:
+    ok: bool
+    cost_usd: float | None = None
+    usage: dict = field(default_factory=dict)
+    num_turns: int | None = None
+    duration_ms: int | None = None
+    files_read: tuple[str, ...] = ()
+    tool_counts: dict = field(default_factory=dict)
+    bash_heads: tuple[str, ...] = ()
+    denials: tuple[str, ...] = ()
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class TranslateRun:
+    meta: RunMeta
+    paragraphs: list[str] | None
+    raw_output: str
+
+
+@dataclass(frozen=True)
+class Finding:
+    case_id: str
+    term: str
+    written: str
+    required: str
+    severity: Literal["minor", "major"]
+
+
+def read_ci_settings(workflow: Path) -> CiSettings:
+    wf = yaml.safe_load(Path(workflow).read_text(encoding="utf-8"))
+    default = re.search(r"'(claude-[^']+)'", str(wf.get("env", {}).get("MODEL_HEAVY", "")))
+    if not default:
+        raise ValueError("MODEL_HEAVY has no default model literal")
+    for job in wf["jobs"].values():
+        for step in job.get("steps", []):
+            if step.get("name") == TRANSLATE_STEP:
+                raw = re.sub(r"--model\s+\$\{\{[^}]*\}\}", "", step["with"]["claude_args"])
+                return CiSettings(default.group(1), shlex.split(raw))
+    raise ValueError(f"step {TRANSLATE_STEP!r} not found")
+
+
+def permission_args(args: list[str], allowed: list[str] | None) -> list[str]:
+    """CI args with the blanket permission skip swapped for an allowlist."""
+    if allowed is None:
+        return list(args)
+    # acceptEdits lets the agent write inside its working tree (the prompt writes
+    # the translation with a bash heredoc); everything off the list is denied.
+    return [a for a in args if a != SKIP] + ["--permission-mode", "acceptEdits", "--allowedTools", ",".join(allowed)]
+
+
+def load_allowlist(path: Path) -> list[str]:
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    return [ln.strip() for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def isolation(env: Mapping[str, str], config_dir: Path) -> tuple[Literal["token", "login"], dict[str, str], list[str]]:
+    """How the agent is cut off from the owner's own Claude setup."""
+    out = {k: v for k, v in env.items() if k != "ANTHROPIC_API_KEY"}
+    if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        out["CLAUDE_CONFIG_DIR"] = str(config_dir)
+        return "token", out, []
+    out.pop("CLAUDE_CONFIG_DIR", None)
+    return "login", out, ["--setting-sources", "project"]
+
+
+def claude_cmd(settings: CiSettings, prompt: str, extra: list[str], output: str = "stream-json") -> list[str]:
+    cmd = ["claude", "-p", prompt, *settings.args, "--model", settings.model, "--output-format", output]
+    if output == "stream-json":
+        cmd.append("--verbose")
+    return [*cmd, "--strict-mcp-config", "--no-session-persistence", *extra]
+
+
+def _rel(path: str, cwd: Path) -> str:
+    try:
+        return str(Path(path).resolve().relative_to(Path(cwd).resolve()))
+    except ValueError:
+        return path
+
+
+def parse_stream(lines: Iterable[str], cwd: Path) -> RunMeta:
+    files, heads, tools, result = [], [], Counter(), None
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if event.get("type") == "assistant":
+            for item in event.get("message", {}).get("content", []):
+                if item.get("type") != "tool_use":
+                    continue
+                tools[item["name"]] += 1
+                inp = item.get("input", {})
+                if item["name"] == "Read" and "file_path" in inp:
+                    files.append(_rel(inp["file_path"], cwd))
+                if item["name"] == "Bash":
+                    first = inp.get("command", "").strip().split("\n")[0]
+                    heads.append(" ".join(first.split()[:3]))
+        elif event.get("type") == "result":
+            result = event
+    common = dict(files_read=tuple(dict.fromkeys(files)), tool_counts=dict(tools), bash_heads=tuple(heads))
+    if result is None:
+        return RunMeta(False, error="no result event in the stream", **common)
+    denials = tuple(d.get("tool_name", "?") for d in result.get("permission_denials") or [])
+    return RunMeta(
+        ok=not result.get("is_error", False),
+        cost_usd=result.get("total_cost_usd"),
+        usage=result.get("usage") or {},
+        num_turns=result.get("num_turns"),
+        duration_ms=result.get("duration_ms"),
+        denials=denials,
+        error=str(result.get("result"))[:500] if result.get("is_error") else None,
+        **common,
+    )
+
+
+def translate(
+    variant: Variant,
+    cases: list[Case],
+    out_dir: Path,
+    settings: CiSettings,
+    mode: str,
+    env: Mapping[str, str],
+    extra: list[str],
+    *,
+    exec_fn: Exec = subprocess.run,
+    retries: int = 1,
+    timeout: int = 3600,
+) -> TranslateRun:
+    talk = variant.path / "talks" / BENCH_TALK
+    talk.mkdir(parents=True, exist_ok=True)
+    (talk / "transcript_en.txt").write_text(compose_talk(cases), encoding="utf-8")
+    prompt = render((variant.path / TEMPLATE_REL).read_text(encoding="utf-8"), BENCH_TALK)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    uk = talk / "transcript_uk.txt"
+    meta, raw = RunMeta(False, error="not run"), ""
+    for _ in range(retries + 1):
+        uk.unlink(missing_ok=True)
+        proc = exec_fn(
+            claude_cmd(settings, prompt, extra),
+            cwd=variant.path,
+            env=dict(env),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        (out_dir / "stream.jsonl").write_text(proc.stdout or "", encoding="utf-8")
+        meta = parse_stream((proc.stdout or "").splitlines(), variant.path)
+        if proc.returncode != 0 and meta.ok:
+            meta = RunMeta(
+                **{**asdict(meta), "ok": False, "error": f"exit {proc.returncode}: {(proc.stderr or '')[-300:]}"}
+            )
+        if meta.ok:
+            break
+    raw = uk.read_text(encoding="utf-8") if meta.ok and uk.exists() else ""
+    (out_dir / "transcript_uk.txt").write_text(raw, encoding="utf-8")
+    paragraphs = split_output(raw, len(cases)) if raw else None
+    (out_dir / "meta.json").write_text(
+        json.dumps(
+            {**asdict(meta), "mode": mode, "prompt_from": variant.prompt_from, "valid": paragraphs is not None},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return TranslateRun(meta, paragraphs, raw)
+
+
+def _judge_payload(cases: list[Case], paragraphs: list[str]) -> str:
+    rows = [
+        {"case_id": c.id, "en": c.en, "reference_uk": c.reference_uk, "output_uk": p}
+        for c, p in zip(cases, paragraphs, strict=True)
+    ]
+    return json.dumps(rows, ensure_ascii=False, indent=1)
+
+
+def _json_array(text: str) -> list:
+    start, end = text.find("["), text.rfind("]")
+    if start < 0 or end <= start:
+        raise ValueError("judge reply has no JSON array")
+    return json.loads(text[start : end + 1])
+
+
+def judge(
+    cases: list[Case],
+    paragraphs: list[str],
+    glossary_dir: Path,
+    out_dir: Path,
+    settings: CiSettings,
+    env: Mapping[str, str],
+    extra: list[str],
+    *,
+    exec_fn: Exec = subprocess.run,
+    timeout: int = 1800,
+) -> tuple[list[Finding], float | None]:
+    """Term errors in a variant's output, judged against that variant's own rules."""
+    template = JUDGE_PROMPT.read_text(encoding="utf-8")
+    prompt = template.replace("{{rules}}", (Path(glossary_dir) / "AGENTS.md").read_text(encoding="utf-8")).replace(
+        "{{cases}}", _judge_payload(cases, paragraphs)
+    )
+    judge_settings = CiSettings(settings.model, ["--max-turns", "3", "--tools", ""])
+    proc = exec_fn(
+        claude_cmd(judge_settings, prompt, extra, output="json"),
+        cwd=out_dir.parent if out_dir.parent.exists() else None,
+        env=dict(env),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "judge.json").write_text(proc.stdout or "", encoding="utf-8")
+    reply = json.loads(proc.stdout)
+    findings = [
+        Finding(
+            str(f["case_id"]),
+            str(f.get("term", "")),
+            str(f.get("written", "")),
+            str(f.get("required", "")),
+            f.get("severity", "minor"),
+        )
+        for f in _json_array(str(reply.get("result", "")))
+    ]
+    return findings, reply.get("total_cost_usd")

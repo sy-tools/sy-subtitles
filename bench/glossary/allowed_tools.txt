@@ -1,0 +1,17 @@
+# Tools the translator agent may use in a bench run, instead of
+# --dangerously-skip-permissions. Writes are confined to the working tree
+# (--permission-mode acceptEdits). No network, no interpreters, no git.
+# Every run records permission denials: grow this list from evidence.
+Read
+Write
+Edit
+Glob
+Grep
+Bash(cat:*)
+Bash(grep:*)
+Bash(wc:*)
+Bash(ls:*)
+Bash(head:*)
+Bash(tail:*)
+Bash(diff:*)
+Bash(sed -n:*)
