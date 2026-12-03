@@ -107,6 +107,7 @@ All LLM calls go through one injectable runner function, so every deterministic 
   - a regex that does not compile;
   - a newline inside `en`.
 - Produces: `load_case_ids_at(repo: Path, ref: str, rel: str = "bench/glossary/cases.yaml") -> set[str]`. Uses `git show ref:rel`; a missing file returns an empty set.
+- Produces: `load_cases_at(repo: Path, ref: str, fallback: Path) -> tuple[list[Case], Literal["ref","bench"]]`. Reads the candidate's cases via `git show`; when the ref has no file, returns `load_cases(fallback)` and `"bench"`.
 - Produces: `compose_talk(cases: list[Case]) -> str`. Four header lines (`1 January 2000`, `Glossary bench`, `Bench`, `Talk Language: English | Transcript (English) – VERIFIED`), a blank line, then one `en` per line, ending with a newline.
 - Produces: `split_output(text: str, n: int) -> list[str] | None`. The body is everything after the first blank line; blank lines and trailing whitespace are dropped. Returns `None` when the count is not `n`.
 
@@ -120,6 +121,7 @@ All LLM calls go through one injectable runner function, so every deterministic 
   - `test_split_output_tolerates_trailing_blank_lines`
   - `test_split_output_returns_none_on_count_mismatch`
   - `test_case_ids_at_ref_without_file_is_empty` (tmp git repo fixture)
+  - `test_cases_at_ref_fall_back_to_bench_file`
 - [ ] **Step 2: Run and see them fail.** `…pytest tests/test_bench_cases.py -v` → FAIL.
 - [ ] **Step 3: Implement `tools/bench_cases.py` and the seed `cases.yaml`.** One `puja` case, one `control` ґ case.
 - [ ] **Step 4: Run and see them pass.**
@@ -251,7 +253,7 @@ All LLM calls go through one injectable runner function, so every deterministic 
   - **Judge** (full mode only);
   - **Isolation** (config dir, MCP strict, token source).
 - Produces the CLI:
-  - `run --base REF --candidate REF --mode cheap|full [--runs N] [--out DIR]`. Cheap = `core` cases, 1 run, no judge. Full = all cases, `--runs` (default 3), judge on. The two variants run in parallel threads; the runs of one variant run in sequence.
+  - `run --base REF --candidate REF --mode cheap|full [--runs N] [--out DIR]`. Cheap = `core` cases, 1 run, no judge. Full = all cases, `--runs` (default 3), judge on. Cases come from `load_cases_at(repo, candidate, bench file)`, base ids from `load_case_ids_at(repo, base)`; the report states where the cases came from. The two variants run in parallel threads; the runs of one variant run in sequence.
   - `report DIR` rescores the saved runs.
   - `size --base REF --candidate REF` needs no LLM.
   - Each run writes `DIR/<variant>/<run-n>/…` and `DIR/report.md`, and prints the report path and the total cost.
