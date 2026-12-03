@@ -1,0 +1,97 @@
+"""Glossary bench variants: a ref's glossary in a throwaway worktree, and its size.
+
+A variant is the bench checkout with ``glossary/`` (and the translator prompt
+template, when the ref has one) taken from a git ref. Everything else stays the
+bench's, so two variants differ only in what the glossary change touches.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+import yaml
+
+TEMPLATE_REL = "templates/translate_prompt.md"
+
+
+@dataclass(frozen=True)
+class Variant:
+    ref: str
+    path: Path
+    prompt_from: Literal["ref", "bench"]
+
+
+@dataclass(frozen=True)
+class FileSize:
+    bytes: int
+    chars: int
+    lines: int
+    entries: int | None
+
+
+def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=check)
+
+
+@contextmanager
+def materialize(repo: Path, ref: str) -> Iterator[Variant]:
+    tmp = Path(tempfile.mkdtemp(prefix="glossary-bench-"))
+    path = tmp / "wt"
+    _git(repo, "worktree", "add", "--detach", str(path), "HEAD")
+    try:
+        shutil.rmtree(path / "glossary", ignore_errors=True)  # a file the ref deleted must not linger
+        _git(path, "checkout", ref, "--", "glossary/")
+        has_template = _git(repo, "cat-file", "-e", f"{ref}:{TEMPLATE_REL}", check=False).returncode == 0
+        if has_template:
+            _git(path, "checkout", ref, "--", TEMPLATE_REL)
+        yield Variant(ref, path, "ref" if has_template else "bench")
+    finally:
+        _git(repo, "worktree", "remove", "--force", str(path), check=False)
+        shutil.rmtree(tmp, ignore_errors=True)
+        _git(repo, "worktree", "prune", check=False)
+
+
+def _entries(path: Path, text: str) -> int | None:
+    if path.suffix not in (".yaml", ".yml"):
+        return None
+    data = yaml.safe_load(text)
+    return len(data) if isinstance(data, list) else None
+
+
+def glossary_size(glossary_dir: Path) -> dict[str, FileSize]:
+    sizes = {}
+    for path in sorted(Path(glossary_dir).iterdir()):
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            sizes[path.name] = FileSize(len(text.encode("utf-8")), len(text), text.count("\n"), _entries(path, text))
+    return sizes
+
+
+def _minus(a: FileSize | None, b: FileSize | None) -> FileSize:
+    zero = FileSize(0, 0, 0, None)
+    a, b = a or zero, b or zero
+    entries = (a.entries or 0) - (b.entries or 0) if a.entries is not None or b.entries is not None else None
+    return FileSize(a.bytes - b.bytes, a.chars - b.chars, a.lines - b.lines, entries)
+
+
+def _sum(sizes: dict[str, FileSize]) -> FileSize:
+    return FileSize(
+        sum(s.bytes for s in sizes.values()),
+        sum(s.chars for s in sizes.values()),
+        sum(s.lines for s in sizes.values()),
+        None,
+    )
+
+
+def size_delta(base: dict[str, FileSize], cand: dict[str, FileSize]) -> dict[str, FileSize]:
+    """Candidate minus base, per file and in total."""
+    delta = {name: _minus(cand.get(name), base.get(name)) for name in sorted(set(base) | set(cand))}
+    delta["total"] = _minus(_sum(cand), _sum(base))
+    return delta
