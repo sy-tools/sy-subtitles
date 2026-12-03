@@ -69,12 +69,31 @@ See `glossary/README.md` for the full source list.
 
 ## Capitalization of Spiritual Terms
 
-- Дхарма – uppercase (spiritual principle)
-- Інкарнація – uppercase (Divine Incarnation)
-- Пуджа – uppercase (ceremony name)
-- Дух – uppercase (Spirit as divine essence)
-- Істина/Істини – uppercase (absolute Truth)
-- Стопи – uppercase (Lotus Feet of Deity/Mother)
+Case follows **meaning**: uppercase for the sacred or higher sense, lowercase
+for the ordinary one. Do not copy the case of the English transcript – it is
+inconsistent there (e.g. *puja* is lowercase in most EN occurrences). Only when
+the meaning is genuinely ambiguous, follow the case of the EN original.
+Examples and corpus usage: `terms_context.yaml`.
+
+| Term | Uppercase | Lowercase |
+|---|---|---|
+| Пуджа | a puja in Sahaja Yoga to Shri Mataji or a Deity; puja names (Шрі Фатіма Пуджа) | temple and ritualistic pujas (пуджа мурті); compounds (ґхата-пуджа); Sanskrit quotes; пуджарі (temple priest) – always lowercase |
+| Дхарма | the innate Dharma, the ten valencies; Вішва Нірмала Дхарма | specific duties (стрі / раштра / паті дхарма); дхарми = religions; Sanskrit quotes (Сарва дхарманам); дхармічний – always lowercase. Lowercase is also acceptable wherever EN has lowercase *dharma* |
+| Дух | the Spirit, Atma; Святий Дух | spirits of the dead, bhoots (мертві духи, злі духи); mood, ethos (командний дух, у дусі самоповаги, падати духом) |
+| Істина | the absolute Truth, Sat (шукач Істини) | «це істина» = this is true; one truth among others; the adjective істинний |
+| Стопи | the Feet of Shri Mataji, Deities, Incarnations | human feet (footsoaking, поставте стопи на землю); feet of gurus and people |
+| Ґуру | Shri Mataji, Sat Guru, the Primordial Masters; Принцип Ґуру, Ґуру Пуджа | gurus in general, false gurus; «ви – ґуру» about Sahaja Yogis |
+| Йоґа | **only** in Сахаджа Йоґа | every other yoga: хатха йоґа, крія йоґа, карма йоґа, йоґа нідра; yoga as union (це і є йоґа, йоґа та кшема) |
+| Реалізація | Self-Realization (отримати / дати Реалізацію) | realisation as understanding (better: усвідомлення); ambiguous – follow EN |
+| Принцип | a higher, divine principle (Принцип Ґуру, Принцип Матері) | a principle in general (перший принцип); ambiguous – follow EN |
+| Земля | Mother Earth, also without «Мати» in the same sense; the planet as a celestial body | soil, ground, land, country (сидіти на землі); ambiguous (e.g. «прийшов на цю землю») – follow EN |
+| Майя | Mahamaya, Vishnumaya, Maya as a Deity | illusion (усе це майя) |
+| Таттва | in names: Ґуру Таттва, Ґанеша Таттва, Брахма Таттва | essence, element (прітхві-таттва, відчути її таттву) |
+| Шакті | the Goddess, Adi Shakti, Shakti as a name | powers in general (дев’ять шакті); women as shakti |
+| Мати | Shri Mataji, the Divine Mother, Мати Земля, Kundalini as Mother | human mothers; the verb мати |
+| Боги, Божество | the Deities of the subtle system and of Sahaja Yoga, a specific Deity, Shri Mataji as Божество | generic plural: gods of myths, temple and family deities (якимось божествам) |
+| Царство | Боже Царство / Царство Боже | рослинне / тваринне царство |
+| Інкарнація | always | only «свого роду інкарнація», false incarnations |
 
 ## Ukrainian Orthography
 
