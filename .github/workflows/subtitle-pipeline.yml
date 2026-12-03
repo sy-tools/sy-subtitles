@@ -369,6 +369,7 @@ jobs:
           python -m tools.fake_llm translate --snapshot "${snap%/}" --talk-dir "talks/${TALK_ID}"
 
       - name: Translate to Ukrainian
+        id: translate
         if: inputs.translate != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         with:
@@ -433,6 +434,22 @@ jobs:
             Do not split one EN paragraph into multiple UK paragraphs.
             Do not use TodoWrite – this runs in CI, no one sees progress updates.
 
+      - name: Keep the translate journal
+        if: "!cancelled() && steps.translate.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.translate.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m tools.llm_journal "$JOURNAL" "$RUNNER_TEMP/journal/translate.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
+
+      - name: Upload the translate journal
+        if: "!cancelled() && steps.translate.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ matrix.talk_id }}__translate
+          path: ${{ runner.temp }}/journal/translate.json
+
       - name: Verify translation
         run: |
           TALK="talks/${{ matrix.talk_id }}"
@@ -480,6 +497,7 @@ jobs:
         run: touch /tmp/review_started
 
       - name: Review translation (2+1)
+        id: review
         if: inputs.review != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         with:
@@ -533,6 +551,22 @@ jobs:
 
             Be thorough but precise. Only change what genuinely needs correction.
             Do not use TodoWrite – this runs in CI, no one sees progress updates.
+
+      - name: Keep the review journal
+        if: "!cancelled() && steps.review.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.review.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m tools.llm_journal "$JOURNAL" "$RUNNER_TEMP/journal/review.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
+
+      - name: Upload the review journal
+        if: "!cancelled() && steps.review.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ matrix.talk_id }}__review
+          path: ${{ runner.temp }}/journal/review.json
 
       # A usage-limit stop ends the Claude CLI with exit code 0, so the step
       # succeeds even if the agent died mid-corrections. The prompt makes the
@@ -930,6 +964,7 @@ jobs:
             --timing-source "${TIMING_SOURCE}"
 
       - name: Build timecodes (Claude)
+        id: build_llm
         if: inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         env:
@@ -1015,6 +1050,22 @@ jobs:
             Read and emitted with Write. If you find yourself about to run
             Bash with multi-line Python that computes start/end times, stop
             and match each UK block by meaning instead.
+
+      - name: Keep the build journal
+        if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.build_llm.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m tools.llm_journal "$JOURNAL" "$RUNNER_TEMP/journal/build.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
+
+      - name: Upload the build journal
+        if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ needs.prepare-build.outputs.talk_id }}__build__video__${{ matrix.video_slug }}
+          path: ${{ runner.temp }}/journal/build.json
 
       - name: Validate timecodes format
         env:

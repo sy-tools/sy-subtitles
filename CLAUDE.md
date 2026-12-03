@@ -362,6 +362,10 @@ that live nowhere else.
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.
+- `llm_journal` — keeps each LLM step's full journal (`journal__*` artifacts).
+  claude-code-action truncates the step log, so the journal is where to read
+  what the agent did. Secrets are redacted: GitHub masks them in logs, never in
+  artifacts.
 <!-- tool-index:end -->
 
 ## Glossary
