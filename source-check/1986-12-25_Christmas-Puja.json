@@ -1,0 +1,44 @@
+{
+ "talk_id": "1986-12-25_Christmas-Puja",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-English-Marathi-Pune-India-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Christmas-Puja-Talk-English-Marathi-Pune-India-DP",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Christmas-Puja-English-Marathi-Pune-India-DP",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1090911,
+   "text": "Today intentionally I have spoken in the English language. Since all Pune Sahaja Yogis know English, I do not have to explain further. On the Christmas day something has to be told to them about…",
+   "witness": "srt",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/1986-12-25_Christmas-Puja/meta.yaml": "56c3893654dbfd13194d26e2b1604bd7f3c5f41b",
+  "talks/1986-12-25_Christmas-Puja/transcript_en.txt": "84403ae69f8a8880cabe211f430611ec640ed873",
+  "talks/1986-12-25_Christmas-Puja/Christmas-Puja-English-Marathi-Pune-India-DP/source/en.srt": "394cdcfe865202f91a36e1f2969e6c0a3c252e62",
+  "talks/1986-12-25_Christmas-Puja/Christmas-Puja-English-Marathi-Pune-India-DP/source/whisper.json": "8d55913274ea38342541b7e3a9148c10f0405fb8",
+  "talks/1986-12-25_Christmas-Puja/Christmas-Puja-Talk-English-Marathi-Pune-India-DP/source/en.srt": "00597606cfee75e32603796dccde26779e9ffeca",
+  "talks/1986-12-25_Christmas-Puja/Christmas-Puja-Talk-English-Marathi-Pune-India-DP/source/whisper.json": "f4f5cb84e496a70674012a971c2c55f9b81abcd3"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}
