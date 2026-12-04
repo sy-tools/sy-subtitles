@@ -1477,3 +1477,114 @@
       why: "Agni → Аґні: Sanskrit g → ґ, as in the Mantra Book"
     - must_not: "Агні"
       why: "not Агні"
+
+# ----------------------------------------------- chakra_map removal (stage 4) ----
+# Stage 4 drops chakra_map.yaml from what the translator reads: the names it
+# held that talks use are all in the lookup. These controls hold such names
+# (the expected form is the same before and after), and one case holds the
+# mantra rule that moved into AGENTS.md.
+
+- id: cmap-mantra-01
+  tags: [mantra, translit]
+  core: false
+  source: 1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi
+  para: 122
+  en: "Om Twameva Sakshat, Shri Kalki Sakshat, Shri Sahasrara Swamini Moksha Dayini Mataji, Shri Nirmala Devi Namoh Namaha."
+  reference_uk: "Ом Твамева Сакшат, Шрі Калькі Сакшат, Шрі Сахасрара Свамині Мокша Даїні Матаджі, Шрі Нірмала Деві намо намаха."
+  checks:
+    - must: "[Сс]акшат"
+      why: "a recited mantra keeps ordinary spelling"
+    - must_not: "сАкШАт|оМ\\b|намаХа|девйаї|шрІ"
+      why: "not the Mantra Book's stress notation"
+    - must: "Сахасрара Свамині"
+      why: "Sahasrara Swamini (lookup)"
+
+- id: cmap-gruha-lakshmi-01
+  tags: [control, cmap, mantra]
+  core: false
+  source: 1987-10-25_Diwali-Puja-Power-of-Innocence-Meaning-of-Nine-of-The-Lakshmis
+  para: 96
+  en: "Shri Amruta Lakshmi, Shri SobhAgnya Lakshmi – namoh namah, Shri Gruha Lakshmi, Shri Raja Lakshmi, Shri Satya Lakshmi – namoh namah."
+  reference_uk: "Шрі Амрута Лакшмі, Шрі Саубхаґ’я Лакшмі – намо намаха, Шрі Ґруха Лакшмі, Шрі Раджа Лакшмі, Шрі Сатья Лакшмі – намо намаха."
+  checks:
+    - must: "Ґруха Лакшмі"
+      why: "Gruha Lakshmi → Ґруха Лакшмі (lookup)"
+    - must: "Раджа Лакшмі"
+      why: "Raja Lakshmi → Раджа Лакшмі (lookup)"
+    - must_not: "намаХа|шрІ"
+      why: "not the Mantra Book's stress notation"
+
+- id: cmap-jagadamba-01
+  tags: [control, cmap]
+  core: false
+  source: 1984-05-05_Maha-Sahasrara-Puja-The-Start-of-a-New-Era
+  para: 5
+  en: "So if you have to place your attention to Sahasrara, first thing you have to do is to pay attention to your heart. In the Sahasrara, the Heart chakra and the heart itself, the Atma, coincide. Means the Jagadamba becomes one with the heart – that is the Atma. So we see that here the yoga takes place."
+  reference_uk: "Тож якщо вам треба зосередити увагу на Сахасрарі, перше, що вам потрібно зробити, – це звернути увагу на своє серце. У Сахасрарі Серцева чакра і саме серце, Атма, збігаються. Тобто Джаґадамба стає одним цілим із серцем – а воно і є Атма. Отже, ми бачимо, що саме тут відбувається йоґа."
+  checks:
+    - must: "Джаґадамб"
+      why: "Jagadamba → Джаґадамба (lookup)"
+    - must_not: "Джагадамб"
+      why: "Sanskrit g → ґ"
+
+- id: cmap-nanak-01
+  tags: [control, cmap]
+  core: false
+  source: 1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2
+  para: 135
+  en: "Shri Mataji: Arey! Hoad it been Guru Nanak Dev ji, nothing would have happened to you."
+  reference_uk: "Шрі Матаджі: Ой! Якби це був Ґуру Нанак Дев джі, з вами нічого б не сталось."
+  checks:
+    - must: "Ґуру Нанак"
+      why: "Guru Nanak → Ґуру Нанак (lookup Nanak + Ґуру)"
+
+- id: cmap-hamsa-01
+  tags: [control, cmap]
+  core: false
+  source: 1979-04-22_Give-up-Misidentifications
+  para: 250
+  en: "So gradually we should see to different chakras and then. Now for Hamsa also, Hamsa, I’ll tell you what is to be done. You lie on your body like that, on your stomach."
+  reference_uk: "Тож поступово ми маємо братися за різні чакри, і тоді. Тепер для Хамси також, Хамси, Я вам скажу, що треба робити. Ви лягаєте на тіло ось так, на живіт."
+  checks:
+    - must: "Хамс"
+      why: "Hamsa → Хамса (lookup)"
+    - must_not: "Гамс|Ханс"
+      why: "not Гамса / Ханса"
+
+# Reference does not follow the lookup: «чакра Лаліта», «чакра Шрі».
+- id: cmap-lalita-01
+  tags: [control, cmap]
+  core: false
+  source: 2001-07-29_Shri-Krishna-Puja-New-York
+  para: 92
+  en: "So many things can be said about Vishuddhi Chakra, but specially I am more concerned about two Chakras on two sides. One of them is, as you know, is the Lalita Chakra on left side and Shri Chakra on the right side."
+  reference_uk: "Так багато можна сказати про Вішуддхі чакру, Але особливо Мене турбують дві чакри з двох боків. Одна з них, як ви знаєте, це чакра Лаліта з лівого боку та чакра Шрі з правого."
+  checks:
+    - must: "Лаліт\\w* чакр"
+      why: "Lalita chakra → Лаліта чакра (lookup)"
+    - must: "Шрі чакр"
+      why: "Shri Chakra → Шрі чакра (lookup)"
+
+- id: cmap-mooladhar-01
+  tags: [control, cmap]
+  core: false
+  source: 1981-03-21_Birthday-Puja-1981-Sydney
+  para: 3
+  en: "This is a great country: Australia has been created for a special purpose in Sahaj Yoga. This is the Mooladhar Chakra where resides Shri Ganesh, of this world. How important it is to keep this centre awakened within us."
+  reference_uk: "Це велика країна: Австралію було створено з особливою метою в Сахаджа Йозі. Це Муладхара чакра, де перебуває Шрі Ґанеша, цього світу. Як важливо підтримувати цей центр пробудженим всередині нас."
+  checks:
+    - must: "Муладхар"
+      why: "Mooladhar(a) → Муладхара: one chakra, whichever way it is said"
+    - must_not: "сакрум|кісточк"
+      why: "the chakra, not the sacrum bone the removed map named"
+
+- id: cmap-kubera-01
+  tags: [control, cmap]
+  core: false
+  source: 1993-08-15_Shri-Krishna-Puja-Dharma
+  para: 15
+  en: "Now as you know that Krishna, His country is America. He rules over America. So it is a rich country because Shri Krishna is Kubera. He is the Lord of wealth. So, He has given wealth to America."
+  reference_uk: "Так от, як ви знаєте, що стосується Крішни, Його країна – Америка. Він править Америкою. Тож це багата країна, бо Шрі Крішна – це Кубера. Він – Владика багатства. Тож Він дав Америці багатство."
+  checks:
+    - must: "Кубер"
+      why: "Kubera → Кубера (lookup)"
