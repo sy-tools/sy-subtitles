@@ -368,7 +368,15 @@ jobs:
           fi
           python -m tools.fake_llm translate --snapshot "${snap%/}" --talk-dir "talks/${TALK_ID}"
 
+      - name: Render translate prompt
+        id: translate_prompt
+        if: inputs.translate != false && inputs.dry_run != true
+        env:
+          TALK_ID: ${{ matrix.talk_id }}
+        run: python -m tools.render_prompt templates/translate_prompt.md --talk-id "$TALK_ID" --github-output prompt
+
       - name: Translate to Ukrainian
+        id: translate
         if: inputs.translate != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         with:
@@ -377,61 +385,23 @@ jobs:
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 80 --dangerously-skip-permissions --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
-          prompt: |
-            You are translating a Sahaja Yoga lecture from English to Ukrainian.
+          prompt: ${{ steps.translate_prompt.outputs.prompt }}
 
-            REQUIRED READING – read these files before translating:
-            1. glossary/AGENTS.md – transliteration conventions, capitalization rules
-            2. glossary/terms_lookup.yaml – EN→UK term dictionary (374 terms)
-            3. glossary/terms_context.yaml – disambiguation context for ambiguous terms
-            4. glossary/chakra_map.yaml – chakra/deity/channel mapping
-            5. talks/${{ matrix.talk_id }}/transcript_en.txt – English source transcript
-            (CLAUDE.md is auto-loaded – no need to read it)
+      - name: Keep the translate journal
+        if: "!cancelled() && steps.translate.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.translate.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m tools.llm_journal "$JOURNAL" "$RUNNER_TEMP/journal/translate.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
 
-            TASK:
-            Translate the full English transcript into Ukrainian and write it to:
-              talks/${{ matrix.talk_id }}/transcript_uk.txt
-
-            RULES:
-            - Translate the header lines too (date, title, location, language line)
-            - Header format: translate date to Ukrainian, translate title and location, last header line must start with "Мова промови:"
-              Example: "Talk Language: English | Transcript (English) – VERIFIED"
-                     → "Мова промови: англійська | Транскрипт (українська)"
-            - Separate header from body with one blank line
-            - Preserve paragraph structure: one EN paragraph = one UK paragraph
-            - One paragraph per line (single \n between paragraphs)
-            - Follow ALL language rules from CLAUDE.md
-            - Use glossary terms consistently (terms_lookup.yaml + terms_context.yaml)
-            - Follow transliteration conventions from glossary/AGENTS.md (ґ not г for Sanskrit g, дх for dh, і for short i)
-            - Translate with devotion, precision, and respect for the sacred meaning
-
-            READING STRATEGY:
-            Read the entire transcript_en.txt in ONE Read call (do not use sed/head/tail to read in pieces).
-            Read all glossary files in parallel in one turn.
-
-            WRITING STRATEGY (important – the transcript is too large for a single Write):
-            Write the translation in LARGE chunks of ~15-20 KB each using bash:
-            ```bash
-            # First chunk – create file (aim for ~20-30 paragraphs per chunk)
-            cat > talks/${{ matrix.talk_id }}/transcript_uk.txt << 'UKEOF'
-            Перший абзац...
-            ...багато абзаців...
-            UKEOF
-
-            # Next chunks – APPEND
-            cat >> talks/${{ matrix.talk_id }}/transcript_uk.txt << 'UKEOF'
-            Наступний абзац...
-            ...багато абзаців...
-            UKEOF
-            ```
-            Use 3-5 chunks TOTAL for the whole file. Do NOT write small chunks of 5-10 lines.
-            Do not summarize, abbreviate, or skip any paragraphs.
-            After writing, verify paragraph count matches EN (grep -c '^.' on both files).
-            If counts differ – you MUST fix the translation before finishing.
-            Every EN paragraph must correspond to exactly one UK paragraph, in the same order.
-            Do not merge multiple EN paragraphs into one UK paragraph.
-            Do not split one EN paragraph into multiple UK paragraphs.
-            Do not use TodoWrite – this runs in CI, no one sees progress updates.
+      - name: Upload the translate journal
+        if: "!cancelled() && steps.translate.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ matrix.talk_id }}__translate
+          path: ${{ runner.temp }}/journal/translate.json
 
       - name: Verify translation
         run: |
@@ -480,6 +450,7 @@ jobs:
         run: touch /tmp/review_started
 
       - name: Review translation (2+1)
+        id: review
         if: inputs.review != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         with:
@@ -533,6 +504,22 @@ jobs:
 
             Be thorough but precise. Only change what genuinely needs correction.
             Do not use TodoWrite – this runs in CI, no one sees progress updates.
+
+      - name: Keep the review journal
+        if: "!cancelled() && steps.review.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.review.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m tools.llm_journal "$JOURNAL" "$RUNNER_TEMP/journal/review.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
+
+      - name: Upload the review journal
+        if: "!cancelled() && steps.review.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ matrix.talk_id }}__review
+          path: ${{ runner.temp }}/journal/review.json
 
       # A usage-limit stop ends the Claude CLI with exit code 0, so the step
       # succeeds even if the agent died mid-corrections. The prompt makes the
@@ -930,6 +917,7 @@ jobs:
             --timing-source "${TIMING_SOURCE}"
 
       - name: Build timecodes (Claude)
+        id: build_llm
         if: inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         env:
@@ -1015,6 +1003,22 @@ jobs:
             Read and emitted with Write. If you find yourself about to run
             Bash with multi-line Python that computes start/end times, stop
             and match each UK block by meaning instead.
+
+      - name: Keep the build journal
+        if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.build_llm.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m tools.llm_journal "$JOURNAL" "$RUNNER_TEMP/journal/build.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
+
+      - name: Upload the build journal
+        if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ needs.prepare-build.outputs.talk_id }}__build__video__${{ matrix.video_slug }}
+          path: ${{ runner.temp }}/journal/build.json
 
       - name: Validate timecodes format
         env:

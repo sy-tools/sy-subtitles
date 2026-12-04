@@ -350,6 +350,9 @@ that live nowhere else.
 
 **Run by workflows, rarely by hand**
 `builder_data`, `fake_llm`, `verify_snapshot`, `workflow_validation_cli`, and:
+- `render_prompt` — fills an LLM step's prompt template (`templates/translate_prompt.md`)
+  for the workflow. The prompt is a file, not inline YAML, so the glossary bench
+  runs the exact prompt CI runs.
 - `render_gate` — blocks until a detached burn encode passes a percentage. Each
   gate step in `burn-subtitles.yml` is one call, and a step *completing* is the
   only live progress channel the SPA has into a running job.
@@ -362,6 +365,10 @@ that live nowhere else.
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.
+- `llm_journal` — keeps each LLM step's full journal (`journal__*` artifacts).
+  claude-code-action truncates the step log, so the journal is where to read
+  what the agent did. Secrets are redacted: GitHub masks them in logs, never in
+  artifacts.
 <!-- tool-index:end -->
 
 ## Glossary
