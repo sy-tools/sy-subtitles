@@ -55,7 +55,7 @@ def _g_misspelled_prefixes() -> set[str]:
 
 
 def test_the_prompts_name_the_glossary_files():
-    assert len(_agent_read()) >= 3
+    assert {p.name for p in _agent_read()} >= {"AGENTS.md", "terms_lookup.yaml"}
 
 
 @pytest.mark.parametrize("path", _agent_read(), ids=lambda p: p.name)
@@ -113,3 +113,22 @@ def test_lookup_entries_carry_en_uk_and_at_most_a_context():
 
 def test_every_glossary_file_the_prompts_name_exists():
     assert [p.name for p in _agent_read() if not p.exists()] == []
+
+
+def _pairs(node):
+    if isinstance(node, dict):
+        if {"en", "uk"} <= node.keys():
+            yield node["en"]
+        for v in node.values():
+            yield from _pairs(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _pairs(v)
+
+
+@pytest.mark.parametrize("path", [p for p in _agent_read() if p.suffix in (".yaml", ".yml")], ids=lambda p: p.name)
+def test_agents_read_en_uk_pairs_from_the_lookup_only(path):
+    # a pair nested in a map is a second dictionary: it already disagreed with the lookup
+    # (Бхаїраві, Муладхар) without any test noticing
+    if path.name != "terms_lookup.yaml":
+        assert list(_pairs(yaml.safe_load(path.read_text(encoding="utf-8")))) == []

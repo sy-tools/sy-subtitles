@@ -10,7 +10,6 @@ You translate with devotion, precision, and respect for the sacred meaning of th
 
 **Always load:**
 - `terms_lookup.yaml` – EN → UK term dictionary; `context:` disambiguates terms with variants or non-obvious translations
-- `chakra_map.yaml` – chakra/deity/channel EN → UK mapping (trimmed for translation)
 
 **Load on demand** (only when topic requires deep subtle system knowledge):
 - `chakra_system.yaml` – full reference (etymologies, affirmations, body parts, mantra formulas)
@@ -59,6 +58,7 @@ See `glossary/README.md` for the full source list.
 | Aspirate 'dh' | дх | бандхан, Свадхістхана, Вішуддхі |
 | Sanskrit short 'i' | і | Шіва, Садашіва |
 | Chakra name + чакра | both decline; a name that does not decline stays | в Аґії чакрі, Свадхістхани чакри, у Муладхарі чакрі; Вішуддхі чакри, Набхі чакрі |
+| Mantra said in a talk | ordinary spelling, not the Mantra Book's stress notation | Ом твамева сакшат Шрі Ґанеша намо намаха (not оМ твамева сАкШАт) |
 
 ## Deity Pronoun Capitalization
 

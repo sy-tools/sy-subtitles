@@ -62,7 +62,6 @@ sy-subtitles/
 │               └── report.txt      # Validation report
 ├── glossary/                       # Translation knowledge base
 │   ├── terms_lookup.yaml           # EN→UK terms, with disambiguation context
-│   ├── chakra_map.yaml             # Chakra/deity mappings
 │   └── chakra_system.yaml          # Full subtle system reference
 ├── tools/                          # Python tooling (see tools/ for full listing)
 │   ├── download.py                 # Fetch from amruta.org (local only)

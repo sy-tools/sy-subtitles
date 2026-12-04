@@ -3,8 +3,7 @@ You are translating a Sahaja Yoga lecture from English to Ukrainian.
 REQUIRED READING – read these files before translating:
 1. glossary/AGENTS.md – transliteration conventions, capitalization rules
 2. glossary/terms_lookup.yaml – EN→UK term dictionary; `context:` disambiguates where a term needs it
-3. glossary/chakra_map.yaml – chakra/deity/channel mapping
-4. talks/{{talk_id}}/transcript_en.txt – English source transcript
+3. talks/{{talk_id}}/transcript_en.txt – English source transcript
 (CLAUDE.md is auto-loaded – no need to read it)
 
 TASK:
