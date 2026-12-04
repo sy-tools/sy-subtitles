@@ -82,7 +82,7 @@ the meaning is genuinely ambiguous, follow the case of the EN original.
 | Істина | the absolute Truth, Sat (шукач Істини) | «це істина» = this is true; one truth among others; the adjective істинний |
 | Стопи | the Feet of Shri Mataji, Deities, Incarnations | human feet (footsoaking, поставте стопи на землю); feet of gurus and people |
 | Ґуру | Shri Mataji, Sat Guru, the Primordial Masters; Принцип Ґуру, Ґуру Пуджа | gurus in general, false gurus; «ви – ґуру» about Sahaja Yogis |
-| Йоґа | **only** in Сахаджа Йоґа | every other yoga: хатха йоґа, крія йоґа, карма йоґа, йоґа нідра; yoga as union (це і є йоґа, йоґа та кшема) |
+| Йоґа | Сахаджа Йоґа; Yoga as the union where the EN capitalises it deliberately and consistently (the land of Yoga, «our Yoga») | named practices, whatever the EN case: хатха йоґа, крія йоґа, карма йоґа, йоґа нідра; yoga as union written lowercase in EN (це і є йоґа, йоґа та кшема) |
 | Реалізація | Self-Realization (отримати / дати Реалізацію) | realisation as understanding (better: усвідомлення); ambiguous – follow EN |
 | Принцип | a higher, divine principle (Принцип Ґуру, Принцип Матері) | a principle in general (перший принцип); ambiguous – follow EN |
 | Земля | Mother Earth, also without «Мати» in the same sense; the planet as a celestial body | soil, ground, land, country (сидіти на землі); ambiguous (e.g. «прийшов на цю землю») – follow EN |
