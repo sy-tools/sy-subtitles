@@ -379,3 +379,17 @@ def test_reuse_survives_a_changed_check(repo, tmp_path, monkeypatch):
     args = ["run", "--base", "main", "--candidate", "cand2", "--mode", "full", "--runs", "1"]
     assert gb.main(["--repo", str(repo), *args, "--out", str(tmp_path / "s"), "--reuse-base", str(first)]) == 0
     assert len(_translations(calls)) == 1
+
+
+def test_reused_runs_are_not_counted_as_spent_again(repo, tmp_path, monkeypatch, capsys):
+    run, _ = _fake(ANSWERS)  # each translation $0.20, each judge $0.01
+    monkeypatch.setattr(gb, "EXEC", run)
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "2")]) == 0
+    capsys.readouterr()
+    assert (
+        gb.main(["--repo", str(repo), *_args(second, "--mode", "full", "--runs", "2", "--reuse-base", str(first))]) == 0
+    )
+    assert "cost: $0.42" in capsys.readouterr().out
+    verdict = (second / "report.md").read_text(encoding="utf-8").split("\n")[2]
+    assert "Cost $0.42 (reused base runs: $0.42, paid earlier)" in verdict

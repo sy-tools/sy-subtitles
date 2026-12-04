@@ -41,6 +41,7 @@ class ReportContext:
     base: VariantResult
     cand: VariantResult
     base_reused_from: tuple[str, ...] = ()
+    base_reused_cost: float = 0.0
 
 
 def _rate(run: RunScore, ids: set[str]) -> float | None:
@@ -89,8 +90,9 @@ def _verdict(ctx: ReportContext) -> str:
             parts.append(f"{name}: {_pct(b)} → {_pct(c)} ({label(spread(b), spread(c))})")
         else:
             parts.append(f"{name}: no valid runs")
-    cost = _cost(ctx.base) + _cost(ctx.cand)
-    return f"**Verdict ({ctx.mode}):** " + "; ".join(parts) + f". {_size_phrase(ctx)}. Cost ${cost:.2f}."
+    cost = _cost(ctx.base) + _cost(ctx.cand) - ctx.base_reused_cost
+    reused = f" (reused base runs: ${ctx.base_reused_cost:.2f}, paid earlier)" if ctx.base_reused_cost else ""
+    return f"**Verdict ({ctx.mode}):** " + "; ".join(parts) + f". {_size_phrase(ctx)}. Cost ${cost:.2f}{reused}."
 
 
 def _size_phrase(ctx: ReportContext) -> str:

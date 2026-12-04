@@ -102,6 +102,12 @@ def _json_or_empty(path: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def _run_cost(run_dir: Path) -> float:
+    meta, judge = run_dir / "meta.json", run_dir / "judge.json"
+    cost = _json_or_empty(meta).get("cost_usd") or 0 if meta.exists() else 0
+    return cost + (_json_or_empty(judge).get("total_cost_usd") or 0 if judge.exists() else 0)
+
+
 def _load_variant(out: Path, side: str, info: dict, cases) -> VariantResult:
     runs, metas, findings, judge_errors, judge_cost = [], [], [], [], 0.0
     for run_dir in sorted((out / side).glob("run-*"), key=lambda p: int(p.name.split("-")[1])):
@@ -155,6 +161,7 @@ def write_report(out: Path) -> Path:
         base,
         cand,
         tuple(ctx_raw["variants"]["base"].get("reused_from", ())),
+        sum(_run_cost(out / "base" / name) for name in ctx_raw["variants"]["base"].get("reused_runs", ())),
     )
     path = out / "report.md"
     path.write_text(render_report(ctx), encoding="utf-8")
@@ -254,6 +261,7 @@ def cmd_run(args) -> int:
             "ref": args.base,
             "fingerprint": fps["base"],
             "reused_from": [str(d) for d in args.reuse_base],
+            "reused_runs": [f"run-{n}" for n in range(1, len(reused) + 1)],
         }
         for n, src in enumerate(reused, 1):
             shutil.copytree(src, out / "base" / f"run-{n}")
@@ -296,8 +304,8 @@ def cmd_run(args) -> int:
             interrupted = True
             wait(futures)
     path = write_report(out)
-    cost = sum(_json_or_empty(p).get("cost_usd") or 0 for p in out.glob("*/run-*/meta.json"))
-    cost += sum(_json_or_empty(p).get("total_cost_usd") or 0 for p in out.glob("*/run-*/judge.json"))
+    paid_earlier = {out / "base" / name for name in context["variants"]["base"].get("reused_runs", ())}
+    cost = sum(_run_cost(d) for d in out.glob("*/run-*") if d not in paid_earlier)
     print(
         f"report: {path}\ncost: ${cost:.2f}"
         + ("\nstopped: the report covers the runs that finished" if interrupted else "")
