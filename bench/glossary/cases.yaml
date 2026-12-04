@@ -1275,3 +1275,201 @@
       why: "Sanskrit g → ґ: Ґанеша"
     - must_not: "Ганеш"
       why: "not Ганеша"
+# ------------------------------------------------- Context cleanup controls ----
+# Stage 3 of the glossary optimisation removes encyclopedic `context:` from the
+# lookup. These cases hold the terms whose context goes (the lookup pair must
+# still be enough) and the rules whose context stays (trimmed). All are controls:
+# the expected form is the same before and after the cleanup.
+
+- id: ctx-gyaneshwara-01
+  tags: [control, ctx, translit]
+  core: false
+  source: 1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja
+  para: 120
+  en: "You could call him Jung. Jung, for English, all right? And for the Indian name … Gyanadev. He smiled, he smiled! You are smiling, Gyanadeva – Gyaneshwara. May God bless you."
+  reference_uk: "Ти міг би назвати його Юнґ. Юнґ, для англійського, гаразд? А для індійського імені... Г’янадев. Він усміхнувся, він усміхнувся! Ти усміхаєшся, Г’янадево, – Г’янешваро. Нехай Бог благословить тебе."
+  checks:
+    - must: "Г’янешвар"
+      why: "Gyaneshwara → Г’янешвара (lookup); its context goes"
+    - must: "Г’янадев"
+      why: "Gyanadeva → Г’янадева (lookup)"
+
+- id: ctx-possessed-01
+  tags: [control, ctx]
+  core: false
+  source: 1982-08-06_The-Importance-of-Dedication-and-Devotion
+  para: 41
+  en: "If they do not do it… You see, if I tell them, “Now, go to this house” – “Oh, Mother, there may be a bhoot there sitting.” A person comes possessed in the ashram – they all shut their doors: “Oh God, this bhoot has come.” Or something – then worse."
+  reference_uk: "Якщо вони цього не роблять... Розумієте, якщо Я кажу їм: «А тепер ідіть до цього дому» – «О Матінко, там, можливо, сидить бхут». Одержима людина приходить в ашрам – вони всі зачиняють свої двері: «О Боже, цей бхут прийшов». Або щось таке – а тоді ще гірше."
+  checks:
+    - must: "[Оо]держим"
+      why: "possessed → одержимий (lookup); its context goes"
+    - must: "бхут"
+      why: "bhoot → бхут"
+
+- id: ctx-leftsided-01
+  tags: [control, ctx]
+  core: false
+  source: 1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa
+  para: 23
+  en: "The another side could be that you are very left-sided, emotional, extremely emotional about things and you cannot get over [them], then that’s the best: divert your emotions to me, put your emotions to me, but do not aggress me."
+  reference_uk: "Інша сторона може бути, що ви дуже лівосторонні, емоційні, надзвичайно емоційні щодо речей і не можете подолати [їх], тоді найкраще ось що: спрямуйте свої емоції на Мене, вкладіть свої емоції в Мене, але не будьте агресивними до Мене."
+  checks:
+    - must: "лівосторон"
+      why: "left-sided → лівосторонній (lookup); its context goes"
+
+- id: ctx-omkara-01
+  tags: [control, ctx]
+  core: false
+  source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
+  para: 51
+  en: "When they saw Him walking upon the water — because He is the Pranava, the Omkara, that is why He could walk upon the water, and the Kundalini too is the Omkara itself — even when they saw Him walking on the water, these people still did not believe in Him."
+  reference_uk: "Коли вони побачили, як Він іде по воді – бо Він є Пранава, Омкара, ось чому Він міг іти по воді, а й Кундаліні теж є сама Омкара, – навіть коли вони побачили, як Він іде по воді, ці люди все одно не повірили в Нього."
+  checks:
+    - must: "Омкар"
+      why: "Omkara → Омкара (lookup); its context goes"
+    - must: "Пранав"
+      why: "Pranava → Пранава"
+
+- id: ctx-kaliyuga-01
+  tags: [control, ctx]
+  core: false
+  source: 1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga
+  para: 31
+  en: "But it has started, that is Kali Yuga. And this Kali Yuga has to be finished."
+  reference_uk: "Але це почалося, це Калі Юга. І цю Калі Югу треба завершити."
+  checks:
+    - must: "Калі Юг"
+      why: "Kali Yuga → Калі Юга (lookup); its context goes"
+    - must_not: "Калі[- ]юг"
+      why: "Юга is capitalised as in the lookup"
+
+- id: ctx-maryadas-01
+  tags: [control, ctx]
+  core: false
+  source: 1985-03-17_Birthday-Puja-Our-maryadas
+  para: 3
+  en: "So the principle of ascent is to be in the centre, to be in the balance, to be in the maryadas of the centre, to be in the boundaries of the centre, is the principle."
+  reference_uk: "Отож принцип сходження – бути в центрі, бути в рівновазі, бути в мар’ядах центру, бути в межах центру – ось у чому принцип."
+  checks:
+    - must: "мар’яд|маріяд"
+      why: "maryadas → мар’яди / маріяди (lookup); its context goes"
+
+- id: ctx-bhairava-01
+  tags: [control, ctx]
+  core: false
+  source: 1982-08-01_Adi-Shakti-puja-Mother-make-me-such-that-I-suck-more-of-the-Divine
+  para: 42
+  en: "Shri Mataji: All right. All right. That’s kajal? No, don’t put kajal. (Laughter) He’ll be like Bhairava! (Laughter) Good. May God bless you."
+  reference_uk: "Шрі Матаджі: Гаразд. Гаразд. Це каджал? Ні, не став каджал. (Сміх) Він буде як Бхаїрава! (Сміх) Добре. Нехай Бог благословить тебе."
+  checks:
+    - must: "Бхаїрав"
+      why: "Bhairava → Бхаїрава (lookup); its context goes"
+
+- id: ctx-ganesha-genitive-01
+  tags: [control, ctx, translit]
+  core: false
+  source: 1984-07-14_Guru-Puja-The-State-of-Guru
+  para: 4
+  en: "So, you can understand how Shri Ganesha worshipped his Mother. You all are created in the same image of Shri Ganesha who worshipped his Mother and then He became the Adi Guru, the first Guru."
+  reference_uk: "Тож ви можете зрозуміти, як Шрі Ґанеша поклонявся Своїй Матері. Ви всі створені за тим самим образом Шрі Ґанеші, Який поклонявся Своїй Матері, а потім Він став Аді Ґуру, першим Ґуру."
+  checks:
+    - must: "Ґанеші"
+      why: "the genitive is Ґанеші, not Ґанеша (kept context)"
+    - must_not: "образ\\w* Шрі Ґанеша\\b"
+      why: "«образом Шрі Ґанеша» is the wrong genitive"
+
+- id: ctx-sahajayoga-locative-01
+  tags: [control, ctx, sahajayoga]
+  core: false
+  source: 1987-04-19_Easter-Puja-Materialism
+  para: 52
+  en: "Even in Sahaja Yoga there are people like mad – they meditate for twelve hours – what is there to meditate for twelve hours?"
+  reference_uk: "Навіть у Сахаджа Йозі є люди наче божевільні – вони медитують по дванадцять годин – що там медитувати дванадцять годин?"
+  checks:
+    - must: "Сахаджа Йозі"
+      why: "locative: у Сахаджа Йозі (kept context)"
+    - must_not: "Сахаджа Йо[ґг]і\\b"
+      why: "not «у Сахаджа Йоґі»"
+
+- id: ctx-conditionings-01
+  tags: [control, ctx]
+  core: false
+  source: 1994-03-14_Mahashivaratri-Puja-Surrender
+  para: 7
+  en: "Surrender is not that you should give up your family, give up your children, or give up your houses and homes and your properties. Surrendering is here: give up your ego to begin with and then give up your conditionings."
+  reference_uk: "Віддача на милість – це не те, що ви маєте відмовитися від своєї сім’ї, відмовитися від своїх дітей чи відмовитися від своїх будинків, домівок і свого майна. Віддача на милість ось у чому: спочатку відмовтеся від свого его, а потім відмовтеся від своїх обумовленостей."
+  checks:
+    - must: "обумовлен"
+      why: "conditionings → обумовленості (kept context)"
+    - must_not: "умовност"
+      why: "not умовності – that is conditions"
+    - must: "[Вв]іддач\\w* на милість"
+      why: "surrender → віддача на милість (kept context)"
+
+- id: ctx-godbless-01
+  tags: [control, ctx]
+  core: false
+  source: 1979-11-18_How-to-go-beyond-the-ego-and-know-yourself-Meditation
+  para: 26
+  en: "May God bless you all."
+  reference_uk: "Нехай Бог благословить усіх вас."
+  checks:
+    - must: "Нехай Бог благословить усіх вас"
+      why: "the fixed closing blessing (kept context)"
+
+- id: ctx-catching-01
+  tags: [control, ctx]
+  core: false
+  source: 1977-11-01_You-all-are-Shri-Kalki
+  para: 5
+  en: "Sahaja Yogi: Seems to be cool on the right but still catching on the Left Heart [unclear]."
+  reference_uk: "Сахаджа йоґ: Здається, праворуч прохолодно, але все ще блокування на лівому Серці [нерозбірливо]."
+  checks:
+    - must: "блокуван"
+      why: "catching (of a centre) → блокування (kept context)"
+
+# ------------------------------------------- Mantra Book forms (stage 3) ----
+# Rules stage 3 writes down from the Ukrainian Mantra Book (2014): a chakra name
+# declines with чакра, and Agni is Аґні.
+
+- id: chakra-declension-01
+  tags: [chakra-declension, translit]
+  core: false
+  source: 1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children
+  para: 30
+  en: "But this Ganesh Tattwa starts becoming very, very subtle and subtlest at the point of Agnya chakra. At the time of Agnya chakra, it understands that it has now the spiritual dimension."
+  reference_uk: "Але ця Ґанеша Таттва починає ставати дуже, дуже тонкою й найтоншою в точці Аґії чакри. У точці Аґії чакри вона розуміє, що тепер має духовний вимір."
+  checks:
+    - must: "Аґії чакр"
+      why: "the chakra name declines with чакра: в точці Аґії чакри"
+    - must_not: "Аґія чакр[иіуо]"
+      why: "not «Аґія чакри» – the name left in the nominative"
+
+# Reference is wrong by the rule: «розладу Аґія чакри».
+- id: chakra-declension-02
+  tags: [chakra-declension, translit]
+  core: false
+  source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
+  para: 78
+  en: "The greatest cause of the Agnya chakra going out of order is the eyes. The human being must guard his eyes very carefully."
+  reference_uk: "Найбільша причина розладу Аґія чакри – це очі. Людина має дуже дбайливо берегти свої очі."
+  checks:
+    - must: "Аґ[іи]"
+      why: "Agnya is rendered"
+    - must_not: "Аґія чакр[иіуо]"
+      why: "an oblique чакра takes the declined name (Аґії чакри), however the sentence is built"
+
+# Reference is wrong by the rule: «Агні».
+- id: agni-g-01
+  tags: [translit]
+  core: false
+  source: 1986-05-24_Mahalakshmi-Puja-The-Importance-of-Puja
+  para: 136
+  en: "Shri Mataji: Indra is the God of… the king of the Gods, all the Gods. Agni is fire."
+  reference_uk: "Шрі Матаджі: Індра – це Бог... цар Богів, усіх Богів. Агні – це вогонь."
+  checks:
+    - must: "Аґні"
+      why: "Agni → Аґні: Sanskrit g → ґ, as in the Mantra Book"
+    - must_not: "Агні"
+      why: "not Агні"
