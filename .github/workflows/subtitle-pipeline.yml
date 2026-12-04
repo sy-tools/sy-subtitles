@@ -383,7 +383,7 @@ jobs:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 80 --dangerously-skip-permissions --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_args: "--max-turns 80 --dangerously-skip-permissions --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: ${{ steps.translate_prompt.outputs.prompt }}
 
@@ -457,7 +457,7 @@ jobs:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 60 --dangerously-skip-permissions --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_args: "--max-turns 60 --dangerously-skip-permissions --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: |
             Perform a 2+1 language review on the Ukrainian translation.
@@ -468,7 +468,6 @@ jobs:
             3. templates/language_review_template.md – review process and table format
             4. glossary/AGENTS.md – SY terminology and capitalization rules
             5. glossary/terms_lookup.yaml – term dictionary, with disambiguation context where a term needs it
-            (CLAUDE.md is auto-loaded – no need to read it)
 
             PROCESS (follow templates/language_review_template.md):
 
@@ -481,7 +480,7 @@ jobs:
 
             Step 2 – Reviewer S (SY Domain):
             Check terminology and capitalization:
-            - Deity pronoun capitalization per CLAUDE.md rules
+            - Deity pronoun capitalization per glossary/AGENTS.md rules
             - Glossary term consistency against terms_lookup.yaml
             - SY terminology accuracy
             - Language names lowercase in Ukrainian
