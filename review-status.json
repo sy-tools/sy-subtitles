@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-04T20:36:48.514068+00:00",
+  "updated_at": "2026-12-04T21:49:39.329505+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1442,9 +1442,9 @@
     "1986-12-25_Christmas-Puja": {
       "status": "pending",
       "reviewer": null,
-      "issue_number": null,
-      "updated_at": "2026-12-04T20:36:26Z",
-      "operator_stage": "pipeline",
+      "issue_number": 2088,
+      "updated_at": "2026-12-04T21:49:15Z",
+      "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2084
     }
