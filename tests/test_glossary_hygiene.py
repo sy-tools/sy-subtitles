@@ -55,7 +55,7 @@ def _g_misspelled_prefixes() -> set[str]:
 
 
 def test_the_prompts_name_the_glossary_files():
-    assert len(_agent_read()) >= 3
+    assert {p.name for p in _agent_read()} >= {"AGENTS.md", "terms_lookup.yaml"}
 
 
 @pytest.mark.parametrize("path", _agent_read(), ids=lambda p: p.name)
@@ -91,6 +91,44 @@ def test_lookup_section_titles_are_unique():
     assert sorted(t for t in set(topics) if topics.count(t) > 1) == []
 
 
-def test_every_context_entry_has_context():
-    entries = yaml.safe_load((ROOT / "glossary" / "terms_context.yaml").read_text(encoding="utf-8"))
-    assert [e["en"] for e in entries if not str(e.get("context") or "").strip()] == []
+def _term_lists() -> list[str]:
+    return [
+        p.name
+        for p in sorted((ROOT / "glossary").glob("*.yaml"))
+        if isinstance(data := yaml.safe_load(p.read_text(encoding="utf-8")), list)
+        and all(isinstance(e, dict) and {"en", "uk"} <= e.keys() for e in data)
+    ]
+
+
+def test_the_lookup_is_the_one_term_dictionary():
+    # a second list of the same en/uk pairs is a second place for one rule to drift
+    assert _term_lists() == ["terms_lookup.yaml"]
+
+
+def test_lookup_entries_carry_en_uk_and_at_most_a_context():
+    entries = yaml.safe_load((ROOT / "glossary" / "terms_lookup.yaml").read_text(encoding="utf-8"))
+    assert [e["en"] for e in entries if not e.keys() <= {"en", "uk", "context"}] == []
+    assert [e["en"] for e in entries if "context" in e and not str(e["context"] or "").strip()] == []
+
+
+def test_every_glossary_file_the_prompts_name_exists():
+    assert [p.name for p in _agent_read() if not p.exists()] == []
+
+
+def _pairs(node):
+    if isinstance(node, dict):
+        if {"en", "uk"} <= node.keys():
+            yield node["en"]
+        for v in node.values():
+            yield from _pairs(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _pairs(v)
+
+
+@pytest.mark.parametrize("path", [p for p in _agent_read() if p.suffix in (".yaml", ".yml")], ids=lambda p: p.name)
+def test_agents_read_en_uk_pairs_from_the_lookup_only(path):
+    # a pair nested in a map is a second dictionary: it already disagreed with the lookup
+    # (Бхаїраві, Муладхар) without any test noticing
+    if path.name != "terms_lookup.yaml":
+        assert list(_pairs(yaml.safe_load(path.read_text(encoding="utf-8")))) == []

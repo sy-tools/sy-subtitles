@@ -374,9 +374,8 @@ that live nowhere else.
 ## Glossary
 
 Sahaja Yoga term dictionaries live in `glossary/`:
-- `terms_lookup.yaml` – EN → UK term dictionary
-- `terms_context.yaml` – disambiguation context for terms with variants
-- `chakra_map.yaml` – chakra/deity/channel mapping
+- `terms_lookup.yaml` – EN → UK term dictionary; `context:` on the terms
+  with variants or non-obvious translations
 - `chakra_system.yaml` – full subtle system reference
 - `subtitle_omit.yaml` – editorial remarks ("(сміх)") that stay in the
   transcript but never reach the screen. Talk-specific one-offs go in that
