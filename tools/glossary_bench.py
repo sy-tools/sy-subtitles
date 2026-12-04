@@ -30,13 +30,16 @@ from pathlib import Path
 from tools.bench_cases import CASES_REL, compose_talk, load_case_ids_at, parse_cases, split_output
 from tools.bench_report import ReportContext, VariantResult, render_report, size_rows
 from tools.bench_run import (
+    SOURCES,
+    CiSettings,
     RunMeta,
+    agent_args,
     isolation,
     judge,
     load_allowlist,
+    parse_ci_settings,
     parse_findings,
     permission_args,
-    read_ci_settings,
     translate,
 )
 from tools.bench_score import classify, score_run
@@ -56,35 +59,61 @@ def _cases_text(repo: Path, ref: str) -> tuple[str, str]:
     return (repo / CASES_REL).read_text(encoding="utf-8"), "bench"
 
 
-def _run_one_task(repo, ref, side, n, cases, out, settings, env_base, mode, stop, publish) -> None:
+def _ref_settings(repo: Path, ref: str, allowed: list[str] | None) -> CiSettings:
+    # a pipeline change is a variant like a glossary change: the ref's own translate step,
+    # as the prompt is the ref's own
+    proc = subprocess.run(["git", "-C", str(repo), "show", f"{ref}:{WORKFLOW_REL}"], capture_output=True, text=True)
+    text = proc.stdout if proc.returncode == 0 else (repo / WORKFLOW_REL).read_text(encoding="utf-8")
+    s = parse_ci_settings(text)
+    return CiSettings(s.model, permission_args(s.args, allowed))
+
+
+def _run_one_task(repo, ref, side, n, cases, out, settings, judge_settings, env_base, mode, stop, publish) -> None:
     # each run owns its directory, temp worktree, config dir and info; only publish() touches shared state
     if stop.is_set():
         return
     run_dir = out / side / f"run-{n}"
     info: dict = {"ref": ref}
     try:
-        _one_run(repo, ref, cases, run_dir, settings, env_base, mode, stop, info)
+        _one_run(repo, ref, cases, run_dir, settings, judge_settings, env_base, mode, stop, info)
     except Exception as exc:  # one broken run must not throw away the paid ones
         _record_crash(run_dir, exc)
     publish(side, info)
 
 
-def _one_run(repo, ref, cases, run_dir, settings, env_base, mode, stop, info) -> None:
+def _one_run(repo, ref, cases, run_dir, settings, judge_settings, env_base, mode, stop, info) -> None:
     with tempfile.TemporaryDirectory(prefix="glossary-bench-config-") as cfg:
         iso_mode, env, extra = isolation(env_base, Path(cfg))
         info["isolation"] = iso_mode
+        agent = CiSettings(settings.model, agent_args(settings.args, iso_mode))
+        # the ref's own source list replaces the isolation's, never adds a second one
+        agent_extra = _without(extra, SOURCES) if SOURCES in agent.args and SOURCES in extra else extra
         with materialize(repo, ref) as variant:
             info.update(
                 prompt_from=variant.prompt_from,
                 sizes={k: asdict(v) for k, v in glossary_size(variant.path / "glossary").items()},
                 loaded=sorted(_loaded(variant)),
             )
-            tr = translate(variant, cases, run_dir, settings, iso_mode, env, extra, exec_fn=EXEC, stop=stop)
+            tr = translate(variant, cases, run_dir, agent, iso_mode, env, agent_extra, exec_fn=EXEC, stop=stop)
             if mode == "full" and tr.paragraphs is not None and not stop.is_set():
                 try:
-                    judge(cases, tr.paragraphs, variant.path / "glossary", run_dir, settings, env, extra, exec_fn=EXEC)
+                    judge(
+                        cases,
+                        tr.paragraphs,
+                        variant.path / "glossary",
+                        run_dir,
+                        judge_settings,
+                        env,
+                        extra,
+                        exec_fn=EXEC,
+                    )
                 except Exception as exc:
                     (run_dir / "judge_error.txt").write_text(f"{type(exc).__name__}: {exc}", encoding="utf-8")
+
+
+def _without(args: list[str], flag: str) -> list[str]:
+    i = args.index(flag)
+    return [*args[:i], *args[i + 2 :]]
 
 
 def _record_crash(run_dir: Path, exc: Exception) -> None:
@@ -162,6 +191,7 @@ def write_report(out: Path) -> Path:
         cand,
         tuple(ctx_raw["variants"]["base"].get("reused_from", ())),
         sum(_run_cost(out / "base" / name) for name in ctx_raw["variants"]["base"].get("reused_runs", ())),
+        tuple(_agent(ctx_raw["variants"][side]) for side in SIDES),
     )
     path = out / "report.md"
     path.write_text(render_report(ctx), encoding="utf-8")
@@ -195,16 +225,23 @@ def _run_fingerprint(cases, mode: str, settings, iso_mode: str) -> dict:
     }
 
 
+def _variant_entry(ref: str, variant_fp: dict, run_fp: dict) -> dict:
+    return {"ref": ref, "fingerprint": variant_fp, "run_fingerprint": run_fp}
+
+
+def _agent(variant: dict) -> str:
+    fp = variant.get("run_fingerprint")
+    return " ".join([fp["model"], *fp["args"]]) if fp else ""
+
+
 def _reusable_runs(dirs, run_fp: dict, variant_fp: dict) -> tuple[list[Path], dict]:
     """Finished runs of an identical variant in earlier results dirs, and that variant's info."""
     found, info = [], {}
     for d in dirs:
         ctx = _json_or_empty(Path(d) / "context.json")
-        if ctx.get("fingerprint") != run_fp:
-            continue
         for side in SIDES:
             v = ctx.get("variants", {}).get(side, {})
-            if v.get("fingerprint") != variant_fp:
+            if v.get("fingerprint") != variant_fp or v.get("run_fingerprint", ctx.get("fingerprint")) != run_fp:
                 continue
             info = info or v
             runs = sorted((Path(d) / side).glob("run-*"), key=lambda p: int(p.name.split("-")[1]))
@@ -218,9 +255,9 @@ def cmd_run(args) -> int:
     if unknown:
         print(f"unknown ref: {', '.join(unknown)}", file=sys.stderr)
         return 2
-    settings = read_ci_settings(repo / WORKFLOW_REL)
     allowed = None if args.no_allowlist else load_allowlist(repo / ALLOWLIST_REL)
-    settings = type(settings)(settings.model, permission_args(settings.args, allowed))
+    # the judge is the bench's own, the same for both sides whatever each side's agent runs with
+    head = parse_ci_settings((repo / WORKFLOW_REL).read_text(encoding="utf-8"))
     text, cases_from = _cases_text(repo, args.candidate)
     cases = parse_cases(text)
     if args.mode == "cheap":
@@ -236,8 +273,10 @@ def cmd_run(args) -> int:
     env_base = dict(os.environ)
     refs = {"base": args.base, "candidate": args.candidate}
     fps = {side: fingerprint(repo, refs[side]) for side in SIDES}
-    run_fp = _run_fingerprint(cases, args.mode, settings, isolation(env_base, out)[0])
-    reused, reused_info = _reusable_runs(args.reuse_base or (), run_fp, fps["base"])
+    settings = {side: _ref_settings(repo, refs[side], allowed) for side in SIDES}
+    iso_mode = isolation(env_base, out)[0]
+    run_fps = {side: _run_fingerprint(cases, args.mode, settings[side], iso_mode) for side in SIDES}
+    reused, reused_info = _reusable_runs(args.reuse_base or (), run_fps["base"], fps["base"])
     if args.reuse_base and not reused:
         print("no reusable base runs: glossary, prompt, talk or agent settings differ", file=sys.stderr)
         return 2
@@ -251,15 +290,13 @@ def cmd_run(args) -> int:
         "allowlist": allowed is not None,
         "cases_from": cases_from,
         "classes": classify(cases, load_case_ids_at(repo, args.base)),
-        "model": settings.model,
-        "fingerprint": run_fp,
-        "variants": {side: {"ref": refs[side], "fingerprint": fps[side]} for side in SIDES},
+        "model": head.model,
+        "variants": {side: _variant_entry(refs[side], fps[side], run_fps[side]) for side in SIDES},
     }
     if reused:
         context["variants"]["base"] = {
             **{k: v for k, v in reused_info.items() if k in ("isolation", "prompt_from", "sizes", "loaded")},
-            "ref": args.base,
-            "fingerprint": fps["base"],
+            **_variant_entry(args.base, fps["base"], run_fps["base"]),
             "reused_from": [str(d) for d in args.reuse_base],
             "reused_runs": [f"run-{n}" for n in range(1, len(reused) + 1)],
         }
@@ -287,7 +324,8 @@ def cmd_run(args) -> int:
                 n,
                 cases,
                 out,
-                settings,
+                settings[side],
+                head,
                 env_base,
                 args.mode,
                 stop,

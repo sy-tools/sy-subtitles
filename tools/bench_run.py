@@ -36,6 +36,7 @@ BENCH_TALK = "_bench_glossary"
 JUDGE_PROMPT = Path(__file__).resolve().parents[1] / "bench" / "glossary" / "judge_prompt.md"
 TRANSLATE_STEP = "Translate to Ukrainian"
 SKIP = "--dangerously-skip-permissions"
+SOURCES = "--setting-sources"
 TRANSLATE_TOOLS = "Read,Write,Edit,Glob,Grep,Bash"
 Exec = Callable[..., subprocess.CompletedProcess]
 
@@ -77,7 +78,11 @@ class Finding:
 
 
 def read_ci_settings(workflow: Path) -> CiSettings:
-    wf = yaml.safe_load(Path(workflow).read_text(encoding="utf-8"))
+    return parse_ci_settings(Path(workflow).read_text(encoding="utf-8"))
+
+
+def parse_ci_settings(text: str) -> CiSettings:
+    wf = yaml.safe_load(text)
     default = re.search(r"'(claude-[^']+)'", str(wf.get("env", {}).get("MODEL_HEAVY", "")))
     if not default:
         raise ValueError("MODEL_HEAVY has no default model literal")
@@ -110,7 +115,20 @@ def isolation(env: Mapping[str, str], config_dir: Path) -> tuple[Literal["token"
         out["CLAUDE_CONFIG_DIR"] = str(config_dir)
         return "token", out, []
     out.pop("CLAUDE_CONFIG_DIR", None)
-    return "login", out, ["--setting-sources", "project"]
+    return "login", out, [SOURCES, "project"]
+
+
+def agent_args(ci_args: list[str], iso_mode: str) -> list[str]:
+    """The CI translate args as this isolation can run them.
+
+    In CI the user source is an empty runner home; with the owner's login it is the owner's
+    own setup, so a CI source list keeps only its project source there.
+    """
+    if iso_mode != "login" or SOURCES not in ci_args:
+        return list(ci_args)
+    i = ci_args.index(SOURCES)
+    kept = ",".join(s for s in ci_args[i + 1].split(",") if s == "project")
+    return [*ci_args[:i], SOURCES, kept, *ci_args[i + 2 :]]
 
 
 def claude_cmd(settings: CiSettings, prompt: str, extra: list[str], output: str = "stream-json") -> list[str]:

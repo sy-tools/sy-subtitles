@@ -42,6 +42,7 @@ class ReportContext:
     cand: VariantResult
     base_reused_from: tuple[str, ...] = ()
     base_reused_cost: float = 0.0
+    agents: tuple[str, ...] = ()  # each side's model and agent args, when recorded
 
 
 def _rate(run: RunScore, ids: set[str]) -> float | None:
@@ -234,5 +235,10 @@ def render_report(ctx: ReportContext) -> str:
         f"- MCP: strict, none; permissions: {allow}\n"
         f"- cases from: {ctx.cases_from}"
         + (f"\n- base runs reused from: {', '.join(ctx.base_reused_from)}" if ctx.base_reused_from else "")
+        + (
+            f"\n- agent, base: `{ctx.agents[0]}`\n- agent, candidate: `{ctx.agents[1]}`"
+            if len(set(ctx.agents)) == 2
+            else ""
+        )
     )
     return "\n\n".join(sections) + "\n"

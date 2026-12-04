@@ -397,3 +397,99 @@ def test_reused_runs_are_not_counted_as_spent_again(repo, tmp_path, monkeypatch,
     assert "cost: $0.42" in capsys.readouterr().out
     verdict = (second / "report.md").read_text(encoding="utf-8").split("\n")[2]
     assert "Cost $0.42 (reused base runs: $0.42, paid earlier)" in verdict
+
+
+# A pipeline change – another effort, no project CLAUDE.md – is a variant like a glossary change:
+# each side's agent runs with the translate step of its own ref's workflow.
+def _flag(cmd, name):
+    return cmd[cmd.index(name) + 1] if name in cmd else None
+
+
+def _side_cmds(calls, flag):
+    return sorted(str(_flag(c, flag)) for c in _translations(calls))
+
+
+def test_each_side_runs_with_its_own_refs_translate_step(repo, tmp_path, monkeypatch):
+    _branch(repo, "high", "cand", {".github/workflows/subtitle-pipeline.yml": WORKFLOW.replace("xhigh", "high")})
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    out = tmp_path / "res"
+    argv = ["run", "--base", "cand", "--candidate", "high", "--mode", "full", "--runs", "1", "--out", str(out)]
+    assert gb.main(["--repo", str(repo), *argv]) == 0
+    assert _side_cmds(calls, "--effort") == ["high", "xhigh"]
+    report = (out / "report.md").read_text(encoding="utf-8")
+    assert "--effort high" in report and "--effort xhigh" in report
+
+
+def test_the_judge_keeps_the_bench_settings_whatever_a_side_runs_with(repo, tmp_path, monkeypatch):
+    _branch(repo, "sonnet", "cand", {".github/workflows/subtitle-pipeline.yml": WORKFLOW.replace("opus", "sonnet")})
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    argv = [
+        "run",
+        "--base",
+        "cand",
+        "--candidate",
+        "sonnet",
+        "--mode",
+        "full",
+        "--runs",
+        "1",
+        "--out",
+        str(tmp_path / "r"),
+    ]
+    assert gb.main(["--repo", str(repo), *argv]) == 0
+    judges = [c for c in calls if c not in _translations(calls)]
+    assert {_flag(c, "--model") for c in judges} == {"claude-opus-5-5"}
+    assert _side_cmds(calls, "--model") == ["claude-opus-5-5", "claude-sonnet-5-5"]
+
+
+def test_without_a_token_a_ci_source_list_keeps_only_its_project_source(repo, tmp_path, monkeypatch):
+    # in CI the user source is an empty runner home; here it would be the owner's own setup
+    wf = WORKFLOW.replace("--effort xhigh", "--setting-sources user --effort xhigh")
+    _branch(repo, "nomd", "cand", {".github/workflows/subtitle-pipeline.yml": wf})
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    argv = ["run", "--base", "cand", "--candidate", "nomd", "--mode", "cheap", "--out", str(tmp_path / "r")]
+    assert gb.main(["--repo", str(repo), *argv]) == 0
+    assert _side_cmds(calls, "--setting-sources") == ["", "project"]
+    assert all(c.count("--setting-sources") == 1 for c in _translations(calls))
+
+
+def test_with_a_token_the_ci_source_list_runs_as_written(repo, tmp_path, monkeypatch):
+    wf = WORKFLOW.replace("--effort xhigh", "--setting-sources user --effort xhigh")
+    _branch(repo, "nomd", "cand", {".github/workflows/subtitle-pipeline.yml": wf})
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "tok")
+    argv = ["run", "--base", "cand", "--candidate", "nomd", "--mode", "cheap", "--out", str(tmp_path / "r")]
+    assert gb.main(["--repo", str(repo), *argv]) == 0
+    assert _side_cmds(calls, "--setting-sources") == ["None", "user"]
+
+
+def test_base_runs_of_other_agent_settings_are_not_reused(repo, tmp_path, monkeypatch):
+    _branch(repo, "high", "cand", {".github/workflows/subtitle-pipeline.yml": WORKFLOW.replace("xhigh", "high")})
+    run, _ = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "1")]) == 0
+    argv = ["run", "--base", "high", "--candidate", "cand", "--mode", "full", "--runs", "1", "--out", str(second)]
+    assert gb.main(["--repo", str(repo), *argv, "--reuse-base", str(first)]) == 2
+
+
+def test_runs_saved_before_per_side_settings_are_still_reused(repo, tmp_path, monkeypatch):
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "1")]) == 0
+    ctx = json.loads((first / "context.json").read_text(encoding="utf-8"))
+    # the earlier layout: one run fingerprint for the comparison, none per side
+    ctx["fingerprint"] = ctx["variants"]["base"].pop("run_fingerprint")
+    ctx["variants"]["candidate"].pop("run_fingerprint")
+    (first / "context.json").write_text(json.dumps(ctx), encoding="utf-8")
+    calls.clear()
+    assert (
+        gb.main(["--repo", str(repo), *_args(second, "--mode", "full", "--runs", "1"), "--reuse-base", str(first)]) == 0
+    )
+    assert len(_translations(calls)) == 1
