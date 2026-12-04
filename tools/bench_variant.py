@@ -68,6 +68,19 @@ def materialize(repo: Path, ref: str) -> Iterator[Variant]:
             _git(repo, "worktree", "prune", check=False)
 
 
+def fingerprint(repo: Path, ref: str) -> dict[str, str]:
+    """What a variant's agent reads: the ref's glossary tree and the prompt materialize() gives it.
+
+    Blob and tree ids, not commit ids: a rebase that leaves both untouched is the same variant.
+    """
+    glossary = _git(repo, "rev-parse", f"{ref}:glossary").stdout.strip()
+    own = _git(repo, "rev-parse", "--verify", "--quiet", f"{ref}:{TEMPLATE_REL}", check=False)
+    prompt = (
+        own.stdout.strip() if own.returncode == 0 else _git(repo, "rev-parse", f"HEAD:{TEMPLATE_REL}").stdout.strip()
+    )
+    return {"glossary": glossary, "prompt": prompt}
+
+
 _PROMPT_FILE = re.compile(r"glossary/([\w.-]+\.(?:md|ya?ml))")
 
 

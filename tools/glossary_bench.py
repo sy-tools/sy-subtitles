@@ -6,7 +6,7 @@ writes a markdown report. LLM runs are local only – CI does not run LLM steps
 from branches. See docs/glossary-bench-design.md and TESTING.md.
 
 Usage:
-    python -m tools.glossary_bench run --base main --candidate <ref> --mode cheap|full [--runs N] [--jobs N] [--out DIR]
+    python -m tools.glossary_bench run --base main --candidate <ref> --mode cheap|full [--runs N] [--jobs N] [--reuse-base DIR] [--out DIR]
     python -m tools.glossary_bench report DIR
     python -m tools.glossary_bench size --base main --candidate <ref>
 """
@@ -14,8 +14,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,7 +27,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from tools.bench_cases import CASES_REL, load_case_ids_at, parse_cases, split_output
+from tools.bench_cases import CASES_REL, compose_talk, load_case_ids_at, parse_cases, split_output
 from tools.bench_report import ReportContext, VariantResult, render_report, size_rows
 from tools.bench_run import (
     RunMeta,
@@ -38,7 +40,7 @@ from tools.bench_run import (
     translate,
 )
 from tools.bench_score import classify, score_run
-from tools.bench_variant import TEMPLATE_REL, FileSize, glossary_size, materialize, prompt_files
+from tools.bench_variant import TEMPLATE_REL, FileSize, fingerprint, glossary_size, materialize, prompt_files
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_REL = ".github/workflows/subtitle-pipeline.yml"
@@ -152,6 +154,7 @@ def write_report(out: Path) -> Path:
         ctx_raw["classes"],
         base,
         cand,
+        tuple(ctx_raw["variants"]["base"].get("reused_from", ())),
     )
     path = out / "report.md"
     path.write_text(render_report(ctx), encoding="utf-8")
@@ -171,6 +174,35 @@ def _unknown_refs(repo: Path, refs) -> list[str]:
 
 def _write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _run_fingerprint(cases, mode: str, settings, iso_mode: str) -> dict:
+    # everything besides the variant that shapes what the agent does; the checks are not in it,
+    # since saved translations are rescored by whatever the checks are now
+    return {
+        "talk": hashlib.sha256(compose_talk(cases).encode("utf-8")).hexdigest(),
+        "mode": mode,
+        "model": settings.model,
+        "args": list(settings.args),
+        "isolation": iso_mode,
+    }
+
+
+def _reusable_runs(dirs, run_fp: dict, variant_fp: dict) -> tuple[list[Path], dict]:
+    """Finished runs of an identical variant in earlier results dirs, and that variant's info."""
+    found, info = [], {}
+    for d in dirs:
+        ctx = _json_or_empty(Path(d) / "context.json")
+        if ctx.get("fingerprint") != run_fp:
+            continue
+        for side in SIDES:
+            v = ctx.get("variants", {}).get(side, {})
+            if v.get("fingerprint") != variant_fp:
+                continue
+            info = info or v
+            runs = sorted((Path(d) / side).glob("run-*"), key=lambda p: int(p.name.split("-")[1]))
+            found += [r for r in runs if _json_or_empty(r / "meta.json").get("ok")]
+    return found, info
 
 
 def cmd_run(args) -> int:
@@ -196,6 +228,13 @@ def cmd_run(args) -> int:
     (out / "cases.yaml").write_text(text, encoding="utf-8")
     env_base = dict(os.environ)
     refs = {"base": args.base, "candidate": args.candidate}
+    fps = {side: fingerprint(repo, refs[side]) for side in SIDES}
+    run_fp = _run_fingerprint(cases, args.mode, settings, isolation(env_base, out)[0])
+    reused, reused_info = _reusable_runs(args.reuse_base or (), run_fp, fps["base"])
+    if args.reuse_base and not reused:
+        print("no reusable base runs: glossary, prompt, talk or agent settings differ", file=sys.stderr)
+        return 2
+    reused = reused[: args.runs]
     # everything a rescore needs is on disk before the first paid call, and kept current after each run
     context = {
         "base_ref": args.base,
@@ -206,8 +245,18 @@ def cmd_run(args) -> int:
         "cases_from": cases_from,
         "classes": classify(cases, load_case_ids_at(repo, args.base)),
         "model": settings.model,
-        "variants": {side: {"ref": refs[side]} for side in SIDES},
+        "fingerprint": run_fp,
+        "variants": {side: {"ref": refs[side], "fingerprint": fps[side]} for side in SIDES},
     }
+    if reused:
+        context["variants"]["base"] = {
+            **{k: v for k, v in reused_info.items() if k in ("isolation", "prompt_from", "sizes", "loaded")},
+            "ref": args.base,
+            "fingerprint": fps["base"],
+            "reused_from": [str(d) for d in args.reuse_base],
+        }
+        for n, src in enumerate(reused, 1):
+            shutil.copytree(src, out / "base" / f"run-{n}")
     _write_json(out / "context.json", context)
     lock, stop = threading.Lock(), threading.Event()
 
@@ -219,7 +268,7 @@ def cmd_run(args) -> int:
     interrupted = False
     # every run starts at once unless --jobs caps it; base and candidate interleave so a cap or a stop
     # leaves both sides with the same number of runs
-    tasks = [(side, n) for n in range(1, args.runs + 1) for side in SIDES]
+    tasks = [(side, n) for n in range(1, args.runs + 1) for side in SIDES if side != "base" or n > len(reused)]
     with ThreadPoolExecutor(max_workers=args.jobs or len(tasks)) as pool:
         futures = [
             pool.submit(
@@ -299,6 +348,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     run.add_argument("--out", help="results dir (default: bench/results/<timestamp>-<mode>)")
     run.add_argument("--no-allowlist", action="store_true", help="use the CI permission flags as-is")
+    run.add_argument(
+        "--reuse-base",
+        action="append",
+        metavar="DIR",
+        help="take up to --runs finished base runs from an earlier results dir whose variant, talk and agent"
+        " settings are identical (repeatable); the rest of the base runs are made as usual",
+    )
     run.set_defaults(func=cmd_run)
     rep = sub.add_parser("report", help="rescore saved runs and rewrite report.md")
     rep.add_argument("dir")

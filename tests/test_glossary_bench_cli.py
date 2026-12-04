@@ -266,3 +266,116 @@ def test_jobs_must_be_positive(repo, tmp_path, monkeypatch, jobs):
     with pytest.raises(SystemExit):
         gb.main(["--repo", str(repo), *_args(tmp_path / "r", "--mode", "cheap", "--jobs", jobs)])
     assert calls == []
+
+
+# A base whose glossary, prompt, cases and agent settings are unchanged gives the same runs again,
+# so a later comparison may take its paid runs from an earlier results dir instead of paying twice.
+ANSWERS = {"base": "Це Пуджа статуї.\nШрі Ганеша.\n", "cand": "Це пуджа статуї.\nШрі Ґанеша.\n"}
+
+
+def _branch(repo, name, start, files):
+    git(repo, "checkout", "-q", "-b", name, start)
+    commit(repo, files, name)
+    git(repo, "checkout", "-q", "main")
+
+
+def _translations(calls):
+    return [c for c in calls if c[c.index("--output-format") + 1] != "json"]
+
+
+def test_reused_base_runs_are_copied_and_only_the_candidate_is_paid(repo, tmp_path, monkeypatch):
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "2")]) == 0
+    calls.clear()
+    assert (
+        gb.main(["--repo", str(repo), *_args(second, "--mode", "full", "--runs", "2", "--reuse-base", str(first))]) == 0
+    )
+    assert len(_translations(calls)) == 2  # the candidate's two runs, nothing for the base
+    assert (second / "base/run-2/transcript_uk.txt").read_text(encoding="utf-8") == (
+        first / "base/run-2/transcript_uk.txt"
+    ).read_text(encoding="utf-8")
+    report = (second / "report.md").read_text(encoding="utf-8")
+    assert "| valid runs | 2/2 | 2/2 |" in report
+    assert f"base runs reused from: {first}" in report
+
+
+def test_the_reused_runs_may_come_from_the_earlier_candidate(repo, tmp_path, monkeypatch):
+    # stage PRs stack: today's base is yesterday's candidate
+    _branch(repo, "stage", "cand", {"glossary/AGENTS.md": "rules, regrouped\n"})
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "2")]) == 0
+    calls.clear()
+    args = ["run", "--base", "cand", "--candidate", "stage", "--mode", "full", "--runs", "2"]
+    assert gb.main(["--repo", str(repo), *args, "--out", str(second), "--reuse-base", str(first)]) == 0
+    assert len(_translations(calls)) == 2
+    assert (second / "base/run-1/transcript_uk.txt").read_text(encoding="utf-8") == (
+        first / "candidate/run-1/transcript_uk.txt"
+    ).read_text(encoding="utf-8")
+
+
+def test_reuse_is_refused_when_the_base_glossary_differs(repo, tmp_path, monkeypatch, capsys):
+    _branch(repo, "stage", "cand", {"glossary/AGENTS.md": "rules, regrouped\n"})
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first = tmp_path / "first"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "1")]) == 0
+    calls.clear()
+    args = ["run", "--base", "stage", "--candidate", "cand", "--mode", "full", "--runs", "1"]
+    assert gb.main(["--repo", str(repo), *args, "--out", str(tmp_path / "s"), "--reuse-base", str(first)]) == 2
+    assert calls == [] and "no reusable base runs" in capsys.readouterr().err
+
+
+NEW_CASE = """\
+- id: guru-mother-01
+  tags: [guru]
+  core: true
+  source: 1983-07-24_Guru-Puja
+  para: 7
+  en: "She is your Guru."
+  reference_uk: "Вона – ваш Ґуру."
+  checks:
+    - must: "Ґуру"
+      why: "the Guru"
+"""
+
+
+def test_reuse_is_refused_when_the_talk_differs(repo, tmp_path, monkeypatch, capsys):
+    # a new case is a new paragraph: the base never translated it
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first = tmp_path / "first"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "1")]) == 0
+    _branch(repo, "cand2", "cand", {"bench/glossary/cases.yaml": CASES_YAML + NEW_CASE})
+    calls.clear()
+    args = ["run", "--base", "main", "--candidate", "cand2", "--mode", "full", "--runs", "1"]
+    assert gb.main(["--repo", str(repo), *args, "--out", str(tmp_path / "s"), "--reuse-base", str(first)]) == 2
+    assert calls == [] and "no reusable base runs" in capsys.readouterr().err
+
+
+def test_reuse_is_refused_across_modes(repo, tmp_path, monkeypatch, capsys):
+    # cheap runs translate the core cases only – a different input
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first = tmp_path / "first"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "cheap")]) == 0
+    calls.clear()
+    args = _args(tmp_path / "s", "--mode", "full", "--runs", "1", "--reuse-base", str(first))
+    assert gb.main(["--repo", str(repo), *args]) == 2
+    assert calls == []
+
+
+def test_reuse_survives_a_changed_check(repo, tmp_path, monkeypatch):
+    # the agent saw the same text; the saved translations are simply scored by the new checks
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    first = tmp_path / "first"
+    assert gb.main(["--repo", str(repo), *_args(first, "--mode", "full", "--runs", "1")]) == 0
+    _branch(repo, "cand2", "cand", {"bench/glossary/cases.yaml": CASES_YAML.replace('Ґанеш"', 'Ґанеш\\\\w*"')})
+    calls.clear()
+    args = ["run", "--base", "main", "--candidate", "cand2", "--mode", "full", "--runs", "1"]
+    assert gb.main(["--repo", str(repo), *args, "--out", str(tmp_path / "s"), "--reuse-base", str(first)]) == 0
+    assert len(_translations(calls)) == 1

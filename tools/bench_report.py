@@ -40,6 +40,7 @@ class ReportContext:
     classes: dict[str, str]
     base: VariantResult
     cand: VariantResult
+    base_reused_from: tuple[str, ...] = ()
 
 
 def _rate(run: RunScore, ids: set[str]) -> float | None:
@@ -230,5 +231,6 @@ def render_report(ctx: ReportContext) -> str:
         f"- mode: {ctx.isolation} ({'fresh config dir, OAuth token' if ctx.isolation == 'token' else 'owner login, project settings only; ~/.claude/CLAUDE.md still loads'})\n"
         f"- MCP: strict, none; permissions: {allow}\n"
         f"- cases from: {ctx.cases_from}"
+        + (f"\n- base runs reused from: {', '.join(ctx.base_reused_from)}" if ctx.base_reused_from else "")
     )
     return "\n\n".join(sections) + "\n"
