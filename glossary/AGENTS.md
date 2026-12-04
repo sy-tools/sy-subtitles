@@ -85,7 +85,7 @@ the meaning is genuinely ambiguous, follow the case of the EN original.
 | Йоґа | Сахаджа Йоґа; Yoga as the union where the EN capitalises it deliberately and consistently (the land of Yoga, «our Yoga») | named practices, whatever the EN case: хатха йоґа, крія йоґа, карма йоґа, йоґа нідра; yoga as union written lowercase in EN (це і є йоґа, йоґа та кшема) |
 | Реалізація | Self-Realization (отримати / дати Реалізацію) | realisation as understanding (better: усвідомлення); ambiguous – follow EN |
 | Принцип | a higher, divine principle (Принцип Ґуру, Принцип Матері) | a principle in general (перший принцип); ambiguous – follow EN |
-| Земля | Mother Earth, also without «Мати» in the same sense; the planet as a celestial body | soil, ground, land, country (сидіти на землі); ambiguous (e.g. «прийшов на цю землю») – follow EN |
+| Земля | Mother Earth, also without «Мати» in the same sense; the Earth as a subject (She bears, She sucks in) or where the EN capitalises it deliberately and consistently | the earth as an object, the planet included (уся земля складається з шарів); soil, ground, land, country (сидіти на землі); ambiguous (e.g. «прийшов на цю землю») – follow EN |
 | Майя | Mahamaya, Vishnumaya, Maya as a Deity | illusion (усе це майя) |
 | Таттва | in names: Ґуру Таттва, Ґанеша Таттва, Брахма Таттва | essence, element (прітхві-таттва, відчути її таттву) |
 | Шакті | the Goddess, Adi Shakti, Shakti as a name | powers in general (дев’ять шакті); women as shakti |
