@@ -58,6 +58,7 @@ See `glossary/README.md` for the full source list.
 | Sanskrit 'g' | ґ (not г) | Ґанеша, Аґія, Ґуру |
 | Aspirate 'dh' | дх | бандхан, Свадхістхана, Вішуддхі |
 | Sanskrit short 'i' | і | Шіва, Садашіва |
+| Chakra name + чакра | both decline; a name that does not decline stays | в Аґії чакрі, Свадхістхани чакри, у Муладхарі чакрі; Вішуддхі чакри, Набхі чакрі |
 
 ## Deity Pronoun Capitalization
 
