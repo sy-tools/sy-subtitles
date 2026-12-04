@@ -2,11 +2,8 @@ You are translating a Sahaja Yoga lecture from English to Ukrainian.
 
 REQUIRED READING – read these files before translating:
 1. glossary/AGENTS.md – transliteration conventions, capitalization rules
-2. glossary/terms_lookup.yaml – EN→UK term dictionary (374 terms)
-3. glossary/terms_context.yaml – disambiguation context for ambiguous terms
-4. glossary/chakra_map.yaml – chakra/deity/channel mapping
-5. talks/{{talk_id}}/transcript_en.txt – English source transcript
-(CLAUDE.md is auto-loaded – no need to read it)
+2. glossary/terms_lookup.yaml – EN→UK term dictionary; `context:` disambiguates where a term needs it
+3. talks/{{talk_id}}/transcript_en.txt – English source transcript
 
 TASK:
 Translate the full English transcript into Ukrainian and write it to:
@@ -20,8 +17,7 @@ RULES:
 - Separate header from body with one blank line
 - Preserve paragraph structure: one EN paragraph = one UK paragraph
 - One paragraph per line (single \n between paragraphs)
-- Follow ALL language rules from CLAUDE.md
-- Use glossary terms consistently (terms_lookup.yaml + terms_context.yaml)
+- Use glossary terms consistently (terms_lookup.yaml)
 - Follow transliteration conventions from glossary/AGENTS.md (ґ not г for Sanskrit g, дх for dh, і for short i)
 - Translate with devotion, precision, and respect for the sacred meaning
 
