@@ -786,6 +786,8 @@
       why: "earth as soil a tree sprouts in is lowercase"
     - must: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
       why: "the soil is rendered as земля"
+    - must: "Сатья Юґ"
+      why: "Satya Yuga → Сатья Юґа: Sanskrit g → ґ, as in the Mantra Book"
 - id: earth-lower-02
   tags: [earth, lower]
   core: false
@@ -1332,28 +1334,30 @@
       why: "Pranava → Пранава"
 
 - id: ctx-kaliyuga-01
-  tags: [control, ctx]
+  tags: [ctx, translit]
   core: false
   source: 1999-11-07_Diwali-Puja-Remove-all-the-darkness-of-Kali-Yuga
   para: 31
   en: "But it has started, that is Kali Yuga. And this Kali Yuga has to be finished."
   reference_uk: "Але це почалося, це Калі Юга. І цю Калі Югу треба завершити."
   checks:
-    - must: "Калі Юг"
-      why: "Kali Yuga → Калі Юга (lookup); its context goes"
-    - must_not: "Калі[- ]юг"
-      why: "Юга is capitalised as in the lookup"
+    - must: "Калі Юґ"
+      why: "Kali Yuga → Калі Юґа: Sanskrit g → ґ, as in the Mantra Book"
+    - must_not: "Юг|Калі[- ]юґ"
+      why: "not Юга, and Юґа is capitalised as in the lookup"
 
 - id: ctx-maryadas-01
-  tags: [control, ctx]
+  tags: [ctx]
   core: false
   source: 1985-03-17_Birthday-Puja-Our-maryadas
   para: 3
   en: "So the principle of ascent is to be in the centre, to be in the balance, to be in the maryadas of the centre, to be in the boundaries of the centre, is the principle."
   reference_uk: "Отож принцип сходження – бути в центрі, бути в рівновазі, бути в мар’ядах центру, бути в межах центру – ось у чому принцип."
   checks:
-    - must: "мар’яд|маріяд"
-      why: "maryadas → мар’яди / маріяди (lookup); its context goes"
+    - must: "мар’яд"
+      why: "maryadas → мар’яди, one form"
+    - must_not: "маріяд|марьяд"
+      why: "not маріяди"
 
 - id: ctx-bhairava-01
   tags: [control, ctx]

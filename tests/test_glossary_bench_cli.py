@@ -249,8 +249,12 @@ def test_by_default_every_run_of_both_sides_starts_at_once(repo, tmp_path, monke
 
 
 def test_jobs_caps_the_agents_in_flight(repo, tmp_path, monkeypatch):
+    import threading
+
     run, _ = _fake({"base": "Це Пуджа статуї.\nШрі Ганеша.\n", "cand": "Це пуджа статуї.\nШрі Ґанеша.\n"})
-    spy, state = _concurrency_spy(run)
+    # Pairs meet at the barrier, so two runs overlap however slowly each one starts;
+    # a cap that let only one through would time the barrier out.
+    spy, state = _concurrency_spy(run, threading.Barrier(2, timeout=30))
     monkeypatch.setattr(gb, "EXEC", spy)
     out = tmp_path / "res"
     assert gb.main(["--repo", str(repo), *_args(out, "--mode", "full", "--runs", "3", "--jobs", "2")]) == 0
