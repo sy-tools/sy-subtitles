@@ -6,7 +6,7 @@ writes a markdown report. LLM runs are local only – CI does not run LLM steps
 from branches. See docs/glossary-bench-design.md and TESTING.md.
 
 Usage:
-    python -m tools.glossary_bench run --base main --candidate <ref> --mode cheap|full [--runs N] [--out DIR]
+    python -m tools.glossary_bench run --base main --candidate <ref> --mode cheap|full [--runs N] [--jobs N] [--out DIR]
     python -m tools.glossary_bench report DIR
     python -m tools.glossary_bench size --base main --candidate <ref>
 """
@@ -54,18 +54,17 @@ def _cases_text(repo: Path, ref: str) -> tuple[str, str]:
     return (repo / CASES_REL).read_text(encoding="utf-8"), "bench"
 
 
-def _run_variant(repo, ref, side, cases, out, args, settings, env_base, mode, stop, publish) -> dict:
+def _run_one_task(repo, ref, side, n, cases, out, settings, env_base, mode, stop, publish) -> None:
+    # each run owns its directory, temp worktree, config dir and info; only publish() touches shared state
+    if stop.is_set():
+        return
+    run_dir = out / side / f"run-{n}"
     info: dict = {"ref": ref}
-    for n in range(1, args.runs + 1):
-        if stop.is_set():
-            break
-        run_dir = out / side / f"run-{n}"
-        try:
-            _one_run(repo, ref, cases, run_dir, settings, env_base, mode, stop, info)
-        except Exception as exc:  # one broken run must not throw away the paid ones
-            _record_crash(run_dir, exc)
-        publish(side, info)
-    return info
+    try:
+        _one_run(repo, ref, cases, run_dir, settings, env_base, mode, stop, info)
+    except Exception as exc:  # one broken run must not throw away the paid ones
+        _record_crash(run_dir, exc)
+    publish(side, info)
 
 
 def _one_run(repo, ref, cases, run_dir, settings, env_base, mode, stop, info) -> None:
@@ -214,16 +213,30 @@ def cmd_run(args) -> int:
 
     def publish(side: str, info: dict) -> None:
         with lock:
-            context["variants"][side] = dict(info)
+            context["variants"][side].update(info)
             _write_json(out / "context.json", context)
 
     interrupted = False
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    # every run starts at once unless --jobs caps it; base and candidate interleave so a cap or a stop
+    # leaves both sides with the same number of runs
+    tasks = [(side, n) for n in range(1, args.runs + 1) for side in SIDES]
+    with ThreadPoolExecutor(max_workers=args.jobs or len(tasks)) as pool:
         futures = [
             pool.submit(
-                _run_variant, repo, refs[side], side, cases, out, args, settings, env_base, args.mode, stop, publish
+                _run_one_task,
+                repo,
+                refs[side],
+                side,
+                n,
+                cases,
+                out,
+                settings,
+                env_base,
+                args.mode,
+                stop,
+                publish,
             )
-            for side in SIDES
+            for side, n in tasks
         ]
         try:
             while wait(futures, timeout=0.5).not_done:
@@ -263,6 +276,13 @@ def cmd_size(args) -> int:
     return 0
 
 
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {value}")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Compare two glossary refs with the real translator agent (local only)."
@@ -274,6 +294,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--candidate", required=True)
     run.add_argument("--mode", choices=("cheap", "full"), default="cheap")
     run.add_argument("--runs", type=int, default=3, help="runs per variant in full mode (cheap: always 1)")
+    run.add_argument(
+        "--jobs", type=_positive_int, help="agents in flight at once (default: every run of both variants at once)"
+    )
     run.add_argument("--out", help="results dir (default: bench/results/<timestamp>-<mode>)")
     run.add_argument("--no-allowlist", action="store_true", help="use the CI permission flags as-is")
     run.set_defaults(func=cmd_run)

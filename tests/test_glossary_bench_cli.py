@@ -205,6 +205,64 @@ def test_ctrl_c_stops_the_bench_and_keeps_what_finished(repo, tmp_path, monkeypa
 
     monkeypatch.setattr(gb, "EXEC", interrupted)
     out = tmp_path / "res"
-    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "full", "--runs", "3")]) == 130
+    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "full", "--runs", "3", "--jobs", "2")]) == 130
     assert len(calls) <= 2  # no retry after a signal, no further runs
     assert (out / "report.md").exists()
+
+
+def _concurrency_spy(run, barrier=None):
+    import threading
+    import time
+
+    lock, state = threading.Lock(), {"now": 0, "max": 0}
+
+    def spy(cmd, **kw):
+        if cmd[cmd.index("--output-format") + 1] == "json":  # the judge is not an agent run
+            return run(cmd, **kw)
+        with lock:
+            state["now"] += 1
+            state["max"] = max(state["max"], state["now"])
+        try:
+            if barrier is not None:
+                barrier.wait()
+            else:
+                time.sleep(0.05)
+            return run(cmd, **kw)
+        finally:
+            with lock:
+                state["now"] -= 1
+
+    return spy, state
+
+
+def test_by_default_every_run_of_both_sides_starts_at_once(repo, tmp_path, monkeypatch):
+    import threading
+
+    run, _ = _fake({"base": "Це Пуджа статуї.\nШрі Ганеша.\n", "cand": "Це пуджа статуї.\nШрі Ґанеша.\n"})
+    # all six agents must be in flight at once, or the barrier breaks and the runs crash
+    spy, state = _concurrency_spy(run, threading.Barrier(6, timeout=10))
+    monkeypatch.setattr(gb, "EXEC", spy)
+    out = tmp_path / "res"
+    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "full", "--runs", "3")]) == 0
+    assert state["max"] == 6
+    assert "| valid runs | 3/3 | 3/3 |" in (out / "report.md").read_text(encoding="utf-8")
+
+
+def test_jobs_caps_the_agents_in_flight(repo, tmp_path, monkeypatch):
+    run, _ = _fake({"base": "Це Пуджа статуї.\nШрі Ганеша.\n", "cand": "Це пуджа статуї.\nШрі Ґанеша.\n"})
+    spy, state = _concurrency_spy(run)
+    monkeypatch.setattr(gb, "EXEC", spy)
+    out = tmp_path / "res"
+    assert gb.main(["--repo", str(repo), *_args(out, "--mode", "full", "--runs", "3", "--jobs", "2")]) == 0
+    assert state["max"] == 2
+    assert "| valid runs | 3/3 | 3/3 |" in (out / "report.md").read_text(encoding="utf-8")
+    assert sorted(p.parent.name for p in out.glob("base/run-*/meta.json")) == ["run-1", "run-2", "run-3"]
+
+
+@pytest.mark.parametrize("jobs", ["0", "-1"])
+def test_jobs_must_be_positive(repo, tmp_path, monkeypatch, jobs):
+    run, calls = _fake({"base": "", "cand": ""})
+    monkeypatch.setattr(gb, "EXEC", run)
+    with pytest.raises(SystemExit):
+        gb.main(["--repo", str(repo), *_args(tmp_path / "r", "--mode", "cheap", "--jobs", jobs)])
+    assert calls == []
