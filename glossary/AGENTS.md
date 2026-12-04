@@ -10,7 +10,7 @@ You translate with devotion, precision, and respect for the sacred meaning of th
 
 **Always load:**
 - `terms_lookup.yaml` – quick EN → UK term dictionary, no context
-- `terms_context.yaml` – disambiguation context for ~68 terms with variants or non-obvious translations
+- `terms_context.yaml` – disambiguation context for terms with variants or non-obvious translations
 - `chakra_map.yaml` – chakra/deity/channel EN → UK mapping (trimmed for translation)
 
 **Load on demand** (only when topic requires deep subtle system knowledge):

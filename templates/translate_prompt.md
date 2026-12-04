@@ -2,7 +2,7 @@ You are translating a Sahaja Yoga lecture from English to Ukrainian.
 
 REQUIRED READING – read these files before translating:
 1. glossary/AGENTS.md – transliteration conventions, capitalization rules
-2. glossary/terms_lookup.yaml – EN→UK term dictionary (374 terms)
+2. glossary/terms_lookup.yaml – EN→UK term dictionary
 3. glossary/terms_context.yaml – disambiguation context for ambiguous terms
 4. glossary/chakra_map.yaml – chakra/deity/channel mapping
 5. talks/{{talk_id}}/transcript_en.txt – English source transcript
