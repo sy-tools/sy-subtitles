@@ -295,6 +295,11 @@ that live nowhere else.
 
 **Glossary and corpus**
 - `glossary_check` — scan an EN transcript for glossary term candidates.
+- `glossary_bench` — local stand for glossary PRs: runs the real translator
+  agent (the CI prompt, model and flags) on curated cases under two glossary
+  refs and reports term accuracy, context size and cost. LLM runs are local
+  only; a rule-changing glossary PR carries its cases in
+  `bench/glossary/cases.yaml`. Design: `docs/glossary-bench-design.md`.
 - `fetch_transcripts` / `scrape_listing` — pull the EN+UK corpus and the talk
   listing from amruta.org.
 - `extract_review` — pull SRT text out for language review.
