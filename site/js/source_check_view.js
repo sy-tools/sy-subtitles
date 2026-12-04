@@ -102,12 +102,15 @@ function sourceCheckNoSrt(record) {
 // lacked subtitles is the record's word, true only of the inputs it was
 // computed from, so a stale record says nothing of them. A stale record still
 // has a report to open: its findings pane says it is being recomputed.
-function sourceCheckOf(record, tk) {
+// `run` (sourceCheckRun) is kept only while the check is pending: a current
+// verdict waits on no run.
+function sourceCheckOf(record, tk, run) {
   var state = sourceCheckState(record, tk);
   return {
     state: state,
     noSrt: state && state !== 'pending' ? sourceCheckNoSrt(record) : [],
     hasRecord: !!state && !!record,
+    run: state === 'pending' ? (run || null) : null,
   };
 }
 
@@ -131,33 +134,79 @@ function fetchSourceCheckIndex(url, fetchImpl) {
     .catch(function () { return null; });
 }
 
-function _labelParts(state, noSrt, t) {
-  var parts = [t('pipe.src_check') + ': ' + t('src_check.' + state)];
+// The run behind a pending check, as {href, state}. Every run's publish
+// rechecks every talk (--all, source-check.yml), so no run is tied to the
+// talk: the workflow's newest run still going is the one that will publish
+// (the job's concurrency queue lets the newest land last). Pending only says
+// the record was made from other files, so with none going it is a run only
+// if the newest one fell, and nothing else is coming to recompute the talk.
+// A newest run that succeeded is no link: the verdict is on its way, or no
+// run was started at all. `runs` as the API lists them, newest first.
+var SOURCE_CHECK_WORKFLOW = 'source-check.yml';
+var RUN_FELL = { failure: 'failed', timed_out: 'failed', startup_failure: 'failed', cancelled: 'cancelled' };
+
+function sourceCheckRun(runs) {
+  var list = Array.isArray(runs) ? runs : [];
+  var going = list.filter(function (r) { return r && r.status !== 'completed'; })[0];
+  var run = going || list[0];
+  if (!run || typeof run.html_url !== 'string' || !run.html_url) return null;
+  if (going) return { href: run.html_url, state: 'running' };
+  return _has(RUN_FELL, run.conclusion) ? { href: run.html_url, state: RUN_FELL[run.conclusion] } : null;
+}
+
+// Never rejects: without the run the pending mark stays plain text, as it was.
+function fetchSourceCheckRun(api, token, fetchImpl) {
+  var f = fetchImpl || fetch;
+  var url = api + '/actions/workflows/' + SOURCE_CHECK_WORKFLOW + '/runs?per_page=10';
+  var headers = token ? { Authorization: 'Bearer ' + token } : {};
+  return Promise.resolve()
+    .then(function () { return f(url, { cache: 'no-store', headers: headers }); })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) { return sourceCheckRun(data && data.workflow_runs); })
+    .catch(function () { return null; });
+}
+
+// A pending check whose run fell is named by that: it is not being computed.
+function _stateWord(state, runState, t) {
+  var fell = state === 'pending' && (runState === 'failed' || runState === 'cancelled');
+  return t(fell ? 'src_check.run_' + runState : 'src_check.' + state);
+}
+
+function _labelParts(state, noSrt, t, runState) {
+  var parts = [t('pipe.src_check') + ': ' + _stateWord(state, runState, t)];
   if (noSrt && noSrt.length) parts.push('· ' + t('src_check.no_srt'));
   return parts;
 }
 
-function sourceCheckLabel(state, noSrt, t) {
-  return _labelParts(state, noSrt, t).join(' ');
+function sourceCheckLabel(state, noSrt, t, runState) {
+  return _labelParts(state, noSrt, t, runState).join(' ');
 }
 
 // The words of sourceCheckLabel without its ": " and " · ", one per line of a
 // node that stacks them (the pipeline row, js/pipeline_view.js).
-function sourceCheckLabelLines(state, noSrt, t) {
-  var lines = [t('pipe.src_check'), t('src_check.' + state)];
+function sourceCheckLabelLines(state, noSrt, t, runState) {
+  var lines = [t('pipe.src_check'), _stateWord(state, runState, t)];
   if (noSrt && noSrt.length) lines.push(t('src_check.no_srt'));
   return lines;
 }
 
 // On a phone the card face is narrower than verdict and note together: the
 // mark may break between them, never inside either. `linked`: the talk has a
-// record, and the mark is not already on its findings pane.
-function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, linked) {
+// record, and the mark is not already on its findings pane. `run`
+// (sourceCheckRun): the run behind a pending check, which says more than
+// findings not there yet.
+function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, linked, run) {
   if (!state) return '';
-  var label = _labelParts(state, noSrt, t).map(function (part) {
+  var runState = state === 'pending' && run ? run.state : '';
+  var label = _labelParts(state, noSrt, t, runState).map(function (part) {
     return '<span class="src-check__part">' + esc(part) + '</span>';
   }).join(' ');
   var cls = 'class="src-check src-check--' + state + '" data-src-check="' + esc(state) + '"';
+  var runHref = runState ? safeHref(run.href || '') : '';
+  if (runHref) {
+    return '<a href="' + runHref + '" target="_blank" rel="noopener" ' + cls
+      + ' title="' + esc(t('src_check.run_' + runState + '_title')) + '">' + label + '</a>';
+  }
   var href = linked ? safeHref(sourceCheckFindingsHref(talkId)) : '';
   if (href) return '<a href="' + href + '" ' + cls + ' title="' + esc(t('src_check.findings_title')) + '">' + label + '</a>';
   var title = state === 'pending' ? ' title="' + esc(t('src_check.pending_title')) + '"' : '';
@@ -181,5 +230,7 @@ if (typeof module !== 'undefined' && module.exports) {
     sourceCheckRecord: sourceCheckRecord,
     sourceCheckOf: sourceCheckOf,
     fetchSourceCheckIndex: fetchSourceCheckIndex,
+    sourceCheckRun: sourceCheckRun,
+    fetchSourceCheckRun: fetchSourceCheckRun,
   };
 }

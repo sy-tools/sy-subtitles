@@ -608,6 +608,97 @@ def test_the_pipeline_node_opens_the_review_screen_in_findings_mode(server, brow
     ctx.close()
 
 
+RUN_URL = "https://github.com/sy-tools/sy-subtitles/actions/runs/4242"
+SOURCE_CHECK_RUNS = {
+    "workflow_runs": [
+        {"html_url": RUN_URL, "status": "in_progress", "conclusion": None},
+        {
+            "html_url": "https://github.com/sy-tools/sy-subtitles/actions/runs/4241",
+            "status": "completed",
+            "conclusion": "failure",
+        },
+    ]
+}
+
+
+def _check_page_with_run(browser, index):
+    ctx, pg = _check_page(browser, index)
+    pg.route(
+        "**/api.github.com/repos/**/actions/workflows/source-check.yml/runs*",
+        lambda r: _json(r, 200, SOURCE_CHECK_RUNS),
+    )
+    return ctx, pg
+
+
+def test_a_pending_mark_links_the_run_computing_it_and_a_verdict_does_not(server, browser):  # noqa: F811
+    ctx, pg = _check_page_with_run(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    for talk_id in (NEW_TALK, READY_TALK):
+        mark = _mark(pg, talk_id).and_(pg.locator(f"[href='{RUN_URL}']"))
+        mark.wait_for(timeout=10000)
+        assert mark.get_attribute("data-src-check") == "pending"
+        assert mark.get_attribute("target") == "_blank"
+    assert _mark(pg, QA_TALK).get_attribute("href") == FINDINGS.format(QA_TALK)
+    ctx.close()
+
+
+def _finished_runs(newest_conclusion):
+    conclusions = [newest_conclusion, "failure"]
+    return {
+        "workflow_runs": [
+            dict(r, status="completed", conclusion=c)
+            for r, c in zip(SOURCE_CHECK_RUNS["workflow_runs"], conclusions, strict=True)
+        ]
+    }
+
+
+def test_a_pending_mark_says_its_run_failed_and_links_it(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
+    pg.route(
+        "**/api.github.com/repos/**/actions/workflows/source-check.yml/runs*",
+        lambda r: _json(r, 200, _finished_runs("failure")),
+    )
+    pg.goto(f"{server}{SPA_URL}")
+    mark = _mark(pg, NEW_TALK).and_(pg.locator(f"[href='{RUN_URL}']"))
+    mark.wait_for(timeout=10000)
+    assert mark.get_attribute("data-src-check") == "pending"
+    assert mark.get_attribute("target") == "_blank"
+    assert pg.evaluate("t('src_check.run_failed')") in mark.inner_text()
+    assert pg.evaluate("t('src_check.pending')") not in mark.inner_text()
+    ctx.close()
+
+
+def test_a_pending_mark_links_nothing_when_the_newest_run_succeeded(server, browser):  # noqa: F811
+    ctx, pg = _check_page(browser, SOURCE_CHECK_INDEX)
+    asked = []
+
+    def finished(route):
+        asked.append(route.request.url)
+        _json(route, 200, _finished_runs("success"))
+
+    pg.route("**/api.github.com/repos/**/actions/workflows/source-check.yml/runs*", finished)
+    pg.goto(f"{server}{SPA_URL}")
+    _mark(pg, NEW_TALK).wait_for(timeout=10000)
+    pg.wait_for_function("() => document.readyState === 'complete'")
+    pg.wait_for_timeout(500)
+    assert asked, "the runs were never asked for"
+    assert _mark(pg, NEW_TALK).get_attribute("href") is None
+    assert _mark(pg, READY_TALK).get_attribute("href") == FINDINGS.format(READY_TALK)
+    ctx.close()
+
+
+def test_a_pending_pipeline_node_links_the_run_computing_it(server, browser):  # noqa: F811
+    ctx, pg = _check_page_with_run(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    _mark(pg, NEW_TALK).and_(pg.locator(f"[href='{RUN_URL}']")).wait_for(timeout=10000)
+    _card(pg, NEW_TALK).locator(".talk-title").click()
+    node = _card(pg, NEW_TALK).locator(".pipe-detail .pipe-node[data-src-check]")
+    node.wait_for(timeout=10000)
+    assert node.get_attribute("href") == RUN_URL
+    assert node.get_attribute("target") == "_blank"
+    ctx.close()
+
+
 def test_an_index_that_cannot_be_read_leaves_every_mark_pending_without_a_toast(server, browser):  # noqa: F811
     ctx, pg = _check_page(browser, None)
     pg.goto(f"{server}{SPA_URL}")

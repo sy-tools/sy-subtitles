@@ -1593,6 +1593,33 @@ function loadSourceCheck() {
   });
 }
 
+// The run behind a pending check, going or fallen (js/source_check_view.js
+// sourceCheckRun), so its mark opens that run. Asked for only while a talk is
+// pending: one API request, none at all when every verdict is current. A
+// failed read leaves the mark plain text, as the index's own read does.
+var sourceCheckRunNow = null;
+function anySourceCheckPending() {
+  return !!manifest && manifest.talks.some(function(tk) {
+    return sourceCheckState(sourceCheckRecord(sourceCheckIndex, tk.id), tk) === 'pending';
+  });
+}
+function refreshSourceCheckRun() {
+  return fetchSourceCheckRun(API, getAuthToken()).then(function(run) {
+    if (JSON.stringify(run) === JSON.stringify(sourceCheckRunNow)) return;
+    sourceCheckRunNow = run;
+    if (manifest) {
+      renderStats();
+      renderIndex(document.getElementById('index-content'));
+    }
+    if (reviewState.mode === 'findings' && reviewState.findingsView && reviewState.findingsView.status === 'pending') {
+      paintSourceFindings();
+    }
+  });
+}
+function loadSourceCheckRun() {
+  return anySourceCheckPending() ? refreshSourceCheckRun() : Promise.resolve();
+}
+
 function loadReviewStatus() {
   // On any failure (offline / rate-limited refresh / HTTP error) fall back to the
   // current or last-persisted statuses instead of an empty set — empties zero the
@@ -1802,6 +1829,7 @@ function showIndex() {
     loadOperatorRoles()
   ]).then(function() {
     loader.finish(null);
+    loadSourceCheckRun();
   }).catch(function(err) {
     // No cache to fall back on. Phrase rate-limit failures helpfully instead of
     // dumping a raw "API 403".
@@ -1847,7 +1875,7 @@ function renderIndex(el) {
 
   manifest.talks.forEach(function(tk) {
     var st = statuses[tk.id] || null;
-    var stages = getPipelineStages(tk, st, sourceCheckOf(sourceCheckRecord(sourceCheckIndex, tk.id), tk));
+    var stages = getPipelineStages(tk, st, sourceCheckOf(sourceCheckRecord(sourceCheckIndex, tk.id), tk, sourceCheckRunNow));
     var status = getOverallStatus(stages, st);
     var isAssigned = !!(authLogin && st && st.reviewer === authLogin);
     var workItems = authLogin ? myWorkItemsFor(myWork, tk.id, expertOn()) : [];
@@ -1937,7 +1965,7 @@ function renderIndex(el) {
     }
     if (opMode && stages.sourceCheck) {
       dateHtml += ' ' + renderSourceCheckMark(tk.id, stages.sourceCheck, stages.sourceCheckNoSrt, t, esc, safeHref,
-        stages.sourceCheckHasRecord);
+        stages.sourceCheckHasRecord, stages.sourceCheckRun);
     }
     // Signed in with write access, the button starts the run itself; otherwise
     // it can only hand the talk id over to GitHub's own "Run workflow" form.
@@ -5110,7 +5138,7 @@ function reviewVideoPlayable(slug) {
 function paintSourceFindings() {
   var pane = document.getElementById('review-findings');
   pane.innerHTML = renderSourceFindings(reviewState.findingsView || { status: 'loading' },
-    { t: t, esc: esc, safeHref: safeHref, repo: REPO, talkId: reviewState.talkId });
+    { t: t, esc: esc, safeHref: safeHref, repo: REPO, talkId: reviewState.talkId, run: sourceCheckRunNow });
 }
 
 function openSourceFindings() {
@@ -5135,6 +5163,8 @@ function openSourceFindings() {
     if (!isCurrentLoad(reviewState, token)) return;
     reviewState.findingsView = sourceFindingsView(report, reviewState.talk, reviewVideoPlayable);
     paintSourceFindings();
+    // A review link opened from outside drew no index, so nothing asked yet.
+    if (reviewState.findingsView.status === 'pending') refreshSourceCheckRun();
   });
 }
 
@@ -7255,7 +7285,7 @@ SPA.refreshManifest = function() {
   // and a talk added since the previous tree would get no live status.
   return loadManifest().then(function(m) {
     manifest = m;
-    return loadReviewStatus().then(refreshLiveReviewStatus).then(loadSourceCheck).then(function() { return m; });
+    return loadReviewStatus().then(refreshLiveReviewStatus).then(loadSourceCheck).then(loadSourceCheckRun).then(function() { return m; });
   }).then(function(m) {
     // Auto-reload if the app shell (index.html or any js/*.js) changed in repo.
     // Guard against a reload loop: if APP_SHELL_VERSION is still stale after a

@@ -61,6 +61,9 @@ const LABELS = {
   'src_findings.loading': 'Loading the check',
   'src_findings.load_error': 'The report could not be loaded',
   'src_findings.pending': 'Being recomputed',
+  'src_check.run_failed': 'run failed',
+  'src_findings.run_failed': 'The run that was to recompute it failed',
+  'src_findings.run_cancelled': 'The run that was to recompute it was cancelled',
   'src_findings.failed': 'The check could not be made:',
   'src_findings.clean': 'Nothing to look at',
   'src_findings.open': '{n} to look at',
@@ -87,8 +90,8 @@ const LABELS = {
 };
 const t = (k) => (k in LABELS ? LABELS[k] : k);
 
-function render(view) {
-  return renderSourceFindings(view, { t, esc, safeHref, repo: REPO, talkId: ID });
+function render(view, run) {
+  return renderSourceFindings(view, { t, esc, safeHref, repo: REPO, talkId: ID, run: run });
 }
 
 describe('findingClock', () => {
@@ -233,6 +236,23 @@ describe('renderSourceFindings', () => {
     assert.match(html, /Being recomputed/);
     assert.match(html, /data-src-check="pending"/);
     assert.ok(!html.includes(MD));
+  });
+
+  it('links a stale check\'s mark to the run computing it', () => {
+    const RUN = 'https://github.com/' + REPO + '/actions/runs/42';
+    const html = render({ status: 'pending' }, { href: RUN, state: 'running' });
+    assert.ok(html.includes('<a href="' + RUN + '" target="_blank" rel="noopener" class="src-check src-check--pending"'), html);
+    assert.match(html, /Being recomputed/);
+  });
+
+  it('says a stale check is not being recomputed when its run fell, and links that run', () => {
+    const RUN = 'https://github.com/' + REPO + '/actions/runs/41';
+    const html = render({ status: 'pending' }, { href: RUN, state: 'failed' });
+    assert.ok(html.includes('<a href="' + RUN + '" target="_blank" rel="noopener" class="src-check src-check--pending"'), html);
+    assert.match(html, /run failed/);
+    assert.match(html, /The run that was to recompute it failed/);
+    assert.doesNotMatch(html, /Being recomputed/);
+    assert.match(render({ status: 'pending' }, { href: RUN, state: 'cancelled' }), /The run that was to recompute it was cancelled/);
   });
 
   it('shows why a failed check could not be made', () => {

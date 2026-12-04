@@ -10,18 +10,23 @@ var _sourceCheck = typeof module !== 'undefined' && module.exports
 var SOURCE_CHECK_NODE_CLASS = { clean: 'done', attention: 'src-attention', failed: 'src-failed', pending: 'src-pending' };
 
 // Opens the talk's findings on the review screen, whose header links the full
-// report. Only a talk with no record at all links nowhere. Its label is the
+// report; while pending, the run behind it instead, going or fallen. Only a
+// talk with no record and no such run links nowhere. Its label is the
 // longest in the row, so it stacks one part per line rather than push the row
 // onto a second line.
 function sourceCheckNode(tk, stages, t, esc, safeHref) {
   var state = stages.sourceCheck;
   if (!state) return '';
-  var label = _sourceCheck.sourceCheckLabel(state, stages.sourceCheckNoSrt, t);
-  var lines = _sourceCheck.sourceCheckLabelLines(state, stages.sourceCheckNoSrt, t).map(function(line) {
+  var run = state === 'pending' ? stages.sourceCheckRun : null;
+  var runState = run ? run.state : '';
+  var label = _sourceCheck.sourceCheckLabel(state, stages.sourceCheckNoSrt, t, runState);
+  var lines = _sourceCheck.sourceCheckLabelLines(state, stages.sourceCheckNoSrt, t, runState).map(function(line) {
     return '<span class="pipe-node__line">' + esc(line) + '</span>';
   }).join('');
   var attrs = 'class="pipe-node pipe-node--lines ' + SOURCE_CHECK_NODE_CLASS[state] + '" data-src-check="' + esc(state)
     + '" title="' + esc(label) + '"';
+  var runHref = run ? safeHref(run.href || '') : '';
+  if (runHref) return '<a href="' + runHref + '" target="_blank" rel="noopener" ' + attrs + '>' + lines + '</a>';
   var href = stages.sourceCheckHasRecord ? safeHref(_sourceCheck.sourceCheckFindingsHref(tk.id)) : '';
   if (href) return '<a href="' + href + '" ' + attrs + '>' + lines + '</a>';
   return '<span ' + attrs + '>' + lines + '</span>';

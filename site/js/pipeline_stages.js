@@ -38,6 +38,7 @@ function getPipelineStages(tk, st, sourceCheck) {
     sourceCheck: (sourceCheck && sourceCheck.state) || null,
     sourceCheckNoSrt: (sourceCheck && sourceCheck.noSrt) || [],
     sourceCheckHasRecord: !!(sourceCheck && sourceCheck.hasRecord),
+    sourceCheckRun: (sourceCheck && sourceCheck.run) || null,
     nVideos: nVideos, nWhisper: nWhisper, nSrt: nSrt
   };
 }
