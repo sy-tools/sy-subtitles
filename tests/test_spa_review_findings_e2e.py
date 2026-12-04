@@ -233,7 +233,7 @@ def test_a_report_being_recomputed_links_the_run_computing_it(server, page):  # 
     _wire(page, report=stale)
     page.route(
         "**/api.github.com/repos/**/actions/workflows/source-check.yml/runs*",
-        lambda r: _json(r, 200, {"workflow_runs": [{"html_url": run, "status": "queued"}]}),
+        lambda r: _json(r, 200, {"workflow_runs": [{"html_url": run, "status": "queued", "conclusion": None}]}),
     )
     goto_spa(page, server, f"#/review/{TALK}/findings")
     mark = page.locator(f"#review-findings .src-check[href='{run}']")

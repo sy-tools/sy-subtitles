@@ -146,7 +146,10 @@ function _bodyHtml(view, o) {
   var t = o.t, esc = o.esc;
   if (view.status === 'loading') return _noteHtml(t('src_findings.loading'), esc);
   if (view.status === 'error') return _noteHtml(t('src_findings.load_error'), esc);
-  if (view.status === 'pending') return _noteHtml(t('src_findings.pending'), esc);
+  if (view.status === 'pending') {
+    var fell = o.run && (o.run.state === 'failed' || o.run.state === 'cancelled');
+    return _noteHtml(t(fell ? 'src_findings.run_' + o.run.state : 'src_findings.pending'), esc);
+  }
   if (view.status === 'failed') return _noteHtml(t('src_findings.failed'), esc) + _bulletsHtml(view.reasons, esc);
   var html = view.open.length
     ? _noteHtml(t('src_findings.open').replace('{n}', view.open.length), esc) + _listHtml(view.open, o)
@@ -167,13 +170,13 @@ function _bodyHtml(view, o) {
 
 var SOURCE_FINDING_MARKED = ['clean', 'attention', 'failed', 'pending'];
 
-// o: {t, esc, safeHref, repo, talkId, runHref}. The verdict mark is plain
-// here: on the card face it links to this very pane. A pending one links the
-// run computing it.
+// o: {t, esc, safeHref, repo, talkId, run}. The verdict mark is plain here:
+// on the card face it links to this very pane. A pending one links the run
+// behind it (js/source_check_view.js sourceCheckRun).
 function renderSourceFindings(view, o) {
   var head = '';
   if (SOURCE_FINDING_MARKED.indexOf(view.status) !== -1) {
-    head += _scv.renderSourceCheckMark(o.talkId, view.status, view.noSrt, o.t, o.esc, o.safeHref, false, o.runHref);
+    head += _scv.renderSourceCheckMark(o.talkId, view.status, view.noSrt, o.t, o.esc, o.safeHref, false, o.run);
   }
   var href = view.status === 'pending' || view.status === 'loading'
     ? '' : o.safeHref(_scv.sourceCheckReportUrl(o.repo, o.talkId));

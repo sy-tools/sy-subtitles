@@ -1593,20 +1593,20 @@ function loadSourceCheck() {
   });
 }
 
-// The run a pending check waits on (js/source_check_view.js
-// sourceCheckRunHref), so its mark opens that run. Asked for only while a talk
-// is pending: one API request, none at all when every verdict is current. A
+// The run behind a pending check, going or fallen (js/source_check_view.js
+// sourceCheckRun), so its mark opens that run. Asked for only while a talk is
+// pending: one API request, none at all when every verdict is current. A
 // failed read leaves the mark plain text, as the index's own read does.
-var sourceCheckRun = '';
+var sourceCheckRunNow = null;
 function anySourceCheckPending() {
   return !!manifest && manifest.talks.some(function(tk) {
     return sourceCheckState(sourceCheckRecord(sourceCheckIndex, tk.id), tk) === 'pending';
   });
 }
 function refreshSourceCheckRun() {
-  return fetchSourceCheckRunHref(API, getAuthToken()).then(function(href) {
-    if (href === sourceCheckRun) return;
-    sourceCheckRun = href;
+  return fetchSourceCheckRun(API, getAuthToken()).then(function(run) {
+    if (JSON.stringify(run) === JSON.stringify(sourceCheckRunNow)) return;
+    sourceCheckRunNow = run;
     if (manifest) {
       renderStats();
       renderIndex(document.getElementById('index-content'));
@@ -1875,7 +1875,7 @@ function renderIndex(el) {
 
   manifest.talks.forEach(function(tk) {
     var st = statuses[tk.id] || null;
-    var stages = getPipelineStages(tk, st, sourceCheckOf(sourceCheckRecord(sourceCheckIndex, tk.id), tk, sourceCheckRun));
+    var stages = getPipelineStages(tk, st, sourceCheckOf(sourceCheckRecord(sourceCheckIndex, tk.id), tk, sourceCheckRunNow));
     var status = getOverallStatus(stages, st);
     var isAssigned = !!(authLogin && st && st.reviewer === authLogin);
     var workItems = authLogin ? myWorkItemsFor(myWork, tk.id, expertOn()) : [];
@@ -1965,7 +1965,7 @@ function renderIndex(el) {
     }
     if (opMode && stages.sourceCheck) {
       dateHtml += ' ' + renderSourceCheckMark(tk.id, stages.sourceCheck, stages.sourceCheckNoSrt, t, esc, safeHref,
-        stages.sourceCheckHasRecord, stages.sourceCheckRunHref);
+        stages.sourceCheckHasRecord, stages.sourceCheckRun);
     }
     // Signed in with write access, the button starts the run itself; otherwise
     // it can only hand the talk id over to GitHub's own "Run workflow" form.
@@ -5138,7 +5138,7 @@ function reviewVideoPlayable(slug) {
 function paintSourceFindings() {
   var pane = document.getElementById('review-findings');
   pane.innerHTML = renderSourceFindings(reviewState.findingsView || { status: 'loading' },
-    { t: t, esc: esc, safeHref: safeHref, repo: REPO, talkId: reviewState.talkId, runHref: sourceCheckRun });
+    { t: t, esc: esc, safeHref: safeHref, repo: REPO, talkId: reviewState.talkId, run: sourceCheckRunNow });
 }
 
 function openSourceFindings() {
