@@ -760,6 +760,8 @@
       why: "Mother Earth is Мати Земля, uppercase, even where EN writes 'mother earth'"
     - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
       why: "Mother Earth is never lowercase"
+# owner: the planet is not uppercase for being the planet; the earth 'made of layers' is an object and
+# the EN is not consistent there (the Earth / the whole earth), so only Mother Earth is checked.
 - id: earth-upper-03
   tags: [earth, upper]
   core: false
@@ -768,10 +770,10 @@
   en: "And the magnetic power of Mother Earth is used in a way that we can say, that it represents the Mother Earth, Kundalini within us. And that’s how the Earth is made also, is made of layers. The whole earth is made of layers, because one can understand, that when the part of the sun, which broke away from the sun, came down like a sari, you can say, like a thick sponge [unsure] – because it was gas."
   reference_uk: "І магнітна сила Матері Землі використовується в такий спосіб, що, можна сказати, вона представляє Матір Землю, Кундаліні всередині нас. І ось як створена й Земля, вона створена з шарів. Уся Земля створена з шарів, тому що можна зрозуміти, що коли частина Сонця, яка відірвалася від Сонця, спустилася, наче сарі, можна сказати, наче товста губка [непевно], – бо це був газ."
   checks:
-    - must: "Земл"
-      why: "Mother Earth and the planet are uppercase"
-    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])земл"
-      why: "the planet as a celestial body is uppercase, even where EN writes 'the whole earth'"
+    - must: "Мат[а-яії’]*[ -]Земл"
+      why: "Mother Earth – Мати Земля, uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])мат[а-яії’]*[ -][Зз]емл|Мат[а-яії’]*[ -]земл"
+      why: "Мати Земля – both words uppercase"
 - id: earth-lower-01
   tags: [earth, lower]
   core: true
