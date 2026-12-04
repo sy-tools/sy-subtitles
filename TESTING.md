@@ -217,6 +217,13 @@ scores the output with each case's `must` / `must_not` checks.
   spread, and an informational LLM judge.
 - `report DIR` – rescore saved runs.
 
+Every run of both variants starts at once; `--jobs N` caps the agents in
+flight if the account throttles. A base that an earlier comparison already ran
+– the previous stage of a stacked glossary PR – need not be paid for again:
+`--reuse-base DIR` takes its finished runs when the glossary, the prompt, the
+talk and the agent settings are identical (checked by fingerprint, so changed
+checks are fine: saved translations are rescored).
+
 Runs are isolated from your own Claude setup: with `CLAUDE_CODE_OAUTH_TOKEN`
 set (`claude setup-token`) a fresh config dir, otherwise your login with
 project settings only. Permissions come from `bench/glossary/allowed_tools.txt`
