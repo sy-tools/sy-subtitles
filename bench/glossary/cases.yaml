@@ -722,21 +722,20 @@
       why: "bhakti yoga is not Sahaja Yoga – lowercase"
     - must: "(?<![А-ЯҐЄІЇа-яґєії’-])йо[ґгз]"
       why: "the yoga is rendered"
-# reference is wrong by the rule: «Землі Йоги» – both land (country) and yoga (union) are lowercase
-- id: yoga-lower-03
-  tags: [yoga, lower]
+# owner: the EN capitalises Yoga (the union) deliberately and consistently here, so keep it uppercase;
+# the reference's lowercase «йозі», «йоги», «йогу» are wrong by that rule. Land is left to the translator.
+- id: yoga-union-upper-04
+  tags: [yoga, upper]
   core: false
   source: 1979-09-27_Shri-Kundalini-Shakti-And-Shri-Jesus-Bombay
   para: 115
   en: "We are built upon Yoga; ours is the land of Yoga. We are not egoists, nor are we meant to be. Those who wish to make themselves egoists may take their immigration and go off to England. They have no need to live here, and no need to spoil this country either. We are not to indulge in egoism. We are to live here in the manner of the Land of Yoga. And a day will come when we shall attain our Yoga, and when we receive the fruit of our holy land, then the whole world will be at your feet."
   reference_uk: "Ми збудовані на йозі; наша земля – це земля йоги. Ми не егоїсти, і нам не належить ними бути. Ті, хто хоче зробити з себе егоїстів, можуть оформити свою імміграцію й вирушити до Англії. Їм немає потреби тут жити й немає потреби псувати цю країну. Нам не належить потурати егоїзму. Нам належить жити тут за звичаєм Землі Йоги. І настане день, коли ми здобудемо свою йогу, і коли ми отримаємо плід нашої святої землі, тоді весь світ буде біля ваших ніг."
   checks:
-    - must_not: "Йо[ґгз]"
-      why: "yoga as union / India's spiritual heritage is lowercase, whatever the EN case"
-    - must: "(?<![А-ЯҐЄІЇа-яґєії’-])йо[ґгз]"
-      why: "the yoga is rendered"
-    - must_not: "Земл"
-      why: "land as a country ('the Land of Yoga', 'our holy land') is lowercase"
+    - must: "Йо[ґгз]"
+      why: "Yoga as the union, capitalised deliberately and consistently in EN – uppercase"
+    - must_not: "(?<![А-ЯҐЄІЇа-яґєії’-])йо[ґгз]"
+      why: "the EN keeps Yoga uppercase throughout – no lowercase йоґа"
 - id: earth-upper-01
   tags: [earth, upper]
   core: true
