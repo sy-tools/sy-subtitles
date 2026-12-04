@@ -102,12 +102,15 @@ function sourceCheckNoSrt(record) {
 // lacked subtitles is the record's word, true only of the inputs it was
 // computed from, so a stale record says nothing of them. A stale record still
 // has a report to open: its findings pane says it is being recomputed.
-function sourceCheckOf(record, tk) {
+// `runHref` (sourceCheckRunHref) is kept only while the check is pending: a
+// current verdict is not what any run is computing.
+function sourceCheckOf(record, tk, runHref) {
   var state = sourceCheckState(record, tk);
   return {
     state: state,
     noSrt: state && state !== 'pending' ? sourceCheckNoSrt(record) : [],
     hasRecord: !!state && !!record,
+    runHref: state === 'pending' ? (runHref || '') : '',
   };
 }
 
@@ -131,6 +134,33 @@ function fetchSourceCheckIndex(url, fetchImpl) {
     .catch(function () { return null; });
 }
 
+// The run a pending check waits on. Every run's publish rechecks every talk
+// (--all, source-check.yml), so it is the workflow's newest run still going,
+// not one tied to the talk; the job's concurrency queue lets the newest land
+// last. With none going, the newest run is the last attempt, and its page
+// shows why the verdict never landed. `runs` as the API lists them, newest
+// first.
+var SOURCE_CHECK_WORKFLOW = 'source-check.yml';
+
+function sourceCheckRunHref(runs) {
+  var list = Array.isArray(runs) ? runs : [];
+  var going = list.filter(function (r) { return r && r.status !== 'completed'; })[0];
+  var run = going || list[0];
+  return (run && typeof run.html_url === 'string' && run.html_url) || '';
+}
+
+// Never rejects: without the run the pending mark stays plain text, as it was.
+function fetchSourceCheckRunHref(api, token, fetchImpl) {
+  var f = fetchImpl || fetch;
+  var url = api + '/actions/workflows/' + SOURCE_CHECK_WORKFLOW + '/runs?per_page=10';
+  var headers = token ? { Authorization: 'Bearer ' + token } : {};
+  return Promise.resolve()
+    .then(function () { return f(url, { cache: 'no-store', headers: headers }); })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) { return sourceCheckRunHref(data && data.workflow_runs); })
+    .catch(function () { return ''; });
+}
+
 function _labelParts(state, noSrt, t) {
   var parts = [t('pipe.src_check') + ': ' + t('src_check.' + state)];
   if (noSrt && noSrt.length) parts.push('· ' + t('src_check.no_srt'));
@@ -151,13 +181,19 @@ function sourceCheckLabelLines(state, noSrt, t) {
 
 // On a phone the card face is narrower than verdict and note together: the
 // mark may break between them, never inside either. `linked`: the talk has a
-// record, and the mark is not already on its findings pane.
-function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, linked) {
+// record, and the mark is not already on its findings pane. `runHref`: the run
+// computing a pending check, which says more than findings not there yet.
+function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, linked, runHref) {
   if (!state) return '';
   var label = _labelParts(state, noSrt, t).map(function (part) {
     return '<span class="src-check__part">' + esc(part) + '</span>';
   }).join(' ');
   var cls = 'class="src-check src-check--' + state + '" data-src-check="' + esc(state) + '"';
+  var run = state === 'pending' ? safeHref(runHref || '') : '';
+  if (run) {
+    return '<a href="' + run + '" target="_blank" rel="noopener" ' + cls + ' title="' + esc(t('src_check.run_title')) + '">'
+      + label + '</a>';
+  }
   var href = linked ? safeHref(sourceCheckFindingsHref(talkId)) : '';
   if (href) return '<a href="' + href + '" ' + cls + ' title="' + esc(t('src_check.findings_title')) + '">' + label + '</a>';
   var title = state === 'pending' ? ' title="' + esc(t('src_check.pending_title')) + '"' : '';
@@ -181,5 +217,7 @@ if (typeof module !== 'undefined' && module.exports) {
     sourceCheckRecord: sourceCheckRecord,
     sourceCheckOf: sourceCheckOf,
     fetchSourceCheckIndex: fetchSourceCheckIndex,
+    sourceCheckRunHref: sourceCheckRunHref,
+    fetchSourceCheckRunHref: fetchSourceCheckRunHref,
   };
 }

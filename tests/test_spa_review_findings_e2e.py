@@ -227,6 +227,21 @@ def test_a_report_from_other_inputs_says_it_is_being_recomputed(server, page):  
     assert page.locator("#review-findings .src-finding").count() == 0
 
 
+def test_a_report_being_recomputed_links_the_run_computing_it(server, page):  # noqa: F811
+    run = "https://github.com/sy-tools/sy-subtitles/actions/runs/4242"
+    stale = dict(REPORT, inputs=dict(INPUTS, **{f"talks/{TALK}/meta.yaml": "0" * 40}))
+    _wire(page, report=stale)
+    page.route(
+        "**/api.github.com/repos/**/actions/workflows/source-check.yml/runs*",
+        lambda r: _json(r, 200, {"workflow_runs": [{"html_url": run, "status": "queued"}]}),
+    )
+    goto_spa(page, server, f"#/review/{TALK}/findings")
+    mark = page.locator(f"#review-findings .src-check[href='{run}']")
+    mark.wait_for(timeout=WAIT_MS)
+    assert mark.get_attribute("data-src-check") == "pending"
+    assert mark.get_attribute("target") == "_blank"
+
+
 def test_a_failed_check_shows_its_reason(server, page):  # noqa: F811
     failed = dict(REPORT, verdict="failed", reasons=["Test-Video: whisper has 0 words"], findings=[])
     _wire(page, report=failed)

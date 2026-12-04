@@ -120,6 +120,12 @@ describe('getPipelineStages: the EN source check', () => {
     assert.strictEqual(s.sourceCheck, 'attention');
     assert.deepStrictEqual(s.sourceCheckNoSrt, ['A']);
     assert.strictEqual(s.sourceCheckHasRecord, true);
+    assert.strictEqual(s.sourceCheckRunHref, '');
+  });
+
+  it('carries the run computing a pending check', () => {
+    var s = getPipelineStages(tk(), null, { state: 'pending', noSrt: [], hasRecord: false, runHref: 'https://x/runs/1' });
+    assert.strictEqual(s.sourceCheckRunHref, 'https://x/runs/1');
   });
 
   it('has no check when given none', () => {
@@ -127,5 +133,6 @@ describe('getPipelineStages: the EN source check', () => {
     assert.strictEqual(s.sourceCheck, null);
     assert.deepStrictEqual(s.sourceCheckNoSrt, []);
     assert.strictEqual(s.sourceCheckHasRecord, false);
+    assert.strictEqual(s.sourceCheckRunHref, '');
   });
 });

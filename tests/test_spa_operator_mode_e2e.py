@@ -608,6 +608,48 @@ def test_the_pipeline_node_opens_the_review_screen_in_findings_mode(server, brow
     ctx.close()
 
 
+RUN_URL = "https://github.com/sy-tools/sy-subtitles/actions/runs/4242"
+SOURCE_CHECK_RUNS = {
+    "workflow_runs": [
+        {"html_url": RUN_URL, "status": "in_progress"},
+        {"html_url": "https://github.com/sy-tools/sy-subtitles/actions/runs/4241", "status": "completed"},
+    ]
+}
+
+
+def _check_page_with_run(browser, index):
+    ctx, pg = _check_page(browser, index)
+    pg.route(
+        "**/api.github.com/repos/**/actions/workflows/source-check.yml/runs*",
+        lambda r: _json(r, 200, SOURCE_CHECK_RUNS),
+    )
+    return ctx, pg
+
+
+def test_a_pending_mark_links_the_run_computing_it_and_a_verdict_does_not(server, browser):  # noqa: F811
+    ctx, pg = _check_page_with_run(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    for talk_id in (NEW_TALK, READY_TALK):
+        mark = _mark(pg, talk_id).and_(pg.locator(f"[href='{RUN_URL}']"))
+        mark.wait_for(timeout=10000)
+        assert mark.get_attribute("data-src-check") == "pending"
+        assert mark.get_attribute("target") == "_blank"
+    assert _mark(pg, QA_TALK).get_attribute("href") == FINDINGS.format(QA_TALK)
+    ctx.close()
+
+
+def test_a_pending_pipeline_node_links_the_run_computing_it(server, browser):  # noqa: F811
+    ctx, pg = _check_page_with_run(browser, SOURCE_CHECK_INDEX)
+    pg.goto(f"{server}{SPA_URL}")
+    _mark(pg, NEW_TALK).and_(pg.locator(f"[href='{RUN_URL}']")).wait_for(timeout=10000)
+    _card(pg, NEW_TALK).locator(".talk-title").click()
+    node = _card(pg, NEW_TALK).locator(".pipe-detail .pipe-node[data-src-check]")
+    node.wait_for(timeout=10000)
+    assert node.get_attribute("href") == RUN_URL
+    assert node.get_attribute("target") == "_blank"
+    ctx.close()
+
+
 def test_an_index_that_cannot_be_read_leaves_every_mark_pending_without_a_toast(server, browser):  # noqa: F811
     ctx, pg = _check_page(browser, None)
     pg.goto(f"{server}{SPA_URL}")

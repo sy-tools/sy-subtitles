@@ -87,8 +87,8 @@ const LABELS = {
 };
 const t = (k) => (k in LABELS ? LABELS[k] : k);
 
-function render(view) {
-  return renderSourceFindings(view, { t, esc, safeHref, repo: REPO, talkId: ID });
+function render(view, runHref) {
+  return renderSourceFindings(view, { t, esc, safeHref, repo: REPO, talkId: ID, runHref: runHref });
 }
 
 describe('findingClock', () => {
@@ -233,6 +233,13 @@ describe('renderSourceFindings', () => {
     assert.match(html, /Being recomputed/);
     assert.match(html, /data-src-check="pending"/);
     assert.ok(!html.includes(MD));
+  });
+
+  it('links a stale check\'s mark to the run computing it', () => {
+    const RUN = 'https://github.com/' + REPO + '/actions/runs/42';
+    const html = render({ status: 'pending' }, RUN);
+    assert.ok(html.includes('<a href="' + RUN + '" target="_blank" rel="noopener" class="src-check src-check--pending"'), html);
+    assert.match(html, /Being recomputed/);
   });
 
   it('shows why a failed check could not be made', () => {

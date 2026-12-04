@@ -192,6 +192,16 @@ describe('renderPipelineDAG: the EN source check node', () => {
     assert.deepStrictEqual(lines(node), ['pipe.src_check', 'src_check.pending']);
   });
 
+  it('links pending to the run computing it, in a new tab, rather than to findings not there yet', () => {
+    const RUN = 'https://github.com/' + REPO + '/actions/runs/42';
+    [true, false].forEach((hasRecord) => {
+      var node = checkNode(dag(stagesOf({ sourceCheck: 'pending', sourceCheckHasRecord: hasRecord, sourceCheckRunHref: RUN })));
+      assert.ok(node.startsWith('<a href="' + RUN + '" target="_blank" rel="noopener" '), node);
+      assert.ok(node.includes('pipe-node pipe-node--lines src-pending'), node);
+      assert.deepStrictEqual(lines(node), ['pipe.src_check', 'src_check.pending']);
+    });
+  });
+
   it('draws pending without a link when there is no record to open', () => {
     var node = checkNode(dag(stagesOf({ sourceCheck: 'pending', sourceCheckHasRecord: false })));
     assert.ok(node.startsWith('<span'), node);

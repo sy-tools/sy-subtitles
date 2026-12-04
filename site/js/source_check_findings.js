@@ -167,12 +167,13 @@ function _bodyHtml(view, o) {
 
 var SOURCE_FINDING_MARKED = ['clean', 'attention', 'failed', 'pending'];
 
-// o: {t, esc, safeHref, repo, talkId}. The verdict mark is plain here: on the
-// card face it links to this very pane.
+// o: {t, esc, safeHref, repo, talkId, runHref}. The verdict mark is plain
+// here: on the card face it links to this very pane. A pending one links the
+// run computing it.
 function renderSourceFindings(view, o) {
   var head = '';
   if (SOURCE_FINDING_MARKED.indexOf(view.status) !== -1) {
-    head += _scv.renderSourceCheckMark(o.talkId, view.status, view.noSrt, o.t, o.esc, o.safeHref, false);
+    head += _scv.renderSourceCheckMark(o.talkId, view.status, view.noSrt, o.t, o.esc, o.safeHref, false, o.runHref);
   }
   var href = view.status === 'pending' || view.status === 'loading'
     ? '' : o.safeHref(_scv.sourceCheckReportUrl(o.repo, o.talkId));
