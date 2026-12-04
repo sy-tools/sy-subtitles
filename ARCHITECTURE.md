@@ -61,8 +61,7 @@ sy-subtitles/
 │                                  #   not source/en.srt, times the build (srt_utils.timing_en_srt)
 │               └── report.txt      # Validation report
 ├── glossary/                       # Translation knowledge base
-│   ├── terms_lookup.yaml           # 374 EN→UK terms
-│   ├── terms_context.yaml          # Disambiguation context
+│   ├── terms_lookup.yaml           # EN→UK terms, with disambiguation context
 │   ├── chakra_map.yaml             # Chakra/deity mappings
 │   └── chakra_system.yaml          # Full subtle system reference
 ├── tools/                          # Python tooling (see tools/ for full listing)

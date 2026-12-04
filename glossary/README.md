@@ -8,10 +8,9 @@ Sahaja Yoga terminology dictionary (EN → UK) and subtle system reference.
 
 ```
 glossary/
-  terms_lookup.yaml    # Quick EN → UK mapping (~19 KB)
-  terms_context.yaml   # Disambiguation context for ambiguous terms (~14 KB)
-  chakra_map.yaml      # Chakra/deity/channel EN → UK mapping (~12 KB)
-  chakra_system.yaml   # Full subtle system reference (on-demand, ~51 KB)
+  terms_lookup.yaml    # EN → UK terms, with disambiguation context where needed
+  chakra_map.yaml      # Chakra/deity/channel EN → UK mapping
+  chakra_system.yaml   # Full subtle system reference (on demand)
   corpus/              # Optional EN+UK transcript cache (gitignored,
                        # populated by `tools.fetch_transcripts`)
     index.yaml         # Talk listing
@@ -23,23 +22,20 @@ glossary/
 
 ## Agent Loading Strategy
 
-| File | When to load | Size |
-|---|---|---|
-| `terms_lookup.yaml` | Always | ~19 KB |
-| `terms_context.yaml` | Always | ~14 KB |
-| `chakra_map.yaml` | Always | ~12 KB |
-| **Total (always)** | | **~45 KB** |
-| `chakra_system.yaml` | On demand (deep subtle system topics) | ~51 KB |
+| File | When to load |
+|---|---|
+| `terms_lookup.yaml` | Always |
+| `chakra_map.yaml` | Always |
+| `chakra_system.yaml` | On demand (deep subtle system topics) |
+
+Sizes are not written here: they change with every entry (`wc -c glossary/*.yaml`).
 
 ## terms_lookup.yaml
 
-Clean `en` / `uk` pairs without context, organized by thematic sections:
-Subtle System, Spiritual States, Key Concepts, Puja and Rituals, Deities,
-Sacred Geography, etc.
+`en` / `uk` pairs organized by thematic sections: Subtle System, Spiritual
+States, Key Concepts, Puja and Rituals, Deities, Sacred Geography, etc.
 
-## terms_context.yaml
-
-Terms that need disambiguation context:
+An entry carries `context:` only when its translation needs it:
 - Terms with variant Ukrainian translations (`/` in `uk` field)
 - Gender-specific forms (сахаджа йоґ / сахаджа йоґиня)
 - Non-obvious translations (catching → блокування, surrender → віддача на милість)
