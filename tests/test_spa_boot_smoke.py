@@ -134,26 +134,59 @@ def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page
     assert not page_errors, "uncaught JS error(s) during boot:\n  " + "\n  ".join(page_errors)
 
 
+def _hold_github(page):
+    """Everything the boot does before the data lands — the view's title, and a
+    loader that is `hidden` from the markup on — is already true with no index
+    on screen, so a wait on any of it passes only while the mocks happen to
+    outrun Playwright's round trips. Holding the data makes that wait fail
+    every time instead of now and then.
+    """
+    gate = {"open": False, "held": []}
+
+    def hold(route):
+        if gate["open"]:
+            route.fallback()
+        else:
+            gate["held"].append(route)
+
+    def release():
+        gate["open"] = True
+        for route in gate["held"]:
+            route.fallback()
+
+    page.route("**/api.github.com/**", hold)
+    return release
+
+
 @pytest.mark.mobile
 def test_the_boot_loader_gives_way_to_the_index(smoke_server, smoke_page):
     """The centred loading mark must hand over, not linger.
 
     The mark is deliberately allowed to be skipped entirely (js/boot_loader.js
-    holds a show back for LOADER_SHOW_DELAY_MS, and these mocks answer faster
-    than that), so this does NOT assert it appears. What it pins is the exit:
-    once the index has settled, the loader is gone and the list it was waiting
-    for is on screen. A hand-over that never completes leaves a breathing mark
-    over a blank page — a failure no string grep would see.
+    holds a show back for LOADER_SHOW_DELAY_MS, and the data may land before
+    that), so this does NOT assert it appears. What it pins is the exit: once
+    the index has rendered, the loader is gone. A hand-over that never
+    completes leaves a breathing mark over a blank page — a failure no string
+    grep would see.
     """
     page = smoke_page
+    release_github = _hold_github(page)
     page.goto(f"{smoke_server}/index.html")
     page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    assert not page.evaluate("!!document.getElementById('index-toolbar').offsetParent"), (
+        "the index is on screen without its data"
+    )
+    release_github()
 
-    page.wait_for_function("document.getElementById('index-status').hidden", timeout=10000)
-    # The index rendered in the mark's place: the toolbar is only revealed by
-    # renderIndex, and offsetParent is null while an ancestor stays display:none.
-    assert page.evaluate("!!document.getElementById('index-toolbar').offsetParent"), (
-        "the loader let go but the index never rendered"
+    # The toolbar is only revealed by renderIndex, which runs once the data has
+    # landed and the loader has let go; offsetParent is null while an ancestor
+    # stays display:none.
+    try:
+        page.wait_for_function("!!document.getElementById('index-toolbar').offsetParent", timeout=10000)
+    except PlaywrightTimeoutError:
+        pytest.fail("the data landed but the index never rendered")
+    assert page.evaluate("document.getElementById('index-status').hidden"), (
+        "the index rendered under a loader that never let go"
     )
 
 
