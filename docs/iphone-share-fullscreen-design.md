@@ -58,3 +58,14 @@ How exactly the page scrolls and which viewport unit the video uses (A);
 whether a manifest or the Apple meta tags carry the start URL with its query,
 and what 404.html can support (B). Each reports what it could not verify
 without a real iPhone.
+
+## Outcome on a real iPhone (2026-12-05, iOS 27.2)
+
+The swipe of approach A never reaches Safari: every part of the share screen
+takes it first. On the video the cross-origin player reads it as a seek; below
+the video the subtitle-scale handle (`touch-action: none`) reads it as a
+resize. Safari's own menu item does what the swipe was for: the page-menu
+button left of the address → "Hide Toolbar" («Сховати панель інструментів»),
+which in landscape leaves only a thin strip. So the tip names that item
+instead of the swipe. Whether the scrollable wrapper (`100lvh`) still earns
+its place is to be checked in the iOS simulator before it is kept or removed.
