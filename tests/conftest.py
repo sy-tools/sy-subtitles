@@ -54,7 +54,6 @@ _SPACE_KERNING = (
     "WebKit: subtitle lines run wider than the burn lays them out"
     " (part of PT Serif's space kerning dropped), so cues wrap differently"
 )
-_TRACK_DEFAULT = "WebKit: <track default> stays disabled unless the system caption setting asks for subtitles"
 _FRAME_BLUR = "WebKit: blur() on the player's frame leaves focus inside it, so the keys are never taken back"
 _BURN_BELOW = "tests/test_burn_below_fidelity.py::test_the_burned_band_draws_the_lines_the_screen_shows"
 _BURN_FRAME = "tests/test_burn_preview_fidelity.py::test_the_burned_frame_draws_the_lines_the_preview_shows"
@@ -80,10 +79,6 @@ WEBKIT_APP_DEFECTS = {
         for scale in ("None", "0.6", "1.5")
         for frame in ("1440-1080-4 / 3-1.3333333333333333", "1920-1080-16 / 9-1.7777777777777777")
     },
-    "tests/test_spa_boot_smoke.py::test_help_videos_carry_subtitles_shown_only_for_an_english_interface[en-showing]": (
-        _TRACK_DEFAULT
-    ),
-    "tests/test_spa_boot_smoke.py::test_switching_the_interface_language_rebuilds_the_sheet_in_it": _TRACK_DEFAULT,
     "tests/test_preview_spa.py::TestFullscreenCursorIdle::"
     "test_entering_fullscreen_takes_the_keys_back_from_inside_the_player": _FRAME_BLUR,
 }
