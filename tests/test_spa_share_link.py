@@ -10,6 +10,7 @@ import pytest
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
     GATE_TEST_HASH,
     MOCK_TREE,
+    focus_player_frame,
     mock_player_js,
     mock_youtube_js,
     overlay_at,
@@ -233,6 +234,16 @@ def test_the_mark_key_does_nothing(server, page):  # noqa: F811
     page.wait_for_timeout(100)
     assert errors == []
     assert not page.evaluate("!!document.querySelector('.cell-text, #marker-list li')")
+
+
+@YT
+def test_the_capture_dot_never_shows_even_while_the_player_holds_the_keys(server, page):  # noqa: F811
+    _open(page, server)
+    assert page.evaluate("matchMedia('(hover: hover)').matches")
+    focus_player_frame(page)
+    dot = page.locator("#fs-capture-dot")
+    assert dot.get_attribute("data-keys-away") is not None
+    assert dot.is_hidden()
 
 
 @YT
