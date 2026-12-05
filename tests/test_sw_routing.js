@@ -18,6 +18,7 @@ const {
   pickStrategy,
   cacheKeyFor,
   shellCacheKey,
+  answerInTime,
 } = require('../site/js/sw_routing');
 
 const C1 = 'a'.repeat(40);
@@ -273,5 +274,127 @@ describe('shellCacheKey — a deploy-stamped shell file keeps one cache entry', 
   it('a stamped shell file is still network-first, not cache-first by its query', () => {
     assert.strictEqual(pickStrategy(ORIGIN + 'css/components.css?shell=0123456789ab'), 'network-first');
     assert.strictEqual(pickStrategy(ORIGIN + 'js/i18n.js?shell=0123456789ab'), 'network-first');
+  });
+});
+
+describe('answerInTime — a network that says nothing is not waited on past a cached copy', () => {
+  // A timer the test fires by hand, so no assertion races the clock.
+  function manualTimer() {
+    const t = { pending: null, cleared: false, ms: null };
+    t.set = (fn, ms) => { t.pending = fn; t.ms = ms; return 1; };
+    t.clear = () => { t.cleared = true; t.pending = null; };
+    t.fire = () => { const fn = t.pending; t.pending = null; fn(); };
+    return t;
+  }
+  function deferred() {
+    let resolve, reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
+  }
+  const settle = () => new Promise((r) => setImmediate(r));
+  function track(p) {
+    const state = { done: false, value: undefined };
+    p.then((v) => { state.done = true; state.value = v; });
+    return state;
+  }
+
+  it('an answer before the timer is the answer, and the cache is not read', async () => {
+    const timer = manualTimer();
+    let reads = 0;
+    const got = answerInTime(Promise.resolve('NETWORK'), () => { reads++; return Promise.resolve('CACHED'); }, 4000, timer);
+    assert.strictEqual(await got, 'NETWORK');
+    assert.strictEqual(reads, 0);
+    assert.ok(timer.cleared, 'the timer outlived the answer');
+  });
+
+  it('an error status is still an answer: the timer is about silence', async () => {
+    const timer = manualTimer();
+    const notFound = { ok: false, status: 404 };
+    assert.strictEqual(await answerInTime(Promise.resolve(notFound), () => Promise.resolve('CACHED'), 4000, timer), notFound);
+  });
+
+  it('the timer runs for the time it is given', () => {
+    const timer = manualTimer();
+    answerInTime(new Promise(() => {}), () => Promise.resolve(undefined), 4000, timer);
+    assert.strictEqual(timer.ms, 4000);
+  });
+
+  it('silence past the timer is answered from the cache, the network still pending', async () => {
+    const timer = manualTimer();
+    const network = deferred();
+    const got = track(answerInTime(network.promise, () => Promise.resolve('CACHED'), 4000, timer));
+    await settle();
+    assert.strictEqual(got.done, false, 'answered before the timer');
+    timer.fire();
+    await settle();
+    assert.deepStrictEqual(got, { done: true, value: 'CACHED' });
+    network.resolve('NETWORK');
+    await settle();
+    assert.strictEqual(got.value, 'CACHED', 'a late network answer replaced the one given');
+  });
+
+  it('a late network failure after the cache answered is swallowed', async () => {
+    const timer = manualTimer();
+    const network = deferred();
+    const got = answerInTime(network.promise, () => Promise.resolve('CACHED'), 4000, timer);
+    timer.fire();
+    assert.strictEqual(await got, 'CACHED');
+    network.reject(new TypeError('Load failed'));
+    await settle();
+  });
+
+  it('with nothing cached, silence keeps waiting for the network', async () => {
+    const timer = manualTimer();
+    const network = deferred();
+    const got = track(answerInTime(network.promise, () => Promise.resolve(undefined), 4000, timer));
+    timer.fire();
+    await settle();
+    assert.strictEqual(got.done, false, 'gave up on the network with no copy to give instead');
+    network.resolve('NETWORK');
+    await settle();
+    assert.deepStrictEqual(got, { done: true, value: 'NETWORK' });
+  });
+
+  it('with nothing cached, a network that fails after the timer is looked up again', async () => {
+    const timer = manualTimer();
+    const network = deferred();
+    let copy;
+    const got = track(answerInTime(network.promise, () => Promise.resolve(copy), 4000, timer));
+    timer.fire();
+    await settle();
+    copy = 'CACHED-SINCE';
+    network.reject(new TypeError('Failed to fetch'));
+    await settle();
+    assert.deepStrictEqual(got, { done: true, value: 'CACHED-SINCE' });
+  });
+
+  it('a network error is answered from the cache at once, not after the timer', async () => {
+    const timer = manualTimer();
+    const got = answerInTime(Promise.reject(new TypeError('Failed to fetch')), () => Promise.resolve('CACHED'), 4000, timer);
+    assert.strictEqual(await got, 'CACHED');
+    assert.ok(timer.cleared, 'the timer outlived the answer');
+  });
+
+  it('a network error with nothing cached resolves to nothing, for the caller to fail', async () => {
+    const timer = manualTimer();
+    const got = answerInTime(Promise.reject(new TypeError('Failed to fetch')), () => Promise.resolve(undefined), 4000, timer);
+    assert.strictEqual(await got, undefined);
+  });
+
+  it('a cache that cannot be read counts as nothing cached', async () => {
+    const timer = manualTimer();
+    const network = deferred();
+    const got = track(answerInTime(network.promise, () => Promise.reject(new Error('quota')), 4000, timer));
+    timer.fire();
+    await settle();
+    assert.strictEqual(got.done, false);
+    network.resolve('NETWORK');
+    await settle();
+    assert.strictEqual(got.value, 'NETWORK');
+  });
+
+  it('defaults to the real setTimeout', async () => {
+    const got = await answerInTime(new Promise(() => {}), () => Promise.resolve('CACHED'), 5);
+    assert.strictEqual(got, 'CACHED');
   });
 });

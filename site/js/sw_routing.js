@@ -1,5 +1,6 @@
-// Service-worker routing decision — which caching strategy a request gets.
-// The strategy mechanics stay in sw.js; only the pure decision lives here.
+// Service-worker routing decision — which caching strategy a request gets, and
+// when a network-first request stops waiting for the network. The strategy
+// mechanics stay in sw.js; only the pure decisions live here.
 
 // Vimeo's player API and static images — safe to serve cache-first.
 //
@@ -134,6 +135,42 @@ function bypassesWorker(destination, rangeHeader) {
   return MEDIA_DESTINATIONS.indexOf(destination) !== -1 || !!rangeHeader;
 }
 
+// A network can take a request and never answer it: a phone with signal and no
+// data, a café Wi-Fi that has lost its uplink. Nothing fails, so fetch() never
+// settles and a page waiting on a parser-blocking script never boots. Past
+// `timeoutMs` without an answer the cached copy is given instead; with no copy
+// there is nothing better to give, so the wait goes on. The timer stops at the
+// answer — fetch() settles on the headers (in Firefox, on the body's first
+// byte) — so a slow download is never cut.
+// The network is not abandoned: whatever it answers later still reaches the
+// caller's own .then, which is where the cache gets refreshed.
+//
+// network: the fetch() promise. cached(): a promise of the cached copy or of
+// undefined. Resolves to undefined when the network failed and nothing is cached.
+function answerInTime(network, cached, timeoutMs, timer) {
+  var t = timer || {
+    set: function (fn, ms) { return setTimeout(fn, ms); },
+    clear: function (h) { clearTimeout(h); },
+  };
+  function lookup() {
+    return Promise.resolve().then(cached).catch(function () { return undefined; });
+  }
+  return new Promise(function (resolve) {
+    var answered = false;
+    var handle;
+    function answer(response) {
+      if (answered) return;
+      answered = true;
+      t.clear(handle);
+      resolve(response);
+    }
+    handle = t.set(function () {
+      lookup().then(function (hit) { if (hit) answer(hit); });
+    }, timeoutMs);
+    network.then(answer, function () { lookup().then(answer); });
+  });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     bypassesWorker: bypassesWorker,
@@ -148,5 +185,6 @@ if (typeof module !== 'undefined' && module.exports) {
     cacheKeyFor: cacheKeyFor,
     shellCacheKey: shellCacheKey,
     pickStrategy: pickStrategy,
+    answerInTime: answerInTime,
   };
 }

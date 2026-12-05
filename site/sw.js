@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 24;
+var CACHE_VERSION = 25;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this
@@ -140,30 +140,50 @@ self.addEventListener('activate', function(e) {
   self.clients.claim();
 });
 
-function networkFirst(request) {
-  return fetch(request).then(function(response) {
+// How long a network-first request waits for the network to ANSWER (for the
+// response to begin, however long its body then takes) before a cached copy is
+// given instead (answerInTime, js/sw_routing.js). A working link answers well
+// inside it even on a poor cellular signal, where a cold connection is DNS +
+// TCP + TLS + the request, some four round trips of up to 500 ms each. Past
+// it the link has most likely gone quiet ("lie-fi"): a phone with signal and
+// no data, which otherwise stalls the page for minutes.
+var NETWORK_ANSWER_TIMEOUT_MS = 4000;
+
+function networkFirst(event) {
+  var request = event.request;
+  var stored = null;
+  var network = fetch(request).then(function(response) {
     if (response.ok) {
       var clone = response.clone();
       var key = shellCacheKey(request.url);
-      caches.open(CACHE_NAME).then(function(c) { c.put(key === request.url ? request : key, clone); });
+      stored = caches.open(CACHE_NAME).then(function(c) { return c.put(key === request.url ? request : key, clone); });
     }
     return response;
-  }).catch(function() {
-    // ignoreSearch so an offline fallback matches the precached copy even when the
-    // request carries a query the cache key lacks (/index.html?sw=1, /?branch=x).
-    return caches.match(request, { ignoreSearch: true }).then(function(hit) {
-      if (hit) return hit;
-      // Under hash routing the document URL is always '/' or '/index.html' (a
-      // direct hit above), so only a non-hash deep link reaches this; it is
-      // intentionally not E2E-covered for that reason.
-      if (request.mode === 'navigate') {
-        return caches.match('./', { ignoreSearch: true }).then(function(root) {
-          return root || caches.match('index.html', { ignoreSearch: true });
-        });
-      }
+  });
+  // Answered from the cache, the page no longer holds the worker alive while
+  // the network answers late — and that late answer is the cache's refresh.
+  event.waitUntil(network.then(function() { return stored; }).catch(function() {}));
+  return answerInTime(network, function() { return cachedCopy(request); }, NETWORK_ANSWER_TIMEOUT_MS)
+    .then(function(response) {
       // Explicit, rather than letting respondWith synthesize it from undefined.
-      return Response.error();
+      return response || Response.error();
     });
+}
+
+function cachedCopy(request) {
+  // ignoreSearch so the fallback matches the precached copy even when the
+  // request carries a query the cache key lacks (/index.html?sw=1, /?branch=x).
+  return caches.match(request, { ignoreSearch: true }).then(function(hit) {
+    if (hit) return hit;
+    // Under hash routing the document URL is always '/' or '/index.html' (a
+    // direct hit above), so only a non-hash deep link reaches this; it is
+    // intentionally not E2E-covered for that reason.
+    if (request.mode === 'navigate') {
+      return caches.match('./', { ignoreSearch: true }).then(function(root) {
+        return root || caches.match('index.html', { ignoreSearch: true });
+      });
+    }
+    return undefined;
   });
 }
 
@@ -190,6 +210,6 @@ self.addEventListener('fetch', function(e) {
   } else if (strategy === 'network-only') {
     e.respondWith(fetch(e.request));
   } else {
-    e.respondWith(networkFirst(e.request));
+    e.respondWith(networkFirst(e));
   }
 });

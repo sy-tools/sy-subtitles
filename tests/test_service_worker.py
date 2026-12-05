@@ -42,6 +42,12 @@ STALE_CACHE = f"{_PREFIX}{_VERSION - 1}"
 OPEN_CACHE = f"caches.open('{CACHE}')"
 SW_WAIT_MS = 15000
 CACHE_WAIT_MS = 10000
+ANSWER_TIMEOUT_MS = int(re.search(r"var NETWORK_ANSWER_TIMEOUT_MS = (\d+);", _SW).group(1))
+# What a request may take beyond the timeout: the cache read, and the worker's
+# timer firing late on a loaded 2-core runner.
+ANSWER_MARGIN_MS = 3000
+# A reload: the document waits out the timer, then the scripts it names do, together.
+BOOT_BUDGET_MS = 2 * ANSWER_TIMEOUT_MS + 2 * ANSWER_MARGIN_MS
 
 CACHED = "async ([cache, path]) => !!(await (await caches.open(cache)).match(location.origin + path))"
 
@@ -198,17 +204,14 @@ class TestServiceWorker:
         assert shell["root"], "directory root ('./') not precached on install"
 
 
-class TestServiceWorkerOffline:
-    """Offline fallback + the network-first/cache-first branches under a real
-    dropped connection — only the worker scheduling is retried via the module
-    mark.
+class _OwnOrigin:
+    """A test of its own server, which it may take down or leave hanging.
 
-    The connection drops the way an outage drops it, alike in every engine:
-    the page's own server goes down, and every other host sits behind a proxy
-    that never answers. Playwright's set_offline cannot stand for it: in
-    Firefox it holds the page alone, the worker's own requests still reach the
-    network, and with a route installed even the worker's cache goes unread
-    (worker support is Chromium's: playwright.dev/docs/service-workers)."""
+    Every other host sits behind a proxy that never answers. Playwright's
+    set_offline cannot stand for a network that has gone: in Firefox it holds
+    the page alone, the worker's own requests still reach the network, and
+    with a route installed even the worker's cache goes unread (worker support
+    is Chromium's: playwright.dev/docs/service-workers)."""
 
     @pytest.fixture
     def origin(self, spa_path):  # noqa: F811
@@ -229,6 +232,13 @@ class TestServiceWorkerOffline:
         wire_spa_mocks(pg, SAMPLE_META, mock_player_js, mock_youtube_js)
         yield pg
         ctx.close()
+
+
+class TestServiceWorkerOffline(_OwnOrigin):
+    """Offline fallback + the network-first/cache-first branches under a real
+    dropped connection — only the worker scheduling is retried via the module
+    mark. The connection drops the way an outage drops it, alike in every
+    engine: the page's own server goes down."""
 
     def _go_offline(self, page):  # noqa: F811
         self._origin.down()
@@ -419,3 +429,98 @@ class TestServiceWorkerOffline:
             assert page.evaluate("() => typeof showIndex === 'function'") is True
         finally:
             self._go_online(page)
+
+
+_TIMED_FETCH = (
+    "async ([url, limit]) => { const t0 = performance.now();"
+    " const body = fetch(url).then((r) => r.text(), () => 'REJECTED');"
+    " const hung = new Promise((r) => setTimeout(() => r('HUNG'), limit));"
+    " return [await Promise.race([body, hung]), performance.now() - t0]; }"
+)
+
+
+def _seed(page, path, body):  # noqa: F811
+    page.evaluate(
+        "async ([path, body]) => { const c = await " + OPEN_CACHE + ";"
+        " await c.put(location.origin + path, new Response(body, {headers: {'content-type': 'text/plain'}})); }",
+        [path, body],
+    )
+
+
+def _cached_text(page, path):  # noqa: F811
+    return page.evaluate(
+        "async (path) => { const r = await (await " + OPEN_CACHE + ").match(location.origin + path);"
+        " return r ? await r.text() : null; }",
+        path,
+    )
+
+
+class TestServiceWorkerLieFi(_OwnOrigin):
+    """A network that takes a request and never answers it: a phone with signal
+    and no data, a café Wi-Fi that has lost its uplink. Nothing fails, so
+    without a timer of its own the worker waits as long as the page does —
+    and a page waiting on a parser-blocking script never boots."""
+
+    def _register(self, page, server):  # noqa: F811
+        _register_sw(page, server)
+        # The precache is written in one batch: once index.html is in, all is.
+        _wait_until_cached(page, "/index.html")
+
+    def test_a_cached_file_is_answered_from_the_cache_when_the_network_says_nothing(self, server, page):  # noqa: F811
+        self._register(page, server)
+        _seed(page, "/js/sw_routing.js", "CACHED")
+        self._origin.hang()
+        body, took = page.evaluate(_TIMED_FETCH, ["js/sw_routing.js", ANSWER_TIMEOUT_MS + ANSWER_MARGIN_MS])
+        assert body == "CACHED", f"not answered from the cache in time: {body[:60]!r} after {took:.0f} ms"
+        assert took >= ANSWER_TIMEOUT_MS - 250, f"the cache answered before the network had its {ANSWER_TIMEOUT_MS} ms"
+
+    def test_the_network_still_refreshes_the_cache_once_it_answers(self, server, page):  # noqa: F811
+        self._register(page, server)
+        _seed(page, "/js/sw_routing.js", "CACHED")
+        self._origin.hang()
+        body, _ = page.evaluate(_TIMED_FETCH, ["js/sw_routing.js", ANSWER_TIMEOUT_MS + ANSWER_MARGIN_MS])
+        assert body == "CACHED"
+        self._origin.answer()
+        _wait_until(
+            page,
+            "async (path) => { const r = await (await " + OPEN_CACHE + ").match(location.origin + path);"
+            " return !!r && (await r.text()).includes('pickStrategy'); }",
+            "/js/sw_routing.js",
+        )
+
+    def test_a_slow_body_is_not_cut_short_by_the_timer(self, server, page):  # noqa: F811
+        # The timer is on the answer, not on the download: a network that has
+        # answered is working, however slowly the file arrives.
+        self._register(page, server)
+        _seed(page, "/js/sw_routing.js", "CACHED")
+        self._origin.slow_body("/js/sw_routing.js", (ANSWER_TIMEOUT_MS + 1500) / 1000)
+        body, took = page.evaluate(_TIMED_FETCH, ["js/sw_routing.js", 3 * ANSWER_TIMEOUT_MS])
+        assert "pickStrategy" in body, f"a slow download was answered from the cache: {body[:60]!r}"
+        assert took >= ANSWER_TIMEOUT_MS, f"the body came in {took:.0f} ms, sooner than the slow server sends it"
+
+    def test_with_nothing_cached_the_request_keeps_waiting_for_the_network(self, server, page):  # noqa: F811
+        self._register(page, server)
+        assert _cached_text(page, "/styleguide.html") is None, "precondition: styleguide.html must not be cached"
+        self._origin.hang()
+        page.evaluate(
+            "() => { window.__outcome = null;"
+            " fetch('styleguide.html').then((r) => { window.__outcome = r.status; },"
+            " () => { window.__outcome = 'rejected'; }); }"
+        )
+        page.wait_for_timeout(ANSWER_TIMEOUT_MS + ANSWER_MARGIN_MS)
+        assert page.evaluate("() => window.__outcome") is None, "a request with no cached copy gave up on the network"
+        self._origin.answer()
+        page.wait_for_function("() => window.__outcome !== null", timeout=CACHE_WAIT_MS)
+        assert page.evaluate("() => window.__outcome") == 200
+
+    def test_a_reload_boots_from_the_cache_when_the_network_says_nothing(self, server, page):  # noqa: F811
+        self._register(page, server)
+        self._origin.hang()
+        started = time.monotonic()
+        # The document, then the scripts it names, each wait out the timer once.
+        page.reload(wait_until="domcontentloaded", timeout=BOOT_BUDGET_MS)
+        page.wait_for_function(
+            "() => typeof I18N !== 'undefined' && typeof currentLang !== 'undefined'",
+            timeout=max(1, BOOT_BUDGET_MS - int((time.monotonic() - started) * 1000)),
+        )
+        assert page.evaluate("() => typeof showIndex === 'function'") is True
