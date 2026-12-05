@@ -401,7 +401,7 @@ class TestDefaults:
         assert SIDE_INSET_RATIO == 0.07
 
     def test_font_defaults_point_at_the_vendored_pt_serif(self):
-        assert DEFAULT_FONT_FILE.endswith(os.path.join("site", "fonts", "PT_Serif-Web-Regular.ttf"))
+        assert DEFAULT_FONT_FILE.endswith(os.path.join("site", "fonts", "SYSubtitleSerif-Regular.ttf"))
 
     def test_the_preview_loads_the_very_file_the_burn_renders_with(self):
         # One file, not a copy: the fullscreen preview's @font-face must resolve

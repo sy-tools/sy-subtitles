@@ -8,7 +8,7 @@
    installed "PT Serif" of another version can never stand in for it. */
 @font-face {
   font-family: 'SY Subtitle Serif';
-  src: url('../fonts/PT_Serif-Web-Regular.ttf') format('truetype');
+  src: url('../fonts/SYSubtitleSerif-Regular.ttf') format('truetype');
   font-display: swap;
 }
 

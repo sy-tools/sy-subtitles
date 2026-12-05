@@ -1,4 +1,4 @@
-PT_Serif-Web-Regular.ttf in this directory is a Modified Version of PT Serif
+SYSubtitleSerif-Regular.ttf in this directory is a Modified Version of PT Serif
 Web Regular 1.000W under the SIL Open Font License below, renamed
 "SY Subtitle Serif" (PostScript name SYSubtitleSerif-Regular) because the
 Reserved Font Names may not be used by a Modified Version. It differs from
