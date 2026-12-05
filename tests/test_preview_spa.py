@@ -516,7 +516,20 @@ class TestPreviewView:
             timeout=2000,
         )
         page.set_viewport_size({"width": 390, "height": 844})
-        page.wait_for_timeout(300)
+        # Not a fixed sleep: the repin waits for the next animation frame, and
+        # Linux WebKit as an iPhone has held frames back for most of a second.
+        page.wait_for_function(
+            """() => {
+            const ov = document.getElementById('subtitle-overlay');
+            const held = ov.style.getPropertyValue('height');
+            const priority = ov.style.getPropertyPriority('height');
+            ov.style.removeProperty('height');
+            const natural = ov.offsetHeight;
+            ov.style.setProperty('height', held, priority);
+            return Math.abs(parseFloat(held) - natural) <= 1;
+        }""",
+            timeout=5000,
+        )
         got = page.evaluate("""() => {
             const ov = document.getElementById('subtitle-overlay');
             const pinned = parseFloat(ov.style.getPropertyValue('height'));
@@ -8825,7 +8838,7 @@ class TestVideoPoster:
         # The still and its button show once the box has the video's shape.
         page.wait_for_selector(".video-poster[data-shaped]", timeout=3000)
         page.wait_for_function(
-            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=2000
+            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
         )
         assert poster.get_attribute("aria-label")
         play = page.evaluate(
@@ -8898,12 +8911,13 @@ class TestVideoPosterStillArrivesWhole:
         held = []
         page.route("**/i.ytimg.com/**", lambda route: held.append(route))
         self._goto(server, page)
-        page.wait_for_timeout(400)
-        assert held, "the still was asked for"
-        assert self._still_opacity(page) == "0"
-        assert page.evaluate("getComputedStyle(document.querySelector('.video-poster__play')).opacity") == "1", (
-            "the play mark shows on the bare letterbox meanwhile"
+        # The mark fades in (.2s) once the poster is shaped, on animation frames
+        # that Linux WebKit as an iPhone has held back for most of a second.
+        page.wait_for_function(
+            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
         )
+        assert held, "the still was asked for"
+        assert self._still_opacity(page) == "0", "the still shows before it has arrived"
 
     @pytest.mark.parametrize("page", ["youtube"], indirect=True)
     def test_a_still_that_failed_is_asked_for_again_and_shows(self, server, page):
@@ -8921,7 +8935,7 @@ class TestVideoPosterStillArrivesWhole:
         self._goto(server, page)
         page.wait_for_selector(".video-poster[data-still]", timeout=5000)
         page.wait_for_function(
-            "getComputedStyle(document.querySelector('.video-poster img')).opacity === '1'", timeout=2000
+            "getComputedStyle(document.querySelector('.video-poster img')).opacity === '1'", timeout=5000
         )
         assert len(asked) == 2
         assert asked[1] == asked[0] + "?retry=1"
