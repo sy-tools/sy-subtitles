@@ -98,6 +98,73 @@ def test_fullscreen_shows_no_capture_dot_where_there_is_no_keyboard(vimeo, serve
     assert dot.is_hidden()
 
 
+# Chrome on Android takes `hover` from the input devices a phone lists, and a
+# phone listing one that hovers answers `(hover: hover)` though a finger is all
+# it has (Samsung's are known to).
+PHONE_SAYING_IT_HOVERS = """
+(() => {
+  const real = window.matchMedia.bind(window);
+  const hovers = { media: '(hover: hover)', matches: true, addEventListener() {}, removeEventListener() {} };
+  window.matchMedia = (q) => (q === '(hover: hover)' ? hovers : real(q));
+})();
+"""
+HOVER_SAYS = [pytest.param(False, id="hover-none"), pytest.param(True, id="says-it-hovers")]
+LAYOUTS = [pytest.param("#btn-fullscreen", id="over"), pytest.param("#btn-fullscreen-below", id="below")]
+IN_FULLSCREEN = "document.getElementById('view-preview').classList.contains('fs-mode')"
+
+
+def _overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _exit_button_is_offered(pg):
+    pg.wait_for_selector("#fs-exit", state="visible", timeout=2000)
+    left, top, right, bottom = pg.evaluate(BOX, "#fs-exit")
+    assert right - left >= 44 and bottom - top >= 44, (
+        f"the exit button is no finger's size: {right - left}x{bottom - top}"
+    )
+    assert _inside(pg, "#fs-exit"), "the exit button is off the screen"
+    subtitle = pg.evaluate(BOX, "#subtitle-overlay")
+    assert not _overlaps([left, top, right, bottom], subtitle), f"the exit button covers the subtitle: {subtitle}"
+
+
+@pytest.mark.parametrize("hovers", HOVER_SAYS)
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, server, layout, hovers):  # noqa: F811
+    if hovers:
+        youtube.add_init_script(PHONE_SAYING_IT_HOVERS)
+    youtube.set_viewport_size(LANDSCAPE)
+    youtube.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
+    youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    youtube.locator(layout).tap()
+    youtube.wait_for_function(IN_FULLSCREEN)
+    assert _cue_at(youtube, 2) == "Перший субтитр"
+    _exit_button_is_offered(youtube)
+    assert youtube.evaluate("document.getElementById('fs-idle-shield').dataset.state || 'off'") == "off", (
+        "a shield lies over the player, taking the finger's taps meant for it"
+    )
+    focus_player_frame(youtube)
+    assert youtube.locator("#fs-capture-dot").is_hidden(), "the keyboard's dot shows where there is no keyboard"
+    youtube.locator("#fs-exit").tap()
+    youtube.wait_for_function(f"!({IN_FULLSCREEN})", timeout=2000)
+
+
+@pytest.mark.parametrize("hovers", HOVER_SAYS)
+@pytest.mark.parametrize("query", [pytest.param("", id="over"), pytest.param("u=1", id="below")])
+def test_a_share_link_in_the_browser_s_fullscreen_offers_its_exit_button(youtube, server, query, hovers):  # noqa: F811
+    if hovers:
+        youtube.add_init_script(PHONE_SAYING_IT_HOVERS)
+    _open_share(youtube, server, LANDSCAPE, query)
+    if youtube.evaluate(SHARE_NATIVE) != "off":
+        pytest.skip("this browser offers no fullscreen to a page: the share link's tip stands in for it")
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_function(f"{SHARE_NATIVE} === 'on'", timeout=2000)
+    assert _cue_at(youtube, 2) == "Перший субтитр"
+    _exit_button_is_offered(youtube)
+    youtube.locator("#fs-exit").tap()
+    youtube.wait_for_function(f"{SHARE_NATIVE} === 'off'", timeout=2000)
+
+
 def _open_share(pg, server, size, query=""):  # noqa: F811
     pg.set_viewport_size(size)
     pg.goto(f"{server}{SPA_URL}#/s/{TOKEN}" + (f"?{query}" if query else ""))
