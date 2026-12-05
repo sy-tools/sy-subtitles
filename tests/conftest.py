@@ -76,13 +76,6 @@ _FONT_LANDS_UNSEEN = (
     "WebKit: no FontFaceSet loadingdone and fonts.check() true before the face loads,"
     " so nothing is laid out again once the subtitle face lands"
 )
-_SPACE_KERNING = (
-    "WebKit: subtitle lines run wider than the burn lays them out"
-    " (part of PT Serif's space kerning dropped), so cues wrap differently"
-)
-_BURN_BELOW = "tests/test_burn_below_fidelity.py::test_the_burned_band_draws_the_lines_the_screen_shows"
-_BURN_FRAME = "tests/test_burn_preview_fidelity.py::test_the_burned_frame_draws_the_lines_the_preview_shows"
-_FS_BREAKS = "tests/test_spa_fs_subtitle_box.py::test_fullscreen_breaks_lines_where_the_burn_does"
 _BAND_COUNTS = "tests/test_spa_fs_below.py::test_the_band_counts_the_lines_every_cue_laid_out_would"
 WEBKIT_APP_DEFECTS = {
     "tests/test_preview_spa.py::TestPreviewView::test_overlay_fullscreen_repins_when_the_subtitle_face_lands": (
@@ -90,27 +83,12 @@ WEBKIT_APP_DEFECTS = {
     ),
     "tests/test_spa_fs_below.py::test_the_band_recounts_once_its_own_font_has_landed": _FONT_LANDS_UNSEEN,
     **{f"{_BAND_COUNTS}[{size}]": _FONT_LANDS_UNSEEN for size in ("1280-800", "1600-900", "844-390")},
-    **{f"{_BURN_FRAME}[{case}]": _SPACE_KERNING for case in ("None-854-480", "1.5-640-480")},
-    **{
-        f"{_BURN_BELOW}[{case}]": _SPACE_KERNING
-        for case in ("1-1280-720", "1-1024-768", "1.7-1280-720", "1.7-1024-768")
-    },
-    **{
-        f"{_BURN_FRAME}[{case}]": _SPACE_KERNING
-        for case in ("None-1920-1080", "0.6-1920-1080", "1.5-854-480", "1.5-1920-1080")
-    },
-    **{
-        f"{_FS_BREAKS}[{scale}-{frame}]": _SPACE_KERNING
-        for scale in ("None", "0.6", "1.5")
-        for frame in ("1440-1080-4 / 3-1.3333333333333333", "1920-1080-16 / 9-1.7777777777777777")
-    },
 }
 # The cases a defect fails on one platform's WebKit only. The fallback face on
 # macOS (Georgia) is near enough to the subtitle face that the stale counts
-# still agree there; the line widths round differently on each platform.
+# still agree there.
 WEBKIT_DEFECT_PLATFORM = {
     **{f"{_BAND_COUNTS}[{size}]": "linux" for size in ("1280-800", "1600-900", "844-390")},
-    **{f"{_BURN_FRAME}[{case}]": "darwin" for case in ("None-854-480", "1.5-640-480")},
 }
 
 

@@ -45,10 +45,17 @@ from .srt_utils import parse_srt
 # Source: Google Fonts PT Serif Web Regular v1.000W, OFL (LICENSE-PTSerif.txt).
 # Its Win metrics (upm 1000, ascent 1039, descent 286) are what make
 # LINE_ADVANCE correct and are pinned by tests.
+# Modified, and so renamed (the OFL reserves "PT Serif" for ParaType's own
+# cut): no kerning pair has a space or NBSP on either side, starts with a
+# hyphen, a dash or an ellipsis, or ends with an em dash — in GPOS and the
+# legacy kern table alike. WebKit shapes a line in pieces split at exactly
+# those seams, so it drops such pairs where Chromium, Firefox, Pillow and
+# libass apply them, setting Safari's lines wider than the burn's. A
+# replacement font needs the same cut (test_burn_subtitles.TestVendoredFont).
 # Absolute: the CLI is run from wherever the caller stands, and a relative
 # default would only resolve from the repo root.
 DEFAULT_FONT_FILE = str(Path(__file__).resolve().parents[1] / "site" / "fonts" / "PT_Serif-Web-Regular.ttf")
-DEFAULT_FONT_NAME = "PT Serif"
+DEFAULT_FONT_NAME = "SY Subtitle Serif"
 
 # ASS FontSize is mapped onto the font's Win cell height, not CSS pixels:
 #   FontSize = css_px * (usWinAscent + usWinDescent) / unitsPerEm
@@ -138,8 +145,8 @@ def wrap_text(text, measure, max_width):
 
     A line is measured as the browser measures it: a browser shapes the text
     before it breaks it, so a line's last glyph keeps its kern with the space
-    that follows (a comma and a space kern 2.3px tighter in PT Serif at 57.6px)
-    even when the line breaks on that space. The fullscreen preview fits such a
+    that follows (a font may kern a comma into it; the vendored cut does not,
+    see DEFAULT_FONT_FILE) even when the line breaks on that space. The fullscreen preview fits such a
     word; so must this, or the burn wraps a cue the preview showed on one line.
     The rendered line then runs that kern past the limit — into WRAP_SAFETY.
     """
