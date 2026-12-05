@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.test_preview_spa import SpaServer
 from tools import serve_auth_local
 from tools.serve_auth_local import SpaHTTPServer
 
@@ -293,3 +294,22 @@ def test_the_close_guard_names_the_first_line_that_stops_the_server(source):
 )
 def test_the_close_guard_accepts_a_closed_server(source):
     assert not _unclosed_shutdowns(source)
+
+
+def test_the_offline_tests_outage_closes_the_connections_the_browser_keeps():
+    """Why it must: `SpaServer.down`. Chromium and Firefox fail a request dropped
+    on such a connection at once, so only macOS WebKit's offline tests show it."""
+    served = SpaServer(TESTS.parent / "site" / "index.html")
+    host, port = served.url.removeprefix("http://").split(":")
+    with closing(http.client.HTTPConnection(host, int(port), timeout=5)) as conn:
+        try:
+            conn.request("GET", "/icon.png")
+            conn.getresponse().read()
+        finally:
+            served.down()
+        conn.sock.settimeout(2)
+        try:
+            closed = conn.sock.recv(1) == b""
+        except TimeoutError:
+            closed = False
+    assert closed, "the outage left a kept-alive connection open"
