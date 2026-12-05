@@ -2250,18 +2250,25 @@ function openPipelineDialog(talkId, stages) {
 var previewState = {};
 // Bumped whenever a web font finishes loading. The fullscreen band's text is
 // laid out in the subtitle face, which may land after a cue was already pinned
-// in the fallback — the render loop re-pins when this moves.
+// in the fallback — the render loop re-pins when this moves, and what the
+// below band measured is keyed on it.
+// Each face's own `loaded` promise, not the set's: WebKit never fires
+// `loadingdone`, and calls a face still loading `error`, which `check()` takes
+// for done. And per face, as the set's "all done" waits on every font the page
+// is loading, and the subtitle face can be drawn long before a slow one answers.
+// `loading` brings in faces added after this ran.
 var fontsLanded = 0;
-if (document.fonts) document.fonts.addEventListener('loadingdone', function() { fontsLanded++; });
-
-// What the below band's measurements were taken in. `loadingdone` waits for
-// every font the page is loading, so the subtitle face can be drawn for a
-// while before it fires; what the band keeps must also turn on the face.
-var _subtitleFamily = '';
-function subtitleFontsKey() {
-  if (!_subtitleFamily) _subtitleFamily = getComputedStyle(document.documentElement).getPropertyValue('--f-subtitle').trim();
-  var ready = !!(document.fonts && _subtitleFamily && document.fonts.check('16px ' + _subtitleFamily));
-  return fontsLanded + (ready ? '+' : '-');
+var _fontsWatched = new WeakSet();
+function watchFontFaces() {
+  document.fonts.forEach(function(face) {
+    if (_fontsWatched.has(face)) return;
+    _fontsWatched.add(face);
+    face.loaded.then(function() { fontsLanded++; }, function() {});
+  });
+}
+if (document.fonts) {
+  watchFontFaces();
+  document.fonts.addEventListener('loading', watchFontFaces);
 }
 
 // === WATCH PAGE (js/yt_watch.js) ===
@@ -3461,7 +3468,7 @@ function layOutCues(probe, texts) {
 var BELOW_METRICS_PX = 100;
 var _belowMetrics = { key: '', metrics: null };
 function belowCueMetrics(container, texts) {
-  var key = subtitleFontsKey() + '\n' + texts.join('\n');
+  var key = fontsLanded + '\n' + texts.join('\n');
   if (_belowMetrics.key === key) return _belowMetrics.metrics;
   var probe = belowProbe(container, 'fs-below-metrics', 'fs-below-probe fs-below-probe--unbroken');
   probe.style.fontSize = BELOW_METRICS_PX + 'px';
@@ -3478,7 +3485,7 @@ function belowCueMetrics(container, texts) {
 
 var _belowLinesCache = { key: '', lines: 0 };
 function measureBelowLines(container, texts, textW, fontPx) {
-  var key = textW + '@' + fontPx + '#' + subtitleFontsKey() + '\n' + texts.join('\n');
+  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
   if (_belowLinesCache.key === key) return _belowLinesCache.lines;
   var bounds = belowLineCandidates(belowCueMetrics(container, texts), fontPx, textW, BELOW_METRICS_PX);
   var lines = bounds.floor;
@@ -3555,7 +3562,7 @@ function layoutBelowBandIfStale() {
   // in the frame preview it changes shape while the window stays as it is.
   var container = document.querySelector('#view-preview .player-container');
   var key = (container ? container.clientWidth + 'x' + container.clientHeight : '')
-    + '*' + belowStoredScale() + '#' + subtitleFontsKey()
+    + '*' + belowStoredScale() + '#' + fontsLanded
     + '|' + lang + '|' + ((previewState.subtitles || []).length) + '|' + editSig;
   if (key === _belowLaidOut) return;
   _belowLaidOut = key;

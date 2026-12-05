@@ -342,7 +342,6 @@ def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
         }"""
     )
     _enter_below(page, 1280, 800)
-    landed_before = page.evaluate("() => fontsLanded")
     assert held, "the band's first layout must have asked for the subtitle face"
     for route in held:
         route.continue_()
@@ -353,7 +352,7 @@ def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
             return document.fonts.check('40px "SY Subtitle Serif"', 'Яґ');
         }"""
     )
-    assert page.evaluate("() => fontsLanded") == landed_before, "the all-fonts event must still be held off"
+    assert page.evaluate("() => document.fonts.status") == "loading", "the all-fonts signals must still be held off"
     for scale in (0.5, 0.75, 1, 1.3):
         got = page.evaluate(_FULL_COUNT, scale)
         assert got["band"] == got["full"], (scale, got)
