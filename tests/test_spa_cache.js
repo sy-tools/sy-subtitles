@@ -2228,6 +2228,37 @@ describe('i18n: data-i18n coverage in HTML', () => {
     assert.deepStrictEqual(missing, [], 'data-i18n-title keys not in I18N: ' + missing.join(', '));
   });
 
+  it('all data-i18n-glyphs keys exist in I18N, and translatePage paints them', () => {
+    var keys = [];
+    var re = /data-i18n-glyphs="([^"]+)"/g;
+    var m;
+    while ((m = re.exec(app)) !== null) keys.push(m[1]);
+    assert.ok(keys.length > 0, 'no data-i18n-glyphs node in the app');
+    var missing = keys.filter(k => !i18n.en.hasOwnProperty(k));
+    assert.deepStrictEqual(missing, [], 'data-i18n-glyphs keys not in I18N: ' + missing.join(', '));
+    var body = html.slice(html.indexOf('function translatePage()'));
+    body = body.slice(0, body.indexOf('\n}\n'));
+    assert.match(body, /\[data-i18n-glyphs\][\s\S]*ShareLink\.paintGlyphs\(/);
+  });
+
+  it('a share-tip string names only glyphs the tip has', () => {
+    var known = ['menu', 'hide', 'share'];
+    ['uk', 'en'].forEach(function (lang) {
+      Object.keys(i18n[lang]).filter(k => k.startsWith('share.tip_')).forEach(function (k) {
+        (i18n[lang][k].match(/\{(\w+)\}/g) || []).forEach(function (slot) {
+          assert.ok(known.includes(slot.slice(1, -1)), lang + ' ' + k + ' names ' + slot);
+        });
+      });
+    });
+  });
+
+  it("the share tip's Add to Home Screen is never broken across lines, and is found by scrolling", () => {
+    assert.ok(i18n.uk['share.tip_home'].includes('\u00abНа\u00a0Початковий\u00a0екран\u00bb'), i18n.uk['share.tip_home']);
+    assert.ok(i18n.uk['share.tip_home'].includes('прокрутіть вниз'), i18n.uk['share.tip_home']);
+    assert.ok(i18n.en['share.tip_home'].includes('\u201cAdd\u00a0to\u00a0Home\u00a0Screen\u201d'), i18n.en['share.tip_home']);
+    assert.ok(i18n.en['share.tip_home'].includes('scroll down'), i18n.en['share.tip_home']);
+  });
+
   it('language is switchable from the preferences menu', () => {
     // The standalone lang-btn is gone; the menu row is now the only way in, and
     // it still drives the same SPA.toggleLang action the rest of the app calls.

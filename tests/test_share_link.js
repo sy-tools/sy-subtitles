@@ -248,6 +248,96 @@ describe('shareIconSvg', () => {
   });
 });
 
+describe('glyphParts', () => {
+  it('splits a sentence into its text and the glyphs named in it, each with the word after it', () => {
+    assert.deepStrictEqual(S.glyphParts('Tap the {menu} button left.'), [
+      { text: 'Tap the ' }, { glyph: 'menu', word: ' button' }, { text: ' left.' },
+    ]);
+  });
+
+  it('takes a quoted label as the word, quote included', () => {
+    const parts = S.glyphParts('choose {hide} \u201cHide Toolbar\u201d.');
+    assert.deepStrictEqual(parts.slice(1), [{ glyph: 'hide', word: ' \u201cHide' }, { text: ' Toolbar\u201d.' }]);
+  });
+
+  it('reads a sentence with no glyph as one piece of text', () => {
+    assert.deepStrictEqual(S.glyphParts('No such button?'), [{ text: 'No such button?' }]);
+  });
+
+  it('leaves a name it has no glyph for as the text it is', () => {
+    assert.deepStrictEqual(S.glyphParts('a {nope} b'), [{ text: 'a {nope} b' }]);
+  });
+
+  it('takes a glyph at either end, and two in one sentence', () => {
+    assert.deepStrictEqual(S.glyphParts('{share} then {hide}'), [
+      { glyph: 'share', word: ' then' }, { text: ' ' }, { glyph: 'hide', word: '' },
+    ]);
+  });
+});
+
+describe('tipGlyphSvg', () => {
+  it('draws each glyph of the tip as a stroked icon hidden from assistive tech', () => {
+    for (const name of ['menu', 'hide', 'share']) {
+      const svg = S.tipGlyphSvg(name);
+      assert.match(svg, /^<svg /, name);
+      assert.match(svg, /stroke="currentColor"/, name);
+      assert.match(svg, /stroke-width="1.7"/, name);
+      assert.match(svg, /aria-hidden="true"/, name);
+    }
+  });
+
+  it("wears Safari's own Share glyph, a box with an arrow out of it", () => {
+    assert.match(S.tipGlyphSvg('share'), /<polyline points="8.5 6 12 2.5 15.5 6"\/>/);
+  });
+});
+
+describe('paintGlyphs', () => {
+  function fakeEl() {
+    const node = (tag) => ({
+      tag, children: [], attrs: {}, className: '', innerHTML: '',
+      setAttribute(k, v) { this.attrs[k] = v; },
+      appendChild(c) { this.children.push(c); return c; },
+      get firstChild() { return this.children[0] || null; },
+      removeChild(c) { this.children.splice(this.children.indexOf(c), 1); },
+    });
+    const el = node('p');
+    el.ownerDocument = { createElement: node, createTextNode: (text) => ({ tag: '#text', text }) };
+    return el;
+  }
+
+  it('writes the text as text and each glyph as a chip hidden from assistive tech', () => {
+    const el = fakeEl();
+    S.paintGlyphs(el, 'Tap the {menu} button left.');
+    assert.deepStrictEqual(el.children.map((c) => c.tag), ['#text', 'span', '#text']);
+    const chip = el.children[1].children[0];
+    assert.strictEqual(chip.className, 'share-tip__glyph');
+    assert.strictEqual(chip.attrs['aria-hidden'], 'true');
+    assert.strictEqual(chip.innerHTML, S.tipGlyphSvg('menu'));
+  });
+
+  it('keeps a glyph on one line with the word after it, as a glyph alone at the end of a line points at nothing', () => {
+    const el = fakeEl();
+    S.paintGlyphs(el, 'Tap the {menu} button left.');
+    const run = el.children[1];
+    assert.strictEqual(run.className, 'share-tip__glyph-run');
+    assert.deepStrictEqual(run.children.map((c) => c.tag), ['span', '#text']);
+    assert.strictEqual(run.children[1].text, ' button');
+  });
+
+  it('never writes the translated text as markup', () => {
+    const el = fakeEl();
+    S.paintGlyphs(el, '<b>bold</b> {menu}');
+    assert.strictEqual(el.children[0].text, '<b>bold</b> ');
+  });
+
+  it('replaces what was painted before, as a language toggle paints again', () => {
+    const el = fakeEl();
+    S.paintGlyphs(el, 'one {menu} two');
+    S.paintGlyphs(el, 'three');
+    assert.deepStrictEqual(el.children.map((c) => c.text), ['three']);
+  });
+});
+
 describe('shareCorner', () => {
   it("offers the browser's own fullscreen where it has one, and the way back once it is on", () => {
     assert.strictEqual(S.shareCorner({ fullscreen: true, on: false, homeScreen: false }), 'off');
@@ -264,6 +354,30 @@ describe('shareCorner', () => {
 
   it("still offers a Home Screen app the browser's fullscreen where there is one (Android)", () => {
     assert.strictEqual(S.shareCorner({ fullscreen: true, on: false, homeScreen: true }), 'off');
+  });
+});
+
+describe('barsWentAway', () => {
+  it("is the page growing taller at the same width: Safari's Hide Toolbar", () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 390, h: 739 }), true);
+  });
+
+  it('is not a turn of the phone, either way', () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 844, h: 390 }), false);
+    assert.strictEqual(S.barsWentAway({ w: 844, h: 390 }, { w: 390, h: 699 }), false);
+  });
+
+  it('is not the bars coming back, which makes the page shorter', () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 739 }, { w: 390, h: 699 }), false);
+  });
+
+  it('is not a taller page at another width', () => {
+    assert.strictEqual(S.barsWentAway({ w: 750, h: 380 }, { w: 390, h: 739 }), false);
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 391, h: 739 }), false);
+  });
+
+  it('is not a page that kept its size', () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 390, h: 699 }), false);
   });
 });
 

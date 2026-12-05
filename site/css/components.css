@@ -2267,9 +2267,11 @@ html[data-share-framed] { overflow: hidden; }
 /* The button the open tip hangs from stays in sight while it is read. */
 #view-preview[data-share][data-share-tip] .fs-enter { opacity: 1; }
 /* Where the browser has no fullscreen (an iPhone), the corner opens this: the
-   two ways to the whole screen there. It hangs under the corner button and
-   stays until closed, as it is read rather than glanced at; it scrolls within
-   itself on a screen too short for it, never past the screen's edge. */
+   steps to Safari's Hide Toolbar, the Home Screen below them as the lesser way,
+   and the way out for a browser that has neither. It hangs under the corner
+   button and stays until closed, as it is read rather than glanced at; it
+   scrolls within itself on a screen too short for it, never past the screen's
+   edge. */
 .share-tip {
   position: absolute; top: calc(12px + 44px + var(--space-2)); right: 12px; z-index: 10002;
   width: min(340px, calc(100% - 24px)); max-height: calc(100% - 12px - 44px - var(--space-2) - 12px);
@@ -2280,8 +2282,17 @@ html[data-share-framed] { overflow: hidden; }
   font-family: var(--f-sans); font-size: var(--text-md); line-height: 1.45; text-align: left;
 }
 .share-tip[hidden] { display: none; }
+/* A phone turned sideways has no height to hang the tip under the button: it
+   hangs beside it, wider, and so shorter. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .share-tip {
+    top: 12px; right: calc(12px + 44px + var(--space-2));
+    width: min(440px, calc(100% - 12px - 44px - var(--space-2) - 12px));
+    max-height: calc(100% - 24px);
+  }
+}
 .share-tip__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.share-tip__title { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--fg); }
+.share-tip__title { margin: 0; font-size: var(--text-xl); font-weight: 600; color: var(--fg); }
 .share-tip__close {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: var(--touch-min); height: var(--touch-min); padding: var(--space-2);
@@ -2289,10 +2300,24 @@ html[data-share-framed] { overflow: hidden; }
 }
 .share-tip__close svg { width: 18px; height: 18px; display: block; }
 .share-tip__close:hover { color: var(--fg2); background: var(--bg4); }
-.share-tip__ways { list-style: none; margin: 0; padding: 0 var(--space-2) 0 0;
-  display: flex; flex-direction: column; gap: var(--space-3); }
-.share-tip__way { display: flex; align-items: flex-start; gap: var(--space-3); }
-.share-tip__way svg { flex: none; width: 22px; height: 22px; color: var(--fg4); }
+.share-tip__steps, .share-tip__alt, .share-tip__note { margin: var(--space-3) var(--space-2) 0 0; }
+.share-tip__steps { list-style: none; padding: 0; counter-reset: share-tip-step;
+  display: flex; flex-direction: column; gap: var(--space-3);
+  font-size: var(--text-lg); color: var(--fg2); }
+.share-tip__step { display: grid; grid-template-columns: 1.5em 1fr; counter-increment: share-tip-step; }
+.share-tip__step::before { content: counter(share-tip-step); color: var(--fg4); font-weight: 600; }
+.share-tip__alt { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.share-tip__alt, .share-tip__note { font-size: var(--text-md); color: var(--fg3); }
+/* Safari's button, drawn where the sentence names it. Kept inside the line box,
+   so a line with a glyph sits as far from the next as any other. */
+.share-tip__glyph {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  height: 1.3em; padding: 0 0.25em; vertical-align: -0.3em; line-height: 1;
+  background: var(--bg3); color: var(--fg2);
+  border: 1px solid var(--border2); border-radius: var(--radius-md);
+}
+.share-tip__glyph svg { display: block; width: 1em; height: 1em; }
+.share-tip__glyph-run { white-space: nowrap; }
 .share-note {
   position: absolute; inset: 0; z-index: 10001;
   display: flex; align-items: center; justify-content: center;
