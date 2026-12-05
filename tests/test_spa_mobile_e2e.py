@@ -10,6 +10,7 @@ from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
     SAMPLE_META,
     SAMPLE_META_YT,
     SPA_URL,
+    focus_player_frame,
     mock_player_js,
     mock_youtube_js,
     server,
@@ -80,6 +81,21 @@ def test_a_tap_on_the_poster_plays_and_takes_it_away(youtube, server):  # noqa: 
     youtube.locator("#view-preview .video-poster").tap()
     youtube.wait_for_function("!document.querySelector('.video-poster')", timeout=3000)
     assert not youtube.evaluate("window._vimeoPlayer._paused")
+
+
+def test_fullscreen_shows_no_capture_dot_where_there_is_no_keyboard(vimeo, server):  # noqa: F811
+    vimeo.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
+    vimeo.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    assert _cue_at(vimeo, 2) == "Перший субтитр"
+    vimeo.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
+    vimeo.wait_for_function("document.getElementById('view-preview').dataset.touchFs === 'visible'")
+    dot = vimeo.locator("#fs-capture-dot")
+    vimeo.keyboard.press("m")
+    assert dot.get_attribute("data-flash") is not None
+    assert dot.is_hidden()
+    focus_player_frame(vimeo)
+    assert dot.get_attribute("data-keys-away") is not None
+    assert dot.is_hidden()
 
 
 def _open_share(pg, server, size, query=""):  # noqa: F811

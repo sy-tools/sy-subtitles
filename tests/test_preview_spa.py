@@ -350,6 +350,21 @@ def goto_spa(page, server, hash=""):
     page.goto(f"{server}{SPA_URL}{hash}")
 
 
+def focus_player_frame(page):
+    # The mock player is a div; a click into the real one leaves focus on a
+    # control inside its frame, which a same-origin frame can stand for.
+    page.evaluate("""() => new Promise((resolve) => {
+        var frame = document.createElement('iframe');
+        // A frame with no src is hidden by the app's CSS, and Firefox
+        // focuses nothing inside a hidden frame.
+        frame.src = 'about:srcdoc';
+        frame.srcdoc = '<button>play</button>';
+        frame.onload = () => { frame.contentDocument.querySelector('button').focus(); resolve(); };
+        document.querySelector('#view-preview .video-wrap').appendChild(frame);
+    })""")
+    page.wait_for_timeout(400)
+
+
 def drawn_at(page, sec):
     """renderOverlayAt writes the subtitle and then records the whole second it
     drew; clearing that record first makes a second already drawn wait too. Not
@@ -1181,26 +1196,12 @@ class TestPreviewMarkHotkeys:
         page.wait_for_timeout(100)
         assert page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
 
-    def _focus_player_frame(self, page):
-        # The mock player is a div; a click into the real one leaves focus on
-        # a control inside its frame, which a same-origin frame can stand for.
-        page.evaluate("""() => new Promise((resolve) => {
-            var frame = document.createElement('iframe');
-            // A frame with no src is hidden by the app's CSS, and Firefox
-            // focuses nothing inside a hidden frame.
-            frame.src = 'about:srcdoc';
-            frame.srcdoc = '<button>play</button>';
-            frame.onload = () => { frame.contentDocument.querySelector('button').focus(); resolve(); };
-            document.querySelector('#view-preview .video-wrap').appendChild(frame);
-        })""")
-        page.wait_for_timeout(400)
-
     def test_capture_dot_rings_while_the_keys_are_the_players(self, server, page):
         self._goto(server, page)
         self._enter_fs(page)
         dot = page.locator("#fs-capture-dot")
         assert dot.get_attribute("data-keys-away") is None
-        self._focus_player_frame(page)
+        focus_player_frame(page)
         assert dot.get_attribute("data-keys-away") is not None
         assert dot.is_visible()
         # Not by blurring the frame: WebKit leaves focus inside a frame whose
@@ -1212,7 +1213,7 @@ class TestPreviewMarkHotkeys:
     def test_capture_dot_ring_leaves_with_fullscreen(self, server, page):
         self._goto(server, page)
         self._enter_fs(page)
-        self._focus_player_frame(page)
+        focus_player_frame(page)
         page.evaluate("document.getElementById('view-preview').classList.remove('fs-mode')")
         page.wait_for_timeout(100)
         assert page.locator("#fs-capture-dot").get_attribute("data-keys-away") is None
