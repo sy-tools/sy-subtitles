@@ -13,6 +13,7 @@ from tests.test_preview_spa import (  # noqa: F401 — fixtures
     server,
     spa_path,
 )
+from tests.test_spa_dropped_request_e2e import ANSWER_BUDGET_MS
 
 pytestmark = pytest.mark.e2e
 
@@ -58,3 +59,16 @@ def test_no_try_again_while_the_index_is_loading(server, page):  # noqa: F811
     goto_spa(page, server)
     page.wait_for_selector("#index-status:not([hidden])", timeout=15000)
     assert not page.locator(RETRY).is_visible()
+
+
+@pytest.mark.mobile
+def test_a_tree_request_never_answered_ends_in_try_again(server, page):  # noqa: F811
+    # With no manifest kept from before, the silence ends the way a dropped
+    # request does: an error the reader can try again from, not a loader for good.
+    page.route(TREES, lambda route: None)
+    goto_spa(page, server)
+    page.wait_for_selector("#index-status.status-error", timeout=ANSWER_BUDGET_MS)
+    assert page.locator(RETRY).is_visible()
+    _serve_trees(page)
+    page.locator(RETRY).click()
+    page.wait_for_selector(".talk-item", timeout=15000)

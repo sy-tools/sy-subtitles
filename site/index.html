@@ -1280,10 +1280,13 @@ function route() {
 }
 
 // === Manifest (talk discovery via Trees API) ===
-// A view's own content, read again when the network drops it (manifest_fetch.js
-// fetchRetrying). Through a closure, so a fetch replaced after boot is the one used.
+// A view's own content, read again when the network drops it and given up when
+// the network takes it and says nothing (manifest_fetch.js fetchRetrying,
+// fetchAnsweredWithin). Through a closure, so a fetch replaced after boot is the one used.
 function fetchRepoRead(url, init) {
-  return fetchRetrying(function(u, i) { return fetch(u, i); }, url, init, {
+  return fetchRetrying(function(u, i) {
+    return fetchAnsweredWithin(function(u2, i2) { return fetch(u2, i2); }, u, i, FETCH_ANSWER_TIMEOUT_MS);
+  }, url, init, {
     online: function() { return navigator.onLine; }
   });
 }

@@ -76,6 +76,9 @@ function rawFileUrl(rawRoot, commit, branch, path, blobSha) {
 // would only delay its offline fallback.
 var FETCH_RETRY_DELAYS_MS = [1000, 3000];
 
+// A request the network never answered (fetchAnsweredWithin) is not asked
+// again either: the silence would only be waited out a second time.
+//
 // opts: { delays: [ms...], wait(ms) -> Promise, online() -> bool }
 function fetchRetrying(fetchImpl, url, init, opts) {
   var o = opts || {};
@@ -84,7 +87,7 @@ function fetchRetrying(fetchImpl, url, init, opts) {
   var online = o.online || function () { return true; };
   function attempt(n) {
     return fetchImpl(url, init).catch(function (err) {
-      var retryable = err && err.name !== 'AbortError' && n < delays.length && online() !== false;
+      var retryable = err && err.name !== 'AbortError' && !err.timedOut && n < delays.length && online() !== false;
       if (!retryable) throw err;
       return wait(delays[n]).then(function () { return attempt(n + 1); });
     });
@@ -92,9 +95,62 @@ function fetchRetrying(fetchImpl, url, init, opts) {
   return attempt(0);
 }
 
+// A network can take a request and never answer it: a phone with signal and no
+// data, a café Wi-Fi that has lost its uplink. Nothing fails, so fetch() never
+// settles, and the index waits on the Trees API for good, with the manifest it
+// would fall back to sitting in localStorage. Past this long without an answer
+// the read is given up as a network error, which every caller already handles
+// (the cached manifest, the offline message). It times the answer only — the
+// timer stops when fetch() settles, so a slow body is never cut. The Trees API
+// answers in about 0.5 s; the service worker gives its cached copies at 4 s
+// (sw.js NETWORK_ANSWER_TIMEOUT_MS), so a read it can answer never gets here.
+var FETCH_ANSWER_TIMEOUT_MS = 8000;
+
+// deps: { timer: { set(fn, ms), clear(h) }, AbortController } — for tests.
+function fetchAnsweredWithin(fetchImpl, url, init, ms, deps) {
+  var d = deps || {};
+  var t = d.timer || {
+    set: function (fn, delay) { return setTimeout(fn, delay); },
+    clear: function (h) { clearTimeout(h); },
+  };
+  var Ctl = d.AbortController || (typeof AbortController !== 'undefined' ? AbortController : null);
+  // A caller that holds its own signal decides itself when to stop.
+  if (!Ctl || (init && init.signal)) return fetchImpl(url, init);
+  var ctl = new Ctl();
+  var opts = {};
+  Object.keys(init || {}).forEach(function (k) { opts[k] = init[k]; });
+  opts.signal = ctl.signal;
+  return new Promise(function (resolve, reject) {
+    var settled = false;
+    var handle = t.set(function () {
+      if (settled) return;
+      settled = true;
+      ctl.abort();
+      // Shaped as fetch()'s own network error, so isOfflineError and every
+      // offline fallback take it for one.
+      var e = new TypeError('No answer in ' + ms + ' ms');
+      e.timedOut = true;
+      reject(e);
+    }, ms);
+    fetchImpl(url, opts).then(function (r) {
+      if (settled) return;
+      settled = true;
+      t.clear(handle);
+      resolve(r);
+    }, function (err) {
+      if (settled) return;
+      settled = true;
+      t.clear(handle);
+      reject(err);
+    });
+  });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     fetchRetrying: fetchRetrying,
+    fetchAnsweredWithin: fetchAnsweredWithin,
+    FETCH_ANSWER_TIMEOUT_MS: FETCH_ANSWER_TIMEOUT_MS,
     FETCH_RETRY_DELAYS_MS: FETCH_RETRY_DELAYS_MS,
     rateLimitInfo: rateLimitInfo,
     makeManifestError: makeManifestError,
