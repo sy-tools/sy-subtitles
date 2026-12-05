@@ -309,6 +309,14 @@
     return o.homeScreen ? 'none' : 'tip';
   }
 
+  // Safari's Hide Toolbar gives the page back the bars' height at the same
+  // width. A turn of the phone changes the width; the bars coming back make
+  // the page shorter. Sizes are the settled ones: mid-turn the page passes
+  // through sizes that are neither the old nor the new one.
+  function barsWentAway(before, after) {
+    return after.w === before.w && after.h > before.h;
+  }
+
   function ownsTheScreen(w) {
     if (w.navigator && w.navigator.standalone === true) return true;
     if (typeof w.matchMedia !== 'function') return false;
@@ -330,6 +338,7 @@
 
   var api = {
     shareCorner: shareCorner,
+    barsWentAway: barsWentAway,
     runsAsHomeScreenApp: runsAsHomeScreenApp,
     shareIconSvg: shareIconSvg,
     tipGlyphSvg: tipGlyphSvg,

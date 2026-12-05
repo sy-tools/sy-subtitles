@@ -445,7 +445,7 @@
         <li class="share-tip__step"><span data-i18n-glyphs="share.tip_step_menu">Tap the button left of the site address.</span></li>
         <li class="share-tip__step"><span data-i18n-glyphs="share.tip_step_hide">Scroll the menu down and choose &ldquo;Hide Toolbar&rdquo;.</span></li>
       </ol>
-      <p class="share-tip__alt" data-i18n-glyphs="share.tip_home">Or, in the same menu: &ldquo;Share&rdquo;, then &ldquo;Add to Home Screen&rdquo;. The icon opens this video full screen right away.</p>
+      <p class="share-tip__alt" data-i18n-glyphs="share.tip_home">Or, in the same menu: &ldquo;Share&rdquo;, scroll down and choose &ldquo;Add&nbsp;to&nbsp;Home&nbsp;Screen&rdquo;. The icon opens this video full screen right away.</p>
       <p class="share-tip__note" data-i18n="share.tip_safari">No such button? Open the link in Safari.</p>
     </section>
     <p id="share-note" class="share-note" data-state="" aria-live="polite" hidden></p>
@@ -2406,7 +2406,9 @@ SPA.closeShareTip = function() { setShareTip(false); };
 
 // The tip goes at any touch on the page outside it, at Escape, and when the
 // player takes the focus: a touch on the player lands in its own frame, and
-// the page hears nothing of it but the blur.
+// the page hears nothing of it but the blur. It goes too once its work is
+// done and Safari's bars are away; Safari's menu, open over the page, blurs
+// nothing, so the tip stays beside it until then.
 (function() {
   function shown() {
     var tip = document.getElementById('share-tip');
@@ -2421,6 +2423,17 @@ SPA.closeShareTip = function() { setShareTip(false); };
     if (e.key === 'Escape' && shown()) setShareTip(false);
   });
   window.addEventListener('blur', function() { if (shown()) setShareTip(false); });
+  var settled = { w: window.innerWidth, h: window.innerHeight };
+  var settling = 0;
+  window.addEventListener('resize', function() {
+    clearTimeout(settling);
+    settling = setTimeout(function() {
+      var now = { w: window.innerWidth, h: window.innerHeight };
+      var gone = ShareLink.barsWentAway(settled, now);
+      settled = now;
+      if (gone && shown()) setShareTip(false);
+    }, 300);
+  });
 })();
 
 // The page a share link names holds the app in a frame (tools/share_pages.py,

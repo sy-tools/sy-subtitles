@@ -357,6 +357,30 @@ describe('shareCorner', () => {
   });
 });
 
+describe('barsWentAway', () => {
+  it("is the page growing taller at the same width: Safari's Hide Toolbar", () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 390, h: 739 }), true);
+  });
+
+  it('is not a turn of the phone, either way', () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 844, h: 390 }), false);
+    assert.strictEqual(S.barsWentAway({ w: 844, h: 390 }, { w: 390, h: 699 }), false);
+  });
+
+  it('is not the bars coming back, which makes the page shorter', () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 739 }, { w: 390, h: 699 }), false);
+  });
+
+  it('is not a taller page at another width', () => {
+    assert.strictEqual(S.barsWentAway({ w: 750, h: 380 }, { w: 390, h: 739 }), false);
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 391, h: 739 }), false);
+  });
+
+  it('is not a page that kept its size', () => {
+    assert.strictEqual(S.barsWentAway({ w: 390, h: 699 }, { w: 390, h: 699 }), false);
+  });
+});
+
 describe('runsAsHomeScreenApp', () => {
   function win(opts) {
     const w = {

@@ -2252,6 +2252,13 @@ describe('i18n: data-i18n coverage in HTML', () => {
     });
   });
 
+  it("the share tip's Add to Home Screen is never broken across lines, and is found by scrolling", () => {
+    assert.ok(i18n.uk['share.tip_home'].includes('\u00abНа\u00a0Початковий\u00a0екран\u00bb'), i18n.uk['share.tip_home']);
+    assert.ok(i18n.uk['share.tip_home'].includes('прокрутіть вниз'), i18n.uk['share.tip_home']);
+    assert.ok(i18n.en['share.tip_home'].includes('\u201cAdd\u00a0to\u00a0Home\u00a0Screen\u201d'), i18n.en['share.tip_home']);
+    assert.ok(i18n.en['share.tip_home'].includes('scroll down'), i18n.en['share.tip_home']);
+  });
+
   it('language is switchable from the preferences menu', () => {
     // The standalone lang-btn is gone; the menu row is now the only way in, and
     // it still drives the same SPA.toggleLang action the rest of the app calls.
