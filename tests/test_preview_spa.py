@@ -149,10 +149,19 @@ class SpaServer:
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, directory=directory, **kwargs)
 
+            def setup(self):
+                super().setup()
+                with served._lock:
+                    served._connections.add(self.connection)
+
+            def finish(self):
+                with served._lock:
+                    served._connections.discard(self.connection)
+                super().finish()
+
             def do_GET(self):
                 if not served._up:
-                    # Down: a kept-alive connection outlives the listening
-                    # socket, so it is dropped here, unanswered.
+                    # A request read just as the server went down.
                     self.close_connection = True
                     self.connection.shutdown(socket.SHUT_RDWR)
                     return
@@ -166,6 +175,8 @@ class SpaServer:
                 super().do_GET()
 
         self._up = True
+        self._lock = threading.Lock()
+        self._connections = set()
         self._httpd = SpaHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self._httpd.server_address[1]}"
         threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
@@ -175,6 +186,16 @@ class SpaServer:
             self._up = False
             self._httpd.shutdown()
             self._httpd.server_close()
+            # The connections the browser keeps alive go down with the server,
+            # as a dead server's do. Left open, a request sent down one is
+            # dropped unanswered, and macOS WebKit (CFNetwork) never settles
+            # most of a burst of those while new connections are refused: a
+            # page then waits forever on a script nothing will answer or fail.
+            with self._lock:
+                kept = list(self._connections)
+            for connection in kept:
+                with contextlib.suppress(OSError):
+                    connection.shutdown(socket.SHUT_RDWR)
 
 
 @pytest.fixture(scope="module")
