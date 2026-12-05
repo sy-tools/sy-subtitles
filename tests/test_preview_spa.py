@@ -4791,7 +4791,10 @@ class TestBookmarkletExtraction:
         ctx = browser.new_context()
         try:
             pg = ctx.new_page()
-            pg.goto(f"{server}/index.html")  # same-origin host for the injected <script>
+            # A same-origin host for the injected <script>, and nothing more: the
+            # SPA would boot here, and Firefox holds set_content's load behind
+            # whatever it still has in flight, sometimes past the timeout.
+            pg.goto(f"{server}/js/bookmarklet.js")
             pg.set_content(
                 '<div class="entry-content"><p>A paragraph with plenty of words so it is kept by the scraper.</p></div>'
             )
