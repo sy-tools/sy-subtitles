@@ -33,7 +33,13 @@ DATA = {
 def _handover(base, pg, vid=VID, data=None):
     payload = quote(json.dumps(data or DATA, ensure_ascii=False), safe="")
     pg.goto(f"{base}/index.html#/watch/{vid}&s={payload}")
-    pg.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-watch]')")
+    # Until the first frame is drawn: once the player answers ready the page
+    # seeks it to the hand-over's moment, winding back a clock a test set
+    # before that.
+    pg.wait_for_function(
+        "window._vimeoPlayer && document.querySelector('#view-preview.active[data-watch]')"
+        " && typeof previewState.lastSec === 'number'"
+    )
 
 
 def _shown(pg, selector):
@@ -87,6 +93,25 @@ def test_the_handed_over_track_is_drawn_on_one_line(server, page):  # noqa: F811
     assert overlay_at(page, 2) == "цінність вашого духу незмірна,"
     assert overlay_at(page, 4.5) == ""
     assert overlay_at(page, 6) == "і тому"
+
+
+# The real player answers ready some time after it exists; the mock in its
+# next turn, which a loaded runner can stretch as far.
+READY_A_WHILE_AFTER_THE_PLAYER_EXISTS = """
+window.__mockReadyHeld = true;
+let made;
+Object.defineProperty(window, '_vimeoPlayer', {
+  get: () => made,
+  set: (player) => { made = player; setTimeout(() => player._settleReady(true), 300); },
+});
+"""
+
+
+def test_the_track_is_drawn_for_a_player_that_answers_ready_late(server, page):  # noqa: F811
+    page.add_init_script(READY_A_WHILE_AFTER_THE_PLAYER_EXISTS)
+    page.set_default_timeout(5000)
+    _handover(server, page)
+    assert overlay_at(page, 2) == "цінність вашого духу незмірна,"
 
 
 def test_the_hand_over_leaves_the_address_short_and_names_the_track(server, page):  # noqa: F811
