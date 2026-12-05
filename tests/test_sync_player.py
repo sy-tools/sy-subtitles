@@ -202,6 +202,7 @@ class TestHighlight:
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
 
         _set_time(page, 6)
+        page.wait_for_function("document.querySelector('.cell.uk.current[data-ms-start=\"6000\"]')", timeout=5000)
 
         highlighted = page.evaluate("""
           () => Array.from(

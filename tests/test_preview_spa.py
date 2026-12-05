@@ -329,6 +329,20 @@ def goto_spa(page, server, hash=""):
     page.goto(f"{server}{SPA_URL}{hash}")
 
 
+def drawn_at(page, sec):
+    """renderOverlayAt writes the subtitle and then records the whole second it
+    drew; clearing that record first makes a second already drawn wait too. Not
+    a fixed sleep: the overlay loop starts only once the player is ready, and a
+    loaded runner can hold that past any margin."""
+    page.evaluate("(s) => { previewState.lastSec = null; window._vimeoPlayer._setTime(s); }", sec)
+    page.wait_for_function("(s) => previewState.lastSec === Math.floor(s)", arg=sec)
+
+
+def overlay_at(page, sec):
+    drawn_at(page, sec)
+    return page.evaluate("document.getElementById('subtitle-overlay').textContent")
+
+
 def spa_confirm_accept(page, timeout=2000):
     """Accept the SPA custom confirm dialog (clicks primary/danger button).
 
@@ -411,12 +425,7 @@ class TestPreviewView:
 
     def test_subtitle_sync(self, server, page):
         self._goto_preview(server, page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(2);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 2)
         assert text == "Перший субтитр"
 
     def test_overlay_tracks_playhead_into_gap_without_timeupdate(self, server, page):
@@ -735,12 +744,7 @@ class TestDirectNavigation:
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.wait_for_timeout(1000)  # Wait for SRT fetch
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(2);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 2)
         assert text == "Перший субтитр"
 
     def test_direct_review_loads_manifest(self, server, page):
@@ -779,67 +783,38 @@ class TestPreviewSubtitles:
     def test_subtitle_appears_at_correct_time(self, server, page):
         """Subtitle should appear when time is within its range."""
         self._goto_preview(server, page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(1.5);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 1.5)
         assert text == "Перший субтитр"
 
     def test_subtitle_disappears_between_blocks(self, server, page):
         """No subtitle when time is between blocks (5.0-6.0 gap)."""
         self._goto_preview(server, page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(5.5);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 5.5)
         assert text == ""
 
     def test_second_subtitle_block(self, server, page):
         """Second subtitle block should display correctly."""
         self._goto_preview(server, page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(7);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 7)
         assert text == "Другий субтитр"
 
     def test_no_subtitle_before_first_block(self, server, page):
         """No subtitle before the first block starts."""
         self._goto_preview(server, page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(0.5);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 0.5)
         assert text == ""
 
     def test_no_subtitle_after_last_block(self, server, page):
         """No subtitle after all blocks end."""
         self._goto_preview(server, page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(15);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 15)
         assert text == ""
 
     def test_time_display_updates(self, server, page):
         """Time display should update on timeupdate event."""
         self._goto_preview(server, page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(65);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('time-display').textContent), 200);
-            });
-        }""")
+        drawn_at(page, 65)
+        text = page.evaluate("document.getElementById('time-display').textContent")
         assert text == "00:01:05"
 
 
@@ -1185,7 +1160,9 @@ class TestPreviewMarkHotkeys:
         self._focus_player_frame(page)
         assert dot.get_attribute("data-keys-away") is not None
         assert dot.is_visible()
-        page.evaluate("document.activeElement.blur()")
+        # Not by blurring the frame: WebKit leaves focus inside a frame whose
+        # element is blurred.
+        page.evaluate("window.focus()")
         page.wait_for_timeout(100)
         assert dot.get_attribute("data-keys-away") is None
 
@@ -1419,12 +1396,7 @@ class TestFullscreenMode:
         """Subtitles should still update in fullscreen mode."""
         self._goto_preview(server, page)
         self._enter_fs(page)
-        text = page.evaluate("""() => {
-            window._vimeoPlayer._setTime(2);
-            return new Promise(resolve => {
-                setTimeout(() => resolve(document.getElementById('subtitle-overlay').textContent), 200);
-            });
-        }""")
+        text = overlay_at(page, 2)
         assert text == "Перший субтитр"
 
     def test_fs_mode_exit_restores_header(self, server, page):
@@ -6369,8 +6341,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_timeout(300)
-        assert page.evaluate("window._vimeoPlayer._paused") is True
+        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
 
     @pytest.mark.parametrize("page", PROVIDERS, indirect=True)
     def test_freezes_on_last_frame_embedded(self, server, page):
@@ -6378,8 +6349,7 @@ class TestEndFreeze:
         self._goto_preview(server, page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_timeout(300)
-        assert page.evaluate("window._vimeoPlayer._paused") is True
+        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
 
     @pytest.mark.parametrize("page", PROVIDERS, indirect=True)
     def test_frozen_latch_lets_viewer_play_the_tail(self, server, page):
@@ -6387,8 +6357,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_timeout(300)
-        assert page.evaluate("window._vimeoPlayer._paused") is True
+        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
         # A viewer who presses play at the freeze point must be able to watch
         # the tail — the frozen latch must not re-pause.
         page.evaluate("window._vimeoPlayer.play()")
@@ -6435,8 +6404,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.INSIDE_MEDIA_WINDOW_SEC})")
-        page.wait_for_timeout(300)
-        assert page.evaluate("window._vimeoPlayer._paused") is True
+        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
 
     def test_late_metadata_length_does_not_override_the_media_length(self, server, page):
         # The media length can land before getDuration() answers; the rounded
@@ -6450,8 +6418,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.INSIDE_MEDIA_WINDOW_SEC})")
-        page.wait_for_timeout(300)
-        assert page.evaluate("window._vimeoPlayer._paused") is True
+        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
 
 
 @pytest.mark.parametrize("page", ["youtube"], indirect=True)
@@ -7948,7 +7915,11 @@ class TestPreferencesMenu:
 
     def test_escape_closes_the_menu_and_returns_focus_to_the_gear(self, server, page):
         goto_spa(page, server)
-        page.click("#prefs-btn")
+        # Opened from the keyboard: WebKit, like Safari, gives a clicked button
+        # no focus, so a click leaves none to return.
+        page.focus("#prefs-btn")
+        page.keyboard.press("Enter")
+        assert page.locator("#prefs-menu").is_visible() is True
         page.keyboard.press("Escape")
         assert page.locator("#prefs-menu").is_visible() is False
         # Focus must come back, or a keyboard user is dropped at the top of the

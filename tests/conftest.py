@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,29 @@ E2E_TEST_TIMEOUT_S = 120
 
 # The engine the browser tests run in: ci.yml runs the e2e lane once per engine.
 E2E_BROWSER = os.environ.get("SY_E2E_BROWSER", "chromium")
+
+# WebKit on macOS follows Safari's default: Tab skips buttons and links, and
+# Option+Tab reaches every focusable element. Its Linux build tabs to everything.
+TAB = "Alt+Tab" if E2E_BROWSER == "webkit" and sys.platform == "darwin" else "Tab"
+
+# Playwright's WebKit refuses a route fulfilled with a 3xx status ("Cannot
+# fulfill with redirect status"), a 304 included.
+ROUTE_FULFILS_REDIRECTS = E2E_BROWSER != "webkit"
+
+# Playwright's Linux WebKit dispatches a mouse move with screenX/screenY left at
+# 0, and the fullscreen shield tells a real move by its screen coordinates, so
+# every move there would read as none. A real pointer always has them; here
+# they are taken from the client ones, as for a window at the screen's origin.
+SCREEN_COORDS_FROM_CLIENT = """
+for (const [screen, client] of [['screenX', 'clientX'], ['screenY', 'clientY']]) {
+  const own = Object.getOwnPropertyDescriptor(MouseEvent.prototype, screen).get;
+  Object.defineProperty(MouseEvent.prototype, screen, {
+    configurable: true,
+    get() { return own.call(this) || this[client]; },
+  });
+}
+"""
+INIT_SCRIPTS = (SCREEN_COORDS_FROM_CLIENT,) if E2E_BROWSER == "webkit" and sys.platform.startswith("linux") else ()
 
 
 def pytest_collection_modifyitems(config, items):
@@ -91,7 +115,7 @@ def browser():
         pytest.skip("playwright not installed")
     with sync_playwright() as p:
         b = getattr(p, E2E_BROWSER).launch()
-        yield OfflineBrowser(b)
+        yield OfflineBrowser(b, init_scripts=INIT_SCRIPTS)
         b.close()
 
 

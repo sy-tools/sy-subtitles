@@ -13,6 +13,7 @@ import pytest
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
     mock_player_js,
     mock_youtube_js,
+    overlay_at,
     page,
     server,
     spa_path,
@@ -33,12 +34,6 @@ def _handover(base, pg, vid=VID, data=None):
     payload = quote(json.dumps(data or DATA, ensure_ascii=False), safe="")
     pg.goto(f"{base}/index.html#/watch/{vid}&s={payload}")
     pg.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-watch]')")
-
-
-def _overlay_at(pg, sec):
-    pg.evaluate("(s) => window._vimeoPlayer._setTime(s)", sec)
-    pg.wait_for_timeout(150)
-    return pg.evaluate("document.getElementById('subtitle-overlay').textContent")
 
 
 def _shown(pg, selector):
@@ -89,9 +84,9 @@ def test_the_talk_controls_are_not_on_the_watch_page(server, page):  # noqa: F81
 
 def test_the_handed_over_track_is_drawn_on_one_line(server, page):  # noqa: F811
     _handover(server, page)
-    assert _overlay_at(page, 2) == "цінність вашого духу незмірна,"
-    assert _overlay_at(page, 4.5) == ""
-    assert _overlay_at(page, 6) == "і тому"
+    assert overlay_at(page, 2) == "цінність вашого духу незмірна,"
+    assert overlay_at(page, 4.5) == ""
+    assert overlay_at(page, 6) == "і тому"
 
 
 def test_the_hand_over_leaves_the_address_short_and_names_the_track(server, page):  # noqa: F811
@@ -114,7 +109,7 @@ def test_the_same_video_later_plays_with_the_kept_track(server, page):  # noqa: 
     page.wait_for_function("document.querySelector('#view-preview.active[data-watch]')")
     page.reload()
     page.wait_for_function("window._vimeoPlayer")
-    assert _overlay_at(page, 6) == "і тому"
+    assert overlay_at(page, 6) == "і тому"
 
 
 def test_both_fullscreen_layouts_work_on_the_watch_page(server, page):  # noqa: F811
@@ -122,7 +117,7 @@ def test_both_fullscreen_layouts_work_on_the_watch_page(server, page):  # noqa: 
     page.click("#btn-fullscreen-below")
     page.wait_for_function("document.getElementById('view-preview').classList.contains('fs-mode')")
     assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
-    assert _overlay_at(page, 6) == "і тому"
+    assert overlay_at(page, 6) == "і тому"
     assert not _shown(page, "#watch-intro")
 
 
@@ -130,7 +125,7 @@ def test_the_mark_key_does_nothing_on_the_watch_page(server, page):  # noqa: F81
     _handover(server, page)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    _overlay_at(page, 2)
+    overlay_at(page, 2)
     page.keyboard.press("m")
     page.wait_for_timeout(100)
     assert errors == []
