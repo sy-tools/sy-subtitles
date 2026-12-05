@@ -2468,8 +2468,8 @@ class TestBranchSelector:
         page.wait_for_selector("#branch-dropdown.open div.active", timeout=5000)
         # Click the second branch
         page.locator(".branch-dropdown div", has_text="fix/review-edits").click()
-        page.wait_for_load_state("load")
-        assert "branch=fix%2Freview-edits" in page.url or "branch=fix/review-edits" in page.url
+        # The page already loaded counts as loaded: wait for the new address itself.
+        page.wait_for_url(re.compile(r"branch=fix(%2F|/)review-edits"), timeout=10000)
 
     def test_branch_from_url_param(self, server, page):
         """?branch=dev sets BRANCH variable to 'dev'."""

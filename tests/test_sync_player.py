@@ -41,15 +41,16 @@ def _goto_review_srt(page, server):  # noqa: F811
     page.wait_for_selector(".cell.uk", timeout=RENDER_WAIT_MS)
 
 
-# The YouTube player reports time only through the adapter's poll
-# (js/video_player.js YT_POLL_MS), Vimeo's mock on the spot.
-YT_POLL_SETTLE_MS = 400
-
-
 def _set_time(page, seconds):  # noqa: F811
-    """Move the mock player to `seconds` and wait until the SPA has heard it."""
+    """Move the mock player to `seconds` and wait until the SPA has heard it.
+
+    The rows are highlighted in the same handler that records the time. The
+    YouTube player reports time only through the adapter's poll
+    (js/video_player.js YT_POLL_MS), and only once it is ready."""
     page.evaluate(f"window._vimeoPlayer._setTime({seconds})")
-    page.wait_for_timeout(YT_POLL_SETTLE_MS if page.evaluate("!!window.YT") else 50)
+    page.wait_for_function(
+        "(ms) => SyncPlayer.currentTimeMs() === ms", arg=round(seconds * 1000), timeout=RENDER_WAIT_MS
+    )
 
 
 def _drag_resize_handle(page, dy_px):  # noqa: F811
