@@ -3108,6 +3108,26 @@
    "no_srt": [],
    "verdict": "clean"
   },
+  "2003-12-25_Christmas-Puja": {
+   "computed_at": "2026-12-05T11:17:24Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 1,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/2003-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-India-DP-RAW/source/en.srt": "b9f143982f6e7a9417a882dd0d960639b727cd58",
+    "talks/2003-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-India-DP-RAW/source/whisper.json": "9669979b407bf7b6c4a4c041628efddcf8f4f797",
+    "talks/2003-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-India-DP-RAW/source/en.srt": "fe10316ce5ee4dcbb8db7fb029ef56aded2b39cc",
+    "talks/2003-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-India-DP-RAW/source/whisper.json": "5ff9a29093c4973b8035a308233e5b5f37a2a707",
+    "talks/2003-12-25_Christmas-Puja/meta.yaml": "f083ad3a47db194951684a0334d77771a7e7c3bf",
+    "talks/2003-12-25_Christmas-Puja/transcript_en.txt": "640a4cc990e210bb390f4caadf26886fdbff8cd2"
+   },
+   "no_srt": [],
+   "verdict": "attention"
+  },
   "2004-05-09_Sahasrara-Puja-Continue-To-Live-A-Life-of-Reality": {
    "computed_at": "2026-11-29T07:50:15Z",
    "counts": {
@@ -3167,5 +3187,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-04T21:09:00Z"
+ "updated_at": "2026-12-05T11:17:24Z"
 }
