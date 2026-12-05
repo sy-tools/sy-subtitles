@@ -5964,6 +5964,24 @@ class TestFullscreenCursorIdle:
         self._set_fs(page, True)
         assert page.evaluate("document.activeElement.id") != "focus-probe"
 
+    def test_entering_fullscreen_takes_the_keys_back_from_inside_the_player(self, server, page):
+        """A click in the player leaves focus on a control inside its document,
+        not on the frame element; the keys must come back from there too."""
+        self._goto_preview(server, page)
+        page.evaluate(
+            """() => new Promise((resolve) => {
+              const f = document.createElement('iframe');
+              f.id = 'focus-probe';
+              f.style.visibility = 'visible';
+              f.srcdoc = '<button>play</button>';
+              f.onload = () => { f.contentDocument.querySelector('button').focus(); resolve(); };
+              document.querySelector('#view-preview .video-wrap').appendChild(f);
+            })"""
+        )
+        assert page.evaluate("document.activeElement.id") == "focus-probe"
+        self._set_fs(page, True)
+        assert page.evaluate("document.activeElement.id") != "focus-probe"
+
     def test_shield_back_by_timeout_under_the_pointer_leaves_focus_in_the_player(self, server, page):
         """The pointer may rest on a Vimeo menu still open under the shield;
         taking focus from the iframe would close it."""
