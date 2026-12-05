@@ -164,6 +164,33 @@ def test_the_e2e_lane_renders_with_libass_and_refuses_to_skip_without_it() -> No
     assert str(pytest_step.get("env", {}).get("REQUIRE_LIBASS")) == "1"
 
 
+def _e2e_pytest_step() -> dict:
+    steps = _load()["jobs"]["test-e2e"]["steps"]
+    return next(step for step in steps if step.get("run", "").startswith("pytest"))
+
+
+def test_the_e2e_lane_runs_in_chromium_and_firefox() -> None:
+    """Users watch in both; an engine the lane skips is one a defect ships in."""
+    job = _load()["jobs"]["test-e2e"]
+    assert job["strategy"]["matrix"]["browser"] == ["chromium", "firefox"]
+    assert _e2e_pytest_step()["env"]["SY_E2E_BROWSER"] == "${{ matrix.browser }}"
+    runs = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "playwright install ${{ matrix.browser }}" in runs.replace(" --only-shell", ""), (
+        "each shard installs the engine it runs in"
+    )
+
+
+def test_every_e2e_test_runs_once_per_browser() -> None:
+    """pytest-shard splits by --num-shards: a count that drifts from the shard
+    list either drops tests or runs some twice, silently."""
+    shards = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]["shard"]
+    m = re.search(r"--num-shards=(\S+)", _e2e_pytest_step()["run"])
+    assert m, "the e2e lane does not shard"
+    assert m.group(1) == str(len(shards))
+    assert shards == list(range(len(shards)))
+    assert "--shard-id=${{ matrix.shard }}" in _e2e_pytest_step()["run"]
+
+
 SYNC_WORKFLOW = WORKFLOW.parent / "sync-subtitles.yml"
 
 
