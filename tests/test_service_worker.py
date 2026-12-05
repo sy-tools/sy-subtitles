@@ -618,10 +618,15 @@ class TestServiceWorkerShellVersions(_OwnOrigin):
         self._deploy(V1)
         _register_precached(page, server)
         self._visit(page, server, V1)
-        self._origin.hang(MARKED)
         for version in (V2, V3):
             self._deploy(version)
-            page.goto(f"{server}/index.html", wait_until="commit")
+            # The page and one of its files reach the worker, and no more: a
+            # load a browser gives up goes on writing files for a while, and
+            # those written after the next page has cleared up outlast it.
+            page.evaluate(
+                "async (file) => { await (await fetch('index.html')).text(); await (await fetch(file)).text(); }",
+                f"{UNMARKED.lstrip('/')}?shell={version}",
+            )
             _wait_until_cached(page, f"{UNMARKED}?shell={version}")
         _wait_until(
             page,
