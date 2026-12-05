@@ -79,9 +79,11 @@ def _pages_for(talk_dir: Path) -> list[SharePage]:
     meta = yaml.safe_load((talk_dir / "meta.yaml").read_text(encoding="utf-8")) or {}
     videos = meta.get("videos") or []
     title = str(meta.get("title") or talk_dir.name)
-    # A Home Screen label shows a dozen characters or so: the occasion before
-    # amruta's "<occasion>: <subtitle>" colon is what the talk is known by.
-    name = title.split(":", 1)[0].strip() or title
+    # The occasion before amruta's "<occasion>: <subtitle>" colon is what the
+    # talk is known by, and its date tells one Christmas Puja from another.
+    # Never a video's own title: it is often an archive label ("... NITL-RAW")
+    # or repeats the talk's (the owner's choice).
+    name = " — ".join(p for p in (title.split(":", 1)[0].strip() or title, _date(meta.get("date"))) if p)
     pages = []
     for video in videos:
         slug = video.get("slug")
@@ -96,7 +98,7 @@ def _pages_for(talk_dir: Path) -> list[SharePage]:
                 title + part,
                 _description(meta),
                 video.get("video_ref") or "",
-                name=name + part,
+                name=name,
             )
         )
     return pages

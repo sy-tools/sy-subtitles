@@ -210,20 +210,30 @@ def test_the_home_screen_icon_keeps_the_link_s_own_address(tmp_path):
 @pytest.mark.parametrize(
     "title, name",
     [
-        ("Easter Puja: You Cannot Resurrect Yourself Without Controlling Agnya", "Easter Puja"),
-        ("Shri Ganesha Puja: the sanctity of marriage", "Shri Ganesha Puja"),
-        ("Raksha Bandhan and Maryadas", "Raksha Bandhan and Maryadas"),
+        ("Easter Puja: You Cannot Resurrect Yourself Without Controlling Agnya", "Easter Puja — 01.01.2001"),
+        ("Shri Ganesha Puja: the sanctity of marriage", "Shri Ganesha Puja — 01.01.2001"),
+        ("Raksha Bandhan and Maryadas", "Raksha Bandhan and Maryadas — 01.01.2001"),
     ],
 )
-def test_the_home_screen_name_is_the_talk_s_name_before_its_subtitle(tmp_path, title, name):
+def test_the_home_screen_name_is_the_talk_s_name_and_its_date(tmp_path, title, name):
     html = _pages_html(tmp_path, title)["main"]
     assert f'<meta name="apple-mobile-web-app-title" content="{name}">' in html
 
 
-def test_a_video_of_several_is_named_on_the_home_screen_too(tmp_path):
-    videos = (("d1", "Day 1", YT_REF), ("d2", "Day 2", YT_REF))
+def test_a_video_of_several_is_named_by_its_talk_not_by_its_own_title(tmp_path):
+    # A video's own title is often an archive label ("... NITL-RAW") or repeats
+    # the talk's; the owner chose the talk's name and date for every video.
+    videos = (("d1", "Seminar Day 1 NITL-RAW", YT_REF), ("d2", "Seminar Day 2 NITL-RAW", YT_REF))
     html = _pages_html(tmp_path, "Seminar: Attention and Joy", videos)
-    assert '<meta name="apple-mobile-web-app-title" content="Seminar — Day 2">' in html["d2"]
+    for slug in ("d1", "d2"):
+        assert '<meta name="apple-mobile-web-app-title" content="Seminar — 01.01.2001">' in html[slug]
+
+
+def test_a_talk_without_a_date_is_named_by_its_name_alone(tmp_path):
+    _talk(tmp_path, "T", _meta("Easter Puja: Agnya", [("main", "Main", YT_REF)], date=""), ["main/final/uk.srt"])
+    [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+    html = (tmp_path / "site" / "s" / page.token / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="apple-mobile-web-app-title" content="Easter Puja">' in html
 
 
 def test_the_not_found_page_opens_from_the_home_screen_as_an_app_too():

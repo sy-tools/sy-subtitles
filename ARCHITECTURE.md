@@ -800,7 +800,8 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
 - **On an iPhone's Home Screen.** Safari there has no Fullscreen API, but a
   page added to the Home Screen opens with no browser bars, so the share page
   (and `404.html` for a branch link) declares itself an app: Apple's tags,
-  the app's icon, the talk's name before its subtitle as the label. It names
+  the app's icon, and as the label the talk's name before its subtitle and its
+  date — never a video's own title, often an archive label. It names
   **no manifest**: with one, Safari saves its `start_url` for the icon instead
   of the address on screen, and a static file per video cannot carry the
   link's query (layout, size, language, theme). The link's moment holds for
