@@ -6,6 +6,7 @@ import json
 import re
 import socket
 import threading
+import time
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -129,7 +130,11 @@ class SpaServer:
     server is 127.0.0.1, not <owner>.github.io, so it injects the
     window.__SY_REPO override the SPA falls back to off Pages — centralized
     here so every browser context and navigation gets it without per-test
-    setup. Non-HTML requests fall through to the plain file handler."""
+    setup. Non-HTML requests fall through to the plain file handler.
+
+    Besides going `down()`, it can stand for a network that accepts a request
+    and then says nothing (`hang()` until `answer()`), and for one that answers
+    a file at once but sends its body slowly (`slow_body()`)."""
 
     def __init__(self, spa_path):
         directory = str(spa_path.parent)
@@ -160,6 +165,12 @@ class SpaServer:
                 super().finish()
 
             def do_GET(self):
+                if not served._answering.is_set():
+                    served._answering.wait()
+                    if not served._up:
+                        # Held into an outage: the connection closes unanswered.
+                        self.close_connection = True
+                        return
                 if not served._up:
                     # A request read just as the server went down.
                     self.close_connection = True
@@ -172,18 +183,52 @@ class SpaServer:
                     self.end_headers()
                     self.wfile.write(injected_index)
                     return
+                delay = served._slow_bodies.get(self.path.split("?", 1)[0])
+                if delay is not None:
+                    self._send_body_after(delay)
+                    return
                 super().do_GET()
+
+            def _send_body_after(self, delay):
+                body = Path(self.translate_path(self.path)).read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", self.guess_type(self.path))
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body[:1])
+                time.sleep(delay)
+                self.wfile.write(body[1:])
 
         self._up = True
         self._lock = threading.Lock()
         self._connections = set()
+        self._answering = threading.Event()
+        self._answering.set()
+        self._slow_bodies = {}
         self._httpd = SpaHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self._httpd.server_address[1]}"
         threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
 
+    def hang(self):
+        """Read every request from now on and answer none, until `answer()`."""
+        self._answering.clear()
+
+    def answer(self):
+        """Answer the requests held by `hang()`, and every one after them."""
+        self._answering.set()
+
+    def slow_body(self, path, seconds):
+        """Answer `path` at once, then hold the rest of its body for `seconds`.
+
+        The first byte goes with the headers: Firefox settles fetch() only once
+        some of the body has come, so headers alone are not an answer there."""
+        self._slow_bodies[path] = seconds
+
     def down(self):
         if self._up:
             self._up = False
+            # A request held by hang() is let go into the outage, not answered.
+            self._answering.set()
             self._httpd.shutdown()
             self._httpd.server_close()
             # The connections the browser keeps alive go down with the server,
