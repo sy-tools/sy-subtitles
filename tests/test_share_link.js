@@ -247,3 +247,62 @@ describe('shareIconSvg', () => {
     assert.match(svg, /aria-hidden="true"/);
   });
 });
+
+describe('shareCorner', () => {
+  it("offers the browser's own fullscreen where it has one, and the way back once it is on", () => {
+    assert.strictEqual(S.shareCorner({ fullscreen: true, on: false, homeScreen: false }), 'off');
+    assert.strictEqual(S.shareCorner({ fullscreen: true, on: true, homeScreen: false }), 'on');
+  });
+
+  it('offers the tip where the browser has no fullscreen (an iPhone)', () => {
+    assert.strictEqual(S.shareCorner({ fullscreen: false, on: false, homeScreen: false }), 'tip');
+  });
+
+  it('offers nothing to a Home Screen app, which already has the whole screen', () => {
+    assert.strictEqual(S.shareCorner({ fullscreen: false, on: false, homeScreen: true }), 'none');
+  });
+
+  it("still offers a Home Screen app the browser's fullscreen where there is one (Android)", () => {
+    assert.strictEqual(S.shareCorner({ fullscreen: true, on: false, homeScreen: true }), 'off');
+  });
+});
+
+describe('runsAsHomeScreenApp', () => {
+  function win(opts) {
+    const w = {
+      navigator: { standalone: opts.standalone },
+      matchMedia: (q) => ({ matches: (opts.modes || []).some((m) => q === `(display-mode: ${m})`) }),
+    };
+    w.top = w;
+    return w;
+  }
+
+  it("is iOS's navigator.standalone", () => {
+    assert.strictEqual(S.runsAsHomeScreenApp(win({ standalone: true })), true);
+    assert.strictEqual(S.runsAsHomeScreenApp(win({ standalone: false })), false);
+  });
+
+  it('is the standalone or fullscreen display mode elsewhere', () => {
+    assert.strictEqual(S.runsAsHomeScreenApp(win({ modes: ['standalone'] })), true);
+    assert.strictEqual(S.runsAsHomeScreenApp(win({ modes: ['fullscreen'] })), true);
+    assert.strictEqual(S.runsAsHomeScreenApp(win({ modes: ['browser'] })), false);
+  });
+
+  it('asks the page around the frame too: the share page is the app that was added', () => {
+    const inner = win({});
+    inner.top = win({ standalone: true });
+    assert.strictEqual(S.runsAsHomeScreenApp(inner), true);
+  });
+
+  it('is false when the page around the frame cannot be read', () => {
+    const inner = win({});
+    Object.defineProperty(inner, 'top', { get() { throw new Error('cross-origin'); } });
+    assert.strictEqual(S.runsAsHomeScreenApp(inner), false);
+  });
+
+  it('is false without matchMedia or navigator', () => {
+    const bare = {};
+    bare.top = bare;
+    assert.strictEqual(S.runsAsHomeScreenApp(bare), false);
+  });
+});

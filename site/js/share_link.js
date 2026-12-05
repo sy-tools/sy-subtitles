@@ -232,7 +232,37 @@
       + '</svg>';
   }
 
+  // What the corner of a share link's page offers: the browser's fullscreen
+  // ('off'), the way back from it ('on'), a tip on how to fill the screen
+  // without one ('tip': an iPhone's browsers have no Fullscreen API for a
+  // page), or nothing ('none': a Home Screen app already has the screen).
+  function shareCorner(o) {
+    if (o.fullscreen) return o.on ? 'on' : 'off';
+    return o.homeScreen ? 'none' : 'tip';
+  }
+
+  function ownsTheScreen(w) {
+    if (w.navigator && w.navigator.standalone === true) return true;
+    if (typeof w.matchMedia !== 'function') return false;
+    return w.matchMedia('(display-mode: standalone)').matches
+      || w.matchMedia('(display-mode: fullscreen)').matches;
+  }
+
+  // The app runs inside the share page's frame, and it is the share page that
+  // was added, so the page around the frame is asked as well: same origin, so
+  // readable; anything else throws and counts as a browser tab.
+  function runsAsHomeScreenApp(win) {
+    if (ownsTheScreen(win)) return true;
+    try {
+      return !!win.top && win.top !== win && ownsTheScreen(win.top);
+    } catch (e) {
+      return false;
+    }
+  }
+
   var api = {
+    shareCorner: shareCorner,
+    runsAsHomeScreenApp: runsAsHomeScreenApp,
     shareIconSvg: shareIconSvg,
     TOKEN_LEN: TOKEN_LEN,
     DEFAULTS: DEFAULTS,

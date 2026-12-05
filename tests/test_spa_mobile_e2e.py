@@ -2,6 +2,8 @@
 screen turned sideways. Run as each phone profile in ci.yml's mobile lane, and
 on an emulated iPhone shape in every desktop lane (conftest `phone`)."""
 
+from pathlib import Path
+
 import pytest
 
 from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
@@ -14,7 +16,7 @@ from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
     spa_path,
     wire_spa_mocks,
 )
-from tests.test_spa_share_link import TOKEN
+from tests.test_spa_share_link import TOKEN, _app_frame, _serve_static_page
 
 pytestmark = [pytest.mark.e2e, pytest.mark.mobile]
 
@@ -107,12 +109,130 @@ def test_a_share_link_with_subtitles_below_keeps_the_band_on_the_screen(youtube,
     assert band[1] >= video[3] - 0.5, f"the band is not under the video: video {video}, band {band}"
 
 
-def test_the_share_corner_offers_fullscreen_only_where_the_phone_has_it(youtube, server):  # noqa: F811
+def test_the_share_corner_offers_fullscreen_or_else_the_tip(youtube, server):  # noqa: F811
     _open_share(youtube, server, PORTRAIT)
     native = youtube.evaluate("!!(document.fullscreenEnabled || document.webkitFullscreenEnabled)")
     offered = youtube.evaluate("document.getElementById('view-preview').dataset.shareNative")
     shown = youtube.evaluate("getComputedStyle(document.getElementById('fs-enter')).display")
-    assert (offered, shown != "none") == (("off", True) if native else ("none", False))
+    assert (offered, shown != "none") == ("off" if native else "tip", True)
+
+
+# An iPhone's browsers give a page no Fullscreen API; Playwright's WebKit has
+# one, so it is taken away to reach the iPhone's path.
+NO_FULLSCREEN = """
+for (const name of ['fullscreenEnabled', 'webkitFullscreenEnabled']) {
+  Object.defineProperty(Document.prototype, name, { configurable: true, get: () => false });
+}
+"""
+HOME_SCREEN_APP = "Object.defineProperty(Navigator.prototype, 'standalone', { configurable: true, get: () => true });"
+SHARE_NATIVE = "document.getElementById('view-preview').dataset.shareNative"
+
+
+@pytest.mark.parametrize("size", ORIENTATIONS)
+def test_without_fullscreen_the_corner_opens_a_tip_on_filling_the_screen(youtube, server, size):  # noqa: F811
+    youtube.add_init_script("localStorage.setItem('sy_lang', 'uk')")
+    youtube.add_init_script(NO_FULLSCREEN)
+    _open_share(youtube, server, size)
+    assert youtube.evaluate(SHARE_NATIVE) == "tip"
+    assert not youtube.is_visible("#share-tip")
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    assert youtube.get_attribute("#fs-enter", "aria-expanded") == "true"
+    assert _inside(youtube, "#share-tip"), "the tip runs off the screen"
+    text = youtube.text_content("#share-tip")
+    assert "На початковий екран" in text, text
+    assert "проведіть" in text, text
+    youtube.locator("#share-tip-close").tap()
+    youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
+    assert youtube.get_attribute("#fs-enter", "aria-expanded") == "false"
+
+
+def test_the_tip_closes_at_a_touch_elsewhere_and_a_second_press(youtube, server):  # noqa: F811
+    youtube.add_init_script(NO_FULLSCREEN)
+    _open_share(youtube, server, LANDSCAPE)
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.locator("#share-tip").tap()
+    assert youtube.is_visible("#share-tip"), "a touch on the tip itself closed it"
+    youtube.touchscreen.tap(60, 300)
+    youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
+
+
+def test_the_tip_speaks_english_too(youtube, server):  # noqa: F811
+    youtube.add_init_script("localStorage.setItem('sy_lang', 'en')")
+    youtube.add_init_script(NO_FULLSCREEN)
+    _open_share(youtube, server, LANDSCAPE)
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    assert "Add to Home Screen" in youtube.text_content("#share-tip")
+
+
+def test_a_home_screen_app_is_offered_no_tip(youtube, server):  # noqa: F811
+    youtube.add_init_script(NO_FULLSCREEN + HOME_SCREEN_APP)
+    _open_share(youtube, server, LANDSCAPE)
+    assert youtube.evaluate(SHARE_NATIVE) == "none"
+    assert youtube.evaluate("getComputedStyle(document.getElementById('fs-enter')).display") == "none"
+
+
+# Safari hides its bars only when the top page scrolls, so the top page is as
+# tall as the screen with the bars away (100lvh: emulation has no bars, so here
+# that is the window) and is free to scroll; the app inside the frame is not,
+# so a swipe on it is the page's. The frame itself stays fixed over the window.
+PAGE_SCROLLS = """() => {
+  const root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
+  return {overflow: [root.overflowY, body.overflowY], height: document.documentElement.scrollHeight,
+          window: innerHeight};
+}"""
+FRAME_PINNED = "getComputedStyle(document.querySelector('iframe')).position"
+
+
+def _page_lets_the_bars_go(pg):
+    got = pg.evaluate(PAGE_SCROLLS)
+    assert "hidden" not in got["overflow"], got
+    assert got["height"] == got["window"], got
+    assert pg.evaluate(FRAME_PINNED) == "fixed"
+
+
+def _frame_keeps_no_scroll_of_its_own(app):
+    assert app.evaluate("getComputedStyle(document.documentElement).overflowY") == "hidden"
+    assert app.evaluate("document.documentElement.scrollHeight <= innerHeight")
+
+
+@pytest.mark.parametrize("size", ORIENTATIONS)
+def test_the_share_page_lets_a_swipe_scroll_the_browser_s_bars_away(youtube, server, size):  # noqa: F811
+    _serve_static_page(youtube, server)
+    youtube.set_viewport_size(size)
+    youtube.goto(f"{server}/s/{TOKEN}/")
+    app = _app_frame(youtube)
+    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    _page_lets_the_bars_go(youtube)
+    _frame_keeps_no_scroll_of_its_own(app)
+
+
+def test_the_not_found_page_lets_a_swipe_scroll_the_browser_s_bars_away(youtube, server):  # noqa: F811
+    body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    youtube.route(
+        f"{server}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=404, content_type="text/html; charset=utf-8", body=body),
+    )
+    youtube.set_viewport_size(LANDSCAPE)
+    youtube.goto(f"{server}/s/{TOKEN}/")
+    app = _app_frame(youtube)
+    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    _page_lets_the_bars_go(youtube)
+    _frame_keeps_no_scroll_of_its_own(app)
+
+
+def test_the_app_opened_at_its_share_route_lets_a_swipe_scroll_the_bars_away(youtube, server):  # noqa: F811
+    _open_share(youtube, server, LANDSCAPE)
+    got = youtube.evaluate(PAGE_SCROLLS)
+    assert "hidden" not in got["overflow"], got
+    assert got["height"] == got["window"], got
+    assert youtube.evaluate("getComputedStyle(document.getElementById('view-preview')).position") == "fixed"
 
 
 @pytest.mark.parametrize("menu", ["export", "share"])

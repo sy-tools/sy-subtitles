@@ -429,10 +429,25 @@
     <button id="fs-exit" type="button" class="fs-exit" data-i18n-title="preview.fs_exit" data-i18n-aria-label="preview.fs_exit"
             aria-label="Exit fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
     <!-- A share link opens in the page's own fullscreen; the browser's needs a
-         press, so this offers it (share mode only, where the browser has one). -->
+         press, so this offers it (share mode only). Where the browser has none
+         (an iPhone), it opens #share-tip instead. -->
     <button id="fs-enter" type="button" class="fs-enter" onclick="SPA.toggleFullscreen()"
             data-i18n-title="share.fs_enter" data-i18n-aria-label="share.fs_enter"
             aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+    <section id="share-tip" class="share-tip" aria-labelledby="share-tip-title" hidden>
+      <div class="share-tip__head">
+        <p id="share-tip-title" class="share-tip__title" data-i18n="share.tip_title">How to fill the screen</p>
+        <button id="share-tip-close" type="button" class="share-tip__close" onclick="SPA.closeShareTip()"
+                data-i18n-title="share.tip_close" data-i18n-aria-label="share.tip_close"
+                aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+      </div>
+      <ul class="share-tip__ways">
+        <li class="share-tip__way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="11" width="16" height="10" rx="2"/><path d="M8 3h5a6 6 0 0 1 6 6v1"/><polyline points="16.5 7.5 19 10 21.5 7.5"/></svg><span data-i18n="share.tip_bars">Turn the phone sideways and swipe up on the video: the browser&rsquo;s bars slide away.</span></li>
+        <!-- Safari's own Share glyph, a box with an arrow out of it, so it is
+             found on the screen: not the app's linked nodes. -->
+        <li class="share-tip__way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 9.5H6.5a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V11a1.5 1.5 0 0 0-1.5-1.5h-2"/><polyline points="8.5 6 12 2.5 15.5 6"/><line x1="12" y1="2.5" x2="12" y2="14.5"/></svg><span data-i18n="share.tip_home">Or, in Safari: Share &rarr; &ldquo;Add to Home Screen&rdquo;. From there this video opens full screen.</span></li>
+      </ul>
+    </section>
     <p id="share-note" class="share-note" data-state="" aria-live="polite" hidden></p>
     <div id="fs-capture-dot" class="fs-capture-dot" aria-hidden="true"></div>
     <div id="subtitle-overlay"></div>
@@ -2342,12 +2357,68 @@ function shareNativeAvailable(view) {
     && (view.requestFullscreen || view.webkitRequestFullscreen));
 }
 
-// What the corner button offers: the browser's fullscreen, the way back from
-// it, or nothing where the browser has none (an iPhone's Safari).
 function paintShareNative() {
   var view = document.getElementById('view-preview');
   if (!view || !view.hasAttribute('data-share')) return;
-  view.dataset.shareNative = !shareNativeAvailable(view) ? 'none' : fsEl() === view ? 'on' : 'off';
+  var corner = ShareLink.shareCorner({
+    fullscreen: shareNativeAvailable(view),
+    on: fsEl() === view,
+    homeScreen: ShareLink.runsAsHomeScreenApp(window),
+  });
+  view.dataset.shareNative = corner;
+  var btn = document.getElementById('fs-enter');
+  if (corner === 'tip') {
+    btn.setAttribute('aria-controls', 'share-tip');
+    btn.setAttribute('aria-expanded', String(!document.getElementById('share-tip').hidden));
+  } else {
+    setShareTip(false);
+    btn.removeAttribute('aria-controls');
+    btn.removeAttribute('aria-expanded');
+  }
+}
+
+function setShareTip(open) {
+  var tip = document.getElementById('share-tip');
+  var view = document.getElementById('view-preview');
+  if (!tip || !view) return;
+  tip.hidden = !open;
+  view.toggleAttribute('data-share-tip', open);
+  if (view.dataset.shareNative === 'tip') {
+    document.getElementById('fs-enter').setAttribute('aria-expanded', String(open));
+  }
+}
+
+SPA.closeShareTip = function() { setShareTip(false); };
+
+// The tip goes at any touch on the page outside it, at Escape, and when the
+// player takes the focus: a touch on the player lands in its own frame, and
+// the page hears nothing of it but the blur.
+(function() {
+  function shown() {
+    var tip = document.getElementById('share-tip');
+    return !!tip && !tip.hidden;
+  }
+  document.addEventListener('pointerdown', function(e) {
+    if (!shown()) return;
+    if (e.target.closest && e.target.closest('#share-tip, #fs-enter')) return;
+    setShareTip(false);
+  }, true);
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && shown()) setShareTip(false);
+  });
+  window.addEventListener('blur', function() { if (shown()) setShareTip(false); });
+})();
+
+// The page a share link names holds the app in a frame (tools/share_pages.py,
+// 404.html). There the app's own page must not scroll: WebKit then gives the
+// frame no scrolling of its own, and a swipe on it scrolls the page around
+// it, which is the scroll that hides a phone browser's bars.
+function appIsFramed() {
+  try {
+    return window.top !== window.self;
+  } catch (e) {
+    return true;
+  }
 }
 
 // The theme the sender chose on the portal, worn for this visit only: the
@@ -2367,6 +2438,7 @@ function enterShareMode(layout, theme) {
   else view.removeAttribute('data-fs-layout');
   view.classList.add('fs-mode');
   document.body.classList.add('sy-fs-active', 'sy-share');
+  document.documentElement.toggleAttribute('data-share-framed', appIsFramed());
   SY_CSS_ONLY_FS = true;
   paintShareNative();
 }
@@ -2374,8 +2446,13 @@ function enterShareMode(layout, theme) {
 function leaveShareMode() {
   var view = document.getElementById('view-preview');
   if (!view || !view.hasAttribute('data-share')) return;
+  setShareTip(false);
   delete view.dataset.share;
   delete view.dataset.shareNative;
+  document.documentElement.removeAttribute('data-share-framed');
+  var corner = document.getElementById('fs-enter');
+  corner.removeAttribute('aria-controls');
+  corner.removeAttribute('aria-expanded');
   view.classList.remove('fs-mode');
   view.removeAttribute('data-fs-layout');
   document.body.classList.remove('sy-fs-active', 'sy-share');
@@ -2396,6 +2473,10 @@ function leaveShareMode() {
 // A share link's page stays fullscreen: what toggles is only the browser's
 // own fullscreen over it, which needs a press and so cannot open with it.
 function toggleShareNative(view) {
+  if (view.dataset.shareNative === 'tip') {
+    setShareTip(document.getElementById('share-tip').hidden);
+    return;
+  }
   if (fsEl()) {
     SY_FS_WANTED = false;
     try {

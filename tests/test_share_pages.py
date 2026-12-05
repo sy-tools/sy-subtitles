@@ -137,6 +137,22 @@ def test_the_page_shows_the_app_in_place_never_forwarding(tmp_path):
     assert f"'#/s/{page.token}'" in html or f'"#/s/{page.token}"' in html
 
 
+# A phone's browser hides its bars only as the page scrolls; a page as tall as
+# the screen with the bars away (lvh) scrolls by just their height. Emulation
+# has no bars, so the e2e lanes cannot tell lvh from the window.
+NOT_FOUND = Path(__file__).parent.parent / "site" / "404.html"
+
+
+@pytest.mark.parametrize(
+    "page_css",
+    [share_pages._STYLE, NOT_FOUND.read_text(encoding="utf-8")],
+    ids=["share-page", "not-found"],
+)
+def test_the_page_is_as_tall_as_the_screen_without_the_browser_s_bars(page_css):
+    assert "100lvh" in page_css
+    assert not re.search(r"overflow\W*hidden", page_css)
+
+
 def test_markup_in_a_title_is_escaped(tmp_path):
     _talk(tmp_path, "2001-01-01_T", _meta('A "B" <i>C</i>', [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
     [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
@@ -168,3 +184,51 @@ def test_the_not_found_page_shows_a_share_link_in_place():
     assert not re.search(r"<meta[^>]*http-equiv", html, re.IGNORECASE)
     assert "location.replace" not in html
     assert "#/s/" in html and "iframe" in html
+
+
+def _pages_html(tmp_path, title, videos=(("main", "Talk", YT_REF),)):
+    _talk(tmp_path, "2001-01-01_T", _meta(title, videos), [f"{s}/final/uk.srt" for s, _, _ in videos])
+    pages = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+    return {p.slug: (tmp_path / "site" / "s" / p.token / "index.html").read_text(encoding="utf-8") for p in pages}
+
+
+def test_the_page_opens_from_the_home_screen_as_an_app(tmp_path):
+    html = _pages_html(tmp_path, "T")["main"]
+    assert '<meta name="apple-mobile-web-app-capable" content="yes">' in html
+    assert '<meta name="mobile-web-app-capable" content="yes">' in html
+    assert '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' in html
+    assert '<link rel="apple-touch-icon" href="../../icon.png">' in html
+
+
+def test_the_home_screen_icon_keeps_the_link_s_own_address(tmp_path):
+    # With a manifest, Safari saves its start_url for the icon instead of the
+    # address on screen, and one static file per video cannot hold the query.
+    html = _pages_html(tmp_path, "T")["main"]
+    assert not re.search(r"""rel=["']?manifest""", html)
+
+
+@pytest.mark.parametrize(
+    "title, name",
+    [
+        ("Easter Puja: You Cannot Resurrect Yourself Without Controlling Agnya", "Easter Puja"),
+        ("Shri Ganesha Puja: the sanctity of marriage", "Shri Ganesha Puja"),
+        ("Raksha Bandhan and Maryadas", "Raksha Bandhan and Maryadas"),
+    ],
+)
+def test_the_home_screen_name_is_the_talk_s_name_before_its_subtitle(tmp_path, title, name):
+    html = _pages_html(tmp_path, title)["main"]
+    assert f'<meta name="apple-mobile-web-app-title" content="{name}">' in html
+
+
+def test_a_video_of_several_is_named_on_the_home_screen_too(tmp_path):
+    videos = (("d1", "Day 1", YT_REF), ("d2", "Day 2", YT_REF))
+    html = _pages_html(tmp_path, "Seminar: Attention and Joy", videos)
+    assert '<meta name="apple-mobile-web-app-title" content="Seminar — Day 2">' in html["d2"]
+
+
+def test_the_not_found_page_opens_from_the_home_screen_as_an_app_too():
+    html = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    assert '<meta name="apple-mobile-web-app-capable" content="yes">' in html
+    assert '<meta name="mobile-web-app-capable" content="yes">' in html
+    assert '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' in html
+    assert not re.search(r"""rel=["']?manifest""", html)
