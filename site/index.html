@@ -219,6 +219,7 @@
       <img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96">
     </span>
     <p id="index-status-text" class="app-loader__caption" data-i18n="index.loading">Loading...</p>
+    <button type="button" class="btn btn--sm app-loader__retry" onclick="SPA.retryIndex()" data-i18n="index.retry">Try again</button>
   </div>
   <div id="index-content" style="padding: 0 20px;"></div>
 </div>
@@ -1780,6 +1781,8 @@ function showIndexLoadError(msg) {
   el.hidden = false;
 }
 
+SPA.retryIndex = function() { route(); };
+
 // One-shot entrance for freshly rendered content, so it arrives with the
 // loader's fade instead of snapping in. The class is taken off again once it
 // has played: `both` fill would otherwise leave a transform sitting on the
@@ -1845,9 +1848,9 @@ function showIndex() {
     if (err && err.rateLimited) {
       var min = minutesUntilReset(err.rlReset, Date.now());
       msg = min ? t('error.rate_limit_nocache').replace('{min}', min)
-                : t('review.load_error').replace('{err}', 'rate limit');
+                : t('index.load_error').replace('{err}', 'rate limit');
     } else {
-      msg = t('review.load_error').replace('{err}', (err && err.message) || err);
+      msg = t('index.load_error').replace('{err}', (err && err.message) || err);
     }
     loader.finish({ msg: msg });
   });

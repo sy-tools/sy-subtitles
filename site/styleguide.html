@@ -480,8 +480,9 @@ through <code>.app-loader--out</code>, and the content that arrives rises in on
 <code>.sy-enter</code>. Under <code>prefers-reduced-motion</code> the rings stop travelling
 but stay drawn — they are what says "working" rather than "stuck".</p>
 <p style="color:var(--fg4)">A failed load reuses the same frame with
-<code>.status-error</code>: the mark goes, the message stays. One home for "not the content
-yet", so there is no second place to keep in sync.</p>
+<code>.status-error</code>: the mark goes, the message stays, and an
+<code>.app-loader__retry</code> button, present but hidden while loading, appears to ask
+again. One home for "not the content yet", so there is no second place to keep in sync.</p>
 <!-- min-height is overridden here only so both states fit the catalog page; in
      the app the loader claims 62vh and centres in the empty view. -->
 <div class="sg-row" style="align-items:stretch;gap:var(--space-5)">
@@ -504,7 +505,8 @@ yet", so there is no second place to keep in sync.</p>
         <span class="app-loader__ring"></span>
         <img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96">
       </span>
-      <p class="app-loader__caption">Ліміт запитів GitHub. Спробуйте за 12 хв.</p>
+      <p class="app-loader__caption">Не вдалося завантажити список промов: Load failed</p>
+      <button type="button" class="btn btn--sm app-loader__retry">Спробувати ще раз</button>
     </div>
   </div>
 </div>
