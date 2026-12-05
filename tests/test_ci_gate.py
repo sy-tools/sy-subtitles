@@ -169,10 +169,11 @@ def _e2e_pytest_step() -> dict:
     return next(step for step in steps if step.get("run", "").startswith("pytest"))
 
 
-def test_the_e2e_lane_runs_in_chromium_and_firefox() -> None:
-    """Users watch in both; an engine the lane skips is one a defect ships in."""
+def test_the_e2e_lane_runs_in_chromium_firefox_and_webkit() -> None:
+    """Users watch in all three (WebKit is every browser on an iPhone); an
+    engine the lane skips is one a defect ships in."""
     job = _load()["jobs"]["test-e2e"]
-    assert job["strategy"]["matrix"]["browser"] == ["chromium", "firefox"]
+    assert job["strategy"]["matrix"]["browser"] == ["chromium", "firefox", "webkit"]
     assert _e2e_pytest_step()["env"]["SY_E2E_BROWSER"] == "${{ matrix.browser }}"
     runs = "\n".join(step.get("run", "") for step in job["steps"])
     assert "playwright install ${{ matrix.browser }}" in runs.replace(" --only-shell", ""), (

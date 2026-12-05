@@ -15,6 +15,7 @@ the other.
 
 import pytest
 
+from tests.conftest import TAB
 from tests.test_spa_auth_actions_e2e import SPA_URL
 from tests.test_spa_auth_actions_e2e import _page as _visitor_page
 from tests.test_spa_operator_mode_e2e import OPERATOR, STATUS, TREE, _page, server  # noqa: F401
@@ -211,7 +212,7 @@ PRESSED = (
 
 def _tab_to(pg, selector, limit=40):
     for _ in range(limit):
-        pg.keyboard.press("Tab")
+        pg.keyboard.press(TAB)
         if pg.evaluate(f"document.activeElement.matches({selector!r})"):
             return
     raise AssertionError(f"Tab never reached {selector}")

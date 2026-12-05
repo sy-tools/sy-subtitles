@@ -240,7 +240,11 @@ def test_login_roundtrip_returns_to_the_page_the_user_left(hooks_only_server, br
     def authorize(route):
         q = parse_qs(urlparse(route.request.url).query)
         target = q["redirect_uri"][0] + "?code=c1&state=" + q["state"][0]
-        route.fulfill(status=302, headers={"Location": target})
+        # A page that moves on, not a 302: Playwright's WebKit cannot be handed
+        # a redirect status, and the app sees the same callback URL either way.
+        route.fulfill(
+            status=200, content_type="text/html", body=f"<script>location.replace({json.dumps(target)})</script>"
+        )
 
     pg.route("https://github.com/login/oauth/authorize*", authorize)
 

@@ -12,6 +12,7 @@ from tests.test_preview_spa import (  # noqa: F401 — fixtures
     MOCK_TREE,
     mock_player_js,
     mock_youtube_js,
+    overlay_at,
     page,
     server,
     spa_path,
@@ -47,12 +48,6 @@ def _fills_the_window(pg):
     )
 
 
-def _overlay_at(pg, sec):
-    pg.evaluate("(s) => window._vimeoPlayer._setTime(s)", sec)
-    pg.wait_for_timeout(150)
-    return pg.evaluate("document.getElementById('subtitle-overlay').textContent")
-
-
 def _shown(pg, selector):
     return pg.evaluate(
         "(sel) => { const el = document.querySelector(sel); return !!el && el.getClientRects().length > 0; }",
@@ -86,7 +81,7 @@ def test_the_link_opens_the_video_fullscreen_with_its_subtitles(server, page):  
     _open(page, server)
     assert page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
     assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") is None
-    assert _overlay_at(page, 2) == "Перший субтитр"
+    assert overlay_at(page, 2) == "Перший субтитр"
 
 
 @YT
@@ -108,14 +103,14 @@ def test_the_link_needs_no_passphrase(server, page):  # noqa: F811
 def test_subtitles_below_the_video(server, page):  # noqa: F811
     _open(page, server, "u=1")
     assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
-    assert _overlay_at(page, 2) == "Перший субтитр"
+    assert overlay_at(page, 2) == "Перший субтитр"
 
 
 @YT
 def test_the_language_the_link_names(server, page):  # noqa: F811
     _route_trees(page, {"main": TREE_EN})
     _open(page, server, "l=en")
-    assert _overlay_at(page, 2) == "First subtitle block"
+    assert overlay_at(page, 2) == "First subtitle block"
 
 
 @YT
@@ -141,7 +136,7 @@ def test_the_size_below_the_video_is_not_kept_as_this_device_s(server, page):  #
 @YT
 def test_the_size_can_still_be_changed_by_dragging(server, page):  # noqa: F811
     _open(page, server, "z=1.5")
-    _overlay_at(page, 2)
+    overlay_at(page, 2)
     box = page.locator("#fs-subs-resize").bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
     page.mouse.move(x, y)
@@ -173,7 +168,7 @@ def test_a_branch_merged_and_gone_falls_back_to_main(server, page):  # noqa: F81
     enc = _enc_branch(page, "feat/gone")
     _open(page, server, f"b={enc}")
     assert asked[-2:] == ["feat/gone", "main"]
-    assert _overlay_at(page, 2) == "Перший субтитр"
+    assert overlay_at(page, 2) == "Перший субтитр"
 
 
 @YT
@@ -182,7 +177,7 @@ def test_edits_kept_on_this_device_are_not_shown(server, page):  # noqa: F811
         f"localStorage.setItem('srt_edits_{TALK}_{VIDEO}_uk', JSON.stringify({{'0': 'Локальна правка'}}))"
     )
     _open(page, server)
-    assert _overlay_at(page, 2) == "Перший субтитр"
+    assert overlay_at(page, 2) == "Перший субтитр"
 
 
 @YT
@@ -225,7 +220,7 @@ def test_the_mark_key_does_nothing(server, page):  # noqa: F811
     _open(page, server)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    _overlay_at(page, 2)
+    overlay_at(page, 2)
     page.keyboard.press("m")
     page.wait_for_timeout(100)
     assert errors == []
@@ -449,7 +444,7 @@ def test_a_sign_in_github_no_longer_accepts_still_opens_the_link(server, page): 
 
     page.route("**/api.github.com/**/git/trees/**", handle)
     _open(page, server)
-    assert _overlay_at(page, 2) == "Перший субтитр"
+    assert overlay_at(page, 2) == "Перший субтитр"
 
 
 @YT

@@ -11,6 +11,7 @@ import json
 
 import pytest
 
+from tests.conftest import TAB
 from tests.test_spa_fs_below import _drag, _state
 from tests.test_spa_fs_subtitle_box import CUES, _settle, page, served_site  # noqa: F401 — fixtures
 from tools.burn_geometry import BELOW_SCALE_MIN, FONT_WIDTH_RATIO
@@ -352,7 +353,7 @@ def test_closing_gives_the_page_back_as_it_was(page):  # noqa: F811
 def test_the_keyboard_lands_on_the_chosen_frame_and_goes_back_where_it_came_from(page):  # noqa: F811
     _open(page, choice={"on": False, "frame": "4:3", "scale": None})
     assert _frame(page)["focus"] == "4:3", "opened, the toolbar has the keyboard, on the frame in use"
-    page.keyboard.press("Tab")
+    page.keyboard.press(TAB)
     page.keyboard.press("Enter")
     _settle(page)
     f = _frame(page)
@@ -394,7 +395,7 @@ def test_space_presses_the_toolbars_buttons_instead_of_playing_the_video(page): 
     """The preview's page-wide Space is play / pause; on a focused button it is that button's."""
     _open(page, choice={"on": False, "frame": "4:3", "scale": None})
     page.evaluate("() => { window.__plays = 0; SPA.togglePlay = () => { window.__plays++; }; }")
-    page.keyboard.press("Tab")
+    page.keyboard.press(TAB)
     page.keyboard.press("Space")
     _settle(page)
     f = _frame(page)

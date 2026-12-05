@@ -235,7 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox]
+        browser: [chromium, firefox, webkit]
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7

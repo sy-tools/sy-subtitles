@@ -12,6 +12,8 @@ import tests.conftest as conftest
 
 
 class _Item:
+    nodeid = "tests/test_e2e_deadline.py::_Item"
+
     def __init__(self, *markers):
         self.markers = {m.name: m for m in markers}
 

@@ -47,7 +47,7 @@ pytest -m smoke
 
 | Marker | Meaning |
 |--------|---------|
-| `e2e` | Browser/Playwright tests — slow, need `playwright install chromium` (and `firefox`). CI runs them in both engines; locally `SY_E2E_BROWSER=firefox` picks Firefox (default `chromium`). |
+| `e2e` | Browser/Playwright tests — slow, need `playwright install chromium` (and `firefox`, `webkit`). CI runs them in all three engines (WebKit stands in for every browser on an iPhone); locally `SY_E2E_BROWSER=firefox` or `=webkit` picks the engine (default `chromium`). |
 | `smoke` | Fast boot smoke (`tests/test_spa_boot_smoke.py`) — also tagged `e2e`. See below. |
 | `integration` | Multi-component / subprocess tests (e.g. dry-run matrix). |
 | `golden` | Regression over shipped talk corpora. |

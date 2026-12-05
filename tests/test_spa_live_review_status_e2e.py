@@ -8,6 +8,7 @@ import time
 
 import pytest
 
+from tests.conftest import ROUTE_FULFILS_REDIRECTS
 from tests.test_spa_auth_actions_e2e import REVIEW_STATUS_UNASSIGNED, SPA_URL, _page, server  # noqa: F401
 
 pytestmark = pytest.mark.e2e
@@ -40,7 +41,9 @@ def _serve_issues(pg, seen, review_issues, etag='"live1"', status=200):
         if status != 200:
             route.fulfill(status=status, content_type="application/json", body=json.dumps({"message": "nope"}))
             return
-        if req.headers.get("if-none-match") == etag:
+        # Where a route cannot answer 304, the full answer stands in for it, as
+        # a server that ignores If-None-Match would send.
+        if req.headers.get("if-none-match") == etag and ROUTE_FULFILS_REDIRECTS:
             route.fulfill(status=304, headers=exposed)
             return
         rows = review_issues if "labels=talk-review" in req.url else []
@@ -109,6 +112,7 @@ def test_a_revoked_token_signs_out_and_keeps_the_file_statuses(server, browser):
     ctx.close()
 
 
+@pytest.mark.skipif(not ROUTE_FULFILS_REDIRECTS, reason="Playwright's WebKit cannot fulfil a route with a 304")
 def test_a_reload_revalidates_with_the_etag_and_a_304_still_overlays(server, browser):  # noqa: F811
     seen = []
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)

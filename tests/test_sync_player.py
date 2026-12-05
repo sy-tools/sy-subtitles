@@ -41,15 +41,16 @@ def _goto_review_srt(page, server):  # noqa: F811
     page.wait_for_selector(".cell.uk", timeout=RENDER_WAIT_MS)
 
 
-# The YouTube player reports time only through the adapter's poll
-# (js/video_player.js YT_POLL_MS), Vimeo's mock on the spot.
-YT_POLL_SETTLE_MS = 400
-
-
 def _set_time(page, seconds):  # noqa: F811
-    """Move the mock player to `seconds` and wait until the SPA has heard it."""
+    """Move the mock player to `seconds` and wait until the SPA has heard it.
+
+    The rows are highlighted in the same handler that records the time. The
+    YouTube player reports time only through the adapter's poll
+    (js/video_player.js YT_POLL_MS), and only once it is ready."""
     page.evaluate(f"window._vimeoPlayer._setTime({seconds})")
-    page.wait_for_timeout(YT_POLL_SETTLE_MS if page.evaluate("!!window.YT") else 50)
+    page.wait_for_function(
+        "(ms) => SyncPlayer.currentTimeMs() === ms", arg=round(seconds * 1000), timeout=RENDER_WAIT_MS
+    )
 
 
 def _drag_resize_handle(page, dy_px):  # noqa: F811
@@ -64,7 +65,9 @@ def _drag_resize_handle(page, dy_px):  # noqa: F811
     page.mouse.down()
     page.mouse.move(box["x"], box["y"] + dy_px, steps=8)
     page.mouse.up()
-    page.wait_for_timeout(50)
+    # The drag applies its height in an animation frame; one asked for now
+    # runs after it.
+    page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => resolve()))")
 
 
 SLOW_MANIFEST_JS = """
@@ -202,6 +205,7 @@ class TestHighlight:
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
 
         _set_time(page, 6)
+        page.wait_for_function("document.querySelector('.cell.uk.current[data-ms-start=\"6000\"]')", timeout=5000)
 
         highlighted = page.evaluate("""
           () => Array.from(

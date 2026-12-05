@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -19,9 +20,93 @@ E2E_TEST_TIMEOUT_S = 120
 # The engine the browser tests run in: ci.yml runs the e2e lane once per engine.
 E2E_BROWSER = os.environ.get("SY_E2E_BROWSER", "chromium")
 
+# WebKit on macOS follows Safari's default: Tab skips buttons and links, and
+# Option+Tab reaches every focusable element. Its Linux build tabs to everything.
+TAB = "Alt+Tab" if E2E_BROWSER == "webkit" and sys.platform == "darwin" else "Tab"
+
+# Playwright's WebKit refuses a route fulfilled with a 3xx status ("Cannot
+# fulfill with redirect status"), a 304 included.
+ROUTE_FULFILS_REDIRECTS = E2E_BROWSER != "webkit"
+
+# Playwright's Linux WebKit dispatches a mouse move with screenX/screenY left at
+# 0, and the fullscreen shield tells a real move by its screen coordinates, so
+# every move there would read as none. A real pointer always has them; here
+# they are taken from the client ones, as for a window at the screen's origin.
+SCREEN_COORDS_FROM_CLIENT = """
+for (const [screen, client] of [['screenX', 'clientX'], ['screenY', 'clientY']]) {
+  const own = Object.getOwnPropertyDescriptor(MouseEvent.prototype, screen).get;
+  Object.defineProperty(MouseEvent.prototype, screen, {
+    configurable: true,
+    get() { return own.call(this) || this[client]; },
+  });
+}
+"""
+INIT_SCRIPTS = (SCREEN_COORDS_FROM_CLIENT,) if E2E_BROWSER == "webkit" and sys.platform.startswith("linux") else ()
+
+# Real app defects WebKit shows and the other engines do not. Each is expected
+# to fail in WebKit, strictly: the fix turns the lane red until its entries go.
+# Parametrized cases are listed one by one, as WebKit fails them.
+_FONT_LANDS_UNSEEN = (
+    "WebKit: no FontFaceSet loadingdone and fonts.check() true before the face loads,"
+    " so nothing is laid out again once the subtitle face lands"
+)
+_SPACE_KERNING = (
+    "WebKit: subtitle lines run wider than the burn lays them out"
+    " (part of PT Serif's space kerning dropped), so cues wrap differently"
+)
+_TRACK_DEFAULT = "WebKit: <track default> stays disabled unless the system caption setting asks for subtitles"
+_FRAME_BLUR = "WebKit: blur() on the player's frame leaves focus inside it, so the keys are never taken back"
+_BURN_BELOW = "tests/test_burn_below_fidelity.py::test_the_burned_band_draws_the_lines_the_screen_shows"
+_BURN_FRAME = "tests/test_burn_preview_fidelity.py::test_the_burned_frame_draws_the_lines_the_preview_shows"
+_FS_BREAKS = "tests/test_spa_fs_subtitle_box.py::test_fullscreen_breaks_lines_where_the_burn_does"
+_BAND_COUNTS = "tests/test_spa_fs_below.py::test_the_band_counts_the_lines_every_cue_laid_out_would"
+WEBKIT_APP_DEFECTS = {
+    "tests/test_preview_spa.py::TestPreviewView::test_overlay_fullscreen_repins_when_the_subtitle_face_lands": (
+        _FONT_LANDS_UNSEEN
+    ),
+    "tests/test_spa_fs_below.py::test_the_band_recounts_once_its_own_font_has_landed": _FONT_LANDS_UNSEEN,
+    **{f"{_BAND_COUNTS}[{size}]": _FONT_LANDS_UNSEEN for size in ("1280-800", "1600-900", "844-390")},
+    **{f"{_BURN_FRAME}[{case}]": _SPACE_KERNING for case in ("None-854-480", "1.5-640-480")},
+    **{
+        f"{_BURN_BELOW}[{case}]": _SPACE_KERNING
+        for case in ("1-1280-720", "1-1024-768", "1.7-1280-720", "1.7-1024-768")
+    },
+    **{
+        f"{_BURN_FRAME}[{case}]": _SPACE_KERNING
+        for case in ("None-1920-1080", "0.6-1920-1080", "1.5-854-480", "1.5-1920-1080")
+    },
+    **{
+        f"{_FS_BREAKS}[{scale}-{frame}]": _SPACE_KERNING
+        for scale in ("None", "0.6", "1.5")
+        for frame in ("1440-1080-4 / 3-1.3333333333333333", "1920-1080-16 / 9-1.7777777777777777")
+    },
+    "tests/test_spa_boot_smoke.py::test_help_videos_carry_subtitles_shown_only_for_an_english_interface[en-showing]": (
+        _TRACK_DEFAULT
+    ),
+    "tests/test_spa_boot_smoke.py::test_switching_the_interface_language_rebuilds_the_sheet_in_it": _TRACK_DEFAULT,
+    "tests/test_preview_spa.py::TestFullscreenCursorIdle::"
+    "test_entering_fullscreen_takes_the_keys_back_from_inside_the_player": _FRAME_BLUR,
+}
+# The cases a defect fails on one platform's WebKit only. The fallback face on
+# macOS (Georgia) is near enough to the subtitle face that the stale counts
+# still agree there; the line widths round differently on each platform.
+WEBKIT_DEFECT_PLATFORM = {
+    **{f"{_BAND_COUNTS}[{size}]": "linux" for size in ("1280-800", "1600-900", "844-390")},
+    **{f"{_BURN_FRAME}[{case}]": "darwin" for case in ("None-854-480", "1.5-640-480")},
+}
+
+
+def _webkit_app_defect(nodeid):
+    if nodeid not in WEBKIT_APP_DEFECTS or not sys.platform.startswith(WEBKIT_DEFECT_PLATFORM.get(nodeid, "")):
+        return None
+    return WEBKIT_APP_DEFECTS[nodeid]
+
 
 def pytest_collection_modifyitems(config, items):
     for item in items:
+        defect = E2E_BROWSER == "webkit" and _webkit_app_defect(item.nodeid)
+        if defect:
+            item.add_marker(pytest.mark.xfail(strict=True, reason=defect))
         if item.get_closest_marker("e2e") and not item.get_closest_marker("timeout"):
             item.add_marker(pytest.mark.timeout(E2E_TEST_TIMEOUT_S))
 
@@ -91,7 +176,7 @@ def browser():
         pytest.skip("playwright not installed")
     with sync_playwright() as p:
         b = getattr(p, E2E_BROWSER).launch()
-        yield OfflineBrowser(b)
+        yield OfflineBrowser(b, init_scripts=INIT_SCRIPTS)
         b.close()
 
 

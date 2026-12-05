@@ -52,18 +52,24 @@ GUARD = Guard()
 
 
 class OfflineBrowser:
-    def __init__(self, browser, guard=GUARD):
+    def __init__(self, browser, guard=GUARD, init_scripts=()):
         self._browser = browser
         self._guard = guard
+        self._init_scripts = tuple(init_scripts)
+
+    def _prepare(self, context):
+        self._guard.attach(context)
+        for script in self._init_scripts:
+            context.add_init_script(script)
 
     def new_context(self, *args, **kwargs):
         context = self._browser.new_context(*args, **kwargs)
-        self._guard.attach(context)
+        self._prepare(context)
         return context
 
     def new_page(self, *args, **kwargs):
         page = self._browser.new_page(*args, **kwargs)
-        self._guard.attach(page.context)
+        self._prepare(page.context)
         return page
 
     def __getattr__(self, name):
