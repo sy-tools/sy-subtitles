@@ -232,15 +232,19 @@ function createYouTubePlayer(iframe, source, env) {
   // A rejection nobody asked about yet must not surface as unhandled.
   readyPromise.catch(function () {});
 
-  // cc_load_policy=0 does not keep YouTube's own captions off; the captions
-  // module loads a moment into playback, so it is unloaded when the viewer's
-  // playback first starts. Only then: off is the default, not a rule — a
+  // cc_load_policy=0 does not keep YouTube's own captions off: the captions
+  // module loads a moment into every start, showing what YouTube has stored
+  // for the viewer, or its default. Unloading the module keeps only the start
+  // it is made in clear; turning the track off is stored, as the CC button's
+  // off is, so the starts after it stay clear too. Done when the viewer's
+  // playback first starts, and only then: off is the default, not a rule — a
   // viewer who turns them on (YouTube's English beside our Ukrainian) keeps
-  // them through pause and play. A stopped seek's start, paused at once, loads
-  // no module: its unload does not settle the default, which YouTube would
+  // them through pause and play. A stopped seek's start, paused at once,
+  // loads no module: it does not settle the default, which YouTube would
   // otherwise turn on with the viewer's first play.
   var captionsDefaulted = false;
   function dropCaptions() {
+    try { yt.setOption('captions', 'track', {}); } catch (e) { /* no captions module */ }
     try { yt.unloadModule('captions'); } catch (e) { /* no captions module */ }
   }
   function unloadCaptions() {
