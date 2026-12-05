@@ -1202,7 +1202,13 @@ class TestResizeBar:
         _goto_review_srt(page, server)
         page.click("#btn-sync-player")
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
-        _drag_resize_handle(page, 2000)
+        # To the window's last row: past it, Playwright's Firefox reports the
+        # pointer at a bogus position and never releases it.
+        handle_y = page.evaluate(
+            "(() => { const r = document.getElementById('sync-player-resize')"
+            ".getBoundingClientRect(); return r.top + r.height / 2; })()"
+        )
+        _drag_resize_handle(page, 799 - handle_y)
         h = page.evaluate("getComputedStyle(document.getElementById('sync-player-bar')).height")
         val = float(h[:-2])
         # 75vh of 800 = 600px

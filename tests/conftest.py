@@ -1,6 +1,7 @@
 """Shared test fixtures."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,9 @@ from tools.srt_utils import parse_srt
 # the "thread" method (pyproject.toml): it dumps the stacks and ends the process
 # — under xdist just the worker, so the test fails and the rest of the shard runs on.
 E2E_TEST_TIMEOUT_S = 120
+
+# The engine the browser tests run in: ci.yml runs the e2e lane once per engine.
+E2E_BROWSER = os.environ.get("SY_E2E_BROWSER", "chromium")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -74,7 +78,7 @@ def tmp_json(tmp_path):
 
 @pytest.fixture(scope="session")
 def browser():
-    """One chromium per xdist worker for the whole run.
+    """One browser (E2E_BROWSER) per xdist worker for the whole run.
 
     Session scope keeps the browser (and its driver process) alive across
     every e2e module a worker picks up; per-test isolation comes from the
@@ -86,7 +90,7 @@ def browser():
     except ImportError:
         pytest.skip("playwright not installed")
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = getattr(p, E2E_BROWSER).launch()
         yield OfflineBrowser(b)
         b.close()
 

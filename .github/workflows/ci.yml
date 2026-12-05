@@ -230,9 +230,12 @@ jobs:
     # A hung browser test would otherwise hold the runner for GitHub's default
     # 360 minutes; each test also has its own deadline (tests/conftest.py).
     timeout-minutes: 20
+    # Every browser test runs in each engine the app is watched in: a page that
+    # lays out or breaks lines differently in one of them is a defect there.
     strategy:
       fail-fast: false
       matrix:
+        browser: [chromium, firefox]
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7
@@ -253,15 +256,16 @@ jobs:
       - if: steps.venv.outputs.cache-hit != 'true'
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-        # Headless runs need only the headless shell (about half the download).
-      - run: playwright install chromium --only-shell --with-deps
+        # Chromium headless needs only its headless shell (about half the download).
+      - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
         # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
-        # strategy.job-total keeps --num-shards in lockstep with the matrix, so
-        # resizing it cannot silently drop tests.
+        # --num-shards is the length of the shard list (test_ci_gate.py holds the
+        # two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
-      - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=${{ strategy.job-total }}
+      - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=4
         env:
+          SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
 
   test-js:
