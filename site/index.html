@@ -3776,8 +3776,15 @@ var fsCursorIdle = (function() {
     var focused = document.activeElement;
     return !!focused && focused.tagName === 'IFRAME' && view.contains(focused);
   }
+  // WebKit's blur() on the frame blurs the control inside it but leaves the
+  // frame focused, so the keys still go to the player; focusing the page's own
+  // window is what moves them out there. Without a user gesture it does not
+  // raise the browser window.
   function reclaimFocus() {
-    if (playerHasFocus()) document.activeElement.blur();
+    if (playerHasFocus()) {
+      document.activeElement.blur();
+      window.focus();
+    }
     paintKeysAway();
   }
   // While the player holds the keyboard the page hears no key at all, so a

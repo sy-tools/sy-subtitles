@@ -5980,7 +5980,12 @@ class TestFullscreenCursorIdle:
         )
         assert page.evaluate("document.activeElement.id") == "focus-probe"
         self._set_fs(page, True)
+        # Read before the press, as a person's press comes well after entering:
+        # WebKit routes a key by the frame its UI process last heard was
+        # focused, and hears of the change only after a round trip.
         assert page.evaluate("document.activeElement.id") != "focus-probe"
+        page.keyboard.press("ArrowRight")
+        assert page.evaluate("window._vimeoPlayer._currentTime") == 5
 
     def test_shield_back_by_timeout_under_the_pointer_leaves_focus_in_the_player(self, server, page):
         """The pointer may rest on a Vimeo menu still open under the shield;
