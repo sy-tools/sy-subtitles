@@ -2244,12 +2244,48 @@ a.prefs-action { text-decoration: none; }
    The corner button offers the browser's own fullscreen, which needs a press;
    once it is on, the touch exit button is the way back (Esc on a keyboard). */
 body.sy-share #freshness-bar { display: none !important; }
-#view-preview.fs-mode[data-share][data-share-native="off"] .fs-enter {
+/* A phone's browser hides its bars only as the top page scrolls. Opened at its
+   own route, the app is that page: as tall as the screen with the bars away
+   (lvh), it scrolls by just their height, under the fixed view. Inside a share
+   page's frame it is not, and must not scroll at all (index.html appIsFramed). */
+body.sy-share { min-height: 100vh; min-height: 100lvh; }
+html[data-share-framed] { overflow: hidden; }
+#view-preview.fs-mode[data-share][data-share-native="off"] .fs-enter,
+#view-preview.fs-mode[data-share][data-share-native="tip"] .fs-enter {
   display: flex; position: absolute; top: 12px; right: 12px; z-index: 10002;
 }
 #view-preview.fs-mode[data-share]:not([data-share-native="on"]) .fs-exit { display: none; }
 #view-preview[data-share] .fs-idle-shield[data-state="hidden"] ~ .fs-enter:not(:hover),
 #view-preview[data-share][data-touch-fs="hidden"] .fs-enter { opacity: 0; }
+/* The button the open tip hangs from stays in sight while it is read. */
+#view-preview[data-share][data-share-tip] .fs-enter { opacity: 1; }
+/* Where the browser has no fullscreen (an iPhone), the corner opens this: the
+   two ways to the whole screen there. It hangs under the corner button and
+   stays until closed, as it is read rather than glanced at; it scrolls within
+   itself on a screen too short for it, never past the screen's edge. */
+.share-tip {
+  position: absolute; top: calc(12px + 44px + var(--space-2)); right: 12px; z-index: 10002;
+  width: min(340px, calc(100% - 24px)); max-height: calc(100% - 12px - 44px - var(--space-2) - 12px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--space-2) var(--space-2) var(--space-4) var(--space-4);
+  background: var(--bg2); color: var(--fg2);
+  border: 1px solid var(--border2); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+  font-family: var(--f-sans); font-size: var(--text-md); line-height: 1.45; text-align: left;
+}
+.share-tip[hidden] { display: none; }
+.share-tip__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.share-tip__title { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--fg); }
+.share-tip__close {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--touch-min); height: var(--touch-min); padding: var(--space-2);
+  color: var(--fg4); background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+}
+.share-tip__close svg { width: 18px; height: 18px; display: block; }
+.share-tip__close:hover { color: var(--fg2); background: var(--bg4); }
+.share-tip__ways { list-style: none; margin: 0; padding: 0 var(--space-2) 0 0;
+  display: flex; flex-direction: column; gap: var(--space-3); }
+.share-tip__way { display: flex; align-items: flex-start; gap: var(--space-3); }
+.share-tip__way svg { flex: none; width: 22px; height: 22px; color: var(--fg4); }
 .share-note {
   position: absolute; inset: 0; z-index: 10001;
   display: flex; align-items: center; justify-content: center;

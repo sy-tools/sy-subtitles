@@ -8,7 +8,10 @@
 <style>
 :root { color-scheme: light dark; }
 html { background: var(--bg3); }
-html, body { margin: 0; height: 100%; }
+body { margin: 0; }
+/* As tall as the screen with a phone browser's bars away, as the share pages
+   are (tools/share_pages.py _STYLE says why). */
+html.share-frame { height: 100vh; height: 100lvh; }
 iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
 </style>
 </head>
@@ -39,7 +42,7 @@ iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
   document.head.appendChild(tokens);
   var c = p.get('c');
   if (c === 'd' || c === 'l') document.documentElement.dataset.theme = c === 'd' ? 'dark' : 'light';
-  document.documentElement.style.overflow = 'hidden';
+  document.documentElement.classList.add('share-frame');
   var f = document.createElement('iframe');
   f.title = document.title;
   f.src = target.href;

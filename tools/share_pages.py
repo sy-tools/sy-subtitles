@@ -144,8 +144,14 @@ f.focus();"""
 # safe-area padding cannot reach from inside a frame: the player surface
 # (--bg3), in the link's theme, as the app pads them. color-scheme keeps the
 # moment before the tokens load from flashing white on a dark screen.
+# A phone's browser hides its bars only as the page scrolls, and an iPhone's
+# has no other way to give a video the screen: so the page is as tall as the
+# screen with the bars away (lvh) and scrolls by just their height. The frame
+# is fixed, so it covers what is visible whether the bars are out or not, and
+# the strip the page scrolls by never shows. A swipe on the frame scrolls this
+# page because the app's own page cannot scroll inside it.
 _STYLE = (
-    ":root{color-scheme:light dark}html{background:var(--bg3)}html,body{margin:0;height:100%;overflow:hidden}"
+    ":root{color-scheme:light dark}html{background:var(--bg3);height:100vh;height:100lvh}body{margin:0}"
     "iframe{position:fixed;inset:0;width:100%;height:100%;border:0}"
 )
 

@@ -902,12 +902,37 @@ corner cannot end fullscreen unseen. White on the picture like the grip.</p>
 there is: no bar above, no way out. The browser's fullscreen needs a press, so the corner offers
 it (<code>.fs-enter</code>, the exit's shape and place, on every screen — fading with the cursor
 or the touch chrome); once it is on, the exit (touch) or Esc gives it back, and the page stays.
-Where the browser has none (an iPhone), neither shows. While the video is found, or when it cannot
+Where the browser has none (an iPhone), the same button opens the tip below; in a Home Screen app,
+which already has the screen, nothing shows. While the video is found, or when it cannot
 be, <code>.share-note</code> says so over the empty player.</p>
 <div style="position: relative; height: 120px; border-radius: var(--radius-md); background: var(--bg3)">
   <button class="fs-enter" type="button" aria-label="Full screen"
           style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
   <p class="share-note" data-state="missing">This link no longer leads to a video</p>
+</div>
+
+<h2>Full screen tip of a share link</h2>
+<p style="color:var(--fg4)">An iPhone's browsers give a page no fullscreen, so on a share link
+there the corner button (<code>.fs-enter</code>, the same one) opens <code>.share-tip</code>: the
+two ways to the whole screen there. Swiping up hides the browser's bars (the share page is just
+tall enough to scroll them away), and Safari's Share &rarr; Add to Home Screen gives the video a
+screen of its own. It hangs under the button, which stays in sight while it is open, and goes at
+its close button, a second press, a touch anywhere else or Esc. The second way wears Safari's own
+Share glyph, a box with an arrow out of it, so it is found on the screen: not the app's linked
+nodes. A panel of the theme on the picture, not white on it: it is read, not glanced at.</p>
+<div style="position: relative; height: 300px; border-radius: var(--radius-md); background: var(--bg3)">
+  <button class="fs-enter" type="button" aria-label="Full screen" aria-expanded="true"
+          style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+  <section class="share-tip" aria-labelledby="sg-share-tip-title">
+    <div class="share-tip__head">
+      <p id="sg-share-tip-title" class="share-tip__title">How to fill the screen</p>
+      <button type="button" class="share-tip__close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    </div>
+    <ul class="share-tip__ways">
+      <li class="share-tip__way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="11" width="16" height="10" rx="2"/><path d="M8 3h5a6 6 0 0 1 6 6v1"/><polyline points="16.5 7.5 19 10 21.5 7.5"/></svg><span>Turn the phone sideways and swipe up on the video: the browser&rsquo;s bars slide away.</span></li>
+      <li class="share-tip__way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 9.5H6.5a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V11a1.5 1.5 0 0 0-1.5-1.5h-2"/><polyline points="8.5 6 12 2.5 15.5 6"/><line x1="12" y1="2.5" x2="12" y2="14.5"/></svg><span>Or, in Safari: Share &rarr; &ldquo;Add to Home Screen&rdquo;. From there this video opens full screen.</span></li>
+    </ul>
+  </section>
 </div>
 
 <h2>Fullscreen, subtitles below</h2>

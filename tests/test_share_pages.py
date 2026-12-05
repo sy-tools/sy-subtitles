@@ -137,6 +137,22 @@ def test_the_page_shows_the_app_in_place_never_forwarding(tmp_path):
     assert f"'#/s/{page.token}'" in html or f'"#/s/{page.token}"' in html
 
 
+# A phone's browser hides its bars only as the page scrolls; a page as tall as
+# the screen with the bars away (lvh) scrolls by just their height. Emulation
+# has no bars, so the e2e lanes cannot tell lvh from the window.
+NOT_FOUND = Path(__file__).parent.parent / "site" / "404.html"
+
+
+@pytest.mark.parametrize(
+    "page_css",
+    [share_pages._STYLE, NOT_FOUND.read_text(encoding="utf-8")],
+    ids=["share-page", "not-found"],
+)
+def test_the_page_is_as_tall_as_the_screen_without_the_browser_s_bars(page_css):
+    assert "100lvh" in page_css
+    assert not re.search(r"overflow\W*hidden", page_css)
+
+
 def test_markup_in_a_title_is_escaped(tmp_path):
     _talk(tmp_path, "2001-01-01_T", _meta('A "B" <i>C</i>', [("main", "Talk", YT_REF)]), ["main/final/uk.srt"])
     [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
