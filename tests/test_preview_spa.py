@@ -8851,3 +8851,60 @@ class TestVideoPosterStill:
         assert i_top == pytest.approx(p_top - p_h / 6, abs=1), "the band is the middle one"
         assert (i_left, i_w) == pytest.approx((p_left, p_w), abs=1)
         assert fit == "cover"
+
+
+def _still_jpeg():
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (480, 360), (200, 90, 60)).save(out, "JPEG")
+    return out.getvalue()
+
+
+class TestVideoPosterStillArrivesWhole:
+    """A phone on a cellular link drops or stalls the still's download midway,
+    and the browser paints whatever rows of the JPEG have arrived: a band of
+    picture over black. The poster shows its still only once it is whole, and
+    asks for it again when the download fails."""
+
+    def _goto(self, server, page):
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        page.wait_for_selector(".video-poster[data-shaped]", timeout=10000)
+
+    def _still_opacity(self, page):
+        return page.evaluate("getComputedStyle(document.querySelector('.video-poster img')).opacity")
+
+    @pytest.mark.parametrize("page", ["youtube"], indirect=True)
+    def test_a_still_still_downloading_is_not_shown(self, server, page):
+        held = []
+        page.route("**/i.ytimg.com/**", lambda route: held.append(route))
+        self._goto(server, page)
+        page.wait_for_timeout(400)
+        assert held, "the still was asked for"
+        assert self._still_opacity(page) == "0"
+        assert page.evaluate("getComputedStyle(document.querySelector('.video-poster__play')).opacity") == "1", (
+            "the play mark shows on the bare letterbox meanwhile"
+        )
+
+    @pytest.mark.parametrize("page", ["youtube"], indirect=True)
+    def test_a_still_that_failed_is_asked_for_again_and_shows(self, server, page):
+        asked = []
+        jpeg = _still_jpeg()
+
+        def answer(route):
+            asked.append(route.request.url)
+            if len(asked) == 1:
+                route.abort("connectionreset")
+            else:
+                route.fulfill(status=200, content_type="image/jpeg", body=jpeg)
+
+        page.route("**/i.ytimg.com/**", answer)
+        self._goto(server, page)
+        page.wait_for_selector(".video-poster[data-still]", timeout=5000)
+        page.wait_for_function(
+            "getComputedStyle(document.querySelector('.video-poster img')).opacity === '1'", timeout=2000
+        )
+        assert len(asked) == 2
+        assert asked[1] == asked[0] + "?retry=1"

@@ -402,6 +402,17 @@ function createVideoPlayer(iframe, source, env) {
 // not started this long after the click, the poster steps aside and the
 // viewer's next tap lands on YouTube's own button.
 var POSTER_FALLBACK_MS = 1500;
+// A cellular link drops or stalls the still's download midway, and the browser
+// paints whatever rows of the JPEG have arrived: a band of picture over black.
+// So the still shows only once it has loaded and decoded whole, and a failed
+// or stalled download is asked for again. A retry carries a fresh query: the
+// same address would join the stalled request rather than start a new one.
+// Out of tries, the poster keeps its play mark on the bare letterbox.
+// Firefox alone fires load, not error, for a body cut short, so there a
+// dropped download still shows its band; an <img> cannot tell it apart.
+var POSTER_STILL_TRIES = 3;
+var POSTER_STILL_RETRY_MS = 1000;
+var POSTER_STILL_STALL_MS = 8000;
 var POSTER_PLAY_SVG = '<svg viewBox="0 0 68 48" aria-hidden="true" focusable="false">'
   + '<path class="video-poster__play-bg" d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.3.3 34 .3 34 .3s-21.3 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 12.9.1 24 .1 24s0 11.1 1.4 16.3a8.5 8.5 0 0 0 6 6C12.7 47.7 34 47.7 34 47.7s21.3 0 26.5-1.4a8.5 8.5 0 0 0 6-6c1.4-5.2 1.4-16.3 1.4-16.3s0-11.1-1.4-16.3z"/>'
   + '<path class="video-poster__play-mark" d="M45 24 27 14v20z"/></svg>';
@@ -427,7 +438,6 @@ function attachPoster(container, player, source, env) {
   el.setAttribute('aria-label', env.label || 'Play video');
   var img = doc.createElement('img');
   img.alt = '';
-  img.src = still;
   el.appendChild(img);
   var mark = doc.createElement('span');
   mark.className = 'video-poster__play';
@@ -447,10 +457,52 @@ function attachPoster(container, player, source, env) {
   var gone = false;
   var starting = false;
   var timer = null;
+  var tries = 0;
+  var stillShown = false;
+  var stillTimer = null;
+  function waitThenAskAgain(ms) {
+    if (stillTimer !== null) clearTimeoutFn(stillTimer);
+    stillTimer = setTimeoutFn(askAgain, ms);
+  }
+  function askForStill() {
+    tries += 1;
+    img.src = tries > 1 ? still + '?retry=' + (tries - 1) : still;
+    waitThenAskAgain(POSTER_STILL_STALL_MS);
+  }
+  function askAgain() {
+    stillTimer = null;
+    if (gone || stillShown || tries >= POSTER_STILL_TRIES) return;
+    askForStill();
+  }
+  function stillFailed() {
+    if (gone || stillShown) return;
+    if (tries >= POSTER_STILL_TRIES) {
+      if (stillTimer !== null) { clearTimeoutFn(stillTimer); stillTimer = null; }
+      return;
+    }
+    waitThenAskAgain(POSTER_STILL_RETRY_MS);
+  }
+  img.addEventListener('load', function () {
+    var asked = tries;
+    var decoded;
+    try { decoded = img.decode ? img.decode() : null; } catch (err) { decoded = Promise.reject(err); }
+    Promise.resolve(decoded).then(function () {
+      if (gone || stillShown || asked !== tries) return;
+      stillShown = true;
+      if (stillTimer !== null) { clearTimeoutFn(stillTimer); stillTimer = null; }
+      el.setAttribute('data-still', '');
+    }, function () {
+      if (asked === tries) stillFailed();
+    });
+  });
+  img.addEventListener('error', stillFailed);
+  askForStill();
+
   function remove() {
     if (gone) return;
     gone = true;
     if (timer !== null) { clearTimeoutFn(timer); timer = null; }
+    if (stillTimer !== null) { clearTimeoutFn(stillTimer); stillTimer = null; }
     if (el.parentNode) el.parentNode.removeChild(el);
   }
   player.on('play', remove);
@@ -486,6 +538,9 @@ if (typeof module !== 'undefined' && module.exports) {
     loadProviderApi: loadProviderApi,
     createVideoPlayer: createVideoPlayer,
     POSTER_FALLBACK_MS: POSTER_FALLBACK_MS,
+    POSTER_STILL_TRIES: POSTER_STILL_TRIES,
+    POSTER_STILL_RETRY_MS: POSTER_STILL_RETRY_MS,
+    POSTER_STILL_STALL_MS: POSTER_STILL_STALL_MS,
     posterImageUrl: posterImageUrl,
     attachPoster: attachPoster,
   };

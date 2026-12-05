@@ -2457,6 +2457,9 @@ html.help-sheet-open { overflow: hidden; }
 .video-poster__play { transition: opacity .2s ease; }
 .video-poster:not([data-shaped]) img,
 .video-poster:not([data-shaped]) .video-poster__play { opacity: 0; }
+/* A still cut off midway is painted as a band of picture over black: it shows
+   only once attachPoster has it whole. */
+.video-poster:not([data-still]) img { opacity: 0; }
 #sync-player-mount .video-poster__play { left: 8px; bottom: 8px; width: 36px; height: 26px; }
 
 /* --- View header (.view-header) ---------------------------------------------
