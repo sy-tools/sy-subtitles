@@ -1264,6 +1264,10 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
      measurement (Pillow, plain advances + kerning) and fit words it cannot. */
   letter-spacing: normal;
   font-feature-settings: normal;
+  /* Kerning set, not left to `auto`: Firefox then skips the pairs that take
+     in a space, which the burn applies and PT Serif has over a hundred of,
+     and runs every line a few px wider than the burn does. */
+  font-kerning: normal;
   text-rendering: geometricPrecision;
   /* A fraction of the video width, held inside the burn's band of the video
      height. The resize handle's --preview-subs-scale (written by applySubsPx,
@@ -1348,6 +1352,7 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   line-height: var(--fs-line-advance);
   letter-spacing: normal;
   font-feature-settings: normal;
+  font-kerning: normal;
   text-rendering: geometricPrecision;
   text-align: center;
 }
