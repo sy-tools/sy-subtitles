@@ -103,11 +103,14 @@ sy-subtitles/
 │   ├── index.html                  # Preview + Review app shell
 │   ├── js/                         # Plain-JS modules (single source, shared with node --test)
 │   ├── css/                        # Design tokens + components (tokens.css, components.css)
-│   ├── fonts/                      # PT Serif TTF + license — the fullscreen preview AND libass
-│   │                               #   (via fontsdir) draw this one file, so lines break alike
+│   ├── fonts/                      # Subtitle face (derived PT Serif) + license — the fullscreen
+│   │                               #   preview AND libass (via fontsdir) draw this one file, so
+│   │                               #   lines break alike
 │   ├── styleguide.html             # Live design-system catalog
 │   ├── sw.js                       # Service worker (offline shell precache)
 │   └── icon.png                    # Mahayantra favicon
+├── fonts-src/                      # Untouched PT Serif (not served); tools/derive_subtitle_font.py
+│                                   #   derives site/fonts/ from it
 ├── templates/                      # Prompt templates
 │   └── language_review_template.md
 └── .github/workflows/

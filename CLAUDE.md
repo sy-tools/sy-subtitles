@@ -245,6 +245,11 @@ that live nowhere else.
   in a band BELOW the picture; there the fractions are of the output frame,
   as fullscreen's own below layout is laid out from the screen, and the
   picture is never upscaled to fill it.
+- `derive_subtitle_font` — writes that font from the untouched PT Serif in
+  `fonts-src/`. WebKit drops kerning across a space or a line-break point,
+  which every other engine and the burn apply, so the derived face has none
+  there; it is renamed because the OFL reserves the original's name. Rerun it
+  after replacing the original — never edit the shipped file by hand.
 - `text_export` — SRT → plain text.
 - `amruta_captions` — `source/en.srt` for a YouTube video, from amruta's
   public `captions_zip` repository (a Vimeo video gets its own from Vimeo).

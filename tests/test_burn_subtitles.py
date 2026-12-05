@@ -1319,12 +1319,14 @@ class TestVendoredFont:
         # WebKit, whose lines then ran wider than the burn's and wrapped apart.
         from fontTools.ttLib import TTFont
 
+        from tools.derive_subtitle_font import kerning_pairs
+
         font = TTFont(DEFAULT_FONT_FILE)
         glyph = font.getBestCmap()
         before_a_seam = {glyph[ord(c)] for c in " \u00a0-\u2013\u2014\u2026"}
         after_a_seam = {glyph[ord(c)] for c in " \u00a0\u2014"}
         across = {
-            (left, right) for left, right in _kerning_pairs(font) if left in before_a_seam or right in after_a_seam
+            (left, right) for _, left, right, _ in kerning_pairs(font) if left in before_a_seam or right in after_a_seam
         }
         assert not across, sorted(across)[:10]
 
@@ -1338,26 +1340,3 @@ class TestVendoredFont:
             name = names.getDebugName(name_id) or ""
             for reserved in ("PT Sans", "PT Serif", "PTSerif", "PTSans", "ParaType"):
                 assert reserved not in name, (name_id, name)
-
-
-def _kerning_pairs(font):
-    pairs = {pair for pair, value in font["kern"].kernTables[0].kernTable.items() if value} if "kern" in font else set()
-    order = font.getGlyphOrder()
-    for lookup in font["GPOS"].table.LookupList.Lookup:
-        for sub in lookup.SubTable if lookup.LookupType == 2 else ():
-            if sub.Format == 1:
-                for left, pair_set in zip(sub.Coverage.glyphs, sub.PairSet, strict=True):
-                    pairs |= {(left, r.SecondGlyph) for r in pair_set.PairValueRecord if _moves(r)}
-                continue
-            first, second = sub.ClassDef1.classDefs, sub.ClassDef2.classDefs
-            for left in sub.Coverage.glyphs:
-                for column, record in enumerate(sub.Class1Record[first.get(left, 0)].Class2Record):
-                    if _moves(record):
-                        pairs |= {(left, right) for right in order if second.get(right, 0) == column}
-    return pairs
-
-
-def _moves(record):
-    return any(
-        value and any(getattr(value, field) for field in vars(value)) for value in (record.Value1, record.Value2)
-    )
