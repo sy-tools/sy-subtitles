@@ -67,8 +67,35 @@ function rawFileUrl(rawRoot, commit, branch, path, blobSha) {
   return rawRoot + '/' + commit + '/' + path + (blobSha ? '?v=' + blobSha : '');
 }
 
+// A phone on a cellular link loses a request now and then, and WebKit reports
+// it as a bare TypeError ("Load failed"). With nothing cached yet (a first
+// visit, a private window) a read the view cannot do without would end the
+// page on that one drop, so it is asked again before anyone sees an error.
+// Only fetch()'s own rejection is retried: a response, even an error, is the
+// server's answer; an abort was asked for; a device that says it is offline
+// would only delay its offline fallback.
+var FETCH_RETRY_DELAYS_MS = [1000, 3000];
+
+// opts: { delays: [ms...], wait(ms) -> Promise, online() -> bool }
+function fetchRetrying(fetchImpl, url, init, opts) {
+  var o = opts || {};
+  var delays = o.delays || FETCH_RETRY_DELAYS_MS;
+  var wait = o.wait || function (ms) { return new Promise(function (res) { setTimeout(res, ms); }); };
+  var online = o.online || function () { return true; };
+  function attempt(n) {
+    return fetchImpl(url, init).catch(function (err) {
+      var retryable = err && err.name !== 'AbortError' && n < delays.length && online() !== false;
+      if (!retryable) throw err;
+      return wait(delays[n]).then(function () { return attempt(n + 1); });
+    });
+  }
+  return attempt(0);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    fetchRetrying: fetchRetrying,
+    FETCH_RETRY_DELAYS_MS: FETCH_RETRY_DELAYS_MS,
     rateLimitInfo: rateLimitInfo,
     makeManifestError: makeManifestError,
     minutesUntilReset: minutesUntilReset,
