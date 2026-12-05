@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/2003-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-India-DP-RAW/final/uk.srt
+  Transcript: talks/2003-12-25_Christmas-Puja/transcript_uk.txt
+  EN SRT: talks/2003-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-India-DP-RAW/source/en.srt
+  SRT blocks: 105
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 105
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 105
+  CPS: avg=8.2, median=7.6, max=21.8
+  CPS > target: 3 (2.9%)
+  CPS > hard max: 1 (1.0%)
+  CPL: avg=54.1, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #1: CPS=21.8 (58ch/2.7s) "Різдвяна Пуджа, Ґанапатіпуле (Індія), 25 грудня 2003 року."
+    #104: CPS=15.0 (31ch/2.1s) "а не тримати це лише серед нас."
+    #102: CPS=15.0 (82ch/5.5s) "Відколи ви прийняли Сахаджа Йоґу, на вас була ця відповідаль..."
+    #66: CPS=15.0 (46ch/3.1s) "що дуже важливо звернутися до духовного життя."
+    #60: CPS=15.0 (40ch/2.7s) "можемо розв’язати проблеми всього світу."
+    #98: CPS=15.0 (65ch/4.3s) "що ви можете створити багато сахаджа йоґів, і ви маєте намаг..."
+    #54: CPS=15.0 (50ch/3.3s) "Але скільки Ісус Христос страждав... ми це знаємо."
+    #84: CPS=15.0 (50ch/3.3s) "І ви маєте дуже дбайливо берегти це благословення."
+    #16: CPS=15.0 (54ch/3.6s) "Ви можете належати до королівських родин або, можливо,"
+    #89: CPS=15.0 (33ch/2.2s) "Її слід поширити набагато більше."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 8.2 (target ≤15.0)
+  CPS > 15.0: 3 blocks
+  CPS > 20.0: 1 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
