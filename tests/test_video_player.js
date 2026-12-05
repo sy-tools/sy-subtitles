@@ -293,6 +293,31 @@ describe('createVideoPlayer — YouTube', () => {
     assert.strictEqual(mock()._captionsOn, false);
   });
 
+  it("YouTube's default captions stay off on the starts after the first", async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.play();
+    await settle();
+    await player.pause();
+    await player.play();
+    await settle();
+    assert.strictEqual(mock()._captionsOn, false);
+  });
+
+  it('a viewer who turns captions on keeps them across pause and play', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.play();
+    await settle();
+    mock()._toggleCaptions(true);
+    await player.pause();
+    await player.play();
+    await settle();
+    assert.strictEqual(mock()._captionsOn, true);
+  });
+
   it('after a stopped seek, a viewer who turns captions on keeps them across pause and play', async () => {
     const { player, mock } = ytPlayer();
     await player.ready();

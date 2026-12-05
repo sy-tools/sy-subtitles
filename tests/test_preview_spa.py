@@ -6537,6 +6537,18 @@ class TestYouTubePreview:
         page.evaluate("window._vimeoPlayer.play()")
         assert "captions" in page.evaluate("window._vimeoPlayer._unloaded")
 
+    def test_default_youtube_captions_stay_off_when_space_plays_again_in_fullscreen_below(self, server, page):
+        page.add_init_script("window.__ccDefaultOn = true")
+        self._goto_preview(server, page)
+        page.evaluate("window._vimeoPlayer.play()")
+        page.wait_for_timeout(100)
+        page.evaluate("window._vimeoPlayer.pause()")
+        page.click("#btn-fullscreen-below")
+        page.keyboard.press(" ")
+        page.wait_for_function("window._vimeoPlayer._paused === false", timeout=5000)
+        page.wait_for_timeout(100)
+        assert page.evaluate("window._vimeoPlayer._captionsOn") is False
+
     def test_resumes_where_the_viewer_left_off(self, server, page):
         page.add_init_script("localStorage.setItem('sy.preview_pos.2001-01-01_Test-Talk.Test-Video', '1500')")
         self._goto_preview(server, page)
