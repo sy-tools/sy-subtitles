@@ -650,6 +650,8 @@ body.sync-player-resizing, body.sync-player-resizing * {
     var(--hole-l) var(--hole-t));
 }
 #view-preview.fs-mode .fs-idle-shield[data-state="hidden"] { cursor: none; }
+/* Sealed (js/cursor_idle.js): no holes, until the pointer is seen to move. */
+#view-preview.fs-mode .fs-idle-shield[data-state][data-sealed] { clip-path: none; }
 body {
   font-family: var(--f-sans);
   font-feature-settings: 'ss01', 'cv11';

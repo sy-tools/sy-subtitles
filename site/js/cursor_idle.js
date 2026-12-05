@@ -18,6 +18,14 @@
 // shield or the cursor hides, and until then the first press on the shield
 // only closes it (menuMayBeOpen).
 //
+// Entering fullscreen moves the page under a pointer that stays where it
+// was, and the spot may come to lie over the player's bar: the browser then
+// hands the pointer, and its cursor, to the player, though nobody went there.
+// So the shield starts with its holes sealed, and opens them on the first
+// move it sees. And while the player has the pointer, the page still sees it
+// wherever the player is not (a YouTube player's margins, the band below the
+// video): moved there, it is the page's again.
+//
 // YouTube behaves the same, with bars elsewhere; the state stays 'vimeo' for
 // "the player has the pointer" whichever it is. The bars' heights per
 // provider live in CSS as --fs-vimeo-bar-h and --fs-player-top-h.
@@ -59,6 +67,7 @@ function isVideoPress(press) {
 
 // opts: {idleMs, vimeoMs, doublePressMs, now, setTimer, clearTimer,
 //        onChange(state: 'visible' | 'hidden' | 'vimeo'),
+//        onSeal(sealed) — the holes are closed,
 //        onVideoClick(),
 //        onVideoDoubleClick(toggled) — toggled: the press that opened it went
 //        out as a click, and the double click must undo it}
@@ -73,7 +82,13 @@ function createCursorIdle(opts) {
   var pressToggled = false;
   var menuMaybe = false;
   var lastEventAt = -Infinity;
+  var sealed = false;
 
+  function seal(next) {
+    if (sealed === next) return;
+    sealed = next;
+    opts.onSeal(next);
+  }
   function setState(next) {
     if (state === next) return;
     state = next;
@@ -101,6 +116,7 @@ function createCursorIdle(opts) {
     show();
   }
   function handOver() {
+    seal(false);
     lastPos = null;
     pressAt = null;
     menuMaybe = false;
@@ -119,6 +135,7 @@ function createCursorIdle(opts) {
     enter: function() {
       if (active) return;
       active = true;
+      seal(true);
       comeBack(false);
     },
     exit: function() {
@@ -127,16 +144,20 @@ function createCursorIdle(opts) {
       lastPos = null;
       pressAt = null;
       menuMaybe = false;
+      seal(false);
       setState('visible');
     },
     pointerMove: function(x, y) {
       if (!onShield()) return;
-      if (state === 'hidden') {
+      // A re-layout under a still pointer may come with a move to where it
+      // already was; only travel counts, the same as with the cursor hidden.
+      if (state === 'hidden' || sealed) {
         if (lastPos === null) { lastPos = { x: x, y: y }; return; }
         if (Math.abs(x - lastPos.x) <= FS_MOVE_SLOP_PX
           && Math.abs(y - lastPos.y) <= FS_MOVE_SLOP_PX) return;
       }
       lastPos = { x: x, y: y };
+      seal(false);
       show();
     },
     // A press anywhere but on the video.
@@ -169,7 +190,12 @@ function createCursorIdle(opts) {
     menuMayBeOpen: function() { return onShield() && menuMaybe; },
     // The pointer went down through the hole.
     leaveToPlayer: function() {
-      if (onShield()) handOver();
+      if (onShield() && !sealed) handOver();
+    },
+    // A move the page saw off the player. A menu left open in the player is
+    // out of the pointer's way, as after the timeout.
+    backOnPage: function() {
+      if (active && state === 'vimeo') comeBack(true);
     },
     // A click into the player that reported no player event opened a menu,
     // and Vimeo mode runs its full spell from that click.

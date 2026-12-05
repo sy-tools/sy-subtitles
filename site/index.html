@@ -3805,6 +3805,10 @@ var fsCursorIdle = (function() {
       // page's again. Not while the pointer rests on Vimeo's bar.
       if (state === 'hidden' && shield.matches(':hover')) reclaimFocus();
     },
+    onSeal: function(sealed) {
+      if (sealed) shield.setAttribute('data-sealed', '');
+      else shield.removeAttribute('data-sealed');
+    },
     onVideoClick: function() {
       var player = previewState.player;
       if (!player) return;
@@ -3855,6 +3859,10 @@ var fsCursorIdle = (function() {
   }
   shield.addEventListener('pointerleave', function(e) {
     if (e.relatedTarget && mount.contains(e.relatedTarget)) idle.leaveToPlayer();
+  });
+  // The mount itself is the page's: a YouTube player is boxed inside it.
+  view.addEventListener('pointermove', function(e) {
+    if (e.target === mount || !mount.contains(e.target)) idle.backOnPage();
   });
   // A click in the hole takes focus into the player: that is how Vimeo's
   // menus open. Focus leaving the window for another app does not count.
