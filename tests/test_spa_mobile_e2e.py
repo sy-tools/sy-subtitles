@@ -123,3 +123,52 @@ def test_a_header_menu_opens_inside_the_screen(youtube, server, menu):  # noqa: 
     youtube.wait_for_selector(f"#{menu}-menu", state="visible", timeout=2000)
     box = youtube.evaluate(BOX, f"#{menu}-menu")
     assert _inside(youtube, f"#{menu}-menu"), f"the {menu} menu runs off the screen: {box}"
+
+
+# The header's row wraps differently at each width, language and session, so a
+# menu that fits one phone can run off another: every common size, upright and
+# sideways.
+PHONE_SIZES = [
+    pytest.param({"width": w, "height": h}, id=f"{w}x{h}")
+    for w, h in [(320, 568), (360, 800), (375, 667), (390, 844), (412, 915), (430, 932), (844, 390), (915, 412)]
+]
+# What a session with write access hides, without one: the signed-out twins.
+SIGNED_IN_LOOK = (
+    "document.querySelectorAll('[data-gh-hide], #btn-preview-editor').forEach((b) => { b.style.display = 'none'; })"
+)
+# Where the menu and its caret are, against the button it came out of. The
+# caret is a square rotated in the menu's top border, `right` in from the
+# menu's padding box.
+MENU_AND_CARET = """(name) => {
+  const el = document.getElementById(name + '-menu');
+  const menu = el.getBoundingClientRect();
+  const button = document.getElementById('btn-' + name).getBoundingClientRect();
+  const caret = getComputedStyle(el, '::before');
+  const centre = menu.right - parseFloat(getComputedStyle(el).borderRightWidth)
+    - parseFloat(caret.right) - parseFloat(caret.width) / 2;
+  return {left: menu.left, right: menu.right, screen: document.documentElement.clientWidth,
+          caret: centre, button_left: button.left, button_right: button.right};
+}"""
+
+
+@pytest.mark.parametrize("signed_in", [False, True], ids=["signed-out", "signed-in"])
+@pytest.mark.parametrize("lang", ["en", "uk"])
+@pytest.mark.parametrize("size", PHONE_SIZES)
+def test_the_header_menus_open_inside_the_screen_at_every_phone_size(youtube, server, size, lang, signed_in):  # noqa: F811
+    youtube.add_init_script(f"localStorage.setItem('sy_lang', '{lang}')")
+    youtube.set_viewport_size(size)
+    youtube.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
+    youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    if signed_in:
+        youtube.evaluate(SIGNED_IN_LOOK)
+    for menu in ("export", "share"):
+        youtube.locator(f"#btn-{menu}").tap()
+        youtube.wait_for_selector(f"#{menu}-menu", state="visible", timeout=2000)
+        at = youtube.evaluate(MENU_AND_CARET, menu)
+        assert at["left"] >= -0.5 and at["right"] <= at["screen"] + 0.5, f"the {menu} menu runs off the screen: {at}"
+        assert at["button_left"] <= at["caret"] <= at["button_right"], f"the {menu} menu's caret left its button: {at}"
+        if menu == "export":
+            # Where the icons wrap apart, the open menu lies over the share icon.
+            youtube.locator("#btn-export").tap()
+    youtube.locator("#share-time").tap()
+    assert youtube.is_checked("#share-time")

@@ -2594,6 +2594,7 @@ SPA.toggleShareMenu = function() {
   if (exportMenu && !exportMenu.hidden) toggleExportMenu();
   menu.hidden = false;
   document.getElementById('btn-share').setAttribute('aria-expanded', 'true');
+  keepMenuOnScreen(menu);
   paintShareTime();
   shareTimeTimer = setInterval(paintShareTime, 500);
   // A failure here is met again, and reported, by the copy.
@@ -2631,6 +2632,10 @@ SPA.copyShareLink = function(layout) {
   });
 };
 
+// A turned phone moves the icons, and an open menu with them.
+window.addEventListener('resize', function() {
+  document.querySelectorAll('.export-menu:not([hidden])').forEach(keepMenuOnScreen);
+});
 document.addEventListener('click', function(e) {
   var menu = document.getElementById('share-menu');
   if (!menu || menu.hidden) return;

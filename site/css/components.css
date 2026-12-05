@@ -495,7 +495,8 @@ a.pipe-run:hover { border-color: var(--fg4); }
      wrapped flex item lands at the START of its new row — and a 320px surface
      anchored to a 44px icon at x≈12 opens at x=−264, off the left edge, where
      absolute-position overflow cannot be scrolled to. Pinning the anchor to its
-     row's right edge keeps the menu on screen wherever the wrap puts it. */
+     row's right edge keeps the menu over its row; where the icon still does not
+     end the row, keepMenuOnScreen (js/export_menu.js) moves the menu. */
   .header-actions > .export-pop { margin-left: auto; }
   /* The share menu's anchor follows the download's on the same row; a second
      auto margin would split the free space and part the two. */
@@ -1621,7 +1622,11 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
 .export-menu {
   position: absolute;
   top: calc(100% + var(--space-2));
-  right: 0;
+  /* Hangs leftwards from its icon, moved sideways by --menu-shift where that
+     would leave the screen (keepMenuOnScreen in js/export_menu.js), never
+     nearer to the screen's side than --menu-edge. */
+  --menu-edge: var(--space-2);
+  right: calc(-1 * var(--menu-shift, 0px));
   z-index: var(--z-dropdown);
   /* Wide enough for the four-phase track to keep its proportions — at 320 the
      5% phase still draws ~15px, clear of its 10px floor, and the 70% render
@@ -1656,7 +1661,8 @@ body.gh-write .gh-avatar-wrap #gh-avatar {
   content: '';
   position: absolute;
   top: -5px;
-  right: var(--space-5);
+  /* Still over the icon when the menu was moved off it. */
+  right: calc(var(--space-5) + var(--menu-shift, 0px));
   width: 9px;
   height: 9px;
   background: var(--bg2);

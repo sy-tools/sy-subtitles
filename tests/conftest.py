@@ -123,20 +123,9 @@ def _webkit_app_defect(nodeid):
 # Real app defects a phone profile shows. Each is expected to fail under that
 # profile, strictly, as the WebKit ones are; webkit-mobile is WebKit, so
 # WEBKIT_APP_DEFECTS stand there as well.
-_MENU_OFF_SCREEN = (
-    "chromium-mobile: at 412px the preview's download and share menus hang left from icons"
-    " that no longer end their row, so they open past the screen's left edge"
-)
-_HEADER_MENU = "tests/test_spa_mobile_e2e.py::test_a_header_menu_opens_inside_the_screen"
 MOBILE_APP_DEFECTS = {
     "webkit-mobile": {},
-    "chromium-mobile": {
-        f"{_HEADER_MENU}[export]": _MENU_OFF_SCREEN,
-        f"{_HEADER_MENU}[share]": _MENU_OFF_SCREEN,
-        "tests/test_spa_share_link.py::test_copying_the_link_with_subtitles_below_from_the_moment_shown[youtube]": (
-            _MENU_OFF_SCREEN
-        ),
-    },
+    "chromium-mobile": {},
 }
 
 
