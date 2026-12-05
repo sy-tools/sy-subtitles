@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from tests.conftest import E2E_BROWSER
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = [pytest.mark.e2e, pytest.mark.smoke]
@@ -425,7 +426,13 @@ def _open_help_holding_track_selection(page):
     # waits on frames for its actionability checks: the clicks are made, or
     # rehearsed with `trial`, before the pause, and the one under it is a
     # plain DOM click.
+    #
+    # Virtual time is Chromium's (CDP); elsewhere the sheet opens plainly and
+    # the settle wait alone reads the modes.
     page.click("#prefs-btn")
+    if E2E_BROWSER != "chromium":
+        page.click("#prefs-help")
+        return
     page.click("#prefs-help", trial=True)
     cdp = page.context.new_cdp_session(page)
 

@@ -3,7 +3,7 @@
 The SPA skips SW registration on localhost (index.html guards on hostname),
 so the Playwright suite never exercised the worker. These tests register
 sw.js directly and drive the real install / activate / fetch-handler chain in
-Chromium, covering the caching strategy (cache-first for immutable assets,
+each engine, covering the caching strategy (cache-first for immutable assets,
 network-first for navigation — the branch where isApiOrRaw/isNavigation live)
 and the activate-time purge of stale version caches.
 
@@ -19,11 +19,14 @@ from pathlib import Path
 import pytest
 
 from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
+    SAMPLE_META,
+    SpaServer,
     mock_player_js,
     mock_youtube_js,
     page,
     server,
     spa_path,
+    wire_spa_mocks,
 )
 
 # SW install/activate/claim and the fetch chain are timing-sensitive under
@@ -197,14 +200,41 @@ class TestServiceWorker:
 
 class TestServiceWorkerOffline:
     """Offline fallback + the network-first/cache-first branches under a real
-    dropped connection (driven by CDP set_offline, so the assertions are
-    deterministic — only the worker scheduling is retried via the module mark)."""
+    dropped connection — only the worker scheduling is retried via the module
+    mark.
+
+    The connection drops the way an outage drops it, alike in every engine:
+    the page's own server goes down, and every other host sits behind a proxy
+    that never answers. Playwright's set_offline cannot stand for it: in
+    Firefox it holds the page alone, the worker's own requests still reach the
+    network, and with a route installed even the worker's cache goes unread
+    (worker support is Chromium's: playwright.dev/docs/service-workers)."""
+
+    @pytest.fixture
+    def origin(self, spa_path):  # noqa: F811
+        served = SpaServer(spa_path)
+        yield served
+        served.down()
+
+    @pytest.fixture
+    def server(self, origin):  # noqa: F811
+        return origin.url
+
+    @pytest.fixture
+    def page(self, origin, browser, mock_player_js, mock_youtube_js):  # noqa: F811
+        self._origin = origin
+        # Port 9 (discard) is closed: a request through it fails at once.
+        ctx = browser.new_context(proxy={"server": "http://127.0.0.1:9", "bypass": "127.0.0.1"})
+        pg = ctx.new_page()
+        wire_spa_mocks(pg, SAMPLE_META, mock_player_js, mock_youtube_js)
+        yield pg
+        ctx.close()
 
     def _go_offline(self, page):  # noqa: F811
-        page.context.set_offline(True)
+        self._origin.down()
 
     def _go_online(self, page):  # noqa: F811
-        page.context.set_offline(False)
+        """The outage lasts to the end of the test; nothing after it needs the network."""
 
     def test_cache_first_miss_goes_to_network_then_serves_offline(self, server, page):  # noqa: F811
         # icon.png is immutable → cache-first. First fetch is a MISS, so it must
@@ -323,7 +353,7 @@ class TestServiceWorkerOffline:
             " {status: 200, headers: {'content-type': 'text/plain'}})); }",
             key,
         )
-        # Online (no set_offline): cache-first must still serve the cached bytes.
+        # Online: cache-first must still serve the cached bytes.
         body = page.evaluate("async (u) => (await (await fetch(u)).text())", srt_url)
         assert body == "CACHED-SRT", f"sha-versioned content not served cache-first: {body[:60]!r}"
 

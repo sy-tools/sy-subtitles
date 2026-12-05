@@ -4,6 +4,7 @@ import contextlib
 import http.server
 import json
 import re
+import socket
 import threading
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -121,47 +122,66 @@ def spa_path():
     return Path(__file__).parent.parent / "site" / "index.html"
 
 
-@pytest.fixture(scope="module")
-def server(spa_path):
-    """Serve the SPA HTML.
+class SpaServer:
+    """The SPA served from site/ on a free local port, until `down()`.
 
     The SPA derives its owner/repo slug from the GitHub Pages host. The test
     server is 127.0.0.1, not <owner>.github.io, so it injects the
     window.__SY_REPO override the SPA falls back to off Pages — centralized
     here so every browser context and navigation gets it without per-test
     setup. Non-HTML requests fall through to the plain file handler."""
-    directory = str(spa_path.parent)
-    injected_index = (
-        spa_path.read_text()
-        .replace(
-            "<head>",
-            "<head><script>window.__SY_REPO = 'sy-tools/sy-subtitles';</script>",
-            1,
+
+    def __init__(self, spa_path):
+        directory = str(spa_path.parent)
+        injected_index = (
+            spa_path.read_text()
+            .replace(
+                "<head>",
+                "<head><script>window.__SY_REPO = 'sy-tools/sy-subtitles';</script>",
+                1,
+            )
+            .encode("utf-8")
         )
-        .encode("utf-8")
-    )
 
-    class Handler(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, directory=directory, **kwargs)
+        served = self
 
-        def do_GET(self):
-            if self.path.split("?", 1)[0] in ("/", "/index.html"):
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(injected_index)))
-                self.end_headers()
-                self.wfile.write(injected_index)
-                return
-            super().do_GET()
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, directory=directory, **kwargs)
 
-    httpd = SpaHTTPServer(("127.0.0.1", 0), Handler)
-    port = httpd.server_address[1]
-    t = threading.Thread(target=httpd.serve_forever, daemon=True)
-    t.start()
-    yield f"http://127.0.0.1:{port}"
-    httpd.shutdown()
-    httpd.server_close()
+            def do_GET(self):
+                if not served._up:
+                    # Down: a kept-alive connection outlives the listening
+                    # socket, so it is dropped here, unanswered.
+                    self.close_connection = True
+                    self.connection.shutdown(socket.SHUT_RDWR)
+                    return
+                if self.path.split("?", 1)[0] in ("/", "/index.html"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(injected_index)))
+                    self.end_headers()
+                    self.wfile.write(injected_index)
+                    return
+                super().do_GET()
+
+        self._up = True
+        self._httpd = SpaHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self._httpd.server_address[1]}"
+        threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
+
+    def down(self):
+        if self._up:
+            self._up = False
+            self._httpd.shutdown()
+            self._httpd.server_close()
+
+
+@pytest.fixture(scope="module")
+def server(spa_path):
+    served = SpaServer(spa_path)
+    yield served.url
+    served.down()
 
 
 @pytest.fixture(scope="module")
@@ -279,8 +299,9 @@ def wire_spa_mocks(pg, meta_text, mock_player_js, mock_youtube_js):
         ),
     )
 
-    # Clear cache before each page load
-    pg.add_init_script("localStorage.removeItem('sy_tree_cache__main');")
+    # Clear cache before each page load. An init script runs in every frame
+    # too, and the preview's own frames would clear what the page just saved.
+    pg.add_init_script("if (window === window.top) { localStorage.removeItem('sy_tree_cache__main'); }")
     # Auto-resolve SPA.confirm single-button info dialogs (e.g. the "copied
     # to clipboard — click Open GitHub" prompt after createIssue/openEditor).
     # Production keeps the blocking dialog; tests keep their direct
@@ -1147,6 +1168,9 @@ class TestPreviewMarkHotkeys:
         # a control inside its frame, which a same-origin frame can stand for.
         page.evaluate("""() => new Promise((resolve) => {
             var frame = document.createElement('iframe');
+            // A frame with no src is hidden by the app's CSS, and Firefox
+            // focuses nothing inside a hidden frame.
+            frame.src = 'about:srcdoc';
             frame.srcdoc = '<button>play</button>';
             frame.onload = () => { frame.contentDocument.querySelector('button').focus(); resolve(); };
             document.querySelector('#view-preview .video-wrap').appendChild(frame);
@@ -2151,7 +2175,7 @@ class TestReviewStatus:
             "**/player.vimeo.com/api/player.js",
             lambda route: route.fulfill(status=200, content_type="application/javascript", body=""),
         )
-        pg.add_init_script("localStorage.removeItem('sy_tree_cache__main');")
+        pg.add_init_script("if (window === window.top) { localStorage.removeItem('sy_tree_cache__main'); }")
         pg.goto(f"{server}/index.html")
         # 'in-progress' review status maps to 'in-review' overall status,
         # visible under the 'in-review' filter (not the default 'needs-review')
@@ -2209,7 +2233,7 @@ class TestReviewStatus:
         )
         # Approved talks only show in expert mode (not in normal mode filters)
         pg.add_init_script(
-            "localStorage.removeItem('sy_tree_cache__main'); localStorage.setItem('sy_expert_mode', '1');"
+            "if (window === window.top) { localStorage.removeItem('sy_tree_cache__main'); localStorage.setItem('sy_expert_mode', '1'); }"
         )
         pg.goto(f"{server}/index.html")
         # Expert mode default filter is 'pending'; switch to 'approved' to see approved talks
@@ -2251,7 +2275,7 @@ class TestReviewStatus:
         )
         # In expert mode (pending filter default) in-progress talks are visible
         pg.add_init_script(
-            "localStorage.removeItem('sy_tree_cache__main'); localStorage.setItem('sy_expert_mode', '1');"
+            "if (window === window.top) { localStorage.removeItem('sy_tree_cache__main'); localStorage.setItem('sy_expert_mode', '1'); }"
         )
         pg.goto(f"{server}/index.html")
         # Without review status, talks are in-progress → visible in expert mode pending filter
@@ -2513,7 +2537,7 @@ class TestBranchSelector:
             "**/player.vimeo.com/api/player.js",
             lambda route: route.fulfill(status=200, content_type="application/javascript", body=""),
         )
-        page.add_init_script("localStorage.removeItem('sy_tree_cache__dev');")
+        page.add_init_script("if (window === window.top) { localStorage.removeItem('sy_tree_cache__dev'); }")
         page.goto(f"{server}{SPA_URL}?branch=dev")
         page.wait_for_selector(".talk-item", timeout=10000)
         assert any("trees/dev" in url for url in tree_urls)
@@ -2618,7 +2642,7 @@ class TestBranchSelector:
         # Clear all caches
         pg = make_page(ctx)
         pg.add_init_script(
-            "localStorage.removeItem('sy_tree_cache__main'); localStorage.removeItem('sy_tree_cache__dev');"
+            "if (window === window.top) { localStorage.removeItem('sy_tree_cache__main'); localStorage.removeItem('sy_tree_cache__dev'); }"
         )
         pg.goto(f"{server}{SPA_URL}")
         pg.wait_for_selector(".talk-item", timeout=10000)
@@ -2673,7 +2697,7 @@ class TestBranchSelector:
             "**/player.vimeo.com/api/player.js",
             lambda route: route.fulfill(status=200, content_type="application/javascript", body=""),
         )
-        page.add_init_script("localStorage.removeItem('sy_tree_cache__feature/test');")
+        page.add_init_script("if (window === window.top) { localStorage.removeItem('sy_tree_cache__feature/test'); }")
         page.goto(f"{server}{SPA_URL}?branch=feature/test")
         page.wait_for_selector(".talk-item", timeout=10000)
         assert any("feature/test" in url for url in raw_urls)
@@ -5380,9 +5404,10 @@ class TestPreviewOnPhone:
         })()""")
         assert info["on_top"], f"row hidden under the player: {info}"
 
-    def test_player_handle_takes_a_touch_beside_its_thin_strip(self, server, page):
-        cdp = page.context.new_cdp_session(page)
-        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+    def test_player_handle_takes_a_touch_beside_its_thin_strip(self, server, browser, mock_player_js, mock_youtube_js):
+        ctx = browser.new_context(has_touch=True)
+        page = ctx.new_page()
+        wire_spa_mocks(page, SAMPLE_META, mock_player_js, mock_youtube_js)
         self._goto_preview(server, page, 390, 844)
         assert page.evaluate("matchMedia('(pointer: coarse)').matches"), "touch emulation did not take"
         hit = page.evaluate("""(() => {
@@ -5391,6 +5416,7 @@ class TestPreviewOnPhone:
           const at = document.elementFromPoint(r.left + r.width / 2, r.bottom + 12);
           return {strip: r.height, hit: at && (at.id || at.className)};
         })()""")
+        ctx.close()
         assert hit["hit"] == "preview-player-resize", f"touch missed the handle: {hit}"
 
 
@@ -5574,6 +5600,10 @@ class TestFullscreenCursorIdle:
         page.evaluate("window._vimeoPlayer.play()")
         page.mouse.move(x, y)
         self._set_fs(page, True)
+        # Firefox hit-tests a move against the layout it last computed: until
+        # something flushes it, the move still lands on the player, the shield
+        # never sees where the pointer rests, and the next move only anchors.
+        assert self._hit(page, x + 1, y) == "fs-idle-shield"
         page.mouse.move(x + 1, y)
         self._hide(page)
 
@@ -6916,11 +6946,11 @@ class TestSubtitleOverlaySize:
             f"Fullscreen font should grow with subs handle, got small={result['small']}px big={result['big']}px"
         )
 
-    # fs-mode no-drag baseline = 4% of the displayed video's width. A 16:9
-    # video fills a 1600x900 viewport, so that's 64px; FLOOR_PX leaves ~12%
-    # rounding slack. TINY_PX catches regressions to the embedded base 32px font.
-    FS_MODE_BASELINE_PX = 64
-    FS_MODE_BASELINE_FLOOR_PX = 56
+    # fs-mode no-drag baseline = 4% of the displayed video's width (64px for a
+    # 16:9 video filling 1600x900); the floor leaves ~12% rounding slack.
+    # TINY_PX catches regressions to the embedded base 32px font.
+    FS_MODE_BASELINE_RATIO = 0.04
+    FS_MODE_BASELINE_FLOOR = 0.875
     FS_MODE_TINY_PX = 30
     FS_MODE_FLOOR_PX = 20  # drag-down must stay readable.
 
@@ -7016,19 +7046,25 @@ class TestSubtitleOverlaySize:
             self._enter_fs(page)
         return page.evaluate("parseFloat(getComputedStyle(document.getElementById('subtitle-overlay')).fontSize)")
 
+    def _fs_video_box(self, page):
+        """The 16:9 video's displayed (width, height) in fullscreen. Read, not
+        assumed from the viewport: headless Firefox lays a native fullscreen
+        out on a screen of its own size, whatever the viewport."""
+        return page.evaluate("[Math.min(innerWidth, innerHeight * 16 / 9), Math.min(innerHeight, innerWidth * 9 / 16)]")
+
     def test_fs_mode_default_matches_baseline(self, server, page):
         """Entering fullscreen WITHOUT having dragged must give the
         un-tuned baseline, 4% of the video width — not tiny
         (cascade-fallback bug) and not oversize."""
         self._goto_preview(server, page)
         font_px = self._read_fs_font_px_via_toggle(page, drag_to_h=None)
-        assert font_px >= self.FS_MODE_BASELINE_FLOOR_PX, (
-            f"fs-mode default font shrank to {font_px}px — expected ≈ "
-            f"{self.FS_MODE_BASELINE_PX}px (4% of a 1600px-wide video)"
+        baseline = self.FS_MODE_BASELINE_RATIO * self._fs_video_box(page)[0]
+        assert font_px >= baseline * self.FS_MODE_BASELINE_FLOOR, (
+            f"fs-mode default font shrank to {font_px}px — expected ≈ {baseline}px (4% of the video width)"
         )
-        # Unscaled, nothing may push it past 4% of the width (64px here);
-        # allow slack for rounding/scrollbars.
-        assert font_px <= 70, f"fs-mode default {font_px}px exceeds 4% of the video width"
+        # Unscaled, nothing may push it past 4% of the width; allow slack for
+        # rounding/scrollbars.
+        assert font_px <= baseline * 1.1, f"fs-mode default {font_px}px exceeds 4% of the video width"
 
     def test_fs_mode_smaller_block_shrinks_proportionally(self, server, page):
         """A smaller embedded subtitle block (handle dragged UP — the handle
@@ -7059,9 +7095,8 @@ class TestSubtitleOverlaySize:
         must give exactly the un-tuned baseline."""
         self._goto_preview(server, page)
         font_px = self._read_fs_font_px_via_toggle(page, drag_to_h=120)
-        assert font_px >= self.FS_MODE_BASELINE_FLOOR_PX, (
-            f"fs-mode at scale 1.0 disagreed with baseline: {font_px}px < {self.FS_MODE_BASELINE_FLOOR_PX}px"
-        )
+        floor = self.FS_MODE_BASELINE_RATIO * self._fs_video_box(page)[0] * self.FS_MODE_BASELINE_FLOOR
+        assert font_px >= floor, f"fs-mode at scale 1.0 disagreed with baseline: {font_px}px < {floor}px"
 
     def test_toggleFullscreen_applies_class_synchronously(self, server, page):
         """The bug: when toggleFullscreen relied on the fullscreenchange
@@ -7275,8 +7310,9 @@ class TestSubtitleOverlaySize:
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.wait_for_selector("#preview-subs-resize", timeout=10000)
         font_px = self._read_fs_font_px_via_toggle(page, drag_to_h=720)
+        cap = 0.12 * self._fs_video_box(page)[1]
         # Allow 1px rounding slack.
-        assert font_px <= 49, f"font cap not enforced: font {font_px}px > 48px on a 400px-tall video"
+        assert font_px <= cap + 1, f"font cap not enforced: font {font_px}px > {cap}px"
 
 
 class TestRepoAutoDetect:
@@ -7777,8 +7813,11 @@ class TestEditFieldHygiene:
               s.addRange(r);
               var dt = new DataTransfer();
               dt.setData('text/plain', ' "х"\\u00a0і\\nдалі');
-              el.dispatchEvent(new ClipboardEvent('paste',
-                { clipboardData: dt, bubbles: true, cancelable: true }));
+              // Firefox reads nothing from clipboardData passed to a script-made
+              // event's constructor; set on the event, it is read.
+              var ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+              Object.defineProperty(ev, 'clipboardData', { value: dt });
+              el.dispatchEvent(ev);
             }"""
         )
         page.wait_for_timeout(100)
