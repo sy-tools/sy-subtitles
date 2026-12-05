@@ -156,12 +156,14 @@ def test_without_fullscreen_the_corner_opens_a_tip_on_filling_the_screen(youtube
     assert youtube.get_attribute("#fs-enter", "aria-expanded") == "true"
     assert _inside(youtube, "#share-tip"), "the tip runs off the screen"
     text = youtube.text_content("#share-tip")
-    assert "На початковий екран" in text, text
-    # Safari's own menu item, as it is named on the phone: a swipe on the page
-    # never reaches Safari, the player takes it as a seek and the band below
-    # as a resize of the subtitles.
-    assert "«Сховати панель інструментів»" in text, text
+    # Safari's own menu items, as they are named on the phone: a swipe on the
+    # page never reaches Safari, the player takes it as a seek and the band
+    # below as a resize of the subtitles.
+    for item in ("«Сховати панель інструментів»", "«Поширити»", "«На Початковий екран»"):
+        assert item in text, text
     assert "проведіть" not in text, text
+    assert "Відкрийте посилання в Safari" in text, text
+    assert text.count("Safari") == 1, text
     youtube.locator("#share-tip-close").tap()
     youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
     assert youtube.get_attribute("#fs-enter", "aria-expanded") == "false"
@@ -188,7 +190,54 @@ def test_the_tip_speaks_english_too(youtube, server):  # noqa: F811
     _open_share(youtube, server, LANDSCAPE)
     youtube.locator("#fs-enter").tap()
     youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
-    assert "Add to Home Screen" in youtube.text_content("#share-tip")
+    text = youtube.text_content("#share-tip")
+    for item in ("\u201cHide Toolbar\u201d", "\u201cShare\u201d", "\u201cAdd to Home Screen\u201d"):
+        assert item in text, text
+    assert text.count("Safari") == 1, text
+
+
+GLYPHS = """() => [...document.querySelectorAll('#share-tip .share-tip__glyph')].map((g) => {
+  const line = parseFloat(getComputedStyle(g.parentElement).lineHeight);
+  return {hidden: g.getAttribute('aria-hidden'), svg: !!g.querySelector('svg'),
+          height: g.getBoundingClientRect().height, line};
+})"""
+
+
+def test_the_tip_shows_safaris_buttons_in_its_sentences_hidden_from_a_screen_reader(youtube, server):  # noqa: F811
+    youtube.add_init_script(NO_FULLSCREEN)
+    _open_share(youtube, server, PORTRAIT)
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    glyphs = youtube.evaluate(GLYPHS)
+    assert len(glyphs) == 3, glyphs
+    for g in glyphs:
+        assert g["hidden"] == "true" and g["svg"], g
+        assert g["height"] <= g["line"] + 0.5, f"a glyph is taller than its line: {g}"
+
+
+# An iPhone's screen, both ways up, the smallest turned sideways included: the
+# whole tip is read without scrolling inside it.
+TIP_SCREENS = [
+    pytest.param({"width": 390, "height": 664}, id="portrait"),
+    pytest.param({"width": 844, "height": 340}, id="landscape"),
+    pytest.param({"width": 667, "height": 320}, id="landscape-small"),
+]
+TIP_SCROLLS = "(() => { const t = document.getElementById('share-tip'); return t.scrollHeight - t.clientHeight; })()"
+
+
+@pytest.mark.parametrize("lang", ["uk", "en"])
+@pytest.mark.parametrize("size", TIP_SCREENS)
+def test_the_whole_tip_is_on_the_screen_without_scrolling(youtube, server, size, lang):  # noqa: F811
+    youtube.add_init_script(f"localStorage.setItem('sy_lang', '{lang}')")
+    youtube.add_init_script(NO_FULLSCREEN)
+    _open_share(youtube, server, size)
+    youtube.locator("#fs-enter").tap()
+    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    assert _inside(youtube, "#share-tip"), "the tip runs off the screen"
+    assert youtube.evaluate(TIP_SCROLLS) <= 0, "the tip scrolls within itself"
+    tip, corner = (youtube.evaluate(BOX, s) for s in ("#share-tip", "#fs-enter"))
+    overlap = min(tip[2], corner[2]) > max(tip[0], corner[0]) and min(tip[3], corner[3]) > max(tip[1], corner[1])
+    assert not overlap, f"the tip covers the button it hangs from: tip {tip}, button {corner}"
 
 
 def test_a_home_screen_app_is_offered_no_tip(youtube, server):  # noqa: F811

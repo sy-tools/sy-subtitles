@@ -232,6 +232,74 @@
       + '</svg>';
   }
 
+  // Safari's own buttons, as they look on the phone, so the tip's sentences
+  // point at what is there to be found: the menu left of the address, its
+  // "Hide Toolbar" item and the Share box with an arrow out of it (not the
+  // app's linked nodes above).
+  var TIP_GLYPHS = {
+    menu: '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/>'
+      + '<line x1="4" y1="17" x2="14" y2="17"/>',
+    hide: '<polyline points="9 4 4 4 4 9"/><polyline points="15 20 20 20 20 15"/>'
+      + '<line x1="4" y1="4" x2="10" y2="10"/><line x1="20" y1="20" x2="14" y2="14"/>',
+    share: '<path d="M8.5 9.5H6.5a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0'
+      + ' 1.5-1.5V11a1.5 1.5 0 0 0-1.5-1.5h-2"/><polyline points="8.5 6 12 2.5 15.5 6"/>'
+      + '<line x1="12" y1="2.5" x2="12" y2="14.5"/>',
+  };
+
+  function tipGlyphSvg(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"'
+      + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+      + TIP_GLYPHS[name] + '</svg>';
+  }
+
+  // Each glyph carries the word after it: painted as one unbreakable run, so
+  // a glyph is never left at the end of a line pointing at nothing (a no-break
+  // space does not hold it there: a line may break after an inline box).
+  function glyphParts(text) {
+    var parts = [];
+    var re = /\{(\w+)\}/g;
+    var last = 0;
+    var m;
+    function pushText(s) {
+      if (!s) return;
+      var prev = parts[parts.length - 1];
+      if (prev && 'text' in prev) prev.text += s;
+      else parts.push({ text: s });
+    }
+    while ((m = re.exec(text)) !== null) {
+      if (!Object.prototype.hasOwnProperty.call(TIP_GLYPHS, m[1])) continue;
+      pushText(text.slice(last, m.index));
+      var word = /^ ?[^\s{]*/.exec(text.slice(re.lastIndex))[0];
+      parts.push({ glyph: m[1], word: word });
+      last = re.lastIndex + word.length;
+      re.lastIndex = last;
+    }
+    pushText(text.slice(last));
+    return parts;
+  }
+
+  // The text goes in as text nodes, never as markup: it comes from the string
+  // tables, and only the glyphs' own SVG, written here, is markup.
+  function paintGlyphs(el, text) {
+    var doc = el.ownerDocument;
+    while (el.firstChild) el.removeChild(el.firstChild);
+    glyphParts(text).forEach(function (part) {
+      if ('text' in part) {
+        el.appendChild(doc.createTextNode(part.text));
+        return;
+      }
+      var run = doc.createElement('span');
+      run.className = 'share-tip__glyph-run';
+      var chip = doc.createElement('span');
+      chip.className = 'share-tip__glyph';
+      chip.setAttribute('aria-hidden', 'true');
+      chip.innerHTML = tipGlyphSvg(part.glyph);
+      run.appendChild(chip);
+      if (part.word) run.appendChild(doc.createTextNode(part.word));
+      el.appendChild(run);
+    });
+  }
+
   // What the corner of a share link's page offers: the browser's fullscreen
   // ('off'), the way back from it ('on'), a tip on how to fill the screen
   // without one ('tip': an iPhone's browsers have no Fullscreen API for a
@@ -264,6 +332,9 @@
     shareCorner: shareCorner,
     runsAsHomeScreenApp: runsAsHomeScreenApp,
     shareIconSvg: shareIconSvg,
+    tipGlyphSvg: tipGlyphSvg,
+    glyphParts: glyphParts,
+    paintGlyphs: paintGlyphs,
     TOKEN_LEN: TOKEN_LEN,
     DEFAULTS: DEFAULTS,
     shareToken: shareToken,
