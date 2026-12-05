@@ -268,6 +268,52 @@ jobs:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
 
+  # The `mobile` browser tests once more as a phone (a Playwright device: its
+  # screen, scale, touch and user agent), in the engine that phone runs: every
+  # iPhone browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
+  # Playwright emulates no mobile Firefox. One shard each: the set is a few
+  # hundred tests, kept shorter than a desktop shard.
+  test-e2e-mobile:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    name: test-e2e-mobile (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: webkit-mobile
+            browser: webkit
+            device: iphone
+          - profile: chromium-mobile
+            browser: chromium
+            device: pixel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Compute venv cache key parts
+        id: venv-key
+        run: |
+          echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+          echo "py=$(python -c 'import sys; print(sys.version.split()[0])')" >> "$GITHUB_OUTPUT"
+      - name: Cache virtualenv
+        id: venv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ steps.venv-key.outputs.py }}-${{ steps.venv-key.outputs.week }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+      - if: steps.venv.outputs.cache-hit != 'true'
+        run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+      - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+      - run: pytest tests/ -n auto -m mobile --tb=short
+        env:
+          SY_E2E_BROWSER: ${{ matrix.browser }}
+          SY_E2E_DEVICE: ${{ matrix.device }}
+
   test-js:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -306,7 +352,7 @@ jobs:
   # branch protection cannot wait on a skipped check, so this always runs and
   # speaks for them all. A PR whose run never arrived stays unmergeable.
   gate:
-    needs: [changes, lint, test-unit, test-e2e, test-js, test-whisper]
+    needs: [changes, lint, test-unit, test-e2e, test-e2e-mobile, test-js, test-whisper]
     if: always()
     runs-on: ubuntu-latest
     permissions:

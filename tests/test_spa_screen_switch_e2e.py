@@ -211,6 +211,7 @@ def test_a_talk_with_nothing_to_preview_shows_no_switcher(server, page):  # noqa
 
 
 @pytest.mark.parametrize("screen", ["preview", "review"])
+@pytest.mark.mobile
 def test_on_a_phone_the_bar_keeps_the_switcher_and_shortens_the_amruta_link(server, page, screen):  # noqa: F811
     long_title_meta = AMRUTA_META.replace(
         "Test Talk: Subtitle Preview", "Shri Mahalakshmi Puja: A Talk With a Long Title"

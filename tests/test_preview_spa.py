@@ -365,6 +365,7 @@ def spa_confirm_dismiss(page, timeout=2000):
     page.wait_for_selector(".sy-modal", state="detached", timeout=timeout)
 
 
+@pytest.mark.mobile
 class TestIndexView:
     def test_loads_talks(self, server, page):
         goto_spa(page, server)
@@ -415,14 +416,17 @@ class TestPreviewView:
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.wait_for_timeout(1000)  # Wait for SRT fetch
 
+    @pytest.mark.mobile
     def test_loads(self, server, page):
         self._goto_preview(server, page)
         assert "Preview" in page.title()
 
+    @pytest.mark.mobile
     def test_has_back_link(self, server, page):
         self._goto_preview(server, page)
         assert page.locator("a[href='#/']").count() >= 1
 
+    @pytest.mark.mobile
     def test_subtitle_sync(self, server, page):
         self._goto_preview(server, page)
         text = overlay_at(page, 2)
@@ -478,6 +482,7 @@ class TestPreviewView:
         assert h_text > 90, f"expected a multi-line subtitle, got {h_text}px"
         assert h_gap >= h_text - 5, f"overlay collapsed in gap: {h_text} -> {h_gap}"
 
+    @pytest.mark.mobile
     def test_overlay_fullscreen_pins_explicit_height(self, server, page):
         # Fullscreen eases size changes between subtitles, which needs an explicit
         # px height every frame (CSS cannot transition to/from `auto`). So in
@@ -492,6 +497,7 @@ class TestPreviewView:
         h = page.evaluate("document.getElementById('subtitle-overlay').style.getPropertyValue('height')")
         assert h.endswith("px"), f"fullscreen should pin an explicit px height, got {h!r}"
 
+    @pytest.mark.mobile
     def test_overlay_fullscreen_repins_when_the_video_box_changes(self, server, page):
         # The fullscreen font and paddings are fractions of the displayed video,
         # so rotating a phone (or resizing the window) resizes the text under a
@@ -510,7 +516,20 @@ class TestPreviewView:
             timeout=2000,
         )
         page.set_viewport_size({"width": 390, "height": 844})
-        page.wait_for_timeout(300)
+        # Not a fixed sleep: the repin waits for the next animation frame, and
+        # Linux WebKit as an iPhone has held frames back for most of a second.
+        page.wait_for_function(
+            """() => {
+            const ov = document.getElementById('subtitle-overlay');
+            const held = ov.style.getPropertyValue('height');
+            const priority = ov.style.getPropertyPriority('height');
+            ov.style.removeProperty('height');
+            const natural = ov.offsetHeight;
+            ov.style.setProperty('height', held, priority);
+            return Math.abs(parseFloat(held) - natural) <= 1;
+        }""",
+            timeout=5000,
+        )
         got = page.evaluate("""() => {
             const ov = document.getElementById('subtitle-overlay');
             const pinned = parseFloat(ov.style.getPropertyValue('height'));
@@ -650,6 +669,7 @@ class TestPreviewView:
             timeout=2000,
         )
 
+    @pytest.mark.mobile
     def test_overlay_follows_scrub_while_paused(self, server, page):
         # Polling getCurrentTime each frame means a scrub updates the overlay with
         # no play/seeked event — a behaviour gained by dropping the event handlers.
@@ -690,6 +710,7 @@ class TestPreviewView:
         assert page.evaluate("vimeoEmbed('not a url')") == ""
 
 
+@pytest.mark.mobile
 class TestReviewView:
     def _goto_review(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
@@ -772,6 +793,7 @@ class TestDirectNavigation:
 
 
 @pytest.mark.parametrize("page", PROVIDERS, indirect=True)
+@pytest.mark.mobile
 class TestPreviewSubtitles:
     """Detailed subtitle behavior tests, on either player."""
 
@@ -1228,6 +1250,7 @@ class TestFullscreenMode:
         is_fn = page.evaluate("typeof SPA.toggleFullscreen === 'function'")
         assert is_fn
 
+    @pytest.mark.mobile
     def test_fs_mode_hides_header(self, server, page):
         """In fullscreen, the preview header should be hidden."""
         self._goto_preview(server, page)
@@ -1255,6 +1278,7 @@ class TestFullscreenMode:
         """)
         assert display == "none"
 
+    @pytest.mark.mobile
     def test_fs_mode_subtitle_overlay_sits_in_the_player(self, server, page):
         """In fullscreen the overlay is positioned in the player container (the
         box the video is letterboxed in), not in the viewport."""
@@ -1265,6 +1289,7 @@ class TestFullscreenMode:
         """)
         assert position == "absolute"
 
+    @pytest.mark.mobile
     def test_fs_mode_overlay_takes_the_shape_of_the_playing_video(self, server, page):
         """The fullscreen band is sized from the displayed video, so the video's
         own aspect must reach the overlay — a 4:3 talk is pillarboxed, and a
@@ -1392,6 +1417,7 @@ class TestFullscreenMode:
         self._goto_preview(server, page)
         page.wait_for_function("document.fonts.check('16px \"SY Subtitle Serif\"')", timeout=5000)
 
+    @pytest.mark.mobile
     def test_fs_mode_subtitle_still_syncs(self, server, page):
         """Subtitles should still update in fullscreen mode."""
         self._goto_preview(server, page)
@@ -1399,6 +1425,7 @@ class TestFullscreenMode:
         text = overlay_at(page, 2)
         assert text == "Перший субтитр"
 
+    @pytest.mark.mobile
     def test_fs_mode_exit_restores_header(self, server, page):
         """Exiting fullscreen should restore the header."""
         self._goto_preview(server, page)
@@ -1409,6 +1436,7 @@ class TestFullscreenMode:
         """)
         assert display != "none"
 
+    @pytest.mark.mobile
     def test_fs_mode_exit_restores_subtitle_position(self, server, page):
         """Exiting fullscreen should restore subtitle overlay to normal position."""
         self._goto_preview(server, page)
@@ -2029,6 +2057,7 @@ class TestSearchFilter:
         assert "/" in text  # search mode shows "filtered/total"
 
 
+@pytest.mark.mobile
 class TestHashNavigation:
     """Tests for SPA hash-based routing."""
 
@@ -2938,6 +2967,7 @@ class TestTranscriptSelector:
         result = page.evaluate("langName('xyz')")
         assert result == "Xyz"
 
+    @pytest.mark.mobile
     def test_mobile_viewport_shows_both_en_and_uk(self, server, page):
         """On a narrow viewport the review page must still show EN cells —
         a translation review tool without the source text is broken. Before
@@ -5217,6 +5247,7 @@ class TestTranscriptVideoSync:
             assert "00:" not in text
 
 
+@pytest.mark.mobile
 class TestStickyHeaders:
     """Headers must remain visible while scrolling so action buttons are
     always reachable."""
@@ -5328,6 +5359,7 @@ class TestStickyHeaders:
         assert hdr_top >= fb_bottom - 1
 
 
+@pytest.mark.mobile
 class TestPreviewOnPhone:
     """The list under the sticky player must stay reachable on a phone.
 
@@ -6293,6 +6325,7 @@ class TestTouchFullscreenChrome:
     def _in_fs(self, page):
         return page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
 
+    @pytest.mark.mobile
     def test_entering_shows_grip_and_exit_button(self, server, page):
         self._fs_on_touch(server, page)
         assert self._state(page) == "visible"
@@ -6300,6 +6333,7 @@ class TestTouchFullscreenChrome:
         self._wait_opacity(page, "#fs-exit", "null", "1")
         assert page.evaluate("getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity") != "0"
 
+    @pytest.mark.mobile
     def test_grip_and_exit_button_fade_after_idle(self, server, page):
         self._fs_on_touch(server, page)
         page.clock.run_for(self.IDLE_MS + 100)
@@ -6307,6 +6341,7 @@ class TestTouchFullscreenChrome:
         self._wait_opacity(page, "#fs-subs-resize", "'::before'", "0")
         self._wait_opacity(page, "#fs-exit", "null", "0")
 
+    @pytest.mark.mobile
     def test_tap_on_faded_exit_only_reveals_then_second_tap_leaves(self, server, page):
         self._fs_on_touch(server, page)
         page.clock.run_for(self.IDLE_MS + 100)
@@ -6317,12 +6352,14 @@ class TestTouchFullscreenChrome:
         assert not self._in_fs(page)
         assert self._state(page) == "off"
 
+    @pytest.mark.mobile
     def test_player_event_brings_the_controls_back(self, server, page):
         self._fs_on_touch(server, page)
         page.clock.run_for(self.IDLE_MS + 100)
         page.evaluate("window._vimeoPlayer.play()")
         assert self._state(page) == "visible"
 
+    @pytest.mark.mobile
     def test_exit_button_sits_top_right_inside_the_safe_area(self, server, page):
         self._fs_on_touch(server, page)
         box = page.evaluate(
@@ -8685,6 +8722,7 @@ class TestFooterBuildStamp:
         page.evaluate("() => updateFooter()")
         assert page.locator("#footer-version").text_content() == "dev"
 
+    @pytest.mark.mobile
     def test_long_footer_text_never_widens_the_page(self, server, page):
         self._open_preview(server, page)
         page.evaluate("() => { document.getElementById('footer-version').textContent = 'x'.repeat(500); }")
@@ -8797,6 +8835,7 @@ class TestVideoPoster:
         page.wait_for_function("!!window._vimeoPlayer", timeout=5000)
 
     @pytest.mark.parametrize("page", ["youtube"], indirect=True)
+    @pytest.mark.mobile
     def test_a_click_on_the_poster_plays_and_takes_it_away(self, server, page):
         self._goto_preview(server, page)
         poster = page.locator("#view-preview .video-wrap > .video-poster")
@@ -8804,7 +8843,7 @@ class TestVideoPoster:
         # The still and its button show once the box has the video's shape.
         page.wait_for_selector(".video-poster[data-shaped]", timeout=3000)
         page.wait_for_function(
-            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=2000
+            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
         )
         assert poster.get_attribute("aria-label")
         play = page.evaluate(
@@ -8824,6 +8863,7 @@ class TestVideoPoster:
         assert page.locator(".video-poster").count() == 0
 
 
+@pytest.mark.mobile
 class TestVideoPosterStill:
     """hqdefault is always 4:3: a wide (16:9) thumbnail comes letterboxed in it,
     black above and below. The poster shows only that middle 16:9 band, cut to
@@ -8857,6 +8897,7 @@ def _still_jpeg():
     return out.getvalue()
 
 
+@pytest.mark.mobile
 class TestVideoPosterStillArrivesWhole:
     """A phone on a cellular link drops or stalls the still's download midway,
     and the browser paints whatever rows of the JPEG have arrived: a band of
@@ -8875,12 +8916,13 @@ class TestVideoPosterStillArrivesWhole:
         held = []
         page.route("**/i.ytimg.com/**", lambda route: held.append(route))
         self._goto(server, page)
-        page.wait_for_timeout(400)
-        assert held, "the still was asked for"
-        assert self._still_opacity(page) == "0"
-        assert page.evaluate("getComputedStyle(document.querySelector('.video-poster__play')).opacity") == "1", (
-            "the play mark shows on the bare letterbox meanwhile"
+        # The mark fades in (.2s) once the poster is shaped, on animation frames
+        # that Linux WebKit as an iPhone has held back for most of a second.
+        page.wait_for_function(
+            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
         )
+        assert held, "the still was asked for"
+        assert self._still_opacity(page) == "0", "the still shows before it has arrived"
 
     @pytest.mark.parametrize("page", ["youtube"], indirect=True)
     def test_a_still_that_failed_is_asked_for_again_and_shows(self, server, page):
@@ -8898,7 +8940,7 @@ class TestVideoPosterStillArrivesWhole:
         self._goto(server, page)
         page.wait_for_selector(".video-poster[data-still]", timeout=5000)
         page.wait_for_function(
-            "getComputedStyle(document.querySelector('.video-poster img')).opacity === '1'", timeout=2000
+            "getComputedStyle(document.querySelector('.video-poster img')).opacity === '1'", timeout=5000
         )
         assert len(asked) == 2
         assert asked[1] == asked[0] + "?retry=1"
