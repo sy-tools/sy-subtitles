@@ -9,6 +9,10 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const {
   isImmutable,
   isApiOrRaw,
@@ -17,7 +21,12 @@ const {
   hasImmutableVersion,
   pickStrategy,
   cacheKeyFor,
-  shellCacheKey,
+  shellVersionOf,
+  shellStampsIn,
+  copyAnswering,
+  isPageUrl,
+  outlivedShellFile,
+  arrivalOf,
   answerInTime,
 } = require('../site/js/sw_routing');
 
@@ -254,26 +263,200 @@ describe('YouTube player hosts — network-only', () => {
   });
 });
 
-describe('shellCacheKey — a deploy-stamped shell file keeps one cache entry', () => {
+describe('shellVersionOf — the deploy a stamped shell request was made for', () => {
   const ORIGIN = 'https://sy-tools.github.io/sy-subtitles/';
 
-  it('drops the ?shell= stamp, so every deploy overwrites the same entry', () => {
-    assert.strictEqual(shellCacheKey(ORIGIN + 'css/components.css?shell=0123456789ab'), ORIGIN + 'css/components.css');
-    assert.strictEqual(shellCacheKey(ORIGIN + 'js/i18n.js?shell=ba9876543210'), ORIGIN + 'js/i18n.js');
+  it('reads the stamp the deploy puts on the page\'s own css/ and js/', () => {
+    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=0123456789ab'), '0123456789ab');
+    assert.strictEqual(shellVersionOf(ORIGIN + 'css/tokens.css?v=2&shell=ba9876543210'), 'ba9876543210');
   });
 
-  it('keeps any other query, which may name different content', () => {
-    assert.strictEqual(shellCacheKey(ORIGIN + 'js/x.js?shell=0123456789ab&v=2'), ORIGIN + 'js/x.js?v=2');
-    assert.strictEqual(shellCacheKey(ORIGIN + 'js/x.js?v=2'), ORIGIN + 'js/x.js?v=2');
+  it('is empty for a request that carries no stamp', () => {
+    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js'), '');
+    assert.strictEqual(shellVersionOf(ORIGIN + 'index.html?sw=1'), '');
+    assert.strictEqual(shellVersionOf(ORIGIN + '?branch=x'), '');
   });
 
-  it('leaves an unstamped URL as it is', () => {
-    assert.strictEqual(shellCacheKey(ORIGIN + 'css/components.css'), ORIGIN + 'css/components.css');
-  });
-
-  it('a stamped shell file is still network-first, not cache-first by its query', () => {
+  it('a stamped shell file is still routed network-first, not cache-first by its query', () => {
     assert.strictEqual(pickStrategy(ORIGIN + 'css/components.css?shell=0123456789ab'), 'network-first');
     assert.strictEqual(pickStrategy(ORIGIN + 'js/i18n.js?shell=0123456789ab'), 'network-first');
+  });
+
+  it('is empty for a stamp that is not a shell version', () => {
+    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell='), '');
+    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=latest'), '');
+    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=0123456789ab%0D%0AX-Evil:1'), '');
+    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=0123456789AB'), '');
+    assert.strictEqual(shellVersionOf('not a url'), '');
+  });
+});
+
+describe('copyAnswering — which cached copy may stand in for the network', () => {
+  const V = '0123456789ab';
+
+  it('an unstamped request is network-first: any copy of the file answers silence and failure, none goes first', () => {
+    assert.strictEqual(copyAnswering('', 'first'), 'none');
+    assert.strictEqual(copyAnswering('', 'silent'), 'any');
+    assert.strictEqual(copyAnswering('', 'failed'), 'any');
+  });
+
+  it('a stamped request is answered by the copy kept under its own stamp, without the network', () => {
+    assert.strictEqual(copyAnswering(V, 'first'), 'own');
+  });
+
+  it('another deploy\'s copy never answers a stamped request because the network is slow', () => {
+    assert.strictEqual(copyAnswering(V, 'silent'), 'own');
+  });
+
+  it('once the request fails any copy beats none, so offline boot survives a deploy', () => {
+    assert.strictEqual(copyAnswering(V, 'failed'), 'any');
+  });
+});
+
+describe('isPageUrl — the app page, under either of its names and any query', () => {
+  const PAGES = ['https://sy-tools.github.io/sy-subtitles/', 'https://sy-tools.github.io/sy-subtitles/index.html'];
+
+  it('matches both names of the page', () => {
+    assert.strictEqual(isPageUrl(PAGES[0], PAGES), true);
+    assert.strictEqual(isPageUrl(PAGES[1], PAGES), true);
+  });
+
+  it('matches whatever the query and the hash: a static host serves the one file', () => {
+    assert.strictEqual(isPageUrl(PAGES[0] + '?code=abc&state=xyz', PAGES), true);
+    assert.strictEqual(isPageUrl(PAGES[1] + '?branch=x#/talk/1', PAGES), true);
+  });
+
+  it('does not match another document or a file of the page', () => {
+    assert.strictEqual(isPageUrl('https://sy-tools.github.io/sy-subtitles/styleguide.html', PAGES), false);
+    assert.strictEqual(isPageUrl('https://sy-tools.github.io/sy-subtitles/js/i18n.js', PAGES), false);
+    assert.strictEqual(isPageUrl('https://sy-tools.github.io/other/', PAGES), false);
+    assert.strictEqual(isPageUrl('not a url', PAGES), false);
+  });
+});
+
+describe('outlivedShellFile — the stamped files a newly kept page no longer names', () => {
+  const ORIGIN = 'https://sy-tools.github.io/sy-subtitles/';
+  const NAMED = [ORIGIN + 'js/i18n.js?shell=ba9876543210', ORIGIN + 'css/tokens.css?shell=ba9876543210'];
+
+  it('a file stamped for another deploy has outlived its page', () => {
+    assert.strictEqual(outlivedShellFile(ORIGIN + 'js/i18n.js?shell=0123456789ab', NAMED), true);
+    assert.strictEqual(outlivedShellFile(ORIGIN + 'js/gone.js?shell=ba9876543210', NAMED), true);
+  });
+
+  it('a file the page names stays', () => {
+    assert.strictEqual(outlivedShellFile(NAMED[0], NAMED), false);
+    assert.strictEqual(outlivedShellFile(NAMED[1], NAMED), false);
+  });
+
+  it('everything unstamped stays: it belongs to no deploy', () => {
+    assert.strictEqual(outlivedShellFile(ORIGIN, NAMED), false);
+    assert.strictEqual(outlivedShellFile(ORIGIN + 'js/typo_worker.js', NAMED), false);
+    assert.strictEqual(outlivedShellFile(ORIGIN + 'fonts/Inter-normal-latin.woff2', NAMED), false);
+    assert.strictEqual(outlivedShellFile('https://raw.githubusercontent.com/o/r/main/talks/x/meta.yaml?v=abc', NAMED), false);
+  });
+});
+
+describe('arrivalOf — a page waiting for the stamped files it names', () => {
+  const A = 'https://x/js/a.js?shell=ba9876543210';
+  const B = 'https://x/js/b.js?shell=ba9876543210';
+  const C = 'https://x/css/c.css?shell=ba9876543210';
+
+  function read(arrival, present) {
+    arrival.beginRead();
+    return arrival.endRead(arrival.files.map((url) => present.includes(url)));
+  }
+
+  it('is whole when a read of the cache finds every file', () => {
+    assert.strictEqual(read(arrivalOf([A, B, C]), [A, B, C]), true);
+  });
+
+  it('a page that names no files is whole at once', () => {
+    assert.strictEqual(read(arrivalOf([]), []), true);
+  });
+
+  it('is not whole while a file is absent, and asks for a second read when the last one comes', () => {
+    const arrival = arrivalOf([A, B, C]);
+    assert.strictEqual(read(arrival, [A]), false);
+    assert.strictEqual(arrival.came(B), false);
+    assert.strictEqual(arrival.came(C), true, 'every file counted in, and no read asked for');
+  });
+
+  it('a file that comes in while the cache is being read is not waited for again', () => {
+    const arrival = arrivalOf([A, B]);
+    arrival.beginRead();
+    assert.strictEqual(arrival.came(B), false, 'a read is already under way');
+    assert.strictEqual(arrival.endRead([true, false]), true);
+  });
+
+  it('the second read has the last word: a file counted in and since dropped is waited for again', () => {
+    const arrival = arrivalOf([A, B]);
+    read(arrival, [A]);
+    assert.strictEqual(arrival.came(B), true);
+    assert.strictEqual(read(arrival, [B]), false, 'whole on the count alone, with a file gone from the cache');
+    assert.strictEqual(arrival.came(A), true);
+    assert.strictEqual(read(arrival, [A, B]), true);
+  });
+
+  it('a file the page does not name, or one already counted, changes nothing', () => {
+    const arrival = arrivalOf([A, B]);
+    read(arrival, [A]);
+    assert.strictEqual(arrival.came('https://x/js/other.js?shell=ba9876543210'), false);
+    assert.strictEqual(arrival.came(A), false);
+    assert.strictEqual(arrival.came(B), true);
+  });
+});
+
+describe('shellStampsIn — the stamps a deployed page carries, by file', () => {
+  const V = '0123456789ab';
+
+  it('maps each stamped css/ and js/ file to its version', () => {
+    const html = [
+      '<link rel="stylesheet" href="css/tokens.css?shell=' + V + '">',
+      '<script src="js/preferences.js?shell=' + V + '"></script>',
+      '<script defer src="js/boot_loader.js?shell=' + V + '"></script>',
+    ].join('\n');
+    assert.deepStrictEqual(shellStampsIn(html), {
+      'css/tokens.css': V,
+      'js/preferences.js': V,
+      'js/boot_loader.js': V,
+    });
+  });
+
+  it('finds none in a page served unstamped, as off a deploy it always is', () => {
+    assert.deepStrictEqual(shellStampsIn(fs.readFileSync('site/index.html', 'utf8')), {});
+  });
+
+  it('leaves out what the deploy does not stamp', () => {
+    const html = [
+      '<script src="js/vendor/js-yaml.min.js"></script>',
+      '<script src="https://player.vimeo.com/api/player.js?shell=' + V + '"></script>',
+      '<script src="js/x.js?shell=nope"></script>',
+      '<link rel="icon" href="icon.png?shell=' + V + '">',
+    ].join('\n');
+    assert.deepStrictEqual(shellStampsIn(html), {});
+  });
+
+  it('reads every file tools/stamp_shell_assets.py stamps, and the precache holds each one', () => {
+    // A file the deploy stamps and this misses would not count among the page's
+    // files: kept under no stamp, it leaves the page waiting on a silent network.
+    // One this reads and the page never loads (the precache list is the page's
+    // tags) would keep the page from ever being whole.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-stamps-'));
+    const page = path.join(dir, 'index.html');
+    try {
+      fs.copyFileSync('site/index.html', page);
+      execFileSync(process.env.PYTHON || 'python3', ['-m', 'tools.stamp_shell_assets', page, V]);
+      const html = fs.readFileSync(page, 'utf8');
+      const stamps = shellStampsIn(html);
+      assert.strictEqual(Object.keys(stamps).length, html.split('?shell=' + V + '"').length - 1);
+      const sw = fs.readFileSync('site/sw.js', 'utf8');
+      for (const file of Object.keys(stamps)) {
+        assert.strictEqual(stamps[file], V);
+        assert.ok(sw.includes("'" + file + "'"), file + ' is stamped by the deploy and absent from the precache');
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -391,6 +574,34 @@ describe('answerInTime — a network that says nothing is not waited on past a c
     network.resolve('NETWORK');
     await settle();
     assert.strictEqual(got.value, 'NETWORK');
+  });
+
+  it('tells the lookup why it is asked: the network is silent, or it failed', async () => {
+    const timer = manualTimer();
+    const network = deferred();
+    const asked = [];
+    const got = track(answerInTime(network.promise, (why) => { asked.push(why); return Promise.resolve(undefined); }, 4000, timer));
+    timer.fire();
+    await settle();
+    assert.deepStrictEqual(asked, ['silent']);
+    network.reject(new TypeError('Failed to fetch'));
+    await settle();
+    assert.deepStrictEqual(asked, ['silent', 'failed']);
+    assert.deepStrictEqual(got, { done: true, value: undefined });
+  });
+
+  it('a copy held back from silence is still given once the network fails', async () => {
+    // What networkFirst does with another deploy's copy of a stamped file.
+    const timer = manualTimer();
+    const network = deferred();
+    const lookup = (why) => Promise.resolve(copyAnswering('ba9876543210', why) === 'any' ? 'OLDER' : undefined);
+    const got = track(answerInTime(network.promise, lookup, 4000, timer));
+    timer.fire();
+    await settle();
+    assert.strictEqual(got.done, false, 'an older deploy\'s copy answered a slow network');
+    network.reject(new TypeError('Failed to fetch'));
+    await settle();
+    assert.deepStrictEqual(got, { done: true, value: 'OLDER' });
   });
 
   it('defaults to the real setTimeout', async () => {

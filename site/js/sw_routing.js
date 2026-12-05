@@ -106,14 +106,109 @@ function cacheKeyFor(url) {
 
 // The deploy stamps the page's own css/ and js/ with ?shell=<version>
 // (tools/stamp_shell_assets.py) so a fresh page never runs on files cached
-// before it. The bytes are those of the same path, one deploy later: keyed
-// without the stamp, a file keeps one entry instead of one per deploy, and an
-// offline page of any version finds it.
-function shellCacheKey(url) {
-  var u = new URL(url);
-  if (!u.searchParams.has('shell')) return url;
-  u.searchParams.delete('shell');
-  return u.toString();
+// before it. The stamp is the shell version (tools/compute_shell_version.sh): a
+// hash of the page and of every file the deploy stamps, so a URL with its
+// stamp names one set of bytes for good. Pages does not hold it to that: it
+// has only its latest deploy, and answers an older stamp with newer bytes. The
+// one who asks by an older stamp is a page that old, out of some cache, and
+// for it nobody has the right bytes any more.
+var SHELL_VERSION = /^[0-9a-f]{12}$/;
+
+function shellVersionOf(url) {
+  try {
+    var v = new URL(url).searchParams.get('shell') || '';
+    return SHELL_VERSION.test(v) ? v : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+// Which cached copy may answer a network-first request. `asked` is the
+// request's stamp ('' for none); `when` is where the request stands:
+//   'first'  — before the network is asked,
+//   'silent' — the network has taken the request and not answered in time,
+//   'failed' — the request failed, which is all a worker sees of being offline.
+// The answer is 'none', 'own' (the copy kept under the request's very URL) or
+// 'any' (failing that, a copy of the same file under any query).
+//
+// An unstamped request is plain network-first. A stamped one is answered with
+// its own deploy's bytes or by the network: another deploy's copy, handed over
+// merely because the link was slow, is a new page on an old script — what the
+// stamp exists to prevent. Its own copy needs no network at all, and has to
+// skip it: Pages serves only the latest deploy, so a page that came from the
+// cache would otherwise be given newer scripts than itself. Once the request
+// fails, any copy still beats none.
+function copyAnswering(asked, when) {
+  if (when === 'failed') return 'any';
+  if (!asked) return when === 'silent' ? 'any' : 'none';
+  return 'own';
+}
+
+// The app page is one file, whatever query or hash a navigation carries (a
+// sign-in return, ?branch=): a static host ignores both. `pageUrls` are its
+// names, './' and 'index.html', as absolute URLs.
+function isPageUrl(url, pageUrls) {
+  try {
+    var u = new URL(url);
+    u.search = '';
+    u.hash = '';
+    return pageUrls.indexOf(u.href) !== -1;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Stamped files are kept under their stamps, so two deploys' files lie side by
+// side while the newer one loads. Whether `url` is a stamped file that the
+// page now kept, naming `pageFiles`, has no use for.
+function outlivedShellFile(url, pageFiles) {
+  return !!shellVersionOf(url) && pageFiles.indexOf(url) === -1;
+}
+
+// A page the network has answered with is kept only once every stamped file it
+// names (`files`) is in the cache. Which are in is learnt by reading the cache
+// (beginRead … endRead, given one boolean per file) and by counting files in
+// as they are written (came).
+//
+// came() says when the count is complete; the cache is then read once more
+// before the page is taken as whole, and that read has the last word: a file
+// counted in may have been dropped since, by this worker clearing up after an
+// earlier page or by one installing over the same cache. A file written while
+// a read runs may have been looked for a moment too early, so it is taken as
+// in whatever that read found.
+function arrivalOf(files) {
+  var missing = files.slice();
+  var cameDuringRead = null;
+  return {
+    files: files,
+    beginRead: function () { cameDuringRead = []; },
+    endRead: function (present) {
+      var came = cameDuringRead;
+      cameDuringRead = null;
+      missing = files.filter(function (url, i) { return !present[i] && came.indexOf(url) === -1; });
+      return missing.length === 0;
+    },
+    came: function (url) {
+      if (cameDuringRead) { cameDuringRead.push(url); return false; }
+      var at = missing.indexOf(url);
+      if (at === -1) return false;
+      missing.splice(at, 1);
+      return missing.length === 0;
+    },
+  };
+}
+
+// The stamps a deployed page carries, as { 'js/x.js': version }. Mirrors
+// OWN_ASSET in tools/stamp_shell_assets.py; tests/test_sw_routing.js runs the
+// two against each other.
+var STAMPED_ASSET = /(?:href|src)="((?:css|js)\/[\w.-]+\.(?:css|js))\?shell=([0-9a-f]{12})"/g;
+
+function shellStampsIn(html) {
+  var stamps = {};
+  var m;
+  STAMPED_ASSET.lastIndex = 0;
+  while ((m = STAMPED_ASSET.exec(html)) !== null) stamps[m[1]] = m[2];
+  return stamps;
 }
 
 function pickStrategy(url) {
@@ -145,15 +240,17 @@ function bypassesWorker(destination, rangeHeader) {
 // The network is not abandoned: whatever it answers later still reaches the
 // caller's own .then, which is where the cache gets refreshed.
 //
-// network: the fetch() promise. cached(): a promise of the cached copy or of
-// undefined. Resolves to undefined when the network failed and nothing is cached.
+// network: the fetch() promise. cached(why): a promise of the cached copy or of
+// undefined, asked with 'silent' when the timer runs out and with 'failed' when
+// the network does — a copy may be fit for one and not the other (copyAnswering).
+// Resolves to undefined when the network failed and nothing is cached.
 function answerInTime(network, cached, timeoutMs, timer) {
   var t = timer || {
     set: function (fn, ms) { return setTimeout(fn, ms); },
     clear: function (h) { clearTimeout(h); },
   };
-  function lookup() {
-    return Promise.resolve().then(cached).catch(function () { return undefined; });
+  function lookup(why) {
+    return Promise.resolve(why).then(cached).catch(function () { return undefined; });
   }
   return new Promise(function (resolve) {
     var answered = false;
@@ -165,9 +262,9 @@ function answerInTime(network, cached, timeoutMs, timer) {
       resolve(response);
     }
     handle = t.set(function () {
-      lookup().then(function (hit) { if (hit) answer(hit); });
+      lookup('silent').then(function (hit) { if (hit) answer(hit); });
     }, timeoutMs);
-    network.then(answer, function () { lookup().then(answer); });
+    network.then(answer, function () { lookup('failed').then(answer); });
   });
 }
 
@@ -183,7 +280,12 @@ if (typeof module !== 'undefined' && module.exports) {
     hasImmutableVersion: hasImmutableVersion,
     isCommitPinnedRaw: isCommitPinnedRaw,
     cacheKeyFor: cacheKeyFor,
-    shellCacheKey: shellCacheKey,
+    shellVersionOf: shellVersionOf,
+    copyAnswering: copyAnswering,
+    isPageUrl: isPageUrl,
+    outlivedShellFile: outlivedShellFile,
+    arrivalOf: arrivalOf,
+    shellStampsIn: shellStampsIn,
     pickStrategy: pickStrategy,
     answerInTime: answerInTime,
   };
