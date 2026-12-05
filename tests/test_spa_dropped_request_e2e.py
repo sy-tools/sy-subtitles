@@ -2,6 +2,8 @@
 (js/manifest_fetch.js fetchRetrying)."""
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -18,6 +20,10 @@ from tests.test_preview_spa import (  # noqa: F401 — fixtures
 from tests.test_spa_share_link import TOKEN
 
 pytestmark = pytest.mark.e2e
+
+_MF = (Path(__file__).resolve().parent.parent / "site" / "js" / "manifest_fetch.js").read_text(encoding="utf-8")
+# The read gives up once, unretried, and then the cached index is drawn.
+ANSWER_BUDGET_MS = int(re.search(r"var FETCH_ANSWER_TIMEOUT_MS = (\d+);", _MF).group(1)) + 5000
 
 
 def _drop_first(pg, pattern, fulfill):
@@ -84,3 +90,22 @@ def test_a_share_link_opens_when_the_first_tree_request_is_dropped(server, page)
         "!!(window.previewState && previewState.subtitles && previewState.subtitles.length)", timeout=15000
     )
     assert len(asked) == 2
+
+
+def test_the_index_opens_from_its_cache_when_the_tree_request_is_never_answered(server, page):  # noqa: F811
+    # A phone with signal and no data takes the request and says nothing. The
+    # Trees API is never cached by the service worker, so only the app can give
+    # up on it and fall back to the manifest it keeps in localStorage.
+    goto_spa(page, server)
+    page.wait_for_selector(".talk-item", timeout=15000)
+    cached = page.evaluate("localStorage.getItem('sy_tree_cache__main')")
+    assert cached, "precondition: the first load keeps the manifest"
+    # After the fixture's own init script, which clears it on every load.
+    page.add_init_script(
+        "if (window === window.top) { localStorage.setItem('sy_tree_cache__main', " + json.dumps(cached) + "); }"
+    )
+    page.unroute("**/api.github.com/**")
+    page.route("**/api.github.com/**", lambda route: None)
+    page.reload()
+    page.wait_for_selector(".talk-item", timeout=ANSWER_BUDGET_MS)
+    page.locator("#stale-indicator").wait_for(state="visible", timeout=5000)
