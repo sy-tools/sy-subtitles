@@ -954,7 +954,9 @@ built by <code>attachPoster</code> in <code>js/video_player.js</code>, which als
 own unstarted embed lays its title, channel and a large play button across the middle of the picture, over the
 speaker's face, and none of it can be moved; like amruta.org we show the still with a small play button in the
 bottom-left corner. The whole still is the button. Vimeo players get none. If a mobile browser refuses the start,
-the poster steps aside after a moment and the next tap lands on YouTube's own button.</p>
+the poster steps aside after a moment and the next tap lands on YouTube's own button. The still shows only once
+it has arrived whole (<code>data-still</code>): until then, or if it never does, the button sits on the bare
+letterbox, never on a band of half-downloaded picture.</p>
 <div id="sg-video-poster" style="position: relative; height: 160px; width: 284px; border-radius: var(--radius-md); overflow: hidden"></div>
 
 <h2>Fullscreen capture dot</h2>
@@ -1043,10 +1045,16 @@ click on the video gives the keys back.</p>
   var mount = document.getElementById('sg-video-poster');
   var player = { on: function () {}, play: function () { return new Promise(function () {}); } };
   var poster = attachPoster(mount, player, { provider: 'yt', id: 'AbCdEfGhIjK' }, { label: 'Play video' });
-  // A synthetic id has no still: paint one, so the example shows the layout.
-  var img = poster.el.querySelector('img');
-  img.removeAttribute('src');
-  img.style.background = 'linear-gradient(to bottom, #5b6b7a 0%, #1c1c1c 100%)';
+  // A synthetic id has no still: paint one, letterboxed in 4:3 as hqdefault
+  // is, and hand it to the poster as the still that arrived.
+  var canvas = document.createElement('canvas');
+  canvas.width = 480; canvas.height = 360;
+  var g = canvas.getContext('2d');
+  var fill = g.createLinearGradient(0, 45, 0, 315);
+  fill.addColorStop(0, '#5b6b7a'); fill.addColorStop(1, '#1c1c1c');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 480, 360);
+  g.fillStyle = fill; g.fillRect(0, 45, 480, 270);
+  poster.el.querySelector('img').src = canvas.toDataURL('image/png');
 })();
 </script>
 <script src="js/burn_geometry.js"></script>

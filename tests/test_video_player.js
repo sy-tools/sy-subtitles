@@ -717,8 +717,7 @@ describe('video poster', () => {
   it('when the browser does not let the page start it, the poster steps aside for the player\'s own button', () => {
     const { container, player, poster, timers } = setup();
     poster.el.dispatch('click');
-    const t = timers.find((x) => x.live);
-    assert.strictEqual(t.ms, POSTER_FALLBACK_MS);
+    const t = timers.find((x) => x.live && x.ms === POSTER_FALLBACK_MS);
     t.fn();
     assert.strictEqual(container.children.length, 0);
     player.emit('play', { seconds: 0 }); // late play: nothing left to remove, no throw
@@ -739,6 +738,123 @@ describe('video poster', () => {
     poster.remove();
     assert.strictEqual(container.children.length, 0);
     assert.ok(timers.every((x) => !x.live));
+  });
+});
+
+// A phone on a cellular link drops or stalls the still's download midway, and
+// the browser paints whatever rows of the JPEG it has: a band of picture over
+// black. The still shows only once it has arrived and decoded whole.
+describe('video poster still arrives whole or not at all', () => {
+  const {
+    attachPoster, POSTER_STILL_TRIES, POSTER_STILL_STALL_MS, POSTER_STILL_RETRY_MS,
+  } = require('../site/js/video_player.js');
+  const STILL = 'https://i.ytimg.com/vi/AbCdEfGhIjK/hqdefault.jpg';
+
+  function el(tag) {
+    return {
+      tagName: tag.toUpperCase(), children: [], parentNode: null, attrs: {}, listeners: {},
+      className: '', src: '', alt: null, type: '', innerHTML: '', decodeResult: null,
+      decode() { return this.decodeResult || Promise.resolve(); },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+      appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
+      removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; },
+      addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
+      dispatch(ev) { (this.listeners[ev] || []).forEach((fn) => fn({ preventDefault() {}, stopPropagation() {} })); },
+    };
+  }
+
+  function setup() {
+    const timers = [];
+    const env = {
+      document: { createElement: el },
+      setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length; },
+      clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].live = false; },
+    };
+    const player = { on() {}, play() { return new Promise(() => {}); } };
+    const poster = attachPoster(el('div'), player, YT_SOURCE, env);
+    const img = poster.el.children.find((c) => c.tagName === 'IMG');
+    const live = (ms) => timers.filter((t) => t.live && t.ms === ms);
+    const fire = (ms) => { const t = live(ms)[0]; t.live = false; t.fn(); };
+    return { poster, img, timers, live, fire };
+  }
+
+  const settle = () => new Promise((r) => setImmediate(r));
+  const shown = (poster) => poster.el.getAttribute('data-still') === '';
+
+  it('does not show the still while it is still downloading', () => {
+    const { poster, img } = setup();
+    assert.strictEqual(img.src, STILL);
+    assert.ok(!shown(poster));
+  });
+
+  it('shows the still once it has loaded and decoded', async () => {
+    const { poster, img, timers } = setup();
+    img.dispatch('load');
+    await settle();
+    assert.ok(shown(poster));
+    assert.ok(timers.every((t) => !t.live), 'no retry left waiting');
+  });
+
+  it('a still that loads but will not decode is not shown, and is asked for again', async () => {
+    const { poster, img, live, fire } = setup();
+    img.decodeResult = Promise.reject(new Error('EncodingError'));
+    img.dispatch('load');
+    await settle();
+    assert.ok(!shown(poster));
+    fire(POSTER_STILL_RETRY_MS);
+    assert.strictEqual(img.src, STILL + '?retry=1');
+    assert.strictEqual(live(POSTER_STILL_RETRY_MS).length, 0);
+  });
+
+  it('a download that fails is asked for again under a fresh address, and shows when it arrives', async () => {
+    const { poster, img, fire } = setup();
+    img.dispatch('error');
+    assert.ok(!shown(poster));
+    fire(POSTER_STILL_RETRY_MS);
+    assert.strictEqual(img.src, STILL + '?retry=1');
+    img.dispatch('load');
+    await settle();
+    assert.ok(shown(poster));
+  });
+
+  it('a download that stalls is asked for again under a fresh address', () => {
+    const { poster, img, fire } = setup();
+    fire(POSTER_STILL_STALL_MS);
+    assert.strictEqual(img.src, STILL + '?retry=1');
+    assert.ok(!shown(poster));
+  });
+
+  it(`gives up after ${POSTER_STILL_TRIES} tries: the poster stays, its play mark on the bare letterbox`, () => {
+    const { poster, img, live, fire } = setup();
+    for (let n = 1; n < POSTER_STILL_TRIES; n += 1) {
+      img.dispatch('error');
+      fire(POSTER_STILL_RETRY_MS);
+      assert.strictEqual(img.src, STILL + '?retry=' + n);
+    }
+    img.dispatch('error');
+    assert.strictEqual(live(POSTER_STILL_RETRY_MS).length, 0);
+    assert.strictEqual(live(POSTER_STILL_STALL_MS).length, 0);
+    assert.ok(poster.el.parentNode, 'the poster still covers the player');
+    assert.ok(!shown(poster));
+  });
+
+  it('a decode that settles after the still was asked for again does not show the old picture', async () => {
+    const { poster, img, fire } = setup();
+    let decoded;
+    img.decodeResult = new Promise((r) => { decoded = r; });
+    img.dispatch('load');
+    fire(POSTER_STILL_STALL_MS);
+    decoded();
+    await settle();
+    assert.ok(!shown(poster));
+  });
+
+  it('remove cancels the retries', () => {
+    const { poster, img, timers } = setup();
+    img.dispatch('error');
+    poster.remove();
+    assert.ok(timers.every((t) => !t.live));
   });
 });
 
