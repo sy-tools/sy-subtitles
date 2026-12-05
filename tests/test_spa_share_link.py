@@ -77,6 +77,7 @@ def _route_trees(pg, by_ref):
 
 
 @YT
+@pytest.mark.mobile
 def test_the_link_opens_the_video_fullscreen_with_its_subtitles(server, page):  # noqa: F811
     _open(page, server)
     assert page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
@@ -85,6 +86,7 @@ def test_the_link_opens_the_video_fullscreen_with_its_subtitles(server, page):  
 
 
 @YT
+@pytest.mark.mobile
 def test_nothing_but_the_player_is_on_the_page(server, page):  # noqa: F811
     _open(page, server)
     for sel in ("#freshness-bar", "#view-preview .header", ".preview-list", "#talk-nav", ".controls"):
@@ -100,6 +102,7 @@ def test_the_link_needs_no_passphrase(server, page):  # noqa: F811
 
 
 @YT
+@pytest.mark.mobile
 def test_subtitles_below_the_video(server, page):  # noqa: F811
     _open(page, server, "u=1")
     assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
@@ -107,6 +110,7 @@ def test_subtitles_below_the_video(server, page):  # noqa: F811
 
 
 @YT
+@pytest.mark.mobile
 def test_the_language_the_link_names(server, page):  # noqa: F811
     _route_trees(page, {"main": TREE_EN})
     _open(page, server, "l=en")
@@ -114,18 +118,21 @@ def test_the_language_the_link_names(server, page):  # noqa: F811
 
 
 @YT
+@pytest.mark.mobile
 def test_the_link_starts_at_its_moment(server, page):  # noqa: F811
     _open(page, server, "t=7")
     page.wait_for_function("window._vimeoPlayer._currentTime === 7")
 
 
 @YT
+@pytest.mark.mobile
 def test_the_subtitle_size_the_link_names(server, page):  # noqa: F811
     _open(page, server, "z=1.5")
     assert page.evaluate("document.documentElement.style.getPropertyValue('--preview-subs-scale')") == "1.5"
 
 
 @YT
+@pytest.mark.mobile
 def test_the_size_below_the_video_is_not_kept_as_this_device_s(server, page):  # noqa: F811
     page.add_init_script("localStorage.setItem('sy.fs_below_scale', '1.2')")
     _open(page, server, "u=1&z=0.8")
@@ -181,6 +188,7 @@ def test_edits_kept_on_this_device_are_not_shown(server, page):  # noqa: F811
 
 
 @YT
+@pytest.mark.mobile
 def test_an_unknown_link_says_so(server, page):  # noqa: F811
     page.goto(f"{server}/index.html#/s/0000000000")
     page.wait_for_selector("#share-note", state="visible")
@@ -228,6 +236,7 @@ def test_the_mark_key_does_nothing(server, page):  # noqa: F811
 
 
 @YT
+@pytest.mark.mobile
 def test_the_static_page_shows_the_app_with_its_choices_at_its_own_address(server, page):  # noqa: F811
     sp = share_pages.SharePage(TOKEN, TALK, VIDEO, "Test Talk", "01.01.2001", "")
     body = share_pages.page_html(sp, f"{server}/")
@@ -362,6 +371,7 @@ def test_the_share_button_sits_right_of_the_download(server, page):  # noqa: F81
 
 
 @YT
+@pytest.mark.mobile
 def test_copying_the_link_with_subtitles_over_the_video(server, page):  # noqa: F811
     _open_preview(page, server)
     page.click("#btn-share")
@@ -371,6 +381,7 @@ def test_copying_the_link_with_subtitles_over_the_video(server, page):  # noqa: 
 
 
 @YT
+@pytest.mark.mobile
 def test_copying_the_link_with_subtitles_below_from_the_moment_shown(server, page):  # noqa: F811
     _open_preview(page, server)
     page.evaluate("window._vimeoPlayer._setTime(125.6)")
@@ -384,6 +395,7 @@ def test_copying_the_link_with_subtitles_below_from_the_moment_shown(server, pag
 
 
 @YT
+@pytest.mark.mobile
 def test_the_link_carries_the_language_and_size_on_screen(server, page):  # noqa: F811
     page.add_init_script(f"localStorage.setItem('sy.preview_subs_h.{TALK}.{VIDEO}', '180')")
     _route_trees(page, {"main": TREE_EN})
@@ -414,6 +426,7 @@ def test_the_not_found_page_never_opens_another_host(server, page):  # noqa: F81
 
 
 @YT
+@pytest.mark.mobile
 def test_the_player_has_no_fullscreen_of_its_own(server, page):  # noqa: F811
     # Its own fullscreen would show the video alone, without the subtitles.
     _open(page, server)

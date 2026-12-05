@@ -17,8 +17,34 @@ from tools.srt_utils import parse_srt
 # — under xdist just the worker, so the test fails and the rest of the shard runs on.
 E2E_TEST_TIMEOUT_S = 120
 
+# The phone the browser tests run as, if any: ci.yml's mobile lane runs the
+# `mobile` tests once per profile. Each is a Playwright device descriptor (a
+# phone's viewport, scale, touch and user agent) in the engine that phone runs:
+# every iPhone browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
+# Firefox has no mobile emulation in Playwright, so it has no profile.
+DEVICES = {"iphone": ("iPhone 13", "webkit"), "pixel": ("Pixel 7", "chromium")}
+E2E_DEVICE = os.environ.get("SY_E2E_DEVICE", "")
+if E2E_DEVICE and E2E_DEVICE not in DEVICES:
+    raise pytest.UsageError(f"SY_E2E_DEVICE={E2E_DEVICE!r}: expected one of {sorted(DEVICES)}")
+_PHONE_ENGINE = DEVICES[E2E_DEVICE][1] if E2E_DEVICE else None
+
 # The engine the browser tests run in: ci.yml runs the e2e lane once per engine.
-E2E_BROWSER = os.environ.get("SY_E2E_BROWSER", "chromium")
+E2E_BROWSER = os.environ.get("SY_E2E_BROWSER") or _PHONE_ENGINE or "chromium"
+if _PHONE_ENGINE not in (None, E2E_BROWSER):
+    raise pytest.UsageError(f"SY_E2E_DEVICE={E2E_DEVICE} runs in {_PHONE_ENGINE}, not {E2E_BROWSER}")
+# The lane's name, as the mobile defects below are filed under.
+E2E_PROFILE = f"{E2E_BROWSER}-mobile" if E2E_DEVICE else E2E_BROWSER
+
+# A phone for a `mobile` test that makes its own context where no profile is
+# set (the desktop lanes run every `mobile` test too): the iPhone's shape.
+PHONE = {
+    "viewport": {"width": 390, "height": 664},
+    "screen": {"width": 390, "height": 844},
+    "device_scale_factor": 3,
+    "has_touch": True,
+    # Firefox ignores is_mobile, and then never returns from a set_viewport_size.
+    **({} if E2E_BROWSER == "firefox" else {"is_mobile": True}),
+}
 
 # WebKit on macOS follows Safari's default: Tab skips buttons and links, and
 # Option+Tab reaches every focusable element. Its Linux build tabs to everything.
@@ -97,9 +123,37 @@ def _webkit_app_defect(nodeid):
     return WEBKIT_APP_DEFECTS[nodeid]
 
 
+# Real app defects a phone profile shows. Each is expected to fail under that
+# profile, strictly, as the WebKit ones are; webkit-mobile is WebKit, so
+# WEBKIT_APP_DEFECTS stand there as well.
+_MENU_OFF_SCREEN = (
+    "chromium-mobile: at 412px the preview's download and share menus hang left from icons"
+    " that no longer end their row, so they open past the screen's left edge"
+)
+_HEADER_MENU = "tests/test_spa_mobile_e2e.py::test_a_header_menu_opens_inside_the_screen"
+MOBILE_APP_DEFECTS = {
+    "webkit-mobile": {},
+    "chromium-mobile": {
+        f"{_HEADER_MENU}[export]": _MENU_OFF_SCREEN,
+        f"{_HEADER_MENU}[share]": _MENU_OFF_SCREEN,
+        "tests/test_spa_share_link.py::test_copying_the_link_with_subtitles_below_from_the_moment_shown[youtube]": (
+            _MENU_OFF_SCREEN
+        ),
+    },
+}
+
+
+def _app_defect(nodeid):
+    if E2E_DEVICE and nodeid in MOBILE_APP_DEFECTS[E2E_PROFILE]:
+        return MOBILE_APP_DEFECTS[E2E_PROFILE][nodeid]
+    return E2E_BROWSER == "webkit" and _webkit_app_defect(nodeid)
+
+
 def pytest_collection_modifyitems(config, items):
     for item in items:
-        defect = E2E_BROWSER == "webkit" and _webkit_app_defect(item.nodeid)
+        if E2E_DEVICE and item.get_closest_marker("e2e") and not item.get_closest_marker("mobile"):
+            item.add_marker(pytest.mark.skip(reason=f"SY_E2E_DEVICE={E2E_DEVICE}: not a `mobile` test"))
+        defect = _app_defect(item.nodeid)
         if defect:
             item.add_marker(pytest.mark.xfail(strict=True, reason=defect))
         if item.get_closest_marker("e2e") and not item.get_closest_marker("timeout"):
@@ -171,8 +225,20 @@ def browser():
         pytest.skip("playwright not installed")
     with sync_playwright() as p:
         b = getattr(p, E2E_BROWSER).launch()
-        yield OfflineBrowser(b, init_scripts=INIT_SCRIPTS)
+        device = {}
+        if E2E_DEVICE:
+            device = dict(p.devices[DEVICES[E2E_DEVICE][0]])
+            device.pop("default_browser_type")
+        yield OfflineBrowser(b, init_scripts=INIT_SCRIPTS, context_defaults=device)
         b.close()
+
+
+@pytest.fixture
+def phone(browser):
+    """A context shaped as a phone: the profile's own where one is set, else PHONE."""
+    ctx = browser.new_context(**({} if E2E_DEVICE else PHONE))
+    yield ctx
+    ctx.close()
 
 
 @pytest.fixture(autouse=True)

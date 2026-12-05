@@ -32,7 +32,7 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 NEEDS_CODE = "needs.changes.outputs.code == 'true'"
 NEEDS_DATA = "needs.changes.outputs.data == 'true'"
 
-LANES_THAT_READ_NO_TALK_DATA = ("lint", "test-e2e", "test-js")
+LANES_THAT_READ_NO_TALK_DATA = ("lint", "test-e2e", "test-e2e-mobile", "test-js")
 
 DATA_ONLY_CHANGES = [
     pytest.param(("talks/2000-01-01_x/main/source/whisper.json",), id="whisper"),

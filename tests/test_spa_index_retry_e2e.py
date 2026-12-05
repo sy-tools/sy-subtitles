@@ -31,6 +31,7 @@ def _serve_trees(pg):
     )
 
 
+@pytest.mark.mobile
 def test_a_failed_index_load_says_the_talk_list_failed_not_a_transcript(server, page):  # noqa: F811
     _fail_trees(page)
     goto_spa(page, server)
@@ -40,6 +41,7 @@ def test_a_failed_index_load_says_the_talk_list_failed_not_a_transcript(server, 
     assert not text.startswith(page.evaluate("t('review.load_error').split('{err}')[0]"))
 
 
+@pytest.mark.mobile
 def test_try_again_loads_the_index_once_the_network_answers(server, page):  # noqa: F811
     _fail_trees(page)
     goto_spa(page, server)

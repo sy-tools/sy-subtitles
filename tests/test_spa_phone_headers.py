@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 import pytest
 
+from tests.conftest import E2E_DEVICE
 from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
     MOCK_TREE,
     SAMPLE_META,
@@ -28,7 +29,10 @@ from tests.test_view_header_contract import INDEX_ROUTE, ROUTES, Route, Rows
 pytestmark = pytest.mark.e2e
 
 DEVICES = {
-    "phone": {
+    # Under a phone profile (conftest.E2E_DEVICE) the phone is that one, at its own size.
+    "phone": {}
+    if E2E_DEVICE
+    else {
         "viewport": {"width": 390, "height": 844},
         "is_mobile": True,
         "has_touch": True,
@@ -176,6 +180,7 @@ def opened(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", ALL_PAGES)
+@pytest.mark.mobile
 def test_header_keeps_to_its_rows_on_a_phone(measured, prefix, signed_in, locale):
     rows = PAGES[prefix].phone_rows.signed_in if signed_in else PAGES[prefix].phone_rows.signed_out
     header = measured("phone", locale, prefix, signed_in)
@@ -185,6 +190,7 @@ def test_header_keeps_to_its_rows_on_a_phone(measured, prefix, signed_in, locale
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", ALL_PAGES)
+@pytest.mark.mobile
 def test_title_stays_on_one_line_on_a_phone(measured, prefix, signed_in, locale):
     header = measured("phone", locale, prefix, signed_in)
     assert header["title_height"] <= ROW, f"title row wraps: {header}"
@@ -193,6 +199,7 @@ def test_title_stays_on_one_line_on_a_phone(measured, prefix, signed_in, locale)
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", ALL_PAGES)
+@pytest.mark.mobile
 def test_header_controls_take_a_finger(measured, prefix, signed_in, locale):
     header = measured("phone", locale, prefix, signed_in)
     assert not header["too_small"], (
@@ -204,6 +211,7 @@ def test_header_controls_take_a_finger(measured, prefix, signed_in, locale):
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", ALL_PAGES)
+@pytest.mark.mobile
 def test_header_does_not_push_the_page_sideways_on_a_phone(measured, prefix, signed_in, locale):
     header = measured("phone", locale, prefix, signed_in)
     assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
@@ -212,6 +220,7 @@ def test_header_does_not_push_the_page_sideways_on_a_phone(measured, prefix, sig
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", ALL_PAGES)
+@pytest.mark.mobile
 def test_name_ends_where_its_row_or_its_pick_does_on_a_phone(measured, prefix, signed_in, locale):
     header = measured("phone", locale, prefix, signed_in)
     assert header["name_right"] is None or header["name_right"] <= header["name_limit"] + 0.5, (
@@ -229,6 +238,7 @@ TWO_ROWS = [
 
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("prefix, signed_in", TWO_ROWS)
+@pytest.mark.mobile
 def test_actions_start_under_the_title_row_on_a_phone(measured, prefix, signed_in, locale):
     header = measured("phone", locale, prefix, signed_in)
     assert header["row_two_top"] is not None, f"a header declared with two rows shows no action: {header}"
@@ -247,6 +257,7 @@ def test_the_sideways_measure_sees_a_header_wider_than_the_screen(measured):
 
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", ALL_PAGES)
+@pytest.mark.mobile
 def test_sticky_offset_is_the_height_of_the_showing_header(measured, prefix, signed_in):
     header = measured("phone", "en-US", prefix, signed_in)
     assert header["offset"] == f"{header['height']}px", f"--view-header-h is not this header's: {header}"
@@ -254,6 +265,7 @@ def test_sticky_offset_is_the_height_of_the_showing_header(measured, prefix, sig
 
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("prefix", WITH_BACK)
+@pytest.mark.mobile
 def test_back_link_is_an_arrow_that_keeps_its_name_on_a_phone(measured, prefix, locale):
     back = measured("phone", locale, prefix)["back"]
     assert back["label_width"] <= 1, f"the way home shows more than its arrow: {back}"
@@ -304,6 +316,7 @@ NOTHING_TO_PICK = "setHeaderPick(document.getElementById('review-mode-select'), 
 
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.mobile
 def test_review_title_gives_its_place_to_the_pick_that_repeats_it_on_a_phone(measured, signed_in, locale):
     header = measured("phone", locale, REVIEW, signed_in)
     assert header["pick_width"] > 0, f"the fixture talk should offer subtitles to review: {header}"
@@ -315,6 +328,7 @@ NO_ACTION_TO_SHOW = "document.getElementById('btn-sync-player').style.display = 
 
 
 @pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.mobile
 def test_a_header_with_every_action_hidden_ends_at_its_title_row_on_a_phone(measured, locale):
     header = measured("phone", locale, REVIEW, signed_in=True, first=NO_ACTION_TO_SHOW)
     assert header["row_two_top"] is None, f"an action still shows: {header}"
@@ -353,6 +367,7 @@ MENU_EDGES = """() => {
 
 @pytest.mark.parametrize("titles", [None, LONG_VIDEO_TITLES], ids=["short-titles", "long-titles"])
 @pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.mobile
 def test_the_video_menu_opens_inside_the_screen_on_a_phone(opened, locale, titles):
     pg = opened("phone", REVIEW, locale)
     if titles:
@@ -375,6 +390,7 @@ SUBTITLES_OF_A_VIDEO = "SPA.switchReviewMode('srt', 'Test-Video')"
 
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.mobile
 def test_review_title_stays_beside_a_pick_that_names_a_video_on_a_phone(measured, signed_in, locale):
     rows = ROUTES[REVIEW].phone_rows.signed_in if signed_in else ROUTES[REVIEW].phone_rows.signed_out
     header = measured("phone", locale, REVIEW, signed_in, first=SUBTITLES_OF_A_VIDEO)
@@ -388,6 +404,7 @@ def test_review_title_stays_beside_a_pick_that_names_a_video_on_a_phone(measured
     assert header["overflow"] <= 0, f"the page scrolls sideways: {header}"
 
 
+@pytest.mark.mobile
 def test_an_unknown_talk_does_not_keep_the_last_review_pick(opened):
     unknown = "2099-01-01_No-Such-Talk"
     pg = opened("phone", REVIEW)
@@ -401,6 +418,7 @@ def test_an_unknown_talk_does_not_keep_the_last_review_pick(opened):
 
 
 @pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.mobile
 def test_review_title_comes_back_where_there_is_nothing_to_pick_on_a_phone(measured, locale):
     header = measured("phone", locale, REVIEW, first=NOTHING_TO_PICK)
     assert header["pick_width"] == 0 and header["name_width"] > 0, f"a review header that names no talk: {header}"
@@ -423,6 +441,7 @@ LONG_VIDEO_NAME = (
 
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.mobile
 def test_preview_title_stays_beside_the_pick_that_names_a_video_on_a_phone(measured, signed_in, locale):
     header = measured("phone", locale, PREVIEW, signed_in)
     assert header["pick_width"] > 0, f"the fixture talk should offer two videos to pick from: {header}"
@@ -438,6 +457,7 @@ def test_preview_title_stays_beside_the_pick_that_names_a_video_on_a_phone(measu
 
 
 @pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.mobile
 def test_preview_pick_takes_two_fifths_of_the_row_at_most_on_a_phone(measured, locale):
     header = measured("phone", locale, PREVIEW, first=LONG_VIDEO_NAME)
     assert abs(header["pick_width"] - 0.4 * header["bar_width"]) <= 1, (
@@ -449,7 +469,7 @@ def test_preview_pick_takes_two_fifths_of_the_row_at_most_on_a_phone(measured, l
 
 
 @pytest.mark.parametrize("locale", LOCALES)
-@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("device", [pytest.param("phone", marks=pytest.mark.mobile), "desktop"])
 def test_preview_of_a_talk_with_one_video_offers_no_pick_and_names_the_video(measured, device, locale):
     header = measured(device, locale, PREVIEW, meta=ONE_VIDEO_META)
     assert header["pick_width"] == 0, f"a pick with nothing to pick from: {header}"
@@ -462,6 +482,7 @@ def test_preview_of_a_talk_with_one_video_offers_no_pick_and_names_the_video(mea
 PICK_LEFT_SHOWING = "setHeaderPick(document.getElementById('preview-video-select'), true)"
 
 
+@pytest.mark.mobile
 def test_preview_of_a_talk_with_one_video_puts_away_the_pick_left_showing(
     browser,
     server,  # noqa: F811
@@ -530,6 +551,7 @@ MARKERS = "SPA.setPreviewMode('marker')"
 
 
 @pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.mobile
 def test_preview_actions_of_the_marker_mode_wrap_inside_the_screen_on_a_phone(measured, locale):
     # Signed out, the mode brings its own pair of buttons, and they are not the edit mode's.
     header = measured("phone", locale, PREVIEW, first=MARKERS)
@@ -548,6 +570,7 @@ ROWS_WITH_CLEAR_ALL = Rows(signed_out=4, signed_in=3)
 
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
+@pytest.mark.mobile
 def test_preview_header_with_work_to_clear_takes_one_row_more_at_most_on_a_phone(measured, signed_in, locale):
     header = measured("phone", locale, PREVIEW, signed_in, first=ONE_EDIT_PENDING)
     rows = ROWS_WITH_CLEAR_ALL.signed_in if signed_in else ROWS_WITH_CLEAR_ALL.signed_out
@@ -561,6 +584,7 @@ def test_preview_header_with_work_to_clear_takes_one_row_more_at_most_on_a_phone
 @pytest.mark.parametrize("locale", LOCALES)
 @pytest.mark.parametrize("signed_in", AUTH)
 @pytest.mark.parametrize("prefix", [WATCH, WATCH_VIDEO])
+@pytest.mark.mobile
 def test_watch_header_is_the_title_row_alone_on_a_phone(measured, prefix, signed_in, locale):
     header = measured("phone", locale, prefix, signed_in)
     assert header["row_two_top"] is None, f"a talk's switch or action shows on the watch page: {header}"
@@ -569,6 +593,7 @@ def test_watch_header_is_the_title_row_alone_on_a_phone(measured, prefix, signed
     assert header["name_width"] > 0, f"a watch header that names nothing: {header}"
 
 
+@pytest.mark.mobile
 def test_watch_header_drops_the_controls_of_the_talk_left_behind(opened):
     pg = opened("phone", PREVIEW)
     talk = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
@@ -594,6 +619,7 @@ SHOWING = """async () => {
 }"""
 
 
+@pytest.mark.mobile
 def test_sticky_offset_follows_navigation_inside_the_page(opened):
     pg = opened("phone", INDEX_ROUTE)
     seen = []

@@ -41,6 +41,9 @@ pytest tests/ -n auto -m "not e2e"
 # Only the browser E2E
 pytest tests/ -n auto -m e2e
 
+# The phone tests as an iPhone (WebKit) or a Pixel (Chromium)
+SY_E2E_DEVICE=iphone pytest tests/ -n auto -m mobile
+
 # Boot smoke — the ~2s gate that proves the SPA actually boots+renders+styles
 pytest -m smoke
 ```
@@ -48,6 +51,7 @@ pytest -m smoke
 | Marker | Meaning |
 |--------|---------|
 | `e2e` | Browser/Playwright tests — slow, need `playwright install chromium` (and `firefox`, `webkit`). CI runs them in all three engines (WebKit stands in for every browser on an iPhone); locally `SY_E2E_BROWSER=firefox` or `=webkit` picks the engine (default `chromium`). |
+| `mobile` | Browser tests whose assertions hold on a phone (touch, a portrait or sideways screen, the phone header). They run in every desktop lane as well; CI's `test-e2e-mobile` lane runs them alone as an iPhone in WebKit (`webkit-mobile`) and a Pixel in Chromium (`chromium-mobile`). Locally `SY_E2E_DEVICE=iphone` or `=pixel` with `-m mobile` (the engine follows the phone; desktop tests are skipped). A defect a phone shows goes in `MOBILE_APP_DEFECTS` (`tests/conftest.py`), strict, like the WebKit ones. Mark only what a phone can do: no hover, no keyboard, no desktop-sized window. |
 | `smoke` | Fast boot smoke (`tests/test_spa_boot_smoke.py`) — also tagged `e2e`. See below. |
 | `integration` | Multi-component / subprocess tests (e.g. dry-run matrix). |
 | `golden` | Regression over shipped talk corpora. |

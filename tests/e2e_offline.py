@@ -52,10 +52,13 @@ GUARD = Guard()
 
 
 class OfflineBrowser:
-    def __init__(self, browser, guard=GUARD, init_scripts=()):
+    def __init__(self, browser, guard=GUARD, init_scripts=(), context_defaults=None):
         self._browser = browser
         self._guard = guard
         self._init_scripts = tuple(init_scripts)
+        # A device profile (conftest.E2E_DEVICE): every context starts as that
+        # phone, and what a test asks for itself (a viewport, a locale) wins.
+        self._context_defaults = dict(context_defaults or {})
 
     def _prepare(self, context):
         self._guard.attach(context)
@@ -63,12 +66,12 @@ class OfflineBrowser:
             context.add_init_script(script)
 
     def new_context(self, *args, **kwargs):
-        context = self._browser.new_context(*args, **kwargs)
+        context = self._browser.new_context(*args, **{**self._context_defaults, **kwargs})
         self._prepare(context)
         return context
 
     def new_page(self, *args, **kwargs):
-        page = self._browser.new_page(*args, **kwargs)
+        page = self._browser.new_page(*args, **{**self._context_defaults, **kwargs})
         self._prepare(page.context)
         return page
 

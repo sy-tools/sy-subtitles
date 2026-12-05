@@ -181,6 +181,35 @@ def test_the_e2e_lane_runs_in_chromium_firefox_and_webkit() -> None:
     )
 
 
+def _mobile_pytest_step() -> dict:
+    steps = _load()["jobs"]["test-e2e-mobile"]["steps"]
+    return next(step for step in steps if step.get("run", "").startswith("pytest"))
+
+
+def test_the_mobile_lane_runs_as_an_iphone_in_webkit_and_as_a_pixel_in_chromium() -> None:
+    """Every iPhone browser is WebKit and Android's are Blink: a phone the lane
+    leaves out is one a layout that only breaks on a phone ships to."""
+    job = _load()["jobs"]["test-e2e-mobile"]
+    profiles = {p["profile"]: (p["browser"], p["device"]) for p in job["strategy"]["matrix"]["include"]}
+    assert profiles == {"webkit-mobile": ("webkit", "iphone"), "chromium-mobile": ("chromium", "pixel")}
+    assert profiles.keys() == {f"{browser}-mobile" for browser, _ in profiles.values()}, (
+        "conftest files a mobile defect under the profile named after its engine"
+    )
+    env = _mobile_pytest_step()["env"]
+    assert env["SY_E2E_BROWSER"] == "${{ matrix.browser }}"
+    assert env["SY_E2E_DEVICE"] == "${{ matrix.device }}"
+    runs = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "playwright install ${{ matrix.browser }}" in runs.replace(" --only-shell", "")
+
+
+def test_the_mobile_lane_runs_the_mobile_tests_alone() -> None:
+    """Desktop tests (a hover, a keyboard, a 1280px window) say nothing on a
+    phone; the desktop lanes already run every mobile test too."""
+    run = _mobile_pytest_step()["run"]
+    assert re.search(r"-m mobile(\s|$)", run), run
+    assert "--shard-id" not in run, "one shard per profile: a --num-shards here needs a shard list beside it"
+
+
 def test_every_e2e_test_runs_once_per_browser() -> None:
     """pytest-shard splits by --num-shards: a count that drifts from the shard
     list either drops tests or runs some twice, silently."""

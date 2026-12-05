@@ -1073,6 +1073,7 @@ class TestSeekToClearsPausedEagerly:
 
 
 class TestMobileViewport:
+    @pytest.mark.mobile
     def test_mobile_defaults_sync_player_bar_to_22vh(self, server, page):  # noqa: F811
         page.set_viewport_size({"width": 375, "height": 812})
         _goto_review_srt(page, server)
@@ -1558,6 +1559,7 @@ class TestFollowCenteringBelowBar:
             assert d["rowTop"] >= d["barBottom"] - 1, f"At t={t_sec}s: row hidden behind bar: {d!r}"
             assert d["rowBottom"] <= d["viewportH"] + 1, f"At t={t_sec}s: row past bottom of viewport: {d!r}"
 
+    @pytest.mark.mobile
     def test_row_below_bar_at_mobile_22vh(self, server, page):  # noqa: F811
         """Centering math must work at mobile viewport (22vh ≈ 179px bar)."""
         self._install_long_srt(page)

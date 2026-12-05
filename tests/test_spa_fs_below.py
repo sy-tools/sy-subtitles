@@ -73,7 +73,7 @@ def _state(pg):
     )
 
 
-@pytest.mark.parametrize(("vw", "vh"), [(1280, 800), (2560, 1080), (844, 390)])
+@pytest.mark.parametrize(("vw", "vh"), [(1280, 800), (2560, 1080), pytest.param(844, 390, marks=pytest.mark.mobile)])
 @pytest.mark.parametrize("provider", ["vimeo", "yt"])
 def test_the_band_spans_the_screen_under_the_video(page, vw, vh, provider):  # noqa: F811
     _enter_below(page, vw, vh, provider=provider)
@@ -172,7 +172,7 @@ def test_a_16_9_screen_opens_at_the_overlay_layouts_font(page):  # noqa: F811
     assert _state(page)["font"] == pytest.approx(1920 * 0.04, abs=0.6)
 
 
-@pytest.mark.parametrize(("vw", "vh"), [(390, 844), (1280, 800)])
+@pytest.mark.parametrize(("vw", "vh"), [pytest.param(390, 844, marks=pytest.mark.mobile), (1280, 800)])
 def test_the_band_never_takes_more_than_its_share_of_the_height(page, vw, vh):  # noqa: F811
     page.evaluate("() => document.documentElement.style.setProperty('--fs-below-scale', '4')")
     _enter_below(page, vw, vh)

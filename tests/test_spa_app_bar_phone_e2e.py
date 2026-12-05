@@ -17,7 +17,7 @@ from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
     wire_spa_mocks,
 )
 
-pytestmark = pytest.mark.e2e
+pytestmark = [pytest.mark.e2e, pytest.mark.mobile]
 
 TALK = "2001-01-01_Test-Talk"
 META = SAMPLE_META + "amruta_url: 'https://www.amruta.org/2001/01/01/test-talk/'\n"

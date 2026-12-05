@@ -100,6 +100,7 @@ def smoke_page(browser):
 _UNSTYLED_BG = {"rgba(0, 0, 0, 0)", "transparent", ""}
 
 
+@pytest.mark.mobile
 def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page):
     page = smoke_page
     # pageerror = an UNCAUGHT JS exception. That is the unambiguous "app is
@@ -133,6 +134,7 @@ def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page
     assert not page_errors, "uncaught JS error(s) during boot:\n  " + "\n  ".join(page_errors)
 
 
+@pytest.mark.mobile
 def test_the_boot_loader_gives_way_to_the_index(smoke_server, smoke_page):
     """The centred loading mark must hand over, not linger.
 
@@ -264,6 +266,7 @@ def test_the_settings_menu_ends_with_the_tutorials_then_the_watch_page(index_pag
     assert last.locator("svg").count() == 1
 
 
+@pytest.mark.mobile
 def test_the_help_sheet_opens_over_the_index_with_the_catalog(index_page):
     page = index_page
     page_errors = []
@@ -290,6 +293,7 @@ def test_the_help_sheet_opens_over_the_index_with_the_catalog(index_page):
     assert not page_errors, "uncaught JS error(s) opening the help sheet:\n  " + "\n  ".join(page_errors)
 
 
+@pytest.mark.mobile
 def test_a_shared_link_opens_the_sheet_on_that_video(smoke_server, smoke_page):
     page = smoke_page
     page_errors = []
