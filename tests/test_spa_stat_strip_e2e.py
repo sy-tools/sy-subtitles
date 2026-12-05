@@ -39,6 +39,12 @@ CORPUS_SIZED_NUMBERS = "document.querySelectorAll('#stats-bar .num').forEach((n)
 STRIP = """async (touchMin) => {
   await document.fonts.ready;
   const bar = document.getElementById('stats-bar');
+  // The index rises into place (.sy-enter), and WebKit reads a moving box
+  // where it is at that instant, even within one task: chips of one row, read
+  // one after another, would land on different pixels.
+  const moving = () => document.getAnimations()
+    .filter((a) => a.playState !== 'finished' && a.effect.target && a.effect.target.contains(bar));
+  while (moving().length) await Promise.allSettled(moving().map((a) => a.finished));
   const cards = [...bar.children];
   const box = (e) => e.getBoundingClientRect();
   const style = getComputedStyle(cards[0]);
@@ -145,6 +151,26 @@ def test_the_strip_measure_sees_a_chip_pushed_off_the_screen(browser, server):  
     finally:
         ctx.close()
     assert strip["cut_off"] and strip["page_overflow"] > 0, f"chips past the edge read as on screen: {strip}"
+
+
+# A loaded runner reads one chip some time after the one before it.
+CHIPS_READ_FAR_APART = """
+const read = Element.prototype.getBoundingClientRect;
+Element.prototype.getBoundingClientRect = function () {
+  if (this.matches('.stat-card')) { const until = performance.now() + 40; while (performance.now() < until); }
+  return read.call(this);
+};
+"""
+
+
+def test_the_strip_is_measured_once_its_entrance_has_played(browser, server):  # noqa: F811
+    ctx, pg = _visitor_page(browser, [], STATUS, signed_in=False, tree=TREE)
+    try:
+        pg.add_init_script(CHIPS_READ_FAR_APART)
+        strip = _strip(pg, server, "uk", PHONE, "all")
+    finally:
+        ctx.close()
+    assert strip["rows"] == 1, f"one row read while it was still sliding into place: {strip}"
 
 
 LAST_ROW_OF_ONE = """() => {
