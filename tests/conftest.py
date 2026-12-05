@@ -97,14 +97,14 @@ WEBKIT_DEFECT_PLATFORM = {
 
 
 def _webkit_app_defect(nodeid):
-    if E2E_BROWSER != "webkit" or nodeid not in WEBKIT_APP_DEFECTS:
+    if nodeid not in WEBKIT_APP_DEFECTS or not sys.platform.startswith(WEBKIT_DEFECT_PLATFORM.get(nodeid, "")):
         return None
-    return WEBKIT_APP_DEFECTS[nodeid] if sys.platform.startswith(WEBKIT_DEFECT_PLATFORM.get(nodeid, "")) else None
+    return WEBKIT_APP_DEFECTS[nodeid]
 
 
 def pytest_collection_modifyitems(config, items):
     for item in items:
-        defect = _webkit_app_defect(item.nodeid)
+        defect = E2E_BROWSER == "webkit" and _webkit_app_defect(item.nodeid)
         if defect:
             item.add_marker(pytest.mark.xfail(strict=True, reason=defect))
         if item.get_closest_marker("e2e") and not item.get_closest_marker("timeout"):
