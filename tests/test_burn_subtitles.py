@@ -194,7 +194,7 @@ def fake_measure(text):
 
 def kerned_measure(text):
     # 10 units a character, and a comma followed by a space kerns 3 units
-    # tighter — as PT Serif's comma/space pair really does (2.3px at 57.6px).
+    # tighter — as the original PT Serif's comma/space pair did (2.3px at 57.6px).
     return 10 * len(text) - 3 * text.count(", ")
 
 
@@ -413,7 +413,7 @@ class TestDefaults:
         assert face, "tokens.css declares no 'SY Subtitle Serif' face"
         src = re.search(r"url\('([^']+)'\)", face.group(0)).group(1)
         assert (css_dir / src).resolve() == Path(DEFAULT_FONT_FILE).resolve()
-        assert DEFAULT_FONT_NAME == "PT Serif"
+        assert DEFAULT_FONT_NAME == "SY Subtitle Serif"
 
     def test_default_font_path_is_absolute(self):
         # `python -m tools.burn_subtitles` runs from wherever the caller stands;
@@ -759,13 +759,14 @@ class TestProbeDimensions:
 # Both lines are emitted: the warning, then a resolution naming the wrong face.
 LIBASS_FALLBACK_STDERR = (
     "[Parsed_ass_0 @ 0x7f8e1c] fontselect: Using default font family: "
-    "(PT Serif, 400, 0) -> Georgia, 0, Georgia\n"
-    "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (PT Serif, 400, 0) -> Georgia, 0, Georgia\n"
+    "(SY Subtitle Serif, 400, 0) -> Georgia, 0, Georgia\n"
+    "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (SY Subtitle Serif, 400, 0) -> Georgia, 0, Georgia\n"
 )
 
 # The success case, captured the same way with --sub-fonts-dir=site/fonts.
 LIBASS_SUCCESS_STDERR = (
-    "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (PT Serif, 400, 0) -> PTSerif-Regular, 0, PTSerif-Regular\n"
+    "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (SY Subtitle Serif, 400, 0) -> "
+    "SYSubtitleSerif-Regular, 0, SYSubtitleSerif-Regular\n"
 )
 
 # Third of libass 0.17.5's trouble messages (ass_fontselect.c): the family
@@ -773,7 +774,7 @@ LIBASS_SUCCESS_STDERR = (
 # empty fonts dir, hence glyph 0x0.
 LIBASS_MISSING_GLYPH_STDERR = (
     LIBASS_SUCCESS_STDERR
-    + "[Parsed_ass_0 @ 0x7f8e1c] fontselect: failed to find any fallback with glyph 0x0 for font: (PT Serif, 400, 0)\n"
+    + "[Parsed_ass_0 @ 0x7f8e1c] fontselect: failed to find any fallback with glyph 0x0 for font: (SY Subtitle Serif, 400, 0)\n"
 )
 
 
@@ -784,8 +785,8 @@ LIBASS_MISSING_GLYPH_STDERR = (
 # every one of them permanently unrenderable.
 LIBASS_GLYPH_FALLBACK_STDERR = (
     LIBASS_SUCCESS_STDERR
-    + "[Parsed_ass_0 @ 0x7f8e1c] Glyph 0x950 not found, selecting one more font for (PT Serif, 400, 0)\n"
-    + "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (PT Serif, 400, 0) -> "
+    + "[Parsed_ass_0 @ 0x7f8e1c] Glyph 0x950 not found, selecting one more font for (SY Subtitle Serif, 400, 0)\n"
+    + "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (SY Subtitle Serif, 400, 0) -> "
     "/System/Library/Fonts/Supplemental/ITFDevanagari.ttc, -1, ITFDevanagari-Book\n"
 )
 
@@ -799,73 +800,74 @@ class TestFontSelectionError:
     """
 
     def test_default_family_warning_is_fatal(self):
-        assert font_selection_error(LIBASS_FALLBACK_STDERR, "PT Serif")
+        assert font_selection_error(LIBASS_FALLBACK_STDERR, DEFAULT_FONT_NAME)
 
     def test_resolution_to_the_requested_face_passes(self):
-        assert font_selection_error(LIBASS_SUCCESS_STDERR, "PT Serif") is None
+        assert font_selection_error(LIBASS_SUCCESS_STDERR, DEFAULT_FONT_NAME) is None
 
     def test_resolution_to_another_face_is_fatal(self):
         # The warning line alone is not what we key on: a resolution naming a
         # different face must fail even if the wording of the warning changes.
         only_resolution = LIBASS_FALLBACK_STDERR.splitlines()[1]
-        assert font_selection_error(only_resolution, "PT Serif")
+        assert font_selection_error(only_resolution, DEFAULT_FONT_NAME)
 
     def test_the_second_default_font_wording_is_fatal(self):
         # libass 0.17.5 has two of these, checked in ass_fontselect.c:
         # "Using default font family: ..." and "Using default font: ...".
         stderr = (
-            "fontselect: Using default font: (PT Serif, 400, 0) -> /System/Library/Fonts/Helvetica.ttc, -1, Helvetica"
+            "fontselect: Using default font: (SY Subtitle Serif, 400, 0) -> "
+            "/System/Library/Fonts/Helvetica.ttc, -1, Helvetica"
         )
-        assert font_selection_error(stderr, "PT Serif")
+        assert font_selection_error(stderr, DEFAULT_FONT_NAME)
 
     def test_a_missing_glyph_is_fatal_even_when_the_family_resolved(self):
         # The face is right, so the positive check alone would pass this — but
         # the frame would show tofu where Ґ should be.
         stderr = (
             LIBASS_SUCCESS_STDERR
-            + "fontselect: failed to find any fallback with glyph 0x490 for font: (PT Serif, 400, 0)\n"
+            + "fontselect: failed to find any fallback with glyph 0x490 for font: (SY Subtitle Serif, 400, 0)\n"
         )
-        assert font_selection_error(stderr, "PT Serif")
+        assert font_selection_error(stderr, DEFAULT_FONT_NAME)
 
     def test_silence_is_not_success(self):
         # No fontselect lines at all = no proof. Refuse rather than assume.
-        assert font_selection_error("", "PT Serif")
+        assert font_selection_error("", DEFAULT_FONT_NAME)
 
     def test_a_glyph_fallback_for_a_character_our_font_lacks_is_not_substitution(self):
         # The primary selection IS our font; the extra face exists only because
         # one mantra character has no glyph in PT Serif. The layout metrics all
         # come from the primary, so nothing re-wraps — refusing here vetoed a
         # two-hour render over a two-cue mantra.
-        assert font_selection_error(LIBASS_GLYPH_FALLBACK_STDERR, "PT Serif") is None
+        assert font_selection_error(LIBASS_GLYPH_FALLBACK_STDERR, DEFAULT_FONT_NAME) is None
 
     def test_a_fallback_face_without_a_primary_selection_is_still_no_proof(self):
         # Only the fallback resolution, no primary: the one face named arrived
         # through the glyph path, so the font the LAYOUT used is still unproven.
         lines = LIBASS_GLYPH_FALLBACK_STDERR.splitlines()
         stderr = "\n".join(lines[1:]) + "\n"
-        assert font_selection_error(stderr, "PT Serif")
+        assert font_selection_error(stderr, DEFAULT_FONT_NAME)
 
     def test_a_substituted_primary_is_fatal_even_with_a_glyph_fallback_after_it(self):
         # The tolerance is for the glyph path only — a wrong PRIMARY face still
         # moves every line break, fallback or no fallback.
         stderr = LIBASS_FALLBACK_STDERR + LIBASS_GLYPH_FALLBACK_STDERR.split("\n", 1)[1]
-        assert font_selection_error(stderr, "PT Serif")
+        assert font_selection_error(stderr, DEFAULT_FONT_NAME)
 
     def test_a_missing_glyph_stays_fatal_alongside_the_fallback_tolerance(self):
         # "failed to find any fallback" means tofu on screen: the runner has no
         # face at all for the character. The tolerance above must not eat it.
-        assert font_selection_error(LIBASS_MISSING_GLYPH_STDERR, "PT Serif")
+        assert font_selection_error(LIBASS_MISSING_GLYPH_STDERR, DEFAULT_FONT_NAME)
 
     def test_silence_can_be_tolerated_where_evidence_is_optional(self):
         # The encode runs at ffmpeg's default log level, which may withhold the
         # resolution line; the pre-flight probe is where proof is demanded.
-        assert font_selection_error("", "PT Serif", require_evidence=False) is None
+        assert font_selection_error("", DEFAULT_FONT_NAME, require_evidence=False) is None
 
     def test_ignores_the_case_and_hyphenation_of_the_face_name(self):
-        assert font_selection_error(LIBASS_SUCCESS_STDERR, "pt-serif") is None
+        assert font_selection_error(LIBASS_SUCCESS_STDERR, "sy-subtitle-serif") is None
 
     def test_message_names_the_offending_face(self):
-        assert "Georgia" in font_selection_error(LIBASS_FALLBACK_STDERR, "PT Serif")
+        assert "Georgia" in font_selection_error(LIBASS_FALLBACK_STDERR, DEFAULT_FONT_NAME)
 
     def test_a_wider_relative_of_the_family_is_rejected(self):
         # The whole point of the guard. "PT Serif Caption" begins with "PT Serif"
@@ -879,7 +881,7 @@ class TestFontSelectionError:
     def test_accepts_the_face_names_read_from_the_font_file(self):
         # With the TTF in hand the accepted names come from the file itself
         # (family + "family style"), not from a pattern over the requested name.
-        assert font_selection_error(LIBASS_SUCCESS_STDERR, "PT Serif", font_file=DEFAULT_FONT_FILE) is None
+        assert font_selection_error(LIBASS_SUCCESS_STDERR, DEFAULT_FONT_NAME, font_file=DEFAULT_FONT_FILE) is None
 
     def test_rejects_a_relative_of_the_family_against_the_font_file_too(self):
         stderr = "fontselect: (PT Serif, 400, 0) -> /usr/share/fonts/x.ttf, 0, PT Serif Caption"
@@ -1308,3 +1310,33 @@ class TestVendoredFont:
         cmap = TTFont(DEFAULT_FONT_FILE).getBestCmap()
         for char in "«»—’…":
             assert ord(char) in cmap, f"missing {char!r}"
+
+    def test_no_kerning_pair_reaches_across_a_seam_webkit_lays_out_apart(self):
+        # WebKit shapes a line in pieces: apart at every space (the fullscreen
+        # band also boxes each word on its own) and after a hyphen or a dash it
+        # may break at, with every space at the font's own width. A pair across
+        # such a seam kerns in Chromium, Firefox, Pillow and libass but not in
+        # WebKit, whose lines then ran wider than the burn's and wrapped apart.
+        from fontTools.ttLib import TTFont
+
+        from tools.derive_subtitle_font import kerning_pairs
+
+        font = TTFont(DEFAULT_FONT_FILE)
+        glyph = font.getBestCmap()
+        before_a_seam = {glyph[ord(c)] for c in " \u00a0-\u2013\u2014\u2026"}
+        after_a_seam = {glyph[ord(c)] for c in " \u00a0\u2014"}
+        across = {
+            (left, right) for _, left, right, _ in kerning_pairs(font) if left in before_a_seam or right in after_a_seam
+        }
+        assert not across, sorted(across)[:10]
+
+    def test_the_family_is_not_a_reserved_font_name(self):
+        # The file is a Modified Version of PT Serif, and the OFL keeps
+        # "PT Serif", "PT Sans" and "ParaType" for ParaType's own cut.
+        from fontTools.ttLib import TTFont
+
+        names = TTFont(DEFAULT_FONT_FILE)["name"]
+        for name_id in (1, 3, 4, 6, 16, 17, 21):
+            name = names.getDebugName(name_id) or ""
+            for reserved in ("PT Sans", "PT Serif", "PTSerif", "PTSans", "ParaType"):
+                assert reserved not in name, (name_id, name)

@@ -45,10 +45,13 @@ from .srt_utils import parse_srt
 # Source: Google Fonts PT Serif Web Regular v1.000W, OFL (LICENSE-PTSerif.txt).
 # Its Win metrics (upm 1000, ascent 1039, descent 286) are what make
 # LINE_ADVANCE correct and are pinned by tests.
+# Not that file as published: tools/derive_subtitle_font.py derives it from the
+# untouched original in fonts-src/, taking out the kerning WebKit cannot apply
+# (so every engine sets the burn's widths), and renames it, as the OFL requires.
 # Absolute: the CLI is run from wherever the caller stands, and a relative
 # default would only resolve from the repo root.
 DEFAULT_FONT_FILE = str(Path(__file__).resolve().parents[1] / "site" / "fonts" / "PT_Serif-Web-Regular.ttf")
-DEFAULT_FONT_NAME = "PT Serif"
+DEFAULT_FONT_NAME = "SY Subtitle Serif"
 
 # ASS FontSize is mapped onto the font's Win cell height, not CSS pixels:
 #   FontSize = css_px * (usWinAscent + usWinDescent) / unitsPerEm
@@ -138,8 +141,8 @@ def wrap_text(text, measure, max_width):
 
     A line is measured as the browser measures it: a browser shapes the text
     before it breaks it, so a line's last glyph keeps its kern with the space
-    that follows (a comma and a space kern 2.3px tighter in PT Serif at 57.6px)
-    even when the line breaks on that space. The fullscreen preview fits such a
+    that follows (a font may kern a comma into it; the vendored cut does not,
+    see DEFAULT_FONT_FILE) even when the line breaks on that space. The fullscreen preview fits such a
     word; so must this, or the burn wraps a cue the preview showed on one line.
     The rendered line then runs that kern past the limit — into WRAP_SAFETY.
     """

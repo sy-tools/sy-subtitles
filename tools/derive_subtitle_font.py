@@ -1,0 +1,176 @@
+"""Derive the subtitle face (site/fonts/) from the vendored PT Serif (fonts-src/).
+
+WebKit shapes a line in pieces and drops every kerning pair that reaches across
+a seam between them, where Chromium, Firefox, Pillow and libass apply it — so
+Safari set subtitle lines wider than the burn and wrapped cues apart. The seams:
+every space is set at the font's own space width, shaping is split where a line
+may break (after a hyphen, a dash or an ellipsis, before an em dash), and the
+fullscreen band boxes each word on its own, which WebKit does not kern across.
+No CSS setting moves any of it, so the pairs are taken out of the font, the one
+file screen and burn share: then every engine sets the same widths.
+
+The OFL reserves "PT Serif" for ParaType's own cut, so the result is renamed.
+"""
+
+import argparse
+import copy
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+
+from .burn_subtitles import DEFAULT_FONT_FILE, DEFAULT_FONT_NAME
+
+ORIGINAL_FONT_FILE = str(Path(__file__).resolve().parents[1] / "fonts-src" / "PT_Serif-Web-Regular.ttf")
+POSTSCRIPT_NAME = "SYSubtitleSerif-Regular"
+
+# A pair whose first glyph is one of these, or whose second is one of those,
+# spans a seam. U+2011 is absent on purpose: no line breaks after it.
+BEFORE_A_SEAM = " \u00a0-\u2013\u2014\u2026"
+AFTER_A_SEAM = " \u00a0\u2014"
+
+
+def derive(font):
+    """Cut the pairs across a seam and rename the family, in place; returns `font`."""
+    glyph = font.getBestCmap()
+    lefts = {glyph[ord(c)] for c in BEFORE_A_SEAM}
+    rights = {glyph[ord(c)] for c in AFTER_A_SEAM}
+    if "kern" in font:
+        table = font["kern"].kernTables[0].kernTable
+        for left, right in [pair for pair in table if pair[0] in lefts or pair[1] in rights]:
+            del table[left, right]
+    for lookup in font["GPOS"].table.LookupList.Lookup:
+        for sub in lookup.SubTable if lookup.LookupType == 2 else ():
+            if sub.Format == 1:
+                _cut_glyph_pairs(sub, lefts, rights)
+            else:
+                _cut_class_pairs(sub, lefts, rights)
+    if "DSIG" in font:
+        # It signs the original bytes.
+        del font["DSIG"]
+    _rename(font)
+    return font
+
+
+def _cut_glyph_pairs(sub, lefts, rights):
+    kept = []
+    for left, pair_set in zip(sub.Coverage.glyphs, sub.PairSet, strict=True):
+        if left in lefts:
+            continue
+        pair_set.PairValueRecord = [r for r in pair_set.PairValueRecord if r.SecondGlyph not in rights]
+        pair_set.PairValueCount = len(pair_set.PairValueRecord)
+        if pair_set.PairValueRecord:
+            kept.append((left, pair_set))
+    sub.Coverage.glyphs = [left for left, _ in kept]
+    sub.PairSet = [pair_set for _, pair_set in kept]
+    sub.PairSetCount = len(sub.PairSet)
+
+
+def _cut_class_pairs(sub, lefts, rights):
+    # A class that also holds a glyph off the seam is split first, so that
+    # glyph keeps every pair it had.
+    first, second = sub.ClassDef1.classDefs, sub.ClassDef2.classDefs
+    covered = sub.Coverage.glyphs
+    for c in sorted({first.get(g, 0) for g in lefts if g in covered}):
+        members = {g for g in covered if first.get(g, 0) == c}
+        if members <= lefts:
+            row = sub.Class1Record[c]
+        else:
+            row = copy.deepcopy(sub.Class1Record[c])
+            sub.Class1Record.append(row)
+            for g in members & lefts:
+                first[g] = sub.Class1Count
+            sub.Class1Count += 1
+        for record in row.Class2Record:
+            _zero(record)
+    for c in sorted({second.get(g, 0) for g in rights}):
+        members = {g for g, k in second.items() if k == c}
+        if members <= rights:
+            column = c
+        else:
+            column = sub.Class2Count
+            for row in sub.Class1Record:
+                row.Class2Record.append(copy.deepcopy(row.Class2Record[c]))
+            for g in members & rights:
+                second[g] = column
+            sub.Class2Count += 1
+        for row in sub.Class1Record:
+            _zero(row.Class2Record[column])
+
+
+def _zero(record):
+    for value in (record.Value1, record.Value2):
+        for field in vars(value) if value is not None else ():
+            setattr(value, field, 0)
+
+
+def _rename(font):
+    for record in font["name"].names:
+        text = record.toUnicode()
+        if record.nameID in (1, 4, 16, 18, 21):
+            text = text.replace("PT Serif", DEFAULT_FONT_NAME)
+        elif record.nameID == 3:
+            text = f"SY Subtitles: {DEFAULT_FONT_NAME}: 2026"
+        elif record.nameID == 6:
+            text = POSTSCRIPT_NAME
+        elif record.nameID == 5:
+            text += "; SY Subtitles: no kerning across a line-break opportunity"
+        else:
+            continue
+        record.string = text
+
+
+def kerning_pairs(font):
+    """Every adjustment a pair of glyphs gets, as (source, left, right, values).
+
+    A class-kerned pair is listed glyph by glyph, so two fonts that kern the
+    same glyphs the same way compare equal however their classes are cut.
+    """
+    pairs = set()
+    if "kern" in font:
+        table = font["kern"].kernTables[0].kernTable
+        pairs |= {("kern", left, right, (v,)) for (left, right), v in table.items() if v}
+    order = font.getGlyphOrder()
+    for i, lookup in enumerate(font["GPOS"].table.LookupList.Lookup):
+        for j, sub in enumerate(lookup.SubTable if lookup.LookupType == 2 else ()):
+            source = f"GPOS {i}.{j}"
+            if sub.Format == 1:
+                for left, pair_set in zip(sub.Coverage.glyphs, sub.PairSet, strict=True):
+                    for record in pair_set.PairValueRecord:
+                        if values := _values(record):
+                            pairs.add((source, left, record.SecondGlyph, values))
+                continue
+            first, second = sub.ClassDef1.classDefs, sub.ClassDef2.classDefs
+            members = {}
+            for g in order:
+                members.setdefault(second.get(g, 0), []).append(g)
+            for left in sub.Coverage.glyphs:
+                for column, record in enumerate(sub.Class1Record[first.get(left, 0)].Class2Record):
+                    if values := _values(record):
+                        pairs |= {(source, left, right, values) for right in members.get(column, ())}
+    return pairs
+
+
+def _values(record):
+    return tuple(
+        (n, field, getattr(value, field))
+        for n, value in enumerate((record.Value1, record.Value2))
+        if value is not None
+        for field in sorted(vars(value))
+        if getattr(value, field)
+    )
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Derive the subtitle face from PT Serif: no kerning pair across a seam WebKit "
+        "lays out apart, family renamed. Run it after replacing the vendored original."
+    )
+    parser.add_argument("--source", default=ORIGINAL_FONT_FILE, help="the untouched PT Serif TTF")
+    parser.add_argument("--output", default=DEFAULT_FONT_FILE, help="where the subtitle face is written")
+    args = parser.parse_args(argv)
+    # The timestamp is kept so that the same source derives the same file.
+    derive(TTFont(args.source, recalcTimestamp=False)).save(args.output)
+
+
+if __name__ == "__main__":
+    main()

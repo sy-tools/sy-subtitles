@@ -1272,8 +1272,9 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   letter-spacing: normal;
   font-feature-settings: normal;
   /* Kerning set, not left to `auto`: Firefox then skips the pairs that take
-     in a space, which the burn applies and PT Serif has over a hundred of,
-     and runs every line a few px wider than the burn does. */
+     in a space, which the burn applies, and runs a line wider than the burn
+     does in any face that has them (the subtitle face is cut without them,
+     for WebKit's sake — tools/burn_subtitles.py, DEFAULT_FONT_FILE). */
   font-kerning: normal;
   text-rendering: geometricPrecision;
   /* A fraction of the video width, held inside the burn's band of the video

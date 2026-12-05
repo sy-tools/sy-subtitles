@@ -1,3 +1,14 @@
+PT_Serif-Web-Regular.ttf in this directory is a Modified Version of PT Serif
+Web Regular 1.000W under the SIL Open Font License below, renamed
+"SY Subtitle Serif" (PostScript name SYSubtitleSerif-Regular) because the
+Reserved Font Names may not be used by a Modified Version. It differs from
+the original only in its kerning, its names and its dropped digital
+signature: every kerning pair that has a space or a no-break space on either
+side, starts with a hyphen-minus, an en dash, an em dash or an ellipsis, or
+ends with an em dash is removed from the GPOS and kern tables. The original
+is kept untouched in fonts-src/ of the source repository; regenerate this
+file with `python -m tools.derive_subtitle_font`.
+
 Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public),
 with Reserved Font Names "PT Sans", "PT Serif" and "ParaType".
 

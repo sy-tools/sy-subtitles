@@ -17,7 +17,8 @@ from tools.burn_subtitles import (
 )
 
 LIBASS_SUCCESS_STDERR = (
-    "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (PT Serif, 400, 0) -> PTSerif-Regular, 0, PTSerif-Regular\n"
+    "[Parsed_ass_0 @ 0x7f8e1c] fontselect: (SY Subtitle Serif, 400, 0) -> "
+    "SYSubtitleSerif-Regular, 0, SYSubtitleSerif-Regular\n"
 )
 
 PLAN = FramePlan(
