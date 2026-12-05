@@ -242,3 +242,19 @@ def test_the_not_found_page_opens_from_the_home_screen_as_an_app_too():
     assert '<meta name="mobile-web-app-capable" content="yes">' in html
     assert '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' in html
     assert not re.search(r"""rel=["']?manifest""", html)
+
+
+def _viewport(html):
+    m = re.search(r'<meta name="viewport" content="([^"]*)">', html)
+    assert m, "no viewport meta"
+    return m.group(1)
+
+
+def test_the_page_lays_itself_out_under_the_notch_too(tmp_path):
+    # Without cover, a Home Screen app launched in portrait and turned is laid
+    # out between the safe areas, and iOS paints the sides around it black.
+    assert "viewport-fit=cover" in _viewport(_pages_html(tmp_path, "T")["main"])
+
+
+def test_the_not_found_page_lays_itself_out_under_the_notch_too():
+    assert "viewport-fit=cover" in _viewport(NOT_FOUND.read_text(encoding="utf-8"))

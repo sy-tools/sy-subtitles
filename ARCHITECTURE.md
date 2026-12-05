@@ -790,10 +790,12 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
   the app inside itself (an iframe filling it) rather than forwarding to it:
   the address in the browser stays the one with the card, so a viewer who
   passes it on from the browser passes the card on too — the app's own
-  address hands on `#/s/...`, of which a crawler sees nothing. The page's own
-  background is the player surface in the link's theme: a phone shows it in
-  the bands around the page (the notch), where the app's safe-area padding
-  cannot reach from inside a frame. Never a meta
+  address hands on `#/s/...`, of which a crawler sees nothing. The page is
+  laid out under the notch too (`viewport-fit=cover`): without it, a Home
+  Screen app launched upright and then turned shows black bands beside the
+  page. The frame passes the safe areas on to the app, whose own padding
+  keeps the picture clear of the notch; the page's background is the player
+  surface in the link's theme, the colour that padding has. Never a meta
   refresh either: Telegram follows it to a page without the tags. A video
   with subtitles only on a branch has no page; `site/404.html` shows its link
   the same way, without a card.
