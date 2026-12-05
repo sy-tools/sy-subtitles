@@ -3,8 +3,11 @@ name: Talk Operator
 # Drives a talk's `Operator: {talk_id}` issue; the op:* stages and their
 # transitions live in tools/talk_operator.py.
 #
-# pull_request_target, not pull_request: the job needs the `main` environment
-# and runs only base-branch code — it never checks out the PR head.
+# pull_request, not pull_request_target: GitHub's default Actions policy blocks
+# pull_request_target on public repositories, and every run of it ended in
+# startup_failure. The pr job acts only on same-repo `sync/` branches, whose
+# token keeps the write permissions below, and it checks out main, never the
+# PR merge: a PR with merge conflicts gets no run, which the merge then catches.
 #
 # Issue edits use GITHUB_TOKEN on purpose: they fire no further workflow, so
 # the bot's own label changes cannot loop back into this file. That is also
@@ -15,7 +18,7 @@ on:
     branches: [main]
     paths:
       - 'talks/*/meta.yaml'
-  pull_request_target:
+  pull_request:
     types: [opened, ready_for_review, closed]
   issues:
     types: [labeled, closed]
@@ -63,7 +66,7 @@ jobs:
 
   pr:
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'sync/') &&
       github.event.pull_request.draft == false
@@ -73,6 +76,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
