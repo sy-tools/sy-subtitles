@@ -64,7 +64,9 @@ def _drag_resize_handle(page, dy_px):  # noqa: F811
     page.mouse.down()
     page.mouse.move(box["x"], box["y"] + dy_px, steps=8)
     page.mouse.up()
-    page.wait_for_timeout(50)
+    # The drag applies its height in an animation frame; one asked for now
+    # runs after it.
+    page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => resolve()))")
 
 
 SLOW_MANIFEST_JS = """
