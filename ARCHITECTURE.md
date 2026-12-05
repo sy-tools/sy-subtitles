@@ -794,6 +794,15 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
   refresh either: Telegram follows it to a page without the tags. A video
   with subtitles only on a branch has no page; `site/404.html` shows its link
   the same way, without a card.
+- **On an iPhone's Home Screen.** Safari there has no Fullscreen API, but a
+  page added to the Home Screen opens with no browser bars, so the share page
+  (and `404.html` for a branch link) declares itself an app: Apple's tags,
+  the app's icon, the talk's name before its subtitle as the label. It names
+  **no manifest**: with one, Safari saves its `start_url` for the icon instead
+  of the address on screen, and a static file per video cannot carry the
+  link's query (layout, size, language, theme). The link's moment holds for
+  the icon's first launch only; after that the app resumes where the viewer
+  left off.
 - **No fullscreen of the player's own** — here as in every player of the app
   (preview, watch page, review): the iframe gets no fullscreen permission
   (`PLAYER_ALLOW`) and YouTube `fs=0`, so neither YouTube nor Vimeo offers its
