@@ -54,7 +54,6 @@ _SPACE_KERNING = (
     "WebKit: subtitle lines run wider than the burn lays them out"
     " (part of PT Serif's space kerning dropped), so cues wrap differently"
 )
-_FRAME_BLUR = "WebKit: blur() on the player's frame leaves focus inside it, so the keys are never taken back"
 _BURN_BELOW = "tests/test_burn_below_fidelity.py::test_the_burned_band_draws_the_lines_the_screen_shows"
 _BURN_FRAME = "tests/test_burn_preview_fidelity.py::test_the_burned_frame_draws_the_lines_the_preview_shows"
 _FS_BREAKS = "tests/test_spa_fs_subtitle_box.py::test_fullscreen_breaks_lines_where_the_burn_does"
@@ -79,8 +78,6 @@ WEBKIT_APP_DEFECTS = {
         for scale in ("None", "0.6", "1.5")
         for frame in ("1440-1080-4 / 3-1.3333333333333333", "1920-1080-16 / 9-1.7777777777777777")
     },
-    "tests/test_preview_spa.py::TestFullscreenCursorIdle::"
-    "test_entering_fullscreen_takes_the_keys_back_from_inside_the_player": _FRAME_BLUR,
 }
 # The cases a defect fails on one platform's WebKit only. The fallback face on
 # macOS (Georgia) is near enough to the subtitle face that the stale counts
