@@ -121,8 +121,12 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
   font-family: var(--f-sans); font-size: var(--text-base); letter-spacing: 0.02em;
   color: var(--fg5);
 }
-/* A failure is not a wait: the mark and its rings go, the message stays. */
+/* A failure is not a wait: the mark and its rings go, the message stays,
+   and the way to ask again comes with it. */
 .app-loader.status-error .app-loader__mark { display: none; }
+/* Scoped under .app-loader to outrank .btn, which is declared later. */
+.app-loader .app-loader__retry { display: none; }
+.app-loader.status-error .app-loader__retry { display: inline-flex; }
 .app-loader.status-error .app-loader__caption { color: var(--accent-red); }
 
 @keyframes sy-loader-breathe {
