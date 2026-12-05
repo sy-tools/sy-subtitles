@@ -108,7 +108,35 @@
     return name + '.mp4';
   }
 
+  // Pixels to move a menu sideways so it lies between `edge` and `screen - edge`;
+  // positive is rightwards. The menu hangs leftwards from its icon (right: 0),
+  // and where the icon stands in the header depends on how the row wraps at
+  // this width, in this language, for this session — so no CSS anchoring
+  // keeps it on a phone's screen; only measuring does.
+  function menuShift(left, right, screen, edge) {
+    if (right - left <= 0) return 0;
+    if (left < edge) return edge - left;
+    if (right > screen - edge) return screen - edge - right;
+    return 0;
+  }
+
+  // Measured with the shift cleared, so a menu re-placed (on resize) is
+  // measured where it hangs and not where it was last moved to. The shift
+  // also moves the caret back over the icon (components.css .export-menu).
+  function keepMenuOnScreen(menu) {
+    if (!menu || !menu.getBoundingClientRect || !menu.ownerDocument) return;
+    var doc = menu.ownerDocument;
+    var view = doc.defaultView;
+    menu.style.setProperty('--menu-shift', '0px');
+    var box = menu.getBoundingClientRect();
+    var edge = parseFloat(view.getComputedStyle(menu).getPropertyValue('--menu-edge')) || 0;
+    var shift = menuShift(box.left, box.right, doc.documentElement.clientWidth, edge);
+    menu.style.setProperty('--menu-shift', shift + 'px');
+  }
+
   var api = {
+    menuShift: menuShift,
+    keepMenuOnScreen: keepMenuOnScreen,
     exportIconSvg: exportIconSvg,
     videoItemState: videoItemState,
     historyRowState: historyRowState,

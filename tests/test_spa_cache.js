@@ -4076,6 +4076,7 @@ describe('burn video driver behaviour', () => {
       burnedVideoName: MENU_MODEL.burnedVideoName,
       historyRowState: MENU_MODEL.historyRowState,
       historyWhen: MENU_MODEL.historyWhen,
+      keepMenuOnScreen: MENU_MODEL.keepMenuOnScreen,
       // Discovery is stubbed at the network edge only: parsing, filtering and
       // ordering are the REAL burnHistoryEntries(), so a list the driver draws
       // from a title the parser would reject cannot pass here.
@@ -4131,7 +4132,7 @@ describe('burn video driver behaviour', () => {
       'exportIconSvg', 'exportSrtPath', 'exportSrtName',
       'findEocd', 'readCentralDirectory', 'pickMp4Entry', 'localDataOffset',
       'burnHistorySince', 'burnHistoryEntries', 'burnClipProblem',
-      'historyRowState', 'historyWhen', 'burnedVideoName', 'formatClipTime',
+      'historyRowState', 'historyWhen', 'keepMenuOnScreen', 'burnedVideoName', 'formatClipTime',
       'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect',
       'belowBurnRatios'].concat(BELOW_NAMES);
     Object.assign(env, BELOW_LIB);

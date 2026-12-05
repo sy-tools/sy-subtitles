@@ -278,3 +278,25 @@ describe('export menu — the file of a render with the subtitles below', () => 
     assert.ok(!M.burnedVideoName(TALK, VIDEO, null, { frame: '1568:757', theme: 'light' }).includes(':'));
   });
 });
+
+describe('export menu — kept on the screen', () => {
+  const SCREEN = 412;
+  const EDGE = 6;
+
+  it('stays where it hangs while it is inside the screen', () => {
+    assert.strictEqual(M.menuShift(6, 326, SCREEN, EDGE), 0);
+    assert.strictEqual(M.menuShift(80, 400, SCREEN, EDGE), 0);
+  });
+
+  it('moves right by what runs past the left edge, up to the edge', () => {
+    assert.strictEqual(M.menuShift(-96, 224, SCREEN, EDGE), 102);
+  });
+
+  it('moves left by what runs past the right edge', () => {
+    assert.strictEqual(M.menuShift(100, 420, SCREEN, EDGE), -14);
+  });
+
+  it('leaves a menu with no box alone: a hidden one measures nothing', () => {
+    assert.strictEqual(M.menuShift(0, 0, SCREEN, EDGE), 0);
+  });
+});

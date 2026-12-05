@@ -48,6 +48,7 @@ function burnDriverLib() {
     historyWhen: historyWhen,
     megabytes: megabytes,
     videoItemState: videoItemState,
+    keepMenuOnScreen: keepMenuOnScreen,
     formatClipTime: formatClipTime,
     parseClipTime: parseClipTime,
     clampPanelPosition: clampPanelPosition,
@@ -130,7 +131,8 @@ function createBurnDriver(deps) {
       historyRowState = lib.historyRowState,
       historyWhen = lib.historyWhen,
       megabytes = lib.megabytes,
-      videoItemState = lib.videoItemState;
+      videoItemState = lib.videoItemState,
+      keepMenuOnScreen = lib.keepMenuOnScreen;
   // js/clip_time.js
   var formatClipTime = lib.formatClipTime,
       parseClipTime = lib.parseClipTime;
@@ -955,6 +957,7 @@ function createBurnDriver(deps) {
     if (burnLastProgress) renderBurnProgress(burnLastProgress);
     syncBurnFollowing();
     updateExportUi();
+    keepMenuOnScreen(menu);
     clearClipPanelOfMenu();
     refreshBurnHistory();
   }
