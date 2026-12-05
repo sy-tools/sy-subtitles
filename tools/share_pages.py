@@ -57,6 +57,7 @@ class SharePage:
     description: str
     video_ref: str
     frame: Frame | None = None
+    name: str = ""
 
 
 def share_token(talk_id: str, slug: str) -> str:
@@ -78,20 +79,24 @@ def _pages_for(talk_dir: Path) -> list[SharePage]:
     meta = yaml.safe_load((talk_dir / "meta.yaml").read_text(encoding="utf-8")) or {}
     videos = meta.get("videos") or []
     title = str(meta.get("title") or talk_dir.name)
+    # A Home Screen label shows a dozen characters or so: the occasion before
+    # amruta's "<occasion>: <subtitle>" colon is what the talk is known by.
+    name = title.split(":", 1)[0].strip() or title
     pages = []
     for video in videos:
         slug = video.get("slug")
         if not slug or not any((talk_dir / slug / "final").glob("*.srt")):
             continue
-        page_title = f"{title} — {video.get('title') or slug}" if len(videos) > 1 else title
+        part = f" — {video.get('title') or slug}" if len(videos) > 1 else ""
         pages.append(
             SharePage(
                 share_token(talk_dir.name, slug),
                 talk_dir.name,
                 slug,
-                page_title,
+                title + part,
                 _description(meta),
                 video.get("video_ref") or "",
+                name=name + part,
             )
         )
     return pages
@@ -156,6 +161,40 @@ _STYLE = (
 )
 
 
+# Safari on an iPhone has no Fullscreen API, but a page added to its Home
+# Screen opens with no browser bars. Safari saves the address on screen for
+# the icon, query and all, unless the page names a manifest: then it saves the
+# manifest's start_url, which one static file per video cannot make carry the
+# link's choices. So the page declares itself an app with Apple's own tags and
+# no manifest. black-translucent is the one status bar style that leaves the
+# whole screen to the page; the bands it does not lay out are painted by the
+# page's background, as the notch is (_STYLE).
+_HOME_SCREEN_TAGS = (
+    ("apple-mobile-web-app-capable", "yes"),
+    ("mobile-web-app-capable", "yes"),
+    ("apple-mobile-web-app-status-bar-style", "black-translucent"),
+)
+
+# The icon reopens the link with its moment every time. The first time, that
+# moment is the sender's; after that the viewer has watched in the app and
+# the app resumes where they left off (preview_state.js loadPreviewPos), which
+# a `t` would override at every launch. A Home Screen app keeps its own
+# storage, apart from the browser's, so a link opened in the browser first
+# still starts at its moment.
+_HOME_SCREEN_MOMENT = """(function () {
+  if (navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) return;
+  var key = 'sy.share_app_opened.' + %s;
+  try {
+    if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); return; }
+  } catch (e) { return; }
+  var p = new URLSearchParams(location.search);
+  if (!p.has('t')) return;
+  p.delete('t');
+  var q = p.toString();
+  history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
+})();"""
+
+
 def _esc(value) -> str:
     return html.escape(str(value), quote=True)
 
@@ -177,9 +216,13 @@ def page_html(page: SharePage, pages_base: str) -> str:
         ("property", "og:image:height", height),
         ("name", "twitter:card", card),
         ("name", "robots", "noindex"),
+        *(("name", key, value) for key, value in _HOME_SCREEN_TAGS),
+        ("name", "apple-mobile-web-app-title", page.name or page.title),
     ]
     metas = "\n".join(f'<meta {kind}="{key}" content="{_esc(value)}">' for kind, key, value in tags)
     route = f"#/s/{page.token}"
+    # The app's icon, not the video's frame: a frame is not square, and the
+    # first one YouTube has may be a title card or a black screen.
     return f"""<!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -187,6 +230,8 @@ def page_html(page: SharePage, pages_base: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_esc(page.title)}</title>
 {metas}
+<link rel="apple-touch-icon" href="../../icon.png">
+<script>{_HOME_SCREEN_MOMENT % json.dumps(page.token).replace('"', "'")}</script>
 <link rel="stylesheet" href="../../css/tokens.css">
 <style>{_STYLE}</style>
 </head>

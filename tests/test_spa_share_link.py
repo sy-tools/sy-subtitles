@@ -349,6 +349,51 @@ def test_the_not_found_page_shows_a_link_with_no_static_page(server, page):  # n
     assert _fills_the_window(page)
 
 
+def _serve_wrapper(pg, base, wrapper):
+    if wrapper == "static":
+        _serve_static_page(pg, base)
+        return
+    body = (Path(__file__).parent.parent / "site" / "404.html").read_text(encoding="utf-8")
+    pg.route(
+        f"{base}/s/{TOKEN}/**",
+        lambda route: route.fulfill(status=404, content_type="text/html; charset=utf-8", body=body),
+    )
+
+
+IOS_HOME_SCREEN_APP = "Object.defineProperty(navigator, 'standalone', {value: true, configurable: true});"
+
+
+@YT
+@pytest.mark.parametrize("wrapper", ["static", "not-found"])
+@pytest.mark.parametrize(
+    "app, later",
+    [(True, f"#/s/{TOKEN}?l=en"), (False, f"#/s/{TOKEN}?t=7&l=en")],
+    ids=["home-screen-app", "browser"],
+)
+def test_a_home_screen_icon_starts_at_the_link_s_moment_once_then_where_the_viewer_left_off(
+    server,  # noqa: F811
+    page,  # noqa: F811
+    wrapper,
+    app,
+    later,
+):
+    if app:
+        page.add_init_script(IOS_HOME_SCREEN_APP)
+    _serve_wrapper(page, server, wrapper)
+    page.goto(f"{server}/s/{TOKEN}/?t=7&l=en")
+    assert _app_frame(page).evaluate("location.hash") == f"#/s/{TOKEN}?t=7&l=en"
+    page.goto(f"{server}/s/{TOKEN}/?t=7&l=en")
+    assert _app_frame(page).evaluate("location.hash") == later
+
+
+@YT
+def test_the_not_found_page_s_home_screen_icon_is_the_app_s(server, page):  # noqa: F811
+    _serve_wrapper(page, server, "not-found")
+    page.goto(f"{server}/s/{TOKEN}/")
+    _app_frame(page)
+    assert page.evaluate("document.querySelector('link[rel=apple-touch-icon]').href") == f"{server}/icon.png"
+
+
 def _open_preview(pg, base):
     pg.add_init_script(
         "navigator.clipboard.writeText = function(t) { window._clipText = t; return Promise.resolve(); };"

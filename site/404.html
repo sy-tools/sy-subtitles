@@ -4,7 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>SY Subtitles</title>
+<script>
+// Added to the Home Screen, a share link opens as an app, as the static
+// share pages do (tools/share_pages.py _HOME_SCREEN_TAGS, _HOME_SCREEN_MOMENT:
+// why no manifest, and why its moment holds for the first launch only). This
+// page serves every path, so the icon's address is found from the link's.
+(function () {
+  var m = location.pathname.match(/^(.*\/)s\/([0-9a-f]{10})\/?$/);
+  if (!m) return;
+  var icon = document.createElement('link');
+  icon.rel = 'apple-touch-icon';
+  icon.href = m[1] + 'icon.png';
+  document.head.appendChild(icon);
+  if (navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) return;
+  var key = 'sy.share_app_opened.' + m[2];
+  try {
+    if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); return; }
+  } catch (e) { return; }
+  var p = new URLSearchParams(location.search);
+  if (!p.has('t')) return;
+  p.delete('t');
+  var q = p.toString();
+  history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
+})();
+</script>
 <style>
 :root { color-scheme: light dark; }
 html { background: var(--bg3); }
