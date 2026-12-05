@@ -168,3 +168,63 @@ describe('isCommitSha — whether a read can be pinned', () => {
     });
   });
 });
+
+describe('fetchRetrying', () => {
+  const { fetchRetrying } = require('../site/js/manifest_fetch');
+  const networkError = () => new TypeError('Load failed');
+  const noWait = () => Promise.resolve();
+
+  function scripted(outcomes) {
+    const calls = [];
+    const fetchImpl = (url, init) => {
+      calls.push({ url, init });
+      const next = outcomes[calls.length - 1];
+      return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+    };
+    return { fetchImpl, calls };
+  }
+
+  it('answers with the response once a dropped request goes through on a later try', async () => {
+    const ok = { ok: true, status: 200 };
+    const { fetchImpl, calls } = scripted([networkError(), networkError(), ok]);
+    const r = await fetchRetrying(fetchImpl, 'u', { headers: { a: 1 } }, { delays: [1, 1], wait: noWait });
+    assert.strictEqual(r, ok);
+    assert.strictEqual(calls.length, 3);
+    assert.deepStrictEqual(calls.map((c) => c.init), [{ headers: { a: 1 } }, { headers: { a: 1 } }, { headers: { a: 1 } }]);
+  });
+
+  it('rejects with the last network error once every try has failed', async () => {
+    const last = networkError();
+    const { fetchImpl, calls } = scripted([networkError(), networkError(), last]);
+    await assert.rejects(fetchRetrying(fetchImpl, 'u', {}, { delays: [1, 1], wait: noWait }), (e) => e === last);
+    assert.strictEqual(calls.length, 3);
+  });
+
+  it('waits the given delays between tries', async () => {
+    const waited = [];
+    const { fetchImpl } = scripted([networkError(), networkError(), { ok: true }]);
+    await fetchRetrying(fetchImpl, 'u', {}, { delays: [1000, 3000], wait: (ms) => { waited.push(ms); return Promise.resolve(); } });
+    assert.deepStrictEqual(waited, [1000, 3000]);
+  });
+
+  it('hands an HTTP error response back without retrying it', async () => {
+    const notFound = { ok: false, status: 404 };
+    const { fetchImpl, calls } = scripted([notFound]);
+    assert.strictEqual(await fetchRetrying(fetchImpl, 'u', {}, { delays: [1, 1], wait: noWait }), notFound);
+    assert.strictEqual(calls.length, 1);
+  });
+
+  it('does not retry an aborted request', async () => {
+    const abort = new Error('aborted');
+    abort.name = 'AbortError';
+    const { fetchImpl, calls } = scripted([abort, { ok: true }]);
+    await assert.rejects(fetchRetrying(fetchImpl, 'u', {}, { delays: [1], wait: noWait }), (e) => e === abort);
+    assert.strictEqual(calls.length, 1);
+  });
+
+  it('fails at once when the device says it is offline, so the offline fallback is not delayed', async () => {
+    const { fetchImpl, calls } = scripted([networkError(), { ok: true }]);
+    await assert.rejects(fetchRetrying(fetchImpl, 'u', {}, { delays: [1], wait: noWait, online: () => false }));
+    assert.strictEqual(calls.length, 1);
+  });
+});

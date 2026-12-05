@@ -1138,7 +1138,7 @@ function loadSubtitleLang(lang) {
   var shaKey = s.videoSlug + '/' + lang;
   var sha = (s.talk && s.talk._srtSha && s.talk._srtSha[shaKey]) || '';
   var url = rawPin('talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt', sha);
-  return fetch(url)
+  return fetchRepoRead(url)
     .then(function(r) {
       if (!r.ok) throw new Error('SRT fetch failed: HTTP ' + r.status);
       return r.text();
@@ -1279,6 +1279,14 @@ function route() {
 }
 
 // === Manifest (talk discovery via Trees API) ===
+// A view's own content, read again when the network drops it (manifest_fetch.js
+// fetchRetrying). Through a closure, so a fetch replaced after boot is the one used.
+function fetchRepoRead(url, init) {
+  return fetchRetrying(function(u, i) { return fetch(u, i); }, url, init, {
+    online: function() { return navigator.onLine; }
+  });
+}
+
 function loadManifest() {
   var cache = null;
   try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch(e) {}
@@ -1299,7 +1307,7 @@ function loadManifest() {
     return cache;
   }
 
-  return fetch(API + '/git/trees/' + BRANCH + '?recursive=1', { headers: headers })
+  return fetchRepoRead(API + '/git/trees/' + BRANCH + '?recursive=1', { headers: headers })
     .then(function(r) {
       if (r.status === 401 && hadToken) {
         // Revoked/invalid token: silently sign out and retry unauthenticated
@@ -2435,7 +2443,7 @@ function loadSharedVideo(link) {
   var headers = {};
   var token = getAuthToken();
   if (token) headers.Authorization = 'Bearer ' + token;
-  return ShareLink.loadShareTree({ fetch: fetch.bind(window), api: API, branch: link.branch, headers: headers })
+  return ShareLink.loadShareTree({ fetch: fetchRepoRead, api: API, branch: link.branch, headers: headers })
     .then(function(tree) {
       if (tree.droppedAuth) { clearAuth(); updateAuthUI(); }
       return ShareLink.findShareTarget(tree.tree, link.token, window.crypto.subtle).then(function(target) {
@@ -2443,7 +2451,7 @@ function loadSharedVideo(link) {
         function read(path) {
           var blob = tree.tree.find(function(e) { return e.path === path; });
           if (!blob) return Promise.reject(shareFailure('missing'));
-          return fetch(rawFileUrl(RAW_ROOT, tree.commitSha, tree.ref, path, blob.sha)).then(function(r) {
+          return fetchRepoRead(rawFileUrl(RAW_ROOT, tree.commitSha, tree.ref, path, blob.sha)).then(function(r) {
             if (!r.ok) throw shareFailure('error');
             return r.text();
           });
@@ -4931,8 +4939,8 @@ function showReview(talkId) {
   // edits under the wrong localStorage key.
   var loadToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetch(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetch(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    fetchRepoRead(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
+    fetchRepoRead(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     var left = parseTranscript(texts[0]);
@@ -5238,8 +5246,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     var rightUrl = rawPin('talks/' + talkId + '/transcript_' + reviewState.rightLang + '.txt', rightSha);
     var tToken = bumpLoadToken(reviewState);
     Promise.all([
-      fetch(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-      fetch(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
+      fetchRepoRead(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
+      fetchRepoRead(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
     ]).then(function(texts) {
       if (!isCurrentLoad(reviewState, tToken)) return;
       var left = parseTranscript(texts[0]);
@@ -5297,8 +5305,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   var srtToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetch(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetch(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    fetchRepoRead(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
+    fetchRepoRead(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     var enBlocks = parseSRT(texts[0]);
@@ -7137,8 +7145,8 @@ SPA.switchSrtLang = function(side, lang) {
 
   var loadToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetch(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetch(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    fetchRepoRead(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
+    fetchRepoRead(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     var enBlocks = parseSRT(texts[0]);
