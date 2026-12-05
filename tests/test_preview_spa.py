@@ -5543,14 +5543,15 @@ class TestFullscreenCursorIdle:
     FOCUS_SETTLE_MS = 300
     DOUBLE_PRESS_MS = 500
 
-    def _goto_preview(self, server, page):
+    def _goto_preview(self, server, page, paused=True):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.clock.install()
         # An installed clock still runs in real time, on top of every run_for;
         # a loaded runner spends enough of it between two steps to eat a 10 ms
         # margin. Paused, time moves only when a test says so.
-        page.clock.pause_at(page.evaluate("Date.now()"))
+        if paused:
+            page.clock.pause_at(page.evaluate("Date.now()"))
 
     def _set_fs(self, page, on):
         page.evaluate(
@@ -5565,6 +5566,12 @@ class TestFullscreenCursorIdle:
 
     def _hit(self, page, x, y):
         return page.evaluate(f"document.elementFromPoint({x}, {y}).id")
+
+    def _open_holes(self, page):
+        """The shield opens its holes on the first move it sees."""
+        w, h = self._size(page)
+        page.mouse.move(w // 2, h // 2)
+        page.mouse.move(w // 2 + 10, h // 2)
 
     def _dismiss_poster(self, page):
         """A YouTube player sits under its poster until it first plays."""
@@ -5652,6 +5659,7 @@ class TestFullscreenCursorIdle:
         self._goto_preview(server, page)
         self._set_fs(page, True)
         w, h = self._size(page)
+        self._open_holes(page)
         assert self._hit(page, w // 2, h - 20) == "mock-player"
         # Right above the 64px hole: the subtitle scale handle, at its lowest
         # with no cue showing, leaves these few pixels of shield under it.
@@ -5672,12 +5680,14 @@ class TestFullscreenCursorIdle:
         """A 4:3 video on an 800x900 screen ends at y=750, and Vimeo's bar
         hangs off that edge, not the screen's."""
         self._on_4_3_video(server, page, 800, 900)
+        self._open_holes(page)
         assert self._hit(page, 400, 730) == "mock-player"
         assert self._hit(page, 400, 800) == "fs-idle-shield"
         assert self._hit(page, 400, 660) == "fs-idle-shield"
 
     def test_hole_spans_only_the_pillarboxed_video(self, server, page):
         self._on_4_3_video(server, page, 1280, 720)
+        self._open_holes(page)
         assert self._hit(page, 640, 700) == "mock-player"
         assert self._hit(page, 60, 700) == "fs-idle-shield"
 
@@ -5695,6 +5705,7 @@ class TestFullscreenCursorIdle:
         self._set_fs(page, True)
         self._dismiss_poster(page)
         w, h = self._size(page)
+        self._open_holes(page)
         assert self._hit(page, w // 2, h - 120) == "mock-player"
         assert self._hit(page, w // 2, h - 140) == "fs-idle-shield"
         assert self._hit(page, w // 2, 20) == "mock-player"
@@ -5725,6 +5736,7 @@ class TestFullscreenCursorIdle:
         )
         assert poster == pytest.approx(r, abs=1), "the poster covers the player's own box"
         self._dismiss_poster(page)
+        self._open_holes(page)
         assert self._hit(page, 640, 700) == "mock-player"
         assert self._hit(page, 60, 700) == "fs-idle-shield"
 
@@ -5744,6 +5756,7 @@ class TestFullscreenCursorIdle:
         )
         assert r == pytest.approx([0, 150, 800, 600], abs=1)
         self._dismiss_poster(page)
+        self._open_holes(page)
         assert self._hit(page, 400, 730) == "mock-player"
         assert self._hit(page, 400, 170) == "mock-player"
         assert self._hit(page, 400, 800) == "fs-idle-shield"
@@ -5759,8 +5772,8 @@ class TestFullscreenCursorIdle:
         assert self._state(page) == "visible"
 
     def _into_the_hole(self, page):
+        self._open_holes(page)
         w, h = self._size(page)
-        page.mouse.move(w // 2, h // 2)
         page.mouse.move(w // 2, h - 20)
 
     def test_leaving_through_the_hole_hands_the_pointer_to_vimeo(self, server, page):
@@ -6138,6 +6151,120 @@ class TestFullscreenCursorIdle:
         assert self._state(page) == "visible"
         page.evaluate("window.__setHover(false)")
         assert self._state(page) == "off"
+
+    # Entering fullscreen moves the page under a pointer that stays put: the
+    # button that was pressed is gone, and the spot can come to lie in the
+    # hole over the player's bar. The browser reports that as the pointer
+    # leaving the shield for the player, though nobody went there.
+
+    def _grip_fades(self, page):
+        # A CSS transition, which the page's clock does not drive.
+        page.wait_for_function(
+            "getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'",
+            polling=50,
+            timeout=2000,
+        )
+
+    def _enter(self, page, layout):
+        page.evaluate(f"SPA.toggleFullscreen({json.dumps(layout)})")
+
+    # The browser's own fullscreen settles asynchronously, and a toggle in the
+    # middle of it reads as the opposite one; the page's class alone does not.
+    _NO_NATIVE_FS = "Element.prototype.requestFullscreen = null; Element.prototype.webkitRequestFullscreen = null;"
+
+    def _bar_spot(self, page, layout):
+        """Where the player's bar lies in this layout's fullscreen: measured in
+        it, then left again, so the pointer can be put there beforehand."""
+        self._enter(page, layout)
+        spot = page.evaluate(
+            "(() => { const r = document.getElementById('mock-player').getBoundingClientRect();"
+            " return [Math.round(r.left + r.width / 2), Math.round(r.bottom - 20)]; })()"
+        )
+        self._enter(page, layout)
+        assert self._state(page) == "off"
+        return spot
+
+    @pytest.mark.parametrize("layout", ["overlay", "below"])
+    def test_entering_under_a_still_pointer_over_the_bar_hides_it_all_the_same(self, server, page, layout):
+        # A paused clock also stops the browser hit-testing a still pointer
+        # again after the layout changes, the very thing tested here.
+        page.add_init_script(self._NO_NATIVE_FS)
+        self._goto_preview(server, page, paused=False)
+        x, y = self._bar_spot(page, layout)
+        page.mouse.move(x, y)
+        self._enter(page, layout)
+        page.wait_for_timeout(300)
+        assert self._state(page) == "visible", "a still pointer has not gone to the player"
+        assert self._hit(page, x, y) == "fs-idle-shield", "the shield covers it, so it can hide"
+        self._hide(page)
+        self._grip_fades(page)
+
+    @pytest.mark.parametrize("layout", ["overlay", "below"])
+    def test_a_move_after_entering_over_the_bar_hands_it_to_the_player(self, server, page, layout):
+        page.add_init_script(self._NO_NATIVE_FS)
+        self._goto_preview(server, page, paused=False)
+        x, y = self._bar_spot(page, layout)
+        page.mouse.move(x, y)
+        self._enter(page, layout)
+        page.wait_for_timeout(300)
+        # The first move anchors, the next opens the hole, and the browser
+        # finds the player under the pointer only on the one after.
+        page.mouse.move(x + 10, y)
+        page.mouse.move(x + 20, y)
+        page.mouse.move(x + 30, y)
+        assert self._state(page) == "vimeo"
+        assert self._hit(page, x + 30, y) == "mock-player"
+
+    # While the player has the pointer the shield is away, but the page still
+    # sees the pointer wherever the player is not: a YouTube player's own
+    # margins and the band below the video. Moved there, it is the page's
+    # again, and hides like anywhere else on it.
+
+    @pytest.mark.parametrize("page", ["youtube"], indirect=True)
+    def test_from_the_bar_to_the_pillarbox_the_shield_comes_back(self, server, page, mock_youtube_js):
+        route_youtube(page, mock_youtube_js, oembed={"width": 640, "height": 480})
+        page.set_viewport_size({"width": 1280, "height": 720})
+        self._goto_preview(server, page)
+        page.wait_for_function(
+            "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
+            timeout=2000,
+        )
+        self._set_fs(page, True)
+        self._dismiss_poster(page)
+        self._open_holes(page)
+        page.mouse.move(640, 700)
+        assert self._state(page) == "vimeo"
+        page.mouse.move(60, 700, steps=4)
+        assert self._state(page) == "visible"
+        assert self._hit(page, 60, 700) == "fs-idle-shield"
+        self._hide(page)
+
+    def test_from_the_bar_down_to_the_band_below_the_shield_comes_back(self, server, page):
+        page.add_init_script(self._NO_NATIVE_FS)
+        self._goto_preview(server, page)
+        self._enter(page, "below")
+        x, mid, bottom = page.evaluate(
+            "(() => { const r = document.getElementById('mock-player').getBoundingClientRect();"
+            " return [r.left + r.width / 2, r.top + r.height / 2, r.bottom]; })()"
+        )
+        page.mouse.move(x, mid)
+        page.mouse.move(x + 10, mid)
+        page.mouse.move(x, bottom - 20)
+        assert self._state(page) == "vimeo"
+        _, h = self._size(page)
+        page.mouse.move(x, (bottom + h) / 2, steps=4)
+        assert self._state(page) == "visible"
+        self._hide(page)
+        self._grip_fades(page)
+
+    def test_moves_over_the_player_keep_it_the_players(self, server, page):
+        self._goto_preview(server, page)
+        self._set_fs(page, True)
+        self._into_the_hole(page)
+        w, h = self._size(page)
+        page.mouse.move(w // 2 + 40, h - 30)
+        page.mouse.move(w // 2, h // 2)
+        assert self._state(page) == "vimeo"
 
 
 class TestTouchFullscreenChrome:

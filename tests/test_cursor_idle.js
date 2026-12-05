@@ -44,6 +44,7 @@ function setup() {
   const clock = fakeClock();
   const changes = [];
   const presses = [];
+  const seals = [];
   const idle = createCursorIdle({
     idleMs: IDLE,
     vimeoMs: VIMEO,
@@ -54,11 +55,19 @@ function setup() {
     onChange: (state) => changes.push(state),
     onVideoClick: () => presses.push('click'),
     onVideoDoubleClick: (toggled) => presses.push(toggled ? 'double' : 'double-untoggled'),
+    onSeal: (sealed) => seals.push(sealed),
   });
-  return { clock, changes, presses, idle };
+  return { clock, changes, presses, seals, idle };
 }
 
 function hide(clock) { clock.advance(IDLE); }
+
+// Over the video, then down through the hole into the player's bar.
+function goDown(idle) {
+  idle.pointerMove(500, 300);
+  idle.pointerMove(520, 300);
+  idle.leaveToPlayer();
+}
 
 test('the cursor hides after three seconds, as in Vimeo\'s own fullscreen', () => {
   assert.strictEqual(FS_CURSOR_IDLE_MS, 3000);
@@ -99,6 +108,7 @@ test('a move restarts the countdown', () => {
   idle.enter();
   clock.advance(IDLE - 1000);
   idle.pointerMove(10, 10);
+  idle.pointerMove(30, 10);
   clock.advance(IDLE - 1);
   assert.deepStrictEqual(changes, []);
   clock.advance(1);
@@ -138,11 +148,89 @@ test('with no move seen before hiding, the first one only anchors the position',
   assert.deepStrictEqual(changes, ['hidden', 'visible']);
 });
 
+test('entering seals the holes: a still pointer over the bar is on the shield, and hides', () => {
+  const { clock, changes, seals, idle } = setup();
+  idle.enter();
+  assert.deepStrictEqual(seals, [true]);
+  hide(clock);
+  assert.deepStrictEqual(changes, ['hidden']);
+  assert.deepStrictEqual(seals, [true]);
+});
+
+test('a leave for the player while sealed is the page moving, not the pointer', () => {
+  const { changes, idle } = setup();
+  idle.enter();
+  idle.leaveToPlayer();
+  assert.deepStrictEqual(changes, []);
+});
+
+test('the first move on the shield opens the holes, and a leave then hands over', () => {
+  const { changes, seals, idle } = setup();
+  idle.enter();
+  idle.pointerMove(500, 700);
+  idle.pointerMove(520, 700);
+  assert.deepStrictEqual(seals, [true, false]);
+  idle.leaveToPlayer();
+  assert.deepStrictEqual(changes, ['vimeo']);
+});
+
+test('a still pointer the browser reports as a move does not open the holes', () => {
+  // A re-layout under the pointer may come with a move to where it already was.
+  const { seals, idle } = setup();
+  idle.enter();
+  idle.pointerMove(500, 700);
+  idle.pointerMove(500 + FS_MOVE_SLOP_PX, 700);
+  assert.deepStrictEqual(seals, [true]);
+  idle.pointerMove(500 + FS_MOVE_SLOP_PX + 1, 700);
+  assert.deepStrictEqual(seals, [true, false]);
+});
+
+test('a move within the slop of a hidden cursor keeps the holes sealed', () => {
+  const { clock, seals, idle } = setup();
+  idle.enter();
+  hide(clock);
+  idle.pointerMove(500, 700);
+  idle.pointerMove(500 + FS_MOVE_SLOP_PX, 700);
+  assert.deepStrictEqual(seals, [true]);
+  idle.pointerMove(500 + FS_MOVE_SLOP_PX + 1, 700);
+  assert.deepStrictEqual(seals, [true, false]);
+});
+
+test('leaving fullscreen unseals, and entering again seals afresh', () => {
+  const { seals, idle } = setup();
+  idle.enter();
+  idle.exit();
+  idle.enter();
+  assert.deepStrictEqual(seals, [true, false, true]);
+});
+
+test('the pointer seen on the page while the player has it brings the shield back', () => {
+  // A YouTube player's margins and the band below the video are the page's:
+  // there the page sees the pointer, and nothing tells it about a menu.
+  const { clock, changes, idle } = setup();
+  idle.enter();
+  goDown(idle);
+  idle.backOnPage();
+  assert.deepStrictEqual(changes, ['vimeo', 'visible']);
+  assert.strictEqual(idle.menuMayBeOpen(), true);
+  hide(clock);
+  assert.deepStrictEqual(changes, ['vimeo', 'visible', 'hidden']);
+});
+
+test('the pointer seen on the page means nothing while the shield is up', () => {
+  const { clock, changes, idle } = setup();
+  idle.enter();
+  clock.advance(IDLE - 1);
+  idle.backOnPage();
+  clock.advance(1);
+  assert.deepStrictEqual(changes, ['hidden']);
+});
+
 test('leaving the shield for the player hands the pointer to Vimeo', () => {
   const { clock, changes, idle } = setup();
   idle.enter();
   clock.advance(1000);
-  idle.leaveToPlayer();
+  goDown(idle);
   assert.deepStrictEqual(changes, ['vimeo']);
   clock.advance(VIMEO - 1);
   assert.deepStrictEqual(changes, ['vimeo']);
@@ -152,7 +240,7 @@ test('Vimeo keeps the pointer until the time runs out, then the shield is back',
   // Nothing tells the page when Vimeo's menu closes without a choice.
   const { clock, changes, idle } = setup();
   idle.enter();
-  idle.leaveToPlayer();
+  goDown(idle);
   clock.advance(VIMEO);
   assert.deepStrictEqual(changes, ['vimeo', 'visible']);
   clock.advance(IDLE);
@@ -162,7 +250,7 @@ test('Vimeo keeps the pointer until the time runs out, then the shield is back',
 test('any player event ends Vimeo mode: the choice closed the menu', () => {
   const { clock, changes, idle } = setup();
   idle.enter();
-  idle.leaveToPlayer();
+  goDown(idle);
   clock.advance(2000);
   idle.playerEvent();
   assert.deepStrictEqual(changes, ['vimeo', 'visible']);
@@ -199,7 +287,7 @@ test('a menu opened late in Vimeo mode gets the whole Vimeo spell', () => {
   // the spell counts from that click, or the shield returns mid-choice.
   const { clock, changes, idle } = setup();
   idle.enter();
-  idle.leaveToPlayer();
+  goDown(idle);
   clock.advance(VIMEO - 2000);
   const since = clock.now();
   clock.advance(300);
@@ -245,10 +333,10 @@ test('a menu may be open under the shield only after it came back by timeout', (
   const { clock, idle } = setup();
   idle.enter();
   assert.strictEqual(idle.menuMayBeOpen(), false);
-  idle.leaveToPlayer();
+  goDown(idle);
   idle.playerEvent();
   assert.strictEqual(idle.menuMayBeOpen(), false);
-  idle.leaveToPlayer();
+  goDown(idle);
   clock.advance(VIMEO);
   assert.strictEqual(idle.menuMayBeOpen(), true);
 });
@@ -256,7 +344,7 @@ test('a menu may be open under the shield only after it came back by timeout', (
 test('a press closes the menu that may be open, and the next press is an ordinary click', () => {
   const { clock, changes, presses, idle } = setup();
   idle.enter();
-  idle.leaveToPlayer();
+  goDown(idle);
   clock.advance(VIMEO);
   idle.focusPress();
   assert.strictEqual(idle.menuMayBeOpen(), false);
@@ -270,7 +358,7 @@ test('a press closes the menu that may be open, and the next press is an ordinar
 test('a press that only closed a menu still opens a double click, with nothing toggled', () => {
   const { clock, presses, idle } = setup();
   idle.enter();
-  idle.leaveToPlayer();
+  goDown(idle);
   clock.advance(VIMEO);
   idle.focusPress();
   clock.advance(DOUBLE - 1);
@@ -321,7 +409,7 @@ test('any other press shows the cursor and never counts toward a double click', 
 test('presses mean nothing while Vimeo has the pointer', () => {
   const { changes, presses, idle } = setup();
   idle.enter();
-  idle.leaveToPlayer();
+  goDown(idle);
   idle.videoPress();
   idle.wake();
   assert.deepStrictEqual(presses, []);
@@ -332,7 +420,7 @@ test('leaving fullscreen shows the cursor and stops every timer', () => {
   for (const before of ['hidden', 'vimeo']) {
     const { clock, changes, idle } = setup();
     idle.enter();
-    if (before === 'hidden') hide(clock); else idle.leaveToPlayer();
+    if (before === 'hidden') hide(clock); else goDown(idle);
     idle.exit();
     assert.deepStrictEqual(changes, [before, 'visible'], before);
     assert.strictEqual(clock.pending(), 0, before);
