@@ -23,6 +23,26 @@
       });
   }
 
+  // WebKit (Safari, every iPhone browser) honours `default` only when the
+  // system caption setting asks for subtitles, and the selection it runs once
+  // the tracks are added turns off a mode set before it — Chromium's turns a
+  // second track on. So the chosen track is turned on by hand once the video
+  // has its metadata, or has failed to load: every engine has made its own
+  // pick by then. Once only; after that the choice is the viewer's.
+  function showChosenTrack(video, tracks) {
+    var chosen = tracks.filter(function (t) { return t.default; })[0];
+    if (!chosen) return;
+    function choose() {
+      video.removeEventListener('loadedmetadata', choose);
+      video.removeEventListener('error', choose);
+      Array.prototype.forEach.call(video.textTracks, function (track) {
+        track.mode = track.language === chosen.lang ? 'showing' : 'disabled';
+      });
+    }
+    video.addEventListener('loadedmetadata', choose);
+    video.addEventListener('error', choose);
+  }
+
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -68,7 +88,8 @@
     // portal on localhost); on Pages it is the same origin and costs nothing.
     player.setAttribute('crossorigin', 'anonymous');
     player.src = HelpVideos.videoUrl(repo, video.file);
-    subtitleTracks(repo, video.file, video.subtitles, uiLang).forEach(function (t) {
+    var tracks = subtitleTracks(repo, video.file, video.subtitles, uiLang);
+    tracks.forEach(function (t) {
       var track = document.createElement('track');
       track.kind = 'subtitles';
       track.srclang = t.lang;
@@ -77,6 +98,7 @@
       track.default = t.default;
       player.appendChild(track);
     });
+    showChosenTrack(player, tracks);
     card.appendChild(player);
 
     var notes = HelpVideos.localized(video.notes, uiLang);
@@ -101,7 +123,7 @@
     });
   }
 
-  var api = { render: render, subtitleTracks: subtitleTracks };
+  var api = { render: render, subtitleTracks: subtitleTracks, showChosenTrack: showChosenTrack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.HelpSheet = api;
 })();
