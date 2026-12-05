@@ -658,7 +658,7 @@ class TestPreviewView:
         # A fallback half again as wide as the face, from the same file: two
         # lines where the face fits one, on any platform.
         page.evaluate("""async () => {
-            const wide = new FontFace('Wide Fallback', 'url(fonts/PT_Serif-Web-Regular.ttf)', {sizeAdjust: '150%'});
+            const wide = new FontFace('Wide Fallback', 'url(fonts/SYSubtitleSerif-Regular.ttf)', {sizeAdjust: '150%'});
             document.fonts.add(wide);
             await wide.load();
             const vp = document.getElementById('view-preview');
@@ -677,7 +677,7 @@ class TestPreviewView:
         page.wait_for_timeout(300)
         in_fallback = page.evaluate("parseFloat(document.getElementById('subtitle-overlay').style.height)")
         page.evaluate("""async () => {
-            const face = new FontFace('Late Subtitle Face', 'url(fonts/PT_Serif-Web-Regular.ttf)');
+            const face = new FontFace('Late Subtitle Face', 'url(fonts/SYSubtitleSerif-Regular.ttf)');
             document.fonts.add(face);
             await face.load();
         }""")

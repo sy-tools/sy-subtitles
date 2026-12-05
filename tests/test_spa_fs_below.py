@@ -332,7 +332,7 @@ def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
     # so no "all fonts done" event says the words measured so far were the
     # fallback's: a font that never answers holds that event off here.
     held = []
-    page.route("**/fonts/PT_Serif-Web-Regular.ttf", lambda route: held.append(route))
+    page.route("**/fonts/SYSubtitleSerif-Regular.ttf", lambda route: held.append(route))
     page.route("**/never-a-font.woff2", lambda route: None)
     page.evaluate(
         """() => {
@@ -345,7 +345,7 @@ def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
     assert held, "the band's first layout must have asked for the subtitle face"
     for route in held:
         route.continue_()
-    page.unroute("**/fonts/PT_Serif-Web-Regular.ttf")
+    page.unroute("**/fonts/SYSubtitleSerif-Regular.ttf")
     assert page.evaluate(
         """async () => {
             await document.fonts.load('40px "SY Subtitle Serif"', 'Яґ');

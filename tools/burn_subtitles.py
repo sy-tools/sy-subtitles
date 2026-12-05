@@ -50,7 +50,7 @@ from .srt_utils import parse_srt
 # (so every engine sets the burn's widths), and renames it, as the OFL requires.
 # Absolute: the CLI is run from wherever the caller stands, and a relative
 # default would only resolve from the repo root.
-DEFAULT_FONT_FILE = str(Path(__file__).resolve().parents[1] / "site" / "fonts" / "PT_Serif-Web-Regular.ttf")
+DEFAULT_FONT_FILE = str(Path(__file__).resolve().parents[1] / "site" / "fonts" / "SYSubtitleSerif-Regular.ttf")
 DEFAULT_FONT_NAME = "SY Subtitle Serif"
 
 # ASS FontSize is mapped onto the font's Win cell height, not CSS pixels:

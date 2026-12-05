@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 25;
+var CACHE_VERSION = 26;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this
@@ -22,7 +22,7 @@ var SHELL_ASSETS = [
   'index.html',
   'icon.png',
   'manifest.webmanifest',
-  'fonts/PT_Serif-Web-Regular.ttf',
+  'fonts/SYSubtitleSerif-Regular.ttf',
   'fonts/Fraunces-italic-latin-ext.woff2',
   'fonts/Fraunces-italic-latin.woff2',
   'fonts/Fraunces-normal-latin-ext.woff2',
