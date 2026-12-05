@@ -141,7 +141,11 @@ def test_without_fullscreen_the_corner_opens_a_tip_on_filling_the_screen(youtube
     assert _inside(youtube, "#share-tip"), "the tip runs off the screen"
     text = youtube.text_content("#share-tip")
     assert "На початковий екран" in text, text
-    assert "проведіть" in text, text
+    # Safari's own menu item, as it is named on the phone: a swipe on the page
+    # never reaches Safari, the player takes it as a seek and the band below
+    # as a resize of the subtitles.
+    assert "«Сховати панель інструментів»" in text, text
+    assert "проведіть" not in text, text
     youtube.locator("#share-tip-close").tap()
     youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
     assert youtube.get_attribute("#fs-enter", "aria-expanded") == "false"
