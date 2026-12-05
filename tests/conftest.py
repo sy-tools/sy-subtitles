@@ -72,24 +72,9 @@ INIT_SCRIPTS = (SCREEN_COORDS_FROM_CLIENT,) if E2E_BROWSER == "webkit" and sys.p
 # Real app defects WebKit shows and the other engines do not. Each is expected
 # to fail in WebKit, strictly: the fix turns the lane red until its entries go.
 # Parametrized cases are listed one by one, as WebKit fails them.
-_FONT_LANDS_UNSEEN = (
-    "WebKit: no FontFaceSet loadingdone and fonts.check() true before the face loads,"
-    " so nothing is laid out again once the subtitle face lands"
-)
-_BAND_COUNTS = "tests/test_spa_fs_below.py::test_the_band_counts_the_lines_every_cue_laid_out_would"
-WEBKIT_APP_DEFECTS = {
-    "tests/test_preview_spa.py::TestPreviewView::test_overlay_fullscreen_repins_when_the_subtitle_face_lands": (
-        _FONT_LANDS_UNSEEN
-    ),
-    "tests/test_spa_fs_below.py::test_the_band_recounts_once_its_own_font_has_landed": _FONT_LANDS_UNSEEN,
-    **{f"{_BAND_COUNTS}[{size}]": _FONT_LANDS_UNSEEN for size in ("1280-800", "1600-900", "844-390")},
-}
-# The cases a defect fails on one platform's WebKit only. The fallback face on
-# macOS (Georgia) is near enough to the subtitle face that the stale counts
-# still agree there.
-WEBKIT_DEFECT_PLATFORM = {
-    **{f"{_BAND_COUNTS}[{size}]": "linux" for size in ("1280-800", "1600-900", "844-390")},
-}
+WEBKIT_APP_DEFECTS = {}
+# The cases a defect fails on one platform's WebKit only: {nodeid: sys.platform prefix}.
+WEBKIT_DEFECT_PLATFORM = {}
 
 
 def _webkit_app_defect(nodeid):
