@@ -330,17 +330,10 @@ class TestServiceWorkerOffline(_OwnOrigin):
         finally:
             self._go_online(page)
 
-    def test_a_deploy_stamped_shell_file_keeps_one_offline_copy(self, server, page):  # noqa: F811
+    def test_a_deploy_stamped_shell_file_is_served_offline_whatever_the_stamp(self, server, page):  # noqa: F811
         _register_sw(page, server)
         page.evaluate("() => fetch('js/sw_routing.js?shell=0123456789ab')")
-        _wait_until_cached(page, "/js/sw_routing.js")
-        page.evaluate("() => fetch('js/sw_routing.js?shell=ba9876543210')")
-        page.wait_for_timeout(300)
-        keys = page.evaluate(
-            "async () => (await (await " + OPEN_CACHE + ").keys())"
-            ".map((r) => r.url).filter((u) => u.includes('/js/sw_routing.js'))"
-        )
-        assert keys == [f"{server}/js/sw_routing.js"], f"a deploy stamp leaked into the cache key: {keys}"
+        _wait_until_cached(page, "/js/sw_routing.js?shell=0123456789ab")
         self._go_offline(page)
         try:
             body = page.evaluate("async () => (await (await fetch('js/sw_routing.js?shell=fedcba987654')).text())")
@@ -455,6 +448,12 @@ def _cached_text(page, path):  # noqa: F811
     )
 
 
+def _register_precached(page, server):  # noqa: F811
+    _register_sw(page, server)
+    # The page is written once its files are in.
+    _wait_until_cached(page, "/index.html")
+
+
 class TestServiceWorkerLieFi(_OwnOrigin):
     """A network that takes a request and never answers it: a phone with signal
     and no data, a café Wi-Fi that has lost its uplink. Nothing fails, so
@@ -462,9 +461,7 @@ class TestServiceWorkerLieFi(_OwnOrigin):
     and a page waiting on a parser-blocking script never boots."""
 
     def _register(self, page, server):  # noqa: F811
-        _register_sw(page, server)
-        # The precache is written in one batch: once index.html is in, all is.
-        _wait_until_cached(page, "/index.html")
+        _register_precached(page, server)
 
     def test_a_cached_file_is_answered_from_the_cache_when_the_network_says_nothing(self, server, page):  # noqa: F811
         self._register(page, server)
@@ -524,3 +521,161 @@ class TestServiceWorkerLieFi(_OwnOrigin):
             timeout=max(1, BOOT_BUDGET_MS - int((time.monotonic() - started) * 1000)),
         )
         assert page.evaluate("() => typeof showIndex === 'function'") is True
+
+
+V1, V2, V3 = "1" * 12, "2" * 12, "3" * 12
+# The first of its own scripts the page runs, and one it cannot boot without.
+MARKED = "/js/preferences.js"
+_MARKED_SOURCE = (Path(__file__).resolve().parent.parent / "site" / MARKED.lstrip("/")).read_bytes()
+# A file every deploy here publishes with the same bytes.
+UNMARKED = "/js/i18n_strings.js"
+DEPLOY_RUN = "() => window.__deployOfPreferences"
+BOOTED = "() => typeof I18N !== 'undefined' && typeof currentLang !== 'undefined'"
+
+
+class TestServiceWorkerShellVersions(_OwnOrigin):
+    """The site as a deploy publishes it: the page names its own css/ and js/
+    with ?shell=<version>, so that a page never runs on another deploy's files.
+    The worker's cache must not undo that when the network is slow, and must
+    still have a whole page to boot when the network says nothing."""
+
+    def _deploy(self, version):
+        """Publish `version`; its preferences.js says which deploy it is."""
+        mark = f"\nwindow.__deployOfPreferences = '{version}';\n".encode()
+        self._origin.deploy(version, {MARKED: _MARKED_SOURCE + mark})
+
+    def _wait_until_the_cached_page_is(self, page, version):  # noqa: F811
+        _wait_until(
+            page,
+            "async (stamp) => { const r = await (await " + OPEN_CACHE + ").match(location.origin + '/index.html');"
+            " return !!r && (await r.text()).includes(stamp); }",
+            f"?shell={version}",
+        )
+
+    def _visit(self, page, server, version):  # noqa: F811
+        """Load the page online, under the worker, until the cache holds `version` whole."""
+        page.goto(f"{server}/index.html")
+        page.wait_for_function(BOOTED, timeout=CACHE_WAIT_MS)
+        assert page.evaluate(DEPLOY_RUN) == version
+        self._wait_until_the_cached_page_is(page, version)
+
+    def _boot_on_a_silent_network(self, page, url):  # noqa: F811
+        self._origin.hang()
+        started = time.monotonic()
+        page.goto(url, wait_until="domcontentloaded", timeout=BOOT_BUDGET_MS)
+        page.wait_for_function(BOOTED, timeout=max(1, BOOT_BUDGET_MS - int((time.monotonic() - started) * 1000)))
+
+    def test_a_fresh_page_waits_for_its_own_script_rather_than_run_an_older_deploys(self, server, page):  # noqa: F811
+        self._deploy(V1)
+        _register_precached(page, server)
+        self._visit(page, server, V1)
+        self._deploy(V2)
+        self._origin.hang(MARKED)
+        page.goto(f"{server}/index.html", wait_until="commit")
+        page.wait_for_timeout(ANSWER_TIMEOUT_MS + ANSWER_MARGIN_MS)
+        assert page.evaluate(DEPLOY_RUN) is None, "a slow network got the new page an older deploy's script"
+        self._origin.answer()
+        page.wait_for_function(BOOTED, timeout=CACHE_WAIT_MS)
+        assert page.evaluate(DEPLOY_RUN) == V2
+
+    def test_a_page_from_the_cache_runs_on_the_scripts_cached_with_it(self, server, page):  # noqa: F811
+        self._deploy(V1)
+        _register_precached(page, server)
+        self._deploy(V2)
+        self._visit(page, server, V2)
+        self._deploy(V3)
+        self._origin.hang("/index.html")
+        page.reload(wait_until="domcontentloaded", timeout=BOOT_BUDGET_MS)
+        page.wait_for_function(BOOTED, timeout=CACHE_WAIT_MS)
+        assert page.evaluate(DEPLOY_RUN) == V2, "the cached page was given a newer deploy's script"
+
+    def test_a_page_that_arrives_late_does_not_replace_the_one_whose_files_are_cached(self, server, page):  # noqa: F811
+        self._deploy(V1)
+        _register_precached(page, server)
+        self._visit(page, server, V1)
+        self._deploy(V2)
+        self._origin.hang("/index.html")
+        page.reload(wait_until="domcontentloaded", timeout=BOOT_BUDGET_MS)
+        page.wait_for_function(BOOTED, timeout=CACHE_WAIT_MS)
+        self._origin.answer()
+        # For the late page to reach the worker: its not being kept is nothing a poll can see.
+        page.wait_for_timeout(1000)
+        self._boot_on_a_silent_network(page, f"{server}/index.html")
+        assert page.evaluate(DEPLOY_RUN) == V1
+
+    def test_a_deploy_half_loaded_leaves_the_one_before_it_bootable(self, server, page):  # noqa: F811
+        self._deploy(V1)
+        _register_precached(page, server)
+        self._visit(page, server, V1)
+        self._deploy(V2)
+        self._origin.hang(MARKED)
+        page.goto(f"{server}/index.html", wait_until="commit")
+        _wait_until_cached(page, f"{UNMARKED}?shell={V2}")
+        self._boot_on_a_silent_network(page, f"{server}/index.html")
+        assert page.evaluate(DEPLOY_RUN) == V1
+
+    def test_deploys_never_wholly_loaded_do_not_pile_up(self, server, page):  # noqa: F811
+        self._deploy(V1)
+        _register_precached(page, server)
+        self._visit(page, server, V1)
+        for version in (V2, V3):
+            self._deploy(version)
+            # The page and one of its files reach the worker, and no more: a
+            # load a browser gives up goes on writing files for a while, and
+            # those written after the next page has cleared up outlast it.
+            page.evaluate(
+                "async (file) => { await (await fetch('index.html')).text(); await (await fetch(file)).text(); }",
+                f"{UNMARKED.lstrip('/')}?shell={version}",
+            )
+            _wait_until_cached(page, f"{UNMARKED}?shell={version}")
+        _wait_until(
+            page,
+            "async (stamp) => !(await (await " + OPEN_CACHE + ").keys()).some((r) => r.url.includes(stamp))",
+            f"shell={V2}",
+        )
+        assert page.evaluate(CACHED, [CACHE, f"{MARKED}?shell={V1}"]), "the page still kept lost a file"
+
+    def test_a_deploy_wholly_loaded_drops_the_files_of_the_one_before(self, server, page):  # noqa: F811
+        self._deploy(V1)
+        _register_precached(page, server)
+        assert page.evaluate(CACHED, [CACHE, f"{UNMARKED}?shell={V1}"]), "precondition: deploy 1 is cached"
+        self._deploy(V2)
+        self._visit(page, server, V2)
+        _wait_until(
+            page,
+            "async (stamp) => !(await (await " + OPEN_CACHE + ").keys()).some((r) => r.url.includes(stamp))",
+            f"shell={V1}",
+        )
+        assert page.evaluate(CACHED, [CACHE, f"{UNMARKED}?shell={V2}"]), "the deploy just loaded lost a file"
+
+    def test_a_file_of_the_version_asked_for_is_answered_without_the_network(self, server, page):  # noqa: F811
+        self._deploy(V1)
+        _register_precached(page, server)
+        self._origin.hang()
+        body, took = page.evaluate(_TIMED_FETCH, [f"{MARKED.lstrip('/')}?shell={V1}", ANSWER_TIMEOUT_MS])
+        assert f"'{V1}'" in body, f"not answered with its own version's copy: {body[-60:]!r} after {took:.0f} ms"
+        assert took < ANSWER_TIMEOUT_MS / 2, f"the copy waited {took:.0f} ms on a network it had no need of"
+
+    def test_the_precache_boots_its_own_page_when_the_network_says_nothing(self, server, page):  # noqa: F811
+        # Right after a worker install the precache is all the cache may hold.
+        self._deploy(V1)
+        _register_precached(page, server)
+        # By the page's other name: the two are one file, kept together.
+        self._boot_on_a_silent_network(page, f"{server}/")
+        assert page.evaluate(DEPLOY_RUN) == V1
+
+    def test_a_page_asked_for_with_a_query_is_kept_as_the_page(self, server, page):  # noqa: F811
+        # A static host serves the one file whatever the query. Kept apart, the
+        # copy made for a sign-in return (/?code=…) would stay as it was while
+        # deploys came and went, and still answer for the page.
+        self._deploy(V1)
+        _register_precached(page, server)
+        self._deploy(V2)
+        page.goto(f"{server}/?code=abc")
+        page.wait_for_function(BOOTED, timeout=CACHE_WAIT_MS)
+        self._wait_until_the_cached_page_is(page, V2)
+        pages = page.evaluate(
+            "async () => (await (await " + OPEN_CACHE + ").keys()).map((r) => r.url)"
+            ".filter((u) => /\\/(index\\.html)?(\\?.*)?$/.test(new URL(u).pathname + new URL(u).search))"
+        )
+        assert sorted(pages) == [f"{server}/", f"{server}/index.html"]

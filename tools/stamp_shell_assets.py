@@ -6,9 +6,9 @@ minutes after a deploy a browser could pair the new index.html with the
 css/ and js/ it cached before: the page then renders with rules it does not
 match, or calls functions an old script does not have. With ?shell=<version>
 the new page names files no cache holds, and a page still cached names the
-files it was built with. Pages ignores the query; the service worker drops it
-from its cache key (js/sw_routing.js shellCacheKey), so each file keeps one
-entry offline rather than one per deploy.
+files it was built with. Pages ignores the query; the service worker keeps
+each file under it, and drops a deploy's files once the page of a later one is
+cached with all of its own (site/sw.js adopt).
 """
 
 from __future__ import annotations

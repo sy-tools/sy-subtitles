@@ -15,6 +15,7 @@ import yaml
 
 from tests.e2e_caret import caret_to_end
 from tools.serve_auth_local import SpaHTTPServer
+from tools.stamp_shell_assets import stamp
 from tools.vimeo_codec import decode_video_ref
 
 pytestmark = pytest.mark.e2e
@@ -134,19 +135,19 @@ class SpaServer:
 
     Besides going `down()`, it can stand for a network that accepts a request
     and then says nothing (`hang()` until `answer()`), and for one that answers
-    a file at once but sends its body slowly (`slow_body()`)."""
+    a file at once but sends its body slowly (`slow_body()`). `deploy()` makes
+    it the site as a deploy publishes it: the page's own css/ and js/ stamped
+    with that deploy's shell version."""
 
     def __init__(self, spa_path):
         directory = str(spa_path.parent)
-        injected_index = (
-            spa_path.read_text()
-            .replace(
-                "<head>",
-                "<head><script>window.__SY_REPO = 'sy-tools/sy-subtitles';</script>",
-                1,
-            )
-            .encode("utf-8")
+        self._page = spa_path.read_text().replace(
+            "<head>",
+            "<head><script>window.__SY_REPO = 'sy-tools/sy-subtitles';</script>",
+            1,
         )
+        self._index = self._page.encode("utf-8")
+        self._deployed = {}
 
         served = self
 
@@ -165,7 +166,8 @@ class SpaServer:
                 super().finish()
 
             def do_GET(self):
-                if not served._answering.is_set():
+                path = self.path.split("?", 1)[0]
+                if served._holds(path):
                     served._answering.wait()
                     if not served._up:
                         # Held into an outage: the connection closes unanswered.
@@ -176,18 +178,29 @@ class SpaServer:
                     self.close_connection = True
                     self.connection.shutdown(socket.SHUT_RDWR)
                     return
-                if self.path.split("?", 1)[0] in ("/", "/index.html"):
-                    self.send_response(200)
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
-                    self.send_header("Content-Length", str(len(injected_index)))
-                    self.end_headers()
-                    self.wfile.write(injected_index)
+                if path in ("/", "/index.html"):
+                    self._send(served._index, "text/html; charset=utf-8")
                     return
-                delay = served._slow_bodies.get(self.path.split("?", 1)[0])
+                deployed = served._deployed.get(path)
+                if deployed is not None:
+                    # A deploy changes the bytes under the same path, and a copy
+                    # the browser kept by heuristic would answer for it.
+                    self._send(deployed, self.guess_type(path), ("Cache-Control", "no-store"))
+                    return
+                delay = served._slow_bodies.get(path)
                 if delay is not None:
                     self._send_body_after(delay)
                     return
                 super().do_GET()
+
+            def _send(self, body, content_type, *headers):
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                for name, value in headers:
+                    self.send_header(name, value)
+                self.end_headers()
+                self.wfile.write(body)
 
             def _send_body_after(self, delay):
                 body = Path(self.translate_path(self.path)).read_bytes()
@@ -204,14 +217,28 @@ class SpaServer:
         self._connections = set()
         self._answering = threading.Event()
         self._answering.set()
+        self._hung_path = None
         self._slow_bodies = {}
         self._httpd = SpaHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self._httpd.server_address[1]}"
         threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
 
-    def hang(self):
-        """Read every request from now on and answer none, until `answer()`."""
+    def hang(self, path=None):
+        """Read every request from now on and answer none, until `answer()`.
+
+        With a `path`, only requests for that file are held."""
+        self._hung_path = path
         self._answering.clear()
+
+    def _holds(self, path):
+        return not self._answering.is_set() and self._hung_path in (None, path)
+
+    def deploy(self, version, files=None):
+        """Publish a deploy: the page stamped with `version`, as
+        deploy-pages.yml stamps it, and `files` ({path: bytes}) as the bytes
+        this deploy has under those paths."""
+        self._deployed = dict(files or {})
+        self._index = stamp(self._page, version).encode("utf-8")
 
     def answer(self):
         """Answer the requests held by `hang()`, and every one after them."""
