@@ -751,3 +751,29 @@ def test_download_vimeo_subs_strips_stray_bom(monkeypatch, tmp_path):
     assert path == str(tmp_path / "en.srt")
     assert check_text(text, uk=False) == []
     assert "00:00:01,000 --> 00:00:02,000\nToday is the eighth day" in text
+
+
+def test_download_vimeo_subs_converts_vtt_without_ffmpeg(monkeypatch, tmp_path):
+    """yt-dlp's --convert-subs needs ffmpeg, and installing ffmpeg is what held
+    new-talk.yml for minutes. Vimeo serves WebVTT; the converter amruta's own
+    captions already go through turns it into the SRT the repo keeps."""
+    captured = []
+
+    def fake_run(cmd, **kwargs):
+        captured.append(cmd)
+        (tmp_path / "111111111.en.vtt").write_text(
+            "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nToday is the eighth day\n",
+            encoding="utf-8",
+        )
+
+    monkeypatch.setattr(download.subprocess, "run", fake_run)
+    monkeypatch.setattr(download.shutil, "which", lambda name: "/usr/bin/yt-dlp")
+    dl = AmrutaDownloader.__new__(AmrutaDownloader)
+    [path] = dl.download_vimeo_subs("https://vimeo.com/111111111/aaaaaaaaaa", str(tmp_path))
+
+    assert "--convert-subs" not in captured[0]
+    assert path == str(tmp_path / "en.srt")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["en.srt"]
+    assert (tmp_path / "en.srt").read_text(encoding="utf-8") == (
+        "1\n00:00:01,000 --> 00:00:02,500\nToday is the eighth day\n\n"
+    )

@@ -18,23 +18,30 @@ permissions:
   actions: write
 
 jobs:
-  detect:
+  # One job: a second one was a second runner to queue for and a second
+  # checkout, for a detection step that takes no time at all.
+  setup:
     runs-on: ubuntu-latest
     if: github.event.action == 'opened' || github.event.action == 'synchronize'
-    outputs:
-      has_new: ${{ steps.detect.outputs.has_new }}
-      metas: ${{ steps.detect.outputs.metas }}
     env:
       PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
 
-      - name: Install pyyaml
-        run: pip install pyyaml
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      # Python packages only. No apt: it once held this job for 6m39s on a
+      # stalled mirror, to install ffmpeg for a vtt→srt conversion that
+      # tools.download now does itself.
+      - name: Install dependencies
+        run: pip install -r requirements.txt
 
       - name: Detect new talks
         id: detect
@@ -111,30 +118,10 @@ jobs:
           mapfile -t metas < <(jq -r '.[]' <<<"$METAS")
           python3 -m tools.amruta_url --against origin/main "${metas[@]}"
 
-  # ── Setup: transcript, dirs, EN SRT, label ──────────────────────
-  setup:
-    needs: detect
-    if: needs.detect.outputs.has_new == 'true'
-    runs-on: ubuntu-latest
-    env:
-      NEW_METAS: ${{ needs.detect.outputs.metas }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.head_ref }}
-          fetch-depth: 0
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install -r requirements.txt 'yt-dlp[default,curl-cffi]'
-
       - name: Process new talks
+        if: steps.detect.outputs.has_new == 'true'
+        env:
+          NEW_METAS: ${{ steps.detect.outputs.metas }}
         run: |
           python3 << 'PYEOF'
           import base64
@@ -275,6 +262,9 @@ jobs:
       # carries U+00A0 (#2035): left in, it turns the hygiene test red on main
       # for every PR after it. Same fixer as the hook, over the whole talk.
       - name: Normalize the talk text
+        if: steps.detect.outputs.has_new == 'true'
+        env:
+          NEW_METAS: ${{ steps.detect.outputs.metas }}
         run: |
           python -c 'import json, os; print("\n".join(os.path.dirname(m) for m in json.loads(os.environ["NEW_METAS"])))' \
             | while read -r dir; do
@@ -282,6 +272,7 @@ jobs:
               done
 
       - name: Commit
+        if: steps.detect.outputs.has_new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.head_ref }}
@@ -302,6 +293,7 @@ jobs:
           gh workflow run ci.yml --ref "$HEAD_REF"
 
       - name: Add new-talk label
+        if: steps.detect.outputs.has_new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

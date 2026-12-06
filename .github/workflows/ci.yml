@@ -14,7 +14,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   # A GITHUB_TOKEN push starts no workflow, so bot commits (sync-subtitles.yml,
   # new-talk.yml) would be PR heads with no `gate`; dispatch is the one event
-  # that token may fire. `changes` has no range here and runs every lane.
+  # that token may fire. `changes` measures it from main, as the PR's own run.
   workflow_dispatch:
 
 # The SPA's edit auto-sync pushes to a draft PR every few seconds: supersede
@@ -72,6 +72,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           # Git pathspecs are looser than GitHub's globs (`*` crosses `/`),
@@ -111,8 +112,16 @@ jobs:
             'tools/build_wordlist.py'
           )
 
+          # A dispatch onto a PR branch (a bot commit from new-talk.yml or
+          # sync-subtitles.yml) is that PR's head: measured from main, like the
+          # PR's own run. On main itself that range is empty and says nothing.
+          MAIN="origin/${DEFAULT_BRANCH:-main}"
           if [ "$EVENT" = "pull_request" ]; then
             RANGE="$BASE_SHA...$HEAD_SHA"
+          elif [ "$EVENT" = "workflow_dispatch" ] \
+              && git rev-parse -q --verify "$MAIN^{commit}" >/dev/null \
+              && [ "$(git merge-base "$MAIN" HEAD)" != "$(git rev-parse HEAD)" ]; then
+            RANGE="$MAIN...HEAD"
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
             RANGE="$BEFORE..$AFTER"
           else
@@ -151,9 +160,9 @@ jobs:
             echo "whisper=false" >> "$GITHUB_OUTPUT"
           fi
 
-          # Pull requests only: main is behind the list by design between a
-          # talk merge and the refresh that follows it.
-          if [ "$EVENT" = "pull_request" ] && [ -n "$(git diff --name-only "$RANGE" -- "${WORDLIST_PATHS[@]}")" ]; then
+          # Pull requests only (a dispatch onto one included): main is behind
+          # the list by design between a talk merge and the refresh after it.
+          if [ "$EVENT" != "push" ] && [ -n "$(git diff --name-only "$RANGE" -- "${WORDLIST_PATHS[@]}")" ]; then
             echo "wordlist=true" >> "$GITHUB_OUTPUT"
           else
             echo "wordlist=false" >> "$GITHUB_OUTPUT"

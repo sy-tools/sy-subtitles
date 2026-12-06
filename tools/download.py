@@ -32,6 +32,7 @@ import yaml
 from bs4 import BeautifulSoup, Tag
 from dotenv import load_dotenv
 
+from tools.amruta_captions import vtt_to_srt
 from tools.talk_slug import slugify
 from tools.text_normalize import fix_text
 from tools.vimeo_codec import decode_video_source, encode_video_ref, to_player_url
@@ -449,14 +450,21 @@ class AmrutaDownloader:
             "en",
             "--skip-download",
             "--sub-format",
-            "srt/vtt/best",
-            "--convert-subs",
-            "srt",
+            "vtt/srt/best",
             "-o",
             os.path.join(output_dir, "%(id)s.%(ext)s"),
             to_player_url(vimeo_url),
         ]
         subprocess.run(cmd, check=True)
+
+        # Converted here, not by yt-dlp's --convert-subs: that one needs ffmpeg,
+        # and installing ffmpeg was what new-talk.yml spent its minutes on.
+        for vtt in globmod.glob(os.path.join(output_dir, "*.vtt")):
+            with open(vtt, encoding="utf-8") as f:
+                srt = vtt_to_srt(f.read())
+            with open(vtt[: -len(".vtt")] + ".srt", "w", encoding="utf-8") as f:
+                f.write(srt)
+            os.remove(vtt)
 
         # Rename {vimeo_id}.{lang}.srt -> {lang}.srt
         downloaded = []

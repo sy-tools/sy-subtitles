@@ -18,6 +18,7 @@ to fail the pipeline run waiting to merge it (#1713).
 """
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -128,8 +129,45 @@ def test_a_data_merge_onto_main_is_classified_like_its_pr(two_commits, tmp_path)
 
 
 def test_a_run_without_a_range_is_treated_as_both(two_commits, tmp_path):  # noqa: F811
-    """A dispatch, a first push, a force-push: test it rather than guess."""
+    """A dispatch with no main to measure from, a first push, a force-push:
+    test it rather than guess."""
     repo, _, _ = two_commits("talks/2000-01-01_x/transcript_uk.txt")
+    outputs = _detect(repo, tmp_path, "workflow_dispatch")
+    assert (outputs["code"], outputs["data"]) == ("true", "true")
+
+
+def _on_a_branch_of_main(repo: Path) -> None:
+    """The dispatched checkout: the PR branch at HEAD, main fetched beside it."""
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD~1"], cwd=repo, check=True)
+
+
+def test_a_dispatch_onto_a_talk_branch_is_classified_by_its_range_from_main(two_commits, tmp_path):  # noqa: F811
+    """new-talk.yml dispatches CI onto its bot commit. Treated as unknown, that
+    run paid for every browser shard on a talk-only PR: 6-8 min against ~2."""
+    repo, _, _ = two_commits("talks/2000-01-01_x/meta.yaml", "talks/2000-01-01_x/transcript_en.txt")
+    _on_a_branch_of_main(repo)
+    outputs = _detect(repo, tmp_path, "workflow_dispatch")
+    assert (outputs["code"], outputs["data"]) == ("false", "true")
+
+
+def test_a_dispatch_onto_a_code_branch_is_code(two_commits, tmp_path):  # noqa: F811
+    repo, _, _ = two_commits("tools/optimize_srt.py")
+    _on_a_branch_of_main(repo)
+    outputs = _detect(repo, tmp_path, "workflow_dispatch")
+    assert (outputs["code"], outputs["data"]) == ("true", "false")
+
+
+def test_a_dispatch_onto_a_branch_checks_the_wordlist_like_its_pr(two_commits, tmp_path):  # noqa: F811
+    """The dispatched run is the one that reports `gate` on the PR head."""
+    repo, _, _ = two_commits("glossary/terms_lookup.yaml")
+    _on_a_branch_of_main(repo)
+    assert _detect(repo, tmp_path, "workflow_dispatch")["wordlist"] == "true"
+
+
+def test_a_dispatch_on_main_itself_runs_every_lane(two_commits, tmp_path):  # noqa: F811
+    """On main the range from main is empty, which says nothing about the commit."""
+    repo, _, _ = two_commits("talks/2000-01-01_x/transcript_uk.txt")
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=repo, check=True)
     outputs = _detect(repo, tmp_path, "workflow_dispatch")
     assert (outputs["code"], outputs["data"]) == ("true", "true")
 
