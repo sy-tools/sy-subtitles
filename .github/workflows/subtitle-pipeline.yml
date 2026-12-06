@@ -321,8 +321,16 @@ jobs:
       matrix: ${{ fromJson(needs.discover.outputs.talk_matrix) }}
       fail-fast: false
     runs-on: ubuntu-latest
+    # The agent's shell reads whatever this job can reach, so the job holds
+    # nothing worth taking: a read-only token, kept out of .git/config, and
+    # handed to the action so it does not fetch a write-scoped App token.
+    # Results travel as artifacts; the commit job writes with its own token.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2
@@ -381,6 +389,7 @@ jobs:
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 80 --dangerously-skip-permissions --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
@@ -462,6 +471,7 @@ jobs:
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 60 --dangerously-skip-permissions --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
@@ -721,8 +731,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare-build.outputs.build_matrix) }}
+    # Read-only for the same reason as translate-and-review's.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: git pull --rebase
 
       - name: Download fetched EN captions
@@ -900,6 +915,7 @@ jobs:
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: "128000"
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 80 --dangerously-skip-permissions --effort high --model ${{ env.MODEL_BUILD }}"
