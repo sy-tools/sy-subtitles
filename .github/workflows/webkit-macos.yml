@@ -1,0 +1,82 @@
+name: WebKit on macOS (advisory)
+
+# The `mobile` tests as an iPhone in WebKit, as ci.yml's webkit-mobile lane
+# runs them, but on macOS. Advisory: ci.yml's Linux WebKit is what gates, and
+# this never runs on a pull request (tests/test_webkit_macos_workflow.py).
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+    inputs:
+      select:
+        description: 'pytest -k expression (empty = every mobile test)'
+        required: false
+        default: ''
+      rounds:
+        description: 'How many times to run the set (1-5), to measure a flake'
+        required: false
+        default: '1'
+
+concurrency:
+  group: webkit-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test-webkit-mobile-macos:
+    # Pinned, so the OS under the nightly series moves only with a commit.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Compute venv cache key parts
+        id: venv-key
+        run: |
+          echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+          echo "py=$(python -c 'import sys; print(sys.version.split()[0])')" >> "$GITHUB_OUTPUT"
+      - name: Cache virtualenv
+        id: venv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ steps.venv-key.outputs.py }}-${{ steps.venv-key.outputs.week }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+      - if: steps.venv.outputs.cache-hit != 'true'
+        run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+      - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+        # No --with-deps: that installs Linux packages; macOS needs none.
+      - run: playwright install webkit
+        # A failure is read against the machine it ran on: the image is pinned,
+        # but its point release and the hardware under it are not.
+      - name: Record the machine
+        run: |
+          sw_vers
+          echo "cpus: $(sysctl -n hw.ncpu)  memory: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+          playwright --version
+      - name: Mobile tests as an iPhone in WebKit
+        env:
+          SY_E2E_BROWSER: webkit
+          SY_E2E_DEVICE: iphone
+          SELECT: ${{ inputs.select }}
+          ROUNDS: ${{ inputs.rounds || '1' }}
+        # Every round runs even after one fails: a flake is measured by how
+        # many rounds fail, not by the first.
+        run: |
+          if ! [[ "$ROUNDS" =~ ^[1-5]$ ]]; then
+            echo "::error::rounds must be 1-5, got '$ROUNDS'"
+            exit 1
+          fi
+          args=(tests/ -n auto -m mobile --tb=short)
+          if [ -n "$SELECT" ]; then args+=(-k "$SELECT"); fi
+          failed=0
+          for round in $(seq 1 "$ROUNDS"); do
+            echo "::group::round $round of $ROUNDS"
+            pytest "${args[@]}" || { failed=$((failed + 1)); echo "::error::round $round of $ROUNDS failed"; }
+            echo "::endgroup::"
+          done
+          echo "failed rounds: $failed of $ROUNDS"
+          [ "$failed" -eq 0 ]
