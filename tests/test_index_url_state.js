@@ -123,3 +123,33 @@ describe('operator filters', () => {
     });
   });
 });
+
+describe('talkMatchesQuery', () => {
+  const { talkMatchesQuery } = require('../site/js/index_url_state');
+  const talk = { id: '1991-12-06_Shri-Ganesha-Puja', date: '1991-12-06', title: 'Shri Ganesha Puja' };
+
+  it('matches everything on an empty query', () => {
+    assert.strictEqual(talkMatchesQuery(talk, ''), true);
+  });
+  it('matches the date as written with dashes', () => {
+    assert.strictEqual(talkMatchesQuery(talk, '1991-12-06'), true);
+  });
+  it('matches the date written with slashes', () => {
+    assert.strictEqual(talkMatchesQuery(talk, '1991/12/06'), true);
+  });
+  it('matches the date written with underscores', () => {
+    assert.strictEqual(talkMatchesQuery(talk, '1991_12_06'), true);
+  });
+  it('matches the date written with dots', () => {
+    assert.strictEqual(talkMatchesQuery(talk, '1991.12'), true);
+  });
+  it('matches the title case-insensitively', () => {
+    assert.strictEqual(talkMatchesQuery(talk, 'GANESHA'), true);
+  });
+  it('does not match a different date', () => {
+    assert.strictEqual(talkMatchesQuery(talk, '1991/12/07'), false);
+  });
+  it('tolerates a talk with no title or date', () => {
+    assert.strictEqual(talkMatchesQuery({ id: '1991-12-06_x' }, '1991_12'), true);
+  });
+});

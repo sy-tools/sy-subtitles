@@ -1518,7 +1518,7 @@ function computeStats(talks, statuses, query) {
   var filtered = { talks: 0, needs_review: 0, in_review: 0, approved: 0, pending: 0, mine: 0 };
   var authLogin = (ghWriteUser() || {}).login || null;
   talks.forEach(function(t) {
-    var matchesSearch = !query || ((t.title || '') + ' ' + (t.date || '') + ' ' + t.id).toLowerCase().indexOf(query) !== -1;
+    var matchesSearch = talkMatchesQuery(t, query);
     var st = statuses[t.id] || null;
     var stages = getPipelineStages(t, st);
     var status = expertMode ? EXPERT_PHASE_STATUS[talkPhase(st, stages)] : getOverallStatus(stages, st);
@@ -1936,8 +1936,7 @@ function renderIndex(el) {
       }
     }
 
-    var searchText = ((tk.title || '') + ' ' + (tk.date || '') + ' ' + tk.id).toLowerCase();
-    if (query && searchText.indexOf(query) === -1) return;
+    if (!talkMatchesQuery(tk, query)) return;
 
     // Build card: every manifest value is escaped (esc(), safeHref() for URLs).
     var div = document.createElement('div');
@@ -6598,8 +6597,7 @@ function operatorStatCards(talks, statuses, query) {
     var stage = operatorStep(st, stages);
     all.push(stage);
     allChecks.push(stages.sourceCheck);
-    var text = ((tk.title || '') + ' ' + (tk.date || '') + ' ' + tk.id).toLowerCase();
-    if (!query || text.indexOf(query) !== -1) { shown.push(stage); shownChecks.push(stages.sourceCheck); }
+    if (talkMatchesQuery(tk, query)) { shown.push(stage); shownChecks.push(stages.sourceCheck); }
   });
   var total = countOperatorStages(all, allChecks), filtered = countOperatorStages(shown, shownChecks);
   return OPERATOR_STAGE_CHIPS.map(function(c) {

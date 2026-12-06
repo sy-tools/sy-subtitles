@@ -44,11 +44,26 @@ function buildIndexSearch(currentSearch, state) {
   return params.toString();
 }
 
+// Dates are stored as 1991-12-06, but people type them as 1991/12/06 or
+// 1991_12_06 too (the folder name's own date-slug separator is '_'). Folding
+// '/', '_' and '.' into '-' on both sides makes every spelling match; doing it
+// symmetrically keeps titles with those characters matching themselves.
+function _foldSearch(s) {
+  return String(s || '').toLowerCase().replace(/[\/_.]/g, '-');
+}
+
+function talkMatchesQuery(talk, query) {
+  if (!query) return true;
+  var hay = (talk.title || '') + ' ' + (talk.date || '') + ' ' + (talk.id || '');
+  return _foldSearch(hay).indexOf(_foldSearch(query)) !== -1;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     INDEX_FILTERS: INDEX_FILTERS,
     readIndexQuery: readIndexQuery,
     readIndexFilter: readIndexFilter,
     buildIndexSearch: buildIndexSearch,
+    talkMatchesQuery: talkMatchesQuery,
   };
 }
