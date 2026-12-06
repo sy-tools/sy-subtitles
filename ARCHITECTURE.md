@@ -520,13 +520,13 @@ desktop `e2e` set in four shards, as ci.yml's webkit shards run it. The
 desktop lane is the closer of the two to a real Apple browser: it is the
 macOS port of WebKit, the one Safari on a Mac is, while the iPhone lane stays
 an emulation on either OS. Nightly, and on demand with a lane, a `-k`
-selection and up to five rounds, to measure a flake. Five jobs a night is all
-a free plan runs on macOS at once. It is **advisory**. The
-Linux WebKit lanes stay the ones that gate: they are what found the Safari
+selection and up to five rounds, to measure a flake; a round that would not
+finish before the job's timeout is not started, so the count of failed rounds
+is always printed. It is **advisory**. The Linux WebKit lanes stay the ones that gate: they are what found the Safari
 defects so far, and they run on every PR at no queue. This one never runs on
 a pull request and `gate` never waits on it, because a free plan runs at most
-five macOS jobs at once and a PR would queue behind them for a lane that is
-not meant to block it. A WebKit flake that only shows on Linux is not proof
+five macOS jobs at once (the four shards and the phone lane are those five)
+and a PR would queue behind them for a lane that is not meant to block it. A WebKit flake that only shows on Linux is not proof
 of a Linux-only cause: the frame stall #2144 works around was also caught
 once on macOS. `tests/test_webkit_macos_workflow.py` holds the shape.
 

@@ -72,13 +72,13 @@ jobs:
           SY_E2E_DEVICE: iphone
           SELECT: ${{ inputs.select }}
           ROUNDS: ${{ inputs.rounds }}
+          ROUNDS_BUDGET_SECONDS: '1500'
         run: .github/scripts/pytest-rounds.sh tests/ -n auto -m mobile --tb=short
 
   # Four shards and the phone lane make five jobs, all a free plan runs on
   # macOS at once (tests/test_webkit_macos_workflow.py holds that).
   test-webkit-desktop-macos:
     if: inputs.lanes != 'mobile'
-    name: test-webkit-desktop-macos (${{ matrix.shard }})
     runs-on: macos-26
     timeout-minutes: 30
     strategy:
@@ -118,13 +118,13 @@ jobs:
           playwright --version
         # --shard reads its count from the matrix, so resizing it cannot drop
         # tests. REQUIRE_LIBASS: a missing libass fails those tests instead of
-        # skipping them. ctypes finds no library under Homebrew's prefix
-        # unless dyld is told to look there.
+        # skipping them. The budget leaves the steps before this one room in
+        # the timeout: a cancelled job never prints how many rounds failed.
       - name: Desktop e2e tests in WebKit
         env:
           SY_E2E_BROWSER: webkit
           REQUIRE_LIBASS: '1'
-          DYLD_FALLBACK_LIBRARY_PATH: /opt/homebrew/lib
           SELECT: ${{ inputs.select }}
           ROUNDS: ${{ inputs.rounds }}
+          ROUNDS_BUDGET_SECONDS: '1500'
         run: .github/scripts/pytest-rounds.sh tests/ -n auto -m e2e --tb=short --shard=${{ matrix.shard }}/${{ strategy.job-total }}
