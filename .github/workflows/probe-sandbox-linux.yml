@@ -1,0 +1,58 @@
+# Throwaway probe, never merged: does the Claude Code Bash sandbox
+# (bubblewrap) start on ubuntu-latest, and does it shut the network?
+name: Probe sandbox on Linux
+on:
+  push:
+    branches: [probe/sandbox-linux]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Runner facts
+        run: |
+          lsb_release -ds; uname -r
+          cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo "no apparmor userns sysctl"
+          which bwrap socat || true
+      - name: Install Claude Code and srt
+        run: npm install -g @anthropic-ai/claude-code@latest @anthropic-ai/sandbox-runtime@0.0.83 && claude --version
+      - name: Write probe settings
+        run: |
+          echo '{"network":{"allowedDomains":[],"deniedDomains":[]},"filesystem":{"denyRead":[],"allowWrite":["."],"denyWrite":[]}}' > "$RUNNER_TEMP/srt.json"
+          echo '{"sandbox":{"enabled":true,"failIfUnavailable":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false,"network":{"allowedDomains":[],"strictAllowlist":true}}}' > "$RUNNER_TEMP/claude-sandbox.json"
+          cat > "$RUNNER_TEMP/probes.sh" <<'SH'
+          set +e
+          p() { printf '%-14s ' "$1"; shift; srt --settings "$RUNNER_TEMP/srt.json" "$@" >/tmp/probe.out 2>&1; rc=$?; echo "rc=$rc $(tr '\n' ' ' </tmp/probe.out | cut -c1-200)"; }
+          p echo         "echo hello"
+          p curl         "curl -sS -m 10 -o /dev/null -w '%{http_code}' https://example.com"
+          p python-net   "python3 -c \"import urllib.request;print(urllib.request.urlopen('https://example.com',timeout=10).status)\""
+          p git-remote   "git ls-remote https://github.com/sy-tools/sy-subtitles HEAD"
+          p write-tmp    "echo x > /tmp/sb_probe && echo WROTE"
+          p write-home   "echo x > $HOME/sb_probe && echo WROTE"
+          p write-cwd    "echo x > ./sb_probe && echo WROTE"
+          p python-run   "python3 -c 'print(6*7)'"
+          SH
+      - name: Claude startup check before bubblewrap is installed
+        continue-on-error: true
+        run: timeout 60 claude -p --settings "$RUNNER_TEMP/claude-sandbox.json" "say hi" < /dev/null 2>&1 | head -20
+      - name: srt probes without bubblewrap
+        continue-on-error: true
+        run: bash "$RUNNER_TEMP/probes.sh"
+      - name: Install bubblewrap and socat
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat
+      - name: srt probes with bubblewrap, AppArmor userns restriction as shipped
+        continue-on-error: true
+        run: bash "$RUNNER_TEMP/probes.sh"
+      - name: Lift the AppArmor userns restriction, as claude-code-action does
+        run: |
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
+      - name: srt probes with bubblewrap and userns allowed
+        continue-on-error: true
+        run: bash "$RUNNER_TEMP/probes.sh"
+      - name: Claude startup check with bubblewrap
+        continue-on-error: true
+        run: timeout 60 claude -p --settings "$RUNNER_TEMP/claude-sandbox.json" "say hi" < /dev/null 2>&1 | head -20
