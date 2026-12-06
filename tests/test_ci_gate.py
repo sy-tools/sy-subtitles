@@ -49,20 +49,14 @@ def test_ci_runs_on_every_pull_request() -> None:
     )
 
 
-def test_ci_runs_when_a_draft_is_marked_ready() -> None:
-    """`ready_for_review` is not in the default activity types.
-
-    Every open PR in this repository is a draft (the SPA's edit auto-sync works
-    there), and flipping one to ready pushes no commit. With only the default
-    types — opened, synchronize, reopened — that transition produces no run, so
-    `gate` never reports and the PR is unmergeable with nothing left to nudge
-    it. Requiring a check makes this the difference between "not ready yet" and
-    "permanently stuck". sync-subtitles.yml opts in for the same reason.
-    """
+def test_marking_a_draft_ready_does_not_run_the_same_commit_again() -> None:
+    """Flipping a draft to ready pushes no commit, and the commit it points at
+    already has its run: the trigger has no path filter, so every push to a
+    draft — the SPA's edit auto-sync included — gets one. A run on the flip
+    would test the same code a second time, in every lane."""
     pr = _triggers()["pull_request"] or {}
-    assert "ready_for_review" in (pr.get("types") or []), (
-        "a draft marked ready must produce a run, or its required check never arrives"
-    )
+    assert "paths" not in pr, "a filtered push can go without a run, and then the flip is the only one left"
+    assert set(pr.get("types") or []) == {"opened", "synchronize", "reopened"}
 
 
 def test_the_path_list_lives_in_exactly_one_place() -> None:
