@@ -83,9 +83,11 @@ def test_every_llm_step_keeps_its_journal(job_name, index, step):
     assert step_id, f"{job_name}: {step['name']!r} needs an id so its execution_file can be read"
     output = f"steps.{step_id}.outputs.execution_file"
     steps = _jobs()[job_name]["steps"]
-    keep, upload = steps[index + 1], steps[index + 2]
+    # index + 1 undoes the agent's changes to the checkout: tools.llm_journal
+    # must not run code the agent could have rewritten
+    keep, upload = steps[index + 2], steps[index + 3]
 
-    # copied right away: the next LLM step in the job overwrites the same file
+    # copied before the next LLM step in the job overwrites the same file
     assert keep["env"]["JOURNAL"] == f"${{{{ {output} }}}}"
     assert "tools.llm_journal" in keep["run"]
     assert "--secret-env OAUTH_TOKEN" in keep["run"] and "--secret-env GITHUB_TOKEN" in keep["run"]
@@ -103,7 +105,7 @@ def test_every_llm_step_keeps_its_journal(job_name, index, step):
 def test_journal_artifact_names_are_unique_per_step():
     names = []
     for job_name, index, _ in _llm_steps():
-        names.append(_jobs()[job_name]["steps"][index + 2]["with"]["name"])
+        names.append(_jobs()[job_name]["steps"][index + 3]["with"]["name"])
     assert len(set(names)) == len(names)
 
 

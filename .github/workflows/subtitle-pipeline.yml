@@ -376,6 +376,22 @@ jobs:
           fi
           python -m tools.fake_llm translate --snapshot "${snap%/}" --talk-dir "talks/${TALK_ID}"
 
+      # The agent's shell runs in Claude Code's sandbox, with no network and
+      # writes only inside the checkout; bubblewrap and socat are what it
+      # runs on. Docker is stopped because a command that reached its socket
+      # could start a container with network. The settings are copied out of
+      # the checkout, which the sandboxed shell can write to.
+      - name: Fence the agent in
+        if: inputs.dry_run != true
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat && break
+            [ "$i" = 3 ] && exit 1
+            sleep 5
+          done
+          sudo systemctl stop docker.socket docker.service containerd.service
+          cp .github/claude/agent-settings.json "$RUNNER_TEMP/agent-settings.json"
+
       - name: Render translate prompt
         id: translate_prompt
         if: inputs.translate != false && inputs.dry_run != true
@@ -387,14 +403,42 @@ jobs:
         id: translate
         if: inputs.translate != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
+        env:
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 80 --dangerously-skip-permissions --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Glob,Grep,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: ${{ steps.translate_prompt.outputs.prompt }}
+
+      # The steps after the agent run code from the checkout outside the
+      # sandbox, with network and secrets, so whatever the agent changed
+      # outside talks/ goes first. A symlink under talks/ fails the job: the
+      # artifact upload would follow it out of the checkout. Inline, because
+      # a script in the checkout is one more file the agent could rewrite.
+      - name: Undo the agent's changes outside talks/
+        if: "!cancelled() && steps.translate.outcome != 'skipped'"
+        run: |
+          set -euo pipefail
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          outside=(-- . ':(exclude)talks')
+          changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
+          if [ -n "$changed" ]; then
+            echo "::warning::The agent changed files outside talks/; undoing:"
+            echo "$changed"
+          fi
+          git checkout HEAD "${outside[@]}"
+          git clean -ffdxq "${outside[@]}"
+          links=$(find talks -type l)
+          if [ -n "$links" ]; then
+            echo "::error::The agent left symlinks under talks/, which an artifact upload would follow out of the checkout:"
+            echo "$links"
+            find talks -type l -delete
+            exit 1
+          fi
 
       - name: Keep the translate journal
         if: "!cancelled() && steps.translate.outputs.execution_file != ''"
@@ -469,14 +513,38 @@ jobs:
         id: review
         if: inputs.review != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
+        env:
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 60 --dangerously-skip-permissions --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_args: "--max-turns 60 --permission-mode dontAsk --tools Read,Write,Edit,Glob,Grep,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: ${{ steps.review_prompt.outputs.prompt }}
+
+      # Same as after the translate step.
+      - name: Undo the agent's changes outside talks/
+        if: "!cancelled() && steps.review.outcome != 'skipped'"
+        run: |
+          set -euo pipefail
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          outside=(-- . ':(exclude)talks')
+          changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
+          if [ -n "$changed" ]; then
+            echo "::warning::The agent changed files outside talks/; undoing:"
+            echo "$changed"
+          fi
+          git checkout HEAD "${outside[@]}"
+          git clean -ffdxq "${outside[@]}"
+          links=$(find talks -type l)
+          if [ -n "$links" ]; then
+            echo "::error::The agent left symlinks under talks/, which an artifact upload would follow out of the checkout:"
+            echo "$links"
+            find talks -type l -delete
+            exit 1
+          fi
 
       - name: Keep the review journal
         if: "!cancelled() && steps.review.outputs.execution_file != ''"
@@ -894,6 +962,22 @@ jobs:
             --work-dir "talks/${TALK_ID}/${VIDEO_SLUG}/work" \
             --timing-source "${TIMING_SOURCE}"
 
+      # The agent's shell runs in Claude Code's sandbox, with no network and
+      # writes only inside the checkout; bubblewrap and socat are what it
+      # runs on. Docker is stopped because a command that reached its socket
+      # could start a container with network. The settings are copied out of
+      # the checkout, which the sandboxed shell can write to.
+      - name: Fence the agent in
+        if: inputs.dry_run != true
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat && break
+            [ "$i" = 3 ] && exit 1
+            sleep 5
+          done
+          sudo systemctl stop docker.socket docker.service containerd.service
+          cp .github/claude/agent-settings.json "$RUNNER_TEMP/agent-settings.json"
+
       - name: Render build prompt
         id: build_prompt
         if: inputs.dry_run != true
@@ -913,14 +997,37 @@ jobs:
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1.0.290
         env:
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: "128000"
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 80 --dangerously-skip-permissions --effort high --model ${{ env.MODEL_BUILD }}"
+          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Glob,Grep,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort high --model ${{ env.MODEL_BUILD }}"
           show_full_output: true
           prompt: ${{ steps.build_prompt.outputs.prompt }}
+
+      # Same as after the translate step.
+      - name: Undo the agent's changes outside talks/
+        if: "!cancelled() && steps.build_llm.outcome != 'skipped'"
+        run: |
+          set -euo pipefail
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          outside=(-- . ':(exclude)talks')
+          changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
+          if [ -n "$changed" ]; then
+            echo "::warning::The agent changed files outside talks/; undoing:"
+            echo "$changed"
+          fi
+          git checkout HEAD "${outside[@]}"
+          git clean -ffdxq "${outside[@]}"
+          links=$(find talks -type l)
+          if [ -n "$links" ]; then
+            echo "::error::The agent left symlinks under talks/, which an artifact upload would follow out of the checkout:"
+            echo "$links"
+            find talks -type l -delete
+            exit 1
+          fi
 
       - name: Keep the build journal
         if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"
