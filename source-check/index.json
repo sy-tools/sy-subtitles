@@ -1953,6 +1953,26 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens": {
+   "computed_at": "2026-12-06T21:49:09Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/Raja-Rajeshwarai-Puja-Talk/source/en.srt": "6b0da7af3e1b0710b0e2def5d263b76819522367",
+    "talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/Raja-Rajeshwarai-Puja-Talk/source/whisper.json": "6152b39e23a9f2bba53a8bb53854d2f6a9d4e848",
+    "talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/Raja-Rajeshwarai-Puja/source/en.srt": "59f27efad3ddce1f891bb33bd1b93ea8d78dac05",
+    "talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/Raja-Rajeshwarai-Puja/source/whisper.json": "3c9a665112bad3542a6af9230665a33afc7e4457",
+    "talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/meta.yaml": "0cec00ac314d70dfe21d1dc29456bf3d6fda87a2",
+    "talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/transcript_en.txt": "067a339970ed8002662a0033012c237cdf1c7f7a"
+   },
+   "no_srt": [],
+   "verdict": "clean"
+  },
   "1991-12-09_Shri-Shakti-Mahakali-Puja-I-believe-in-Shri-Mataji": {
    "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
@@ -3187,5 +3207,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-06T20:44:47Z"
+ "updated_at": "2026-12-06T21:49:09Z"
 }
