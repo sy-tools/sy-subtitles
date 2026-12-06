@@ -1113,10 +1113,11 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
   background: transparent; box-shadow: inset 0 0 0 1.5px #fff, 0 0 4px rgba(0, 0, 0, 0.8);
   opacity: 0.35;
 }
-/* Only a key can make a mark, so the dot is for a keyboard: a share link takes
-   no marks, and a touch screen (the fullscreen whose chrome is the touch one)
-   has no keyboard to press one with. */
+/* Only a key can make a mark, so the dot is for a keyboard: a share link and
+   the watch page take no marks, and a touch screen (the fullscreen whose chrome
+   is the touch one) has no keyboard to press one with. */
 #view-preview.fs-mode[data-share] .fs-capture-dot,
+#view-preview.fs-mode[data-watch] .fs-capture-dot,
 #view-preview.fs-mode[data-touch-fs="visible"] .fs-capture-dot,
 #view-preview.fs-mode[data-touch-fs="hidden"] .fs-capture-dot { display: none; }
 @media (prefers-reduced-motion: reduce) {
