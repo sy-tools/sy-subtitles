@@ -3023,26 +3023,6 @@
    "no_srt": [],
    "verdict": "clean"
   },
-  "2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti": {
-   "computed_at": "2026-12-06T00:54:52Z",
-   "counts": {
-    "not_in_subtitles": 0,
-    "not_in_transcript": 0,
-    "not_in_video": 0,
-    "order": 0,
-    "wording": 21
-   },
-   "inputs": {
-    "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja-Talk/source/en.srt": "5fd964f12b3aac2c2ec7d9f63f9719a892053e80",
-    "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja-Talk/source/whisper.json": "179132a8ead2148dcc4e9ccef872b0afccb404f7",
-    "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja/source/en.srt": "2c216acd6c8a8b6bced56654f78bed76381fc046",
-    "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja/source/whisper.json": "fe02f204227ab3a06e0d6c846e7c4166f863a9c6",
-    "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/meta.yaml": "9ada6b69b3dff9a13c90b09487edcb9bdd212646",
-    "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/transcript_en.txt": "001308148a2d2b234b0c8271fd66bab776677420"
-   },
-   "no_srt": [],
-   "verdict": "clean"
-  },
   "2001-07-29_Shri-Krishna-Puja-New-York": {
    "computed_at": "2026-11-29T07:50:15Z",
    "counts": {
@@ -3207,5 +3187,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-06T00:54:52Z"
+ "updated_at": "2026-12-06T08:07:06Z"
 }
