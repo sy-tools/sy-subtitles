@@ -120,10 +120,15 @@ jobs:
         # tests. REQUIRE_LIBASS: a missing libass fails those tests instead of
         # skipping them. The budget leaves the steps before this one room in
         # the timeout: a cancelled job never prints how many rounds failed.
+        # DYLD_FALLBACK_LIBRARY_PATH: ctypes (libass) and Pillow's raqm
+        # (libfribidi) load by bare name, and on macOS neither looks under
+        # Homebrew's prefix on its own. A SIP-enabled image would drop it on
+        # the way into /bin/bash; REQUIRE_LIBASS and Pillow make that loud.
       - name: Desktop e2e tests in WebKit
         env:
           SY_E2E_BROWSER: webkit
           REQUIRE_LIBASS: '1'
+          DYLD_FALLBACK_LIBRARY_PATH: /opt/homebrew/lib
           SELECT: ${{ inputs.select }}
           ROUNDS: ${{ inputs.rounds }}
           ROUNDS_BUDGET_SECONDS: '1500'

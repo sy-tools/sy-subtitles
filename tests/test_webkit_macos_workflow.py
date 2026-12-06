@@ -116,7 +116,11 @@ def test_it_runs_every_desktop_e2e_test_in_webkit_once_across_its_shards():
 def test_the_desktop_lane_renders_with_libass_and_refuses_to_skip_without_it():
     job = _jobs()[DESKTOP_JOB]
     assert any("brew install libass" in s.get("run", "") for s in job["steps"])
-    assert _test_step(job).get("env", {}).get("REQUIRE_LIBASS") == "1"
+    env = _test_step(job).get("env", {})
+    assert env.get("REQUIRE_LIBASS") == "1"
+    # libass and Pillow's libfribidi load by bare name; neither searches
+    # Homebrew's prefix on macOS. Without it 33 desktop tests failed.
+    assert "/opt/homebrew/lib" in env.get("DYLD_FALLBACK_LIBRARY_PATH", "")
 
 
 @pytest.mark.parametrize(("job", "skipped_for"), [(MOBILE_JOB, "desktop"), (DESKTOP_JOB, "mobile")])

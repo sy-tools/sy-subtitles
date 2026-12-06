@@ -47,22 +47,11 @@ _SILENT = _MessageCallback(lambda level, fmt, args, data: None)
 _lib = None
 
 
-def _candidates():
-    # find_library reads the ldconfig cache, which a slim container may lack;
-    # on macOS it does not search Homebrew's prefix, and the DYLD_* variables
-    # that would point it there are dropped on the way into /bin/bash.
-    return (
-        ctypes.util.find_library("ass"),
-        "libass.so.9",
-        "/opt/homebrew/lib/libass.dylib",
-        "/usr/local/lib/libass.dylib",
-    )
-
-
 def _load():
     global _lib
     if _lib is None:
-        for name in _candidates():
+        # find_library reads the ldconfig cache, which a slim container may lack.
+        for name in (ctypes.util.find_library("ass"), "libass.so.9"):
             try:
                 lib = ctypes.CDLL(name) if name else None
             except OSError:
