@@ -14,7 +14,11 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-PROMPTS = (ROOT / "templates" / "translate_prompt.md", ROOT / ".github" / "workflows" / "subtitle-pipeline.yml")
+PROMPTS = (
+    ROOT / "templates" / "translate_prompt.md",
+    ROOT / "templates" / "review_prompt.md",
+    ROOT / ".github" / "workflows" / "subtitle-pipeline.yml",
+)
 _NAMED = re.compile(r"glossary/([\w.-]+\.(?:md|ya?ml))")
 # real Ukrainian words that share a prefix with a ґ term written with г
 UKRAINIAN_WORDS = {"його", "Його", "гра", "гри", "грі", "гру", "грою"}

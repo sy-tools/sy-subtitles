@@ -366,9 +366,9 @@ that live nowhere else.
 
 **Run by workflows, rarely by hand**
 `builder_data`, `fake_llm`, `verify_snapshot`, `workflow_validation_cli`, and:
-- `render_prompt` — fills an LLM step's prompt template (`templates/translate_prompt.md`)
-  for the workflow. The prompt is a file, not inline YAML, so the glossary bench
-  runs the exact prompt CI runs.
+- `render_prompt` — fills an LLM step's prompt template for the workflow. Every
+  LLM step's prompt is a file in `templates/`, not inline YAML, so a bench runs
+  the exact prompt CI runs.
 - `render_gate` — blocks until a detached burn encode passes a percentage. Each
   gate step in `burn-subtitles.yml` is one call, and a step *completing* is the
   only live progress channel the SPA has into a running job.
