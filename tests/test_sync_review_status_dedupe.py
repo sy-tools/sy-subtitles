@@ -31,7 +31,8 @@ def _load_module():
 
 @pytest.fixture
 def sync(tmp_path, monkeypatch):
-    """The script module, rooted in a scratch cwd so it writes a throwaway file."""
+    """The script module, rooted in a scratch checkout of main holding the talk."""
+    (tmp_path / "talks" / TALK).mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     return _load_module()
 

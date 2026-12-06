@@ -117,3 +117,41 @@ def test_a_rewrite_is_stamped_later_than_the_file_it_replaces(sync, monkeypatch,
     _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file)
 
     assert json.loads(state_file.read_text())["updated_at"] > FAR_FUTURE
+
+
+REMOVED_TALK = "2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti"
+
+
+def test_a_talk_removed_from_main_leaves_the_file(sync, monkeypatch, state_file):
+    state_file.write_text(_status_doc({TALK: _hand_entry(), REMOVED_TALK: _hand_entry()}), encoding="utf-8")
+
+    _run(sync, monkeypatch, [], "--status-file", state_file)
+
+    assert list(json.loads(state_file.read_text())["talks"]) == [TALK]
+
+
+def test_a_review_issue_left_for_a_removed_talk_does_not_bring_it_back(sync, monkeypatch, state_file):
+    leftover = dict(_review_issue("review:approved"), number=2130, title=f"Review: {REMOVED_TALK}")
+
+    _run(sync, monkeypatch, [_review_issue(), leftover], "--status-file", state_file)
+
+    assert list(json.loads(state_file.read_text())["talks"]) == [TALK]
+
+
+def test_an_entry_kept_by_hand_for_a_talk_main_has_stays(sync, monkeypatch, state_file):
+    (Path("talks") / ISSUELESS_TALK).mkdir()
+    state_file.write_text(_status_doc({ISSUELESS_TALK: _hand_entry()}), encoding="utf-8")
+
+    _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file)
+
+    assert json.loads(state_file.read_text())["talks"][ISSUELESS_TALK] == _hand_entry()
+
+
+def test_without_a_talks_folder_it_refuses_rather_than_drop_every_status(sync, monkeypatch, state_file, tmp_path):
+    state_file.write_text(_status_doc({TALK: _hand_entry()}), encoding="utf-8")
+    before = state_file.read_bytes()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sync, "fetch_issues", lambda: [_review_issue()])
+
+    assert sync.main(["--status-file", str(state_file)]) != 0
+    assert state_file.read_bytes() == before
