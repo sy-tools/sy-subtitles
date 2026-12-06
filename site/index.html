@@ -7206,6 +7206,7 @@ function handleAuthCallback() {
       return getViewer(token).then(function(user) {
         saveAuth(token, user);
         updateAuthUI();
+        resumeAddProgressAfterSignIn();
         showToast(t('auth.signed_in') + ' ' + user.login);
         checkWriteAccess();
       });
@@ -7817,35 +7818,44 @@ function showAddCreating(info, step) {
   paintAddProgress(state);
 }
 
+// Signed out there is no token to ask GitHub with; signing in from here
+// starts the view (resumeAddProgressAfterSignIn, from the OAuth callback).
+function showAddProgressSignedOut(ref) {
+  var el = addProgressEl();
+  el.hidden = false;
+  var prHref = 'https://github.com/' + REPO + '/pull/' + ref.pr;
+  el.innerHTML = '<section class="add-progress"><p class="add-progress__note">' + esc(t('add_progress.sign_in'))
+    + '</p><p><a class="btn btn--ghost" href="' + safeHref(prHref) + '" target="_blank" rel="noopener">'
+    + esc(t('add_progress.btn.pr').split('{n}').join(String(ref.pr))) + '</a></p></section>';
+}
+
+function showAddProgressLoader(caption) {
+  var el = addProgressEl();
+  el.hidden = false;
+  el.innerHTML = '<div class="app-loader"><span class="app-loader__mark" aria-hidden="true">'
+    + '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
+    + '<img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96"></span>'
+    + '<p class="app-loader__caption">' + esc(caption) + '</p></div>';
+}
+
+function resumeAddProgressAfterSignIn() {
+  var ref = parseProgressHash(location.hash);
+  if (ref && getAuthToken() && !addProgress) showAddProgress(ref, {});
+}
+
 function showAddProgress(ref, info) {
   if (addProgress && addProgress.talkId === ref.talkId && addProgress.pr === ref.pr) return;
   stopAddProgress(!!info.title);
+  if (!getAuthToken()) { showAddProgressSignedOut(ref); return; }
   var gen = addProgressGen;
-  var token = getAuthToken();
   var dateFromId = ref.talkId.slice(0, 10);
   var state = addProgress = {
     talkId: ref.talkId, pr: ref.pr, gen: gen, errors: 0, startedAt: Date.now(),
     autoMergeRefused: !!info.autoMergeRefused, model: null, timer: null, ticker: null, waitingVisible: false,
     info: { title: info.title || '', date: info.date || dateFromId, location: info.location || '' },
   };
-  if (!token) {
-    var el = addProgressEl();
-    el.hidden = false;
-    var prHref = 'https://github.com/' + REPO + '/pull/' + ref.pr;
-    el.innerHTML = '<section class="add-progress"><p class="add-progress__note">' + esc(t('add_progress.sign_in'))
-      + '</p><p><a class="btn btn--ghost" href="' + safeHref(prHref) + '" target="_blank" rel="noopener">'
-      + esc(t('add_progress.btn.pr').split('{n}').join(String(ref.pr))) + '</a></p></section>';
-    return;
-  }
-  if (!info.title) {
-    // A visit by address knows nothing until GitHub answers several requests.
-    var holder = addProgressEl();
-    holder.hidden = false;
-    holder.innerHTML = '<div class="app-loader"><span class="app-loader__mark" aria-hidden="true">'
-      + '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
-      + '<img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96"></span>'
-      + '<p class="app-loader__caption">' + esc(t('index.loading')) + '</p></div>';
-  }
+  // A visit by address knows nothing until GitHub answers several requests.
+  if (!info.title) showAddProgressLoader(t('index.loading'));
   state.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
   pollAddProgress(gen);
 }
@@ -7853,25 +7863,32 @@ function showAddProgress(ref, info) {
 function pollAddProgress(gen) {
   var state = addProgress;
   if (!state || state.gen !== gen) return;
-  fetchProgressSnapshot(API, getAuthToken(), state.talkId, state.pr, { parseYaml: jsyaml.load })
+  fetchProgressSnapshot(API, getAuthToken(), state.talkId, state.pr, { parseYaml: jsyaml.load, previous: state.snap })
     .then(function(snap) {
       if (addProgress !== state || state.gen !== gen) return;
       state.errors = 0;
       state.updatedAt = Date.now();
-      if (!state.info.title) state.info.title = (snap.talk && snap.talk.title) || snap.pull.title.replace(/^Add /, '');
+      state.snap = snap;
+      if (!state.info.title) {
+        state.info.title = (snap.talk && snap.talk.title) || (snap.pull && snap.pull.title.replace(/^Add /, '')) || state.talkId;
+      }
       if (!state.info.location && snap.talk) state.info.location = snap.talk.location || '';
       state.model = deriveStages(snap, { now: Date.now(), autoMergeRefused: state.autoMergeRefused });
       paintAddProgress(state);
     }, function(e) {
       if (addProgress !== state || state.gen !== gen) return;
       if (e && e.status === 401) {
-        clearAuth(); updateAuthUI(); showToast(t('auth.expired'));
+        var ref = { talkId: state.talkId, pr: state.pr };
         stopAddProgress();
+        clearAuth(); updateAuthUI(); showToast(t('auth.expired'));
+        showAddProgressSignedOut(ref);
         return;
       }
       state.errors++;
       console.warn('Add-talk progress poll failed:', e && e.status, e && e.message);
+      if (!state.model) showAddProgressLoader(t('add_progress.poll_failed'));
     })
+    .catch(function(e) { console.error('Add-talk progress paint failed:', e); })
     .then(function() { scheduleAddProgress(gen); });
 }
 

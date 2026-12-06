@@ -514,7 +514,10 @@ var I18N = {
     'add_progress.note.total': 'Усе разом зайняло {t}.',
     'add_progress.stamp': 'оновлено {t}',
     'add_progress.trail.title': 'Що вже зроблено',
-    'add_progress.sign_in': 'Увійдіть, щоб бачити, як іде додавання промови.'
+    'add_progress.sign_in': 'Увійдіть, щоб бачити, як іде додавання промови.',
+    'add_progress.en.not_on_main.head': 'Промови немає в main',
+    'add_progress.en.not_on_main': 'PR злито, але теки цієї промови в main немає — можливо, її перейменували або прибрали.',
+    'add_progress.poll_failed': 'Не вдалося отримати стан з GitHub — пробуємо ще раз.'
   },
   en: {
     'gate.title': 'Enter the password to continue',
@@ -1026,7 +1029,10 @@ var I18N = {
     'add_progress.note.total': 'It all took {t}.',
     'add_progress.stamp': 'updated {t}',
     'add_progress.trail.title': 'Done so far',
-    'add_progress.sign_in': 'Sign in to follow the talk being added.'
+    'add_progress.sign_in': 'Sign in to follow the talk being added.',
+    'add_progress.en.not_on_main.head': 'The talk is not on main',
+    'add_progress.en.not_on_main': 'The PR is merged, but main has no folder for this talk \u2014 it may have been renamed or removed.',
+    'add_progress.poll_failed': 'Could not get the state from GitHub \u2014 trying again.'
   }
 };
 

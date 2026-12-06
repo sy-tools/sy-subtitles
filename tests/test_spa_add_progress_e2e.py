@@ -183,3 +183,50 @@ def test_progress_shows_it_is_loading_before_github_answers(server, browser):  #
     pg.wait_for_selector("#add-progress .app-loader", state="visible", timeout=10000)
     assert held, "the first poll is still waiting for GitHub"
     ctx.close()
+
+
+def test_signing_in_on_a_progress_address_starts_it(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    _github(pg, merged=True)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(f'#add-progress a[href="{PR_URL}"]', timeout=10000)
+    pg.evaluate(
+        "localStorage.setItem('sy_gh_token', 'gho_e2e');"
+        "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'tester', avatar_url: 'icon.png'}));"
+        "updateAuthUI(); resumeAddProgressAfterSignIn();"
+    )
+    pg.wait_for_selector("#add-progress .add-thread", timeout=10000)
+    ctx.close()
+
+
+def test_a_401_mid_run_shows_the_sign_in_prompt(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    pg.route("**/repos/sy-tools/sy-subtitles/pulls/9", lambda r: _json(r, {"message": "Bad credentials"}, 401))
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(f'#add-progress a[href="{PR_URL}"]', timeout=10000)
+    assert pg.locator("#add-progress").is_visible()
+    ctx.close()
+
+
+def test_a_pr_that_does_not_exist_says_so(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    pg.route("**/repos/sy-tools/sy-subtitles/pulls/9", lambda r: _json(r, {"message": "Not Found"}, 404))
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress .add-progress--mismatch", timeout=10000)
+    assert pg.locator("#add-progress .app-loader").count() == 0
+    ctx.close()
+
+
+def test_a_failing_first_poll_says_it_is_retrying(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    pg.route("**/repos/sy-tools/sy-subtitles/pulls/9", lambda r: _json(r, {"message": "boom"}, 502))
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_function(
+        "document.querySelector('#add-progress .app-loader__caption')"
+        " && /GitHub/.test(document.querySelector('#add-progress .app-loader__caption').textContent)",
+        timeout=10000,
+    )
+    ctx.close()

@@ -10,13 +10,13 @@ var _ap = typeof module !== 'undefined' && module.exports
     var gh = require('./github_api');
     var sc = require('./source_check_view');
     return {
-      ghJson: gh.ghJson, freshFetch: gh.freshFetch, base64ToUtf8: gh.base64ToUtf8,
+      ghJson: gh.ghJson, freshFetch: gh.freshFetch, base64ToUtf8: gh.base64ToUtf8, withDeadline: gh.withDeadline,
       sourceCheckState: sc.sourceCheckState, findingsHref: sc.sourceCheckFindingsHref,
       expectedInputs: sc.expectedInputs,
     };
   })()
   : {
-    ghJson: ghJson, freshFetch: freshFetch, base64ToUtf8: base64ToUtf8,
+    ghJson: ghJson, freshFetch: freshFetch, base64ToUtf8: base64ToUtf8, withDeadline: withDeadline,
     sourceCheckState: sourceCheckState, findingsHref: sourceCheckFindingsHref,
     expectedInputs: expectedInputs,
   };
@@ -78,15 +78,32 @@ function _orNullOn404(promise) {
   });
 }
 
+// A stalled request (a phone on LTE) never settles on its own, and the next
+// poll is only scheduled once this one does.
+var SNAPSHOT_TIMEOUT_MS = 30000;
+
+// deps.previous: the last snapshot. Once it saw the merge, the PR, its commits
+// and its runs cannot change any more, and only the EN check is asked again.
 function fetchProgressSnapshot(api, token, talkId, pr, deps) {
   var d = deps || {};
-  var f = _ap.freshFetch(d.fetchImpl);
+  return _ap.withDeadline(function (fetchWithSignal) {
+    return _snapshot(api, token, talkId, pr, d, _ap.freshFetch(fetchWithSignal));
+  }, { timeoutMs: d.timeoutMs != null ? d.timeoutMs : SNAPSHOT_TIMEOUT_MS, what: 'Add-talk progress',
+    fetchImpl: d.fetchImpl });
+}
+
+function _snapshot(api, token, talkId, pr, d, f) {
   var get = function (path) { return _ap.ghJson(api + path, token, null, f); };
   var snap = {
     talkId: talkId, pr: pr, pull: null, commits: [],
     setupRun: null, setupFailedStep: null, ciRun: null,
     checkRun: null, checkJobs: null, record: null, talk: null, fetchedAt: Date.now(),
   };
+  var prev = d.previous;
+  if (prev && prev.pull && prev.pull.merged) {
+    ['pull', 'commits', 'setupRun', 'setupFailedStep', 'ciRun'].forEach(function (k) { snap[k] = prev[k]; });
+    return _fetchEnCheck(get, talkId, snap, d.parseYaml).then(function () { return snap; });
+  }
   return get('/pulls/' + pr)
     .then(function (p) {
       snap.pull = {
@@ -96,37 +113,41 @@ function fetchProgressSnapshot(api, token, talkId, pr, deps) {
         head_ref: (p.head && p.head.ref) || '', head_sha: (p.head && p.head.sha) || '',
         created_at: p.created_at || null, title: p.title || '',
       };
-      return get('/pulls/' + pr + '/commits?per_page=100');
-    })
-    .then(function (commits) {
-      snap.commits = (commits || []).map(function (c) { return c.sha; });
-      return get('/actions/workflows/new-talk.yml/runs?event=pull_request&per_page=20&branch='
-        + encodeURIComponent(snap.pull.head_ref));
-    })
-    .then(function (runs) {
-      snap.setupRun = _newest(runs, snap.commits[0]);
-      var r = snap.setupRun;
-      if (!r || r.status !== 'completed' || r.conclusion === 'success') return null;
-      return get('/actions/runs/' + r.id + '/jobs').then(function (body) {
-        (body.jobs || []).some(function (job) {
-          return (job.steps || []).some(function (s) {
-            if (s.conclusion === 'failure') { snap.setupFailedStep = s.name; return true; }
-            return false;
+      return get('/pulls/' + pr + '/commits?per_page=100')
+        .then(function (commits) {
+          snap.commits = (commits || []).map(function (c) { return c.sha; });
+          return get('/actions/workflows/new-talk.yml/runs?event=pull_request&per_page=20&branch='
+            + encodeURIComponent(snap.pull.head_ref));
+        })
+        .then(function (runs) {
+          snap.setupRun = _newest(runs, snap.commits[0]);
+          var r = snap.setupRun;
+          if (!r || r.status !== 'completed' || r.conclusion === 'success') return null;
+          return get('/actions/runs/' + r.id + '/jobs').then(function (body) {
+            (body.jobs || []).some(function (job) {
+              return (job.steps || []).some(function (st) {
+                if (st.conclusion === 'failure') { snap.setupFailedStep = st.name; return true; }
+                return false;
+              });
+            });
           });
-        });
-      });
-    })
-    .then(function () {
-      if (snap.commits.length < 2) return null;
-      return get('/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=5&head_sha='
-        + encodeURIComponent(snap.pull.head_sha))
-        .then(function (runs) { snap.ciRun = _newest(runs, snap.pull.head_sha); });
-    })
-    .then(function () {
-      if (!snap.pull.merged) return null;
-      return _fetchEnCheck(get, talkId, snap, d.parseYaml);
-    })
-    .then(function () { return snap; });
+        })
+        .then(function () {
+          if (snap.commits.length < 2) return null;
+          return get('/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=5&head_sha='
+            + encodeURIComponent(snap.pull.head_sha))
+            .then(function (runs) { snap.ciRun = _newest(runs, snap.pull.head_sha); });
+        })
+        .then(function () {
+          if (!snap.pull.merged) return null;
+          return _fetchEnCheck(get, talkId, snap, d.parseYaml);
+        })
+        .then(function () { return snap; });
+    }, function (e) {
+      if (!e || e.status !== 404) throw e;
+      snap.missing = true;
+      return snap;
+    });
 }
 
 function _fetchEnCheck(get, talkId, snap, parseYaml) {
@@ -153,7 +174,7 @@ function _fetchEnCheck(get, talkId, snap, parseYaml) {
     })
     .then(function (both) {
       var tree = both[0], meta = both[1];
-      if (!tree || !meta) return;
+      if (!tree || !meta) { snap.talkMissing = true; return; }
       snap.talk = talkInputsFromTree(talkId, tree.tree, parseYaml(_ap.base64ToUtf8(meta.content || '')));
     });
 }
@@ -169,7 +190,6 @@ var STUCK_MERGE_MS = 2 * 60 * 1000;
 var CHECK_START_MS = 2 * 60 * 1000;
 var LONG_WHISPER_MS = 35 * 60 * 1000;
 var QUEUED = { queued: 1, requested: 1, waiting: 1, pending: 1 };
-var PER_VIDEO_WHISPER_JOB = /^whisper \(.*\) \/ whisper \(.*, .*\)$/;
 
 function _ms(iso) { return iso ? Date.parse(iso) : null; }
 
@@ -211,6 +231,10 @@ function deriveStages(snap, opts) {
     return _model(st, 'running', false);
   }
 
+  if (snap.missing) {
+    _set(pr, 'failed', 'mismatch');
+    return _model(st, 'mismatch', true);
+  }
   var pull = snap.pull;
   var prLink = { kind: 'pr', href: pull.html_url };
   _set(pr, 'done', 'pr.done', { startedAt: _ms(pull.created_at), links: [prLink] });
@@ -231,7 +255,9 @@ function _setupAndMerge(snap, st, now, autoMergeRefused, prLink) {
   var closed = pull.state === 'closed' && !pull.merged;
   var r = snap.setupRun;
 
-  if (r && r.status === 'completed' && r.conclusion === 'success') {
+  if (pull.merged && !(r && r.conclusion === 'success' && snap.commits.length >= 2)) {
+    _set(setup, 'done', 'setup.done', { links: [prLink] });
+  } else if (r && r.status === 'completed' && r.conclusion === 'success') {
     if (snap.commits.length < 2) {
       _set(setup, 'failed', 'setup.not_add_talk', { links: [prLink] });
       return _model(st, 'failed', true);
@@ -286,8 +312,11 @@ function _closed(st) {
   return _model(st, 'failed', true);
 }
 
-function _whisperOf(jobs) {
-  var per = (jobs || []).filter(function (j) { return PER_VIDEO_WHISPER_JOB.test(j.name); });
+// A run publishes with --all, but whisper runs only for the talks it names;
+// jobs of other talks say nothing about this one.
+function _whisperOf(jobs, talkId) {
+  var own = 'whisper (' + talkId + ') / whisper (' + talkId + ', ';
+  var per = (jobs || []).filter(function (j) { return j.name.indexOf(own) === 0; });
   if (!per.length) return null;
   var finished = per.filter(function (j) { return j.status === 'completed' && j.conclusion === 'success'; });
   var started = per.map(function (j) { return _ms(j.started_at); }).filter(Boolean);
@@ -299,9 +328,10 @@ function _enCheck(snap, st, now) {
   var pull = snap.pull, en = st[3];
   var run = snap.checkRun;
   var talk = snap.talk;
-  var whisper = _whisperOf(snap.checkJobs);
+  var whisper = _whisperOf(snap.checkJobs, snap.talkId);
   var extra = { homeHref: '?q=' + snap.talkId + '&f=all',
-    whisper: whisper ? { done: whisper.done, total: whisper.total } : null };
+    whisper: whisper ? { done: whisper.done, total: whisper.total } : null,
+    checkIdle: !!run && run.status === 'completed' };
   var runLink = run ? [{ kind: 'run', href: run.html_url }] : [];
   en.startedAt = _ms(pull.merged_at);
 
@@ -309,12 +339,21 @@ function _enCheck(snap, st, now) {
   // A run whose whisper finished has a bot PR still to merge; until then the
   // record is computed without it and may say "no whisper".
   var landing = !!whisper && whisper.done > 0 && talk && !Object.keys(talk._whisperSha || {}).length;
+  // Another run's publish can write a fresh "no whisper" for this talk while
+  // its own run is still listening: no verdict before that run is over.
+  var ownRunGoing = !!run && run.status !== 'completed';
+  var whisperGoing = !!whisper && whisper.done < whisper.total;
+  var hold = landing || ownRunGoing || whisperGoing;
 
-  if (state === null) {
+  if (snap.talkMissing) {
+    _set(en, 'failed', 'en.not_on_main', { links: [{ kind: 'pr', href: pull.html_url }] });
+    return _model(st, 'failed', true, extra);
+  }
+  if (state === null && !hold) {
     _set(en, 'done', 'en.nothing', { links: runLink });
     return _model(st, 'done', true, extra);
   }
-  if (state !== 'pending' && !landing) {
+  if (state !== 'pending' && state !== null && !hold) {
     var verdictLinks = state === 'clean' ? runLink
       : [{ kind: 'findings', href: _ap.findingsHref(snap.talkId) }].concat(runLink);
     _set(en, 'done', 'en.' + state, { params: { verdict: state }, links: verdictLinks,
@@ -355,7 +394,8 @@ function nextPollMs(model, ctx) {
   if (!model) base = POLL_FAST_MS;
   else if (model.overall === 'failed' || model.overall === 'action') base = POLL_SLOW_MS;
   else if (model.stages[model.current].key === 'en') {
-    base = model.whisper && model.whisper.done < model.whisper.total ? POLL_WHISPER_MS : POLL_MS;
+    base = model.whisper && model.whisper.done < model.whisper.total ? POLL_WHISPER_MS
+      : model.checkIdle ? POLL_SLOW_MS : POLL_MS;
   } else base = ctx.sinceStartMs < FAST_WINDOW_MS ? POLL_FAST_MS : POLL_MS;
   return Math.min(POLL_SLOW_MS, base * Math.pow(2, ctx.errors || 0));
 }
@@ -366,7 +406,7 @@ var FOCUS_TEXT_KEYS = [
   'pr.branch', 'pr.commit', 'pr.pr', 'setup.queued', 'setup.running', 'setup.failed', 'setup.not_add_talk',
   'merge.running', 'merge.running_manual', 'merge.failed', 'merge.manual', 'merge.stuck',
   'en.waiting', 'en.running', 'en.whisper', 'en.whisper_long', 'en.landing', 'en.not_started',
-  'en.clean', 'en.attention', 'en.failed', 'en.nothing', 'pr_closed', 'mismatch',
+  'en.clean', 'en.attention', 'en.failed', 'en.nothing', 'en.not_on_main', 'pr_closed', 'mismatch',
 ];
 var PROGRESS_STRING_KEYS = [].concat(
   STAGE_KEYS.map(function (k) { return 'add_progress.name.' + k; }),

@@ -509,3 +509,100 @@ describe('progressPageTitle / progressAnnouncement', () => {
       uk('add_progress.en.whisper.head') + '. ' + uk('add_progress.en.whisper').replace('{done}', '1').replace('{total}', '2'));
   });
 });
+
+// ── final review fixes ─────────────────────────────────────────────────────
+describe('final review: the verdict waits for this talk', () => {
+  const derive = (s) => deriveStages(s, { now: NOW });
+  const freshFailed = { verdict: 'failed', inputs: inputsOf(META_TALK) };
+
+  it('a fresh "no whisper" record does not end the view while one whisper job runs', () => {
+    const jobs = [whisperJobs(false, false)[0], whisperJobs(false, false)[1]];
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: jobs, record: freshFailed, talk: META_TALK }));
+    assert.strictEqual(m.terminal, false);
+    assert.strictEqual(m.stages[3].state, 'running');
+  });
+
+  it('a fresh record does not end the view while this talk\'s own run is going', () => {
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], record: freshFailed, talk: META_TALK }));
+    assert.strictEqual(m.terminal, false);
+  });
+
+  it('counts only this talk\'s whisper jobs', () => {
+    const other = { name: 'whisper (2001-01-01_Other) / whisper (2001-01-01_Other, X)', status: 'in_progress', conclusion: null, started_at: t('10:09:00') };
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, false).concat([other]), talk: META_TALK }));
+    assert.deepStrictEqual(m.whisper, { done: 1, total: 2 });
+  });
+});
+
+describe('final review: a merged PR is past setup and merge', () => {
+  it('reaches the EN check even with no setup or CI run on record', () => {
+    const s = merged({ setupRun: null, ciRun: null, commits: [], checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: META_TALK });
+    const m = deriveStages(s, { now: NOW });
+    assert.deepStrictEqual(m.stages.slice(1, 3).map((x) => x.state), ['done', 'done']);
+    assert.strictEqual(m.current, 3);
+  });
+
+  it('a talk missing from main after the merge ends the view with that said', () => {
+    const m = deriveStages(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: null, talkMissing: true }), { now: NOW });
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.not_on_main');
+    assert.strictEqual(m.terminal, true);
+  });
+
+  it('polls once a minute when the EN check has no run going', () => {
+    const stale = { verdict: 'clean', inputs: { 'talks/x/meta.yaml': 'old' } };
+    const m = deriveStages(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [], record: stale, talk: META_TALK }), { now: NOW });
+    assert.strictEqual(nextPollMs(m, { sinceStartMs: 600000, errors: 0 }), 60000);
+  });
+
+  it('a PR that does not exist is a terminal wrong address', () => {
+    const m = deriveStages({ talkId: TALK, pr: 999999, pull: null, missing: true }, { now: NOW });
+    assert.strictEqual(m.overall, 'mismatch');
+    assert.strictEqual(m.terminal, true);
+  });
+});
+
+describe('final review: fetchProgressSnapshot', () => {
+  const deps = (f, extra) => Object.assign({ fetchImpl: f, parseYaml: yaml.load }, extra);
+  const mergedPull = pull({ state: 'closed', merged: true, merged_at: '2026-12-06T10:08:00Z', merge_commit_sha: 'merge3' });
+
+  it('after a merged snapshot it asks only about the EN check', async () => {
+    const calls = [];
+    const f = routerFetch([
+      { match: '/actions/workflows/source-check.yml/runs', payload: { workflow_runs: [] } },
+      { match: '/contents/source-check/', status: 404, payload: {} },
+      { match: '/git/trees/', payload: { tree: [] } },
+      { match: '/contents/talks/', payload: { content: b64(META) } },
+    ], calls);
+    const previous = { pull: Object.assign({}, mergedPull, { head_ref: 'add-talk/x', head_sha: 'head2', merged: true, merge_commit_sha: 'merge3' }),
+      commits: ['raw1', 'head2'], setupRun: run({ id: 7 }), setupFailedStep: null, ciRun: run({ id: 8 }) };
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(f, { previous }));
+    assert.ok(calls.every((c) => !/\/pulls\/|new-talk|ci\.yml/.test(c.url)), calls.map((c) => c.url).join('\n'));
+    assert.strictEqual(snap.setupRun.id, 7);
+  });
+
+  it('a PR that does not exist is reported, not thrown', async () => {
+    const f = routerFetch([{ match: '/pulls/2107', status: 404, payload: { message: 'Not Found' } }], []);
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(f));
+    assert.strictEqual(snap.missing, true);
+  });
+
+  it('a talk missing on main after the merge is reported', async () => {
+    const f = routerFetch([
+      { match: '/pulls/2107/commits', payload: [{ sha: 'raw1' }, { sha: 'head2' }] },
+      { match: '/pulls/2107', payload: mergedPull },
+      { match: '/actions/workflows/', payload: { workflow_runs: [] } },
+      { match: '/contents/source-check/', status: 404, payload: {} },
+      { match: '/git/trees/', status: 404, payload: {} },
+      { match: '/contents/talks/', status: 404, payload: {} },
+    ], []);
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(f));
+    assert.strictEqual(snap.talkMissing, true);
+  });
+
+  it('a request that never answers fails the poll after the deadline', { timeout: 3000 }, async () => {
+    const hang = (url, init) => new Promise((resolve, reject) => {
+      if (init && init.signal) init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+    });
+    await assert.rejects(fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(hang, { timeoutMs: 50 })));
+  });
+});
