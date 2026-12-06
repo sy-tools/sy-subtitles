@@ -3850,6 +3850,20 @@ document.addEventListener('keydown', function(e) {
 // and there the shield would only swallow the tap meant for the player.
 // The touch-screen counterpart (js/touch_fs_chrome.js): where the shield is
 // off for want of hover, the scale grip and the exit button fade on their own.
+// Which of the two a screen gets is fsTouchInput's to say.
+var fsTouchInput = (function() {
+  var hover = window.matchMedia ? window.matchMedia('(hover: hover)') : null;
+  var input = createFsTouchInput({ hoverMatches: function() { return !hover || hover.matches; } });
+  var followers = [];
+  function changed() { followers.forEach(function(fn) { fn(); }); }
+  // In the capture phase, so a press that turns the screen is counted before
+  // the control it lands on acts: a tap on a fullscreen button enters the
+  // touch screen's fullscreen.
+  window.addEventListener('pointerdown', function(e) { if (input.press(e.pointerType)) changed(); }, true);
+  if (hover && hover.addEventListener) hover.addEventListener('change', changed);
+  return { touch: input.touch, follow: function(fn) { followers.push(fn); } };
+})();
+
 var fsTouchChrome = (function() {
   var view = document.getElementById('view-preview');
   var exitBtn = document.getElementById('fs-exit');
@@ -3860,13 +3874,12 @@ var fsTouchChrome = (function() {
     clearTimer: function(id) { clearTimeout(id); },
     onChange: function(state) { view.dataset.touchFs = state; },
   });
-  var hover = window.matchMedia ? window.matchMedia('(hover: hover)') : null;
   function follow() {
-    if (hover && !hover.matches && view.classList.contains('fs-mode') && !fsFramed()) chrome.enter();
+    if (fsTouchInput.touch() && view.classList.contains('fs-mode') && !fsFramed()) chrome.enter();
     else chrome.exit();
   }
   new MutationObserver(follow).observe(view, { attributes: true, attributeFilter: ['class'] });
-  if (hover && hover.addEventListener) hover.addEventListener('change', follow);
+  fsTouchInput.follow(follow);
   follow();
   exitBtn.addEventListener('click', function() {
     if (chrome.leavesOnExitTap()) SPA.toggleFullscreen();
@@ -3958,11 +3971,10 @@ var fsCursorIdle = (function() {
       SPA.toggleFullscreen();
     },
   });
-  var hover = window.matchMedia ? window.matchMedia('(hover: hover)') : null;
   function follow() {
     // Not in the frame preview: its toolbar needs the pointer, and with the
     // shield off the player takes its own clicks.
-    if ((!hover || hover.matches) && view.classList.contains('fs-mode') && !fsFramed()) {
+    if (!fsTouchInput.touch() && view.classList.contains('fs-mode') && !fsFramed()) {
       idle.enter();
       if (shield.dataset.state === 'off' || !shield.dataset.state) reclaimFocus();
       shield.dataset.state = idle.state();
@@ -3973,7 +3985,7 @@ var fsCursorIdle = (function() {
     paintKeysAway();
   }
   new MutationObserver(follow).observe(view, { attributes: true, attributeFilter: ['class'] });
-  if (hover && hover.addEventListener) hover.addEventListener('change', follow);
+  fsTouchInput.follow(follow);
   follow();
   shield.addEventListener('pointermove', function(e) { idle.pointerMove(e.screenX, e.screenY); });
   // The scale handle lies over the shield and captures the pointer through a

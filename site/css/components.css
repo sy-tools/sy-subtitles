@@ -1057,7 +1057,9 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
 #view-preview.fs-mode .fs-idle-shield[data-state="vimeo"] ~ .fs-subs-resize { display: none; }
 /* A finger needs a taller strip; and with no shield on a touch screen, one
    reaching the right side would lie across the player's menus for good. So
-   there it is the left third of the band, the grip in its middle. */
+   there it is the left third of the band, the grip in its middle. In the
+   touch chrome too, whatever the pointer query says: a phone may call its
+   pointer fine (js/touch_fs_chrome.js, createFsTouchInput). */
 @media (pointer: coarse) {
   .fs-subs-resize { --fs-grip-h: 36px; }
   .fs-subs-resize::before { right: auto; left: 50%; transform: translate(-50%, -50%); }
@@ -1065,6 +1067,15 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
     left: calc((100cqw - var(--fs-video-w)) / 2);
     width: calc(var(--fs-video-w) / 3);
   }
+}
+#view-preview[data-touch-fs="visible"] .fs-subs-resize,
+#view-preview[data-touch-fs="hidden"] .fs-subs-resize { --fs-grip-h: 36px; }
+#view-preview[data-touch-fs="visible"] .fs-subs-resize::before,
+#view-preview[data-touch-fs="hidden"] .fs-subs-resize::before { right: auto; left: 50%; transform: translate(-50%, -50%); }
+#view-preview.fs-mode[data-touch-fs="visible"] .fs-subs-resize,
+#view-preview.fs-mode[data-touch-fs="hidden"] .fs-subs-resize {
+  left: calc((100cqw - var(--fs-video-w)) / 2);
+  width: calc(var(--fs-video-w) / 3);
 }
 /* On a touch screen (js/touch_fs_chrome.js) the grip fades with the exit button. */
 #view-preview[data-touch-fs="hidden"] .fs-subs-resize:not(.dragging)::before { opacity: 0; }

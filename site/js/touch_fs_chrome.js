@@ -53,9 +53,33 @@ function createTouchFsChrome(opts) {
   };
 }
 
+// Whether the screen is a touch one: this chrome or the cursor shield. The
+// `(hover: hover)` query alone cannot say, as Chrome on Android takes it from
+// the input devices a phone lists, and a phone listing one that hovers answers
+// yes though a finger is all it has. So the last press the page saw decides,
+// the query only until the first. A pen both hovers and taps: it decides nothing.
+// opts: {hoverMatches()}
+function createFsTouchInput(opts) {
+  var pressed = null;
+  function touch() {
+    return pressed === null ? !opts.hoverMatches() : pressed === 'touch';
+  }
+  return {
+    touch: touch,
+    // Returns whether the answer changed.
+    press: function(pointerType) {
+      if (pointerType !== 'touch' && pointerType !== 'mouse') return false;
+      var before = touch();
+      pressed = pointerType;
+      return touch() !== before;
+    },
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FS_TOUCH_IDLE_MS: FS_TOUCH_IDLE_MS,
     createTouchFsChrome: createTouchFsChrome,
+    createFsTouchInput: createFsTouchInput,
   };
 }

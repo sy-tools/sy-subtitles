@@ -6031,7 +6031,7 @@ class TestFullscreenCursorIdle:
         page.clock.run_for(50)
         assert self._paused(page) is False
 
-    def test_touch_press_only_reveals(self, server, page):
+    def test_touch_press_hands_the_screen_to_the_touch_chrome_without_a_toggle(self, server, page):
         self._playing_hidden(server, page)
         page.evaluate(
             """() => document.getElementById('fs-idle-shield').dispatchEvent(
@@ -6039,7 +6039,8 @@ class TestFullscreenCursorIdle:
         )
         page.clock.run_for(50)
         assert self._paused(page) is False
-        assert self._state(page) == "visible"
+        assert self._state(page) == "off"
+        assert page.evaluate("document.getElementById('view-preview').dataset.touchFs") == "visible"
 
     def test_click_on_the_pillarbox_bars_does_not_toggle_playback(self, server, page):
         self._on_4_3_video(server, page, 1280, 720)
@@ -6469,6 +6470,45 @@ class TestTouchFullscreenChrome:
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
         assert self._state(page) == "off"
         assert not page.is_visible("#fs-exit")
+
+    _FINGER_PRESS = (
+        "document.body.dispatchEvent(new PointerEvent('pointerdown', {pointerType: 'touch', bubbles: true}))"
+    )
+    _PICTURE = """() => {
+      const [w, h] = getComputedStyle(document.getElementById('view-preview'))
+        .getPropertyValue('--preview-aspect').split('/').map(Number);
+      const width = Math.min(innerWidth, innerHeight * (w && h ? w / h : 16 / 9));
+      return [(innerWidth - width) / 2, width];
+    }"""
+    _BOX = "(sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }"
+
+    def _fs_after_a_finger_on_a_hovering_screen(self, server, page):
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        page.wait_for_selector("#mock-player", state="visible", timeout=10000)
+        assert page.evaluate("matchMedia('(hover: hover)').matches")
+        page.evaluate(self._FINGER_PRESS)
+        page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
+
+    def test_a_finger_gets_the_touch_chrome_though_the_screen_says_it_hovers(self, server, page):
+        self._fs_after_a_finger_on_a_hovering_screen(server, page)
+        assert self._state(page) == "visible"
+        assert page.is_visible("#fs-exit")
+        assert page.evaluate("document.getElementById('fs-idle-shield').dataset.state") == "off"
+        assert page.locator("#fs-capture-dot").is_hidden()
+
+    def test_a_finger_gets_the_touch_grip_off_the_player_s_menus(self, server, page):
+        self._fs_after_a_finger_on_a_hovering_screen(server, page)
+        left, width = page.evaluate(self._PICTURE)
+        grip = page.evaluate(self._BOX, "#fs-subs-resize")
+        assert grip[2] <= left + width / 3 + 0.5, f"the grip reaches past the picture's left third: {grip}"
+        assert grip[3] - grip[1] >= 36, f"the grip is no finger's height: {grip}"
+
+    def test_a_mouse_press_after_a_finger_brings_the_shield_back(self, server, page):
+        self._fs_after_a_finger_on_a_hovering_screen(server, page)
+        page.mouse.click(5, 5)
+        assert self._state(page) == "off"
+        assert not page.is_visible("#fs-exit")
+        assert page.evaluate("document.getElementById('fs-idle-shield').dataset.state") != "off"
 
 
 class TestEndFreeze:
