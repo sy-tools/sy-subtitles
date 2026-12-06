@@ -3885,8 +3885,11 @@ var fsTouchChrome = (function() {
   exitBtn.addEventListener('click', function() {
     if (chrome.leavesOnExitTap()) SPA.toggleFullscreen();
   });
-  var subsHandle = document.getElementById('fs-subs-resize');
-  if (subsHandle) subsHandle.addEventListener('pointerdown', function() { chrome.activity(); });
+  // Not the exit button's own press: its click decides whether that tap only
+  // brings it back, and a press that had already brought it back would leave.
+  view.addEventListener('pointerdown', function(e) {
+    if (!exitBtn.contains(e.target)) chrome.activity();
+  });
   return chrome;
 })();
 

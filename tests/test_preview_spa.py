@@ -6454,6 +6454,52 @@ class TestTouchFullscreenChrome:
         page.evaluate("window._vimeoPlayer.play()")
         assert self._state(page) == "visible"
 
+    _TAP_AT = """([x, y]) => {
+      const el = document.elementFromPoint(x, y);
+      el.dispatchEvent(new PointerEvent('pointerdown', {pointerType: 'touch', bubbles: true, clientX: x, clientY: y}));
+      el.dispatchEvent(new PointerEvent('pointerup', {pointerType: 'touch', bubbles: true, clientX: x, clientY: y}));
+      el.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: x, clientY: y}));
+      return el.id || String(el.className);
+    }"""
+
+    @pytest.mark.mobile
+    @pytest.mark.parametrize(("provider", "layout"), [("yt", "over"), ("vimeo", "below")])
+    def test_a_tap_beside_the_video_brings_the_controls_back(self, server, page, provider, layout):
+        page.set_viewport_size({"width": 390, "height": 844})
+        self._fs_on_touch(server, page)
+        page.evaluate(
+            """([provider, layout]) => {
+              const vp = document.getElementById('view-preview');
+              vp.dataset.provider = provider;
+              vp.setAttribute('data-fs-layout', layout);
+              if (layout === 'below') layoutBelowBand();
+            }""",
+            [provider, layout],
+        )
+        page.clock.run_for(self.IDLE_MS + 100)
+        assert self._state(page) == "hidden"
+        player = page.evaluate(self._BOX, "#mock-player")
+        width, height = page.evaluate("[innerWidth, innerHeight]")
+        assert height - player[3] > 40, f"no room under the video: {player}"
+        hit = page.evaluate(self._TAP_AT, [width * 0.8, height - 10])
+        assert hit not in ("mock-player", "fs-exit", "fs-subs-resize"), f"the tap landed on {hit}"
+        assert self._state(page) == "visible"
+        assert self._in_fs(page)
+
+    @pytest.mark.mobile
+    def test_a_finger_on_the_faded_exit_button_only_reveals_it(self, server, page):
+        self._fs_on_touch(server, page)
+        page.clock.run_for(self.IDLE_MS + 100)
+        page.evaluate(
+            self._TAP_AT,
+            page.evaluate(
+                "(() => { const r = document.getElementById('fs-exit').getBoundingClientRect();"
+                " return [r.left + r.width / 2, r.top + r.height / 2]; })()"
+            ),
+        )
+        assert self._in_fs(page)
+        assert self._state(page) == "visible"
+
     @pytest.mark.mobile
     def test_exit_button_sits_top_right_inside_the_safe_area(self, server, page):
         self._fs_on_touch(server, page)
