@@ -61,6 +61,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .input[aria-invalid="true"] { border-color: var(--danger-border); }
 .field-error { font-size: var(--text-sm); color: var(--danger-fg); }
 .field-error[hidden] { display: none; }
+.field-error a { color: inherit; text-decoration: underline; }
 textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--bg4);
   color: var(--fg); padding: 8px 20px; border-radius: 8px; font-size: 14px; z-index: var(--z-toast);
