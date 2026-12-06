@@ -455,6 +455,16 @@ function markPullReady(token, nodeId, fetchImpl) {
     { id: nodeId }, fetchImpl);
 }
 
+// GitHub merges the PR itself once its required checks pass. Enabled with the
+// signed-in user's token, not the workflow's: a merge made with GITHUB_TOKEN
+// starts no push workflow, and the talk's EN source check is one.
+function enablePullAutoMerge(token, nodeId, method, fetchImpl) {
+  return ghGraphql(token,
+    'mutation($id:ID!,$method:PullRequestMergeMethod){enablePullRequestAutoMerge('
+      + 'input:{pullRequestId:$id,mergeMethod:$method}){pullRequest{autoMergeRequest{mergeMethod}}}}',
+    { id: nodeId, method: method }, fetchImpl);
+}
+
 function convertPullToDraft(token, nodeId, fetchImpl) {
   return ghGraphql(token,
     'mutation($id:ID!){convertPullRequestToDraft(input:{pullRequestId:$id}){pullRequest{isDraft}}}',
@@ -525,7 +535,15 @@ function submitFilesPr(api, token, opts, fetchImpl) {
         head: opts.branch, base: opts.base, title: opts.prTitle, body: opts.prBody,
       }, fetchImpl);
     })
-    .then(function (pr) { return { number: pr.number, html_url: pr.html_url, branch: opts.branch }; })
+    .then(function (pr) {
+      var res = { number: pr.number, html_url: pr.html_url, branch: opts.branch };
+      if (!opts.autoMerge) return res;
+      // Refused (no merge rights, auto-merge off for the repo) the PR still
+      // stands, so it resolves: the caller says the merge is someone's to do.
+      return enablePullAutoMerge(token, pr.node_id, opts.autoMerge, fetchImpl)
+        .then(function () { res.autoMerge = true; return res; },
+          function (e) { res.autoMerge = false; res.autoMergeError = (e && e.message) || String(e); return res; });
+    })
     .catch(function (e) {
       if (branchCreated) e.branch = opts.branch;
       throw e;
@@ -633,6 +651,7 @@ if (typeof module !== 'undefined' && module.exports) {
     findOpenPrByHead: findOpenPrByHead,
     listPrsByHead: listPrsByHead,
     markPullReady: markPullReady,
+    enablePullAutoMerge: enablePullAutoMerge,
     convertPullToDraft: convertPullToDraft,
     closePull: closePull,
     deleteRef: deleteRef,
