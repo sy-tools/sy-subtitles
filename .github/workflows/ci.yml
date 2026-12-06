@@ -239,6 +239,9 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
         shard: [0, 1, 2, 3]
+        # Firefox spends the most CPU on the same tests: one more shard.
+        include:
+          - {browser: firefox, shard: 4}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -267,7 +270,7 @@ jobs:
         # --num-shards is the length of the shard list (test_ci_gate.py holds the
         # two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
-      - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=4
+      - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=${{ matrix.browser == 'firefox' && 5 || 4 }}
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
