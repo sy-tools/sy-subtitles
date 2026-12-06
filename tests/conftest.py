@@ -204,3 +204,82 @@ def _offline(request):
     strangers, GUARD.strangers = GUARD.strangers, []
     if strangers and not request.node.get_closest_marker("third_party_page"):
         pytest.fail("the page requested hosts outside the app's services:\n" + "\n".join(sorted(set(strangers))))
+
+
+# --- Experiment only: where a worker's time goes, by outermost Playwright call. ---
+import collections  # noqa: E402
+import functools  # noqa: E402
+import time  # noqa: E402
+
+_PROF_T = collections.Counter()
+_PROF_N = collections.Counter()
+_PROF_DEPTH = [0]
+_PROF_PHASE = collections.Counter()
+
+
+def _prof_wrap(cls, name):
+    orig = getattr(cls, name)
+
+    @functools.wraps(orig)
+    def timed(*args, **kwargs):
+        if _PROF_DEPTH[0]:
+            return orig(*args, **kwargs)
+        _PROF_DEPTH[0] += 1
+        start = time.perf_counter()
+        try:
+            return orig(*args, **kwargs)
+        finally:
+            _PROF_DEPTH[0] -= 1
+            key = f"{cls.__name__}.{name}"
+            _PROF_T[key] += time.perf_counter() - start
+            _PROF_N[key] += 1
+
+    setattr(cls, name, timed)
+
+
+def pytest_configure(config):
+    import socketserver
+
+    _prof_wrap(socketserver.BaseServer, "shutdown")
+    try:
+        import playwright.sync_api as api
+    except ImportError:
+        return
+    names = [
+        "Page",
+        "Locator",
+        "BrowserContext",
+        "Browser",
+        "Frame",
+        "FrameLocator",
+        "ElementHandle",
+        "JSHandle",
+        "Keyboard",
+        "Mouse",
+        "Touchscreen",
+        "LocatorAssertions",
+        "PageAssertions",
+        "Route",
+        "Request",
+        "Response",
+        "CDPSession",
+        "Worker",
+    ]
+    for cls_name in names:
+        cls = getattr(api, cls_name)
+        for name, attr in list(vars(cls).items()):
+            if not name.startswith("_") and callable(attr) and not isinstance(attr, property):
+                _prof_wrap(cls, name)
+
+
+def pytest_runtest_logreport(report):
+    _PROF_PHASE[report.when] += report.duration
+
+
+def pytest_sessionfinish(session):
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    if not worker:
+        return
+    Path(f"prof-{worker}.json").write_text(
+        json.dumps({"t": dict(_PROF_T), "n": dict(_PROF_N), "phase": dict(_PROF_PHASE)})
+    )

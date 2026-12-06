@@ -271,6 +271,8 @@ jobs:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
       - if: always()
+        run: python bench_prof_merge.py
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: junit-${{ matrix.browser }}-${{ matrix.shard }}
@@ -321,6 +323,8 @@ jobs:
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           SY_E2E_DEVICE: ${{ matrix.device }}
+      - if: always()
+        run: python bench_prof_merge.py
       - if: always()
         uses: actions/upload-artifact@v7
         with:
