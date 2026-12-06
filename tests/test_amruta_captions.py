@@ -94,6 +94,23 @@ def test_cue_ids_are_renumbered_and_settings_dropped():
     )
 
 
+def test_cue_text_is_decoded_as_ffmpeg_did():
+    """WebVTT escapes &, < and > in cue text; the SRT is plain text. Left
+    encoded, "-->" landed on screen as "--&gt;" (1985-06-02 Krishna Puja)."""
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nego &amp; superego --&gt; &lt;Self&gt;&nbsp;now\n"
+    assert vtt_to_srt(vtt) == "1\n00:00:01,000 --> 00:00:02,000\nego & superego --> <Self>\u00a0now\n\n"
+
+
+def test_cue_markup_srt_cannot_show_is_dropped_and_styling_kept():
+    """Voice, class, language and karaoke-timestamp spans are WebVTT-only;
+    <i>, <b> and <u> mean the same in SRT, as ffmpeg's converter left them."""
+    vtt = (
+        "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n"
+        "<v Shri Mataji>So <c.yellow>you</c> <lang hi>see</lang><00:00:01.500> <i>this</i></v>\n"
+    )
+    assert vtt_to_srt(vtt) == "1\n00:00:01,000 --> 00:00:02,000\nSo you see <i>this</i>\n\n"
+
+
 def test_cue_id_that_only_starts_with_a_block_keyword_is_kept():
     # WebVTT: a NOTE/STYLE/REGION block is the keyword followed by whitespace
     # or the end of the line. "NOTEBOOK" is an ordinary cue identifier.

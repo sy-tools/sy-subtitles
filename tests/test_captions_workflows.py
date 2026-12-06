@@ -59,12 +59,39 @@ def _inline_python(step: dict) -> str:
     return match.group(1)
 
 
+# ── new-talk.yml: what it costs ──────────────────────────────────
+
+
+def test_new_talk_installs_no_system_packages():
+    """apt-get held the add-talk setup for 6m39s on one run (mirror stalls),
+    to install ffmpeg for a vtt→srt conversion Python does in a millisecond."""
+    for job in _workflow("new-talk.yml")["jobs"].values():
+        for step in job["steps"]:
+            run = step.get("run", "")
+            assert "apt-get" not in run, step.get("name")
+            assert "ffmpeg" not in run, step.get("name")
+
+
+def test_new_talk_is_one_job():
+    """A second job is a second runner to queue for and a second checkout:
+    up to 78 s under a busy org, for a detection step that takes none."""
+    assert list(_workflow("new-talk.yml")["jobs"]) == ["setup"]
+
+
+def test_new_talk_does_nothing_past_detection_without_a_new_talk():
+    """The workflow fires for any meta.yaml edit; only an added one is set up."""
+    steps = _workflow("new-talk.yml")["jobs"]["setup"]["steps"]
+    detect = _step_index(_workflow("new-talk.yml")["jobs"]["setup"], "Detect new talks")
+    for step in steps[detect + 1 :]:
+        assert step.get("if") == "steps.detect.outputs.has_new == 'true'", step.get("name")
+
+
 # ── new-talk.yml: the ref gate ───────────────────────────────────
 
 
 def _run_detect(tmp_path, monkeypatch, videos: list[dict]) -> str:
     """Run new-talk.yml's detect script over one added talk; return GITHUB_OUTPUT."""
-    code = _inline_python(_step(_workflow("new-talk.yml")["jobs"]["detect"], "Detect new talks"))
+    code = _inline_python(_step(_workflow("new-talk.yml")["jobs"]["setup"], "Detect new talks"))
     meta = tmp_path / "talks" / TALK_ID / "meta.yaml"
     meta.parent.mkdir(parents=True)
     meta.write_text(yaml.safe_dump({"title": "T", "videos": videos}), encoding="utf-8")

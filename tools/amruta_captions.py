@@ -19,6 +19,7 @@ obfuscated, and a public Actions log must not undo that.
 from __future__ import annotations
 
 import argparse
+import html
 import io
 import os
 import re
@@ -53,6 +54,18 @@ _TIMING_RE = re.compile(rf"^\s*{_TIMESTAMP}\s+-->\s+{_TIMESTAMP}(?:\s.*)?$")
 _NON_CUE_BLOCK_RE = re.compile(r"^(NOTE|STYLE|REGION)(\s|$)")
 
 
+# Cue spans SRT has no meaning for: voice, class, language, ruby and the
+# karaoke timestamps. <i>, <b> and <u> mean the same in SRT and stay.
+_WEBVTT_ONLY_TAG_RE = re.compile(r"</?(?:v|c|lang|ruby|rt)(?:[.\s][^>]*)?>|<\d[\d:.]*>")
+
+
+def _cue_text(line: str) -> str:
+    """A WebVTT cue line as SRT text: WebVTT-only markup dropped, then the
+    entities WebVTT requires for & < > decoded — the order matters, or a
+    decoded "&lt;v&gt;" would be taken for markup."""
+    return html.unescape(_WEBVTT_ONLY_TAG_RE.sub("", line))
+
+
 def _srt_time(hours: str | None, minutes: str, seconds: str, millis: str) -> str:
     return f"{int(hours or 0):02d}:{minutes}:{seconds},{millis}"
 
@@ -61,8 +74,9 @@ def vtt_to_srt(text: str) -> str:
     """Convert a WebVTT document to SRT.
 
     The header, ``NOTE``/``STYLE``/``REGION`` blocks, cue identifiers and cue
-    settings are dropped; cues are numbered from 1 in order; cue text is kept
-    as written. Raises ``ValueError`` if ``text`` is not WebVTT.
+    settings are dropped; cues are numbered from 1 in order; cue text loses
+    the markup SRT cannot show and has its entities decoded. Raises
+    ``ValueError`` if ``text`` is not WebVTT.
     """
     text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     if not text.startswith("WEBVTT"):
@@ -80,7 +94,7 @@ def vtt_to_srt(text: str) -> str:
                 break
         else:
             continue  # the WEBVTT header, or anything else that is not a cue
-        body = lines[at + 1 :]
+        body = [text for text in map(_cue_text, lines[at + 1 :]) if text.strip()]
         if not body:
             continue
         groups = match.groups()

@@ -459,9 +459,10 @@ or was skipped — so it is always reported and can be the single **required
 status check** on `main`. Requiring a lane directly would wedge any PR whose
 paths skip it, and requiring nothing at all is how a PR whose run never
 arrived merged untested (#1069).
-It also takes `workflow_dispatch`, solely so the sync bot can give its own
-commit a `gate` (see sync-subtitles.yml); with no range to compare, `changes`
-runs every lane for that event.
+It also takes `workflow_dispatch`, solely so the bots (sync-subtitles.yml,
+new-talk.yml) can give their own commit a `gate`. Such a run is that PR's
+head, so `changes` measures it from main like the PR's own run; on main
+itself, or a branch with no fork point, it runs every lane.
 The typo-hint wordlist check (`tools.build_wordlist --check`) runs only on a
 pull request that touches `site/dict/`, `glossary/` or the generator: talks
 land without the list, so on a talk-only PR it would only measure how far the

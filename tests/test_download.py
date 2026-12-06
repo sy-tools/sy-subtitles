@@ -1,5 +1,6 @@
 """Tests for tools.download — extract_transcript method."""
 
+import contextlib
 import json
 from pathlib import Path
 
@@ -737,7 +738,7 @@ def test_download_vimeo_subs_uses_player_url(monkeypatch, tmp_path):
 
 def test_download_vimeo_subs_strips_stray_bom(monkeypatch, tmp_path):
     def fake_run(cmd, **kwargs):
-        (tmp_path / "111111111.en.srt").write_text(
+        (Path(cmd[cmd.index("-o") + 1]).parent / "111111111.en.srt").write_text(
             "1\r\n00:00:01,000 --> 00:00:02,000\r\n\ufeffToday is the eighth day\r\n",
             encoding="utf-8",
         )
@@ -751,3 +752,64 @@ def test_download_vimeo_subs_strips_stray_bom(monkeypatch, tmp_path):
     assert path == str(tmp_path / "en.srt")
     assert check_text(text, uk=False) == []
     assert "00:00:01,000 --> 00:00:02,000\nToday is the eighth day" in text
+
+
+def test_download_vimeo_subs_converts_vtt_without_ffmpeg(monkeypatch, tmp_path):
+    """yt-dlp's --convert-subs needs ffmpeg, and installing ffmpeg is what held
+    new-talk.yml for minutes. Vimeo serves WebVTT; the converter amruta's own
+    captions already go through turns it into the SRT the repo keeps."""
+    captured = []
+
+    def fake_run(cmd, **kwargs):
+        captured.append(cmd)
+        (Path(cmd[cmd.index("-o") + 1]).parent / "111111111.en.vtt").write_text(
+            "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nToday is the eighth day\n",
+            encoding="utf-8",
+        )
+
+    monkeypatch.setattr(download.subprocess, "run", fake_run)
+    monkeypatch.setattr(download.shutil, "which", lambda name: "/usr/bin/yt-dlp")
+    dl = AmrutaDownloader.__new__(AmrutaDownloader)
+    [path] = dl.download_vimeo_subs("https://vimeo.com/111111111/aaaaaaaaaa", str(tmp_path))
+
+    assert "--convert-subs" not in captured[0]
+    assert path == str(tmp_path / "en.srt")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["en.srt"]
+    assert (tmp_path / "en.srt").read_text(encoding="utf-8") == (
+        "1\n00:00:01,000 --> 00:00:02,500\nToday is the eighth day\n\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "name,body",
+    [
+        ("111111111.en.vtt", "not a caption track"),  # the converter refuses it
+        ("111111111.en.ttml", "<tt/>"),  # a format nobody converts
+    ],
+)
+def test_download_vimeo_subs_leaves_no_track_named_by_the_video_id(monkeypatch, tmp_path, name, body):
+    """The setup job commits the whole talk directory, and a file named by the
+    Vimeo id is a real video id pushed in plaintext."""
+
+    def fake_run(cmd, **kwargs):
+        (Path(cmd[cmd.index("-o") + 1]).parent / name).write_text(body, encoding="utf-8")
+
+    monkeypatch.setattr(download.subprocess, "run", fake_run)
+    monkeypatch.setattr(download.shutil, "which", lambda name: "/usr/bin/yt-dlp")
+    dl = AmrutaDownloader.__new__(AmrutaDownloader)
+    with contextlib.suppress(ValueError):
+        dl.download_vimeo_subs("https://vimeo.com/111111111/aaaaaaaaaa", str(tmp_path))
+    assert [p.name for p in tmp_path.iterdir() if "111111111" in p.name] == []
+
+
+def test_download_vimeo_subs_writes_nothing_for_an_empty_track(monkeypatch, tmp_path):
+    """A 0-byte en.srt would read as "has EN subtitles" to every later step."""
+
+    def fake_run(cmd, **kwargs):
+        (Path(cmd[cmd.index("-o") + 1]).parent / "111111111.en.vtt").write_text("WEBVTT\n\n", encoding="utf-8")
+
+    monkeypatch.setattr(download.subprocess, "run", fake_run)
+    monkeypatch.setattr(download.shutil, "which", lambda name: "/usr/bin/yt-dlp")
+    dl = AmrutaDownloader.__new__(AmrutaDownloader)
+    assert dl.download_vimeo_subs("https://vimeo.com/111111111/aaaaaaaaaa", str(tmp_path)) == []
+    assert list(tmp_path.iterdir()) == []

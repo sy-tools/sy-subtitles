@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
@@ -32,6 +33,7 @@ import yaml
 from bs4 import BeautifulSoup, Tag
 from dotenv import load_dotenv
 
+from tools.amruta_captions import vtt_to_srt
 from tools.talk_slug import slugify
 from tools.text_normalize import fix_text
 from tools.vimeo_codec import decode_video_source, encode_video_ref, to_player_url
@@ -227,13 +229,6 @@ def slugify_video_name(name):
     name = re.sub(r"\s+", "-", name)
     name = re.sub(r"-+", "-", name)
     return name.strip("-")
-
-
-def _normalize_in_place(path):
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(fix_text(text, uk=False))
 
 
 class AmrutaDownloader:
@@ -436,42 +431,49 @@ class AmrutaDownloader:
         return links
 
     def download_vimeo_subs(self, vimeo_url, output_dir):
-        """Download English subtitles from Vimeo via yt-dlp, rename to en.srt."""
+        """Download English subtitles from Vimeo via yt-dlp as ``{lang}.srt``."""
         if not shutil.which("yt-dlp"):
             raise RuntimeError("yt-dlp not found in PATH. Install: pip install yt-dlp")
         os.makedirs(output_dir, exist_ok=True)
-        cmd = [
-            "yt-dlp",
-            "--referer",
-            "https://www.amruta.org/",
-            "--write-subs",
-            "--sub-langs",
-            "en",
-            "--skip-download",
-            "--sub-format",
-            "srt/vtt/best",
-            "--convert-subs",
-            "srt",
-            "-o",
-            os.path.join(output_dir, "%(id)s.%(ext)s"),
-            to_player_url(vimeo_url),
-        ]
-        subprocess.run(cmd, check=True)
+        # yt-dlp names its files by the video id. Fetched into a scratch dir so
+        # nothing so named can reach output_dir: new-talk.yml commits the whole
+        # talk directory, and an id in a pushed filename is a plaintext id.
+        with tempfile.TemporaryDirectory() as scratch:
+            cmd = [
+                "yt-dlp",
+                "--referer",
+                "https://www.amruta.org/",
+                "--write-subs",
+                "--sub-langs",
+                "en",
+                "--skip-download",
+                "--sub-format",
+                "vtt/srt",
+                "-o",
+                os.path.join(scratch, "%(id)s.%(ext)s"),
+                to_player_url(vimeo_url),
+            ]
+            subprocess.run(cmd, check=True)
 
-        # Rename {vimeo_id}.{lang}.srt -> {lang}.srt
-        downloaded = []
-        for f in globmod.glob(os.path.join(output_dir, "*.srt")):
-            # Vimeo tracks can carry a BOM inside a cue, which yt-dlp keeps.
-            _normalize_in_place(f)
-            basename = os.path.basename(f)
-            parts = basename.rsplit(".", 2)  # e.g. ['333507352', 'en', 'srt']
-            if len(parts) == 3:
-                lang = parts[1]
-                new_path = os.path.join(output_dir, f"{lang}.srt")
-                os.rename(f, new_path)
-                downloaded.append(new_path)
-            else:
-                downloaded.append(f)
+            downloaded = []
+            for f in sorted(
+                globmod.glob(os.path.join(scratch, "*.vtt")) + globmod.glob(os.path.join(scratch, "*.srt"))
+            ):
+                with open(f, encoding="utf-8") as fh:
+                    text = fh.read()
+                # Converted here, not by yt-dlp's --convert-subs: that needs
+                # ffmpeg, and installing it was what new-talk.yml waited on.
+                if f.endswith(".vtt"):
+                    text = vtt_to_srt(text)
+                if not text.strip():
+                    continue  # an empty en.srt would read as "has EN subtitles"
+                parts = os.path.basename(f).rsplit(".", 2)  # e.g. ['333507352', 'en', 'vtt']
+                lang = parts[1] if len(parts) == 3 else "en"
+                out = os.path.join(output_dir, f"{lang}.srt")
+                # Vimeo tracks can carry a BOM inside a cue, which yt-dlp keeps.
+                with open(out, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(fix_text(text, uk=False))
+                downloaded.append(out)
         return downloaded
 
     def extract_transcript(self, soup):
