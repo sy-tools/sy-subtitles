@@ -4,5 +4,19 @@ location: Lodge Hill
 amruta_url: https://www.amruta.org/1983/07/24/guru-puja-1983/
 language: en
 videos:
+- slug: Guru-Puja
+  title: 'Guru Puja'
+  video_ref: r2PBBiGSYlIBsrLylSFQo
+  media_refs:
+  - r2BQpXRBIDDRcIQgdDXhkHBQ1UGlFTVUVXQ0NcQRYLFlpFFU4ASF9AG1dbWVIPEQ
+  - r2GDwKVSkhJBF-IikVPQ4kERddJFgeUgQsWiIpOx1-MghQUgUU
+  - r2JjkXVTsGJzxMEBkqIjYWNBUpPV8gVx82fFk4NRUVKD5QUgUU
+  sync: primary
 - slug: Talk
-  title: Talk
+  title: 'Guru Puja Talk: Awakening The Principle Of Guru'
+  video_ref: r2Ahd-DFMZMmU0Wg9SFQo
+  media_refs:
+  - r2UQxSRxdUXBAMRlRNXhhTXw5UFARfVUUDEEFUQRUIRVoTEhtYSF9AG1dbWVIPEQ
+  - r2UQUaGhtVCjIUKj02JFI0GCE9HxwdIEMRYxVRPCAUK0dQUgUU
+  - r2VEElaDI_IB1cWVMXLCoKOx9ZH1kyTz1DSyAoPjFuBy5QUgUU
+  sync: derived

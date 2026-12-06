@@ -423,7 +423,7 @@ They are only all right if there's a fear.
 Now if you see
 
 107
-00:08:38,559 --> 00:08:42,919
+00:08:38,560 --> 00:08:42,920
 the today condition of all the nations,
 
 108
@@ -947,7 +947,7 @@ and if you ask, "Did you have your lunch?"
 "I don't know ..."
 
 238
-00:17:06,079 --> 00:17:08,079
+00:17:06,080 --> 00:17:08,080
 "Will you have your lunch?"
 
 239
@@ -955,7 +955,7 @@ and if you ask, "Did you have your lunch?"
 "I don't know ..."
 
 240
-00:17:11,119 --> 00:17:17,079
+00:17:11,120 --> 00:17:17,080
 Absolutely indifferent to the problems of the body.
 
 241
@@ -963,7 +963,7 @@ Absolutely indifferent to the problems of the body.
 "Where did you sleep?"
 
 242
-00:17:20,319 --> 00:17:23,239
+00:17:20,320 --> 00:17:23,240
 "I don't know ..."
 
 243
@@ -971,7 +971,7 @@ Absolutely indifferent to the problems of the body.
 "What did you eat, what will you have?"
 
 244
-00:17:27,839 --> 00:17:30,480
+00:17:27,840 --> 00:17:30,480
 "I don't know ..."
 
 245
@@ -2007,7 +2007,7 @@ very cleverly you can bring out your real self before them.
 So first you don't show them that you are a real, hard taskmaster.
 
 503
-00:34:09,679 --> 00:34:11,319
+00:34:09,680 --> 00:34:11,320
 Never.
 
 504
@@ -2023,7 +2023,7 @@ The more they are difficult the more I am gentle with them.
 Then they come inside.
 
 507
-00:34:21,719 --> 00:34:25,559
+00:34:21,720 --> 00:34:25,560
 Then you put to the mill and you can cure them.
 
 508
@@ -2047,7 +2047,7 @@ Gradually they'll strengthen themselves also in your company
 and then, even if you hit them they are all right.
 
 513
-00:34:46,159 --> 00:34:49,239
+00:34:46,160 --> 00:34:49,240
 That's how it has to be done very cleverly.
 
 514
@@ -3468,7 +3468,7 @@ He who destroys all the powers of evil, salutations to You.
 Sākshāt son of Lord Shiva,
 
 868
-01:08:22,279 --> 01:08:25,399
+01:08:22,280 --> 01:08:25,400
 who is unending blessings, salutations to You.
 
 869
@@ -3476,7 +3476,7 @@ who is unending blessings, salutations to You.
 Sākshāt son of Mary Mātājī,
 
 870
-01:08:28,439 --> 01:08:31,559
+01:08:28,440 --> 01:08:31,560
 who is unending love, salutations to You.
 
 871
@@ -3586,3 +3586,4 @@ and what were His blessings we should say,
 897
 01:15:45,200 --> 01:15:48,680
 who was the Son of Shri Krishna.
+
