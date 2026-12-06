@@ -3,10 +3,12 @@
 The `changes` job in ci.yml sorts a change into two classes, and each lane
 says which it serves:
 
-* `data` — `talks/`. Runs the unit lane, which holds every guard over shipped
-  talk data (text hygiene, the meta.yaml / whisper.json schemas, the
-  plaintext-link scan, the golden corpus). A talk-only PR that skipped it put a
-  hygiene violation on main (#1686).
+* `data` — `talks/`, and the typo-hint wordlist generated from it. Runs the
+  unit lane, which holds every guard over shipped talk data (text hygiene, the
+  meta.yaml / whisper.json schemas, the plaintext-link scan, the golden corpus)
+  and the wordlist's own (`tools.build_wordlist --check`, and the oracle table
+  the JS suite shares with test_build_wordlist.py). A talk-only PR that skipped
+  it put a hygiene violation on main (#1686).
 * `code` — everything else on the watched list. Runs every lane.
 
 A change carrying both runs everything, as does one whose range is unknown.
@@ -62,13 +64,14 @@ DATA_ONLY_CHANGES = [
         id="add-talk",
     ),
     pytest.param(("talks/2000-01-01_x/_for_Amruta/main_uk.srt",), id="amruta-package"),
+    pytest.param(("site/dict/words_uk.txt",), id="wordlist-refresh"),
 ]
 
 CODE_CHANGES = [
     "tools/optimize_srt.py",
     "tests/test_optimize.py",
     "site/js/preview_state.js",
-    "site/dict/words_uk.txt",
+    "site/dict/uk_UA.dic",
     "requirements.txt",
     "ruff.toml",
     ".pre-commit-config.yaml",
@@ -199,13 +202,15 @@ def test_a_dispatch_on_main_itself_runs_every_lane(two_commits, tmp_path):  # no
 
 
 def test_every_watched_path_belongs_to_exactly_one_class() -> None:
-    """A path in both lists would make every talk PR a code PR again."""
+    """A path in both lists would make every talk PR a code PR again. The
+    wordlist sits under the SPA's `site/`, so the code list must exclude it."""
     code, data = _path_list("PATHS"), _path_list("DATA_PATHS")
-    assert data == ["talks/"], f"the data class is the talk tree and nothing else: {data}"
+    assert data == ["talks/", "site/dict/words_uk.txt"], f"the data class is the talk tree and its wordlist: {data}"
     assert not set(code) & set(data), f"listed under both classes: {set(code) & set(data)}"
+    excluded = {c.removeprefix(":(exclude)") for c in code if c.startswith(":(exclude)")}
     for path in data:
-        covering = [c for c in code if path.startswith(c) or c.startswith(path)]
-        assert not covering, f"{path} overlaps the code path(s) {covering}"
+        covering = [c for c in code if not c.startswith(":(") and (path.startswith(c) or c.startswith(path))]
+        assert not covering or path in excluded, f"{path} overlaps the code path(s) {covering} and is not excluded"
 
 
 def test_the_detector_publishes_both_classes() -> None:

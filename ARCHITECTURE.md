@@ -451,7 +451,10 @@ tests, the SPA, dependencies, workflows and their scripts) runs every lane; **da
 tree) runs the unit lane alone, because that is where every reader of talk
 data lives — text hygiene, the schemas, the plaintext-link scan, the golden
 corpus — while lint, the JS suite and the browser shards open no talk file. A
-change with both runs everything. Pipeline, whisper and translation PRs are
+change with both runs everything. The typo-hint wordlist counts as data too,
+although it lives in the SPA: it is generated from the talks, its checks are in
+the unit lane, and the browser shards serve a small list of their own — so
+wordlist-refresh.yml's PR, which carries that file alone, costs one job. Pipeline, whisper and translation PRs are
 pure data, and so are their merge commits on `main`: a talk costs one test job
 per run, not seven, and a browser flake cannot fail a pipeline that is waiting
 to merge its own output. The point of that shape is `gate`: it depends on
