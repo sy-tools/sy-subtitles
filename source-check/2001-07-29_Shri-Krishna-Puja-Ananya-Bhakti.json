@@ -1,0 +1,244 @@
+{
+ "talk_id": "2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Krishna-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Krishna-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1125667,
+   "text": "haven’t -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1134333,
+   "text": "see -> say",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1345083,
+   "text": "He -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 84,
+   "line_end": null,
+   "at_ms": 2027166,
+   "text": "He is -> He’s a",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 93,
+   "line_end": null,
+   "at_ms": 2178667,
+   "text": "It’s -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 98,
+   "line_end": null,
+   "at_ms": 2256417,
+   "text": "these -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 108,
+   "line_end": null,
+   "at_ms": 2538625,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 109,
+   "line_end": null,
+   "at_ms": 2581166,
+   "text": "names, -> name",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 124,
+   "line_end": null,
+   "at_ms": 2860625,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk",
+   "line": 127,
+   "line_end": null,
+   "at_ms": 2950667,
+   "text": "hands -> hand",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1169880,
+   "text": "haven’t -> have",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1389300,
+   "text": "He -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 1620590,
+   "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 75,
+   "line_end": null,
+   "at_ms": 1842880,
+   "text": "is, -> it",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 2037760,
+   "text": "“Allah Hou -> Allahu",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 93,
+   "line_end": null,
+   "at_ms": 2222880,
+   "text": "It’s -> He’s",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 98,
+   "line_end": null,
+   "at_ms": 2300630,
+   "text": "these -> this",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 109,
+   "line_end": null,
+   "at_ms": 2625380,
+   "text": "names, -> name",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 119,
+   "line_end": null,
+   "at_ms": 2840840,
+   "text": "others, -> other,",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 124,
+   "line_end": null,
+   "at_ms": 2904840,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 127,
+   "line_end": null,
+   "at_ms": 2994880,
+   "text": "hands -> hand",
+   "witness": "srt+whisper",
+   "accepted": null
+  }
+ ],
+ "inputs": {
+  "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/meta.yaml": "9ada6b69b3dff9a13c90b09487edcb9bdd212646",
+  "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/transcript_en.txt": "001308148a2d2b234b0c8271fd66bab776677420",
+  "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja-Talk/source/en.srt": "5fd964f12b3aac2c2ec7d9f63f9719a892053e80",
+  "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja-Talk/source/whisper.json": "179132a8ead2148dcc4e9ccef872b0afccb404f7",
+  "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja/source/en.srt": "2c216acd6c8a8b6bced56654f78bed76381fc046",
+  "talks/2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti/Krishna-Puja/source/whisper.json": "fe02f204227ab3a06e0d6c846e7c4166f863a9c6"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 21
+ }
+}
