@@ -297,6 +297,12 @@ that live nowhere else.
 - `source_check` — whether a talk's English sources agree: the transcript, the
   EN SRT and whisper. It reports and never edits; a known difference is
   declared in the talk's `meta.yaml` under `source_check:`, naming the passage.
+- `amruta_url` — one talk per amruta.org page. A page is its `YYYY/MM/DD/slug`,
+  whatever dress the link wears (scheme, www, language segment, query, a
+  sub-path after the slug). `new-talk.yml` fails an add-talk PR whose page
+  already has a talk, and the add form refuses it first, through its JS twin
+  `amrutaTalkKey` in `site/js/add_talk_data.js`. A talk is never added twice
+  to get a different title or folder: the existing one is edited instead.
 
 **Glossary and corpus**
 - `glossary_check` — scan an EN transcript for glossary term candidates.

@@ -541,6 +541,7 @@
         <span style="color:var(--fg4);font-size:13px;">amruta.org URL</span>
         <input id="add-url" type="url" class="input compact" style="margin-top:4px" placeholder="https://www.amruta.org/1979/09/27/...">
       </label>
+      <div id="add-duplicate" class="field-error" role="alert" style="margin:-8px 0 12px" hidden></div>
       <label style="display:block;margin-bottom:12px;">
         <span style="color:var(--fg4);font-size:13px;" data-i18n="add.field_title">Title</span>
         <input id="add-title" type="text" class="input compact" style="margin-top:4px">
@@ -7581,7 +7582,15 @@ function showAddTalk(hash) {
   }
   if (!container.children.length) SPA.addVideoRow();
   applyDefaultSyncRoles();
+  // The index is what knows which pages already have a talk: Create PR waits
+  // for it. Unreadable, the form opens anyway — new-talk.yml refuses the
+  // duplicate PR all the same.
+  addTalkIndexPending = true;
   updateAddPreview();
+  ensureManifest().then(null, function() {}).then(function() {
+    addTalkIndexPending = false;
+    updateAddPreview();
+  });
   ['add-url','add-title','add-date','add-location','add-language','add-transcript'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', updateAddPreview);
@@ -7721,12 +7730,40 @@ function updateAddPreview() {
   // on screen while a build has failed is a message, not a file.
   addTalkYaml = built.ok ? built.yaml : null;
   document.getElementById('add-preview').textContent = built.ok ? built.yaml : t('add.preview_blocked');
-  document.getElementById('add-submit').disabled = !built.ok;
+  addTalkDuplicate = manifest ? talkFromSameAmrutaPage(manifest.talks, url) : null;
+  showAddTalkDuplicate(addTalkDuplicate);
+  document.getElementById('add-submit').disabled = !built.ok || !!addTalkDuplicate || addTalkIndexPending;
+}
+
+// Built from nodes: the title comes from a meta.yaml anyone can open a PR on.
+// Rebuilt only when the talk changes: the box is an alert, and every keystroke
+// in the form passes through here.
+function showAddTalkDuplicate(talk) {
+  var box = document.getElementById('add-duplicate');
+  var input = document.getElementById('add-url');
+  var shown = (talk && talk.id) || '';
+  if (box.dataset.talk === shown) return;
+  box.dataset.talk = shown;
+  box.hidden = !talk;
+  if (talk) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  box.textContent = '';
+  if (!talk) return;
+  var href = new URL(location.href);
+  href.hash = '';
+  href.searchParams.set('q', talk.id);
+  href.searchParams.set('f', 'all');
+  var link = document.createElement('a');
+  link.href = href.toString();
+  link.textContent = talk.title || talk.id;
+  box.append(t('add.duplicate_before'), link, t('add.duplicate_after'));
 }
 
 // meta.yaml of the add form as last built by updateAddPreview — null while a
 // video link cannot be stored, and then nothing may be submitted.
 var addTalkYaml = null;
+// The talk the form's amruta.org page already has, as last found by updateAddPreview.
+var addTalkDuplicate = null;
+var addTalkIndexPending = false;
 
 SPA.submitAddTalk = function() {
   var title = document.getElementById('add-title').value.trim();
@@ -7745,6 +7782,7 @@ SPA.submitAddTalk = function() {
   updateAddPreview();
   var yaml = addTalkYaml;
   if (yaml == null) { alert(t('add.video_url_unsupported')); return false; }
+  if (addTalkDuplicate || addTalkIndexPending) { document.getElementById('add-url').focus(); return false; }
 
   var declared = (yaml.match(/^  sync: \w+$/gm) || []).map(function(l) { return l.trim().slice('sync: '.length); });
   if (!syncRolesAcceptable(declared)) {

@@ -713,6 +713,51 @@ def test_add_talk_creates_pr_when_signed_in(server, browser):
     ctx.close()
 
 
+AMRUTA_PAGE = "https://www.amruta.org/2001/01/01/test-talk-london-2001/"
+
+
+def test_add_talk_refuses_a_page_that_already_has_a_talk(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    pg.route(
+        "**/raw.githubusercontent.com/**/meta.yaml",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=SAMPLE_META + f"amruta_url: {AMRUTA_PAGE}\n"),
+    )
+    same_page = "http://amruta.org/uk/2001/01/01/Test-Talk-London-2001/?lang=uk"
+    payload = json.dumps({"t": "Another Title For It", "d": "2001-01-01", "u": same_page})
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.wait_for_selector("#add-duplicate", state="visible", timeout=10000)
+
+    link = pg.locator("#add-duplicate a")
+    assert "Test Talk: Subtitle Preview" in link.text_content()
+    assert link.get_attribute("href").endswith("?q=2001-01-01_Test-Talk&f=all")
+    assert pg.locator("#add-submit").is_disabled()
+    pg.evaluate("SPA.submitAddTalk()")
+    assert not [c for c in calls if c["method"] == "PUT"]
+
+    pg.fill("#add-url", "https://www.amruta.org/2002/02/02/a-page-with-no-talk/")
+    pg.wait_for_selector("#add-duplicate", state="hidden", timeout=5000)
+    assert pg.locator("#add-submit").is_enabled()
+    ctx.close()
+
+
+@pytest.mark.parametrize("index_answer", [200, 500])
+def test_add_talk_waits_for_the_index_before_it_can_submit(server, browser, index_answer):
+    calls, held = [], []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    pg.route("**/api.github.com/repos/**/git/trees/**", lambda r: held.append(r))
+    payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/2002/02/02/new/"})
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.wait_for_selector("#add-form", state="visible", timeout=10000)
+    pg.wait_for_function("document.getElementById('add-preview').textContent.includes('Brand New Talk')")
+
+    assert pg.locator("#add-submit").is_disabled()
+    assert held, "the add form must ask for the index"
+    held[0].fulfill(status=index_answer, content_type="application/json", body=json.dumps(MOCK_TREE))
+    pg.wait_for_function("!document.getElementById('add-submit').disabled", timeout=10000)
+    ctx.close()
+
+
 # ============================================================
 # "My work" mine-filter extension (assigned + my PRs/issues)
 # ============================================================

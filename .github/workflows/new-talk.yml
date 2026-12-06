@@ -100,6 +100,17 @@ jobs:
                   out.write(f"metas={json.dumps(new_metas)}\n")
           PYEOF
 
+      # Merged, a second talk for one page is translated and built all over
+      # again. Compared with main as it is now, not the PR's base: the page's
+      # talk may have landed after this branch was cut.
+      - name: Refuse a talk whose amruta.org page already has one
+        if: steps.detect.outputs.has_new == 'true'
+        env:
+          METAS: ${{ steps.detect.outputs.metas }}
+        run: |
+          mapfile -t metas < <(jq -r '.[]' <<<"$METAS")
+          python3 -m tools.amruta_url --against origin/main "${metas[@]}"
+
   # ── Setup: transcript, dirs, EN SRT, label ──────────────────────
   setup:
     needs: detect
