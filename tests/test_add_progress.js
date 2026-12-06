@@ -177,3 +177,207 @@ describe('fetchProgressSnapshot', () => {
     await assert.rejects(fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(f)), (e) => e.status === 500);
   });
 });
+
+// ── deriveStages ───────────────────────────────────────────────────────────
+const { deriveStages } = require('../site/js/add_progress');
+
+const NOW = Date.parse('2026-12-06T10:30:00Z');
+const t = (iso) => '2026-12-06T' + iso + 'Z';
+const done = (over) => run(Object.assign({ status: 'completed', conclusion: 'success' }, over));
+const META_TALK = {
+  id: TALK, title: 'Christmas Puja', language: 'en',
+  videos: [{ slug: 'A' }, { slug: 'B' }],
+  _metaBlobSha: 'm1', _transcriptSha: { en: 't1' }, _srtSha: {}, _srcSrtSha: { 'A/en': 'a1', 'B/en': 'b1' }, _whisperSha: {},
+};
+const inputsOf = (talk) => expectedInputs(talk);
+
+function snap(over) {
+  return Object.assign({
+    talkId: TALK, pr: 2107, pull: Object.assign(pull(), { head_ref: 'add-talk/' + TALK + '--tester--120000', head_sha: 'head2' }),
+    commits: ['raw1'], setupRun: null, setupFailedStep: null, ciRun: null,
+    checkRun: null, checkJobs: null, record: null, talk: null, fetchedAt: NOW,
+  }, over);
+}
+const states = (m) => m.stages.map((s) => s.state);
+const SET_UP = { commits: ['raw1', 'head2'], setupRun: done({ head_sha: 'raw1', updated_at: t('10:01:00') }) };
+const merged = (over) => snap(Object.assign({}, SET_UP, {
+  pull: Object.assign(pull({ state: 'closed', merged: true, merged_at: t('10:08:00'), merge_commit_sha: 'merge3' }),
+    { head_ref: 'add-talk/' + TALK + '--tester--120000', head_sha: 'head2', merged: true, merged_at: t('10:08:00'), merge_commit_sha: 'merge3' }),
+  ciRun: done({ id: 8, head_sha: 'head2' }),
+}, over));
+const whisperJobs = (aDone, bDone) => [
+  { name: 'discover', status: 'completed', conclusion: 'success', started_at: t('10:08:10') },
+  { name: 'whisper (' + TALK + ') / whisper (' + TALK + ', A)', status: aDone ? 'completed' : 'in_progress', conclusion: aDone ? 'success' : null, started_at: t('10:09:00') },
+  { name: 'whisper (' + TALK + ') / whisper (' + TALK + ', B)', status: bDone ? 'completed' : 'in_progress', conclusion: bDone ? 'success' : null, started_at: t('10:09:00') },
+];
+
+describe('deriveStages', () => {
+  const derive = (s, o) => deriveStages(s, Object.assign({ now: NOW }, o));
+
+  it('stage 1 running while creating', () => {
+    const m = derive(null, { creating: 'commit' });
+    assert.deepStrictEqual(states(m), ['running', 'waiting', 'waiting', 'waiting']);
+    assert.strictEqual(m.current, 0);
+    assert.strictEqual(m.stages[0].textKey, 'add_progress.pr.commit');
+    assert.strictEqual(m.terminal, false);
+  });
+
+  it('setup queued is waiting', () => {
+    const m = derive(snap({ setupRun: run({ status: 'queued' }) }));
+    assert.deepStrictEqual(states(m), ['done', 'waiting', 'waiting', 'waiting']);
+    assert.strictEqual(m.current, 1);
+    assert.strictEqual(m.overall, 'running');
+  });
+
+  it('setup running', () => {
+    const m = derive(snap({ setupRun: run({ status: 'in_progress' }) }));
+    assert.deepStrictEqual(states(m), ['done', 'running', 'waiting', 'waiting']);
+    assert.strictEqual(m.stages[1].startedAt, Date.parse(run().created_at));
+  });
+
+  it('setup done after the setup commit', () => {
+    const m = derive(snap(SET_UP));
+    assert.deepStrictEqual(states(m), ['done', 'done', 'running', 'waiting']);
+    assert.deepStrictEqual(m.stages[1].links.map((l) => l.kind), ['setup_commit']);
+    assert.strictEqual(m.current, 2);
+  });
+
+  it('setup failed names its step', () => {
+    const m = derive(snap({ setupRun: done({ conclusion: 'failure' }), setupFailedStep: 'Detect new talks' }));
+    assert.strictEqual(m.stages[1].state, 'failed');
+    assert.strictEqual(m.stages[1].params.step, 'Detect new talks');
+    assert.deepStrictEqual(m.stages[1].links.map((l) => l.kind), ['run']);
+    assert.strictEqual(m.overall, 'failed');
+  });
+
+  it('a successful setup that committed nothing is not an add-talk PR', () => {
+    const m = derive(snap({ setupRun: done({}) }));
+    assert.strictEqual(m.stages[1].state, 'failed');
+    assert.strictEqual(m.stages[1].textKey, 'add_progress.setup.not_add_talk');
+    assert.strictEqual(m.terminal, true);
+  });
+
+  it('ignores a red CI run on the raw commit', () => {
+    const m = derive(snap(Object.assign({}, SET_UP, { ciRun: done({ conclusion: 'failure', head_sha: 'raw1' }) })));
+    assert.strictEqual(m.stages[2].state, 'running');
+  });
+
+  it('merge running before the dispatched run', () => {
+    const m = derive(snap(SET_UP));
+    assert.strictEqual(m.stages[2].state, 'running');
+    assert.strictEqual(m.homeHref, null);
+  });
+
+  it('merge failed on a red dispatched run is not terminal', () => {
+    const m = derive(snap(Object.assign({}, SET_UP, { ciRun: done({ conclusion: 'failure', head_sha: 'head2' }) })));
+    assert.strictEqual(m.stages[2].state, 'failed');
+    assert.deepStrictEqual(m.stages[2].links.map((l) => l.kind), ['run']);
+    assert.strictEqual(m.terminal, false);
+  });
+
+  it('merge needs a person when auto-merge is off', () => {
+    const s = snap(Object.assign({}, SET_UP, { ciRun: done({ head_sha: 'head2' }) }));
+    s.pull.auto_merge = null;
+    const m = derive(s);
+    assert.strictEqual(m.stages[2].state, 'action');
+    assert.deepStrictEqual(m.stages[2].links.map((l) => l.kind), ['merge']);
+    assert.strictEqual(m.overall, 'action');
+  });
+
+  it('merge needs a person when GitHub refused auto-merge at creation', () => {
+    const m = derive(snap(Object.assign({}, SET_UP, { ciRun: done({ head_sha: 'head2' }) })), { autoMergeRefused: true });
+    assert.strictEqual(m.stages[2].state, 'action');
+  });
+
+  it('auto-merge that has not merged two minutes after green names the PR state', () => {
+    const s = snap(Object.assign({}, SET_UP, { ciRun: done({ head_sha: 'head2', updated_at: t('10:20:00') }) }));
+    s.pull.mergeable_state = 'dirty';
+    const m = derive(s);
+    assert.strictEqual(m.stages[2].state, 'action');
+    assert.strictEqual(m.stages[2].params.state, 'dirty');
+  });
+
+  it('merged → home link appears', () => {
+    const m = derive(merged());
+    assert.deepStrictEqual(states(m).slice(0, 3), ['done', 'done', 'done']);
+    assert.strictEqual(m.homeHref, '?q=' + TALK + '&f=all');
+    assert.strictEqual(m.current, 3);
+  });
+
+  it('refuses a PR that adds another talk', () => {
+    const s = snap();
+    s.pull.head_ref = 'add-talk/2001-01-01_Other--tester--120000';
+    const m = derive(s);
+    assert.strictEqual(m.overall, 'mismatch');
+    assert.strictEqual(m.terminal, true);
+  });
+
+  it('a closed unmerged PR is terminal', () => {
+    const s = snap(SET_UP);
+    s.pull.state = 'closed';
+    const m = derive(s);
+    assert.deepStrictEqual(states(m), ['done', 'done', 'failed', 'skipped']);
+    assert.strictEqual(m.stages[2].textKey, 'add_progress.pr_closed');
+    assert.strictEqual(m.terminal, true);
+  });
+
+  it('whisper progress counts its jobs', () => {
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3', created_at: t('10:08:03') }), checkJobs: whisperJobs(true, false), talk: META_TALK }));
+    assert.strictEqual(m.stages[3].state, 'running');
+    assert.deepStrictEqual(m.whisper, { done: 1, total: 2 });
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.whisper');
+    assert.deepStrictEqual(m.stages[3].params, { done: 1, total: 2 });
+  });
+
+  it('holds the verdict while whisper is landing', () => {
+    const record = { verdict: 'failed', inputs: inputsOf(META_TALK) };
+    const m = derive(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, true), record, talk: META_TALK }));
+    assert.strictEqual(m.stages[3].state, 'running');
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.landing');
+    assert.strictEqual(m.terminal, false);
+  });
+
+  it('attention verdict means added, needs a look', () => {
+    const talk = Object.assign({}, META_TALK, { _whisperSha: { A: 'wa', B: 'wb' } });
+    const record = { verdict: 'attention', inputs: inputsOf(talk) };
+    const m = derive(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, true), record, talk }));
+    assert.strictEqual(m.stages[3].state, 'done');
+    assert.strictEqual(m.overall, 'attention');
+    assert.ok(m.stages[3].links.some((l) => l.kind === 'findings' && l.href === '#/review/' + TALK + '/findings'));
+    assert.strictEqual(m.terminal, true);
+  });
+
+  it('a clean verdict is done', () => {
+    const record = { verdict: 'clean', inputs: inputsOf(META_TALK) };
+    const m = derive(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [], record, talk: META_TALK }));
+    assert.strictEqual(m.overall, 'done');
+    assert.strictEqual(m.terminal, true);
+  });
+
+  it('stale record keeps polling', () => {
+    const record = { verdict: 'clean', inputs: { 'talks/x/meta.yaml': 'old' } };
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], record, talk: META_TALK }));
+    assert.strictEqual(m.stages[3].state, 'running');
+    assert.strictEqual(m.terminal, false);
+  });
+
+  it('cancelled check run while record stale is not a failure', () => {
+    const m = derive(merged({ checkRun: done({ id: 9, head_sha: 'merge3', conclusion: 'cancelled' }), checkJobs: [], record: null, talk: META_TALK }));
+    assert.strictEqual(m.stages[3].state, 'running');
+  });
+
+  it('no run two minutes after the merge says the check did not start', () => {
+    const m = derive(merged({ talk: META_TALK }));
+    assert.strictEqual(m.stages[3].state, 'failed');
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.not_started');
+    assert.strictEqual(m.stages[3].links[0].href, 'https://github.com/sy-tools/sy-subtitles/actions/workflows/source-check.yml');
+  });
+
+  it('no counted video is a neutral done', () => {
+    const talk = Object.assign({}, META_TALK, { videos: [] });
+    const m = derive(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk }));
+    assert.strictEqual(m.stages[3].state, 'done');
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.nothing');
+    assert.strictEqual(m.overall, 'done');
+  });
+});

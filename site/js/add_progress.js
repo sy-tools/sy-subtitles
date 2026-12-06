@@ -8,9 +8,16 @@
 var _ap = typeof module !== 'undefined' && module.exports
   ? (function () {
     var gh = require('./github_api');
-    return { ghJson: gh.ghJson, freshFetch: gh.freshFetch, base64ToUtf8: gh.base64ToUtf8 };
+    var sc = require('./source_check_view');
+    return {
+      ghJson: gh.ghJson, freshFetch: gh.freshFetch, base64ToUtf8: gh.base64ToUtf8,
+      sourceCheckState: sc.sourceCheckState, findingsHref: sc.sourceCheckFindingsHref,
+    };
   })()
-  : { ghJson: ghJson, freshFetch: freshFetch, base64ToUtf8: base64ToUtf8 };
+  : {
+    ghJson: ghJson, freshFetch: freshFetch, base64ToUtf8: base64ToUtf8,
+    sourceCheckState: sourceCheckState, findingsHref: sourceCheckFindingsHref,
+  };
 
 // Mirrors TALK_ID_RE in tools/workflow_validation.py.
 var PROGRESS_TALK_ID_RE = /^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_.-]{1,108}$/;
@@ -149,11 +156,192 @@ function _fetchEnCheck(get, talkId, snap, parseYaml) {
     });
 }
 
+// ── The four stages ─────────────────────────────────────────────────────────
+
+var STAGE_KEYS = ['pr', 'setup', 'merge', 'en'];
+// A green CI run is followed by the merge within seconds; past this the
+// auto-merge is waiting on something a person has to see.
+var STUCK_MERGE_MS = 2 * 60 * 1000;
+// A merge starts the EN check within seconds; none by then means the merge
+// was made by a token that starts no workflow.
+var CHECK_START_MS = 2 * 60 * 1000;
+var LONG_WHISPER_MS = 35 * 60 * 1000;
+var QUEUED = { queued: 1, requested: 1, waiting: 1, pending: 1 };
+var PER_VIDEO_WHISPER_JOB = /^whisper \(.*\) \/ whisper \(.*, .*\)$/;
+
+function _ms(iso) { return iso ? Date.parse(iso) : null; }
+
+function _stage(key) {
+  return { key: key, state: 'waiting', startedAt: null, endedAt: null,
+    textKey: 'add_progress.' + key + '.waiting', params: {}, links: [] };
+}
+
+function _set(stage, state, textKey, extra) {
+  stage.state = state;
+  stage.textKey = 'add_progress.' + textKey;
+  if (extra) Object.keys(extra).forEach(function (k) { stage[k] = extra[k]; });
+  return stage;
+}
+
+function _repoUrl(pull) {
+  return pull.html_url.replace(/\/pull\/\d+$/, '');
+}
+
+function _model(stages, overall, terminal, extra) {
+  var current = 0;
+  for (var i = 0; i < stages.length; i++) {
+    if (stages[i].state !== 'done') { current = i; break; }
+    current = i;
+  }
+  return Object.assign({ overall: overall, current: current, stages: stages,
+    homeHref: null, terminal: terminal, whisper: null }, extra || {});
+}
+
+// opts: { now, autoMergeRefused?, creating? ('branch' | 'commit' | 'pr') }
+function deriveStages(snap, opts) {
+  var o = opts || {};
+  var now = o.now != null ? o.now : Date.now();
+  var st = STAGE_KEYS.map(_stage);
+  var pr = st[0];
+
+  if (o.creating) {
+    _set(pr, 'running', 'pr.' + o.creating);
+    return _model(st, 'running', false);
+  }
+
+  var pull = snap.pull;
+  var prLink = { kind: 'pr', href: pull.html_url };
+  _set(pr, 'done', 'pr.done', { startedAt: _ms(pull.created_at), links: [prLink] });
+
+  if (pull.head_ref.indexOf('add-talk/' + snap.talkId + '--') !== 0) {
+    _set(pr, 'failed', 'mismatch');
+    return _model(st, 'mismatch', true);
+  }
+
+  var model = _setupAndMerge(snap, st, now, !!o.autoMergeRefused, prLink);
+  if (model) return model;
+  return _enCheck(snap, st, now);
+}
+
+// null when the PR is merged and the EN check decides.
+function _setupAndMerge(snap, st, now, autoMergeRefused, prLink) {
+  var pull = snap.pull, setup = st[1], merge = st[2];
+  var closed = pull.state === 'closed' && !pull.merged;
+  var r = snap.setupRun;
+
+  if (r && r.status === 'completed' && r.conclusion === 'success') {
+    if (snap.commits.length < 2) {
+      _set(setup, 'failed', 'setup.not_add_talk', { links: [prLink] });
+      return _model(st, 'failed', true);
+    }
+    _set(setup, 'done', 'setup.done', { startedAt: _ms(r.created_at), endedAt: _ms(r.updated_at),
+      links: [{ kind: 'setup_commit', href: pull.html_url + '/commits/' + snap.commits[1] }] });
+  } else if (r && r.status === 'completed') {
+    _set(setup, 'failed', 'setup.failed', { startedAt: _ms(r.created_at),
+      params: { step: snap.setupFailedStep || '' }, links: [{ kind: 'run', href: r.html_url }] });
+    return closed ? _closed(st) : _model(st, 'failed', false);
+  } else if (r && !QUEUED[r.status]) {
+    _set(setup, 'running', 'setup.running', { startedAt: _ms(r.created_at), links: [prLink] });
+  } else {
+    _set(setup, 'waiting', 'setup.queued', { links: [prLink] });
+  }
+  if (setup.state !== 'done') return closed ? _closed(st) : _model(st, 'running', false);
+
+  var ci = snap.ciRun && snap.ciRun.head_sha === pull.head_sha ? snap.ciRun : null;
+  if (pull.merged) {
+    _set(merge, 'done', 'merge.done', { startedAt: setup.endedAt, endedAt: _ms(pull.merged_at), links: [prLink] });
+    return null;
+  }
+  if (closed) return _closed(st);
+  merge.startedAt = setup.endedAt;
+  if (!ci || ci.status !== 'completed') {
+    _set(merge, 'running', pull.auto_merge && !autoMergeRefused ? 'merge.running' : 'merge.running_manual',
+      { links: [prLink].concat(ci ? [{ kind: 'run', href: ci.html_url }] : []) });
+    return _model(st, 'running', false);
+  }
+  if (ci.conclusion !== 'success') {
+    _set(merge, 'failed', 'merge.failed', { links: [{ kind: 'run', href: ci.html_url }] });
+    return _model(st, 'failed', false);
+  }
+  if (!pull.auto_merge || autoMergeRefused) {
+    _set(merge, 'action', 'merge.manual', { links: [{ kind: 'merge', href: pull.html_url }] });
+    return _model(st, 'action', false);
+  }
+  if (now - _ms(ci.updated_at) > STUCK_MERGE_MS) {
+    _set(merge, 'action', 'merge.stuck', { params: { state: pull.mergeable_state || '' },
+      links: [{ kind: 'merge', href: pull.html_url }] });
+    return _model(st, 'action', false);
+  }
+  _set(merge, 'running', 'merge.running', { links: [prLink] });
+  return _model(st, 'running', false);
+}
+
+function _closed(st) {
+  var at = 0;
+  while (at < st.length && st[at].state === 'done') at++;
+  _set(st[at], 'failed', 'pr_closed');
+  for (var i = at + 1; i < st.length; i++) _set(st[i], 'skipped', st[i].key + '.skipped');
+  return _model(st, 'failed', true);
+}
+
+function _whisperOf(jobs) {
+  var per = (jobs || []).filter(function (j) { return PER_VIDEO_WHISPER_JOB.test(j.name); });
+  if (!per.length) return null;
+  var finished = per.filter(function (j) { return j.status === 'completed' && j.conclusion === 'success'; });
+  var started = per.map(function (j) { return _ms(j.started_at); }).filter(Boolean);
+  return { done: finished.length, total: per.length,
+    startedAt: started.length ? Math.min.apply(null, started) : null };
+}
+
+function _enCheck(snap, st, now) {
+  var pull = snap.pull, en = st[3];
+  var run = snap.checkRun;
+  var talk = snap.talk;
+  var whisper = _whisperOf(snap.checkJobs);
+  var extra = { homeHref: '?q=' + snap.talkId + '&f=all',
+    whisper: whisper ? { done: whisper.done, total: whisper.total } : null };
+  var runLink = run ? [{ kind: 'run', href: run.html_url }] : [];
+  en.startedAt = _ms(pull.merged_at);
+
+  var state = talk ? _ap.sourceCheckState(snap.record, talk) : 'pending';
+  // A run whose whisper finished has a bot PR still to merge; until then the
+  // record is computed without it and may say "no whisper".
+  var landing = !!whisper && whisper.done > 0 && talk && !Object.keys(talk._whisperSha || {}).length;
+
+  if (state === null) {
+    _set(en, 'done', 'en.nothing', { links: runLink });
+    return _model(st, 'done', true, extra);
+  }
+  if (state !== 'pending' && !landing) {
+    var verdictLinks = state === 'clean' ? runLink
+      : [{ kind: 'findings', href: _ap.findingsHref(snap.talkId) }].concat(runLink);
+    _set(en, 'done', 'en.' + state, { params: { verdict: state }, links: verdictLinks,
+      endedAt: run ? _ms(run.updated_at) : null });
+    return _model(st, state === 'clean' ? 'done' : 'attention', true, extra);
+  }
+  if (!run && now - _ms(pull.merged_at) > CHECK_START_MS) {
+    _set(en, 'failed', 'en.not_started',
+      { links: [{ kind: 'run', href: _repoUrl(pull) + '/actions/workflows/source-check.yml' }] });
+    return _model(st, 'failed', false, extra);
+  }
+  if (whisper && whisper.done < whisper.total) {
+    var long = whisper.startedAt && now - whisper.startedAt > LONG_WHISPER_MS;
+    _set(en, 'running', long ? 'en.whisper_long' : 'en.whisper',
+      { params: { done: whisper.done, total: whisper.total }, links: runLink });
+  } else if (landing) {
+    _set(en, 'running', 'en.landing', { links: runLink });
+  } else {
+    _set(en, 'running', run ? 'en.running' : 'en.waiting', { links: runLink });
+  }
+  return _model(st, 'running', false, extra);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     parseProgressHash: parseProgressHash,
     progressHash: progressHash,
     talkInputsFromTree: talkInputsFromTree,
     fetchProgressSnapshot: fetchProgressSnapshot,
+    deriveStages: deriveStages,
   };
 }
