@@ -265,7 +265,7 @@ jobs:
         # --num-shards is the length of the shard list (test_ci_gate.py holds the
         # two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
-      - run: nproc && free -m
+      - run: lscpu | grep "Model name"
       - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=4 -v --durations=0 --durations-min=1 --junitxml=junit.xml
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
@@ -319,6 +319,7 @@ jobs:
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+      - run: lscpu | grep 'Model name'
       - run: pytest tests/ -n auto -m mobile --tb=short -v --durations=0 --durations-min=1 --junitxml=junit.xml
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
