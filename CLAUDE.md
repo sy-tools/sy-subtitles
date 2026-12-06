@@ -71,7 +71,7 @@ kept in lockstep with `.github/workflows/` by `tests/test_claude_md_lockstep.py`
 - `golden-talks.yml` — full-corpus pytest, on demand
 - `talk-operator.yml` — operator issue lifecycle: QA, Amruta package, delivery record
 - `wordlist-refresh.yml` — rebuild the typo-hint wordlist on `main` after talks land
-- `webkit-macos.yml` — the phone tests in WebKit on macOS, nightly and advisory (never a PR check)
+- `webkit-macos.yml` — the phone and desktop browser tests in WebKit on macOS, nightly and advisory (never a PR check)
 <!-- workflow-index:end -->
 
 `ci.yml`'s **`gate`** job is the ONE required check on `main`. It is always
