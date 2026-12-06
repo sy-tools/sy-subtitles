@@ -74,6 +74,12 @@ class TestBelowLayout:
         font, _ = burn_below.below_layout(2520, 1080, 1, always(2))
         assert font == pytest.approx(1920 * FONT_WIDTH_RATIO)
 
+    def test_an_upright_frame_keeps_the_font_it_has_turned_on_its_side(self):
+        assert burn_below.font_base(390, 844) == pytest.approx(burn_below.font_base(844, 390))
+        assert burn_below.font_base(9 / 16, 1) == pytest.approx(FONT_WIDTH_RATIO)
+        font, _ = burn_below.below_layout(1080, 1920, 1, always(2))
+        assert font == pytest.approx(1920 * FONT_WIDTH_RATIO)
+
     def test_measures_within_the_frame_less_both_side_insets(self):
         widths = []
         burn_below.below_layout(2000, 1000, 1, lambda _f, w: widths.append(w) or 1)
@@ -162,8 +168,8 @@ class TestPlanFrame:
     def test_an_upright_frame_keeps_the_picture_centred_over_the_band(self):
         plan = burn_below.plan_frame(640, 480, (9, 16), 1, always(4))
         assert (plan.width, plan.height) == (640, 1138)
-        assert plan.band_height == 157
-        assert plan.pic_y == 250
+        assert plan.band_height == 280
+        assert plan.pic_y == 188
         _check(plan, (640, 480), (9, 16), capped=False)
 
     def test_a_frame_past_the_longest_side_is_scaled_down_picture_included(self):

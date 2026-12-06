@@ -21,7 +21,9 @@
 // the frame is the whole screen or the whole output frame, not the video:
 //   belowFontAspectMax  the widest frame whose band font is fontWidthRatio of
 //                   its width (16:9); a wider one gets the font of a 16:9
-//                   frame as tall, so its extra width holds a longer line
+//                   frame as tall, so its extra width holds a longer line.
+//                   An upright frame is read turned on its side: its long
+//                   side is the width
 //   belowMaxShare   the most of the frame's height the band may take
 //   belowScaleMin/Max  the band the size handle moves in, x fontWidthRatio
 //   belowDefaultLines  the lines assumed before any cue has been measured

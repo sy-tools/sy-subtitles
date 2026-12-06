@@ -31,7 +31,14 @@ describe('belowFontPx', () => {
 
   it('keeps a screen narrower than 16:9 at the font of its width', () => {
     close(L.belowFontPx(1440, 1080, 1, G), 1440 * G.fontWidthRatio);
-    close(L.belowFontPx(1080, 1920, 1, G), 1080 * G.fontWidthRatio);
+    close(L.belowFontPx(1000, 1000, 1, G), 1000 * G.fontWidthRatio);
+  });
+
+  it('gives an upright screen the font it has turned on its side', () => {
+    close(L.belowFontPx(390, 844, 1, G), L.belowFontPx(844, 390, 1, G));
+    close(L.belowFontPx(390, 844, 1, G), 390 * (16 / 9) * G.fontWidthRatio);
+    close(L.belowFontPx(1080, 1920, 1, G), 1920 * G.fontWidthRatio);
+    close(L.belowFontPx(1080, 1920, 2, G), 1920 * G.fontWidthRatio * 2);
   });
 
   it('gives a screen wider than 16:9 the font of a 16:9 one as tall', () => {
@@ -214,7 +221,7 @@ describe('belowLayout', () => {
   it('does not recount when the measured lines bring no tighter cap', () => {
     let calls = 0;
     const r = L.belowLayout(1080, 1920, 1, () => { calls++; return 4; }, G);
-    close(r.font, 43.2);
+    close(r.font, 76.8);
     assert.strictEqual(r.lines, 4);
     assert.strictEqual(calls, 1);
   });

@@ -17,8 +17,12 @@
     return Math.max(min, Math.min(max, value));
   }
 
+  // Read as if the frame were turned on its side: an upright phone's width is
+  // its short side, and 4% of that is too small to read. tools/burn_below.py
+  // font_base is the twin.
   function belowFontPx(containerW, containerH, scale, g) {
-    return Math.min(containerW, containerH * g.belowFontAspectMax) * g.fontWidthRatio * scale;
+    var long = Math.max(containerW, containerH), short = Math.min(containerW, containerH);
+    return Math.min(long, short * g.belowFontAspectMax) * g.fontWidthRatio * scale;
   }
 
   // The side pad is the burner's wrap limit — its insets, then its wrapSafety

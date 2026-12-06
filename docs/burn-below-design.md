@@ -79,7 +79,7 @@ in a render: the output frame). With frame width `W`, height `H`, geometry `g`
 (`site/js/burn_geometry.js`) and a scale `s`:
 
 ```
-base     = min(W, H * g.belowFontAspectMax) * g.fontWidthRatio   # belowFontAspectMax = 16/9
+base     = min(long, short * g.belowFontAspectMax) * g.fontWidthRatio   # long/short = max/min(W, H); 16/9
 font(L)  = base * clamp(s, g.belowScaleMin, scaleMax(L))
 scaleMax(L) = clamp(g.belowScaleMin,
                     H * g.belowMaxShare / bandPerFontPx(L) / base,
@@ -107,6 +107,13 @@ their height and the extra width holds a longer line (~52 characters on
 20:9, ~55 on 21:9) — the band is there to use a wide screen. Following the
 height everywhere was rejected: 9:16 would hold ~13 characters a line. 100%
 on 16:9 is exactly what it was.
+
+**An upright frame (owner, 2026-12-06).** An upright frame is read turned on
+its side: the long side is the width, the short side the height. A phone held
+upright then gets the font it has on its side (390×844: 27.7 px, not 15.6 px),
+so the viewer no longer drags the size up for every talk; a 9:16 render holds
+~24 characters a line. This is not the "follow the height" rule above (~13
+characters on 9:16). One stored scale serves both orientations.
 
 `L` is counted over the **whole talk** even for a fragment, as on screen (my
 call: a fragment then looks like the same moment of the full video, and the

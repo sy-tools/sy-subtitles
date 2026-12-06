@@ -14,7 +14,8 @@ import pytest
 from tests.conftest import TAB
 from tests.test_spa_fs_below import _drag, _state
 from tests.test_spa_fs_subtitle_box import CUES, _settle, page, served_site  # noqa: F401 — fixtures
-from tools.burn_geometry import BELOW_SCALE_MIN, FONT_WIDTH_RATIO
+from tools.burn_below import font_base
+from tools.burn_geometry import BELOW_SCALE_MIN
 
 pytestmark = pytest.mark.e2e
 
@@ -130,8 +131,9 @@ def test_a_chip_reshapes_the_frame(page, frame_id, aspect):  # noqa: F811
     assert s["band"]["left"] == pytest.approx(f["box"]["left"], abs=1)
     assert s["band"]["width"] == pytest.approx(f["box"]["width"], abs=1)
     assert s["band"]["bottom"] == pytest.approx(f["box"]["bottom"], abs=1)
-    assert s["font"] <= f["container"]["width"] * FONT_WIDTH_RATIO + 0.05
-    assert s["font"] >= f["container"]["width"] * FONT_WIDTH_RATIO * BELOW_SCALE_MIN - 0.05
+    base = font_base(f["container"]["width"], f["container"]["height"])
+    assert s["font"] <= base + 0.05
+    assert s["font"] >= base * BELOW_SCALE_MIN - 0.05
 
 
 def test_done_keeps_the_frame_for_the_next_render_and_ticks_the_box(page):  # noqa: F811

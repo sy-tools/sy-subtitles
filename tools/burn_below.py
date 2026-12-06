@@ -73,8 +73,9 @@ def parse_frame(text):
 
 
 def font_base(width, height):
-    """The band's font at scale 1 — `belowFontPx` in the page."""
-    return min(width, height * BELOW_FONT_ASPECT_MAX) * FONT_WIDTH_RATIO
+    """The band's font at scale 1 — `belowFontPx` in the page, upright frames read turned on their side."""
+    long_side, short_side = max(width, height), min(width, height)
+    return min(long_side, short_side * BELOW_FONT_ASPECT_MAX) * FONT_WIDTH_RATIO
 
 
 def scale_for_font_ratio(font_ratio, frame):
