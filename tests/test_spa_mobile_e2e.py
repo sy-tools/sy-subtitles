@@ -2,19 +2,23 @@
 screen turned sideways. Run as each phone profile in ci.yml's mobile lane, and
 on an emulated iPhone shape in every desktop lane (conftest `phone`)."""
 
+import time
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
     SAMPLE_META,
     SAMPLE_META_YT,
     SPA_URL,
+    TOUCH_FS_EVENT_LOG,
     focus_player_frame,
     mock_player_js,
     mock_youtube_js,
     server,
     spa_path,
+    touch_fs_snapshot,
     wire_spa_mocks,
 )
 from tests.test_spa_share_link import TOKEN, _app_frame, _serve_static_page
@@ -131,6 +135,7 @@ def _exit_button_is_offered(pg):
 @pytest.mark.parametrize("hovers", HOVER_SAYS)
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, server, layout, hovers):  # noqa: F811
+    youtube.add_init_script(TOUCH_FS_EVENT_LOG)
     if hovers:
         youtube.add_init_script(PHONE_SAYING_IT_HOVERS)
     youtube.set_viewport_size(LANDSCAPE)
@@ -138,6 +143,7 @@ def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, 
     youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
     youtube.locator(layout).tap()
     youtube.wait_for_function(IN_FULLSCREEN)
+    entered = time.monotonic()
     assert _cue_at(youtube, 2) == "Перший субтитр"
     _exit_button_is_offered(youtube)
     assert youtube.evaluate("document.getElementById('fs-idle-shield').dataset.state || 'off'") == "off", (
@@ -145,8 +151,16 @@ def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, 
     )
     focus_player_frame(youtube)
     assert youtube.locator("#fs-capture-dot").is_hidden(), "the keyboard's dot shows where there is no keyboard"
+    before_tap = touch_fs_snapshot(youtube)
+    tapped_after = time.monotonic() - entered
     youtube.locator("#fs-exit").tap()
-    youtube.wait_for_function(f"!({IN_FULLSCREEN})", timeout=2000)
+    try:
+        youtube.wait_for_function(f"!({IN_FULLSCREEN})", timeout=2000)
+    except PlaywrightTimeoutError:
+        pytest.fail(
+            f"the exit tap {tapped_after:.2f}s into fullscreen did not leave it; "
+            f"before the tap: {before_tap}; after: {touch_fs_snapshot(youtube)}"
+        )
 
 
 @pytest.mark.parametrize("hovers", HOVER_SAYS)

@@ -12,6 +12,7 @@ from urllib.parse import quote, unquote
 
 import pytest
 import yaml
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.e2e_caret import caret_to_end
 from tools.serve_auth_local import SpaHTTPServer
@@ -435,6 +436,37 @@ def focus_player_frame(page):
         document.querySelector('#view-preview .video-wrap').appendChild(frame);
     })""")
     page.wait_for_timeout(400)
+
+
+# The touch-fullscreen tests have failed rarely, and only in WebKit on CI. A
+# failure names the page's state at that moment, so the next one says why
+# instead of being retried away.
+TOUCH_FS_EVENT_LOG = """window.__touchFsEvents = [];
+['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach((type) =>
+  window.addEventListener(type, (e) => {
+    const view = document.getElementById('view-preview');
+    window.__touchFsEvents.push([type, e.pointerType || '', e.target.id || String(e.target.className),
+      Math.round(performance.now()), view && view.dataset.touchFs].join(':'));
+  }, true));"""
+
+
+def touch_fs_snapshot(page):
+    return page.evaluate("""() => {
+      const view = document.getElementById('view-preview');
+      const grip = document.getElementById('fs-subs-resize');
+      const exit = document.getElementById('fs-exit');
+      const gripBefore = getComputedStyle(grip, '::before');
+      return JSON.stringify({
+        touchFs: view.dataset.touchFs, viewClass: view.className, layout: view.dataset.fsLayout || null,
+        gripOpacity: gripBefore.opacity, gripTransition: gripBefore.transition, gripClass: grip.className,
+        gripHover: grip.matches(':hover'), gripFocusVisible: grip.matches(':focus-visible'),
+        exitOpacity: getComputedStyle(exit).opacity, exitHover: exit.matches(':hover'),
+        animations: document.getAnimations().map((a) => [a.constructor.name, a.transitionProperty || a.animationName,
+          a.playState, a.currentTime, a.effect && a.effect.pseudoElement].join(':')),
+        visibility: document.visibilityState, hasFocus: document.hasFocus(), now: Math.round(performance.now()),
+        events: window.__touchFsEvents || [],
+      });
+    }""")
 
 
 def drawn_at(page, sec):
@@ -6402,6 +6434,7 @@ class TestTouchFullscreenChrome:
     _HOVER_STUB = TestFullscreenCursorIdle._HOVER_STUB
 
     def _fs_on_touch(self, server, page):
+        page.add_init_script(TOUCH_FS_EVENT_LOG)
         page.add_init_script(self._HOVER_STUB)
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
@@ -6412,10 +6445,20 @@ class TestTouchFullscreenChrome:
         return page.evaluate("document.getElementById('view-preview').dataset.touchFs || 'off'")
 
     def _wait_opacity(self, page, selector, pseudo, value):
-        page.wait_for_function(
-            f"getComputedStyle(document.querySelector('{selector}'), {pseudo}).opacity === '{value}'",
-            timeout=2000,
+        # The fade is judged where it ends. WebKit under Playwright can draw no
+        # frame for seconds, and a transition then sits at its start however
+        # long the wait; finished, it lands on what the CSS says.
+        page.evaluate(
+            "(s) => document.querySelector(s).getAnimations({subtree: true}).forEach((a) => a.finish())",
+            selector,
         )
+        try:
+            page.wait_for_function(
+                f"getComputedStyle(document.querySelector('{selector}'), {pseudo}).opacity === '{value}'",
+                timeout=2000,
+            )
+        except PlaywrightTimeoutError:
+            pytest.fail(f"{selector} {pseudo} opacity never reached {value}: {touch_fs_snapshot(page)}")
 
     def _in_fs(self, page):
         return page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
@@ -6433,6 +6476,14 @@ class TestTouchFullscreenChrome:
         self._fs_on_touch(server, page)
         page.clock.run_for(self.IDLE_MS + 100)
         assert self._state(page) == "hidden"
+        self._wait_opacity(page, "#fs-subs-resize", "'::before'", "0")
+        self._wait_opacity(page, "#fs-exit", "null", "0")
+
+    @pytest.mark.mobile
+    def test_the_fade_is_judged_where_it_ends_though_no_frame_is_drawn(self, server, page):
+        self._fs_on_touch(server, page)
+        page.clock.run_for(self.IDLE_MS + 100)
+        page.evaluate("document.getAnimations().forEach((a) => a.pause())")
         self._wait_opacity(page, "#fs-subs-resize", "'::before'", "0")
         self._wait_opacity(page, "#fs-exit", "null", "0")
 
