@@ -11,11 +11,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import yaml
 
-_DATE_PATH = (re.compile(r"\d{4}"), re.compile(r"\d{2}"), re.compile(r"\d{2}"))
+_DATE_PATH = (re.compile(r"[0-9]{4}"), re.compile(r"[0-9]{2}"), re.compile(r"[0-9]{2}"))
 # amruta serves a translation under a language segment: /uk/..., /pt-br/...
 _LANG_SEGMENT = re.compile(r"[a-z]{2}(-[a-z]{2,4})?")
 
@@ -37,7 +37,8 @@ def talk_key(url):
         return None
     if host != "amruta.org" and not host.endswith(".amruta.org"):
         return None
-    segments = [s for s in urlsplit(text).path.lower().split("/") if s]
+    # Decoded: a browser hands over /шрі as /%D1%88%D1%80%D1%96, a person pastes it as typed.
+    segments = [unquote(s).lower() for s in urlsplit(text).path.split("/") if s]
     if segments and _LANG_SEGMENT.fullmatch(segments[0]):
         segments = segments[1:]
     if len(segments) >= 4 and all(p.fullmatch(s) for p, s in zip(_DATE_PATH, segments[:3], strict=True)):
@@ -70,44 +71,49 @@ def _amruta_url(meta_text):
     return str((yaml.safe_load(meta_text) or {}).get("amruta_url") or "")
 
 
+class UnreadableRef(Exception):
+    pass
+
+
+def _git(*args):
+    try:
+        return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+    except subprocess.CalledProcessError as e:
+        raise UnreadableRef(e.stderr.strip()) from e
+
+
 def urls_at_ref(ref):
     """A ref that cannot be read raises: a check that quietly compared against
     nothing would pass every duplicate."""
-    names = subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", ref, "--", "talks/"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
     urls = {}
-    for name in names:
+    for name in _git("ls-tree", "-r", "-z", "--name-only", ref, "--", "talks/").split("\0"):
         parts = name.split("/")
         if len(parts) == 3 and parts[2] == "meta.yaml":
-            text = subprocess.run(["git", "show", f"{ref}:{name}"], capture_output=True, text=True, check=True).stdout
-            urls[parts[1]] = _amruta_url(text)
+            urls[parts[1]] = _amruta_url(_git("show", f"{ref}:{name}"))
     return urls
-
-
-def urls_on_disk(root=Path(".")):
-    return {meta.parent.name: _amruta_url(meta.read_text(encoding="utf-8")) for meta in root.glob("talks/*/meta.yaml")}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Refuse a talk whose amruta.org page already has one.")
+    # Only refs, never the checkout: a branch keeps a talk main has removed since.
     parser.add_argument(
         "--against",
         action="append",
-        default=[],
+        required=True,
         metavar="REF",
-        help="also compare with the talks at this git ref (repeatable); the checkout is always compared",
+        help="compare with the talks at this git ref (repeatable), e.g. origin/main",
     )
     parser.add_argument("metas", nargs="+", help="meta.yaml of each talk being added")
     args = parser.parse_args(argv)
 
     added = {Path(m).parent.name: _amruta_url(Path(m).read_text(encoding="utf-8")) for m in args.metas}
-    known = urls_on_disk()
+    known = {}
     for ref in args.against:
-        known.update(urls_at_ref(ref))
+        try:
+            known.update(urls_at_ref(ref))
+        except UnreadableRef as e:
+            print(f"::error::cannot read the talks at {ref}: {e}", file=sys.stderr)
+            return 1
 
     duplicates = find_duplicates(added, known)
     for talk_id, other, key in duplicates:

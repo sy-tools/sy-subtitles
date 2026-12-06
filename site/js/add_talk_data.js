@@ -50,13 +50,14 @@ function isAmrutaUrl(u) {
   }
 }
 
-var AMRUTA_DATE_PATH = [/^\d{4}$/, /^\d{2}$/, /^\d{2}$/];
+var AMRUTA_DATE_PATH = [/^[0-9]{4}$/, /^[0-9]{2}$/, /^[0-9]{2}$/];
 // amruta serves a translation under a language segment: /uk/..., /pt-br/...
 var AMRUTA_LANG_SEGMENT = /^[a-z]{2}(-[a-z]{2,4})?$/;
 
 // Twin of talk_key in tools/amruta_url.py, which new-talk.yml runs on the PR
-// this form opens; both are held to tests/fixtures/amruta_url_keys.json, so
-// the form never lets through what CI then refuses.
+// this form opens; both are held to tests/fixtures/amruta_url_keys.json. They
+// agree on every link a page or a person gives; a hand-crafted one (dot
+// segments, a bad port) may still part them, and CI has the last word.
 function amrutaTalkKey(u) {
   var text = String(u == null ? '' : u).trim();
   if (!text) return null;
@@ -65,7 +66,11 @@ function amrutaTalkKey(u) {
   try { parsed = new URL(text); } catch (e) { return null; }
   var host = parsed.hostname.toLowerCase();
   if (host !== 'amruta.org' && !host.endsWith('.amruta.org')) return null;
-  var segments = parsed.pathname.toLowerCase().split('/').filter(Boolean);
+  // Decoded: a browser hands over /шрі as /%D1%88%D1%80%D1%96, a person pastes it as typed.
+  var segments = parsed.pathname.split('/').filter(Boolean).map(function (s) {
+    try { s = decodeURIComponent(s); } catch (e) { /* a stray %: kept as written, as unquote does */ }
+    return s.toLowerCase();
+  });
   if (segments.length && AMRUTA_LANG_SEGMENT.test(segments[0])) segments = segments.slice(1);
   if (segments.length >= 4 && AMRUTA_DATE_PATH.every(function (re, i) { return re.test(segments[i]); })) {
     segments = segments.slice(0, 4);

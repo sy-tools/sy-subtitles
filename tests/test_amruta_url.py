@@ -106,11 +106,40 @@ def test_cli_passes_a_talk_from_a_new_page(repo):
     assert amruta_url.main(["--against", "main", str(new.relative_to(repo))]) == 0
 
 
-def test_cli_fails_loudly_on_a_ref_it_cannot_read(repo):
+def test_cli_fails_naming_a_ref_it_cannot_read(repo, capsys):
     _git(repo, "commit", "-q", "--allow-empty", "-m", "root")
     new = _meta(repo, "2001-07-29_A", PAGE)
-    with pytest.raises(subprocess.CalledProcessError):
-        amruta_url.main(["--against", "origin/no-such-branch", str(new.relative_to(repo))])
+    assert amruta_url.main(["--against", "origin/no-such-branch", str(new.relative_to(repo))]) == 1
+    assert "::error::cannot read the talks at origin/no-such-branch" in capsys.readouterr().err
+
+
+def test_cli_ignores_a_talk_the_branch_still_has_but_main_removed(repo):
+    _meta(repo, "2001-07-29_Shri-Krishna-Puja-New-York", PAGE)
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "branch cut while the talk was there")
+    _git(repo, "checkout", "-qb", "later-main")
+    _git(repo, "rm", "-rq", "talks")
+    _git(repo, "commit", "-qm", "talk removed on main")
+    _git(repo, "checkout", "-q", "main")
+    new = _meta(repo, "2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti", PAGE)
+
+    assert amruta_url.main(["--against", "later-main", str(new.relative_to(repo))]) == 0
+
+
+def test_cli_reads_talk_folders_with_spaces_in_their_files(repo):
+    _meta(repo, "2001-07-29_Shri-Krishna-Puja-New-York", PAGE)
+    (repo / "talks" / "2001-07-29_Shri-Krishna-Puja-New-York" / "Mumbai - english.doc").write_text("x")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "main")
+    new = _meta(repo, "2001-07-29_B", PAGE)
+
+    assert amruta_url.main(["--against", "main", str(new.relative_to(repo))]) == 1
+
+
+def test_cli_needs_a_ref_to_compare_with(repo):
+    new = _meta(repo, "2001-07-29_A", PAGE)
+    with pytest.raises(SystemExit):
+        amruta_url.main([str(new.relative_to(repo))])
 
 
 def test_no_two_talks_in_the_corpus_share_an_amruta_page():

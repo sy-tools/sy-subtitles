@@ -741,6 +741,23 @@ def test_add_talk_refuses_a_page_that_already_has_a_talk(server, browser):
     ctx.close()
 
 
+@pytest.mark.parametrize("index_answer", [200, 500])
+def test_add_talk_waits_for_the_index_before_it_can_submit(server, browser, index_answer):
+    calls, held = [], []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    pg.route("**/api.github.com/repos/**/git/trees/**", lambda r: held.append(r))
+    payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/2002/02/02/new/"})
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.wait_for_selector("#add-form", state="visible", timeout=10000)
+    pg.wait_for_function("document.getElementById('add-preview').textContent.includes('Brand New Talk')")
+
+    assert pg.locator("#add-submit").is_disabled()
+    assert held, "the add form must ask for the index"
+    held[0].fulfill(status=index_answer, content_type="application/json", body=json.dumps(MOCK_TREE))
+    pg.wait_for_function("!document.getElementById('add-submit').disabled", timeout=10000)
+    ctx.close()
+
+
 # ============================================================
 # "My work" mine-filter extension (assigned + my PRs/issues)
 # ============================================================
