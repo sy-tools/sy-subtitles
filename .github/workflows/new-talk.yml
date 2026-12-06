@@ -35,7 +35,7 @@ jobs:
 
       # No pip cache: this runs on pull_request only, so a cache it saves is
       # scoped to its own PR and no later talk could read it, while a miss
-      # falls back to the newest main cache by prefix (the whisper lane's,
+      # falls back to the newest main cache by prefix (the speech-model lane's,
       # ~250 MB). The install itself is ~5 s.
       - uses: actions/setup-python@v7
         with:
