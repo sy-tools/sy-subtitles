@@ -354,7 +354,7 @@ list of commands: a command allowlist that lets python run allows everything.
   (`.github/claude/agent-settings.json`): no network, no writes outside the
   checkout or into `.git`, and the runner's IPC that leads out of it hidden —
   all of `/run` (Docker, systemd, D-Bus, root daemons) and the runner
-  process's own .NET diagnostic socket and debugger pipes. Docker is stopped
+  process's own .NET diagnostic sockets and debugger pipes. Docker is stopped
   as well. Inside it any command may run, and the agents' tools (python with
   spylls) are installed beforehand. The rule that allows Bash sits in the
   same file as the sandbox, because `-p` skips a settings file it cannot
@@ -365,7 +365,10 @@ list of commands: a command allowlist that lets python run allows everything.
   the talk's directory are copied aside before each agent and put back after
   it, everything else outside the talk goes back to `HEAD`, and only the
   files that step produces are kept — as regular files, since the artifact
-  upload would follow a symlink out of the checkout.
+  upload would follow a symlink out of the checkout. The agent can make
+  that restore fail, so the steps that run even after a failure wait for
+  it, and the journal is written by a copy of its tool taken before any
+  agent ran.
 
 On the runner's Ubuntu the sandbox's seccomp socket filter cannot start
 (anthropics/sandbox-runtime#428, #429), hence `allowAllUnixSockets` and IPC

@@ -12,7 +12,6 @@
     "filesystem": {
       "denyRead": [
         "/run",
-        "/var/run",
         "/tmp/dotnet-diagnostic-*",
         "/tmp/clr-debug-pipe-*"
       ]

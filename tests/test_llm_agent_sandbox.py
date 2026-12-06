@@ -19,6 +19,7 @@ What holds the agent in, and why each piece is needed:
 """
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -112,7 +113,7 @@ def test_sandbox_settings_are_exactly_these():
         "autoAllowBashIfSandboxed": True,
         "allowUnsandboxedCommands": False,
         "network": {"allowedDomains": [], "strictAllowlist": True, "allowAllUnixSockets": True},
-        "filesystem": {"denyRead": ["/run", "/var/run", "/tmp/dotnet-diagnostic-*", "/tmp/clr-debug-pipe-*"]},
+        "filesystem": {"denyRead": ["/run", "/tmp/dotnet-diagnostic-*", "/tmp/clr-debug-pipe-*"]},
     }
 
 
@@ -138,6 +139,7 @@ def test_llm_job_fences_the_agent_in_before_its_first_llm_step(job_name):
     assert "systemctl stop docker.socket docker.service containerd.service" in run
     # denyWrite needs an absolute path, known only on the runner: a relative
     # one resolves against the settings file, not the checkout
+    assert 'cp tools/llm_journal.py "$RUNNER_TEMP/llm_journal.py"' in run
     render = (
         """jq --arg git "$GITHUB_WORKSPACE/.git" '.sandbox.filesystem.denyWrite = [$git]' """
         '.github/claude/agent-settings.json > "$RUNNER_TEMP/agent-settings.json"'
@@ -152,6 +154,7 @@ def test_llm_step_is_bracketed_by_keeping_and_restoring_what_it_may_not_change(j
     assert keep["name"] == KEEP
     assert keep["if"] == step["if"]
     assert undo["name"] == UNDO
+    assert undo["id"] == f"undo_{step['id']}"
     assert undo["if"] == f"!cancelled() && steps.{step['id']}.outcome != 'skipped'"
     assert keep["env"]["TALK_DIR"] == undo["env"]["TALK_DIR"]
     assert undo["env"]["OUTPUTS"] == OUTPUTS[step["id"]]
@@ -337,3 +340,59 @@ def test_reviewer_has_its_spellchecker_without_the_network():
     assert setup and install and setup[0] < install[0] < review
     assert "spylls" in (ROOT / "requirements.txt").read_text(encoding="utf-8")
     assert "no network" in (ROOT / "templates" / "review_prompt.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("job_name", sorted({job for job, _, _ in LLM_STEPS}))
+def test_nothing_reads_the_checkout_after_a_failed_undo(job_name):
+    # a step under !cancelled() runs after a failed one; the agent can make
+    # the undo fail (chmod, a full disk), so such a step must wait for it
+    # unless it reads nothing from the checkout
+    undos = []
+    for step in _jobs()[job_name]["steps"]:
+        cond = str(step.get("if", ""))
+        if step.get("name") == UNDO:
+            undos.append(step["id"])
+            continue
+        if not undos or not ("!cancelled()" in cond or "always()" in cond):
+            continue
+        reads_only_runner_temp = step.get("run", "").startswith('python -I "$RUNNER_TEMP/') or str(
+            step.get("with", {}).get("path", "")
+        ).startswith("${{ runner.temp }}/journal/")
+        if reads_only_runner_temp:
+            continue
+        for undo in undos:
+            assert f"steps.{undo}.outcome != 'failure'" in cond, f"{step.get('name')} runs after a failed {undo}"
+
+
+def _lock_it(path_in_repo: str):
+    def act(r):
+        target = r / path_in_repo
+        (r / "tools" / "llm_journal.py").write_text(EVIL_CODE)
+        (r / "argparse.py").write_text(EVIL_CODE)
+        target.chmod(0o555)
+
+    return act
+
+
+@pytest.mark.parametrize("locked", ["tools", ".", "talks/t"])
+def test_undo_cannot_be_locked_out(repo, locked):
+    try:
+        res = _agent_turn(repo, _lock_it(locked))
+    finally:
+        for d in (repo, repo / "tools", repo / "talks" / "t"):
+            d.chmod(0o755)
+
+    assert res.returncode == 0, res.stderr
+    assert _journal_code(repo) == GOOD_CODE
+    assert not (repo / "argparse.py").exists()
+
+
+def test_undo_keeps_an_untouched_output_as_old_as_it_was(repo):
+    report = repo / "talks" / "t" / "review_report.md"
+    report.write_text("last run\n")
+    os.utime(report, (1_000_000, 1_000_000))
+
+    res = _agent_turn(repo, lambda r: None)
+
+    assert res.returncode == 0, res.stderr
+    assert report.stat().st_mtime == 1_000_000

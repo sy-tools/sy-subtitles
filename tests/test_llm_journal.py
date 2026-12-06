@@ -83,13 +83,14 @@ def test_every_llm_step_keeps_its_journal(job_name, index, step):
     assert step_id, f"{job_name}: {step['name']!r} needs an id so its execution_file can be read"
     output = f"steps.{step_id}.outputs.execution_file"
     steps = _jobs()[job_name]["steps"]
-    # index + 1 undoes the agent's changes to the checkout: tools.llm_journal
-    # must not run code the agent could have rewritten
+    # index + 1 undoes the agent's changes to the checkout
     keep, upload = steps[index + 2], steps[index + 3]
 
     # copied before the next LLM step in the job overwrites the same file
     assert keep["env"]["JOURNAL"] == f"${{{{ {output} }}}}"
-    assert "tools.llm_journal" in keep["run"]
+    # the copy taken before any agent ran, isolated from the checkout: the
+    # journal is kept even when the undo failed, and then most of all
+    assert keep["run"].startswith('python -I "$RUNNER_TEMP/llm_journal.py" ')
     assert "--secret-env OAUTH_TOKEN" in keep["run"] and "--secret-env GITHUB_TOKEN" in keep["run"]
     # kept when the agent failed too – that is when the journal matters most
     for s in (keep, upload):
