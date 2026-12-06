@@ -214,11 +214,27 @@ def test_every_e2e_test_runs_once_per_browser() -> None:
     """--shard=INDEX/COUNT (tests/conftest.py) deals the tests by COUNT: a
     count that drifts from the shard list either drops tests or runs some
     twice, silently."""
-    shards = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]["shard"]
-    m = re.search(r"--shard=\$\{\{ matrix\.shard \}\}/(\S+)", _e2e_pytest_step()["run"])
-    assert m, "the e2e lane does not run one shard of the list per job"
-    assert m.group(1) == str(len(shards))
-    assert shards == list(range(len(shards)))
+    matrix = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]
+    shards = {browser: list(matrix["shard"]) for browser in matrix["browser"]}
+    for extra in matrix.get("include", []):
+        shards[extra["browser"]].append(extra["shard"])
+    m = re.search(
+        r"--shard=\$\{\{ matrix\.shard \}\}/\$\{\{ matrix\.browser == 'firefox' && (\d+) \|\| (\d+) \}\}",
+        _e2e_pytest_step()["run"],
+    )
+    assert m, "the e2e lane does not run one shard of its engine's list per job"
+    counts = {browser: int(m.group(1) if browser == "firefox" else m.group(2)) for browser in shards}
+    for browser, ids in shards.items():
+        assert sorted(ids) == list(range(counts[browser])), f"{browser}: shards {ids} for a count of {counts[browser]}"
+
+
+def test_firefox_gets_one_more_shard_than_the_other_engines() -> None:
+    """The same tests cost Firefox the most CPU, and a pull request waits for
+    the longest job: with the shard count of the others, Firefox's shards
+    were the ones every run waited for."""
+    matrix = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]
+    extra = [row for row in matrix.get("include", []) if row["browser"] == "firefox"]
+    assert [row["shard"] for row in extra] == [len(matrix["shard"])]
 
 
 SYNC_WORKFLOW = WORKFLOW.parent / "sync-subtitles.yml"
