@@ -124,6 +124,7 @@ sy-subtitles/
     ├── deploy-pages.yml            # Deploy site/ to GitHub Pages
     ├── glossary-release.yml        # Glossary releases
     ├── golden-talks.yml            # Full-corpus golden tests (manual)
+    ├── webkit-macos.yml            # Phone tests in WebKit on macOS (nightly, advisory)
     ├── new-talk.yml                # PR-triggered setup for new talks
     ├── pipeline-matrix-dryrun.yml  # Matrix dry-run validation
     └── burn-subtitles.yml          # Render uk.srt into the video (SPA-dispatched)
@@ -511,6 +512,18 @@ Tags and packages glossary releases.
 ### golden-talks.yml
 Manual `workflow_dispatch` — runs `tests/test_golden_talks.py` with
 `GOLDEN_TALKS_SCOPE=all` against every shipped `uk.srt`.
+
+### webkit-macos.yml
+The `mobile` tests as an iPhone in WebKit, the set ci.yml's `webkit-mobile`
+lane runs, on a pinned macOS image: nightly, and on demand with a `-k`
+selection and up to five rounds, to measure a flake. It is **advisory**. The
+Linux WebKit lanes stay the ones that gate: they are what found the Safari
+defects so far, and they run on every PR at no queue. This one never runs on
+a pull request and `gate` never waits on it, because a free plan runs at most
+five macOS jobs at once and a PR would queue behind them for a lane that is
+not meant to block it. A WebKit flake that only shows on Linux is not proof
+of a Linux-only cause: the frame stall #2144 works around was also caught
+once on macOS. `tests/test_webkit_macos_workflow.py` holds the shape.
 
 ### new-talk.yml
 Triggered when a PR adds a new talk directory; bootstraps metadata.
