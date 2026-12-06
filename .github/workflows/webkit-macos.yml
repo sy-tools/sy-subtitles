@@ -6,6 +6,8 @@ name: WebKit on macOS (advisory)
 on:
   schedule:
     - cron: '41 2 * * *'
+  push:
+    branches: [diag/webkit-macos-proof]
   workflow_dispatch:
     inputs:
       select:
