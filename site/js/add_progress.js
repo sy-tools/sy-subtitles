@@ -338,6 +338,28 @@ function _enCheck(snap, st, now) {
   return _model(st, 'running', false, extra);
 }
 
+// ── How often to ask ────────────────────────────────────────────────────────
+
+var POLL_FAST_MS = 5000;
+var POLL_MS = 10000;
+var POLL_WHISPER_MS = 30000;
+var POLL_SLOW_MS = 60000;
+// Setup and the checks finish in seconds to minutes; whisper takes tens of
+// minutes; a stage waiting on a person can still resolve on GitHub.
+var FAST_WINDOW_MS = 2 * 60 * 1000;
+
+// ctx: { sinceStartMs, errors } — errors in a row since the last good poll.
+function nextPollMs(model, ctx) {
+  if (model && model.terminal) return null;
+  var base;
+  if (!model) base = POLL_FAST_MS;
+  else if (model.overall === 'failed' || model.overall === 'action') base = POLL_SLOW_MS;
+  else if (model.stages[model.current].key === 'en') {
+    base = model.whisper && model.whisper.done < model.whisper.total ? POLL_WHISPER_MS : POLL_MS;
+  } else base = ctx.sinceStartMs < FAST_WINDOW_MS ? POLL_FAST_MS : POLL_MS;
+  return Math.min(POLL_SLOW_MS, base * Math.pow(2, ctx.errors || 0));
+}
+
 // ── The view ────────────────────────────────────────────────────────────────
 
 var FOCUS_TEXT_KEYS = [
@@ -564,6 +586,7 @@ if (typeof module !== 'undefined' && module.exports) {
     deriveStages: deriveStages,
     renderProgress: renderProgress,
     formatDuration: formatDuration,
+    nextPollMs: nextPollMs,
     PROGRESS_FIXTURES: PROGRESS_FIXTURES,
     PROGRESS_STRING_KEYS: PROGRESS_STRING_KEYS,
   };

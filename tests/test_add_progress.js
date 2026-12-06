@@ -453,3 +453,39 @@ describe('renderProgress', () => {
     }
   });
 });
+
+// ── nextPollMs ────────────────────────────────────────────────────────────
+const { nextPollMs } = require('../site/js/add_progress');
+
+describe('nextPollMs', () => {
+  const at = (name, over) => deriveStages(PROGRESS_FIXTURES[name].snapshot, Object.assign({}, PROGRESS_FIXTURES[name].opts, over));
+  const ctx = (sinceStartMs, errors) => ({ sinceStartMs, errors: errors || 0 });
+
+  it('5 s in the first two minutes of setup and merge, then 10 s', () => {
+    assert.strictEqual(nextPollMs(at('stage2'), ctx(30000)), 5000);
+    assert.strictEqual(nextPollMs(at('stage2'), ctx(130000)), 10000);
+  });
+  it('30 s while whisper jobs run', () => {
+    assert.strictEqual(nextPollMs(at('whisper'), ctx(30000)), 30000);
+  });
+  it('10 s in the EN check otherwise', () => {
+    const fx = PROGRESS_FIXTURES.whisper;
+    const snap = Object.assign({}, fx.snapshot, { checkJobs: [] });
+    assert.strictEqual(nextPollMs(deriveStages(snap, fx.opts), ctx(30000)), 10000);
+  });
+  it('60 s when a person has to act or a stage failed', () => {
+    assert.strictEqual(nextPollMs(at('action'), ctx(30000)), 60000);
+    assert.strictEqual(nextPollMs(at('failed'), ctx(30000)), 60000);
+  });
+  it('stops at a terminal model', () => {
+    assert.strictEqual(nextPollMs(at('attention'), ctx(30000)), null);
+  });
+  it('backs off to 60 s after an error', () => {
+    assert.strictEqual(nextPollMs(at('stage2'), ctx(30000, 1)), 10000);
+    assert.strictEqual(nextPollMs(at('stage2'), ctx(30000, 2)), 20000);
+    assert.strictEqual(nextPollMs(at('stage2'), ctx(30000, 9)), 60000);
+  });
+  it('polls a model it could not derive yet at the slowest error pace', () => {
+    assert.strictEqual(nextPollMs(null, ctx(0, 3)), 40000);
+  });
+});
