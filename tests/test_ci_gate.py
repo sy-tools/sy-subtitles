@@ -207,18 +207,18 @@ def test_the_mobile_lane_runs_the_mobile_tests_alone() -> None:
     phone; the desktop lanes already run every mobile test too."""
     run = _mobile_pytest_step()["run"]
     assert re.search(r"-m mobile(\s|$)", run), run
-    assert "--shard-id" not in run, "one shard per profile: a --num-shards here needs a shard list beside it"
+    assert "--shard" not in run, "one shard per profile: a --shard here needs a shard list beside it"
 
 
 def test_every_e2e_test_runs_once_per_browser() -> None:
-    """pytest-shard splits by --num-shards: a count that drifts from the shard
-    list either drops tests or runs some twice, silently."""
+    """--shard=INDEX/COUNT (tests/conftest.py) deals the tests by COUNT: a
+    count that drifts from the shard list either drops tests or runs some
+    twice, silently."""
     shards = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]["shard"]
-    m = re.search(r"--num-shards=(\S+)", _e2e_pytest_step()["run"])
-    assert m, "the e2e lane does not shard"
+    m = re.search(r"--shard=\$\{\{ matrix\.shard \}\}/(\S+)", _e2e_pytest_step()["run"])
+    assert m, "the e2e lane does not run one shard of the list per job"
     assert m.group(1) == str(len(shards))
     assert shards == list(range(len(shards)))
-    assert "--shard-id=${{ matrix.shard }}" in _e2e_pytest_step()["run"]
 
 
 SYNC_WORKFLOW = WORKFLOW.parent / "sync-subtitles.yml"
