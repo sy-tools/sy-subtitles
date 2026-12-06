@@ -252,7 +252,7 @@ def _wire(pg, calls, review_status, tree=None):
     pg.route("**/api.github.com/repos/**/contents/**", contents)
     pg.route(
         "**/api.github.com/repos/**/pulls",
-        h(201, {"number": 9, "html_url": "https://github.com/sy-tools/sy-subtitles/pull/9"}),
+        h(201, {"number": 9, "html_url": "https://github.com/sy-tools/sy-subtitles/pull/9", "node_id": "PR_9"}),
     )
 
 
@@ -695,6 +695,17 @@ def test_signed_out_preview_keeps_editor_button(server, browser):
 def test_add_talk_creates_pr_when_signed_in(server, browser):
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    graphql = []
+
+    def automerge(route):
+        body = json.loads(route.request.post_data)
+        if "enablePullRequestAutoMerge" not in body["query"]:
+            route.fallback()  # the index's own meta.yaml batch reads
+            return
+        graphql.append(body)
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": {}}))
+
+    pg.route("**/api.github.com/graphql", automerge)
     payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/talk/"})
     pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
@@ -705,6 +716,9 @@ def test_add_talk_creates_pr_when_signed_in(server, browser):
     assert put["url"].split("?")[0].endswith("/contents/talks/2002-02-02_Brand-New-Talk/meta.yaml")
     committed = base64.b64decode(put["body"]["content"]).decode("utf-8")
     assert "Brand New Talk" in committed
+    # Auto-merge is on from the start; the mark keeps the gate red until setup.
+    assert "new_talk_setup: pending" in committed
+    assert [g["variables"] for g in graphql] == [{"id": "PR_9", "method": "SQUASH"}]
     refs = next(c for c in calls if c["url"].endswith("/git/refs"))
     assert refs["body"]["ref"].startswith("refs/heads/add-talk/2002-02-02_Brand-New-Talk--tester--")
     assert pg.evaluate("window.__opened[0]") == "https://github.com/sy-tools/sy-subtitles/pull/9"

@@ -164,6 +164,12 @@ jobs:
 
               dirty = False  # track if meta.yaml needs rewriting
 
+              # The SPA's mark that holds the PR's auto-merge until this job
+              # has run (tests/test_talks_set_up.py). Cleared here, the commit
+              # below is the first one whose gate can pass.
+              if meta.pop("new_talk_setup", None) is not None:
+                  dirty = True
+
               url = meta.get("amruta_url", "")
               if url:
                   parsed = urlparse(url)
