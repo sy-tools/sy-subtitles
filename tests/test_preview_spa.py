@@ -6722,11 +6722,12 @@ class TestEndFreeze:
         # position, as the end does). Rewinding below the threshold leaves the
         # end, so the position the reviewer went back to must persist again.
         self._goto_preview(server, page)
+        # The freeze and its release come from the per-frame position poll,
+        # which a busy runner can delay past any fixed wait.
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_timeout(300)
-        assert page.evaluate("previewState._frozen") is True
+        page.wait_for_function("previewState._frozen === true", timeout=5000)
         page.evaluate("window._vimeoPlayer._setTime(1500)")
-        page.wait_for_timeout(300)
+        page.wait_for_function("previewState._frozen === false", timeout=5000)
         page.evaluate("flushPreviewPos()")
         pos = page.evaluate("localStorage.getItem('sy.preview_pos.2001-01-01_Test-Talk.Test-Video')")
         assert pos == "1500", f"the position rewound to must be saved, got {pos}"
