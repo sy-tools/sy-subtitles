@@ -190,10 +190,16 @@ def test_edits_kept_on_this_device_are_not_shown(server, page):  # noqa: F811
 
 @YT
 @pytest.mark.mobile
-def test_an_unknown_link_says_so(server, page):  # noqa: F811
+def test_an_unknown_link_says_it_is_looking_then_that_it_is_missing(server, page):  # noqa: F811
+    held = []
+    page.route("**/api.github.com/**/git/trees/**", lambda route: held.append(route))
     page.goto(f"{server}/index.html#/s/0000000000")
-    page.wait_for_selector("#share-note", state="visible")
-    assert page.locator("#share-note").get_attribute("data-state") == "missing"
+    page.wait_for_selector('#share-note[data-state="loading"]', state="visible")
+
+    page.unroute("**/api.github.com/**/git/trees/**")
+    for route in held:
+        route.fallback()
+    page.wait_for_selector('#share-note[data-state="missing"]', state="visible")
 
 
 @YT
