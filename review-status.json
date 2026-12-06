@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-06T09:13:02.923833+00:00",
+  "updated_at": "2026-12-06T21:31:03.415097+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -37,12 +37,6 @@
       "operator_stage": "delivered",
       "operator": null,
       "operator_issue": 1271
-    },
-    "1982-07-11_From-Heart-To-Sahastrar-Derby": {
-      "status": "approved",
-      "reviewer": null,
-      "issue_number": 8,
-      "updated_at": "2026-07-10T23:02:31Z"
     },
     "1983-03-30_Celebration-Of-Birthday-In-Bombay": {
       "status": "pending",
@@ -1457,11 +1451,14 @@
       "operator": "SlavaSubotskiy",
       "operator_issue": 2111
     },
-    "2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti": {
-      "status": "approved",
+    "1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens": {
+      "status": "pending",
       "reviewer": null,
-      "issue_number": 2130,
-      "updated_at": "2026-12-06T09:12:47Z"
+      "issue_number": null,
+      "updated_at": "2026-12-06T21:29:24Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2167
     }
   }
 }
