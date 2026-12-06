@@ -6797,7 +6797,7 @@ describe('burn video driver behaviour', () => {
     });
     const names = ['document', 'getAuthUser', 'ghWriteUser', 'ghClientId', 't',
       'updatePreviewSubmitButtons', 'ensureEditSync', 'ensureMarkerSync',
-      'manifest', 'updateExportUi', 'applyOperatorMode'];
+      'manifest', 'updateExportUi', 'applyOperatorMode', 'refreshAddAccess'];
     const stubs = Object.assign({
       document: {
         getElementById: function (id) { return authEls[id] || null; },
@@ -6817,7 +6817,8 @@ describe('burn video driver behaviour', () => {
       ensureMarkerSync: function () {},
       manifest: null,
       updateExportUi: env.api.updateExportUi,
-      applyOperatorMode: function () {}
+      applyOperatorMode: function () {},
+      refreshAddAccess: function () {}
     }, over || {});
     return new Function(names.join(','),
       html.slice(s, e) + '\nreturn { updateAuthUI: updateAuthUI };')
