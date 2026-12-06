@@ -507,6 +507,15 @@ The typo-hint wordlist check (`tools.build_wordlist --check`) runs only on a
 pull request that touches `site/dict/`, `glossary/` or the generator: talks
 land without the list, so on a talk-only PR it would only measure how far the
 base is behind wordlist-refresh.yml.
+The WebKit lanes hand Mesa's shader cache (`~/.cache/mesa_shader_cache`) from
+one run to the next. WebKit on Linux draws through Mesa's software GL, which
+compiles a shader the first time a machine needs it; on a runner that takes
+seconds, and the page draws no frame meanwhile. A fresh runner has compiled
+none, so in every run the first tests to draw something new paid for the
+compiler out of their own deadlines — a failure that moved from test to test
+with the shard layout. The compiled code is for one CPU model and one Mesa
+version, so the key names both, and a job that failed still saves what it
+compiled. `tests/test_ci_shader_cache.py` holds the shape.
 
 ### Bot PRs (`.github/scripts/bot-pr.sh`)
 Pipeline and whisper results reach `main` as a PR with

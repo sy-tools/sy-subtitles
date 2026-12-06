@@ -300,6 +300,27 @@ jobs:
       - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
         # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
+        # WebKit draws through Mesa's software GL, which compiles a shader the
+        # first time a runner needs it, and the page gets no frame until it is
+        # done. A fresh runner has compiled none, so the first test to draw
+        # something new waited for the compiler out of its own deadline. Mesa
+        # keeps what it compiled; the steps around pytest hand it to the next
+        # run. The code is for one CPU model and one Mesa, so the key names both
+        # (tests/test_ci_shader_cache.py).
+      - name: Compute Mesa shader cache key parts
+        id: mesa-key
+        if: matrix.browser == 'webkit'
+        run: |
+          echo "mesa=$(dpkg-query -W -f='${Version}' mesa-libgallium)" >> "$GITHUB_OUTPUT"
+          echo "cpu=$(grep -m1 'model name' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - name: Restore Mesa's compiled shaders
+        id: mesa
+        if: matrix.browser == 'webkit'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
+          restore-keys: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
         # An engine's `shards` is the number of its rows (test_ci_gate.py holds
         # the two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
@@ -307,6 +328,14 @@ jobs:
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
+        # always(): a failed run's shaders are as good as a passed run's, and
+        # the run that failed cold is the one whose successor needs them.
+      - name: Keep Mesa's compiled shaders
+        if: always() && steps.mesa.outputs.cache-primary-key && steps.mesa.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: ${{ steps.mesa.outputs.cache-primary-key }}
 
   # The `mobile` browser tests as a phone (a Playwright device: its screen,
   # scale, touch and user agent), in the engine that phone runs: every iPhone
@@ -349,10 +378,39 @@ jobs:
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+        # WebKit draws through Mesa's software GL, which compiles a shader the
+        # first time a runner needs it, and the page gets no frame until it is
+        # done. A fresh runner has compiled none, so the first test to draw
+        # something new waited for the compiler out of its own deadline. Mesa
+        # keeps what it compiled; the steps around pytest hand it to the next
+        # run. The code is for one CPU model and one Mesa, so the key names both
+        # (tests/test_ci_shader_cache.py).
+      - name: Compute Mesa shader cache key parts
+        id: mesa-key
+        if: matrix.browser == 'webkit'
+        run: |
+          echo "mesa=$(dpkg-query -W -f='${Version}' mesa-libgallium)" >> "$GITHUB_OUTPUT"
+          echo "cpu=$(grep -m1 'model name' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - name: Restore Mesa's compiled shaders
+        id: mesa
+        if: matrix.browser == 'webkit'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: mesa-shaders-${{ matrix.profile }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
+          restore-keys: mesa-shaders-${{ matrix.profile }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
       - run: pytest tests/ -n auto -m mobile --tb=short
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           SY_E2E_DEVICE: ${{ matrix.device }}
+        # always(): a failed run's shaders are as good as a passed run's, and
+        # the run that failed cold is the one whose successor needs them.
+      - name: Keep Mesa's compiled shaders
+        if: always() && steps.mesa.outputs.cache-primary-key && steps.mesa.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: ${{ steps.mesa.outputs.cache-primary-key }}
 
   test-js:
     needs: changes
