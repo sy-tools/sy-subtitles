@@ -716,22 +716,24 @@
    "verdict": "attention"
   },
   "1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru": {
-   "computed_at": "2026-12-06T20:44:47Z",
+   "computed_at": "2026-12-06T22:58:21Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 1
    },
    "inputs": {
-    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/final/en.srt": "ac53b23635af058bf0592f1f9ef02401b97c3e96",
-    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/source/whisper.json": "fad96e95164b8358e81b83d337ef5c073d173726",
-    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/meta.yaml": "c5b99474451d191550f1ffa8289621fccdceb768",
+    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Guru-Puja/source/en.srt": "0a7eafb290dc3188fe38546c02b0aeeabf98d041",
+    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Guru-Puja/source/whisper.json": "e673ecb7b647e2303c19b5b6edeefe9dfb6dac41",
+    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/source/en.srt": "f5aea480b71c3eee1a756821f1166b1bedb1156c",
+    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/source/whisper.json": "347d1add7410ffb13db2cb4e0ff47193dc4af654",
+    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/meta.yaml": "3e3f1d179706c2265b36a56b03be45b154ca5974",
     "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/transcript_en.txt": "876109f5b9eefd53c6ea8e41c589cc59084e20a7"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1983-09-17_Shri-Ekadasha-Rudra-Puja-We-have-to-drop-out-many-things": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3207,5 +3209,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-06T21:49:09Z"
+ "updated_at": "2026-12-06T22:58:21Z"
 }
