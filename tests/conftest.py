@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -96,6 +97,24 @@ def _app_defect(nodeid):
     if E2E_DEVICE and nodeid in MOBILE_APP_DEFECTS[E2E_PROFILE]:
         return MOBILE_APP_DEFECTS[E2E_PROFILE][nodeid]
     return E2E_BROWSER == "webkit" and _webkit_app_defect(nodeid)
+
+
+# The lanes ci.yml runs by one marker alone, and the text a file must hold to
+# have a test in one of them (tests/test_e2e_lane_collection.py holds this to
+# what reading every file finds).
+BROWSER_LANES = frozenset({"e2e", "mobile"})
+_BROWSER_MARK = re.compile(r"pytest\.mark\.(?:e2e|mobile)\b")
+
+
+def pytest_ignore_collect(collection_path, config):
+    """Leave the unit-test files unread in a browser lane: importing all of
+    them in every worker, only for -m to drop their tests, was 8 to 13 s of
+    each browser job before its first test."""
+    if config.option.markexpr not in BROWSER_LANES:
+        return None
+    if collection_path.suffix != ".py" or not collection_path.name.startswith("test_"):
+        return None
+    return None if _BROWSER_MARK.search(collection_path.read_text(encoding="utf-8")) else True
 
 
 def shard_of(items, shard):
