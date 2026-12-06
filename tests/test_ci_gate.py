@@ -201,7 +201,26 @@ def test_the_mobile_lane_runs_the_mobile_tests_alone() -> None:
     phone."""
     run = _mobile_pytest_step()["run"]
     assert re.search(r"-m mobile(\s|$)", run), run
-    assert "--shard" not in run, "one shard per profile: a --shard here needs a shard list beside it"
+
+
+def test_every_mobile_test_runs_once_per_phone() -> None:
+    """A profile's `shards` that drifts from its rows either drops tests or runs
+    some twice, silently (the same holds the desktop lanes to their rows)."""
+    assert "--shard=${{ matrix.shard }}/${{ matrix.shards }}" in _mobile_pytest_step()["run"]
+    by_profile = {}
+    for row in _load()["jobs"]["test-e2e-mobile"]["strategy"]["matrix"]["include"]:
+        by_profile.setdefault(row["profile"], []).append(row)
+    for profile, rows in by_profile.items():
+        assert {row["shards"] for row in rows} == {len(rows)}, f"{profile}: {len(rows)} rows, counts {rows}"
+        assert sorted(row["shard"] for row in rows) == list(range(len(rows))), profile
+
+
+def test_the_iphone_lane_is_cut_in_two() -> None:
+    """The iPhone set alone was the longest job of a run once the desktop lanes
+    were cut by measured time; the Pixel's runs in half its time."""
+    rows = _load()["jobs"]["test-e2e-mobile"]["strategy"]["matrix"]["include"]
+    counts = {row["profile"]: row["shards"] for row in rows}
+    assert counts == {"webkit-mobile": 2, "chromium-mobile": 1}
 
 
 def _e2e_rows() -> list:

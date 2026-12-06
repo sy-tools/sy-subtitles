@@ -340,24 +340,22 @@ jobs:
   # The `mobile` browser tests as a phone (a Playwright device: its screen,
   # scale, touch and user agent), in the engine that phone runs: every iPhone
   # browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
-  # Playwright emulates no mobile Firefox. One shard each: the set is a few
-  # hundred tests, kept shorter than a desktop shard.
+  # Playwright emulates no mobile Firefox.
   test-e2e-mobile:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    name: test-e2e-mobile (${{ matrix.profile }})
+    name: test-e2e-mobile (${{ matrix.profile }}, ${{ matrix.shard }}, ${{ matrix.shards }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        # The iPhone set costs WebKit about twice what the Pixel's costs
+        # Chromium, and alone it was the longest job of a run: two shards.
         include:
-          - profile: webkit-mobile
-            browser: webkit
-            device: iphone
-          - profile: chromium-mobile
-            browser: chromium
-            device: pixel
+          - {profile: webkit-mobile, browser: webkit, device: iphone, shard: 0, shards: 2}
+          - {profile: webkit-mobile, browser: webkit, device: iphone, shard: 1, shards: 2}
+          - {profile: chromium-mobile, browser: chromium, device: pixel, shard: 0, shards: 1}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -397,9 +395,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.cache/mesa_shader_cache
-          key: mesa-shaders-${{ matrix.profile }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
-          restore-keys: mesa-shaders-${{ matrix.profile }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
-      - run: pytest tests/ -n auto -m mobile --tb=short
+          key: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
+          restore-keys: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
+        # A profile's `shards` is the number of its rows (test_ci_gate.py).
+      - run: pytest tests/ -n auto -m mobile --tb=short --shard=${{ matrix.shard }}/${{ matrix.shards }}
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           SY_E2E_DEVICE: ${{ matrix.device }}
