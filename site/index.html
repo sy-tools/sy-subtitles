@@ -51,6 +51,7 @@
 <script src="js/passphrase_gate.js"></script>
 <script src="js/github_auth.js"></script>
 <script src="js/github_api.js"></script>
+<script src="js/pipeline_dispatch.js"></script>
 <script src="js/add_progress.js"></script>
 <script src="js/help_videos.js"></script>
 <script src="js/help_sheet.js"></script>
@@ -66,7 +67,6 @@
 <script src="js/burn_geometry.js"></script>
 <script src="js/burn_below.js"></script>
 <script src="js/burn_video.js"></script>
-<script src="js/pipeline_dispatch.js"></script>
 <script src="js/burn_artifact.js"></script>
 <script src="js/export_menu.js"></script>
 <script src="js/clip_time.js"></script>
@@ -2208,13 +2208,15 @@ function pipelineError(err) {
     : t('pipeline.failed') + ': ' + ((err && err.message) || String(err)), 5000);
 }
 
+// Resolves once the dialog is over, with the run it dispatched ({ since, run })
+// or with nothing: dismissed, refused, failed, or the talk already has a run on.
 function openPipelineDialog(talkId, stages) {
-  if (pipelineDispatching[talkId]) return;
-  if (isRunActive(pipelineRuns[talkId])) { showToast(t('pipeline.already_running'), 4000); return; }
+  if (pipelineDispatching[talkId]) return Promise.resolve();
+  if (isRunActive(pipelineRuns[talkId])) { showToast(t('pipeline.already_running'), 4000); return Promise.resolve(); }
   pipelineDispatching[talkId] = true;
   var ref = pipelineRef(window);
-  var done = function() { delete pipelineDispatching[talkId]; };
-  loadPipelineInputs(ref).then(function(inputs) {
+  var done = function(dispatched) { delete pipelineDispatching[talkId]; return dispatched; };
+  return loadPipelineInputs(ref).then(function(inputs) {
     return SPA.confirm({
       title: t('pipeline.run_title').replace('{talk}', talkId),
       body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
@@ -2243,10 +2245,11 @@ function openPipelineDialog(talkId, stages) {
           paintPipelineRuns();
           showToast(t('pipeline.started'), 3000);
           schedulePipelinePoll();
+          return pipelineDispatched[talkId];
         });
       });
     });
-  }).catch(pipelineError).then(done, done);
+  }).catch(pipelineError).then(done, function() { done(); });
 }
 
 // === PREVIEW VIEW ===
@@ -6577,6 +6580,7 @@ function applyOperatorMode() {
   var flag = document.getElementById('operator-flag');
   if (flag) flag.hidden = !operatorModeOn();
   applyExpertMode();
+  syncAddProgressRole();
   if (manifest && document.getElementById('index-content')) {
     renderStats();
     renderIndex(document.getElementById('index-content'));
@@ -7840,10 +7844,28 @@ function tickAddProgress() {
   });
 }
 
+function startAddProgressTicker(state) {
+  clearInterval(state.ticker);
+  state.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
+}
+
+// The pipeline stage goes to whom the talk card offers "Run pipeline"
+// (appendRunPipeline): the same person gets the same start in both places.
+function addProgressHasPipeline() {
+  var user = ghWriteUser();
+  return operatorModeOn() && !!user && maySpendLlm(operatorRoles, user.id);
+}
+
+function deriveAddProgress(state) {
+  return deriveStages(state.snap, { now: Date.now(), autoMergeRefused: state.autoMergeRefused,
+    dispatched: state.dispatched });
+}
+
 // Before the PR exists there is nothing to ask GitHub: the steps come from the click.
 function showAddCreating(info, step) {
   document.getElementById('add-form').style.display = 'none';
-  var state = { talkId: '', pr: 0, info: info, model: deriveStages(null, { creating: step }) };
+  var state = { talkId: '', pr: 0, info: info,
+    model: deriveStages(null, { creating: step, pipeline: addProgressHasPipeline() }) };
   paintAddProgress(state);
 }
 
@@ -7882,27 +7904,43 @@ function showAddProgress(ref, info) {
     talkId: ref.talkId, pr: ref.pr, gen: gen, errors: 0, startedAt: Date.now(),
     autoMergeRefused: !!info.autoMergeRefused, model: null, timer: null, ticker: null, waitingVisible: false,
     info: { title: info.title || '', date: info.date || dateFromId, location: info.location || '' },
+    // dispatched: the pipeline run this view started, until GitHub lists it.
+    // owed: a poll was asked for that no finished poll has answered yet.
+    dispatched: null, polling: false, owed: false,
   };
   // A visit by address knows nothing until GitHub answers several requests.
   if (!info.title) showAddProgressLoader(t('index.loading'));
-  state.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
+  startAddProgressTicker(state);
   pollAddProgress(gen);
 }
 
 function pollAddProgress(gen) {
   var state = addProgress;
   if (!state || state.gen !== gen) return;
-  fetchProgressSnapshot(API, getAuthToken(), state.talkId, state.pr, { parseYaml: jsyaml.load, previous: state.snap })
+  // One poll at a time, and none left waiting behind it: each ends by
+  // scheduling the next, so a second chain would double every poll from then on.
+  if (state.polling) { state.owed = true; return; }
+  clearTimeout(state.timer);
+  state.waitingVisible = false;
+  state.polling = true;
+  var owedBefore = state.owed, answered = false;
+  state.owed = false;
+  fetchProgressSnapshot(API, getAuthToken(), state.talkId, state.pr, { parseYaml: jsyaml.load, previous: state.snap,
+    pipeline: addProgressHasPipeline, enSettled: !!(state.model && state.model.verdict) })
     .then(function(snap) {
       if (addProgress !== state || state.gen !== gen) return;
+      answered = true;
       state.errors = 0;
       state.updatedAt = Date.now();
       state.snap = snap;
+      // roles.yaml landed, or operator mode was switched, after the snapshot
+      // had decided whose view it is: ask again rather than paint the other one.
+      if (!!snap.pipeline !== addProgressHasPipeline()) { state.owed = true; return; }
       if (!state.info.title) {
         state.info.title = (snap.talk && snap.talk.title) || (snap.pull && snap.pull.title.replace(/^Add /, '')) || state.talkId;
       }
       if (!state.info.location && snap.talk) state.info.location = snap.talk.location || '';
-      state.model = deriveStages(snap, { now: Date.now(), autoMergeRefused: state.autoMergeRefused });
+      state.model = deriveAddProgress(state);
       paintAddProgress(state);
     }, function(e) {
       if (addProgress !== state || state.gen !== gen) return;
@@ -7914,17 +7952,24 @@ function pollAddProgress(gen) {
         return;
       }
       state.errors++;
+      state.owed = state.owed || owedBefore;
       console.warn('Add-talk progress poll failed:', e && e.status, e && e.message);
       if (!state.model) showAddProgressLoader(t('add_progress.poll_failed'));
     })
     .catch(function(e) { console.error('Add-talk progress paint failed:', e); })
-    .then(function() { scheduleAddProgress(gen); });
+    .then(function() {
+      state.polling = false;
+      if (answered && state.owed) pollAddProgress(gen);
+      else scheduleAddProgress(gen);
+    });
 }
 
 function scheduleAddProgress(gen) {
   var state = addProgress;
   if (!state || state.gen !== gen) return;
-  var ms = nextPollMs(state.model, { sinceStartMs: Date.now() - state.startedAt, errors: state.errors });
+  // An owed poll is retried even from a finished view: what it was asked for
+  // (a run just started, the operator's stage) is not in that view yet.
+  var ms = nextPollMs(state.owed ? null : state.model, { sinceStartMs: Date.now() - state.startedAt, errors: state.errors });
   if (ms == null) { clearInterval(state.ticker); return; }
   state.timer = setTimeout(function() {
     if (document.hidden) { state.waitingVisible = true; return; }
@@ -7938,6 +7983,37 @@ document.addEventListener('visibilitychange', function() {
     state.waitingVisible = false;
     pollAddProgress(state.gen);
   }
+});
+
+// A finished view has stopped its clocks along with its polling.
+function repollAddProgress() {
+  var state = addProgress;
+  if (!state) return;
+  state.owed = true;
+  startAddProgressTicker(state);
+  pollAddProgress(state.gen);
+}
+
+function syncAddProgressRole() {
+  var state = addProgress;
+  if (state && state.snap && !!state.snap.pipeline !== addProgressHasPipeline()) repollAddProgress();
+}
+
+document.addEventListener('click', function(e) {
+  var state = addProgress;
+  if (!state || !state.snap || !state.snap.talk) return;
+  if (!e.target.closest || !e.target.closest('#add-progress [data-progress-run]')) return;
+  openPipelineDialog(state.talkId, progressPipelineStages(state.snap.talk)).then(function(dispatched) {
+    if (addProgress !== state) return;
+    if (dispatched) {
+      state.dispatched = dispatched;
+      state.model = deriveAddProgress(state);
+      paintAddProgress(state);
+    }
+    // Also when nothing was dispatched: a refusal means GitHub has a run for
+    // this talk that the view has not seen.
+    repollAddProgress();
+  });
 });
 
 SPA.submitAddTalk = function() {

@@ -1,5 +1,6 @@
-// A talk's way from "Create PR" on the Add Talk page to the EN check's verdict,
-// rebuilt from GitHub alone so the address survives a reload or a phone.
+// A talk's way from "Create PR" on the Add Talk page to the EN check's verdict
+// and, for an operator, on through the pipeline run that follows it — rebuilt
+// from GitHub alone so the address survives a reload or a phone.
 //
 // Reads stay within the GitHub App's permissions (pull requests, actions,
 // contents): `gate` is a commit status, which the App may not read, so the CI
@@ -9,16 +10,23 @@ var _ap = typeof module !== 'undefined' && module.exports
   ? (function () {
     var gh = require('./github_api');
     var sc = require('./source_check_view');
+    var pd = require('./pipeline_dispatch');
     return {
       ghJson: gh.ghJson, freshFetch: gh.freshFetch, base64ToUtf8: gh.base64ToUtf8, withDeadline: gh.withDeadline,
       sourceCheckState: sc.sourceCheckState, findingsHref: sc.sourceCheckFindingsHref,
       expectedInputs: sc.expectedInputs,
+      getPipelineStages: require('./pipeline_stages').getPipelineStages,
+      PIPELINE_WORKFLOW: pd.PIPELINE_WORKFLOW, latestRunsByTalk: pd.latestRunsByTalk, runState: pd.runState,
+      withDispatchedRuns: pd.withDispatchedRuns,
     };
   })()
   : {
     ghJson: ghJson, freshFetch: freshFetch, base64ToUtf8: base64ToUtf8, withDeadline: withDeadline,
     sourceCheckState: sourceCheckState, findingsHref: sourceCheckFindingsHref,
     expectedInputs: expectedInputs,
+    getPipelineStages: getPipelineStages,
+    PIPELINE_WORKFLOW: PIPELINE_WORKFLOW, latestRunsByTalk: latestRunsByTalk, runState: runState,
+    withDispatchedRuns: withDispatchedRuns,
   };
 
 // Mirrors TALK_ID_RE in tools/workflow_validation.py.
@@ -84,6 +92,11 @@ var SNAPSHOT_TIMEOUT_MS = 30000;
 
 // deps.previous: the last snapshot. Once it saw the merge, the PR, its commits
 // and its runs cannot change any more, and only the EN check is asked again.
+// deps.pipeline: the viewer has the operator's pipeline stage. A function is
+// called only when the snapshot gets to the runs: on a visit by address
+// roles.yaml is still loading when the first poll starts.
+// deps.enSettled: the EN check has its verdict, so `previous` keeps it. Asked
+// again it would go back to pending the moment the pipeline lands its files.
 function fetchProgressSnapshot(api, token, talkId, pr, deps) {
   var d = deps || {};
   return _ap.withDeadline(function (fetchWithSignal) {
@@ -102,7 +115,7 @@ function _snapshot(api, token, talkId, pr, d, f) {
   var prev = d.previous;
   if (prev && prev.pull && prev.pull.merged) {
     ['pull', 'commits', 'setupRun', 'setupFailedStep', 'ciRun'].forEach(function (k) { snap[k] = prev[k]; });
-    return _fetchEnCheck(get, talkId, snap, d.parseYaml).then(function () { return snap; });
+    return _afterMerge(get, talkId, snap, d).then(function () { return snap; });
   }
   return get('/pulls/' + pr)
     .then(function (p) {
@@ -139,14 +152,47 @@ function _snapshot(api, token, talkId, pr, d, f) {
             .then(function (runs) { snap.ciRun = _newest(runs, snap.pull.head_sha); });
         })
         .then(function () {
-          if (!snap.pull.merged) return null;
-          return _fetchEnCheck(get, talkId, snap, d.parseYaml);
+          if (snap.pull.merged) return _afterMerge(get, talkId, snap, d);
+          snap.pipeline = _hasPipelineStage(d);
+          return null;
         })
         .then(function () { return snap; });
     }, function (e) {
       if (!e || e.status !== 404) throw e;
       snap.missing = true;
+      snap.pipeline = _hasPipelineStage(d);
       return snap;
+    });
+}
+
+var EN_CHECK_KEYS = ['checkRun', 'checkJobs', 'record', 'talk', 'talkMissing'];
+
+function _hasPipelineStage(d) {
+  return !!(typeof d.pipeline === 'function' ? d.pipeline() : d.pipeline);
+}
+
+function _afterMerge(get, talkId, snap, d) {
+  var prev = d.previous;
+  var enCheck;
+  if (prev && d.enSettled) {
+    EN_CHECK_KEYS.forEach(function (k) { if (k in prev) snap[k] = prev[k]; });
+    enCheck = Promise.resolve();
+  } else {
+    enCheck = _fetchEnCheck(get, talkId, snap, d.parseYaml);
+  }
+  return enCheck.then(function () {
+    snap.pipeline = _hasPipelineStage(d);
+    return snap.pipeline ? _fetchPipelineRun(get, talkId, snap) : null;
+  });
+}
+
+// Only runs dispatched since the merge: the talk did not exist before it, and
+// an unbounded list would lose this talk's run behind a batch of later ones.
+function _fetchPipelineRun(get, talkId, snap) {
+  return get('/actions/workflows/' + _ap.PIPELINE_WORKFLOW + '/runs?event=workflow_dispatch&per_page=100&created='
+    + encodeURIComponent('>=' + snap.pull.merged_at))
+    .then(function (runs) {
+      snap.pipelineRun = _runOf(_ap.latestRunsByTalk((runs && runs.workflow_runs) || [])[talkId]);
     });
 }
 
@@ -179,9 +225,10 @@ function _fetchEnCheck(get, talkId, snap, parseYaml) {
     });
 }
 
-// ── The four stages ─────────────────────────────────────────────────────────
+// ── The four stages, and the operator's fifth ───────────────────────────────
 
 var STAGE_KEYS = ['pr', 'setup', 'merge', 'en'];
+var PIPELINE_STAGE = 'pipeline';
 // A green CI run is followed by the merge within seconds; past this the
 // auto-merge is waiting on something a person has to see.
 var STUCK_MERGE_MS = 2 * 60 * 1000;
@@ -216,14 +263,18 @@ function _model(stages, overall, terminal, extra) {
     current = i;
   }
   return Object.assign({ overall: overall, current: current, stages: stages,
-    homeHref: null, terminal: terminal, whisper: null }, extra || {});
+    homeHref: null, terminal: terminal, whisper: null, verdict: null }, extra || {});
 }
 
-// opts: { now, autoMergeRefused?, creating? ('branch' | 'commit' | 'pr') }
+// opts: { now, autoMergeRefused?, creating? ('branch' | 'commit' | 'pr'),
+//   pipeline? (the viewer has the pipeline stage; read only while creating —
+//   afterwards the snapshot says whether it looked for the runs),
+//   dispatched? ({ since, run }: a run this tab started, as openPipelineDialog keeps it) }
 function deriveStages(snap, opts) {
   var o = opts || {};
   var now = o.now != null ? o.now : Date.now();
-  var st = STAGE_KEYS.map(_stage);
+  var withPipeline = snap ? !!snap.pipeline : !!o.pipeline;
+  var st = (withPipeline ? STAGE_KEYS.concat([PIPELINE_STAGE]) : STAGE_KEYS).map(_stage);
   var pr = st[0];
 
   if (o.creating) {
@@ -246,7 +297,8 @@ function deriveStages(snap, opts) {
 
   var model = _setupAndMerge(snap, st, now, !!o.autoMergeRefused, prLink);
   if (model) return model;
-  return _enCheck(snap, st, now);
+  model = _enCheck(snap, st, now);
+  return withPipeline ? _pipeline(snap, model, now, o.dispatched || null) : model;
 }
 
 // null when the PR is merged and the EN check decides.
@@ -351,14 +403,14 @@ function _enCheck(snap, st, now) {
   }
   if (state === null && !hold) {
     _set(en, 'done', 'en.nothing', { links: runLink });
-    return _model(st, 'done', true, extra);
+    return _model(st, 'done', true, Object.assign({ verdict: 'nothing' }, extra));
   }
   if (state !== 'pending' && state !== null && !hold) {
     var verdictLinks = state === 'clean' ? runLink
       : [{ kind: 'findings', href: _ap.findingsHref(snap.talkId) }].concat(runLink);
     _set(en, 'done', 'en.' + state, { params: { verdict: state }, links: verdictLinks,
       endedAt: run ? _ms(run.updated_at) : null });
-    return _model(st, state === 'clean' ? 'done' : 'attention', true, extra);
+    return _model(st, state === 'clean' ? 'done' : 'attention', true, Object.assign({ verdict: state }, extra));
   }
   if (!run && now - _ms(pull.merged_at) > CHECK_START_MS) {
     _set(en, 'failed', 'en.not_started',
@@ -377,14 +429,82 @@ function _enCheck(snap, st, now) {
   return _model(st, 'running', false, extra);
 }
 
+function _hasPipelineResults(talk) {
+  return !!talk && ('uk' in (talk._transcriptSha || {})
+    || Object.keys(talk._srtSha || {}).some(function (k) { return /\/uk$/.test(k); }));
+}
+
+// en: the model the first four stages came to. The start is the operator's own
+// decision, so the view stays open past the EN verdict until a run has ended.
+function _pipeline(snap, en, now, dispatched) {
+  var st = en.stages, stage = st[st.length - 1];
+  var finish = function (overall, terminal, extra) {
+    return _model(st, overall, terminal, Object.assign({ homeHref: en.homeHref, whisper: en.whisper,
+      checkIdle: en.checkIdle, verdict: en.verdict }, extra));
+  };
+  if (snap.talkMissing) {
+    _set(stage, 'skipped', 'pipeline.skipped');
+    return finish(en.overall, en.terminal);
+  }
+
+  var id = snap.talkId, listed = {}, mine = {};
+  if (snap.pipelineRun) listed[id] = snap.pipelineRun;
+  if (dispatched) mine[id] = dispatched;
+  var run = _ap.withDispatchedRuns(listed, mine, now).runs[id] || null;
+  if (run) {
+    var state = _ap.runState(run);
+    var going = state === 'queued' || state === 'running';
+    var runLink = run.html_url ? [{ kind: 'run', href: run.html_url }] : [];
+    var times = { startedAt: _ms(run.created_at) || (dispatched ? dispatched.since : null),
+      endedAt: going ? null : _ms(run.updated_at) };
+    if (going) _set(stage, 'running', 'pipeline.' + state, Object.assign({ links: runLink }, times));
+    else if (state === 'success') _set(stage, 'done', 'pipeline.done', Object.assign({ links: runLink }, times));
+    else {
+      _set(stage, 'failed', state === 'cancelled' ? 'pipeline.cancelled' : 'pipeline.failed',
+        Object.assign({ links: runLink.concat([{ kind: 'start' }]) }, times));
+    }
+    // A run started from the talk's card can be ahead of the EN check; the check still decides first.
+    if (!en.verdict) return finish(en.overall, false);
+    if (going) return finish('running', false, { eyebrow: 'pipeline' });
+    return state === 'success' ? finish('done', true, { eyebrow: 'pipeline_done' }) : finish('failed', true);
+  }
+  if (!en.verdict) return finish(en.overall, en.terminal);
+  // The list goes back a hundred runs. Past that, what a run left on main is the only sign there was one.
+  if (_hasPipelineResults(snap.talk)) {
+    _set(stage, 'done', 'pipeline.present');
+    return finish(en.overall, true);
+  }
+  // `failed` is a source the check could not read, and the pipeline translates and times from the same ones.
+  if (en.verdict === 'failed') {
+    _set(stage, 'skipped', 'pipeline.skipped');
+    return finish(en.overall, true, { pipelineHeld: true });
+  }
+  var attention = en.verdict === 'attention';
+  _set(stage, 'action', attention ? 'pipeline.offer_attention' : 'pipeline.offer', { links: [{ kind: 'start' }]
+    .concat(attention ? [{ kind: 'findings', href: _ap.findingsHref(id) }] : []) });
+  return finish('action', false, { eyebrow: 'done' });
+}
+
+// The stages the talk card hands openPipelineDialog (its defaults read them),
+// from the snapshot's subtree instead of the index's manifest.
+function progressPipelineStages(talk) {
+  var srt = talk._srtSha || {};
+  return _ap.getPipelineStages(Object.assign({}, talk, {
+    _whisperSlugs: Object.keys(talk._whisperSha || {}),
+    hasUk: 'uk' in (talk._transcriptSha || {}),
+    videos: (talk.videos || []).map(function (v) { return Object.assign({}, v, { hasSrt: (v.slug + '/uk') in srt }); }),
+  }), null);
+}
+
 // ── How often to ask ────────────────────────────────────────────────────────
 
 var POLL_FAST_MS = 5000;
 var POLL_MS = 10000;
 var POLL_WHISPER_MS = 30000;
+var POLL_PIPELINE_MS = 30000;
 var POLL_SLOW_MS = 60000;
-// Setup and the checks finish in seconds to minutes; whisper takes tens of
-// minutes; a stage waiting on a person can still resolve on GitHub.
+// Setup and the checks finish in seconds to minutes; whisper and the pipeline
+// take tens of minutes; a stage waiting on a person can still resolve on GitHub.
 var FAST_WINDOW_MS = 2 * 60 * 1000;
 
 // ctx: { sinceStartMs, errors } — errors in a row since the last good poll.
@@ -393,6 +513,7 @@ function nextPollMs(model, ctx) {
   var base;
   if (!model) base = POLL_FAST_MS;
   else if (model.overall === 'failed' || model.overall === 'action') base = POLL_SLOW_MS;
+  else if (model.stages[model.current].key === PIPELINE_STAGE) base = POLL_PIPELINE_MS;
   else if (model.stages[model.current].key === 'en') {
     base = model.whisper && model.whisper.done < model.whisper.total ? POLL_WHISPER_MS
       : model.checkIdle ? POLL_SLOW_MS : POLL_MS;
@@ -407,17 +528,25 @@ var FOCUS_TEXT_KEYS = [
   'merge.running', 'merge.running_manual', 'merge.failed', 'merge.manual', 'merge.stuck',
   'en.waiting', 'en.running', 'en.whisper', 'en.whisper_long', 'en.landing', 'en.not_started',
   'en.clean', 'en.attention', 'en.failed', 'en.nothing', 'en.not_on_main', 'pr_closed', 'mismatch',
+  'pipeline.offer', 'pipeline.offer_attention', 'pipeline.queued', 'pipeline.running', 'pipeline.done',
+  'pipeline.failed', 'pipeline.cancelled', 'pipeline.present',
 ];
+// The start is the talk card's own action, so it goes under the card's own name.
+var START_LABEL_KEY = 'op.run_pipeline';
+var ALL_STAGE_KEYS = STAGE_KEYS.concat([PIPELINE_STAGE]);
 var PROGRESS_STRING_KEYS = [].concat(
-  STAGE_KEYS.map(function (k) { return 'add_progress.name.' + k; }),
-  STAGE_KEYS.map(function (k) { return 'add_progress.short.' + k; }),
-  ['running', 'done', 'attention', 'action', 'failed', 'mismatch'].map(function (k) { return 'add_progress.eyebrow.' + k; }),
+  ALL_STAGE_KEYS.map(function (k) { return 'add_progress.name.' + k; }),
+  ALL_STAGE_KEYS.map(function (k) { return 'add_progress.short.' + k; }),
+  ['running', 'done', 'attention', 'action', 'failed', 'mismatch', 'pipeline', 'pipeline_done']
+    .map(function (k) { return 'add_progress.eyebrow.' + k; }),
   FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k; }),
   FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k + '.head'; }),
-  ['setup', 'merge', 'en', 'whisper'].map(function (k) { return 'add_progress.typ.' + k; }),
-  ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'link.pr', 'link.setup_commit', 'link.run.setup',
-    'link.run.merge', 'link.run.en', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
-    'note.total', 'stamp', 'trail.title', 'step_of'].map(function (k) { return 'add_progress.' + k; })
+  ['setup', 'merge', 'en', 'whisper', 'pipeline'].map(function (k) { return 'add_progress.typ.' + k; }),
+  ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'link.pr', 'link.setup_commit', 'link.run.setup',
+    'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
+    'note.total', 'note.pipeline_offer', 'note.pipeline_held', 'stamp', 'trail.title', 'step_of']
+    .map(function (k) { return 'add_progress.' + k; }),
+  [START_LABEL_KEY]
 );
 
 var ICON_PATHS = {
@@ -429,6 +558,7 @@ var ICON_PATHS = {
     + '<path d="M6 6.8v6.4M6 7c0 2.6 2.4 3.5 6.2 3.5"/>',
   dash: '<path d="M6.5 10h7"/>',
   list: '<path d="M7.5 5.5h8M7.5 10h8M7.5 14.5h8M4.3 5.5h.2M4.3 10h.2M4.3 14.5h.2"/>',
+  play: '<path d="M7.5 5.5v9l7-4.5z"/>',
 };
 var NODE_ICON = { done: 'check', failed: 'cross', action: 'alert', skipped: 'dash' };
 var FOCUS_TONE = { running: 'running', done: 'done', attention: 'done', failed: 'failed', mismatch: 'failed', action: 'action' };
@@ -443,6 +573,24 @@ function formatDuration(ms) {
   var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+}
+
+// An action is a warning everywhere but on the pipeline, where it is an invitation.
+function _actionIcon(stage) {
+  return stage.key === PIPELINE_STAGE ? 'play' : 'alert';
+}
+
+function _finished(model) {
+  return model.terminal && (model.overall === 'done' || model.overall === 'attention');
+}
+
+// What the page says now: the stage in progress, or, once all is over, the
+// last one that reached its end.
+function _focusStage(model) {
+  if (!_finished(model)) return model.stages[model.current];
+  var i = model.stages.length - 1;
+  while (i > 0 && model.stages[i].state !== 'done') i--;
+  return model.stages[i];
 }
 
 // A done stage whose end is unknown (the PR's creation, seen from a later
@@ -468,8 +616,9 @@ function renderProgress(model, view) {
     Object.keys(params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(params[k])); });
     return v.esc(text);
   };
-  var finished = model.terminal && (model.overall === 'done' || model.overall === 'attention');
-  var focusStage = finished ? model.stages[3] : model.stages[model.current];
+  var finished = _finished(model);
+  var focusStage = _focusStage(model);
+  var onPipeline = focusStage.key === PIPELINE_STAGE;
 
   function href(h) {
     return /^[?#]/.test(h) ? v.esc(h) : v.safeHref(h);
@@ -493,7 +642,8 @@ function renderProgress(model, view) {
     var lit = i > 0 && model.stages[i - 1].state === 'done';
     var node = stage.state === 'running' ? '<span class="add-thread__pulse"></span>'
       : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
-        : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
+        : stage.state === 'action' ? _icon(_actionIcon(stage), 16)
+          : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
     return '<li class="add-thread__stop add-thread__stop--' + stage.state + (lit ? ' add-thread__stop--lit' : '') + '"'
       + (i === model.current && !finished ? ' aria-current="step"' : '') + '>'
       + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
@@ -506,9 +656,10 @@ function renderProgress(model, view) {
   var mark = tone === 'running'
     ? '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
       + '<img class="app-loader__yantra" src="' + v.esc(v.iconSrc) + '" alt="">'
-    : _icon(tone === 'done' ? 'check' : tone === 'action' ? 'alert' : 'cross', 28);
-  var kicker = finished ? say('add_progress.name.en')
-    : say('add_progress.step_of', { n: model.current + 1 }) + ' · ' + say('add_progress.name.' + focusStage.key);
+    : _icon(tone === 'done' ? 'check' : tone === 'action' ? _actionIcon(focusStage) : 'cross', 28);
+  var kicker = finished ? say('add_progress.name.' + focusStage.key)
+    : say('add_progress.step_of', { n: model.current + 1, total: model.stages.length })
+      + ' · ' + say('add_progress.name.' + focusStage.key);
   var clock = '';
   if (tone === 'running' && focusStage.startedAt) {
     var typ = focusStage.key === 'en' ? (model.whisper ? 'whisper' : 'en') : focusStage.key;
@@ -516,9 +667,20 @@ function renderProgress(model, view) {
       + v.esc(formatDuration(v.now - focusStage.startedAt))
       + '</span>' + (focusStage.key === 'pr' ? '' : '<span class="add-focus__typ">' + say('add_progress.typ.' + typ) + '</span>') + '</p>';
   }
-  var actions = [];
-  if (model.homeHref) actions.push(anchor('btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list'));
+  // The start opens a dialog on this page, so it is a button the page listens
+  // for, not a link. Offered, it is the one primary action; after a failed run
+  // it only stands next to that run's log.
+  var startLeads = focusStage.state === 'action' && focusStage.links.some(function (l) { return l.kind === 'start'; });
+  var startButton = function () {
+    return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost') + '" data-progress-run>'
+      + (startLeads ? _icon('play', 16) + say(START_LABEL_KEY) : say('add_progress.btn.run_again')) + '</button>';
+  };
+  var actions = startLeads ? [startButton()] : [];
+  if (model.homeHref) {
+    actions.push(anchor(startLeads ? 'btn btn--ghost' : 'btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list'));
+  }
   focusStage.links.forEach(function (link) {
+    if (link.kind === 'start') { if (!startLeads) actions.push(startButton()); return; }
     var cls = link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost';
     actions.push(anchor(cls, link.href, linkLabel(link, focusStage.key, true)));
   });
@@ -541,15 +703,20 @@ function renderProgress(model, view) {
   var trail = rows ? '<div><p class="add-trail__title">' + say('add_progress.trail.title') + '</p>'
     + '<ul class="add-trail__list">' + rows + '</ul></div>' : '';
 
-  var first = model.stages[0].startedAt, last = model.stages[3].endedAt;
-  var note = finished ? (first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
-    : model.terminal ? ''
+  // The total is the time it took to add the talk; a pipeline started whenever
+  // the operator chose to is no part of it.
+  var first = model.stages[0].startedAt, last = focusStage.endedAt;
+  var note = model.terminal ? [
+    finished && !onPipeline && first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '',
+    model.pipelineHeld ? say('add_progress.note.pipeline_held') : '',
+  ].filter(Boolean).join(' ')
+    : onPipeline ? say(focusStage.state === 'action' ? 'add_progress.note.pipeline_offer' : 'add_progress.note.leave')
       : say(model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet') + ' ' + say('add_progress.note.leave');
   var stamp = new Date(v.updatedAt).toTimeString().slice(0, 8);
   var meta = [v.date, v.location].filter(Boolean).join(' · ');
 
   return '<section class="add-progress add-progress--' + model.overall + '">'
-    + '<header><p class="add-progress__eyebrow">' + say('add_progress.eyebrow.' + model.overall) + '</p>'
+    + '<header><p class="add-progress__eyebrow">' + say('add_progress.eyebrow.' + (model.eyebrow || model.overall)) + '</p>'
     + '<h2 class="add-progress__title">' + v.esc(v.title || '') + '</h2>'
     + (meta ? '<p class="add-progress__meta">' + v.esc(meta) + '</p>' : '') + '</header>'
     + '<ol class="add-thread">' + stops + '</ol>' + focus + trail
@@ -566,8 +733,7 @@ function progressPageTitle(model, talkTitle) {
 // What the page's live region says: only the focus sentence, so a poll that
 // changes nothing announces nothing.
 function progressAnnouncement(model, t) {
-  var finished = model.terminal && (model.overall === 'done' || model.overall === 'attention');
-  var stage = finished ? model.stages[3] : model.stages[model.current];
+  var stage = _focusStage(model);
   var text = t(stage.textKey);
   Object.keys(stage.params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(stage.params[k])); });
   return t(stage.textKey + '.head') + '. ' + text;
@@ -620,6 +786,13 @@ function _fxWhisperJobs(bothDone) {
     job('Talk', true), job('Puja', bothDone)];
 }
 
+function _fxOperator(pipelineRun) {
+  return _fxMerged({ checkRun: _fxRun(13, 'merge3', { updated_at: '2026-12-06T10:29:00Z' }),
+    checkJobs: _fxWhisperJobs(true), talk: _FX_TALK_FILES,
+    record: { verdict: 'clean', inputs: _ap.expectedInputs(_FX_TALK_FILES) }, pipeline: true,
+    pipelineRun: pipelineRun && _fxRun(14, 'main4', Object.assign({ created_at: '2026-12-06T10:40:00Z' }, pipelineRun)) });
+}
+
 var PROGRESS_FIXTURES = {
   stage2: { snapshot: _fxSnapshot({ commits: ['raw1'], setupRun: _fxRun(11, 'raw1', { status: 'in_progress', conclusion: null }) }),
     opts: { now: Date.parse('2026-12-06T10:00:43Z') }, view: _FX_VIEW },
@@ -637,6 +810,11 @@ var PROGRESS_FIXTURES = {
     snap.pull = Object.assign({}, snap.pull, { auto_merge: null });
     return snap;
   })(), opts: { now: Date.parse('2026-12-06T10:08:00Z') }, view: _FX_VIEW },
+  pipeline_offer: { snapshot: _fxOperator(null), opts: { now: _FX_NOW }, view: _FX_VIEW },
+  pipeline_running: { snapshot: _fxOperator({ status: 'in_progress', conclusion: null }),
+    opts: { now: Date.parse('2026-12-06T11:02:00Z') }, view: _FX_VIEW },
+  pipeline_done: { snapshot: _fxOperator({ updated_at: '2026-12-06T11:31:00Z' }),
+    opts: { now: Date.parse('2026-12-06T11:32:00Z') }, view: _FX_VIEW },
 };
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -646,6 +824,7 @@ if (typeof module !== 'undefined' && module.exports) {
     talkInputsFromTree: talkInputsFromTree,
     fetchProgressSnapshot: fetchProgressSnapshot,
     deriveStages: deriveStages,
+    progressPipelineStages: progressPipelineStages,
     renderProgress: renderProgress,
     formatDuration: formatDuration,
     progressPageTitle: progressPageTitle,

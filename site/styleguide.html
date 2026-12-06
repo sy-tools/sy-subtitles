@@ -597,7 +597,9 @@ their own section; wording folds away, as in the Markdown report.</p>
 <p style="color:var(--fg4)">What the Add Talk page becomes after "Create PR", at
 <code>#/add/progress/&lt;talk&gt;/&lt;pr&gt;</code>: <code>.add-thread</code> (four stops, the walked part lit,
 short names on a phone), <code>.add-focus</code> (the one thing the page says now; the app loader's mark while it
-works) and <code>.add-trail</code> (where each finished stage lives). Rendered by
+works) and <code>.add-trail</code> (where each finished stage lives). An operator who may start the pipeline gets
+a fifth stop — the <code>pipeline_*</code> examples: the start is a <code>.btn--primary</code> button that opens the
+talk card's pipeline dialog, then the stop follows that run. Rendered by
 <code>js/add_progress.js</code> from its own fixtures; the language follows the buttons below.</p>
 <div class="sg-row" style="gap:var(--space-3)">
   <button class="btn btn--sm" type="button" data-sg-progress-lang="uk" aria-pressed="true">UK</button>
@@ -1059,6 +1061,7 @@ click on the video gives the keys back.</p>
 <script src="js/source_check_findings.js"></script>
 <script src="js/i18n_strings.js"></script>
 <script src="js/github_api.js"></script>
+<script src="js/pipeline_dispatch.js"></script>
 <script src="js/add_progress.js"></script>
 <script>
 (function () {

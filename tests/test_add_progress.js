@@ -606,3 +606,408 @@ describe('final review: fetchProgressSnapshot', () => {
     await assert.rejects(fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(hang, { timeoutMs: 50 })));
   });
 });
+
+// ── the operator's fifth stage: the pipeline ───────────────────────────────
+const { progressPipelineStages } = require('../site/js/add_progress');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const pipeRun = (over) => Object.assign({
+  id: 21, html_url: 'https://github.com/sy-tools/sy-subtitles/actions/runs/21', status: 'in_progress', conclusion: null,
+  created_at: t('10:40:00'), updated_at: t('10:41:00'), head_sha: 'main9',
+  display_title: TALK + ' | translate review build',
+}, over);
+
+describe('fetchProgressSnapshot: the pipeline runs', () => {
+  const deps = (f, extra) => Object.assign({ fetchImpl: f, parseYaml: yaml.load }, extra);
+  const mergedPull = pull({ state: 'closed', merged: true, merged_at: '2026-12-06T10:08:00Z', merge_commit_sha: 'merge3' });
+  const afterMerge = [
+    { match: '/pulls/2107/commits', payload: [{ sha: 'raw1' }, { sha: 'head2' }] },
+    { match: '/pulls/2107', payload: mergedPull },
+    { match: '/actions/workflows/new-talk.yml/runs', payload: { workflow_runs: [] } },
+    { match: '/actions/workflows/ci.yml/runs', payload: { workflow_runs: [] } },
+    { match: '/actions/workflows/source-check.yml/runs', payload: { workflow_runs: [] } },
+    { match: '/contents/source-check/', status: 404, payload: {} },
+    { match: '/git/trees/', payload: { tree: [{ path: 'meta.yaml', sha: 'm1', type: 'blob' }] } },
+    { match: '/contents/talks/', payload: { content: b64(META) } },
+  ];
+  const pipelineRuns = { match: '/actions/workflows/subtitle-pipeline.yml/runs', payload: { workflow_runs: [
+    pipeRun({ id: 30, display_title: '2001-01-01_Other | build' }),
+    pipeRun({ id: 22, status: 'queued' }),
+    pipeRun({ id: 21, status: 'completed', conclusion: 'failure' }),
+  ] } };
+
+  it('asks for this talk\'s newest run dispatched since the merge', async () => {
+    const calls = [];
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
+      deps(routerFetch(afterMerge.concat([pipelineRuns]), calls), { pipeline: true }));
+    const asked = calls.find((c) => c.url.startsWith('/actions/workflows/subtitle-pipeline.yml/runs'));
+    assert.ok(asked.url.includes('event=workflow_dispatch'), asked.url);
+    assert.ok(asked.url.includes('created=' + encodeURIComponent('>=2026-12-06T10:08:00Z')), asked.url);
+    assert.strictEqual(snap.pipeline, true);
+    assert.strictEqual(snap.pipelineRun.id, 22);
+    assert.strictEqual(snap.pipelineRun.status, 'queued');
+  });
+
+  it('no run for this talk is null', async () => {
+    const none = { match: '/actions/workflows/subtitle-pipeline.yml/runs', payload: { workflow_runs: [
+      pipeRun({ id: 30, display_title: '2001-01-01_Other | build' })] } };
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
+      deps(routerFetch(afterMerge.concat([none]), []), { pipeline: true }));
+    assert.strictEqual(snap.pipelineRun, null);
+  });
+
+  it('a viewer without the stage never asks', async () => {
+    const calls = [];
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(routerFetch(afterMerge.concat([pipelineRuns]), calls)));
+    assert.ok(calls.every((c) => !c.url.includes('subtitle-pipeline.yml')), calls.map((c) => c.url).join('\n'));
+    assert.strictEqual(snap.pipeline, false);
+    assert.strictEqual(snap.pipelineRun, undefined);
+  });
+
+  it('decides who the viewer is only when it gets there: roles.yaml may land while the PR is being read', async () => {
+    let operator = false;
+    const f = routerFetch(afterMerge.concat([pipelineRuns]), []);
+    const late = async (url, init) => { if (url.includes('/pulls/2107/commits')) operator = true; return f(url, init); };
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(late, { pipeline: () => operator }));
+    assert.strictEqual(snap.pipeline, true);
+    assert.strictEqual(snap.pipelineRun.id, 22);
+  });
+
+  it('before the merge there is no run to ask about', async () => {
+    const f = routerFetch([
+      { match: '/pulls/2107/commits', payload: [{ sha: 'raw1' }] },
+      { match: '/pulls/2107', payload: pull() },
+      { match: '/actions/workflows/new-talk.yml/runs', payload: { workflow_runs: [] } },
+    ], []);
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(f, { pipeline: true }));
+    assert.strictEqual(snap.pipeline, true);
+    assert.strictEqual(snap.pipelineRun, undefined);
+  });
+
+  it('a PR that does not exist still says whose view it is', async () => {
+    const f = routerFetch([{ match: '/pulls/2107', status: 404, payload: { message: 'Not Found' } }], []);
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107, deps(f, { pipeline: true }));
+    assert.strictEqual(snap.missing, true);
+    assert.strictEqual(snap.pipeline, true);
+  });
+
+  it('once the EN check has its verdict, only the pipeline runs are asked again', async () => {
+    const calls = [];
+    const previous = Object.assign(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [],
+      record: { verdict: 'clean', inputs: inputsOf(META_TALK) }, talk: META_TALK }), { pipeline: true, pipelineRun: null });
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
+      deps(routerFetch([pipelineRuns], calls), { previous, pipeline: true, enSettled: true }));
+    assert.deepStrictEqual(calls.map((c) => c.url.split('?')[0]), ['/actions/workflows/subtitle-pipeline.yml/runs']);
+    assert.strictEqual(snap.record.verdict, 'clean');
+    assert.strictEqual(snap.talk, META_TALK);
+    assert.strictEqual(snap.checkRun.id, 9);
+    assert.strictEqual(snap.pipelineRun.id, 22);
+  });
+});
+
+describe('deriveStages: the pipeline stage', () => {
+  const derive = (s, o) => deriveStages(s, Object.assign({ now: NOW, pipeline: true }, o));
+  const verdictSnap = (verdict, over) => merged(Object.assign({
+    checkRun: done({ id: 9, head_sha: 'merge3', updated_at: t('10:20:00') }), checkJobs: [],
+    record: { verdict, inputs: inputsOf(META_TALK) }, talk: META_TALK, pipeline: true, pipelineRun: null,
+  }, over));
+  const keys = (m) => m.stages.map((s) => s.key);
+
+  it('exists only in a snapshot that looked for the runs, whatever the caller says', () => {
+    assert.deepStrictEqual(keys(deriveStages(verdictSnap('clean'), { now: NOW })), ['pr', 'setup', 'merge', 'en', 'pipeline']);
+    const unasked = verdictSnap('clean', { pipeline: false });
+    delete unasked.pipelineRun;
+    const m = derive(unasked);
+    assert.deepStrictEqual(keys(m), ['pr', 'setup', 'merge', 'en']);
+    assert.strictEqual(m.terminal, true);
+  });
+
+  it('while the PR is being created there is no snapshot, and the caller says who is looking', () => {
+    assert.deepStrictEqual(states(derive(null, { creating: 'branch' })), ['running', 'waiting', 'waiting', 'waiting', 'waiting']);
+    assert.strictEqual(deriveStages(null, { creating: 'branch' }).stages.length, 4);
+  });
+
+  it('waits while the talk is still on its way', () => {
+    assert.strictEqual(derive(snap(Object.assign({ pipeline: true }, SET_UP))).stages[4].state, 'waiting');
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: META_TALK, pipeline: true, pipelineRun: null }));
+    assert.deepStrictEqual(states(m).slice(3), ['running', 'waiting']);
+    assert.strictEqual(m.overall, 'running');
+    assert.strictEqual(m.terminal, false);
+  });
+
+  it('a clean verdict hands the start to the operator and keeps the view open', () => {
+    const m = derive(verdictSnap('clean'));
+    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'action']);
+    assert.strictEqual(m.current, 4);
+    assert.strictEqual(m.overall, 'action');
+    assert.strictEqual(m.terminal, false);
+    assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer');
+    assert.deepStrictEqual(m.stages[4].links.map((l) => l.kind), ['start']);
+    assert.strictEqual(m.eyebrow, 'done');
+  });
+
+  it('an attention verdict still offers the run, with the findings next to it', () => {
+    const m = derive(verdictSnap('attention'));
+    assert.strictEqual(m.stages[4].state, 'action');
+    assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer_attention');
+    assert.deepStrictEqual(m.stages[4].links.map((l) => l.kind), ['start', 'findings']);
+  });
+
+  it('a talk with nothing to check is offered the run too', () => {
+    const talk = Object.assign({}, META_TALK, { videos: [] });
+    const m = derive(verdictSnap('clean', { talk, record: null }));
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.nothing');
+    assert.strictEqual(m.stages[4].state, 'action');
+    assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer');
+  });
+
+  it('a failed verdict offers nothing: the sources the pipeline builds from could not be read', () => {
+    const m = derive(verdictSnap('failed'));
+    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'skipped']);
+    assert.strictEqual(m.overall, 'attention');
+    assert.strictEqual(m.terminal, true);
+    assert.strictEqual(m.pipelineHeld, true);
+    assert.deepStrictEqual(m.stages[4].links, []);
+  });
+
+  it('follows a queued and a running run, with its link', () => {
+    for (const [status, key] of [['queued', 'queued'], ['in_progress', 'running']]) {
+      const m = derive(verdictSnap('clean', { pipelineRun: pipeRun({ status }) }));
+      assert.strictEqual(m.stages[4].state, 'running', status);
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.' + key);
+      assert.deepStrictEqual(m.stages[4].links, [{ kind: 'run', href: pipeRun().html_url }]);
+      assert.strictEqual(m.stages[4].startedAt, Date.parse(t('10:40:00')));
+      assert.strictEqual(m.overall, 'running');
+      assert.strictEqual(m.terminal, false);
+      assert.strictEqual(m.eyebrow, 'pipeline');
+    }
+  });
+
+  it('a successful run ends the view', () => {
+    const m = derive(verdictSnap('attention', { pipelineRun: pipeRun({ status: 'completed', conclusion: 'success', updated_at: t('11:25:00') }) }));
+    assert.strictEqual(m.stages[4].state, 'done');
+    assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.done');
+    assert.strictEqual(m.stages[4].endedAt, Date.parse(t('11:25:00')));
+    assert.strictEqual(m.overall, 'done');
+    assert.strictEqual(m.terminal, true);
+    assert.strictEqual(m.eyebrow, 'pipeline_done');
+  });
+
+  it('a failed or cancelled run ends the view and offers another start', () => {
+    for (const [conclusion, key] of [['failure', 'failed'], ['timed_out', 'failed'], ['cancelled', 'cancelled']]) {
+      const m = derive(verdictSnap('clean', { pipelineRun: pipeRun({ status: 'completed', conclusion }) }));
+      assert.strictEqual(m.stages[4].state, 'failed', conclusion);
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.' + key);
+      assert.deepStrictEqual(m.stages[4].links.map((l) => l.kind), ['run', 'start']);
+      assert.strictEqual(m.overall, 'failed');
+      assert.strictEqual(m.terminal, true);
+    }
+  });
+
+  it('a run started elsewhere shows while the EN check is still going', () => {
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, false), talk: META_TALK,
+      pipeline: true, pipelineRun: pipeRun() }));
+    assert.deepStrictEqual(states(m).slice(3), ['running', 'running']);
+    assert.strictEqual(m.current, 3);
+    assert.strictEqual(m.terminal, false);
+    assert.strictEqual(m.eyebrow, undefined);
+    assert.deepStrictEqual(m.whisper, { done: 1, total: 2 });
+  });
+
+  it('a finished run does not end the view before the EN check has its verdict', () => {
+    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: META_TALK,
+      pipeline: true, pipelineRun: pipeRun({ status: 'completed', conclusion: 'success' }) }));
+    assert.deepStrictEqual(states(m).slice(3), ['running', 'done']);
+    assert.strictEqual(m.terminal, false);
+    assert.strictEqual(m.overall, 'running');
+  });
+
+  describe('a run this tab dispatched that GitHub does not list yet', () => {
+    const since = NOW - 5000;
+    const dispatched = { since, run: { id: 40, status: 'queued', conclusion: null, html_url: 'https://github.com/x/actions/runs/40' } };
+
+    it('shows as queued from the click', () => {
+      const m = derive(verdictSnap('clean'), { dispatched });
+      assert.strictEqual(m.stages[4].state, 'running');
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.queued');
+      assert.strictEqual(m.stages[4].startedAt, since);
+      assert.deepStrictEqual(m.stages[4].links, [{ kind: 'run', href: 'https://github.com/x/actions/runs/40' }]);
+    });
+    it('outranks the talk\'s previous run until GitHub lists the new one', () => {
+      const old = pipeRun({ id: 21, status: 'completed', conclusion: 'failure' });
+      assert.strictEqual(derive(verdictSnap('clean', { pipelineRun: old }), { dispatched }).stages[4].state, 'running');
+      const listed = pipeRun({ id: 40, status: 'in_progress' });
+      assert.strictEqual(derive(verdictSnap('clean', { pipelineRun: listed }), { dispatched }).stages[4].textKey, 'add_progress.pipeline.running');
+    });
+    it('is dropped when GitHub plainly never listed it', () => {
+      const m = derive(verdictSnap('clean'), { dispatched: Object.assign({}, dispatched, { since: NOW - 3 * 60 * 1000 }) });
+      assert.strictEqual(m.stages[4].state, 'action');
+    });
+    it('with no link while GitHub returned none', () => {
+      const bare = { since, run: { id: 0, status: 'queued', conclusion: null, html_url: '' } };
+      assert.deepStrictEqual(derive(verdictSnap('clean'), { dispatched: bare }).stages[4].links, []);
+    });
+  });
+
+  it('results already on main with no run in the list read as done, not as an offer', () => {
+    for (const talk of [
+      Object.assign({}, META_TALK, { _transcriptSha: { en: 't1', uk: 'u1' } }),
+      Object.assign({}, META_TALK, { _srtSha: { 'A/uk': 's1' } }),
+    ]) {
+      const m = derive(verdictSnap('clean', { talk, record: { verdict: 'clean', inputs: inputsOf(talk) } }));
+      assert.strictEqual(m.stages[4].state, 'done');
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.present');
+      assert.strictEqual(m.terminal, true);
+      assert.strictEqual(m.overall, 'done');
+    }
+  });
+
+  it('a closed PR or a talk missing from main skips it', () => {
+    const closed = snap(Object.assign({ pipeline: true }, SET_UP));
+    closed.pull.state = 'closed';
+    assert.deepStrictEqual(states(derive(closed)), ['done', 'done', 'failed', 'skipped', 'skipped']);
+    const gone = derive(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: null, talkMissing: true,
+      pipeline: true, pipelineRun: null }));
+    assert.strictEqual(gone.stages[4].state, 'skipped');
+    assert.strictEqual(gone.terminal, true);
+    assert.strictEqual(gone.overall, 'failed');
+  });
+
+  it('says which verdict the EN check reached, so a settled check is not asked again', () => {
+    assert.strictEqual(derive(verdictSnap('clean')).verdict, 'clean');
+    assert.strictEqual(deriveStages(verdictSnap('attention'), { now: NOW }).verdict, 'attention');
+    assert.strictEqual(derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: META_TALK })).verdict, null);
+  });
+
+  describe('nextPollMs', () => {
+    const ctx = { sinceStartMs: 600000, errors: 0 };
+    it('once a minute while the start waits on the operator', () => {
+      assert.strictEqual(nextPollMs(derive(verdictSnap('clean')), ctx), 60000);
+    });
+    it('every 30 s while the pipeline runs', () => {
+      assert.strictEqual(nextPollMs(derive(verdictSnap('clean', { pipelineRun: pipeRun() })), ctx), 30000);
+    });
+    it('stops at a finished, failed or withheld pipeline', () => {
+      assert.strictEqual(nextPollMs(derive(verdictSnap('clean', { pipelineRun: pipeRun({ status: 'completed', conclusion: 'success' }) })), ctx), null);
+      assert.strictEqual(nextPollMs(derive(verdictSnap('clean', { pipelineRun: pipeRun({ status: 'completed', conclusion: 'failure' }) })), ctx), null);
+      assert.strictEqual(nextPollMs(derive(verdictSnap('failed')), ctx), null);
+    });
+  });
+});
+
+describe('progressPipelineStages: what the talk card would hand the pipeline dialog', () => {
+  it('whisper counts as done only when every counted video has it', () => {
+    const talk = Object.assign({}, META_TALK, { videos: [{ slug: 'A' }, { slug: 'B' }, { slug: 'C', sync: 'ignored' }] });
+    assert.strictEqual(progressPipelineStages(Object.assign({}, talk, { _whisperSha: { A: 'wa' } })).whisper, false);
+    assert.strictEqual(progressPipelineStages(Object.assign({}, talk, { _whisperSha: { A: 'wa', B: 'wb' } })).whisper, true);
+  });
+});
+
+describe('renderProgress: the pipeline stage', () => {
+  const uk = (k) => I18N.uk[k];
+  const render = (snapshot, opts, lang) => {
+    const o = Object.assign({ now: NOW, pipeline: true }, opts);
+    return renderProgress(deriveStages(snapshot, o), Object.assign(view({ opts: o, view: { title: 'Christmas Puja', prNumber: 2107 } }, lang), { now: NOW }));
+  };
+  const stops = (h) => (h.match(/class="add-thread__stop /g) || []).length;
+  const fx = (name) => PROGRESS_FIXTURES[name];
+
+  it('everyone else keeps the four stops and "step n of 4"', () => {
+    assert.strictEqual(stops(html('stage2')), 4);
+    assert.ok(html('stage2').includes('Крок 2/4'), html('stage2'));
+    assert.ok(html('stage2', 'en').includes('Step 2/4'));
+    assert.ok(!html('attention').includes('data-progress-run'));
+  });
+
+  it('the offer: five stops, step 5 of 5, and a button that is not a link', () => {
+    const h = html('pipeline_offer');
+    assert.strictEqual(stops(h), 5);
+    assert.ok(h.includes('Крок 5/5'), h);
+    assert.match(h, /<button type="button" class="btn btn--primary" data-progress-run>(<svg.*?<\/svg>)?Запустити пайплайн<\/button>/);
+    assert.ok(h.includes(uk('add_progress.pipeline.offer.head')));
+    assert.ok(h.includes(uk('add_progress.note.pipeline_offer')));
+    assert.ok(h.includes(uk('add_progress.eyebrow.done')), 'the talk is added whatever the operator does next');
+    assert.strictEqual((h.match(/btn--primary/g) || []).length, 1, 'one primary action');
+    assert.ok(h.indexOf('data-progress-run') < h.indexOf(uk('add_progress.btn.home')), 'the start comes first');
+  });
+
+  it('the running pipeline: its run, its clock and its usual time', () => {
+    const h = html('pipeline_running');
+    assert.ok(h.includes('href="' + fx('pipeline_running').snapshot.pipelineRun.html_url + '"'));
+    assert.ok(h.includes('>Запуск пайплайна<'), 'the run link as a button');
+    assert.ok(h.includes(uk('add_progress.typ.pipeline')));
+    assert.ok(h.includes(uk('add_progress.eyebrow.pipeline')));
+    assert.ok(!h.includes(uk('add_progress.note.listed')), 'the EN check is long over');
+    assert.ok(h.includes(uk('add_progress.note.leave')));
+  });
+
+  it('the finished pipeline says where the results go, and adds up no total', () => {
+    const h = html('pipeline_done');
+    assert.ok(h.includes(uk('add_progress.pipeline.done.head')));
+    assert.ok(h.includes('<p class="add-focus__kicker">' + uk('add_progress.name.pipeline') + '</p>'));
+    assert.ok(!h.includes('add-progress__note'), h);
+    assert.ok(!h.includes('aria-current'));
+  });
+
+  it('a failed run offers another start next to its log', () => {
+    const s = fx('pipeline_running').snapshot;
+    const h = render(Object.assign({}, s, { pipelineRun: Object.assign({}, s.pipelineRun, { status: 'completed', conclusion: 'failure' }) }));
+    assert.match(h, /<button type="button" class="btn btn--ghost" data-progress-run>Запустити ще раз<\/button>/);
+    assert.ok(h.includes(uk('add_progress.pipeline.failed.head')));
+    assert.ok(h.includes('add-thread__stop--failed'));
+  });
+
+  it('a withheld pipeline keeps the EN verdict in focus and says why there is no start', () => {
+    const s = fx('attention').snapshot;
+    const h = render(Object.assign({}, s, { record: Object.assign({}, s.record, { verdict: 'failed' }), pipeline: true, pipelineRun: null }));
+    assert.strictEqual(stops(h), 5);
+    assert.ok(h.includes(uk('add_progress.en.failed')));
+    assert.ok(h.includes(uk('add_progress.note.pipeline_held')));
+    assert.ok(h.includes('add-thread__stop--skipped'));
+    assert.ok(!h.includes('data-progress-run'));
+  });
+
+  it('the live region and the tab follow the pipeline', () => {
+    const model = (name) => deriveStages(fx(name).snapshot, fx(name).opts);
+    assert.strictEqual(progressAnnouncement(model('pipeline_done'), uk),
+      uk('add_progress.pipeline.done.head') + '. ' + uk('add_progress.pipeline.done'));
+    assert.strictEqual(progressAnnouncement(model('pipeline_offer'), uk),
+      uk('add_progress.pipeline.offer.head') + '. ' + uk('add_progress.pipeline.offer'));
+    assert.strictEqual(progressPageTitle(model('pipeline_running'), 'T'), '… T');
+    assert.strictEqual(progressPageTitle(model('pipeline_done'), 'T'), '✓ T');
+  });
+
+  it('every text a pipeline state can show exists in both languages', () => {
+    const s = fx('pipeline_running').snapshot;
+    const withSrt = Object.assign({}, s.talk, { _srtSha: { 'Talk/uk': 's1' } });
+    const variants = [
+      { pipelineRun: Object.assign({}, s.pipelineRun, { status: 'queued' }) },
+      { pipelineRun: Object.assign({}, s.pipelineRun, { status: 'completed', conclusion: 'failure' }) },
+      { pipelineRun: Object.assign({}, s.pipelineRun, { status: 'completed', conclusion: 'cancelled' }) },
+      { pipelineRun: null, talk: withSrt, record: { verdict: 'clean', inputs: expectedInputs(withSrt) } },
+      { pipelineRun: null, record: Object.assign({}, s.record, { verdict: 'attention' }) },
+      { pipelineRun: null, record: Object.assign({}, s.record, { verdict: 'failed' }) },
+    ];
+    for (const over of variants) {
+      for (const lang of ['uk', 'en']) {
+        const h = render(Object.assign({}, s, over), {}, lang);
+        assert.ok(!/add_progress\.|op\.run_pipeline/.test(h), lang + ' shows a raw key: ' + (h.match(/(add_progress|op)\.[a-z_.]+/) || [])[0]);
+      }
+    }
+  });
+});
+
+describe('the pages load what the progress view reads', () => {
+  // add_progress.js takes its helpers from the globals at load, so a helper's file has to come first.
+  for (const page of ['index.html', 'styleguide.html']) {
+    it(page + ' loads pipeline_dispatch.js and pipeline_stages.js before add_progress.js', () => {
+      const text = fs.readFileSync(path.join(__dirname, '..', 'site', page), 'utf8');
+      const at = (name) => text.indexOf('<script src="js/' + name + '"');
+      assert.ok(at('add_progress.js') > 0);
+      for (const dep of ['pipeline_dispatch.js', 'pipeline_stages.js']) {
+        assert.ok(at(dep) > 0 && at(dep) < at('add_progress.js'), dep);
+      }
+    });
+  }
+});

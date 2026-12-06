@@ -6,8 +6,19 @@ import json
 import re
 
 import pytest
+import yaml
 
-from tests.test_spa_auth_actions_e2e import REVIEW_STATUS_UNASSIGNED, SPA_URL, _page, server  # noqa: F401
+from tests.test_spa_auth_actions_e2e import (  # noqa: F401
+    PIPELINE_YML,
+    REVIEW_STATUS_UNASSIGNED,
+    RUN_URL,
+    SPA_URL,
+    _page,
+    _wire_pipeline,
+    server,
+)
+from tests.test_spa_operator_mode_e2e import OPERATOR, ROLES
+from tests.test_spa_operator_mode_e2e import _page as _operator_page
 
 pytestmark = pytest.mark.e2e
 
@@ -229,4 +240,166 @@ def test_a_failing_first_poll_says_it_is_retrying(server, browser):  # noqa: F81
         " && /GitHub/.test(document.querySelector('#add-progress .app-loader__caption').textContent)",
         timeout=10000,
     )
+    ctx.close()
+
+
+def _en_check_finished(pg, verdict):
+    tree = [{"path": "meta.yaml", "sha": "m1", "type": "blob"}]
+    inputs = {f"talks/{TALK}/meta.yaml": "m1"}
+    for slug in ("A", "B"):
+        tree.append({"path": f"{slug}/source/whisper.json", "sha": "w" + slug, "type": "blob"})
+        inputs[f"talks/{TALK}/{slug}/source/whisper.json"] = "w" + slug
+    record = base64.b64encode(json.dumps({"verdict": verdict, "inputs": inputs}).encode()).decode()
+    pg.route("**/actions/workflows/source-check.yml/runs*", lambda r: _json(r, {"workflow_runs": [_run(13, "merge3")]}))
+    pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": []}))
+    pg.route("**/contents/source-check/*", lambda r: _json(r, {"content": record}))
+    pg.route("**/git/trees/main:talks/**", lambda r: _json(r, {"tree": tree}))
+
+
+def _pipeline_run(status, conclusion=None):
+    return {
+        **_run(21, "main4", status, conclusion),
+        "created_at": "2026-12-06T10:40:00Z",
+        "display_title": TALK + " | translate review build",
+    }
+
+
+def _operator_view(browser, calls, verdict, runs, roles=ROLES):
+    ctx, pg = _operator_page(browser, calls, OPERATOR, roles=roles)
+    _github(pg, merged=True)
+    _en_check_finished(pg, verdict)
+    _wire_pipeline(pg, calls, runs=runs)
+    return ctx, pg
+
+
+STOP_5 = "#add-progress .add-thread__stop:nth-child(5)"
+
+
+def test_an_operator_starts_the_pipeline_from_the_fifth_stage(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=10000)
+    assert pg.locator("#add-progress .add-thread__stop").count() == 5
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    names = pg.eval_on_selector_all(".sy-modal [data-pipe-input]", "els => els.map(e => e.dataset.pipeInput)")
+    dispatch_inputs = yaml.safe_load(PIPELINE_YML)[True]["workflow_dispatch"]["inputs"]
+    assert names == [name for name in dispatch_inputs if name != "talk_id"], "the talk card's form, not a second one"
+    assert not pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "both videos already have whisper on main"
+    assert pg.is_checked(".sy-modal [data-pipe-input='translate']")
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/dispatches")]
+    assert len(posts) == 1
+    assert posts[0]["body"]["inputs"]["talk_id"] == TALK
+    assert posts[0]["body"]["inputs"]["whisper"] == "false"
+    assert pg.locator(f'#add-progress .add-focus a[href="{RUN_URL}"]').count() == 1
+    assert pg.locator("#add-progress [data-progress-run]").count() == 0
+    ctx.close()
+
+
+def test_a_dismissed_dialog_starts_nothing_and_keeps_the_offer(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "attention", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress [data-progress-run]", timeout=10000)
+    assert pg.locator(f'#add-progress .add-focus a[href="#/review/{TALK}/findings"]').count() == 1
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    assert not [c for c in calls if c["url"].endswith("/dispatches")]
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=5000)
+    ctx.close()
+
+
+@pytest.mark.parametrize(
+    ("run", "state"),
+    [
+        (_pipeline_run("in_progress"), "running"),
+        (_pipeline_run("completed", "success"), "done"),
+        (_pipeline_run("completed", "failure"), "failed"),
+    ],
+)
+def test_a_run_started_elsewhere_is_rebuilt_from_github(server, browser, run, state):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[run])
+    asked = []
+    pg.on("request", lambda req: asked.append(req.url) if "subtitle-pipeline.yml/runs" in req.url else None)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + f".add-thread__stop--{state}", timeout=10000)
+    assert pg.locator(f'#add-progress a[href="{RUNS}21"]').count() >= 1
+    assert asked and "created=%3E%3D2026-12-06T10%3A06%3A00Z" in asked[0], asked
+    ctx.close()
+
+
+def test_a_failed_run_is_started_again_and_the_finished_view_comes_back_to_life(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[_pipeline_run("completed", "failure")])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert len([c for c in calls if c["url"].endswith("/dispatches")]) == 1
+    elapsed = pg.locator("#add-progress .add-focus__elapsed")
+    before = elapsed.inner_text()
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-focus__elapsed').textContent !== t", arg=before, timeout=5000
+    )
+    ctx.close()
+
+
+def test_a_failed_en_verdict_offers_no_start(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "failed", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--skipped", timeout=10000)
+    assert pg.locator("#add-progress [data-progress-run]").count() == 0
+    assert pg.locator(f'#add-progress .add-focus a[href="#/review/{TALK}/findings"]').count() == 1
+    ctx.close()
+
+
+def _four_stages_and_no_pipeline_request(pg, origin):
+    asked = []
+    pg.on("request", lambda req: asked.append(req.url) if "subtitle-pipeline.yml" in req.url else None)
+    pg.goto(f"{origin}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)
+    pg.wait_for_timeout(500)
+    assert pg.locator("#add-progress .add-thread__stop").count() == 4
+    assert pg.locator("#add-progress [data-progress-run]").count() == 0
+    assert not asked, asked
+
+
+def test_everyone_else_keeps_four_stages(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    _en_check_finished(pg, "clean")
+    _four_stages_and_no_pipeline_request(pg, server)
+    ctx.close()
+
+
+def test_an_operator_who_may_not_spend_llm_keeps_four_stages(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[], roles=ROLES.replace("  llm: true\n", ""))
+    _four_stages_and_no_pipeline_request(pg, server)
+    ctx.close()
+
+
+def test_operator_mode_switched_off_keeps_four_stages(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.add_init_script("localStorage.setItem('sy_operator_mode', '0');")
+    _four_stages_and_no_pipeline_request(pg, server)
+    ctx.close()
+
+
+def test_roles_landing_after_the_view_is_painted_add_the_stage(server, browser):  # noqa: F811
+    held = []
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.route("**/raw.githubusercontent.com/**/roles.yaml", lambda route: held.append(route))
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)
+    assert pg.locator("#add-progress .add-thread__stop").count() == 4
+    assert held, "roles.yaml is still on its way"
+    held[0].fulfill(status=200, content_type="text/plain", body=ROLES)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=10000)
     ctx.close()
