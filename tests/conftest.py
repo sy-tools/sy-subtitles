@@ -37,7 +37,7 @@ if _PHONE_ENGINE not in (None, E2E_BROWSER):
 E2E_PROFILE = f"{E2E_BROWSER}-mobile" if E2E_DEVICE else E2E_BROWSER
 
 # A phone for a `mobile` test that makes its own context where no profile is
-# set (the desktop lanes run every `mobile` test too): the iPhone's shape.
+# set (Firefox's desktop lane runs the `mobile` tests too): the iPhone's shape.
 PHONE = {
     "viewport": {"width": 390, "height": 664},
     "screen": {"width": 390, "height": 844},
@@ -99,10 +99,10 @@ def _app_defect(nodeid):
     return E2E_BROWSER == "webkit" and _webkit_app_defect(nodeid)
 
 
-# The lanes ci.yml runs by one marker alone, and the text a file must hold to
-# have a test in one of them (tests/test_e2e_lane_collection.py holds this to
+# The marker expressions ci.yml's browser lanes run, and the text a file must
+# hold to have a test in one of them (tests/test_e2e_lane_collection.py holds this to
 # what reading every file finds).
-BROWSER_LANES = frozenset({"e2e", "mobile"})
+BROWSER_LANES = frozenset({"e2e", "mobile", "e2e and not mobile"})
 _BROWSER_MARK = re.compile(r"pytest\.mark\.(?:e2e|mobile)\b")
 
 

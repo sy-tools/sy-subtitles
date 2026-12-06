@@ -40,7 +40,7 @@ def whole():
 
 @pytest.fixture(scope="module")
 def lanes():
-    return {marker: _collect(marker) for marker in ("e2e", "mobile")}
+    return {marker: _collect(marker) for marker in ("e2e", "mobile", "e2e and not mobile")}
 
 
 def test_a_browser_lane_runs_every_test_that_reading_every_file_finds(whole, lanes):
@@ -50,6 +50,10 @@ def test_a_browser_lane_runs_every_test_that_reading_every_file_finds(whole, lan
     assert found == whole[0], sorted(whole[0] - found)[:10]
 
 
-@pytest.mark.parametrize("marker", ["e2e", "mobile"])
+def test_the_desktop_lane_without_the_phone_tests_runs_every_other_browser_test(lanes):
+    assert lanes["e2e and not mobile"][0] == lanes["e2e"][0] - lanes["mobile"][0]
+
+
+@pytest.mark.parametrize("marker", ["e2e", "mobile", "e2e and not mobile"])
 def test_a_browser_lane_leaves_the_unit_tests_unread(whole, lanes, marker):
     assert lanes[marker][1] < whole[1] / 2

@@ -8,9 +8,10 @@
 // from a per-item three-way merge against the last-synced base plus the
 // Contents-API sha acting as compare-and-swap (409 on a concurrent writer).
 
-// State file lives OUTSIDE talks/ on purpose: no workflow paths-filter
-// (ci.yml, sync-subtitles.yml, deploy-pages.yml) matches .review-sync/**,
-// so sync commits trigger zero CI runs. A `target` scopes the sync to one
+// State file lives OUTSIDE talks/ on purpose: sync-subtitles.yml and
+// deploy-pages.yml do not fire on .review-sync/**, and ci.yml's `changes`
+// job counts it as neither code nor talk data, so the state file adds no
+// test lane to a pull request's run. A `target` scopes the sync to one
 // edited file: each target gets its own branch/state file/PR, so
 // unrelated work products (a transcript vs a video's SRT) never share a PR.
 function syncFilePath(talkId, target) {

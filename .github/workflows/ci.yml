@@ -247,6 +247,8 @@ jobs:
     timeout-minutes: 20
     # Every browser test runs in each engine the app is watched in: a page that
     # lays out or breaks lines differently in one of them is a defect there.
+    # The `mobile` tests run in an engine's phone lane (test-e2e-mobile) instead,
+    # where it has one: Firefox has none, so its desktop lane keeps them.
     strategy:
       fail-fast: false
       matrix:
@@ -282,14 +284,14 @@ jobs:
         # An engine's shard count is the length of its shard list (test_ci_gate.py
         # holds the two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
-      - run: pytest tests/ -n auto -m e2e --tb=short --shard=${{ matrix.shard }}/${{ matrix.browser == 'firefox' && 5 || 4 }}
+      - run: pytest tests/ -n auto -m "${{ matrix.browser == 'firefox' && 'e2e' || 'e2e and not mobile' }}" --tb=short --shard=${{ matrix.shard }}/${{ matrix.browser == 'firefox' && 5 || 4 }}
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
 
-  # The `mobile` browser tests once more as a phone (a Playwright device: its
-  # screen, scale, touch and user agent), in the engine that phone runs: every
-  # iPhone browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
+  # The `mobile` browser tests as a phone (a Playwright device: its screen,
+  # scale, touch and user agent), in the engine that phone runs: every iPhone
+  # browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
   # Playwright emulates no mobile Firefox. One shard each: the set is a few
   # hundred tests, kept shorter than a desktop shard.
   test-e2e-mobile:
