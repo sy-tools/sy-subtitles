@@ -405,7 +405,8 @@ describe('renderProgress', () => {
     assert.ok(h.includes('1 з 2'), 'whisper count');
     assert.ok(h.includes('href="https://github.com/sy-tools/sy-subtitles/actions/runs/'), 'run link');
     assert.ok(h.includes('href="?q=' + PROGRESS_FIXTURES.whisper.snapshot.talkId + '&amp;f=all"'), 'home link');
-    assert.ok(h.includes('role="status"'));
+    assert.ok(!h.includes('role="status"'), 'the page owns the live region: a re-render must not re-announce');
+    assert.match(h, /<span class="add-focus__elapsed" data-since="\d+">/, 'the clock can tick between polls');
     assert.ok(h.includes('class="app-loader__yantra"'), 'the working mark');
     assert.ok(h.includes('>Запуск EN-перевірки<'), 'a button label starts with a capital');
   });
@@ -487,5 +488,24 @@ describe('nextPollMs', () => {
   });
   it('polls a model it could not derive yet at the slowest error pace', () => {
     assert.strictEqual(nextPollMs(null, ctx(0, 3)), 40000);
+  });
+});
+
+// ── page title and live region ────────────────────────────────────────────
+const { progressPageTitle, progressAnnouncement } = require('../site/js/add_progress');
+
+describe('progressPageTitle / progressAnnouncement', () => {
+  const model = (name) => deriveStages(PROGRESS_FIXTURES[name].snapshot, PROGRESS_FIXTURES[name].opts);
+  const uk = (k) => I18N.uk[k];
+
+  it('the tab says how it is going', () => {
+    assert.strictEqual(progressPageTitle(model('whisper'), 'T'), '… T');
+    assert.strictEqual(progressPageTitle(model('attention'), 'T'), '✓ T');
+    assert.strictEqual(progressPageTitle(model('action'), 'T'), '! T');
+    assert.strictEqual(progressPageTitle(null, 'T'), '… T');
+  });
+  it('the live region says the focus sentence with its numbers', () => {
+    assert.strictEqual(progressAnnouncement(model('whisper'), uk),
+      uk('add_progress.en.whisper.head') + '. ' + uk('add_progress.en.whisper').replace('{done}', '1').replace('{total}', '2'));
   });
 });

@@ -192,6 +192,18 @@ describe('buildMetaYaml — YAML-safe quoting', () => {
   });
 });
 
+describe('addTalkPrBody: the progress link', () => {
+  it('links the talk being added when it knows the address', () => {
+    const body = addTalkPrBody('https://www.amruta.org/x/', '2002-02-02_T', 'https://app/',
+      'https://app/#/add/progress/2002-02-02_T/9');
+    assert.match(body, /\(https:\/\/app\/#\/add\/progress\/2002-02-02_T\/9\)/);
+  });
+  it('is unchanged without one', () => {
+    assert.strictEqual(addTalkPrBody('u', 'id', 'https://app/', undefined), addTalkPrBody('u', 'id', 'https://app/'));
+    assert.doesNotMatch(addTalkPrBody('u', 'id', 'https://app/'), /add\/progress/);
+  });
+});
+
 describe('buildMetaYaml: the pending-setup mark', () => {
   // The PR is opened with auto-merge on; this mark keeps its gate red until
   // new-talk.yml has set the talk up and cleared it (tests/test_talks_set_up.py).

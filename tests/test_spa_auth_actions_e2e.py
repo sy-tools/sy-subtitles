@@ -710,7 +710,7 @@ def test_add_talk_creates_pr_when_signed_in(server, browser):
     pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
     pg.click("#add-form button[type='submit']")
-    pg.wait_for_function("window.__opened.length > 0", timeout=10000)
+    pg.wait_for_function("location.hash === '#/add/progress/2002-02-02_Brand-New-Talk/9'", timeout=10000)
 
     put = next(c for c in calls if c["method"] == "PUT")
     assert put["url"].split("?")[0].endswith("/contents/talks/2002-02-02_Brand-New-Talk/meta.yaml")
@@ -721,7 +721,6 @@ def test_add_talk_creates_pr_when_signed_in(server, browser):
     assert [g["variables"] for g in graphql] == [{"id": "PR_9", "method": "SQUASH"}]
     refs = next(c for c in calls if c["url"].endswith("/git/refs"))
     assert refs["body"]["ref"].startswith("refs/heads/add-talk/2002-02-02_Brand-New-Talk--tester--")
-    assert pg.evaluate("window.__opened[0]") == "https://github.com/sy-tools/sy-subtitles/pull/9"
     pr = next(c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls"))
     assert f"({server}/?q=2002-02-02_Brand-New-Talk&f=all)" in pr["body"]["body"]
     ctx.close()

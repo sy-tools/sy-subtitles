@@ -455,6 +455,10 @@ function markPullReady(token, nodeId, fetchImpl) {
     { id: nodeId }, fetchImpl);
 }
 
+function updatePullBody(api, token, number, body, fetchImpl) {
+  return ghJson(api + '/pulls/' + number, token, { method: 'PATCH', body: { body: body } }, fetchImpl);
+}
+
 // GitHub merges the PR itself once its required checks pass. Enabled with the
 // signed-in user's token, not the workflow's: a merge made with GITHUB_TOKEN
 // starts no push workflow, and the talk's EN source check is one.
@@ -652,6 +656,7 @@ if (typeof module !== 'undefined' && module.exports) {
     listPrsByHead: listPrsByHead,
     markPullReady: markPullReady,
     enablePullAutoMerge: enablePullAutoMerge,
+    updatePullBody: updatePullBody,
     convertPullToDraft: convertPullToDraft,
     closePull: closePull,
     deleteRef: deleteRef,

@@ -40,7 +40,7 @@ function progressHash(talkId, pr) {
 function talkInputsFromTree(talkId, entries, meta) {
   var m = meta || {};
   var talk = {
-    id: talkId, title: m.title || '', language: m.language || 'en',
+    id: talkId, title: m.title || '', location: m.location || '', language: m.language || 'en',
     videos: Array.isArray(m.videos) ? m.videos : [],
     _metaBlobSha: '', _transcriptSha: {}, _srtSha: {}, _srcSrtSha: {}, _whisperSha: {},
   };
@@ -94,7 +94,7 @@ function fetchProgressSnapshot(api, token, talkId, pr, deps) {
         merged_at: p.merged_at || null, merge_commit_sha: p.merged ? p.merge_commit_sha : null,
         auto_merge: p.auto_merge || null, mergeable_state: p.mergeable_state || null,
         head_ref: (p.head && p.head.ref) || '', head_sha: (p.head && p.head.sha) || '',
-        created_at: p.created_at || null,
+        created_at: p.created_at || null, title: p.title || '',
       };
       return get('/pulls/' + pr + '/commits?per_page=100');
     })
@@ -409,6 +409,11 @@ function formatDuration(ms) {
 // visit) has no duration to show; only an open stage's clock runs.
 var TICKING = { running: 1, action: 1, failed: 1 };
 
+// The page ticks every [data-since] clock between polls.
+function _since(stage) {
+  return stage.startedAt && !stage.endedAt && TICKING[stage.state] ? ' data-since="' + stage.startedAt + '"' : '';
+}
+
 function _stageTime(stage, now) {
   if (stage.startedAt && stage.endedAt) return formatDuration(stage.endedAt - stage.startedAt);
   if (stage.startedAt && TICKING[stage.state]) return formatDuration(now - stage.startedAt);
@@ -454,7 +459,7 @@ function renderProgress(model, view) {
       + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
       + '<span class="add-thread__name add-thread__name--full">' + say('add_progress.name.' + stage.key) + '</span>'
       + '<span class="add-thread__name add-thread__name--short">' + say('add_progress.short.' + stage.key) + '</span>'
-      + '<span class="add-thread__time">' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
+      + '<span class="add-thread__time"' + _since(stage) + '>' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
   }).join('');
 
   var tone = FOCUS_TONE[model.overall];
@@ -467,7 +472,8 @@ function renderProgress(model, view) {
   var clock = '';
   if (tone === 'running' && focusStage.startedAt) {
     var typ = focusStage.key === 'en' ? (model.whisper ? 'whisper' : 'en') : focusStage.key;
-    clock = '<p class="add-focus__clock"><span class="add-focus__elapsed">' + v.esc(formatDuration(v.now - focusStage.startedAt))
+    clock = '<p class="add-focus__clock"><span class="add-focus__elapsed" data-since="' + focusStage.startedAt + '">'
+      + v.esc(formatDuration(v.now - focusStage.startedAt))
       + '</span>' + (focusStage.key === 'pr' ? '' : '<span class="add-focus__typ">' + say('add_progress.typ.' + typ) + '</span>') + '</p>';
   }
   var actions = [];
@@ -476,7 +482,7 @@ function renderProgress(model, view) {
     var cls = link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost';
     actions.push(anchor(cls, link.href, linkLabel(link, focusStage.key, true)));
   });
-  var focus = '<div class="add-focus add-focus--' + tone + '" role="status">'
+  var focus = '<div class="add-focus add-focus--' + tone + '">'
     + '<span class="add-focus__mark" aria-hidden="true">' + mark + '</span><div>'
     + '<p class="add-focus__kicker">' + kicker + '</p>'
     + '<h3 class="add-focus__say">' + say(focusStage.textKey + '.head') + '</h3>'
@@ -509,6 +515,22 @@ function renderProgress(model, view) {
     + '<ol class="add-thread">' + stops + '</ol>' + focus + trail
     + '<footer>' + (note ? '<p class="add-progress__note">' + note + '</p>' : '')
     + '<p class="add-progress__stamp">' + say('add_progress.stamp', { t: stamp }) + '</p></footer></section>';
+}
+
+var TITLE_MARK = { running: '… ', done: '✓ ', attention: '✓ ', action: '! ', failed: '! ', mismatch: '! ' };
+
+function progressPageTitle(model, talkTitle) {
+  return (model ? TITLE_MARK[model.overall] : '… ') + talkTitle;
+}
+
+// What the page's live region says: only the focus sentence, so a poll that
+// changes nothing announces nothing.
+function progressAnnouncement(model, t) {
+  var finished = model.terminal && (model.overall === 'done' || model.overall === 'attention');
+  var stage = finished ? model.stages[3] : model.stages[model.current];
+  var text = t(stage.textKey);
+  Object.keys(stage.params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(stage.params[k])); });
+  return t(stage.textKey + '.head') + '. ' + text;
 }
 
 // ── Fixtures: the styleguide's live examples, and the renderer's tests ───────
@@ -586,6 +608,8 @@ if (typeof module !== 'undefined' && module.exports) {
     deriveStages: deriveStages,
     renderProgress: renderProgress,
     formatDuration: formatDuration,
+    progressPageTitle: progressPageTitle,
+    progressAnnouncement: progressAnnouncement,
     nextPollMs: nextPollMs,
     PROGRESS_FIXTURES: PROGRESS_FIXTURES,
     PROGRESS_STRING_KEYS: PROGRESS_STRING_KEYS,

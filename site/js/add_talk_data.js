@@ -251,10 +251,12 @@ function buildMetaYamlChecked(fields) {
 
 // The fenced talk_id gets GitHub's copy button. f=all because a talk with no
 // subtitles yet is outside the default index filter.
-function addTalkPrBody(url, talkId, indexUrl) {
+// progressUrl is only known once the PR exists, so the body is rewritten with it.
+function addTalkPrBody(url, talkId, indexUrl, progressUrl) {
   var link = indexUrl + '?q=' + encodeURIComponent(talkId) + '&f=all';
   return 'Added via SY Subtitles SPA from: ' + url
     + '\n\nTalk ID:\n```\n' + talkId + '\n```\n'
+    + (progressUrl ? '\nProgress: [follow this talk being added](' + progressUrl + ')\n' : '')
     + '\nAfter merge: [open this talk in SY Subtitles](' + link + ')\n';
 }
 
