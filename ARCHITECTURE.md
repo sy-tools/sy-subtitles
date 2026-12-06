@@ -447,7 +447,7 @@ fixture; full-corpus run lives in `golden-talks.yml`.
 The trigger is deliberately unfiltered. Which lanes are needed is decided by
 the `changes` job, which owns the watched-path list, and the lanes skip when
 nothing they cover moved. It sorts a change into two classes: **code** (tools,
-tests, the SPA, dependencies, workflows) runs every lane; **data** (the talk
+tests, the SPA, dependencies, workflows and their scripts) runs every lane; **data** (the talk
 tree) runs the unit lane alone, because that is where every reader of talk
 data lives — text hygiene, the schemas, the plaintext-link scan, the golden
 corpus — while lint, the JS suite and the browser shards open no talk file. A

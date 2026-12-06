@@ -73,6 +73,8 @@ CODE_CHANGES = [
     "ruff.toml",
     ".pre-commit-config.yaml",
     ".github/workflows/ci.yml",
+    ".github/scripts/bot-pr.sh",
+    ".github/scripts/sync-review-status.py",
 ]
 
 
