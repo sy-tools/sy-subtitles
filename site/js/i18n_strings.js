@@ -526,6 +526,8 @@ var I18N = {
     'add_progress.pipeline.offer': 'Промова в списку. Пайплайн стартує лише вручну: налаштування запуску обираєте перед стартом.',
     'add_progress.pipeline.offer_attention.head': 'Можна запускати пайплайн',
     'add_progress.pipeline.offer_attention': 'EN-перевірка знайшла те, що потребує уваги. Пайплайн перекладає й таймить із цих самих джерел, тож спершу перегляньте знахідки. Налаштування запуску обираєте перед стартом.',
+    'add_progress.pipeline.offer_failed.head': 'Можна запускати пайплайн',
+    'add_progress.pipeline.offer_failed': 'EN-перевірка не змогла звірити всі джерела. Пайплайн перекладає й таймить із цих самих джерел, тож спершу перегляньте знахідки. Налаштування запуску обираєте перед стартом.',
     'add_progress.pipeline.queued.head': 'Пайплайн у черзі',
     'add_progress.pipeline.queued': 'Запуск прийнято; GitHub от-от візьме його в роботу.',
     'add_progress.pipeline.running.head': 'Пайплайн працює',
@@ -542,7 +544,7 @@ var I18N = {
     'add_progress.btn.run_again': 'Запустити ще раз',
     'add_progress.link.run.pipeline': 'запуск пайплайна',
     'add_progress.note.pipeline_offer': 'Запускати не обовʼязково звідси: та сама кнопка є на картці промови, і запуск звідти теж буде видно тут.',
-    'add_progress.note.pipeline_held': 'Пайплайн тут не пропонуємо: EN-перевірка не змогла прочитати джерела, з яких він перекладає й таймить. Спершу впорядкуйте джерела; запуск завжди доступний на картці промови.',
+    'add_progress.note.pipeline_early': 'Пайплайн можна запустити, не чекаючи EN-перевірки, — але вона ще не звірила джерела, з яких він перекладає й таймить.',
     'add_progress.poll_failed': 'Не вдалося отримати стан з GitHub — пробуємо ще раз.'
   },
   en: {
@@ -1067,6 +1069,8 @@ var I18N = {
     'add_progress.pipeline.offer': 'The talk is in the list. The pipeline only starts by hand: you choose the run’s settings before it starts.',
     'add_progress.pipeline.offer_attention.head': 'The pipeline can be started',
     'add_progress.pipeline.offer_attention': 'The EN check found something that needs attention. The pipeline translates and times from these same sources, so look at the findings first. You choose the run’s settings before it starts.',
+    'add_progress.pipeline.offer_failed.head': 'The pipeline can be started',
+    'add_progress.pipeline.offer_failed': 'The EN check could not compare all the sources. The pipeline translates and times from these same sources, so look at the findings first. You choose the run’s settings before it starts.',
     'add_progress.pipeline.queued.head': 'The pipeline is queued',
     'add_progress.pipeline.queued': 'The run is accepted; GitHub is about to pick it up.',
     'add_progress.pipeline.running.head': 'The pipeline is running',
@@ -1083,7 +1087,7 @@ var I18N = {
     'add_progress.btn.run_again': 'Run again',
     'add_progress.link.run.pipeline': 'pipeline run',
     'add_progress.note.pipeline_offer': 'It does not have to start from here: the talk’s card has the same button, and a run started there shows here too.',
-    'add_progress.note.pipeline_held': 'The pipeline is not offered here: the EN check could not read the sources it translates and times from. Put the sources in order first; the start is always there on the talk’s card.',
+    'add_progress.note.pipeline_early': 'The pipeline can be started without waiting for the EN check — but the check has not yet compared the sources it translates and times from.',
     'add_progress.poll_failed': 'Could not get the state from GitHub — trying again.'
   }
 };

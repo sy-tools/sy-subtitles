@@ -264,10 +264,14 @@ def _pipeline_run(status, conclusion=None):
     }
 
 
+EN_CHECK_RUNNING = None
+
+
 def _operator_view(browser, calls, verdict, runs, roles=ROLES):
     ctx, pg = _operator_page(browser, calls, OPERATOR, roles=roles)
     _github(pg, merged=True)
-    _en_check_finished(pg, verdict)
+    if verdict is not EN_CHECK_RUNNING:
+        _en_check_finished(pg, verdict)
     _wire_pipeline(pg, calls, runs=runs)
     return ctx, pg
 
@@ -351,12 +355,46 @@ def test_a_failed_run_is_started_again_and_the_finished_view_comes_back_to_life(
     ctx.close()
 
 
-def test_a_failed_en_verdict_offers_no_start(server, browser):  # noqa: F811
-    ctx, pg = _operator_view(browser, [], "failed", runs=[])
+def test_a_failed_en_verdict_still_offers_the_start_next_to_the_findings(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "failed", runs=[])
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
-    pg.wait_for_selector(STOP_5 + ".add-thread__stop--skipped", timeout=10000)
-    assert pg.locator("#add-progress [data-progress-run]").count() == 0
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=10000)
+    assert pg.locator("#add-progress .add-focus .btn--primary[data-progress-run]").count() == 1
     assert pg.locator(f'#add-progress .add-focus a[href="#/review/{TALK}/findings"]').count() == 1
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert len([c for c in calls if c["url"].endswith("/dispatches")]) == 1
+    ctx.close()
+
+
+def test_the_pipeline_starts_while_the_en_check_is_still_running(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    en_running = "#add-progress .add-thread__stop:nth-child(4).add-thread__stop--running[aria-current='step']"
+    pg.wait_for_selector(en_running, timeout=10000)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=5000)
+    assert re.search(r"1 (з|of) 2", pg.locator("#add-progress .add-focus").inner_text()), (
+        "the card is still the EN check's"
+    )
+    assert pg.locator("#add-progress .add-focus .btn--primary").count() == 1
+    assert pg.locator("#add-progress .add-focus .btn--primary[data-progress-run]").count() == 0
+    pg.click("#add-progress .add-focus .btn--ghost[data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "the talk has no whisper on main yet"
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/dispatches")]
+    assert len(posts) == 1
+    assert posts[0]["body"]["inputs"]["talk_id"] == TALK
+    assert posts[0]["body"]["inputs"]["whisper"] == "true"
+    pg.wait_for_selector(en_running, timeout=5000)
+    assert pg.locator(f'#add-progress .add-focus a[href="{RUN_URL}"]').count() == 1
+    assert pg.locator(f'#add-progress .add-focus a[href="{RUNS}13"]').count() == 1
+    assert pg.locator("#add-progress [data-progress-run]").count() == 0
     ctx.close()
 
 

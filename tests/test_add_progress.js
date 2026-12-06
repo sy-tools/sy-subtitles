@@ -728,12 +728,73 @@ describe('deriveStages: the pipeline stage', () => {
     assert.strictEqual(deriveStages(null, { creating: 'branch' }).stages.length, 4);
   });
 
-  it('waits while the talk is still on its way', () => {
-    assert.strictEqual(derive(snap(Object.assign({ pipeline: true }, SET_UP))).stages[4].state, 'waiting');
-    const m = derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: META_TALK, pipeline: true, pipelineRun: null }));
-    assert.deepStrictEqual(states(m).slice(3), ['running', 'waiting']);
-    assert.strictEqual(m.overall, 'running');
-    assert.strictEqual(m.terminal, false);
+  it('waits until the talk is merged', () => {
+    const m = derive(snap(Object.assign({ pipeline: true }, SET_UP)));
+    assert.strictEqual(m.stages[4].state, 'waiting');
+    assert.deepStrictEqual(m.stages[4].links, []);
+  });
+
+  describe('from the merge on, the start is there whatever the EN check is doing', () => {
+    const going = (over) => merged(Object.assign({ talk: META_TALK, pipeline: true, pipelineRun: null }, over));
+    const justMerged = (over) => {
+      const s = going(over);
+      s.pull = Object.assign({}, s.pull, { merged_at: new Date(NOW - 30000).toISOString() });
+      return s;
+    };
+    const enStates = {
+      'en.waiting': justMerged({}),
+      'en.running': going({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [] }),
+      'en.whisper': going({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, false) }),
+      'en.landing': going({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, true) }),
+      'en.not_started': going({}),
+    };
+
+    for (const [enText, s] of Object.entries(enStates)) {
+      it(enText + ' keeps the EN check current and offers the start beside it', () => {
+        const m = derive(s);
+        assert.strictEqual(m.stages[3].textKey, 'add_progress.' + enText);
+        assert.strictEqual(m.current, 3);
+        assert.strictEqual(m.stages[4].state, 'action');
+        assert.deepStrictEqual(m.stages[4].links, [{ kind: 'start' }]);
+        assert.strictEqual(m.terminal, false);
+        assert.strictEqual(m.overall, enText === 'en.not_started' ? 'failed' : 'running');
+        assert.strictEqual(m.eyebrow, undefined);
+      });
+    }
+
+    it('polls at the EN check\'s own pace: an unused start changes nothing', () => {
+      const ctx = { sinceStartMs: 600000, errors: 0 };
+      assert.strictEqual(nextPollMs(derive(enStates['en.running']), ctx), 10000);
+      assert.strictEqual(nextPollMs(derive(enStates['en.whisper']), ctx), 30000);
+      assert.strictEqual(nextPollMs(derive(enStates['en.landing']), ctx), 60000);
+      assert.strictEqual(nextPollMs(derive(enStates['en.not_started']), ctx), 60000);
+    });
+
+    it('a run started then shows from the click, with the EN check still current', () => {
+      const dispatched = { since: NOW - 5000, run: { id: 40, status: 'queued', conclusion: null, html_url: 'https://github.com/x/actions/runs/40' } };
+      const m = derive(enStates['en.whisper'], { dispatched });
+      assert.deepStrictEqual(states(m).slice(3), ['running', 'running']);
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.queued');
+      assert.strictEqual(m.current, 3);
+    });
+
+    it('a failed run offers another start without waiting for the verdict', () => {
+      const m = derive(going({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [],
+        pipelineRun: pipeRun({ status: 'completed', conclusion: 'failure' }) }));
+      assert.deepStrictEqual(states(m).slice(3), ['running', 'failed']);
+      assert.deepStrictEqual(m.stages[4].links.map((l) => l.kind), ['run', 'start']);
+      assert.strictEqual(m.terminal, false);
+      assert.strictEqual(m.overall, 'running');
+    });
+
+    it('a translation already on main is no offer, and the EN check still ends the view', () => {
+      const talk = Object.assign({}, META_TALK, { _transcriptSha: { en: 't1', uk: 'u1' } });
+      const m = derive(going({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk }));
+      assert.strictEqual(m.stages[4].state, 'done');
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.present');
+      assert.strictEqual(m.terminal, false);
+      assert.strictEqual(m.current, 3);
+    });
   });
 
   it('a clean verdict hands the start to the operator and keeps the view open', () => {
@@ -762,13 +823,14 @@ describe('deriveStages: the pipeline stage', () => {
     assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer');
   });
 
-  it('a failed verdict offers nothing: the sources the pipeline builds from could not be read', () => {
+  it('a failed verdict offers the run as attention does, saying what the check could not do', () => {
     const m = derive(verdictSnap('failed'));
-    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'skipped']);
-    assert.strictEqual(m.overall, 'attention');
-    assert.strictEqual(m.terminal, true);
-    assert.strictEqual(m.pipelineHeld, true);
-    assert.deepStrictEqual(m.stages[4].links, []);
+    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'action']);
+    assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer_failed');
+    assert.deepStrictEqual(m.stages[4].links, [{ kind: 'start' }, { kind: 'findings', href: '#/review/' + TALK + '/findings' }]);
+    assert.strictEqual(m.overall, 'action');
+    assert.strictEqual(m.terminal, false);
+    assert.strictEqual(m.current, 4);
   });
 
   it('follows a queued and a running run, with its link', () => {
@@ -888,10 +950,30 @@ describe('deriveStages: the pipeline stage', () => {
     it('every 30 s while the pipeline runs', () => {
       assert.strictEqual(nextPollMs(derive(verdictSnap('clean', { pipelineRun: pipeRun() })), ctx), 30000);
     });
-    it('stops at a finished, failed or withheld pipeline', () => {
+    it('stops at a finished or failed pipeline', () => {
       assert.strictEqual(nextPollMs(derive(verdictSnap('clean', { pipelineRun: pipeRun({ status: 'completed', conclusion: 'success' }) })), ctx), null);
       assert.strictEqual(nextPollMs(derive(verdictSnap('clean', { pipelineRun: pipeRun({ status: 'completed', conclusion: 'failure' }) })), ctx), null);
-      assert.strictEqual(nextPollMs(derive(verdictSnap('failed')), ctx), null);
+    });
+    it('once a minute for every verdict the start waits behind', () => {
+      for (const verdict of ['attention', 'failed']) assert.strictEqual(nextPollMs(derive(verdictSnap(verdict)), ctx), 60000, verdict);
+    });
+
+    describe('with both stages going, at the faster of the two paces', () => {
+      const enGoing = (over) => merged(Object.assign({ talk: META_TALK, pipeline: true, pipelineRun: pipeRun() }, over));
+      it('30 s under an EN check that has no run going and would be asked once a minute', () => {
+        const idle = enGoing({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, true) });
+        assert.strictEqual(nextPollMs(derive(idle), ctx), 30000);
+        assert.strictEqual(nextPollMs(derive(enGoing({})), ctx), 30000, 'the EN check never started');
+      });
+      it('10 s while the EN check compares, 30 s while whisper listens', () => {
+        assert.strictEqual(nextPollMs(derive(enGoing({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [] })), ctx), 10000);
+        assert.strictEqual(nextPollMs(derive(enGoing({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, false) })), ctx), 30000);
+      });
+      it('back at the EN check\'s pace once the pipeline run is over', () => {
+        const over = enGoing({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: whisperJobs(true, true),
+          pipelineRun: pipeRun({ status: 'completed', conclusion: 'success' }) });
+        assert.strictEqual(nextPollMs(derive(over), ctx), 60000);
+      });
     });
   });
 });
@@ -958,14 +1040,60 @@ describe('renderProgress: the pipeline stage', () => {
     assert.ok(h.includes('add-thread__stop--failed'));
   });
 
-  it('a withheld pipeline keeps the EN verdict in focus and says why there is no start', () => {
+  it('a failed verdict: the start leads, next to the findings and the reason to read them first', () => {
     const s = fx('attention').snapshot;
     const h = render(Object.assign({}, s, { record: Object.assign({}, s.record, { verdict: 'failed' }), pipeline: true, pipelineRun: null }));
     assert.strictEqual(stops(h), 5);
-    assert.ok(h.includes(uk('add_progress.en.failed')));
-    assert.ok(h.includes(uk('add_progress.note.pipeline_held')));
-    assert.ok(h.includes('add-thread__stop--skipped'));
-    assert.ok(!h.includes('data-progress-run'));
+    assert.match(h, /class="btn btn--primary" data-progress-run>/);
+    assert.ok(h.includes(uk('add_progress.pipeline.offer_failed')));
+    assert.ok(h.includes('href="#/review/' + s.talkId + '/findings"'));
+    assert.strictEqual((h.match(/btn--primary/g) || []).length, 1);
+    assert.ok(!h.includes('add-thread__stop--skipped'));
+  });
+
+  describe('while the EN check is still the page\'s subject', () => {
+    const START = /<button type="button" class="btn btn--ghost" data-progress-run>(<svg.*?<\/svg>)Запустити пайплайн<\/button>/;
+
+    it('the start is a second action in its card: the way home stays the one primary', () => {
+      const h = html('pipeline_early');
+      assert.strictEqual(stops(h), 5);
+      assert.ok(h.includes('Крок 4/5'), 'the EN check is the current step');
+      assert.ok(h.includes(uk('add_progress.en.whisper.head')));
+      assert.match(h, START);
+      assert.strictEqual((h.match(/btn--primary/g) || []).length, 1);
+      assert.ok(h.indexOf(uk('add_progress.btn.home')) < h.indexOf('data-progress-run'), 'after the primary action');
+      assert.ok(h.indexOf('data-progress-run') < h.indexOf('>Запуск EN-перевірки<'), 'before the EN check\'s own links');
+      assert.match(h, /add-thread__stop--running[^>]*aria-current="step"/);
+      assert.ok(h.includes('add-thread__stop--action'), 'the pipeline stop shows it can be started');
+    });
+
+    it('says the check is still comparing what the pipeline would build from', () => {
+      const h = html('pipeline_early');
+      assert.ok(h.includes(uk('add_progress.note.pipeline_early')));
+      assert.ok(h.includes(uk('add_progress.note.leave')));
+    });
+
+    it('a pipeline run already going is linked from the same card', () => {
+      const s = fx('pipeline_early').snapshot;
+      const h = render(Object.assign({}, s, { pipelineRun: pipeRun() }));
+      assert.ok(h.includes('href="' + pipeRun().html_url + '"'));
+      assert.ok(h.includes('>Запуск пайплайна<'));
+      assert.ok(!h.includes('data-progress-run'));
+      assert.ok(!h.includes(uk('add_progress.note.pipeline_early')));
+    });
+
+    it('a failed pipeline run brings its log and another start', () => {
+      const s = fx('pipeline_early').snapshot;
+      const h = render(Object.assign({}, s, { pipelineRun: pipeRun({ status: 'completed', conclusion: 'failure' }) }));
+      assert.ok(h.includes('href="' + pipeRun().html_url + '"'));
+      assert.match(h, /class="btn btn--ghost" data-progress-run>Запустити ще раз<\/button>/);
+    });
+
+    it('everyone else sees the same card without it', () => {
+      const h = html('whisper');
+      assert.ok(!h.includes('data-progress-run'));
+      assert.ok(h.includes(uk('add_progress.note.listed')));
+    });
   });
 
   it('the live region and the tab follow the pipeline', () => {
@@ -988,6 +1116,8 @@ describe('renderProgress: the pipeline stage', () => {
       { pipelineRun: null, talk: withSrt, record: { verdict: 'clean', inputs: expectedInputs(withSrt) } },
       { pipelineRun: null, record: Object.assign({}, s.record, { verdict: 'attention' }) },
       { pipelineRun: null, record: Object.assign({}, s.record, { verdict: 'failed' }) },
+      { pipelineRun: null, record: null, checkRun: Object.assign({}, s.checkRun, { status: 'in_progress', conclusion: null }) },
+      { pipelineRun: null, record: null, checkRun: null },
     ];
     for (const over of variants) {
       for (const lang of ['uk', 'en']) {

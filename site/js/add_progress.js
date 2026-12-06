@@ -434,8 +434,12 @@ function _hasPipelineResults(talk) {
     || Object.keys(talk._srtSha || {}).some(function (k) { return /\/uk$/.test(k); }));
 }
 
+var OFFER_TEXT = { attention: 'pipeline.offer_attention', failed: 'pipeline.offer_failed' };
+
 // en: the model the first four stages came to. The start is the operator's own
-// decision, so the view stays open past the EN verdict until a run has ended.
+// decision at every point of the EN check: the check informs it and gates
+// nothing. So the start is there from the merge on, and the view stays open
+// past the EN verdict until a run has ended.
 function _pipeline(snap, en, now, dispatched) {
   var st = en.stages, stage = st[st.length - 1];
   var finish = function (overall, terminal, extra) {
@@ -463,26 +467,19 @@ function _pipeline(snap, en, now, dispatched) {
       _set(stage, 'failed', state === 'cancelled' ? 'pipeline.cancelled' : 'pipeline.failed',
         Object.assign({ links: runLink.concat([{ kind: 'start' }]) }, times));
     }
-    // A run started from the talk's card can be ahead of the EN check; the check still decides first.
+    // A run can be ahead of the EN check; the page stays the check's until it has its verdict.
     if (!en.verdict) return finish(en.overall, false);
     if (going) return finish('running', false, { eyebrow: 'pipeline' });
     return state === 'success' ? finish('done', true, { eyebrow: 'pipeline_done' }) : finish('failed', true);
   }
-  if (!en.verdict) return finish(en.overall, en.terminal);
   // The list goes back a hundred runs. Past that, what a run left on main is the only sign there was one.
   if (_hasPipelineResults(snap.talk)) {
     _set(stage, 'done', 'pipeline.present');
-    return finish(en.overall, true);
+    return finish(en.overall, en.terminal);
   }
-  // `failed` is a source the check could not read, and the pipeline translates and times from the same ones.
-  if (en.verdict === 'failed') {
-    _set(stage, 'skipped', 'pipeline.skipped');
-    return finish(en.overall, true, { pipelineHeld: true });
-  }
-  var attention = en.verdict === 'attention';
-  _set(stage, 'action', attention ? 'pipeline.offer_attention' : 'pipeline.offer', { links: [{ kind: 'start' }]
-    .concat(attention ? [{ kind: 'findings', href: _ap.findingsHref(id) }] : []) });
-  return finish('action', false, { eyebrow: 'done' });
+  var findings = OFFER_TEXT[en.verdict] ? [{ kind: 'findings', href: _ap.findingsHref(id) }] : [];
+  _set(stage, 'action', OFFER_TEXT[en.verdict] || 'pipeline.offer', { links: [{ kind: 'start' }].concat(findings) });
+  return en.verdict ? finish('action', false, { eyebrow: 'done' }) : finish(en.overall, false);
 }
 
 // The stages the talk card hands openPipelineDialog (its defaults read them),
@@ -518,6 +515,10 @@ function nextPollMs(model, ctx) {
     base = model.whisper && model.whisper.done < model.whisper.total ? POLL_WHISPER_MS
       : model.checkIdle ? POLL_SLOW_MS : POLL_MS;
   } else base = ctx.sinceStartMs < FAST_WINDOW_MS ? POLL_FAST_MS : POLL_MS;
+  // A pipeline run under an EN check that is idle or never started would
+  // otherwise be asked about at that check's once a minute.
+  var last = model && model.stages[model.stages.length - 1];
+  if (last && last.key === PIPELINE_STAGE && last.state === 'running') base = Math.min(base, POLL_PIPELINE_MS);
   return Math.min(POLL_SLOW_MS, base * Math.pow(2, ctx.errors || 0));
 }
 
@@ -528,8 +529,8 @@ var FOCUS_TEXT_KEYS = [
   'merge.running', 'merge.running_manual', 'merge.failed', 'merge.manual', 'merge.stuck',
   'en.waiting', 'en.running', 'en.whisper', 'en.whisper_long', 'en.landing', 'en.not_started',
   'en.clean', 'en.attention', 'en.failed', 'en.nothing', 'en.not_on_main', 'pr_closed', 'mismatch',
-  'pipeline.offer', 'pipeline.offer_attention', 'pipeline.queued', 'pipeline.running', 'pipeline.done',
-  'pipeline.failed', 'pipeline.cancelled', 'pipeline.present',
+  'pipeline.offer', 'pipeline.offer_attention', 'pipeline.offer_failed', 'pipeline.queued', 'pipeline.running',
+  'pipeline.done', 'pipeline.failed', 'pipeline.cancelled', 'pipeline.present',
 ];
 // The start is the talk card's own action, so it goes under the card's own name.
 var START_LABEL_KEY = 'op.run_pipeline';
@@ -544,7 +545,7 @@ var PROGRESS_STRING_KEYS = [].concat(
   ['setup', 'merge', 'en', 'whisper', 'pipeline'].map(function (k) { return 'add_progress.typ.' + k; }),
   ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'link.pr', 'link.setup_commit', 'link.run.setup',
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
-    'note.total', 'note.pipeline_offer', 'note.pipeline_held', 'stamp', 'trail.title', 'step_of']
+    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'stamp', 'trail.title', 'step_of']
     .map(function (k) { return 'add_progress.' + k; }),
   [START_LABEL_KEY]
 );
@@ -668,22 +669,31 @@ function renderProgress(model, view) {
       + '</span>' + (focusStage.key === 'pr' ? '' : '<span class="add-focus__typ">' + say('add_progress.typ.' + typ) + '</span>') + '</p>';
   }
   // The start opens a dialog on this page, so it is a button the page listens
-  // for, not a link. Offered, it is the one primary action; after a failed run
-  // it only stands next to that run's log.
-  var startLeads = focusStage.state === 'action' && focusStage.links.some(function (l) { return l.kind === 'start'; });
-  var startButton = function () {
-    return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost') + '" data-progress-run>'
-      + (startLeads ? _icon('play', 16) + say(START_LABEL_KEY) : say('add_progress.btn.run_again')) + '</button>';
+  // for, not a link. It is the one primary action only once the pipeline is
+  // what the page is about. Beside an EN check still going it is a second
+  // action: the card stays the check's, and waiting for its verdict stays the
+  // default. After a failed run it stands next to that run's log.
+  var lastStage = model.stages[model.stages.length - 1];
+  var pipelineStage = lastStage.key === PIPELINE_STAGE ? lastStage : null;
+  var startLeads = onPipeline && focusStage.state === 'action';
+  var actionsOf = function (stage) {
+    return stage.links.map(function (link) {
+      if (link.kind === 'start') {
+        return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost') + '" data-progress-run>'
+          + (stage.state === 'action' ? _icon('play', 16) + say(START_LABEL_KEY) : say('add_progress.btn.run_again'))
+          + '</button>';
+      }
+      return anchor(link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost', link.href, linkLabel(link, stage.key, true));
+    });
   };
-  var actions = startLeads ? [startButton()] : [];
-  if (model.homeHref) {
-    actions.push(anchor(startLeads ? 'btn btn--ghost' : 'btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list'));
-  }
-  focusStage.links.forEach(function (link) {
-    if (link.kind === 'start') { if (!startLeads) actions.push(startButton()); return; }
-    var cls = link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost';
-    actions.push(anchor(cls, link.href, linkLabel(link, focusStage.key, true)));
-  });
+  // A done pipeline already has its row in the trail below.
+  var pipelineAside = !onPipeline && pipelineStage && pipelineStage.state !== 'done' ? pipelineStage : null;
+  var home = model.homeHref
+    ? [anchor(startLeads ? 'btn btn--ghost' : 'btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list')] : [];
+  var own = actionsOf(focusStage);
+  // A leading start is its stage's first link, and goes before the way home.
+  var actions = startLeads ? own.slice(0, 1).concat(home, own.slice(1))
+    : home.concat(pipelineAside ? actionsOf(pipelineAside) : [], own);
   var focus = '<div class="add-focus add-focus--' + tone + '">'
     + '<span class="add-focus__mark" aria-hidden="true">' + mark + '</span><div>'
     + '<p class="add-focus__kicker">' + kicker + '</p>'
@@ -706,12 +716,12 @@ function renderProgress(model, view) {
   // The total is the time it took to add the talk; a pipeline started whenever
   // the operator chose to is no part of it.
   var first = model.stages[0].startedAt, last = focusStage.endedAt;
-  var note = model.terminal ? [
-    finished && !onPipeline && first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '',
-    model.pipelineHeld ? say('add_progress.note.pipeline_held') : '',
-  ].filter(Boolean).join(' ')
+  var startAside = !!pipelineAside && pipelineAside.state === 'action';
+  var note = model.terminal
+    ? (finished && !onPipeline && first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
     : onPipeline ? say(focusStage.state === 'action' ? 'add_progress.note.pipeline_offer' : 'add_progress.note.leave')
-      : say(model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet') + ' ' + say('add_progress.note.leave');
+      : say(startAside ? 'add_progress.note.pipeline_early' : model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet')
+        + ' ' + say('add_progress.note.leave');
   var stamp = new Date(v.updatedAt).toTimeString().slice(0, 8);
   var meta = [v.date, v.location].filter(Boolean).join(' · ');
 
@@ -810,6 +820,9 @@ var PROGRESS_FIXTURES = {
     snap.pull = Object.assign({}, snap.pull, { auto_merge: null });
     return snap;
   })(), opts: { now: Date.parse('2026-12-06T10:08:00Z') }, view: _FX_VIEW },
+  pipeline_early: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { status: 'in_progress', conclusion: null }),
+    checkJobs: _fxWhisperJobs(false), talk: Object.assign({}, _FX_TALK_FILES, { _whisperSha: {} }),
+    pipeline: true, pipelineRun: null }), opts: { now: _FX_NOW }, view: _FX_VIEW },
   pipeline_offer: { snapshot: _fxOperator(null), opts: { now: _FX_NOW }, view: _FX_VIEW },
   pipeline_running: { snapshot: _fxOperator({ status: 'in_progress', conclusion: null }),
     opts: { now: Date.parse('2026-12-06T11:02:00Z') }, view: _FX_VIEW },
