@@ -62,6 +62,12 @@ class SpaHTTPServer(http.server.ThreadingHTTPServer):
     def __init__(self, server_address, handler, *args, **kwargs):
         super().__init__(server_address, _keeping_connections(handler), *args, **kwargs)
 
+    def serve_forever(self, poll_interval=0.01):
+        # shutdown() returns only when this loop next looks for it. At the
+        # standard 0.5 s a browser test that serves the page for itself spent
+        # a quarter of a second of every run waiting for its server to stop.
+        super().serve_forever(poll_interval)
+
 
 def _keeping_connections(handler):
     if isinstance(handler, functools.partial):
