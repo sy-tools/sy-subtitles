@@ -146,11 +146,14 @@ f.title = document.title;
 document.body.appendChild(f);
 f.focus();"""
 
-# The app fills the page. The page's own background is what a phone shows in
-# the bands it leaves around it (the notch, in landscape), where the app's
-# safe-area padding cannot reach from inside a frame: the player surface
-# (--bg3), in the link's theme, as the app pads them. color-scheme keeps the
-# moment before the tokens load from flashing white on a dark screen.
+# The app fills the page, and the page the whole screen: it is laid out under
+# the notch too (viewport-fit=cover in page_html), or an iPhone paints the
+# bands it leaves beside the page black (a Home Screen app launched upright and
+# then turned). The frame passes the safe areas on to the app, whose own
+# padding keeps the picture clear of the notch. The page's background is the
+# player surface (--bg3) in the link's theme, the colour the app pads those
+# bands with. color-scheme keeps the moment before the tokens load from
+# flashing white on a dark screen.
 # A phone's browser hides its bars only as the page scrolls, and an iPhone's
 # has no other way to give a video the screen: so the page is as tall as the
 # screen with the bars away (lvh) and scrolls by just their height. The frame
@@ -169,8 +172,8 @@ _STYLE = (
 # manifest's start_url, which one static file per video cannot make carry the
 # link's choices. So the page declares itself an app with Apple's own tags and
 # no manifest. black-translucent is the one status bar style that leaves the
-# whole screen to the page; the bands it does not lay out are painted by the
-# page's background, as the notch is (_STYLE).
+# whole screen to the page, the status bar's strip included, as the notch's
+# bands are left to it (_STYLE).
 _HOME_SCREEN_TAGS = (
     ("apple-mobile-web-app-capable", "yes"),
     ("mobile-web-app-capable", "yes"),
@@ -229,7 +232,7 @@ def page_html(page: SharePage, pages_base: str) -> str:
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{_esc(page.title)}</title>
 {metas}
 <link rel="apple-touch-icon" href="../../icon.png">
