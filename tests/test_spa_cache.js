@@ -2049,9 +2049,13 @@ function languagesMissing(key) {
 // The declaration as it is written. The parsed table cannot show a key spelled
 // twice in one language, nor where the table ends and other code begins.
 function i18nTableSource() {
+  return i18nModuleDeclaration('I18N');
+}
+
+function i18nModuleDeclaration(name) {
   var text = require('fs').readFileSync('site/' + I18N_MODULE, 'utf8');
-  var m = text.match(/^var I18N = \{[\s\S]*?\n\};/m);
-  assert.ok(m, 'the I18N declaration was not found in ' + I18N_MODULE);
+  var m = text.match(new RegExp('^var ' + name + ' = \\{[\\s\\S]*?\\n\\};', 'm'));
+  assert.ok(m, 'the ' + name + ' declaration was not found in ' + I18N_MODULE);
   return m[0];
 }
 
@@ -2100,6 +2104,13 @@ describe('i18n: where the table lives', () => {
     assert.ok(loadedScripts().some(s => s.name === I18N_MODULE), 'index.html must load ' + I18N_MODULE);
     assert.deepStrictEqual(sourcesMentioning(/\bI18N\s*=(?!=)/, [I18N_MODULE]), [],
       'a table declared a second time would replace this one');
+  });
+
+  it('holds the plural word forms too, declared nowhere else', () => {
+    assert.deepStrictEqual(require('../site/js/i18n_strings').PLURALS.uk.markers,
+      { one: 'маркер', few: 'маркери', many: 'маркерів' });
+    assert.deepStrictEqual(sourcesMentioning(/\bPLURALS\s*=(?!=)/, [I18N_MODULE]), [],
+      'plural forms are interface text, and interface text lives in ' + I18N_MODULE);
   });
 
   it('is declared before the first line that reads it', () => {
@@ -3066,11 +3077,13 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
   // { name: [literal, …] } for every app script holding a Cyrillic literal.
   function cyrillicLiterals() {
     var found = {};
-    var table = i18nTableSource();
+    var tables = [i18nTableSource(), i18nModuleDeclaration('PLURALS')];
     appScripts().forEach(function(src) {
-      // The I18N table is the one place Cyrillic literals legitimately live,
-      // and it is excused in its own file only.
-      var scanned = src.name === I18N_MODULE ? src.text.replace(table, '') : src.text;
+      // The I18N and PLURALS tables are the one place Cyrillic literals
+      // legitimately live, and they are excused in their own file only.
+      var scanned = src.name === I18N_MODULE
+        ? tables.reduce(function(text, table) { return text.replace(table, ''); }, src.text)
+        : src.text;
       var litRe = /(['"])((?:\\.|(?!\1).)*?)\1/g;
       var m;
       while ((m = litRe.exec(scanned)) !== null) {
