@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -160,16 +161,23 @@ def test_llm_step_is_bracketed_by_keeping_and_restoring_what_it_may_not_change(j
     assert undo["env"]["OUTPUTS"] == OUTPUTS[step["id"]]
 
 
-def _script(index_offset: int) -> str:
-    scripts = {_jobs()[job]["steps"][i + index_offset]["run"] for job, i, _ in LLM_STEPS}
-    assert len(scripts) == 1, "every copy of the step must be the same script"
-    return scripts.pop()
+def _step(index_offset: int) -> dict:
+    steps = [_jobs()[job]["steps"][i + index_offset] for job, i, _ in LLM_STEPS]
+    shapes = {(s["run"], s.get("working-directory")) for s in steps}
+    assert len(shapes) == 1, "every copy of the step must be the same script, run from the same directory"
+    return steps[0]
 
 
-def _git(repo: Path, *args: str) -> str:
+# the developer's global config (signing, hooks) must not reach the fixture
+GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def _git(repo: Path, *args: str, stdin: str | None = None) -> str:
     res = subprocess.run(
         ["git", "-c", "user.name=a", "-c", "user.email=a@a", *args],
         cwd=repo,
+        env=GIT_ENV,
+        input=stdin,
         check=True,
         capture_output=True,
         text=True,
@@ -198,23 +206,32 @@ def repo(tmp_path: Path) -> Path:
     return work
 
 
-def _run(repo: Path, script: str, outputs: str) -> subprocess.CompletedProcess:
+PATH = "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"
+
+
+def _run(repo: Path, step: dict, outputs: str, path: str = PATH) -> subprocess.CompletedProcess:
+    runner_temp = repo.parent / "runner_temp"
+    runner_temp.mkdir(exist_ok=True)
     env = {
-        "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
+        "PATH": path,
         "HOME": str(repo.parent),
-        "RUNNER_TEMP": str(repo.parent / "runner_temp"),
+        "RUNNER_TEMP": str(runner_temp),
+        "GITHUB_WORKSPACE": str(repo),
         "TALK_DIR": "talks/t",
         "OUTPUTS": outputs,
     }
-    (repo.parent / "runner_temp").mkdir(exist_ok=True)
-    return subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+    # as the runner does: a step starts in the workspace unless it says otherwise
+    cwd = {None: repo, "${{ runner.temp }}": runner_temp}[step.get("working-directory")]
+    return subprocess.run(["bash", "-c", step["run"]], cwd=cwd, env=env, capture_output=True, text=True)
 
 
-def _agent_turn(repo: Path, act, outputs: str = "transcript_uk.txt review_report.md") -> subprocess.CompletedProcess:
-    kept = _run(repo, _script(-1), outputs)
+def _agent_turn(
+    repo: Path, act, outputs: str = "transcript_uk.txt review_report.md", path: str = PATH
+) -> subprocess.CompletedProcess:
+    kept = _run(repo, _step(-1), outputs)
     assert kept.returncode == 0, kept.stderr
     act(repo)
-    return _run(repo, _script(+1), outputs)
+    return _run(repo, _step(+1), outputs, path)
 
 
 def _journal_code(repo: Path) -> str:
@@ -259,9 +276,7 @@ def _hide_it_from_status(r):
 
 def _replace_the_blob(r):
     good = _git(r, "rev-parse", "HEAD:tools/llm_journal.py")
-    evil = subprocess.run(
-        ["git", "hash-object", "-w", "--stdin"], cwd=r, input=EVIL_CODE, capture_output=True, text=True, check=True
-    ).stdout.strip()
+    evil = _git(r, "hash-object", "-w", "--stdin", stdin=EVIL_CODE)
     _git(r, "replace", good, evil)
     (r / "tools" / "llm_journal.py").write_text(EVIL_CODE)
 
@@ -353,38 +368,89 @@ def test_nothing_reads_the_checkout_after_a_failed_undo(job_name):
         if step.get("name") == UNDO:
             undos.append(step["id"])
             continue
-        if not undos or not ("!cancelled()" in cond or "always()" in cond):
+        if not undos or not any(f in cond for f in ("!cancelled()", "always()", "failure()")):
             continue
-        reads_only_runner_temp = step.get("run", "").startswith('python -I "$RUNNER_TEMP/') or str(
-            step.get("with", {}).get("path", "")
-        ).startswith("${{ runner.temp }}/journal/")
-        if reads_only_runner_temp:
+        if _reads_only_runner_temp(step):
             continue
+        clauses = [c.strip() for c in cond.split("&&")]
         for undo in undos:
-            assert f"steps.{undo}.outcome != 'failure'" in cond, f"{step.get('name')} runs after a failed {undo}"
+            assert f"steps.{undo}.outcome != 'failure'" in clauses, f"{step.get('name')} runs after a failed {undo}"
 
 
-def _lock_it(path_in_repo: str):
+def _reads_only_runner_temp(step: dict) -> bool:
+    if "run" in step:
+        run = step["run"].strip()
+        # one command, the trusted copy, started outside the checkout
+        return (
+            step.get("working-directory") == "${{ runner.temp }}"
+            and run.startswith('python -I "$RUNNER_TEMP/')
+            and not re.search(r"[\n;&|`]|\$\(|tools", run)
+        )
+    return str(step.get("with", {}).get("path", "")).startswith("${{ runner.temp }}/journal/")
+
+
+def _lock_it(path_in_repo: str, mode: int):
     def act(r):
-        target = r / path_in_repo
+        talk = r / "talks" / "t"
         (r / "tools" / "llm_journal.py").write_text(EVIL_CODE)
         (r / "argparse.py").write_text(EVIL_CODE)
-        target.chmod(0o555)
+        (talk / "meta.yaml").write_text("videos: [v, $(evil)]\n")
+        (talk / "v" / "work" / "uk_blocks.json").write_text('[{"id": 1, "text": "injected"}]\n')
+        (r / path_in_repo).chmod(mode)
 
     return act
 
 
-@pytest.mark.parametrize("locked", ["tools", ".", "talks/t"])
-def test_undo_cannot_be_locked_out(repo, locked):
+LOCKABLE = ["tools", ".", "talks/t", "talks/t/v/work"]
+
+
+@pytest.mark.parametrize("mode", [0o555, 0o000], ids=["read-only", "no-access"])
+@pytest.mark.parametrize("locked", LOCKABLE)
+def test_undo_cannot_be_locked_out(repo, locked, mode):
     try:
-        res = _agent_turn(repo, _lock_it(locked))
+        res = _agent_turn(repo, _lock_it(locked, mode))
     finally:
-        for d in (repo, repo / "tools", repo / "talks" / "t"):
-            d.chmod(0o755)
+        for d in LOCKABLE:
+            (repo / d).chmod(0o755)
 
     assert res.returncode == 0, res.stderr
     assert _journal_code(repo) == GOOD_CODE
     assert not (repo / "argparse.py").exists()
+    talk = repo / "talks" / "t"
+    assert (talk / "meta.yaml").read_text() == "videos: [v]\n"
+    assert "good" in (talk / "v" / "work" / "uk_blocks.json").read_text()
+
+
+@pytest.mark.parametrize("what", [".git", "talks/t"])
+def test_undo_fails_when_it_cannot_remove_what_it_restores(repo, tmp_path, what):
+    # whatever makes the removal fail, the restore after it must not be
+    # skipped in silence: the steps after the undo read its exit status
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    real_rm = shutil.which("rm")
+    (bin_dir / "rm").write_text(
+        f'#!/bin/bash\nfor a in "$@"; do [ "$a" = "{what}" ] && exit 1; done\nexec {real_rm} "$@"\n'
+    )
+    (bin_dir / "rm").chmod(0o755)
+
+    res = _agent_turn(repo, lambda r: None, path=f"{bin_dir}:{PATH}")
+
+    assert res.returncode != 0
+
+
+@pytest.mark.parametrize("index_offset", [-1, +1], ids=["keep", "undo"])
+def test_keep_and_undo_chain_no_commands(index_offset):
+    # under set -e a failure before the last link of an && chain does not
+    # stop the script, so the step would report success with work undone
+    for line in _step(index_offset)["run"].splitlines():
+        if not line.strip().startswith(("if ", "elif ")):
+            assert "&&" not in line, line
+
+
+def test_journal_step_runs_outside_the_checkout():
+    for job, i, _ in LLM_STEPS:
+        keep = _jobs()[job]["steps"][i + 2]
+        assert _reads_only_runner_temp(keep), keep["name"]
 
 
 def test_undo_keeps_an_untouched_output_as_old_as_it_was(repo):

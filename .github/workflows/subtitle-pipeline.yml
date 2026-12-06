@@ -421,7 +421,8 @@ jobs:
         run: |
           set -euo pipefail
           before="$RUNNER_TEMP/before-agent"
-          rm -rf "$before" && mkdir -p "$before"
+          rm -rf "$before"
+          mkdir -p "$before"
           cp -a .git "$before/git"
           cp -a "$TALK_DIR" "$before/talk"
 
@@ -447,18 +448,24 @@ jobs:
       # upload would follow a symlink out of the checkout. The agent can make
       # this step fail (a full disk, a mode it set), so the steps after it
       # that run under !cancelled() wait for its success; outputs keep their
-      # mtime for the review guard.
+      # mtime for the review guard. It starts in RUNNER_TEMP, as the journal
+      # steps do: the agent can take search permission off the checkout root,
+      # and a step cannot even start in a directory it cannot enter.
       - name: Undo what the agent may not change
         id: undo_translate
         if: "!cancelled() && steps.translate.outcome != 'skipped'"
         env:
           TALK_DIR: talks/${{ matrix.talk_id }}
           OUTPUTS: transcript_uk.txt
+        working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
           before="$RUNNER_TEMP/before-agent"
+          chmod u+rwx "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
           chmod -R u+rwX .
-          rm -rf .git && cp -a "$before/git" .git
+          rm -rf .git
+          cp -a "$before/git" .git
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
           outside=(-- . ":(exclude)$TALK_DIR")
           changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
@@ -477,10 +484,12 @@ jobs:
               echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
               status=1
             elif [ -f "$path" ]; then
-              mkdir -p "$kept/$(dirname "$out")" && cp -p "$path" "$kept/$out"
+              mkdir -p "$kept/$(dirname "$out")"
+              cp -p "$path" "$kept/$out"
             fi
           done
-          rm -rf "$TALK_DIR" && cp -a "$before/talk" "$TALK_DIR"
+          rm -rf "$TALK_DIR"
+          cp -a "$before/talk" "$TALK_DIR"
           cp -a "$kept/." "$TALK_DIR/"
           exit "$status"
 
@@ -489,6 +498,7 @@ jobs:
         env:
           JOURNAL: ${{ steps.translate.outputs.execution_file }}
           GITHUB_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}
         run: python -I "$RUNNER_TEMP/llm_journal.py" "$JOURNAL" "$RUNNER_TEMP/journal/translate.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
 
       - name: Upload the translate journal
@@ -561,7 +571,8 @@ jobs:
         run: |
           set -euo pipefail
           before="$RUNNER_TEMP/before-agent"
-          rm -rf "$before" && mkdir -p "$before"
+          rm -rf "$before"
+          mkdir -p "$before"
           cp -a .git "$before/git"
           cp -a "$TALK_DIR" "$before/talk"
 
@@ -587,11 +598,15 @@ jobs:
         env:
           TALK_DIR: talks/${{ matrix.talk_id }}
           OUTPUTS: transcript_uk.txt review_report.md
+        working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
           before="$RUNNER_TEMP/before-agent"
+          chmod u+rwx "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
           chmod -R u+rwX .
-          rm -rf .git && cp -a "$before/git" .git
+          rm -rf .git
+          cp -a "$before/git" .git
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
           outside=(-- . ":(exclude)$TALK_DIR")
           changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
@@ -610,10 +625,12 @@ jobs:
               echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
               status=1
             elif [ -f "$path" ]; then
-              mkdir -p "$kept/$(dirname "$out")" && cp -p "$path" "$kept/$out"
+              mkdir -p "$kept/$(dirname "$out")"
+              cp -p "$path" "$kept/$out"
             fi
           done
-          rm -rf "$TALK_DIR" && cp -a "$before/talk" "$TALK_DIR"
+          rm -rf "$TALK_DIR"
+          cp -a "$before/talk" "$TALK_DIR"
           cp -a "$kept/." "$TALK_DIR/"
           exit "$status"
 
@@ -622,6 +639,7 @@ jobs:
         env:
           JOURNAL: ${{ steps.review.outputs.execution_file }}
           GITHUB_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}
         run: python -I "$RUNNER_TEMP/llm_journal.py" "$JOURNAL" "$RUNNER_TEMP/journal/review.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
 
       - name: Upload the review journal
@@ -1074,7 +1092,8 @@ jobs:
         run: |
           set -euo pipefail
           before="$RUNNER_TEMP/before-agent"
-          rm -rf "$before" && mkdir -p "$before"
+          rm -rf "$before"
+          mkdir -p "$before"
           cp -a .git "$before/git"
           cp -a "$TALK_DIR" "$before/talk"
 
@@ -1101,11 +1120,15 @@ jobs:
         env:
           TALK_DIR: talks/${{ needs.prepare-build.outputs.talk_id }}
           OUTPUTS: ${{ matrix.video_slug }}/work/timecodes.txt
+        working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
           before="$RUNNER_TEMP/before-agent"
+          chmod u+rwx "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
           chmod -R u+rwX .
-          rm -rf .git && cp -a "$before/git" .git
+          rm -rf .git
+          cp -a "$before/git" .git
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
           outside=(-- . ":(exclude)$TALK_DIR")
           changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
@@ -1124,10 +1147,12 @@ jobs:
               echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
               status=1
             elif [ -f "$path" ]; then
-              mkdir -p "$kept/$(dirname "$out")" && cp -p "$path" "$kept/$out"
+              mkdir -p "$kept/$(dirname "$out")"
+              cp -p "$path" "$kept/$out"
             fi
           done
-          rm -rf "$TALK_DIR" && cp -a "$before/talk" "$TALK_DIR"
+          rm -rf "$TALK_DIR"
+          cp -a "$before/talk" "$TALK_DIR"
           cp -a "$kept/." "$TALK_DIR/"
           exit "$status"
 
@@ -1136,6 +1161,7 @@ jobs:
         env:
           JOURNAL: ${{ steps.build_llm.outputs.execution_file }}
           GITHUB_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}
         run: python -I "$RUNNER_TEMP/llm_journal.py" "$JOURNAL" "$RUNNER_TEMP/journal/build.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
 
       - name: Upload the build journal
