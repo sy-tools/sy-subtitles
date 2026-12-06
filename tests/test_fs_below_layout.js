@@ -35,8 +35,6 @@ describe('belowFontPx', () => {
   });
 
   it('gives an upright screen the font it has turned on its side', () => {
-    // An upright phone's width is its short side: at 4% of that the text is
-    // too small to read without dragging it up every time.
     close(L.belowFontPx(390, 844, 1, G), L.belowFontPx(844, 390, 1, G));
     close(L.belowFontPx(390, 844, 1, G), 390 * (16 / 9) * G.fontWidthRatio);
     close(L.belowFontPx(1080, 1920, 1, G), 1920 * G.fontWidthRatio);

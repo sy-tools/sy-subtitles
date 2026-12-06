@@ -146,7 +146,8 @@
       scale: scale,
       // Of the frame's height, before the band's own cap: what --font-ratio
       // means for this layout (tools/burn_below.py scale_for_font_ratio).
-      fontRatio: Math.min(wh[0] / wh[1], g.belowFontAspectMax) * g.fontWidthRatio * scale,
+      fontRatio: Math.min(Math.max(wh[0], wh[1]), Math.min(wh[0], wh[1]) * g.belowFontAspectMax)
+        / wh[1] * g.fontWidthRatio * scale,
     };
   }
 

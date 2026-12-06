@@ -204,6 +204,17 @@ describe('resolveBelowRender', () => {
     close(r.fontRatio, (16 / 9) * G.fontWidthRatio);
   });
 
+  it('asks an upright frame for the font fullscreen draws on it', () => {
+    const L = require('../site/js/fs_below_layout');
+    for (const [w, h] of [[1920, 1080], [2520, 1080], [1440, 1080], [1000, 1000], [390, 844], [1080, 1920], [400, 1000]]) {
+      const r = B.resolveBelowRender(Object.assign({}, base,
+        { choice: { on: true, frame: 'screen', scale: null }, box: { w, h }, deviceScale: 1.3 }));
+      close(r.fontRatio * h, L.belowFontPx(w, h, 1.3, G), 1e-9);
+    }
+    const upright = B.resolveBelowRender(Object.assign({}, base, { choice: { on: true, frame: '9:16', scale: 1 } }));
+    close(upright.fontRatio, G.fontWidthRatio);
+  });
+
   it('keeps the size inside the handle\'s band', () => {
     assert.strictEqual(B.resolveBelowRender(Object.assign({}, base, { deviceScale: 9 })).scale, G.belowScaleMax);
     assert.strictEqual(B.resolveBelowRender(Object.assign({}, base, { deviceScale: NaN })).scale, 1);
