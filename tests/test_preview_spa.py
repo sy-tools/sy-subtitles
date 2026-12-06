@@ -4874,7 +4874,7 @@ class TestAddTalkForm:
         assert decode_video_ref(ref) == "https://vimeo.com/1234/abcd", meta[:400]
         assert "transcript_en_base64: |" in meta, meta[:400]
         assert "language: en" in meta, meta[:400]
-        assert "amruta.org" in opts["prBody"]
+        assert self.ADD_DATA["u"] in opts["prBody"]
 
     def test_create_pr_submit_via_real_form_submit(self, server, page):
         """Clicking the actual <button type="submit">Create PR</button> must
