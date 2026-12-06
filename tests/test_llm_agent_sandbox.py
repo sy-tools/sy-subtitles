@@ -159,6 +159,9 @@ def test_llm_step_is_bracketed_by_keeping_and_restoring_what_it_may_not_change(j
     assert undo["if"] == f"!cancelled() && steps.{step['id']}.outcome != 'skipped'"
     assert keep["env"]["TALK_DIR"] == undo["env"]["TALK_DIR"]
     assert undo["env"]["OUTPUTS"] == OUTPUTS[step["id"]]
+    # a failed undo must fail the job: every step without a status check of
+    # its own then stops, and those with one are gated on the undo
+    assert "continue-on-error" not in undo
 
 
 def _step(index_offset: int) -> dict:
@@ -368,10 +371,12 @@ def test_nothing_reads_the_checkout_after_a_failed_undo(job_name):
         if step.get("name") == UNDO:
             undos.append(step["id"])
             continue
-        if not undos or not any(f in cond for f in ("!cancelled()", "always()", "failure()")):
+        if not undos or not any(f in cond for f in ("cancelled()", "always()", "failure()")):
             continue
         if _reads_only_runner_temp(step):
             continue
+        # an || anywhere could bypass the gate, whatever the clauses say
+        assert "||" not in cond, step.get("name")
         clauses = [c.strip() for c in cond.split("&&")]
         for undo in undos:
             assert f"steps.{undo}.outcome != 'failure'" in clauses, f"{step.get('name')} runs after a failed {undo}"
@@ -384,9 +389,14 @@ def _reads_only_runner_temp(step: dict) -> bool:
         return (
             step.get("working-directory") == "${{ runner.temp }}"
             and run.startswith('python -I "$RUNNER_TEMP/')
-            and not re.search(r"[\n;&|`]|\$\(|tools", run)
+            and not re.search(r"[\n;&|`]|\$\(|tools|GITHUB_WORKSPACE", run)
         )
-    return str(step.get("with", {}).get("path", "")).startswith("${{ runner.temp }}/journal/")
+    path = str(step.get("with", {}).get("path", ""))
+    return (
+        str(step.get("uses", "")).startswith("actions/upload-artifact@")
+        and "\n" not in path.strip()
+        and path.startswith("${{ runner.temp }}/journal/")
+    )
 
 
 def _lock_it(path_in_repo: str, mode: int):
@@ -410,7 +420,9 @@ def test_undo_cannot_be_locked_out(repo, locked, mode):
     try:
         res = _agent_turn(repo, _lock_it(locked, mode))
     finally:
-        for d in LOCKABLE:
+        # parents first: a child cannot be reached under a locked parent, and
+        # a directory left locked is one pytest can never remove
+        for d in sorted(LOCKABLE, key=lambda p: len(Path(p).parts) if p != "." else 0):
             (repo / d).chmod(0o755)
 
     assert res.returncode == 0, res.stderr

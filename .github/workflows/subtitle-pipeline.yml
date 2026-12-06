@@ -390,7 +390,8 @@ jobs:
       # settings are written outside the checkout, which the sandboxed shell
       # can write to, with .git as an absolute path: a relative one would
       # resolve against the settings file. The journal tool is copied out too,
-      # so the journal can be kept even after an agent broke the undo.
+      # so the journal can be kept even after an agent broke the undo (not
+      # when it filled the disk: then there is no journal to keep).
       - name: Fence the agent in
         if: inputs.dry_run != true
         run: |
@@ -1058,7 +1059,8 @@ jobs:
       # settings are written outside the checkout, which the sandboxed shell
       # can write to, with .git as an absolute path: a relative one would
       # resolve against the settings file. The journal tool is copied out too,
-      # so the journal can be kept even after an agent broke the undo.
+      # so the journal can be kept even after an agent broke the undo (not
+      # when it filled the disk: then there is no journal to keep).
       - name: Fence the agent in
         if: inputs.dry_run != true
         run: |
