@@ -21,6 +21,7 @@ import http.server
 import re
 import socket
 import threading
+import time
 from contextlib import closing
 from pathlib import Path
 
@@ -179,6 +180,22 @@ def test_a_response_is_sent_whole_without_waiting_for_the_browser(shape, served)
                 assert kept.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY)
         finally:
             httpd.shutdown()
+
+
+def test_a_server_that_just_answered_stops_at_once(served):
+    """socketserver's loop looks for a shutdown every 0.5 s, so stopping a
+    server waits a quarter of a second on average — once per test for every
+    fixture that serves the page to one test, in every engine's lane."""
+    with SpaHTTPServer(("127.0.0.1", 0), _class_serving(served)) as httpd:
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        # An answered request proves the loop is running, and leaves it at the
+        # start of a fresh wait: the longest a shutdown can take.
+        with closing(http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)) as conn:
+            conn.request("GET", "/a.js")
+            assert conn.getresponse().read() == b"a"
+        asked = time.monotonic()
+        httpd.shutdown()
+        assert time.monotonic() - asked < 0.25
 
 
 def test_a_bare_server_opens_a_connection_for_every_request(served):
