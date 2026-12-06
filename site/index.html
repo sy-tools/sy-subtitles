@@ -51,6 +51,7 @@
 <script src="js/passphrase_gate.js"></script>
 <script src="js/github_auth.js"></script>
 <script src="js/github_api.js"></script>
+<script src="js/add_progress.js"></script>
 <script src="js/help_videos.js"></script>
 <script src="js/help_sheet.js"></script>
 <script src="js/help_admin.js"></script>
@@ -535,6 +536,9 @@
       <p style="color:var(--fg4);margin-bottom:24px;" data-i18n="add.parse_error_hint">The bookmarklet data could not be parsed. Try clicking the bookmarklet again on the amruta.org talk page.</p>
       <a href="#/" style="color:var(--link);" data-i18n="nav.back">&larr; Home</a>
     </div>
+    <!-- State 4: the talk's way after Create PR (#/add/progress/<talk>/<pr>) — js/add_progress.js -->
+    <div id="add-progress" hidden></div>
+    <p id="add-progress-live" class="sr-only" role="status" aria-live="polite"></p>
     <!-- State 2: Form (data from bookmarklet) -->
     <form id="add-form" style="display:none;" onsubmit="return SPA.submitAddTalk()">
       <label style="display:block;margin-bottom:12px;">
@@ -1200,6 +1204,7 @@ function ensureManifest() {
 
 function route() {
   var hash = location.hash.slice(1) || '/';
+  if (!parseProgressHash(hash)) stopAddProgress();
 
   // Persist the playback position before any navigation tears down or pauses
   // the player.
@@ -7201,6 +7206,7 @@ function handleAuthCallback() {
       return getViewer(token).then(function(user) {
         saveAuth(token, user);
         updateAuthUI();
+        resumeAddProgressAfterSignIn();
         showToast(t('auth.signed_in') + ' ' + user.login);
         checkWriteAccess();
       });
@@ -7540,6 +7546,10 @@ function showAddTalk(hash) {
   document.getElementById('add-state-parse-error').style.display = 'none';
   document.getElementById('add-form').style.display = 'none';
 
+  var progress = parseProgressHash(hash);
+  if (progress) { showAddProgress(progress, {}); return; }
+  stopAddProgress();
+
   var parsed = parseAddTalkHash(hash);
   if (parsed.state === 'setup') {
     document.getElementById('add-state-setup').style.display = 'block';
@@ -7756,6 +7766,151 @@ var addTalkYaml = null;
 var addTalkDuplicate = null;
 var addTalkIndexPending = false;
 
+// === Add-talk progress (logic and view: js/add_progress.js) ===
+// One talk at a time; `gen` drops the answers of a poll the view has moved on from.
+var addProgress = null;
+var addProgressGen = 0;
+
+function addProgressEl() { return document.getElementById('add-progress'); }
+
+// keepView: the PR was just created and the creating steps stay on screen
+// until the first poll paints over them.
+function stopAddProgress(keepView) {
+  addProgressGen++;
+  if (addProgress) {
+    clearTimeout(addProgress.timer);
+    clearInterval(addProgress.ticker);
+  }
+  addProgress = null;
+  if (keepView) return;
+  var el = addProgressEl();
+  if (el) { el.hidden = true; el.innerHTML = ''; }
+  var live = document.getElementById('add-progress-live');
+  if (live) live.textContent = '';
+}
+
+function addProgressView(state) {
+  return Object.assign({ t: t, esc: esc, safeHref: safeHref, now: Date.now(), updatedAt: state.updatedAt || Date.now(),
+    iconSrc: 'icon.png', prNumber: state.pr }, state.info);
+}
+
+function paintAddProgress(state) {
+  var el = addProgressEl();
+  el.hidden = false;
+  el.innerHTML = renderProgress(state.model, addProgressView(state));
+  var live = document.getElementById('add-progress-live');
+  var said = progressAnnouncement(state.model, t);
+  if (live.textContent !== said) live.textContent = said;
+  document.title = progressPageTitle(state.model, state.info.title || state.talkId) + ' — SY Subtitles';
+}
+
+function tickAddProgress() {
+  var now = Date.now();
+  addProgressEl().querySelectorAll('[data-since]').forEach(function(span) {
+    span.textContent = formatDuration(now - Number(span.getAttribute('data-since')));
+  });
+}
+
+// Before the PR exists there is nothing to ask GitHub: the steps come from the click.
+function showAddCreating(info, step) {
+  document.getElementById('add-form').style.display = 'none';
+  var state = { talkId: '', pr: 0, info: info, model: deriveStages(null, { creating: step }) };
+  paintAddProgress(state);
+}
+
+// Signed out there is no token to ask GitHub with; signing in from here
+// starts the view (resumeAddProgressAfterSignIn, from the OAuth callback).
+function showAddProgressSignedOut(ref) {
+  var el = addProgressEl();
+  el.hidden = false;
+  var prHref = 'https://github.com/' + REPO + '/pull/' + ref.pr;
+  el.innerHTML = '<section class="add-progress"><p class="add-progress__note">' + esc(t('add_progress.sign_in'))
+    + '</p><p><a class="btn btn--ghost" href="' + safeHref(prHref) + '" target="_blank" rel="noopener">'
+    + esc(t('add_progress.btn.pr').split('{n}').join(String(ref.pr))) + '</a></p></section>';
+}
+
+function showAddProgressLoader(caption) {
+  var el = addProgressEl();
+  el.hidden = false;
+  el.innerHTML = '<div class="app-loader"><span class="app-loader__mark" aria-hidden="true">'
+    + '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
+    + '<img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96"></span>'
+    + '<p class="app-loader__caption">' + esc(caption) + '</p></div>';
+}
+
+function resumeAddProgressAfterSignIn() {
+  var ref = parseProgressHash(location.hash);
+  if (ref && getAuthToken() && !addProgress) showAddProgress(ref, {});
+}
+
+function showAddProgress(ref, info) {
+  if (addProgress && addProgress.talkId === ref.talkId && addProgress.pr === ref.pr) return;
+  stopAddProgress(!!info.title);
+  if (!getAuthToken()) { showAddProgressSignedOut(ref); return; }
+  var gen = addProgressGen;
+  var dateFromId = ref.talkId.slice(0, 10);
+  var state = addProgress = {
+    talkId: ref.talkId, pr: ref.pr, gen: gen, errors: 0, startedAt: Date.now(),
+    autoMergeRefused: !!info.autoMergeRefused, model: null, timer: null, ticker: null, waitingVisible: false,
+    info: { title: info.title || '', date: info.date || dateFromId, location: info.location || '' },
+  };
+  // A visit by address knows nothing until GitHub answers several requests.
+  if (!info.title) showAddProgressLoader(t('index.loading'));
+  state.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
+  pollAddProgress(gen);
+}
+
+function pollAddProgress(gen) {
+  var state = addProgress;
+  if (!state || state.gen !== gen) return;
+  fetchProgressSnapshot(API, getAuthToken(), state.talkId, state.pr, { parseYaml: jsyaml.load, previous: state.snap })
+    .then(function(snap) {
+      if (addProgress !== state || state.gen !== gen) return;
+      state.errors = 0;
+      state.updatedAt = Date.now();
+      state.snap = snap;
+      if (!state.info.title) {
+        state.info.title = (snap.talk && snap.talk.title) || (snap.pull && snap.pull.title.replace(/^Add /, '')) || state.talkId;
+      }
+      if (!state.info.location && snap.talk) state.info.location = snap.talk.location || '';
+      state.model = deriveStages(snap, { now: Date.now(), autoMergeRefused: state.autoMergeRefused });
+      paintAddProgress(state);
+    }, function(e) {
+      if (addProgress !== state || state.gen !== gen) return;
+      if (e && e.status === 401) {
+        var ref = { talkId: state.talkId, pr: state.pr };
+        stopAddProgress();
+        clearAuth(); updateAuthUI(); showToast(t('auth.expired'));
+        showAddProgressSignedOut(ref);
+        return;
+      }
+      state.errors++;
+      console.warn('Add-talk progress poll failed:', e && e.status, e && e.message);
+      if (!state.model) showAddProgressLoader(t('add_progress.poll_failed'));
+    })
+    .catch(function(e) { console.error('Add-talk progress paint failed:', e); })
+    .then(function() { scheduleAddProgress(gen); });
+}
+
+function scheduleAddProgress(gen) {
+  var state = addProgress;
+  if (!state || state.gen !== gen) return;
+  var ms = nextPollMs(state.model, { sinceStartMs: Date.now() - state.startedAt, errors: state.errors });
+  if (ms == null) { clearInterval(state.ticker); return; }
+  state.timer = setTimeout(function() {
+    if (document.hidden) { state.waitingVisible = true; return; }
+    pollAddProgress(gen);
+  }, ms);
+}
+
+document.addEventListener('visibilitychange', function() {
+  var state = addProgress;
+  if (!document.hidden && state && state.waitingVisible) {
+    state.waitingVisible = false;
+    pollAddProgress(state.gen);
+  }
+});
+
 SPA.submitAddTalk = function() {
   var title = document.getElementById('add-title').value.trim();
   var date = document.getElementById('add-date').value;
@@ -7789,7 +7944,9 @@ SPA.submitAddTalk = function() {
   // new-talk automation then picks the PR up exactly as a hand-made one.
   var user = ghWriteUser(), token = getAuthToken();
   if (user && token) {
+    var info = { title: title, date: date, location: document.getElementById('add-location').value.trim() };
     withBusyButton(document.getElementById('add-submit'), 'add-talk', function(step) {
+      showAddCreating(info, 'branch');
       return submitFilesPr(API, token, {
         branch: makeBranchName('add-talk/' + talkId, user.login),
         base: BRANCH,
@@ -7800,11 +7957,20 @@ SPA.submitAddTalk = function() {
         // Safe from the first second: the gate stays red until new-talk.yml
         // has set the talk up (the meta's new_talk_setup mark).
         autoMerge: 'SQUASH',
-        onStep: step
+        onStep: function(name) { step(name); showAddCreating(info, name); }
       }).then(function(pr) {
         if (pr.autoMerge === false) console.warn('Auto-merge not enabled:', pr.autoMergeError);
-        ghCreatedDialog(pr.autoMerge ? 'add.created_automerge' : 'pr.created', pr);
-      }).catch(ghWriteError);
+        var hash = progressHash(talkId, pr.number);
+        history.replaceState(null, '', hash);
+        updatePullBody(API, token, pr.number, addTalkPrBody(url, talkId, spaIndexUrl(), spaIndexUrl() + hash))
+          .catch(function(e) { console.warn('PR body not updated:', e && e.message); });
+        showAddProgress({ talkId: talkId, pr: pr.number },
+          Object.assign({ autoMergeRefused: pr.autoMerge === false }, info));
+      }).catch(function(e) {
+        stopAddProgress();
+        document.getElementById('add-form').style.display = 'block';
+        ghWriteError(e);
+      });
     });
     return false;
   }

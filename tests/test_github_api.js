@@ -161,7 +161,7 @@ describe('backToQa', () => {
 const {
   utf8ToBase64, makeBranchName, createIssue, addAssignees, issueHasAssignee,
   getBranchHeadSha, createRef, getFileSha, putFile, createPull, submitFilesPr,
-  isIntegrationAccessError, enablePullAutoMerge,
+  isIntegrationAccessError, enablePullAutoMerge, updatePullBody,
 } = require('../site/js/github_api');
 
 describe('isIntegrationAccessError', () => {
@@ -622,6 +622,16 @@ describe('keepalive passthrough', () => {
     const f = async (url, init) => { seenInit = init; return new Response('{}', { status: 201 }); };
     await putFile(API, 'gho_x', { path: 'x.json', branch: 'b', message: 'm', content: 'x' }, f);
     assert.ok(!('keepalive' in seenInit));
+  });
+});
+
+describe('updatePullBody', () => {
+  it('PATCHes the PR with its new body', async () => {
+    const calls = [];
+    const f = routerFetch([{ method: 'PATCH', match: '/pulls/9', payload: { number: 9 } }], calls);
+    await updatePullBody(API, 'gho_x', 9, 'new body', f);
+    assert.strictEqual(calls[0].url, API + '/pulls/9');
+    assert.deepStrictEqual(calls[0].body, { body: 'new body' });
   });
 });
 

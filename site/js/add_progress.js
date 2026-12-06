@@ -1,0 +1,657 @@
+// A talk's way from "Create PR" on the Add Talk page to the EN check's verdict,
+// rebuilt from GitHub alone so the address survives a reload or a phone.
+//
+// Reads stay within the GitHub App's permissions (pull requests, actions,
+// contents): `gate` is a commit status, which the App may not read, so the CI
+// run that posts it stands in for it.
+
+var _ap = typeof module !== 'undefined' && module.exports
+  ? (function () {
+    var gh = require('./github_api');
+    var sc = require('./source_check_view');
+    return {
+      ghJson: gh.ghJson, freshFetch: gh.freshFetch, base64ToUtf8: gh.base64ToUtf8, withDeadline: gh.withDeadline,
+      sourceCheckState: sc.sourceCheckState, findingsHref: sc.sourceCheckFindingsHref,
+      expectedInputs: sc.expectedInputs,
+    };
+  })()
+  : {
+    ghJson: ghJson, freshFetch: freshFetch, base64ToUtf8: base64ToUtf8, withDeadline: withDeadline,
+    sourceCheckState: sourceCheckState, findingsHref: sourceCheckFindingsHref,
+    expectedInputs: expectedInputs,
+  };
+
+// Mirrors TALK_ID_RE in tools/workflow_validation.py.
+var PROGRESS_TALK_ID_RE = /^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_.-]{1,108}$/;
+var PROGRESS_HASH_RE = /^#?\/add\/progress\/([^/?#]+)\/(\d{1,9})$/;
+
+function parseProgressHash(hash) {
+  var m = PROGRESS_HASH_RE.exec(hash || '');
+  if (!m || !PROGRESS_TALK_ID_RE.test(m[1])) return null;
+  return { talkId: m[1], pr: Number(m[2]) };
+}
+
+function progressHash(talkId, pr) {
+  return '#/add/progress/' + talkId + '/' + pr;
+}
+
+// The fields source_check_view.js expectedInputs() reads, from the talk's own
+// subtree. Path rules mirror buildManifest() in index.html.
+function talkInputsFromTree(talkId, entries, meta) {
+  var m = meta || {};
+  var talk = {
+    id: talkId, title: m.title || '', location: m.location || '', language: m.language || 'en',
+    videos: Array.isArray(m.videos) ? m.videos : [],
+    _metaBlobSha: '', _transcriptSha: {}, _srtSha: {}, _srcSrtSha: {}, _whisperSha: {},
+  };
+  (entries || []).forEach(function (e) {
+    if (e.type && e.type !== 'blob') return;
+    var p = e.path, sha = e.sha || '', r;
+    if (p === 'meta.yaml') talk._metaBlobSha = sha;
+    else if ((r = /^transcript_([a-z][a-z_]*)\.txt$/.exec(p))) talk._transcriptSha[r[1]] = sha;
+    else if ((r = /^([^/]+)\/source\/whisper\.json$/.exec(p))) talk._whisperSha[r[1]] = sha;
+    else if ((r = /^([^/]+)\/final\/([a-z]{2})\.srt$/.exec(p))) talk._srtSha[r[1] + '/' + r[2]] = sha;
+    else if ((r = /^([^/]+)\/source\/([a-z]{2})\.srt$/.exec(p))) talk._srcSrtSha[r[1] + '/' + r[2]] = sha;
+  });
+  return talk;
+}
+
+function _runOf(r) {
+  return r ? {
+    id: r.id, html_url: r.html_url, status: r.status, conclusion: r.conclusion,
+    created_at: r.created_at, updated_at: r.updated_at, head_sha: r.head_sha,
+  } : null;
+}
+
+function _newest(runs, headSha) {
+  var list = (runs && runs.workflow_runs) || [];
+  for (var i = 0; i < list.length; i++) {
+    if (!headSha || list[i].head_sha === headSha) return _runOf(list[i]);
+  }
+  return null;
+}
+
+function _orNullOn404(promise) {
+  return promise.catch(function (e) {
+    if (e && e.status === 404) return null;
+    throw e;
+  });
+}
+
+// A stalled request (a phone on LTE) never settles on its own, and the next
+// poll is only scheduled once this one does.
+var SNAPSHOT_TIMEOUT_MS = 30000;
+
+// deps.previous: the last snapshot. Once it saw the merge, the PR, its commits
+// and its runs cannot change any more, and only the EN check is asked again.
+function fetchProgressSnapshot(api, token, talkId, pr, deps) {
+  var d = deps || {};
+  return _ap.withDeadline(function (fetchWithSignal) {
+    return _snapshot(api, token, talkId, pr, d, _ap.freshFetch(fetchWithSignal));
+  }, { timeoutMs: d.timeoutMs != null ? d.timeoutMs : SNAPSHOT_TIMEOUT_MS, what: 'Add-talk progress',
+    fetchImpl: d.fetchImpl });
+}
+
+function _snapshot(api, token, talkId, pr, d, f) {
+  var get = function (path) { return _ap.ghJson(api + path, token, null, f); };
+  var snap = {
+    talkId: talkId, pr: pr, pull: null, commits: [],
+    setupRun: null, setupFailedStep: null, ciRun: null,
+    checkRun: null, checkJobs: null, record: null, talk: null, fetchedAt: Date.now(),
+  };
+  var prev = d.previous;
+  if (prev && prev.pull && prev.pull.merged) {
+    ['pull', 'commits', 'setupRun', 'setupFailedStep', 'ciRun'].forEach(function (k) { snap[k] = prev[k]; });
+    return _fetchEnCheck(get, talkId, snap, d.parseYaml).then(function () { return snap; });
+  }
+  return get('/pulls/' + pr)
+    .then(function (p) {
+      snap.pull = {
+        number: p.number, html_url: p.html_url, state: p.state, merged: !!p.merged,
+        merged_at: p.merged_at || null, merge_commit_sha: p.merged ? p.merge_commit_sha : null,
+        auto_merge: p.auto_merge || null, mergeable_state: p.mergeable_state || null,
+        head_ref: (p.head && p.head.ref) || '', head_sha: (p.head && p.head.sha) || '',
+        created_at: p.created_at || null, title: p.title || '',
+      };
+      return get('/pulls/' + pr + '/commits?per_page=100')
+        .then(function (commits) {
+          snap.commits = (commits || []).map(function (c) { return c.sha; });
+          return get('/actions/workflows/new-talk.yml/runs?event=pull_request&per_page=20&branch='
+            + encodeURIComponent(snap.pull.head_ref));
+        })
+        .then(function (runs) {
+          snap.setupRun = _newest(runs, snap.commits[0]);
+          var r = snap.setupRun;
+          if (!r || r.status !== 'completed' || r.conclusion === 'success') return null;
+          return get('/actions/runs/' + r.id + '/jobs').then(function (body) {
+            (body.jobs || []).some(function (job) {
+              return (job.steps || []).some(function (st) {
+                if (st.conclusion === 'failure') { snap.setupFailedStep = st.name; return true; }
+                return false;
+              });
+            });
+          });
+        })
+        .then(function () {
+          if (snap.commits.length < 2) return null;
+          return get('/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=5&head_sha='
+            + encodeURIComponent(snap.pull.head_sha))
+            .then(function (runs) { snap.ciRun = _newest(runs, snap.pull.head_sha); });
+        })
+        .then(function () {
+          if (!snap.pull.merged) return null;
+          return _fetchEnCheck(get, talkId, snap, d.parseYaml);
+        })
+        .then(function () { return snap; });
+    }, function (e) {
+      if (!e || e.status !== 404) throw e;
+      snap.missing = true;
+      return snap;
+    });
+}
+
+function _fetchEnCheck(get, talkId, snap, parseYaml) {
+  var sha = snap.pull.merge_commit_sha;
+  return get('/actions/workflows/source-check.yml/runs?per_page=5&head_sha=' + encodeURIComponent(sha))
+    .then(function (runs) {
+      snap.checkRun = _newest(runs, sha);
+      if (!snap.checkRun) return null;
+      return get('/actions/runs/' + snap.checkRun.id + '/jobs?per_page=100').then(function (body) {
+        snap.checkJobs = (body.jobs || []).map(function (j) {
+          return { name: j.name, status: j.status, conclusion: j.conclusion, started_at: j.started_at };
+        });
+      });
+    })
+    .then(function () {
+      return _orNullOn404(get('/contents/source-check/' + encodeURIComponent(talkId) + '.json?ref=state'));
+    })
+    .then(function (file) {
+      snap.record = file && file.content ? JSON.parse(_ap.base64ToUtf8(file.content)) : null;
+      return Promise.all([
+        _orNullOn404(get('/git/trees/main:talks/' + encodeURIComponent(talkId) + '?recursive=1')),
+        _orNullOn404(get('/contents/talks/' + encodeURIComponent(talkId) + '/meta.yaml?ref=main')),
+      ]);
+    })
+    .then(function (both) {
+      var tree = both[0], meta = both[1];
+      if (!tree || !meta) { snap.talkMissing = true; return; }
+      snap.talk = talkInputsFromTree(talkId, tree.tree, parseYaml(_ap.base64ToUtf8(meta.content || '')));
+    });
+}
+
+// ── The four stages ─────────────────────────────────────────────────────────
+
+var STAGE_KEYS = ['pr', 'setup', 'merge', 'en'];
+// A green CI run is followed by the merge within seconds; past this the
+// auto-merge is waiting on something a person has to see.
+var STUCK_MERGE_MS = 2 * 60 * 1000;
+// A merge starts the EN check within seconds; none by then means the merge
+// was made by a token that starts no workflow.
+var CHECK_START_MS = 2 * 60 * 1000;
+var LONG_WHISPER_MS = 35 * 60 * 1000;
+var QUEUED = { queued: 1, requested: 1, waiting: 1, pending: 1 };
+
+function _ms(iso) { return iso ? Date.parse(iso) : null; }
+
+function _stage(key) {
+  return { key: key, state: 'waiting', startedAt: null, endedAt: null,
+    textKey: 'add_progress.' + key + '.waiting', params: {}, links: [] };
+}
+
+function _set(stage, state, textKey, extra) {
+  stage.state = state;
+  stage.textKey = 'add_progress.' + textKey;
+  if (extra) Object.keys(extra).forEach(function (k) { stage[k] = extra[k]; });
+  return stage;
+}
+
+function _repoUrl(pull) {
+  return pull.html_url.replace(/\/pull\/\d+$/, '');
+}
+
+function _model(stages, overall, terminal, extra) {
+  var current = 0;
+  for (var i = 0; i < stages.length; i++) {
+    if (stages[i].state !== 'done') { current = i; break; }
+    current = i;
+  }
+  return Object.assign({ overall: overall, current: current, stages: stages,
+    homeHref: null, terminal: terminal, whisper: null }, extra || {});
+}
+
+// opts: { now, autoMergeRefused?, creating? ('branch' | 'commit' | 'pr') }
+function deriveStages(snap, opts) {
+  var o = opts || {};
+  var now = o.now != null ? o.now : Date.now();
+  var st = STAGE_KEYS.map(_stage);
+  var pr = st[0];
+
+  if (o.creating) {
+    _set(pr, 'running', 'pr.' + o.creating);
+    return _model(st, 'running', false);
+  }
+
+  if (snap.missing) {
+    _set(pr, 'failed', 'mismatch');
+    return _model(st, 'mismatch', true);
+  }
+  var pull = snap.pull;
+  var prLink = { kind: 'pr', href: pull.html_url };
+  _set(pr, 'done', 'pr.done', { startedAt: _ms(pull.created_at), links: [prLink] });
+
+  if (pull.head_ref.indexOf('add-talk/' + snap.talkId + '--') !== 0) {
+    _set(pr, 'failed', 'mismatch');
+    return _model(st, 'mismatch', true);
+  }
+
+  var model = _setupAndMerge(snap, st, now, !!o.autoMergeRefused, prLink);
+  if (model) return model;
+  return _enCheck(snap, st, now);
+}
+
+// null when the PR is merged and the EN check decides.
+function _setupAndMerge(snap, st, now, autoMergeRefused, prLink) {
+  var pull = snap.pull, setup = st[1], merge = st[2];
+  var closed = pull.state === 'closed' && !pull.merged;
+  var r = snap.setupRun;
+
+  if (pull.merged && !(r && r.conclusion === 'success' && snap.commits.length >= 2)) {
+    _set(setup, 'done', 'setup.done', { links: [prLink] });
+  } else if (r && r.status === 'completed' && r.conclusion === 'success') {
+    if (snap.commits.length < 2) {
+      _set(setup, 'failed', 'setup.not_add_talk', { links: [prLink] });
+      return _model(st, 'failed', true);
+    }
+    _set(setup, 'done', 'setup.done', { startedAt: _ms(r.created_at), endedAt: _ms(r.updated_at),
+      links: [{ kind: 'setup_commit', href: pull.html_url + '/commits/' + snap.commits[1] }] });
+  } else if (r && r.status === 'completed') {
+    _set(setup, 'failed', 'setup.failed', { startedAt: _ms(r.created_at),
+      params: { step: snap.setupFailedStep || '' }, links: [{ kind: 'run', href: r.html_url }] });
+    return closed ? _closed(st) : _model(st, 'failed', false);
+  } else if (r && !QUEUED[r.status]) {
+    _set(setup, 'running', 'setup.running', { startedAt: _ms(r.created_at), links: [prLink] });
+  } else {
+    _set(setup, 'waiting', 'setup.queued', { links: [prLink] });
+  }
+  if (setup.state !== 'done') return closed ? _closed(st) : _model(st, 'running', false);
+
+  var ci = snap.ciRun && snap.ciRun.head_sha === pull.head_sha ? snap.ciRun : null;
+  if (pull.merged) {
+    _set(merge, 'done', 'merge.done', { startedAt: setup.endedAt, endedAt: _ms(pull.merged_at), links: [prLink] });
+    return null;
+  }
+  if (closed) return _closed(st);
+  merge.startedAt = setup.endedAt;
+  if (!ci || ci.status !== 'completed') {
+    _set(merge, 'running', pull.auto_merge && !autoMergeRefused ? 'merge.running' : 'merge.running_manual',
+      { links: [prLink].concat(ci ? [{ kind: 'run', href: ci.html_url }] : []) });
+    return _model(st, 'running', false);
+  }
+  if (ci.conclusion !== 'success') {
+    _set(merge, 'failed', 'merge.failed', { links: [{ kind: 'run', href: ci.html_url }] });
+    return _model(st, 'failed', false);
+  }
+  if (!pull.auto_merge || autoMergeRefused) {
+    _set(merge, 'action', 'merge.manual', { links: [{ kind: 'merge', href: pull.html_url }] });
+    return _model(st, 'action', false);
+  }
+  if (now - _ms(ci.updated_at) > STUCK_MERGE_MS) {
+    _set(merge, 'action', 'merge.stuck', { params: { state: pull.mergeable_state || '' },
+      links: [{ kind: 'merge', href: pull.html_url }] });
+    return _model(st, 'action', false);
+  }
+  _set(merge, 'running', 'merge.running', { links: [prLink] });
+  return _model(st, 'running', false);
+}
+
+function _closed(st) {
+  var at = 0;
+  while (at < st.length && st[at].state === 'done') at++;
+  _set(st[at], 'failed', 'pr_closed');
+  for (var i = at + 1; i < st.length; i++) _set(st[i], 'skipped', st[i].key + '.skipped');
+  return _model(st, 'failed', true);
+}
+
+// A run publishes with --all, but whisper runs only for the talks it names;
+// jobs of other talks say nothing about this one.
+function _whisperOf(jobs, talkId) {
+  var own = 'whisper (' + talkId + ') / whisper (' + talkId + ', ';
+  var per = (jobs || []).filter(function (j) { return j.name.indexOf(own) === 0; });
+  if (!per.length) return null;
+  var finished = per.filter(function (j) { return j.status === 'completed' && j.conclusion === 'success'; });
+  var started = per.map(function (j) { return _ms(j.started_at); }).filter(Boolean);
+  return { done: finished.length, total: per.length,
+    startedAt: started.length ? Math.min.apply(null, started) : null };
+}
+
+function _enCheck(snap, st, now) {
+  var pull = snap.pull, en = st[3];
+  var run = snap.checkRun;
+  var talk = snap.talk;
+  var whisper = _whisperOf(snap.checkJobs, snap.talkId);
+  var extra = { homeHref: '?q=' + snap.talkId + '&f=all',
+    whisper: whisper ? { done: whisper.done, total: whisper.total } : null,
+    checkIdle: !!run && run.status === 'completed' };
+  var runLink = run ? [{ kind: 'run', href: run.html_url }] : [];
+  en.startedAt = _ms(pull.merged_at);
+
+  var state = talk ? _ap.sourceCheckState(snap.record, talk) : 'pending';
+  // A run whose whisper finished has a bot PR still to merge; until then the
+  // record is computed without it and may say "no whisper".
+  var landing = !!whisper && whisper.done > 0 && talk && !Object.keys(talk._whisperSha || {}).length;
+  // Another run's publish can write a fresh "no whisper" for this talk while
+  // its own run is still listening: no verdict before that run is over.
+  var ownRunGoing = !!run && run.status !== 'completed';
+  var whisperGoing = !!whisper && whisper.done < whisper.total;
+  var hold = landing || ownRunGoing || whisperGoing;
+
+  if (snap.talkMissing) {
+    _set(en, 'failed', 'en.not_on_main', { links: [{ kind: 'pr', href: pull.html_url }] });
+    return _model(st, 'failed', true, extra);
+  }
+  if (state === null && !hold) {
+    _set(en, 'done', 'en.nothing', { links: runLink });
+    return _model(st, 'done', true, extra);
+  }
+  if (state !== 'pending' && state !== null && !hold) {
+    var verdictLinks = state === 'clean' ? runLink
+      : [{ kind: 'findings', href: _ap.findingsHref(snap.talkId) }].concat(runLink);
+    _set(en, 'done', 'en.' + state, { params: { verdict: state }, links: verdictLinks,
+      endedAt: run ? _ms(run.updated_at) : null });
+    return _model(st, state === 'clean' ? 'done' : 'attention', true, extra);
+  }
+  if (!run && now - _ms(pull.merged_at) > CHECK_START_MS) {
+    _set(en, 'failed', 'en.not_started',
+      { links: [{ kind: 'run', href: _repoUrl(pull) + '/actions/workflows/source-check.yml' }] });
+    return _model(st, 'failed', false, extra);
+  }
+  if (whisper && whisper.done < whisper.total) {
+    var long = whisper.startedAt && now - whisper.startedAt > LONG_WHISPER_MS;
+    _set(en, 'running', long ? 'en.whisper_long' : 'en.whisper',
+      { params: { done: whisper.done, total: whisper.total }, links: runLink });
+  } else if (landing) {
+    _set(en, 'running', 'en.landing', { links: runLink });
+  } else {
+    _set(en, 'running', run ? 'en.running' : 'en.waiting', { links: runLink });
+  }
+  return _model(st, 'running', false, extra);
+}
+
+// ── How often to ask ────────────────────────────────────────────────────────
+
+var POLL_FAST_MS = 5000;
+var POLL_MS = 10000;
+var POLL_WHISPER_MS = 30000;
+var POLL_SLOW_MS = 60000;
+// Setup and the checks finish in seconds to minutes; whisper takes tens of
+// minutes; a stage waiting on a person can still resolve on GitHub.
+var FAST_WINDOW_MS = 2 * 60 * 1000;
+
+// ctx: { sinceStartMs, errors } — errors in a row since the last good poll.
+function nextPollMs(model, ctx) {
+  if (model && model.terminal) return null;
+  var base;
+  if (!model) base = POLL_FAST_MS;
+  else if (model.overall === 'failed' || model.overall === 'action') base = POLL_SLOW_MS;
+  else if (model.stages[model.current].key === 'en') {
+    base = model.whisper && model.whisper.done < model.whisper.total ? POLL_WHISPER_MS
+      : model.checkIdle ? POLL_SLOW_MS : POLL_MS;
+  } else base = ctx.sinceStartMs < FAST_WINDOW_MS ? POLL_FAST_MS : POLL_MS;
+  return Math.min(POLL_SLOW_MS, base * Math.pow(2, ctx.errors || 0));
+}
+
+// ── The view ────────────────────────────────────────────────────────────────
+
+var FOCUS_TEXT_KEYS = [
+  'pr.branch', 'pr.commit', 'pr.pr', 'setup.queued', 'setup.running', 'setup.failed', 'setup.not_add_talk',
+  'merge.running', 'merge.running_manual', 'merge.failed', 'merge.manual', 'merge.stuck',
+  'en.waiting', 'en.running', 'en.whisper', 'en.whisper_long', 'en.landing', 'en.not_started',
+  'en.clean', 'en.attention', 'en.failed', 'en.nothing', 'en.not_on_main', 'pr_closed', 'mismatch',
+];
+var PROGRESS_STRING_KEYS = [].concat(
+  STAGE_KEYS.map(function (k) { return 'add_progress.name.' + k; }),
+  STAGE_KEYS.map(function (k) { return 'add_progress.short.' + k; }),
+  ['running', 'done', 'attention', 'action', 'failed', 'mismatch'].map(function (k) { return 'add_progress.eyebrow.' + k; }),
+  FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k; }),
+  FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k + '.head'; }),
+  ['setup', 'merge', 'en', 'whisper'].map(function (k) { return 'add_progress.typ.' + k; }),
+  ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'link.pr', 'link.setup_commit', 'link.run.setup',
+    'link.run.merge', 'link.run.en', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
+    'note.total', 'stamp', 'trail.title', 'step_of'].map(function (k) { return 'add_progress.' + k; })
+);
+
+var ICON_PATHS = {
+  check: '<path d="M4.5 10.5l3.5 3.5 7.5-8"/>',
+  cross: '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/>',
+  ext: '<path d="M8.5 5H5v10h10v-3.5M11.5 5H15v3.5M15 5l-6 6"/>',
+  alert: '<path d="M10 3.5l7 12.5H3z"/><path d="M10 8.5v3.5M10 14.4v.2"/>',
+  merge: '<circle cx="6" cy="5" r="1.8"/><circle cx="6" cy="15" r="1.8"/><circle cx="14" cy="10.5" r="1.8"/>'
+    + '<path d="M6 6.8v6.4M6 7c0 2.6 2.4 3.5 6.2 3.5"/>',
+  dash: '<path d="M6.5 10h7"/>',
+  list: '<path d="M7.5 5.5h8M7.5 10h8M7.5 14.5h8M4.3 5.5h.2M4.3 10h.2M4.3 14.5h.2"/>',
+};
+var NODE_ICON = { done: 'check', failed: 'cross', action: 'alert', skipped: 'dash' };
+var FOCUS_TONE = { running: 'running', done: 'done', attention: 'done', failed: 'failed', mismatch: 'failed', action: 'action' };
+
+function _icon(name, size) {
+  return '<svg viewBox="0 0 20 20" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor"'
+    + ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON_PATHS[name] + '</svg>';
+}
+
+function formatDuration(ms) {
+  var sec = Math.max(0, Math.round(ms / 1000));
+  var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+}
+
+// A done stage whose end is unknown (the PR's creation, seen from a later
+// visit) has no duration to show; only an open stage's clock runs.
+var TICKING = { running: 1, action: 1, failed: 1 };
+
+// The page ticks every [data-since] clock between polls.
+function _since(stage) {
+  return stage.startedAt && !stage.endedAt && TICKING[stage.state] ? ' data-since="' + stage.startedAt + '"' : '';
+}
+
+function _stageTime(stage, now) {
+  if (stage.startedAt && stage.endedAt) return formatDuration(stage.endedAt - stage.startedAt);
+  if (stage.startedAt && TICKING[stage.state]) return formatDuration(now - stage.startedAt);
+  return '';
+}
+
+// view: { t, esc, safeHref, title, date, location, prNumber, now, updatedAt, iconSrc }
+function renderProgress(model, view) {
+  var v = view;
+  var say = function (key, params) {
+    var text = v.t(key);
+    Object.keys(params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(params[k])); });
+    return v.esc(text);
+  };
+  var finished = model.terminal && (model.overall === 'done' || model.overall === 'attention');
+  var focusStage = finished ? model.stages[3] : model.stages[model.current];
+
+  function href(h) {
+    return /^[?#]/.test(h) ? v.esc(h) : v.safeHref(h);
+  }
+  function anchor(cls, h, label, lead) {
+    var external = /^https?:/.test(h);
+    return '<a class="' + cls + '" href="' + href(h) + '"' + (external ? ' target="_blank" rel="noopener"' : '') + '>'
+      + (lead ? _icon(lead, 16) : '') + label + (external ? _icon('ext', 14) : '') + '</a>';
+  }
+  // Inline link labels are lower case; the same words on a button start a sentence.
+  var capital = function (text, asButton) { return asButton ? text.charAt(0).toUpperCase() + text.slice(1) : text; };
+  function linkLabel(link, stageKey, asButton) {
+    if (link.kind === 'pr') return say(asButton ? 'add_progress.btn.pr' : 'add_progress.link.pr', { n: v.prNumber });
+    if (link.kind === 'run') return capital(say('add_progress.link.run.' + stageKey), asButton);
+    if (link.kind === 'setup_commit') return capital(say('add_progress.link.setup_commit'), asButton);
+    if (link.kind === 'findings') return say(asButton ? 'add_progress.btn.findings' : 'add_progress.link.findings');
+    return say('add_progress.btn.merge');
+  }
+
+  var stops = model.stages.map(function (stage, i) {
+    var lit = i > 0 && model.stages[i - 1].state === 'done';
+    var node = stage.state === 'running' ? '<span class="add-thread__pulse"></span>'
+      : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
+        : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
+    return '<li class="add-thread__stop add-thread__stop--' + stage.state + (lit ? ' add-thread__stop--lit' : '') + '"'
+      + (i === model.current && !finished ? ' aria-current="step"' : '') + '>'
+      + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
+      + '<span class="add-thread__name add-thread__name--full">' + say('add_progress.name.' + stage.key) + '</span>'
+      + '<span class="add-thread__name add-thread__name--short">' + say('add_progress.short.' + stage.key) + '</span>'
+      + '<span class="add-thread__time"' + _since(stage) + '>' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
+  }).join('');
+
+  var tone = FOCUS_TONE[model.overall];
+  var mark = tone === 'running'
+    ? '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
+      + '<img class="app-loader__yantra" src="' + v.esc(v.iconSrc) + '" alt="">'
+    : _icon(tone === 'done' ? 'check' : tone === 'action' ? 'alert' : 'cross', 28);
+  var kicker = finished ? say('add_progress.name.en')
+    : say('add_progress.step_of', { n: model.current + 1 }) + ' · ' + say('add_progress.name.' + focusStage.key);
+  var clock = '';
+  if (tone === 'running' && focusStage.startedAt) {
+    var typ = focusStage.key === 'en' ? (model.whisper ? 'whisper' : 'en') : focusStage.key;
+    clock = '<p class="add-focus__clock"><span class="add-focus__elapsed" data-since="' + focusStage.startedAt + '">'
+      + v.esc(formatDuration(v.now - focusStage.startedAt))
+      + '</span>' + (focusStage.key === 'pr' ? '' : '<span class="add-focus__typ">' + say('add_progress.typ.' + typ) + '</span>') + '</p>';
+  }
+  var actions = [];
+  if (model.homeHref) actions.push(anchor('btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list'));
+  focusStage.links.forEach(function (link) {
+    var cls = link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost';
+    actions.push(anchor(cls, link.href, linkLabel(link, focusStage.key, true)));
+  });
+  var focus = '<div class="add-focus add-focus--' + tone + '">'
+    + '<span class="add-focus__mark" aria-hidden="true">' + mark + '</span><div>'
+    + '<p class="add-focus__kicker">' + kicker + '</p>'
+    + '<h3 class="add-focus__say">' + say(focusStage.textKey + '.head') + '</h3>'
+    + '<p class="add-focus__detail">' + say(focusStage.textKey, focusStage.params) + '</p>' + clock
+    + (actions.length ? '<div class="add-focus__actions">' + actions.join('') + '</div>' : '') + '</div></div>';
+
+  var rows = model.stages.filter(function (stage) {
+    return stage.state === 'done' && (finished || stage !== focusStage);
+  }).map(function (stage) {
+    var link = stage.links[0];
+    return '<li class="add-trail__row"><span class="add-trail__mark">' + _icon('check', 16) + '</span>'
+      + '<span>' + say('add_progress.name.' + stage.key) + '</span>'
+      + (link ? anchor('add-trail__link', link.href, linkLabel(link, stage.key, false)) : '<span></span>')
+      + '<span class="add-trail__time">' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
+  }).join('');
+  var trail = rows ? '<div><p class="add-trail__title">' + say('add_progress.trail.title') + '</p>'
+    + '<ul class="add-trail__list">' + rows + '</ul></div>' : '';
+
+  var first = model.stages[0].startedAt, last = model.stages[3].endedAt;
+  var note = finished ? (first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
+    : model.terminal ? ''
+      : say(model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet') + ' ' + say('add_progress.note.leave');
+  var stamp = new Date(v.updatedAt).toTimeString().slice(0, 8);
+  var meta = [v.date, v.location].filter(Boolean).join(' · ');
+
+  return '<section class="add-progress add-progress--' + model.overall + '">'
+    + '<header><p class="add-progress__eyebrow">' + say('add_progress.eyebrow.' + model.overall) + '</p>'
+    + '<h2 class="add-progress__title">' + v.esc(v.title || '') + '</h2>'
+    + (meta ? '<p class="add-progress__meta">' + v.esc(meta) + '</p>' : '') + '</header>'
+    + '<ol class="add-thread">' + stops + '</ol>' + focus + trail
+    + '<footer>' + (note ? '<p class="add-progress__note">' + note + '</p>' : '')
+    + '<p class="add-progress__stamp">' + say('add_progress.stamp', { t: stamp }) + '</p></footer></section>';
+}
+
+var TITLE_MARK = { running: '… ', done: '✓ ', attention: '✓ ', action: '! ', failed: '! ', mismatch: '! ' };
+
+function progressPageTitle(model, talkTitle) {
+  return (model ? TITLE_MARK[model.overall] : '… ') + talkTitle;
+}
+
+// What the page's live region says: only the focus sentence, so a poll that
+// changes nothing announces nothing.
+function progressAnnouncement(model, t) {
+  var finished = model.terminal && (model.overall === 'done' || model.overall === 'attention');
+  var stage = finished ? model.stages[3] : model.stages[model.current];
+  var text = t(stage.textKey);
+  Object.keys(stage.params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(stage.params[k])); });
+  return t(stage.textKey + '.head') + '. ' + text;
+}
+
+// ── Fixtures: the styleguide's live examples, and the renderer's tests ───────
+
+var _FX_NOW = Date.parse('2026-12-06T10:30:00Z');
+var _FX_REPO = 'https://github.com/sy-tools/sy-subtitles';
+var _FX_TALK = '2003-12-25_Christmas-Puja';
+
+function _fxRun(id, sha, over) {
+  return Object.assign({ id: id, html_url: _FX_REPO + '/actions/runs/' + id, status: 'completed', conclusion: 'success',
+    created_at: '2026-12-06T10:00:05Z', updated_at: '2026-12-06T10:00:57Z', head_sha: sha }, over || {});
+}
+
+function _fxSnapshot(over) {
+  return Object.assign({
+    talkId: _FX_TALK, pr: 2107,
+    pull: { number: 2107, html_url: _FX_REPO + '/pull/2107', state: 'open', merged: false, merged_at: null,
+      merge_commit_sha: null, auto_merge: { merge_method: 'squash' }, mergeable_state: 'blocked',
+      head_ref: 'add-talk/' + _FX_TALK + '--tester--100000', head_sha: 'head2', created_at: '2026-12-06T09:59:59Z' },
+    commits: ['raw1', 'head2'], setupRun: _fxRun(11, 'raw1'), setupFailedStep: null, ciRun: null,
+    checkRun: null, checkJobs: null, record: null, talk: null, fetchedAt: _FX_NOW,
+  }, over || {});
+}
+
+function _fxMerged(over) {
+  var snap = _fxSnapshot(over);
+  snap.pull = Object.assign({}, snap.pull, { state: 'closed', merged: true, merged_at: '2026-12-06T10:06:10Z',
+    merge_commit_sha: 'merge3' });
+  snap.ciRun = _fxRun(12, 'head2', { created_at: '2026-12-06T10:01:00Z', updated_at: '2026-12-06T10:06:05Z' });
+  return snap;
+}
+
+var _FX_VIEW = { title: 'Christmas Puja', date: '2003-12-25', location: 'Ganapatipule', prNumber: 2107 };
+var _FX_TALK_FILES = {
+  id: _FX_TALK, title: 'Christmas Puja', language: 'en', videos: [{ slug: 'Talk' }, { slug: 'Puja' }],
+  _metaBlobSha: 'm1', _transcriptSha: { en: 't1' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 'a1', 'Puja/en': 'b1' },
+  _whisperSha: { Talk: 'wa', Puja: 'wb' },
+};
+
+function _fxWhisperJobs(bothDone) {
+  var job = function (slug, finishedJob) {
+    return { name: 'whisper (' + _FX_TALK + ') / whisper (' + _FX_TALK + ', ' + slug + ')',
+      status: finishedJob ? 'completed' : 'in_progress', conclusion: finishedJob ? 'success' : null,
+      started_at: '2026-12-06T10:07:00Z' };
+  };
+  return [{ name: 'discover', status: 'completed', conclusion: 'success', started_at: '2026-12-06T10:06:20Z' },
+    job('Talk', true), job('Puja', bothDone)];
+}
+
+var PROGRESS_FIXTURES = {
+  stage2: { snapshot: _fxSnapshot({ commits: ['raw1'], setupRun: _fxRun(11, 'raw1', { status: 'in_progress', conclusion: null }) }),
+    opts: { now: Date.parse('2026-12-06T10:00:43Z') }, view: _FX_VIEW },
+  whisper: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { status: 'in_progress', conclusion: null }),
+    checkJobs: _fxWhisperJobs(false), talk: Object.assign({}, _FX_TALK_FILES, { _whisperSha: {} }) }),
+  opts: { now: _FX_NOW }, view: _FX_VIEW },
+  attention: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { updated_at: '2026-12-06T10:29:00Z' }),
+    checkJobs: _fxWhisperJobs(true), talk: _FX_TALK_FILES,
+    record: { verdict: 'attention', inputs: _ap.expectedInputs(_FX_TALK_FILES) } }),
+  opts: { now: _FX_NOW }, view: _FX_VIEW },
+  failed: { snapshot: _fxSnapshot({ commits: ['raw1'], setupRun: _fxRun(11, 'raw1', { conclusion: 'failure' }),
+    setupFailedStep: 'Detect new talks' }), opts: { now: Date.parse('2026-12-06T10:02:00Z') }, view: _FX_VIEW },
+  action: { snapshot: (function () {
+    var snap = _fxSnapshot({ ciRun: _fxRun(12, 'head2', { created_at: '2026-12-06T10:01:00Z', updated_at: '2026-12-06T10:06:05Z' }) });
+    snap.pull = Object.assign({}, snap.pull, { auto_merge: null });
+    return snap;
+  })(), opts: { now: Date.parse('2026-12-06T10:08:00Z') }, view: _FX_VIEW },
+};
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    parseProgressHash: parseProgressHash,
+    progressHash: progressHash,
+    talkInputsFromTree: talkInputsFromTree,
+    fetchProgressSnapshot: fetchProgressSnapshot,
+    deriveStages: deriveStages,
+    renderProgress: renderProgress,
+    formatDuration: formatDuration,
+    progressPageTitle: progressPageTitle,
+    progressAnnouncement: progressAnnouncement,
+    nextPollMs: nextPollMs,
+    PROGRESS_FIXTURES: PROGRESS_FIXTURES,
+    PROGRESS_STRING_KEYS: PROGRESS_STRING_KEYS,
+  };
+}
