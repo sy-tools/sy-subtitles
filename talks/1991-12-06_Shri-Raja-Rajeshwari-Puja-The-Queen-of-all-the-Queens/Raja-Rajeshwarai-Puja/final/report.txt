@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/Raja-Rajeshwarai-Puja/final/uk.srt
+  Transcript: talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/transcript_uk.txt
+  EN SRT: talks/1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens/Raja-Rajeshwarai-Puja/source/en.srt
+  SRT blocks: 308
+  EN SRT blocks: 416
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:00:20,333 — 00:31:42,792
+  SRT range:       00:00:20,333 — 00:31:44,792
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 308
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 308
+  CPS: avg=10.0, median=10.1, max=15.8
+  CPS > target: 7 (2.3%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=52.3, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #250: CPS=15.8 (49ch/3.1s) "Тобто є так багато речей, які вам не подобаються."
+    #276: CPS=15.7 (40ch/2.5s) "Божественність ніколи не утверджує себе,"
+    #230: CPS=15.0 (34ch/2.3s) "полюбити ні північноіндійську їжу,"
+    #128: CPS=15.0 (37ch/2.5s) "Навіть деяких старих слуг, розумієте,"
+    #113: CPS=15.0 (49ch/3.3s) "Я сказала: «Вам треба покрити голову». – «Добре»."
+    #139: CPS=15.0 (52ch/3.5s) "Того дня, коли Я побачу, що вони нікуди не годяться,"
+    #269: CPS=15.0 (59ch/3.9s) "Навіть танцівниця – вона сказала Мені, що увійшла в екстаз,"
+    #114: CPS=15.0 (54ch/3.6s) "Вони поклали їх на голову, поклали як слід, закріпили."
+    #270: CPS=15.0 (72ch/4.8s) "коли побачила Мене, і вона просто так гарно танцювала, з так..."
+    #19: CPS=15.0 (82ch/5.5s) "адже вважається, що ви маєте вірити лише в одну релігію і бо..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 308
+  EN SRT blocks: 416
+  Ratio UK/EN: 0.74 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 10.0 (target ≤15.0)
+  CPS > 15.0: 7 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
