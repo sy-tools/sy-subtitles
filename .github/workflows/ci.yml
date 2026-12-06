@@ -30,9 +30,12 @@ jobs:
   # The one copy of "does this change need testing", read by every lane:
   #   code — tools, tests, the SPA, dependencies, workflows and their scripts.
   #          Every lane.
-  #   data — the talk tree. The unit lane only: lint, the JS suite and the
-  #          browser shards read no talk data (tests/test_ci_change_classes.py
-  #          keeps that true).
+  #   data — the talk tree and the typo-hint wordlist generated from it. The
+  #          unit lane only: lint, the JS suite and the browser shards read no
+  #          talk data (tests/test_ci_change_classes.py keeps that true), and
+  #          the browser shards serve their own wordlist. The JS suite's one
+  #          read of the real list has a twin over the same table in the unit
+  #          lane (test_build_wordlist.py).
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -81,6 +84,8 @@ jobs:
             'tools/'
             'tests/'
             'site/'
+            # generated from the talks, and checked with them (DATA_PATHS)
+            ':(exclude)site/dict/words_uk.txt'
             # the original the subtitle face is derived from, held to it by tests
             'fonts-src/'
             'requirements*.txt'
@@ -96,6 +101,8 @@ jobs:
           # whole tree, not a file list: the hygiene scan reads every talk file.
           DATA_PATHS=(
             'talks/'
+            # wordlist-refresh.yml's PR carries this file alone
+            'site/dict/words_uk.txt'
           )
 
           # The whisper lane installs a model runtime; only these can break it.
