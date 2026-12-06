@@ -346,25 +346,31 @@ commands, so the jobs they run in are built on the assumption that an agent
 may do anything its shell allows. The boundary is what it can reach, not a
 list of commands: a command allowlist that lets python run allows everything.
 
-- **Nothing worth stealing.** The LLM jobs hold a read-only job token, kept
-  out of `.git/config`, and hand it to claude-code-action so it mints no
-  write-scoped App token. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` removes the
-  OAuth and Actions tokens from the agent's environment.
+- **Nothing worth stealing.** The LLM jobs hold only a read-only job token,
+  handed to claude-code-action so it mints no write-scoped App token.
+  `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` removes the OAuth and Actions tokens
+  from the agent's environment.
 - **No way out.** Every Bash command runs in Claude Code's sandbox
   (`.github/claude/agent-settings.json`): no network, no writes outside the
-  checkout, and the runner's sockets that lead out of it (Docker, systemd,
-  the runner's own .NET diagnostics) hidden. Docker is stopped as well.
-  Inside it any command may run. The rule that allows Bash sits in the same
-  file as the sandbox, because `-p` skips a settings file it cannot validate
-  without a word: the agent then has no shell rather than an unsandboxed one.
+  checkout or into `.git`, and the runner's IPC that leads out of it hidden —
+  all of `/run` (Docker, systemd, D-Bus, root daemons) and the runner
+  process's own .NET diagnostic socket and debugger pipes. Docker is stopped
+  as well. Inside it any command may run, and the agents' tools (python with
+  spylls) are installed beforehand. The rule that allows Bash sits in the
+  same file as the sandbox, because `-p` skips a settings file it cannot
+  validate without a word: the agent then has no shell rather than an
+  unsandboxed one.
 - **Nothing left behind.** The checkout is writable, and the steps after an
-  agent run its code outside the sandbox. So the agent's changes outside
-  `talks/` are undone right after it, and a symlink under `talks/` fails the
-  job. Its results leave only as named artifact files.
+  agent run its code and read its data outside the sandbox. So `.git` and
+  the talk's directory are copied aside before each agent and put back after
+  it, everything else outside the talk goes back to `HEAD`, and only the
+  files that step produces are kept — as regular files, since the artifact
+  upload would follow a symlink out of the checkout.
 
 On the runner's Ubuntu the sandbox's seccomp socket filter cannot start
-(anthropics/sandbox-runtime#428, #429), hence `allowAllUnixSockets` and the
-sockets hidden by path instead.
+(anthropics/sandbox-runtime#428, #429), hence `allowAllUnixSockets` and IPC
+hidden by path instead. Without the filter a command can still open
+`AF_VSOCK` sockets to the VM host, the one channel the sandbox leaves open.
 
 ### sync-subtitles.yml
 Triggered on PRs that modify `transcript_uk.txt` **or** `*/final/uk.srt`,

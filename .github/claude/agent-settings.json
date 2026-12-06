@@ -11,13 +11,10 @@
     },
     "filesystem": {
       "denyRead": [
-        "/var/run/docker.sock",
-        "/run/docker.sock",
-        "/run/containerd",
-        "/run/user",
-        "/run/dbus",
-        "/run/systemd",
-        "/tmp/dotnet-diagnostic-*"
+        "/run",
+        "/var/run",
+        "/tmp/dotnet-diagnostic-*",
+        "/tmp/clr-debug-pipe-*"
       ]
     }
   },

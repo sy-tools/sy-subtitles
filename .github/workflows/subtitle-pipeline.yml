@@ -332,6 +332,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # The agent's python is this one: the reviewer spell-checks with
+      # spylls, and its shell has no network to install anything.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2
 
@@ -377,10 +384,12 @@ jobs:
           python -m tools.fake_llm translate --snapshot "${snap%/}" --talk-dir "talks/${TALK_ID}"
 
       # The agent's shell runs in Claude Code's sandbox, with no network and
-      # writes only inside the checkout; bubblewrap and socat are what it
-      # runs on. Docker is stopped because a command that reached its socket
-      # could start a container with network. The settings are copied out of
-      # the checkout, which the sandboxed shell can write to.
+      # writes only inside the checkout, .git excepted; bubblewrap and socat
+      # are what it runs on. Docker is stopped as well as hidden: a command
+      # that reached its socket could start a container with network. The
+      # settings are written outside the checkout, which the sandboxed shell
+      # can write to, with .git as an absolute path: a relative one would
+      # resolve against the settings file.
       - name: Fence the agent in
         if: inputs.dry_run != true
         run: |
@@ -390,7 +399,7 @@ jobs:
             sleep 5
           done
           sudo systemctl stop docker.socket docker.service containerd.service
-          cp .github/claude/agent-settings.json "$RUNNER_TEMP/agent-settings.json"
+          jq --arg git "$GITHUB_WORKSPACE/.git" '.sandbox.filesystem.denyWrite = [$git]' .github/claude/agent-settings.json > "$RUNNER_TEMP/agent-settings.json"
 
       - name: Render translate prompt
         id: translate_prompt
@@ -398,6 +407,21 @@ jobs:
         env:
           TALK_ID: ${{ matrix.talk_id }}
         run: python -m tools.render_prompt templates/translate_prompt.md --talk-id "$TALK_ID" --github-output prompt
+
+      # The checkout is writable from the agent's sandbox, and the steps
+      # after it run code and read data from it outside the sandbox, with
+      # network and secrets. So .git and the talk are copied aside here and
+      # put back after the agent, keeping only the files the step produces.
+      - name: Keep a copy of what the agent may not change
+        if: inputs.translate != false && inputs.dry_run != true
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf "$before" && mkdir -p "$before"
+          cp -a .git "$before/git"
+          cp -a "$TALK_DIR" "$before/talk"
 
       - name: Translate to Ukrainian
         id: translate
@@ -410,35 +434,48 @@ jobs:
           github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Glob,Grep,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: ${{ steps.translate_prompt.outputs.prompt }}
 
-      # The steps after the agent run code from the checkout outside the
-      # sandbox, with network and secrets, so whatever the agent changed
-      # outside talks/ goes first. A symlink under talks/ fails the job: the
-      # artifact upload would follow it out of the checkout. Inline, because
-      # a script in the checkout is one more file the agent could rewrite.
-      - name: Undo the agent's changes outside talks/
+      # .git first: the agent could have committed, flagged or replaced
+      # objects, so nothing below may trust the git state it left. Inline,
+      # because a script in the checkout is one more file it could rewrite.
+      # An output that is not a regular file fails the job: the artifact
+      # upload would follow a symlink out of the checkout.
+      - name: Undo what the agent may not change
         if: "!cancelled() && steps.translate.outcome != 'skipped'"
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+          OUTPUTS: transcript_uk.txt
         run: |
           set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf .git && cp -a "$before/git" .git
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
-          outside=(-- . ':(exclude)talks')
+          outside=(-- . ":(exclude)$TALK_DIR")
           changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
           if [ -n "$changed" ]; then
-            echo "::warning::The agent changed files outside talks/; undoing:"
+            echo "::warning::The agent changed files outside $TALK_DIR; undoing:"
             echo "$changed"
           fi
           git checkout HEAD "${outside[@]}"
           git clean -ffdxq "${outside[@]}"
-          links=$(find talks -type l)
-          if [ -n "$links" ]; then
-            echo "::error::The agent left symlinks under talks/, which an artifact upload would follow out of the checkout:"
-            echo "$links"
-            find talks -type l -delete
-            exit 1
-          fi
+          status=0
+          kept="$before/outputs"
+          mkdir -p "$kept"
+          for out in $OUTPUTS; do
+            path="$TALK_DIR/$out"
+            if [ -L "$path" ] || { [ -e "$path" ] && [ ! -f "$path" ]; }; then
+              echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
+              status=1
+            elif [ -f "$path" ]; then
+              mkdir -p "$kept/$(dirname "$out")" && cp "$path" "$kept/$out"
+            fi
+          done
+          rm -rf "$TALK_DIR" && cp -a "$before/talk" "$TALK_DIR"
+          cp -a "$kept/." "$TALK_DIR/"
+          exit "$status"
 
       - name: Keep the translate journal
         if: "!cancelled() && steps.translate.outputs.execution_file != ''"
@@ -509,6 +546,18 @@ jobs:
           TALK_ID: ${{ matrix.talk_id }}
         run: python -m tools.render_prompt templates/review_prompt.md --talk-id "$TALK_ID" --github-output prompt
 
+      # As before the translate step.
+      - name: Keep a copy of what the agent may not change
+        if: inputs.review != false && inputs.dry_run != true
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf "$before" && mkdir -p "$before"
+          cp -a .git "$before/git"
+          cp -a "$TALK_DIR" "$before/talk"
+
       - name: Review translation (2+1)
         id: review
         if: inputs.review != false && inputs.dry_run != true
@@ -520,31 +569,44 @@ jobs:
           github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 60 --permission-mode dontAsk --tools Read,Write,Edit,Glob,Grep,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_args: "--max-turns 60 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: ${{ steps.review_prompt.outputs.prompt }}
 
-      # Same as after the translate step.
-      - name: Undo the agent's changes outside talks/
+      # As after the translate step.
+      - name: Undo what the agent may not change
         if: "!cancelled() && steps.review.outcome != 'skipped'"
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+          OUTPUTS: transcript_uk.txt review_report.md
         run: |
           set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf .git && cp -a "$before/git" .git
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
-          outside=(-- . ':(exclude)talks')
+          outside=(-- . ":(exclude)$TALK_DIR")
           changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
           if [ -n "$changed" ]; then
-            echo "::warning::The agent changed files outside talks/; undoing:"
+            echo "::warning::The agent changed files outside $TALK_DIR; undoing:"
             echo "$changed"
           fi
           git checkout HEAD "${outside[@]}"
           git clean -ffdxq "${outside[@]}"
-          links=$(find talks -type l)
-          if [ -n "$links" ]; then
-            echo "::error::The agent left symlinks under talks/, which an artifact upload would follow out of the checkout:"
-            echo "$links"
-            find talks -type l -delete
-            exit 1
-          fi
+          status=0
+          kept="$before/outputs"
+          mkdir -p "$kept"
+          for out in $OUTPUTS; do
+            path="$TALK_DIR/$out"
+            if [ -L "$path" ] || { [ -e "$path" ] && [ ! -f "$path" ]; }; then
+              echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
+              status=1
+            elif [ -f "$path" ]; then
+              mkdir -p "$kept/$(dirname "$out")" && cp "$path" "$kept/$out"
+            fi
+          done
+          rm -rf "$TALK_DIR" && cp -a "$before/talk" "$TALK_DIR"
+          cp -a "$kept/." "$TALK_DIR/"
+          exit "$status"
 
       - name: Keep the review journal
         if: "!cancelled() && steps.review.outputs.execution_file != ''"
@@ -963,10 +1025,12 @@ jobs:
             --timing-source "${TIMING_SOURCE}"
 
       # The agent's shell runs in Claude Code's sandbox, with no network and
-      # writes only inside the checkout; bubblewrap and socat are what it
-      # runs on. Docker is stopped because a command that reached its socket
-      # could start a container with network. The settings are copied out of
-      # the checkout, which the sandboxed shell can write to.
+      # writes only inside the checkout, .git excepted; bubblewrap and socat
+      # are what it runs on. Docker is stopped as well as hidden: a command
+      # that reached its socket could start a container with network. The
+      # settings are written outside the checkout, which the sandboxed shell
+      # can write to, with .git as an absolute path: a relative one would
+      # resolve against the settings file.
       - name: Fence the agent in
         if: inputs.dry_run != true
         run: |
@@ -976,7 +1040,7 @@ jobs:
             sleep 5
           done
           sudo systemctl stop docker.socket docker.service containerd.service
-          cp .github/claude/agent-settings.json "$RUNNER_TEMP/agent-settings.json"
+          jq --arg git "$GITHUB_WORKSPACE/.git" '.sandbox.filesystem.denyWrite = [$git]' .github/claude/agent-settings.json > "$RUNNER_TEMP/agent-settings.json"
 
       - name: Render build prompt
         id: build_prompt
@@ -991,6 +1055,18 @@ jobs:
           --var video_slug="$VIDEO_SLUG" --var timing_source="$TIMING_SOURCE" --var slice="$SLICE"
           --github-output prompt
 
+      # As before the translate step.
+      - name: Keep a copy of what the agent may not change
+        if: inputs.dry_run != true
+        env:
+          TALK_DIR: talks/${{ needs.prepare-build.outputs.talk_id }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf "$before" && mkdir -p "$before"
+          cp -a .git "$before/git"
+          cp -a "$TALK_DIR" "$before/talk"
+
       - name: Build timecodes (Claude)
         id: build_llm
         if: inputs.dry_run != true
@@ -1003,31 +1079,44 @@ jobs:
           github_token: ${{ github.token }}
           path_to_bun_executable: ${{ steps.tools.outputs.bun }}
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Glob,Grep,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort high --model ${{ env.MODEL_BUILD }}"
+          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort high --model ${{ env.MODEL_BUILD }}"
           show_full_output: true
           prompt: ${{ steps.build_prompt.outputs.prompt }}
 
-      # Same as after the translate step.
-      - name: Undo the agent's changes outside talks/
+      # As after the translate step.
+      - name: Undo what the agent may not change
         if: "!cancelled() && steps.build_llm.outcome != 'skipped'"
+        env:
+          TALK_DIR: talks/${{ needs.prepare-build.outputs.talk_id }}
+          OUTPUTS: ${{ matrix.video_slug }}/work/timecodes.txt
         run: |
           set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf .git && cp -a "$before/git" .git
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
-          outside=(-- . ':(exclude)talks')
+          outside=(-- . ":(exclude)$TALK_DIR")
           changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
           if [ -n "$changed" ]; then
-            echo "::warning::The agent changed files outside talks/; undoing:"
+            echo "::warning::The agent changed files outside $TALK_DIR; undoing:"
             echo "$changed"
           fi
           git checkout HEAD "${outside[@]}"
           git clean -ffdxq "${outside[@]}"
-          links=$(find talks -type l)
-          if [ -n "$links" ]; then
-            echo "::error::The agent left symlinks under talks/, which an artifact upload would follow out of the checkout:"
-            echo "$links"
-            find talks -type l -delete
-            exit 1
-          fi
+          status=0
+          kept="$before/outputs"
+          mkdir -p "$kept"
+          for out in $OUTPUTS; do
+            path="$TALK_DIR/$out"
+            if [ -L "$path" ] || { [ -e "$path" ] && [ ! -f "$path" ]; }; then
+              echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
+              status=1
+            elif [ -f "$path" ]; then
+              mkdir -p "$kept/$(dirname "$out")" && cp "$path" "$kept/$out"
+            fi
+          done
+          rm -rf "$TALK_DIR" && cp -a "$before/talk" "$TALK_DIR"
+          cp -a "$kept/." "$TALK_DIR/"
+          exit "$status"
 
       - name: Keep the build journal
         if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"

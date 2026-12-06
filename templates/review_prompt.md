@@ -38,5 +38,11 @@ tables) to talks/{{talk_id}}/review_report.md — write it
 only after every approved correction has been applied, so a fresh
 report file proves the correction pass completed.
 
+The shell has no network access, so nothing can be installed. `spylls` is
+already installed for spelling checks against the vendored hunspell
+dictionary (`site/dict/uk_UA`), with `site/dict/words_uk.txt` for the
+Sahaja Yoga vocabulary it lacks. Write scratch files inside the working
+directory, not /tmp; they are discarded after this step.
+
 Be thorough but precise. Only change what genuinely needs correction.
 Do not use TodoWrite – this runs in CI, no one sees progress updates.
