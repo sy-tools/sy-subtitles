@@ -716,7 +716,7 @@
    "verdict": "attention"
   },
   "1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-12-06T20:44:47Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -725,7 +725,7 @@
     "wording": 0
    },
    "inputs": {
-    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/source/en.srt": "cd834e4e2fa69a81784552516fcc85eae2543b53",
+    "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/final/en.srt": "ac53b23635af058bf0592f1f9ef02401b97c3e96",
     "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/Talk/source/whisper.json": "fad96e95164b8358e81b83d337ef5c073d173726",
     "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/meta.yaml": "c5b99474451d191550f1ffa8289621fccdceb768",
     "talks/1983-07-24_Guru-Puja-Awakening-The-Principle-Of-Guru/transcript_en.txt": "876109f5b9eefd53c6ea8e41c589cc59084e20a7"
@@ -1080,7 +1080,7 @@
    "verdict": "attention"
   },
   "1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-12-06T20:44:47Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 1,
@@ -1091,7 +1091,7 @@
    "inputs": {
     "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja-Talk-Play-The-Melody-Of-God/source/en.srt": "6d581e533f0763a90c21d4fd7b98519e924d26c3",
     "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja-Talk-Play-The-Melody-Of-God/source/whisper.json": "0c7c36fca5187b3a80bd826a1df3e41cf9253ea2",
-    "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja/source/en.srt": "c3de2992ec13ab6385497fcd8230df68aa2dd388",
+    "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja/final/en.srt": "50274ab6c5ad9b9a216f1368facc266e920e0aca",
     "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/Krishna-Puja/source/whisper.json": "50edd19cea99f42746aff73e0e573bb20904e6c1",
     "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/meta.yaml": "ddb9e30abbcf2a7f1b359e3a087b5e99a0bf4d51",
     "talks/1985-06-02_Shri-Krishna-Puja-Play-the-melody-of-God/transcript_en.txt": "3bee911aec74ace3d1bfb16d849231a826304d4b"
@@ -3187,5 +3187,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-06T08:07:06Z"
+ "updated_at": "2026-12-06T20:44:47Z"
 }

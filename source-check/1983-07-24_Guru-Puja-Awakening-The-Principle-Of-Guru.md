@@ -2,9 +2,9 @@
 
 **failed** — the check could not be made:
 
-- Talk: whisper has 0 words against 7354 in the subtitles
+- Talk: whisper has 0 words against 7346 in the subtitles
 
 ## Sources read
 
 - `transcript_en.txt`
-- `Talk`: `source/en.srt` and whisper
+- `Talk`: `final/en.srt` and whisper

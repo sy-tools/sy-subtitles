@@ -6,7 +6,7 @@
 
 - `transcript_en.txt`
 - `Krishna-Puja-Talk-Play-The-Melody-Of-God`: `source/en.srt` and whisper
-- `Krishna-Puja`: `source/en.srt` and whisper
+- `Krishna-Puja`: `final/en.srt` and whisper
 
 ## Not in transcript (1)
 
