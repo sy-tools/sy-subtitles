@@ -167,7 +167,7 @@ def test_the_e2e_lane_runs_in_chromium_firefox_and_webkit() -> None:
     """Users watch in all three (WebKit is every browser on an iPhone); an
     engine the lane skips is one a defect ships in."""
     job = _load()["jobs"]["test-e2e"]
-    assert job["strategy"]["matrix"]["browser"] == ["chromium", "firefox", "webkit"]
+    assert sorted({row["browser"] for row in _e2e_rows()}) == ["chromium", "firefox", "webkit"]
     assert _e2e_pytest_step()["env"]["SY_E2E_BROWSER"] == "${{ matrix.browser }}"
     runs = "\n".join(step.get("run", "") for step in job["steps"])
     assert "playwright install ${{ matrix.browser }}" in runs.replace(" --only-shell", ""), (
@@ -204,31 +204,23 @@ def test_the_mobile_lane_runs_the_mobile_tests_alone() -> None:
     assert "--shard" not in run, "one shard per profile: a --shard here needs a shard list beside it"
 
 
+def _e2e_rows() -> list:
+    matrix = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]
+    assert set(matrix) == {"include"}, "a key beside `include` would multiply every row by its values"
+    return matrix["include"]
+
+
 def test_every_e2e_test_runs_once_per_browser() -> None:
     """--shard=INDEX/COUNT (tests/conftest.py) deals the tests by COUNT: a
-    count that drifts from the shard list either drops tests or runs some
-    twice, silently."""
-    matrix = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]
-    shards = {browser: list(matrix["shard"]) for browser in matrix["browser"]}
-    for extra in matrix.get("include", []):
-        shards[extra["browser"]].append(extra["shard"])
-    m = re.search(
-        r"--shard=\$\{\{ matrix\.shard \}\}/\$\{\{ matrix\.browser == 'firefox' && (\d+) \|\| (\d+) \}\}",
-        _e2e_pytest_step()["run"],
-    )
-    assert m, "the e2e lane does not run one shard of its engine's list per job"
-    counts = {browser: int(m.group(1) if browser == "firefox" else m.group(2)) for browser in shards}
-    for browser, ids in shards.items():
-        assert sorted(ids) == list(range(counts[browser])), f"{browser}: shards {ids} for a count of {counts[browser]}"
-
-
-def test_firefox_gets_one_more_shard_than_the_other_engines() -> None:
-    """The same tests cost Firefox the most CPU, and a pull request waits for
-    the longest job: with the shard count of the others, Firefox's shards
-    were the ones every run waited for."""
-    matrix = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]
-    extra = [row for row in matrix.get("include", []) if row["browser"] == "firefox"]
-    assert [row["shard"] for row in extra] == [len(matrix["shard"])]
+    count that drifts from an engine's rows either drops tests or runs some
+    twice, silently. Each engine has its own count, set by what its tests cost."""
+    assert "--shard=${{ matrix.shard }}/${{ matrix.shards }}" in _e2e_pytest_step()["run"]
+    by_engine = {}
+    for row in _e2e_rows():
+        by_engine.setdefault(row["browser"], []).append(row)
+    for engine, rows in by_engine.items():
+        assert {row["shards"] for row in rows} == {len(rows)}, f"{engine}: {len(rows)} rows, counts {rows}"
+        assert sorted(row["shard"] for row in rows) == list(range(len(rows))), engine
 
 
 def _e2e_marker_by_engine() -> dict:
@@ -236,8 +228,7 @@ def _e2e_marker_by_engine() -> dict:
     run = _e2e_pytest_step()["run"]
     m = re.search(r"-m \"\$\{\{ matrix\.browser == 'firefox' && '([^']+)' \|\| '([^']+)' \}\}\"", run)
     assert m, f"the e2e lane does not pick its marker by engine: {run}"
-    engines = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]["browser"]
-    return {engine: m.group(1) if engine == "firefox" else m.group(2) for engine in engines}
+    return {row["browser"]: m.group(1) if row["browser"] == "firefox" else m.group(2) for row in _e2e_rows()}
 
 
 def test_a_desktop_lane_leaves_the_mobile_tests_to_its_engines_phone() -> None:
