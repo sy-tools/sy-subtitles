@@ -6463,6 +6463,24 @@ class TestTouchFullscreenChrome:
     def _in_fs(self, page):
         return page.evaluate("document.getElementById('view-preview').classList.contains('fs-mode')")
 
+    def _opacity_fade_seconds(self, page, selector, pseudo):
+        # What the CSS declares for the opacity change, read the way the
+        # browser pairs the lists: durations and delays repeat when shorter
+        # than the property list. Declared, not timed, so no frame is needed.
+        return page.evaluate(
+            """([s, pseudo]) => {
+                const cs = getComputedStyle(document.querySelector(s), pseudo);
+                const props = cs.transitionProperty.split(',').map((p) => p.trim());
+                const secs = (list) => list.split(',').map((v) => parseFloat(v) * (v.trim().endsWith('ms') ? 0.001 : 1));
+                const durations = secs(cs.transitionDuration);
+                const delays = secs(cs.transitionDelay);
+                const i = props.findLastIndex((p) => p === 'opacity' || p === 'all');
+                if (i < 0) return null;
+                return {duration: durations[i % durations.length], delay: delays[i % delays.length]};
+            }""",
+            [selector, pseudo],
+        )
+
     @pytest.mark.mobile
     def test_entering_shows_grip_and_exit_button(self, server, page):
         self._fs_on_touch(server, page)
@@ -6478,6 +6496,14 @@ class TestTouchFullscreenChrome:
         assert self._state(page) == "hidden"
         self._wait_opacity(page, "#fs-subs-resize", "'::before'", "0")
         self._wait_opacity(page, "#fs-exit", "null", "0")
+        # _wait_opacity finishes the fade to see where it lands; that it is a
+        # fade at all, and a quick one, is what the CSS declares.
+        for selector, pseudo in (("#fs-subs-resize", "::before"), ("#fs-exit", None)):
+            fade = self._opacity_fade_seconds(page, selector, pseudo)
+            assert fade is not None, f"{selector} {pseudo or ''} has no opacity transition: it jumps, it does not fade"
+            assert fade["duration"] > 0 and fade["duration"] + fade["delay"] <= 0.3, (
+                f"{selector} {pseudo or ''} fade is not quick: {fade}"
+            )
 
     @pytest.mark.mobile
     def test_the_fade_is_judged_where_it_ends_though_no_frame_is_drawn(self, server, page):
