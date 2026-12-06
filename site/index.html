@@ -7809,9 +7809,13 @@ SPA.submitAddTalk = function() {
         commitMessage: 'Add ' + title,
         prTitle: 'Add ' + title,
         prBody: addTalkPrBody(url, talkId, spaIndexUrl()),
+        // Safe from the first second: the gate stays red until new-talk.yml
+        // has set the talk up (the meta's new_talk_setup mark).
+        autoMerge: 'SQUASH',
         onStep: step
       }).then(function(pr) {
-        ghCreatedDialog('pr.created', pr);
+        if (pr.autoMerge === false) console.warn('Auto-merge not enabled:', pr.autoMergeError);
+        ghCreatedDialog(pr.autoMerge ? 'add.created_automerge' : 'pr.created', pr);
       }).catch(ghWriteError);
     });
     return false;

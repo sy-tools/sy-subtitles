@@ -135,11 +135,12 @@ class _FakeDownloader:
         return []
 
 
-def _run_setup(tmp_path, monkeypatch, videos: list[dict], fetch_en_srt):
+def _run_setup(tmp_path, monkeypatch, videos: list[dict], fetch_en_srt, extra: dict | None = None):
     code = _inline_python(_step(_workflow("new-talk.yml")["jobs"]["setup"], "Process new talks"))
     meta = tmp_path / "talks" / TALK_ID / "meta.yaml"
     meta.parent.mkdir(parents=True, exist_ok=True)
-    meta.write_text(yaml.safe_dump({"title": "T", "date": "2001-01-01", "videos": videos}), encoding="utf-8")
+    data = {"title": "T", "date": "2001-01-01", "videos": videos, **(extra or {})}
+    meta.write_text(yaml.safe_dump(data), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("NEW_METAS", json.dumps([f"talks/{TALK_ID}/meta.yaml"]))
     _FakeDownloader.vimeo_calls = []
@@ -279,3 +280,12 @@ def test_pipeline_never_decodes_a_ref_in_shell():
     """The id stays inside the tool, which masks it; no workflow line echoes it."""
     text = (WORKFLOWS / "subtitle-pipeline.yml").read_text(encoding="utf-8")
     assert "captions_zip" not in text
+
+
+def test_new_talk_setup_clears_the_pending_mark(tmp_path, monkeypatch):
+    """The mark is what holds the PR's auto-merge (tests/test_talks_set_up.py);
+    clearing it is what lets the set-up commit merge."""
+    talk = _run_setup(tmp_path, monkeypatch, [], lambda *a, **k: False, extra={"new_talk_setup": "pending"})
+    meta = yaml.safe_load((talk / "meta.yaml").read_text(encoding="utf-8"))
+    assert "new_talk_setup" not in meta
+    assert meta["title"] == "T"

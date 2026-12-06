@@ -212,6 +212,9 @@ function buildMetaYaml(fields) {
       if (v.sync) yaml += "  sync: " + v.sync + "\n";
     });
   }
+  // Holds the PR's auto-merge until new-talk.yml has set the talk up and
+  // cleared it: the gate stays red on this commit (tests/test_talks_set_up.py).
+  yaml += "new_talk_setup: pending\n";
   if (f.transcriptBase64) {
     yaml += "transcript_en_base64: |\n";
     var b64 = f.transcriptBase64;

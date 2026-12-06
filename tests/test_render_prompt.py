@@ -42,3 +42,32 @@ def test_github_output_block_round_trips(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     main([str(template), "--talk-id", "T1", "--github-output", "prompt"])
     assert _read_output_block(out, "prompt") == "line one T1\nEOF\nline three\n".rstrip("\n")
+
+
+def test_render_fills_extra_values():
+    assert render("{{talk_id}}/{{video_slug}} {{slice}}", "T", video_slug="V", slice="true") == "T/V true"
+
+
+def test_render_rejects_a_value_the_template_does_not_use():
+    with pytest.raises(ValueError, match="video_slg"):
+        render("{{talk_id}}/{{video_slug}}", "T", video_slg="V")
+
+
+@pytest.mark.parametrize("value", ["", "a b", "a/b"])
+def test_render_rejects_bad_extra_value(value):
+    with pytest.raises(ValueError, match="video_slug"):
+        render("{{talk_id}}/{{video_slug}}", "T", video_slug=value)
+
+
+def test_cli_passes_vars(tmp_path, capsys):
+    template = tmp_path / "t.md"
+    template.write_text("{{talk_id}}/{{video_slug}} {{timing_source}}\n", encoding="utf-8")
+    main([str(template), "--talk-id", "T", "--var", "video_slug=V", "--var", "timing_source=en-srt"])
+    assert capsys.readouterr().out == "T/V en-srt\n"
+
+
+def test_cli_rejects_var_without_equals(tmp_path):
+    template = tmp_path / "t.md"
+    template.write_text("{{talk_id}}\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        main([str(template), "--talk-id", "T", "--var", "video_slug"])

@@ -13,6 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "subtitle-pipeline.yml"
 LANGUAGE_STEPS = ("Translate to Ukrainian", "Review translation (2+1)")
+LANGUAGE_PROMPTS = ("translate_prompt.md", "review_prompt.md")
 
 
 def _steps() -> dict[str, dict]:
@@ -35,6 +36,5 @@ def test_language_agents_load_no_project_settings():
 
 
 def test_language_prompts_do_not_send_the_agent_to_claude_md():
-    prompts = {name: step["with"]["prompt"] for name, step in _steps().items()}
-    prompts["translate template"] = (ROOT / "templates" / "translate_prompt.md").read_text(encoding="utf-8")
+    prompts = {name: (ROOT / "templates" / name).read_text(encoding="utf-8") for name in LANGUAGE_PROMPTS}
     assert [name for name, text in prompts.items() if "CLAUDE.md" in text] == []

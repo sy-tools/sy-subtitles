@@ -161,7 +161,7 @@ describe('backToQa', () => {
 const {
   utf8ToBase64, makeBranchName, createIssue, addAssignees, issueHasAssignee,
   getBranchHeadSha, createRef, getFileSha, putFile, createPull, submitFilesPr,
-  isIntegrationAccessError,
+  isIntegrationAccessError, enablePullAutoMerge,
 } = require('../site/js/github_api');
 
 describe('isIntegrationAccessError', () => {
@@ -625,6 +625,17 @@ describe('keepalive passthrough', () => {
   });
 });
 
+describe('enablePullAutoMerge', () => {
+  it('asks GraphQL to merge the PR once its required checks pass', async () => {
+    const calls = [];
+    const f = routerFetch([{ method: 'POST', match: '/graphql',
+      payload: { data: { enablePullRequestAutoMerge: { pullRequest: { autoMergeRequest: { mergeMethod: 'SQUASH' } } } } } }], calls);
+    await enablePullAutoMerge('gho_x', 'PR_node', 'SQUASH', f);
+    assert.match(calls[0].body.query, /enablePullRequestAutoMerge/);
+    assert.deepStrictEqual(calls[0].body.variables, { id: 'PR_node', method: 'SQUASH' });
+  });
+});
+
 describe('submitFilesPr', () => {
   const FILES = [
     { path: 'talks/t/transcript_uk.txt', content: 'Нове' },
@@ -680,6 +691,38 @@ describe('submitFilesPr', () => {
       branch: 'review/b', base: 'main', files: FILES,
       commitMessage: 'edit', prTitle: 'T', prBody: 'B',
     }, f), (e) => e.status === 401 && !e.branch);
+  });
+  it('turns auto-merge on when asked and says so', async () => {
+    const calls = [];
+    const f = routerFetch(Object.values(routes({
+      pull: { method: 'POST', match: '/pulls', status: 201,
+        payload: { number: 5, html_url: 'https://github.com/x/pull/5', node_id: 'PR_5' } },
+      gql: { method: 'POST', match: '/graphql', payload: { data: {} } },
+    })), calls);
+    const res = await submitFilesPr(API, 'gho_x', {
+      branch: 'add-talk/b', base: 'main', files: FILES,
+      commitMessage: 'add', prTitle: 'T', prBody: 'B', autoMerge: 'SQUASH',
+    }, f);
+    assert.strictEqual(res.autoMerge, true);
+    const last = calls[calls.length - 1];
+    assert.match(last.url, /graphql$/);
+    assert.deepStrictEqual(last.body.variables, { id: 'PR_5', method: 'SQUASH' });
+  });
+  it('an auto-merge GitHub refuses still resolves with the PR, marked off', async () => {
+    // The PR exists either way; someone with merge rights can still merge it.
+    const f = routerFetch(Object.values(routes({
+      pull: { method: 'POST', match: '/pulls', status: 201,
+        payload: { number: 5, html_url: 'https://github.com/x/pull/5', node_id: 'PR_5' } },
+      gql: { method: 'POST', match: '/graphql',
+        payload: { errors: [{ message: 'Viewer does not have permission' }] } },
+    })), []);
+    const res = await submitFilesPr(API, 'gho_x', {
+      branch: 'add-talk/b', base: 'main', files: FILES,
+      commitMessage: 'add', prTitle: 'T', prBody: 'B', autoMerge: 'SQUASH',
+    }, f);
+    assert.strictEqual(res.number, 5);
+    assert.strictEqual(res.autoMerge, false);
+    assert.match(res.autoMergeError, /permission/);
   });
   it('announces each phase through onStep BEFORE its requests go out', async () => {
     // The busy button reads its label off these steps, so the name must land

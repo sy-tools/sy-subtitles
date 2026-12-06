@@ -192,6 +192,18 @@ describe('buildMetaYaml — YAML-safe quoting', () => {
   });
 });
 
+describe('buildMetaYaml: the pending-setup mark', () => {
+  // The PR is opened with auto-merge on; this mark keeps its gate red until
+  // new-talk.yml has set the talk up and cleared it (tests/test_talks_set_up.py).
+  it('marks every new talk as waiting for its setup', () => {
+    assert.match(buildMetaYaml({ title: 'T', date: '1993-07-04', language: 'en' }),
+      /^new_talk_setup: pending$/m);
+    assert.match(buildMetaYaml({ title: 'T', date: '1993-07-04', language: 'en',
+      videos: [{ slug: 'A', title: 'A', url: '' }], transcriptBase64: 'QQ==' }),
+      /^new_talk_setup: pending$/m);
+  });
+});
+
 // --- sync roles -------------------------------------------------------------
 // A multi-video talk that declares no `sync:` cannot be synced or built at all
 // (tools/video_roles.py refuses to guess), so the add-talk form is where the
