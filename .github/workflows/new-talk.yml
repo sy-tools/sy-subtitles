@@ -33,16 +33,13 @@ jobs:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
 
-      # Cached: every PR that edits a meta.yaml runs this far, new talk or not.
-      # Keyed on this file too: requirements.txt alone is ci.yml lint's key,
-      # whose cache holds ruff only, and an exact hit is never saved again.
+      # No pip cache: this runs on pull_request only, so a cache it saves is
+      # scoped to its own PR and no later talk could read it, while a miss
+      # falls back to the newest main cache by prefix (the whisper lane's,
+      # ~250 MB). The install itself is ~5 s.
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-          cache: 'pip'
-          cache-dependency-path: |
-            requirements.txt
-            .github/workflows/new-talk.yml
 
       # Python packages only. No apt: it once held this job for 6m39s on a
       # stalled mirror, to install ffmpeg for a vtt→srt conversion that
