@@ -124,7 +124,7 @@ sy-subtitles/
     ├── deploy-pages.yml            # Deploy site/ to GitHub Pages
     ├── glossary-release.yml        # Glossary releases
     ├── golden-talks.yml            # Full-corpus golden tests (manual)
-    ├── webkit-macos.yml            # Phone tests in WebKit on macOS (nightly, advisory)
+    ├── webkit-macos.yml            # Phone + desktop tests in WebKit on macOS (nightly, advisory)
     ├── new-talk.yml                # PR-triggered setup for new talks
     ├── pipeline-matrix-dryrun.yml  # Matrix dry-run validation
     └── burn-subtitles.yml          # Render uk.srt into the video (SPA-dispatched)
@@ -514,9 +514,14 @@ Manual `workflow_dispatch` — runs `tests/test_golden_talks.py` with
 `GOLDEN_TALKS_SCOPE=all` against every shipped `uk.srt`.
 
 ### webkit-macos.yml
-The `mobile` tests as an iPhone in WebKit, the set ci.yml's `webkit-mobile`
-lane runs, on a pinned macOS image: nightly, and on demand with a `-k`
-selection and up to five rounds, to measure a flake. It is **advisory**. The
+The browser tests in WebKit on a pinned macOS image, in two lanes: the
+`mobile` set as an iPhone, as ci.yml's `webkit-mobile` lane runs it, and the
+desktop `e2e` set in four shards, as ci.yml's webkit shards run it. The
+desktop lane is the closer of the two to a real Apple browser: it is the
+macOS port of WebKit, the one Safari on a Mac is, while the iPhone lane stays
+an emulation on either OS. Nightly, and on demand with a lane, a `-k`
+selection and up to five rounds, to measure a flake. Five jobs a night is all
+a free plan runs on macOS at once. It is **advisory**. The
 Linux WebKit lanes stay the ones that gate: they are what found the Safari
 defects so far, and they run on every PR at no queue. This one never runs on
 a pull request and `gate` never waits on it, because a free plan runs at most
