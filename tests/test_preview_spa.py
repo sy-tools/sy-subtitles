@@ -4743,13 +4743,32 @@ class TestPreviewMarkerIssueAndCopy:
         assert "Suggested edits" not in body, f"marker body leaked edits section: {body[:500]}"
 
 
-class TestAddTalkForm:
-    """E2E coverage for the 'Create PR' (Add Talk) button.
+def sign_in_as_writer(page):
+    """The add page shows its form only to a session with write access."""
+    page.add_init_script(
+        "localStorage.setItem('sy_gh_token', 'gho_e2e');"
+        "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'tester', avatar_url: 'icon.png'}));"
+    )
+    page.route(
+        "**/api.github.com/repos/*/*",
+        lambda route: route.fulfill(
+            status=200, content_type="application/json", body=json.dumps({"permissions": {"push": True}})
+        ),
+    )
 
-    `SPA.submitAddTalk()` builds a GitHub 'new file' URL from DOM inputs. Until
-    now only the yaml builder was unit-tested in isolation — nothing verified
-    that the button produces the right filename/message/encoded yaml at runtime,
-    so a broken form→URL wiring would ship silently."""
+
+# Records what the add form would commit, and never answers, so the page stays put.
+CAPTURE_SUBMIT = (
+    "window._submitted = [];"
+    " window.submitFilesPr = function(api, token, opts) { window._submitted.push(opts); return new Promise(function() {}); };"
+    " window.alert = function() {};"
+)
+CAPTURE_SUBMIT_JS = "() => { " + CAPTURE_SUBMIT + " }"
+
+
+class TestAddTalkForm:
+    """E2E coverage for the 'Create PR' (Add Talk) button: what the form
+    commits, checked at runtime rather than through the yaml builder alone."""
 
     ADD_DATA = {
         "t": "My Test Talk",
@@ -4765,6 +4784,7 @@ class TestAddTalkForm:
         if transcript is not None:
             data["tx"] = transcript
         encoded = quote(json.dumps(data), safe="")
+        sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_timeout(200)  # let updateAddPreview run
@@ -4819,6 +4839,7 @@ class TestAddTalkForm:
             "tx": "He said 100% & it's done.",
         }
         encoded = quote(json.dumps(data), safe="")
+        sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_timeout(200)  # let updateAddPreview run
@@ -4836,75 +4857,33 @@ class TestAddTalkForm:
             "Guru Puja Talk: Gurus Who Belong To The Collective",
         ]
 
-    def test_create_pr_button_generates_github_new_file_url(self, server, page):
+    def test_create_pr_commits_the_meta_yaml(self, server, page):
         self._open_add_form(page, server)
-        page.evaluate(
-            "window._openedUrl = null;"
-            " window.open = function(u) { window._openedUrl = u; };"
-            " window.alert = function() {};"
-        )
+        page.evaluate(CAPTURE_SUBMIT_JS)
         page.evaluate("SPA.submitAddTalk()")
-        page.wait_for_timeout(200)
-        url = page.evaluate("window._openedUrl || ''")
-        assert url.startswith("https://github.com/"), url[:300]
-        assert "/new/main" in url, url[:300]
+        opts = page.evaluate("window._submitted[0]")
         # Filename from slugify("My Test Talk") → "My-Test-Talk".
-        assert "filename=talks%2F2020-05-05_My-Test-Talk%2Fmeta.yaml" in url, url[:500]
-        assert "message=Add%20My%20Test%20Talk" in url, url[:500]
-        m = re.search(r"[?&]value=([^&]+)", url)
-        assert m, f"no value= in URL: {url[:300]}"
-        yaml_decoded = unquote(m.group(1))
-        assert "title: 'My Test Talk'" in yaml_decoded, yaml_decoded[:400]
-        assert "date: '2020-05-05'" in yaml_decoded, yaml_decoded[:400]
-        assert "vimeo_url" not in yaml_decoded, yaml_decoded[:400]
-        ref = re.search(r"video_ref: (r1\S+)", yaml_decoded).group(1)
-        assert decode_video_ref(ref) == "https://vimeo.com/1234/abcd", yaml_decoded[:400]
-        assert "transcript_en_base64: |" in yaml_decoded, yaml_decoded[:400]
-        assert "language: en" in yaml_decoded, yaml_decoded[:400]
-        # Description carries the source amruta URL.
-        d = re.search(r"[?&]description=([^&]+)", url)
-        assert d is not None, url[:400]
-        assert "amruta.org" in unquote(d.group(1))
+        [file] = opts["files"]
+        assert file["path"] == "talks/2020-05-05_My-Test-Talk/meta.yaml"
+        assert opts["commitMessage"] == "Add My Test Talk"
+        meta = file["content"]
+        assert "title: 'My Test Talk'" in meta, meta[:400]
+        assert "date: '2020-05-05'" in meta, meta[:400]
+        assert "vimeo_url" not in meta, meta[:400]
+        ref = re.search(r"video_ref: (r1\S+)", meta).group(1)
+        assert decode_video_ref(ref) == "https://vimeo.com/1234/abcd", meta[:400]
+        assert "transcript_en_base64: |" in meta, meta[:400]
+        assert "language: en" in meta, meta[:400]
+        assert "amruta.org" in opts["prBody"]
 
     def test_create_pr_submit_via_real_form_submit(self, server, page):
         """Clicking the actual <button type="submit">Create PR</button> must
-        trigger the same URL (not just calling SPA.submitAddTalk() manually)."""
+        submit the same (not just calling SPA.submitAddTalk() manually)."""
         self._open_add_form(page, server)
-        page.evaluate(
-            "window._openedUrl = null;"
-            " window.open = function(u) { window._openedUrl = u; };"
-            " window.alert = function() {};"
-        )
+        page.evaluate(CAPTURE_SUBMIT_JS)
         page.click('#add-form button[type="submit"]')
-        page.wait_for_timeout(200)
-        url = page.evaluate("window._openedUrl || ''")
-        assert "/new/main" in url, url[:400]
-        assert "filename=talks%2F2020-05-05_My-Test-Talk%2Fmeta.yaml" in url, url[:400]
-
-    def test_create_pr_with_long_yaml_copies_to_clipboard(self, server, page):
-        """When the full URL would exceed 8000 chars the yaml is copied to the
-        clipboard and a short URL (without `value=`) is opened instead."""
-        self._open_add_form(page, server, transcript="a" * 12000)
-        page.evaluate("updateAddPreview()")
-        page.evaluate(
-            "window._openedUrl = null;"
-            " window._clipText = '';"
-            " window.open = function(u) { window._openedUrl = u; };"
-            " navigator.clipboard.writeText = function(t) {"
-            "   window._clipText = t; return Promise.resolve();"
-            " };"
-            " window.alert = function() {};"
-        )
-        page.evaluate("SPA.submitAddTalk()")
-        page.wait_for_timeout(300)
-        url = page.evaluate("window._openedUrl || ''")
-        clip = page.evaluate("window._clipText || ''")
-        assert "/new/main" in url, url[:400]
-        assert "value=" not in url, f"long URL should be shortened: {url[:400]}"
-        assert "filename=talks%2F2020-05-05_My-Test-Talk%2Fmeta.yaml" in url, url[:400]
-        assert "message=Add%20My%20Test%20Talk" in url, url[:400]
-        assert "title: 'My Test Talk'" in clip, clip[:400]
-        assert "transcript_en_base64" in clip, clip[:400]
+        page.wait_for_function("window._submitted.length === 1")
+        assert page.evaluate("window._submitted[0].files[0].path") == "talks/2020-05-05_My-Test-Talk/meta.yaml"
 
 
 @pytest.mark.third_party_page
@@ -5128,6 +5107,7 @@ class TestBookmarkletExtraction:
             ],
             "tx": "Some transcript.",
         }
+        sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_timeout(200)  # let updateAddPreview run
@@ -5164,6 +5144,7 @@ class TestBookmarkletExtraction:
             ],
             "tx": "Some transcript.",
         }
+        sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_timeout(200)  # let updateAddPreview run
@@ -5174,9 +5155,9 @@ class TestBookmarkletExtraction:
         assert page.locator("#add-submit").is_enabled()
 
         page.evaluate(
-            "() => { window._opened = []; window._alerts = [];"
-            " window.open = function(u) { window._opened.push(u); };"
-            " window.alert = function(m) { window._alerts.push(m); }; }"
+            "() => { "
+            + CAPTURE_SUBMIT
+            + " window._alerts = []; window.alert = function(m) { window._alerts.push(m); }; }"
         )
         page.fill(".add-video-url >> nth=0", "https://www.youtube.com/live/ZyXwVuTsRqP")
 
@@ -5189,7 +5170,7 @@ class TestBookmarkletExtraction:
         assert page.locator("#add-submit").is_disabled()
         # Refused even when called past the disabled button.
         assert page.evaluate("SPA.submitAddTalk()") is False
-        assert page.evaluate("window._opened") == []
+        assert page.evaluate("window._submitted") == []
         assert len(page.evaluate("window._alerts")) == 1
 
         # A link that can be stored clears it — without the mirrors of the old one.
@@ -5201,8 +5182,8 @@ class TestBookmarkletExtraction:
         assert page.get_attribute(".add-video-url >> nth=0", "aria-invalid") is None
         assert page.locator("#add-submit").is_enabled()
         page.evaluate("SPA.submitAddTalk()")
-        opened = page.evaluate("window._opened")
-        assert len(opened) == 1 and quote(video["video_ref"], safe="") in opened[0], opened
+        submitted = page.evaluate("window._submitted")
+        assert len(submitted) == 1 and video["video_ref"] in submitted[0]["files"][0]["content"], submitted
 
     def test_transcript_collapses_hardwrapped_paragraphs_and_nbsp(self, browser):
         """Older amruta posts hard-wrap paragraph text with literal newlines,

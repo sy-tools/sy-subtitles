@@ -83,9 +83,15 @@ def test_created_dialog_button_says_view_not_open():
 
 def test_paste_dialogs_keep_the_open_github_label():
     """Their body text names the button, so the two must stay in step."""
-    assert INDEX.count("t('modal.open_github')") >= 3
-    for key in ("modal.copied_body_issue", "modal.copied_body_srt", "modal.copied_body_meta"):
+    assert INDEX.count("t('modal.open_github')") >= 2
+    for key in ("modal.copied_body_issue", "modal.copied_body_srt"):
         assert key in INDEX
+
+
+def test_add_talk_paste_dialog_is_gone():
+    """Adding a talk is a writer's API action now; the fork route it served is gone."""
+    assert sources_mentioning("modal.copied_body_meta") == []
+    assert sources_mentioning("modal.copied_title_meta") == []
 
 
 def test_dead_create_pr_key_is_gone():

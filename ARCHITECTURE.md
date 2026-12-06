@@ -542,6 +542,13 @@ gets none here; `subtitle-pipeline.yml` asks again at the start of
 `prepare-build`, before the timing source is resolved, and commits what it
 finds with its results.
 
+**Only a session with write access adds a talk.** The setup commit is pushed
+back to the PR's branch, which a PR from a fork does not allow: its workflow
+token is read-only, and `pull_request_target`, the event that would lend it
+the base repository's token, is refused by GitHub. Such a talk would keep its
+`new_talk_setup` mark and its gate red forever. So the SPA offers no route
+from a fork: without write access it shows neither the add link nor the form.
+
 ### pipeline-matrix-dryrun.yml
 Replays the subtitle pipeline using `tools.fake_llm` snapshots — exercises
 the build/sync stack without burning Claude calls.

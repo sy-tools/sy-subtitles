@@ -202,7 +202,7 @@
 <div id="view-index" class="view">
   <div class="header view-header">
     <h1 class="view-header__title"><span class="view-header__name">SY Subtitles</span></h1>
-    <div class="view-header__aside"><a href="#/add" class="view-header__link" data-i18n="add.link">+ Add Talk</a></div>
+    <div class="view-header__aside"><a href="#/add" class="view-header__link" data-gh-only data-i18n="add.link">+ Add Talk</a></div>
   </div>
   <div id="index-toolbar" style="max-width:800px;margin:8px auto;padding:0 20px;display:none">
     <input id="search-input" type="text" class="input" data-i18n-placeholder="search.placeholder" style="margin-bottom:6px">
@@ -521,6 +521,12 @@
       <p style="font-size:18px;color:var(--fg2);margin-bottom:16px;" data-i18n="add.setup_title">How to add a talk</p>
       <p style="color:var(--fg4);margin-bottom:24px;line-height:1.6;" data-i18n="add.bookmarklet_hint">Drag this button to your bookmarks bar, then click it on any amruta.org talk page:</p>
       <a id="bookmarklet-link" href="#" style="display:inline-block;padding:12px 24px;background:var(--primary-bg);color:var(--primary-fg);border:1px solid var(--primary-border);border-radius:8px;font-size:16px;cursor:grab;text-decoration:none;">&#x2795; SY Subtitles</a>
+    </div>
+    <!-- Without write access: a fork's PR cannot be set up (its token cannot push back), so no form -->
+    <div id="add-state-access" style="display:none;text-align:center;padding:40px 20px;">
+      <p style="font-size:18px;color:var(--fg2);margin-bottom:16px;" data-i18n="add.access_title">Only members with write access can add talks</p>
+      <p id="add-access-hint" style="color:var(--fg4);margin-bottom:24px;line-height:1.6;" data-i18n="add.access_hint_signed_out">Sign in with GitHub to add a talk.</p>
+      <button id="add-access-sign-in" type="button" class="btn btn--primary" onclick="SPA.ghLogin()" data-i18n="auth.login">Sign in</button>
     </div>
     <!-- State 3a: Wrong site error -->
     <div id="add-state-error" style="display:none;text-align:center;padding:40px 20px;">
@@ -6978,6 +6984,7 @@ function updateAuthUI() {
   // re-keyed so burnSourceRef() reads the new one.
   updateExportUi();
   applyOperatorMode();
+  refreshAddAccess();
   // Index cards/chips render auth-dependent bits ("take for review", the
   // 'mine' chip, own-talk highlight) — refresh them on login/logout.
   if (manifest && document.getElementById('index-content')) {
@@ -7537,11 +7544,32 @@ document.addEventListener('click', function(e) {
   if (el) el.href = 'javascript:' + loader;
 })();
 
+var addPageWriter = null;
+
+function showAddAccess() {
+  var signedOut = !getAuthUser();
+  var hint = document.getElementById('add-access-hint');
+  hint.setAttribute('data-i18n', signedOut ? 'add.access_hint_signed_out' : 'add.access_hint_read_only');
+  hint.textContent = t(hint.getAttribute('data-i18n'));
+  document.getElementById('add-access-sign-in').style.display = signedOut ? '' : 'none';
+  document.getElementById('add-state-access').style.display = 'block';
+}
+
+// Only a change of access swaps the note and the form: rebuilt from the
+// address on every auth repaint, the form would lose what was typed.
+function refreshAddAccess() {
+  var view = document.getElementById('view-add');
+  if (!view || !view.classList.contains('active') || parseProgressHash(location.hash)) return;
+  if (addPageWriter === !!ghWriteUser()) return;
+  showAddTalk(location.hash);
+}
+
 function showAddTalk(hash) {
   document.title = t('add.title') + ' — SY Subtitles';
   translatePage();
 
   document.getElementById('add-state-setup').style.display = 'none';
+  document.getElementById('add-state-access').style.display = 'none';
   document.getElementById('add-state-error').style.display = 'none';
   document.getElementById('add-state-parse-error').style.display = 'none';
   document.getElementById('add-form').style.display = 'none';
@@ -7549,6 +7577,9 @@ function showAddTalk(hash) {
   var progress = parseProgressHash(hash);
   if (progress) { showAddProgress(progress, {}); return; }
   stopAddProgress();
+
+  addPageWriter = !!ghWriteUser();
+  if (!addPageWriter) { showAddAccess(); return; }
 
   var parsed = parseAddTalkHash(hash);
   if (parsed.state === 'setup') {
@@ -7912,6 +7943,9 @@ document.addEventListener('visibilitychange', function() {
 });
 
 SPA.submitAddTalk = function() {
+  var user = ghWriteUser(), token = getAuthToken();
+  if (!user || !token) return false;
+
   var title = document.getElementById('add-title').value.trim();
   var date = document.getElementById('add-date').value;
   var url = document.getElementById('add-url').value.trim();
@@ -7940,63 +7974,36 @@ SPA.submitAddTalk = function() {
   var talkId = date + '_' + slug;
   var filename = 'talks/' + talkId + '/meta.yaml';
 
-  // Signed-in path: branch + commit + PR in one click. sync-subtitles /
-  // new-talk automation then picks the PR up exactly as a hand-made one.
-  var user = ghWriteUser(), token = getAuthToken();
-  if (user && token) {
-    var info = { title: title, date: date, location: document.getElementById('add-location').value.trim() };
-    withBusyButton(document.getElementById('add-submit'), 'add-talk', function(step) {
-      showAddCreating(info, 'branch');
-      return submitFilesPr(API, token, {
-        branch: makeBranchName('add-talk/' + talkId, user.login),
-        base: BRANCH,
-        files: [{ path: filename, content: yaml }],
-        commitMessage: 'Add ' + title,
-        prTitle: 'Add ' + title,
-        prBody: addTalkPrBody(url, talkId, spaIndexUrl()),
-        // Safe from the first second: the gate stays red until new-talk.yml
-        // has set the talk up (the meta's new_talk_setup mark).
-        autoMerge: 'SQUASH',
-        onStep: function(name) { step(name); showAddCreating(info, name); }
-      }).then(function(pr) {
-        if (pr.autoMerge === false) console.warn('Auto-merge not enabled:', pr.autoMergeError);
-        var hash = progressHash(talkId, pr.number);
-        history.replaceState(null, '', hash);
-        updatePullBody(API, token, pr.number, addTalkPrBody(url, talkId, spaIndexUrl(), spaIndexUrl() + hash))
-          .catch(function(e) { console.warn('PR body not updated:', e && e.message); });
-        showAddProgress({ talkId: talkId, pr: pr.number },
-          Object.assign({ autoMergeRefused: pr.autoMerge === false }, info));
-      }).catch(function(e) {
-        stopAddProgress();
-        document.getElementById('add-form').style.display = 'block';
-        ghWriteError(e);
-      });
+  // Branch + commit + PR in one click; new-talk.yml then picks the PR up
+  // exactly as a hand-made one.
+  var info = { title: title, date: date, location: document.getElementById('add-location').value.trim() };
+  withBusyButton(document.getElementById('add-submit'), 'add-talk', function(step) {
+    showAddCreating(info, 'branch');
+    return submitFilesPr(API, token, {
+      branch: makeBranchName('add-talk/' + talkId, user.login),
+      base: BRANCH,
+      files: [{ path: filename, content: yaml }],
+      commitMessage: 'Add ' + title,
+      prTitle: 'Add ' + title,
+      prBody: addTalkPrBody(url, talkId, spaIndexUrl()),
+      // Safe from the first second: the gate stays red until new-talk.yml
+      // has set the talk up (the meta's new_talk_setup mark).
+      autoMerge: 'SQUASH',
+      onStep: function(name) { step(name); showAddCreating(info, name); }
+    }).then(function(pr) {
+      if (pr.autoMerge === false) console.warn('Auto-merge not enabled:', pr.autoMergeError);
+      var hash = progressHash(talkId, pr.number);
+      history.replaceState(null, '', hash);
+      updatePullBody(API, token, pr.number, addTalkPrBody(url, talkId, spaIndexUrl(), spaIndexUrl() + hash))
+        .catch(function(e) { console.warn('PR body not updated:', e && e.message); });
+      showAddProgress({ talkId: talkId, pr: pr.number },
+        Object.assign({ autoMergeRefused: pr.autoMerge === false }, info));
+    }).catch(function(e) {
+      stopAddProgress();
+      document.getElementById('add-form').style.display = 'block';
+      ghWriteError(e);
     });
-    return false;
-  }
-
-  // GitHub new file URL — auto-forks for external contributors
-  var ghUrl = 'https://github.com/' + REPO + '/new/main?filename=' + encodeURIComponent(filename)
-    + '&value=' + encodeURIComponent(yaml)
-    + '&message=' + encodeURIComponent('Add ' + title)
-    + '&description=' + encodeURIComponent(addTalkPrBody(url, talkId, spaIndexUrl()));
-
-  var shortUrl = 'https://github.com/' + REPO + '/new/main?filename=' + encodeURIComponent(filename)
-    + '&message=' + encodeURIComponent('Add ' + title);
-  if (ghUrl.length > 8000) {
-    navigator.clipboard.writeText(yaml).then(function() {
-      SPA.confirm({
-        title: t('modal.copied_title_meta'),
-        body: t('modal.copied_body_meta'),
-        confirmLabel: t('modal.open_github'),
-        singleButton: true
-      }).then(function(ok) { if (ok) window.open(shortUrl); });
-    }).catch(function() {
-      window.open(shortUrl);
-    });
-  } else {
-    window.open(ghUrl);
-  }
+  });
   return false;
 };
 
