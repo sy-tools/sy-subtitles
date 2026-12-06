@@ -22,7 +22,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code@latest @anthropic-ai/sandbox-runtime@0.0.83 && claude --version
       - name: Write probe settings
         run: |
-          echo '{"network":{"allowedDomains":[],"deniedDomains":[]},"filesystem":{"denyRead":[],"allowWrite":["."],"denyWrite":[]},"allowAllUnixSockets":true}' > "$RUNNER_TEMP/srt.json"
+          echo '{"network":{"allowedDomains":[],"deniedDomains":[],"allowAllUnixSockets":true},"filesystem":{"denyRead":[],"allowWrite":["."],"denyWrite":[]}}' > "$RUNNER_TEMP/srt.json"
           echo '{"sandbox":{"enabled":true,"failIfUnavailable":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false,"network":{"allowedDomains":[],"strictAllowlist":true}}}' > "$RUNNER_TEMP/claude-sandbox.json"
           cat > "$RUNNER_TEMP/probes.sh" <<'SH'
           set +e
