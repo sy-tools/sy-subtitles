@@ -4,9 +4,11 @@
 // The desktop's cursor shield (cursor_idle.js) cannot serve here: a shield
 // over the player would swallow the taps meant for it, and a tap that goes
 // into the cross-origin player is invisible to the page. So "something
-// happens" is what the page can see: entering fullscreen, a touch on one of
-// its own controls, and the events the player reports (play, pause, seek...),
-// which is what a tap on the video usually leads to.
+// happens" is what the page can see: entering fullscreen, a touch anywhere on
+// the page's own part of the screen (its controls, the subtitle band, the
+// margins around a video the page letterboxes), and the events the player
+// reports (play, pause, seek...), which is what a tap on the video usually
+// leads to.
 //
 // A faded exit button stays where it was and still takes taps. The first one
 // only brings it back, so a stray touch in the corner cannot end fullscreen
