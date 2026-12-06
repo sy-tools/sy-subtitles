@@ -800,3 +800,16 @@ def test_download_vimeo_subs_leaves_no_track_named_by_the_video_id(monkeypatch, 
     with contextlib.suppress(ValueError):
         dl.download_vimeo_subs("https://vimeo.com/111111111/aaaaaaaaaa", str(tmp_path))
     assert [p.name for p in tmp_path.iterdir() if "111111111" in p.name] == []
+
+
+def test_download_vimeo_subs_writes_nothing_for_an_empty_track(monkeypatch, tmp_path):
+    """A 0-byte en.srt would read as "has EN subtitles" to every later step."""
+
+    def fake_run(cmd, **kwargs):
+        (Path(cmd[cmd.index("-o") + 1]).parent / "111111111.en.vtt").write_text("WEBVTT\n\n", encoding="utf-8")
+
+    monkeypatch.setattr(download.subprocess, "run", fake_run)
+    monkeypatch.setattr(download.shutil, "which", lambda name: "/usr/bin/yt-dlp")
+    dl = AmrutaDownloader.__new__(AmrutaDownloader)
+    assert dl.download_vimeo_subs("https://vimeo.com/111111111/aaaaaaaaaa", str(tmp_path)) == []
+    assert list(tmp_path.iterdir()) == []

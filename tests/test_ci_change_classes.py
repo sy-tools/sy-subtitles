@@ -180,11 +180,10 @@ def test_a_dispatch_onto_a_stale_branch_measures_only_its_own_commits(two_commit
 
 
 def test_a_dispatch_onto_a_branch_unrelated_to_main_runs_every_lane(two_commits, tmp_path):  # noqa: F811
-    repo, _, _ = two_commits("talks/2000-01-01_x/meta.yaml")
+    repo, _, main = two_commits("talks/2000-01-01_x/meta.yaml")
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", main], cwd=repo, check=True)
     subprocess.run(["git", "checkout", "-q", "--orphan", "other"], cwd=repo, check=True)
     subprocess.run(["git", "commit", "-q", "-m", "unrelated"], cwd=repo, check=True)
-    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "master"], cwd=repo, check=False)
-    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "main"], cwd=repo, check=False)
     outputs = _detect(repo, tmp_path, "workflow_dispatch")
     assert (outputs["code"], outputs["data"]) == ("true", "true")
 

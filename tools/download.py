@@ -465,6 +465,8 @@ class AmrutaDownloader:
                 # ffmpeg, and installing it was what new-talk.yml waited on.
                 if f.endswith(".vtt"):
                     text = vtt_to_srt(text)
+                if not text.strip():
+                    continue  # an empty en.srt would read as "has EN subtitles"
                 parts = os.path.basename(f).rsplit(".", 2)  # e.g. ['333507352', 'en', 'vtt']
                 lang = parts[1] if len(parts) == 3 else "en"
                 out = os.path.join(output_dir, f"{lang}.srt")
