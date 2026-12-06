@@ -26,6 +26,7 @@ from tests.test_spa_share_link import TOKEN, _app_frame, _serve_static_page
 pytestmark = [pytest.mark.e2e, pytest.mark.mobile]
 
 TALK = "2001-01-01_Test-Talk"
+YT_POLL_MS = 250  # site/js/video_player.js
 PORTRAIT, LANDSCAPE = {"width": 390, "height": 844}, {"width": 844, "height": 390}
 ORIENTATIONS = [pytest.param(PORTRAIT, id="portrait"), pytest.param(LANDSCAPE, id="landscape")]
 
@@ -55,8 +56,11 @@ def _inside(pg, selector):
     return left >= -0.5 and top >= -0.5 and right <= width + 0.5 and bottom <= height + 0.5
 
 
-def _cue_at(pg, sec):
+def _cue_at(pg, sec, paused_clock=False):
     pg.evaluate("(s) => { previewState.lastSec = null; window._vimeoPlayer._setTime(s); }", sec)
+    if paused_clock:
+        # The player is polled for its time; two polls, so one surely lands.
+        pg.clock.run_for(2 * YT_POLL_MS)
     pg.wait_for_function("(s) => previewState.lastSec === Math.floor(s)", arg=sec)
     return pg.text_content("#subtitle-overlay")
 
@@ -141,10 +145,15 @@ def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, 
     youtube.set_viewport_size(LANDSCAPE)
     youtube.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
     youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    # The exit button fades after three idle seconds, and a tap on a faded one
+    # only brings it back. Real time is not the test's to spend: WebKit has
+    # taken over two seconds to deliver a single tap, so the clock is paused.
+    youtube.clock.install()
+    youtube.clock.pause_at(youtube.evaluate("Date.now()"))
     youtube.locator(layout).tap()
     youtube.wait_for_function(IN_FULLSCREEN)
     entered = time.monotonic()
-    assert _cue_at(youtube, 2) == "Перший субтитр"
+    assert _cue_at(youtube, 2, paused_clock=True) == "Перший субтитр"
     _exit_button_is_offered(youtube)
     assert youtube.evaluate("document.getElementById('fs-idle-shield').dataset.state || 'off'") == "off", (
         "a shield lies over the player, taking the finger's taps meant for it"
