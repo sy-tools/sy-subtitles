@@ -262,6 +262,8 @@ jobs:
       - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
         # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
+        # Experiment only: runner CPU model, to compare like for like.
+      - run: grep -m1 'model name' /proc/cpuinfo
         # --num-shards is the length of the shard list (test_ci_gate.py holds the
         # two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
