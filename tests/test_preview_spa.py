@@ -4205,7 +4205,36 @@ class TestPreviewEditMode:
         overlay = page.evaluate("document.getElementById('subtitle-overlay').textContent")
         assert overlay == "Перший субтитр"
 
+    # Failed twice in a week, only in WebKit on CI, never locally: the dialog
+    # did not show. A failure names the page's state, so the next one says
+    # whether the click reached the button and what the store held.
+    CLEAR_ALL_EVENT_LOG = """window.__clearAllEvents = ['load:' + Math.round(performance.now())];
+    ['pointerdown', 'mousedown', 'focusout', 'mouseup', 'click'].forEach((type) =>
+      document.addEventListener(type, (e) => {
+        window.__clearAllEvents.push([type, e.target.id || String(e.target.className || e.target.tagName),
+          Math.round(performance.now())].join(':'));
+      }, true));"""
+
+    def _clear_all_snapshot(self, page):
+        return page.evaluate("""() => {
+          const btn = document.getElementById('btn-clear-all');
+          const r = btn.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          const active = document.activeElement;
+          return JSON.stringify({
+            mode: previewState.mode, lang: previewState.srtLang, edits: previewState.edits,
+            button: {display: btn.style.display, text: btn.textContent, rect: [r.x, r.y, r.width, r.height].map(Math.round)},
+            hit: hit && (hit.id || String(hit.className)),
+            active: active && (active.id || String(active.className)),
+            modals: document.querySelectorAll('.sy-modal').length,
+            toasts: [...document.querySelectorAll('.sy-toast')].map((t) => t.textContent),
+            visibility: document.visibilityState, hasFocus: document.hasFocus(), now: Math.round(performance.now()),
+            events: window.__clearAllEvents || [],
+          });
+        }""")
+
     def test_clear_all_edit_mode(self, server, page):
+        page.add_init_script(self.CLEAR_ALL_EVENT_LOG)
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
         page.evaluate("window._vimeoPlayer._setTime(2)")
@@ -4217,8 +4246,14 @@ class TestPreviewEditMode:
           el.dispatchEvent(new Event('input', { bubbles: true }));
         """)
         page.wait_for_timeout(50)
+        before_click = self._clear_all_snapshot(page)
         page.click("#btn-clear-all")
-        spa_confirm_accept(page)
+        try:
+            spa_confirm_accept(page)
+        except PlaywrightTimeoutError:
+            pytest.fail(
+                f"clear all showed no dialog; before the click: {before_click}; after: {self._clear_all_snapshot(page)}"
+            )
         count = page.locator(".edit-item").count()
         assert count == 0
         canon = page.evaluate(f"JSON.parse(localStorage.getItem('{CANON_UK_KEY}') || 'null') || {{}}")
