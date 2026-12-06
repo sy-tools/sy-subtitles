@@ -11,6 +11,7 @@ from urllib.parse import quote, unquote
 import pytest
 
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
+    focus_player_frame,
     mock_player_js,
     mock_youtube_js,
     overlay_at,
@@ -155,6 +156,18 @@ def test_the_mark_key_does_nothing_on_the_watch_page(server, page):  # noqa: F81
     page.wait_for_timeout(100)
     assert errors == []
     assert not page.evaluate("!!document.querySelector('.cell-text, #marker-list li')")
+
+
+def test_the_capture_dot_never_shows_on_the_watch_page(server, page):  # noqa: F811
+    # The watch page takes no marks, so the ring that warns a mark key would be
+    # lost has nothing to warn about.
+    _handover(server, page)
+    page.click("#btn-fullscreen")
+    page.wait_for_function("document.getElementById('view-preview').classList.contains('fs-mode')")
+    focus_player_frame(page)
+    dot = page.locator("#fs-capture-dot")
+    assert dot.get_attribute("data-keys-away") is not None
+    assert dot.is_hidden()
 
 
 def test_leaving_for_a_talk_brings_its_controls_back(server, page):  # noqa: F811
