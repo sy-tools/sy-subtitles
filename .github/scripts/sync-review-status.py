@@ -198,9 +198,17 @@ def main(argv: list[str] | None = None) -> int:
     published = args.status_file.exists()
     base = read_status(args.status_file)
 
+    # Without the talks every status would read as removed and be dropped.
+    if not Path("talks").is_dir():
+        print("error: no talks/ here — run from a checkout of main", file=sys.stderr)
+        return 1
+
     talks = copy.deepcopy(base.get("talks", {}))
     issues = fetch_issues()
     apply_issues(talks, issues)
+    # A removed talk's entry would otherwise be carried from file to file for
+    # ever, and its closed `Review:` issue would put it back on every run.
+    talks = {talk_id: entry for talk_id, entry in talks.items() if talk_dir_exists(talk_id)}
 
     # Rewriting an unchanged file would only move its stamp: a commit on the
     # data branch for nothing, and every reader's cached copy thrown away.
