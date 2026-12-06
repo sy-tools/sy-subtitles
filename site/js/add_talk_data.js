@@ -50,6 +50,35 @@ function isAmrutaUrl(u) {
   }
 }
 
+var AMRUTA_DATE_PATH = [/^\d{4}$/, /^\d{2}$/, /^\d{2}$/];
+// amruta serves a translation under a language segment: /uk/..., /pt-br/...
+var AMRUTA_LANG_SEGMENT = /^[a-z]{2}(-[a-z]{2,4})?$/;
+
+// Twin of talk_key in tools/amruta_url.py, which new-talk.yml runs on the PR
+// this form opens; both are held to tests/fixtures/amruta_url_keys.json, so
+// the form never lets through what CI then refuses.
+function amrutaTalkKey(u) {
+  var text = String(u == null ? '' : u).trim();
+  if (!text) return null;
+  if (text.indexOf('://') === -1) text = 'https://' + text;
+  var parsed;
+  try { parsed = new URL(text); } catch (e) { return null; }
+  var host = parsed.hostname.toLowerCase();
+  if (host !== 'amruta.org' && !host.endsWith('.amruta.org')) return null;
+  var segments = parsed.pathname.toLowerCase().split('/').filter(Boolean);
+  if (segments.length && AMRUTA_LANG_SEGMENT.test(segments[0])) segments = segments.slice(1);
+  if (segments.length >= 4 && AMRUTA_DATE_PATH.every(function (re, i) { return re.test(segments[i]); })) {
+    segments = segments.slice(0, 4);
+  }
+  return segments.join('/') || null;
+}
+
+function talkFromSameAmrutaPage(talks, url) {
+  var key = amrutaTalkKey(url);
+  if (key === null) return null;
+  return (talks || []).find(function (tk) { return amrutaTalkKey(tk && tk.amrutaUrl) === key; }) || null;
+}
+
 // Must match tools/video_roles.py, the one interpreter of meta.yaml `sync:`.
 var SYNC_ROLES = ['primary', 'derived', 'independent', 'ignored'];
 
@@ -226,6 +255,8 @@ if (typeof module !== 'undefined' && module.exports) {
     addTalkPrBody: addTalkPrBody,
     parseAddTalkHash: parseAddTalkHash,
     isAmrutaUrl: isAmrutaUrl,
+    amrutaTalkKey: amrutaTalkKey,
+    talkFromSameAmrutaPage: talkFromSameAmrutaPage,
     buildMetaYaml: buildMetaYaml,
     videoFromPayload: videoFromPayload,
     rowMediaUrls: rowMediaUrls,

@@ -592,3 +592,36 @@ describe('syncRolesAcceptable — what tools/video_roles.py accepts', () => {
     assert.strictEqual(syncRolesAcceptable([]), true);
   });
 });
+
+describe('amrutaTalkKey (twin of tools/amruta_url.py talk_key)', () => {
+  const { amrutaTalkKey } = require('../site/js/add_talk_data');
+  const fixture = require('./fixtures/amruta_url_keys.json');
+  for (const c of fixture.cases) {
+    it(`${JSON.stringify(c.input)} -> ${JSON.stringify(c.expected)}`, () => {
+      assert.strictEqual(amrutaTalkKey(c.input), c.expected);
+    });
+  }
+});
+
+describe('talkFromSameAmrutaPage', () => {
+  const { talkFromSameAmrutaPage } = require('../site/js/add_talk_data');
+  const PAGE = 'https://www.amruta.org/2001/07/29/shri-krishna-puja-new-york-2001/';
+  const delivered = { id: '2001-07-29_Shri-Krishna-Puja-New-York', amrutaUrl: PAGE };
+  const other = { id: '1979-09-27_Jesus', amrutaUrl: 'https://www.amruta.org/1979/09/27/shri-jesus-bombay-1979/' };
+
+  it('finds the talk already added from the page, whatever the URL dressing', () => {
+    assert.strictEqual(
+      talkFromSameAmrutaPage([other, delivered], 'http://amruta.org/uk/2001/07/29/Shri-Krishna-Puja-New-York-2001?lang=uk#x'),
+      delivered,
+    );
+  });
+  it('finds nothing for a page no talk came from', () => {
+    assert.strictEqual(talkFromSameAmrutaPage([other, delivered], 'https://www.amruta.org/2002/01/01/new/'), null);
+  });
+  it('finds nothing for a URL with no key, even beside talks with no amruta page', () => {
+    assert.strictEqual(talkFromSameAmrutaPage([{ id: 'x', amrutaUrl: '' }], ''), null);
+  });
+  it('survives talks the index has not read the meta of yet', () => {
+    assert.strictEqual(talkFromSameAmrutaPage([{ id: 'x' }, delivered], PAGE), delivered);
+  });
+});
