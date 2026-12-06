@@ -28,7 +28,8 @@ permissions:
 
 jobs:
   # The one copy of "does this change need testing", read by every lane:
-  #   code — tools, tests, the SPA, dependencies, workflows. Every lane.
+  #   code — tools, tests, the SPA, dependencies, workflows and their scripts.
+  #          Every lane.
   #   data — the talk tree. The unit lane only: lint, the JS suite and the
   #          browser shards read no talk data (tests/test_ci_change_classes.py
   #          keeps that true).
@@ -87,6 +88,8 @@ jobs:
             # the ruff pin-lockstep guard must run when only the pre-commit rev moves
             '.pre-commit-config.yaml'
             '.github/workflows/'
+            # the scripts workflows run, which tests/ exercise directly
+            '.github/scripts/'
           )
 
           # The shipped-data guards must run when only talk data changes. The
