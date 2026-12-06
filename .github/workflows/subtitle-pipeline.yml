@@ -449,6 +449,13 @@ jobs:
         if: inputs.review != false && inputs.dry_run != true
         run: touch /tmp/review_started
 
+      - name: Render review prompt
+        id: review_prompt
+        if: inputs.review != false && inputs.dry_run != true
+        env:
+          TALK_ID: ${{ matrix.talk_id }}
+        run: python -m tools.render_prompt templates/review_prompt.md --talk-id "$TALK_ID" --github-output prompt
+
       - name: Review translation (2+1)
         id: review
         if: inputs.review != false && inputs.dry_run != true
@@ -459,49 +466,7 @@ jobs:
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 60 --dangerously-skip-permissions --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
-          prompt: |
-            Perform a 2+1 language review on the Ukrainian translation.
-
-            READ these files:
-            1. talks/${{ matrix.talk_id }}/transcript_uk.txt – the translation to review
-            2. talks/${{ matrix.talk_id }}/transcript_en.txt – English original for reference
-            3. templates/language_review_template.md – review process and table format
-            4. glossary/AGENTS.md – SY terminology and capitalization rules
-            5. glossary/terms_lookup.yaml – term dictionary, with disambiguation context where a term needs it
-
-            PROCESS (follow templates/language_review_template.md):
-
-            Step 1 – Reviewer L (Language):
-            Check orthography, grammar, punctuation:
-            - Spelling, incorrect word forms, mixed Latin/Cyrillic characters
-            - Comma usage, quotation marks «», em-dash ` – `, ellipsis `...`
-            - Case forms, verb conjugations, gender agreement
-            - Missing/extra spaces around punctuation
-
-            Step 2 – Reviewer S (SY Domain):
-            Check terminology and capitalization:
-            - Deity pronoun capitalization per glossary/AGENTS.md rules
-            - Glossary term consistency against terms_lookup.yaml
-            - SY terminology accuracy
-            - Language names lowercase in Ukrainian
-            - Spiritual term capitalization (Дхарма, Інкарнація, Пуджа, Дух, Істина, Стопи)
-
-            Step 3 – Critic:
-            Review ALL corrections from L and S:
-            - Remove false positives (where original was correct)
-            - Remove trivial style preferences (not real errors)
-            - Keep only genuine errors with clear justification
-            - Resolve conflicts between L and S suggestions
-
-            Step 4 – Apply:
-            Apply all Critic-approved corrections to talks/${{ matrix.talk_id }}/transcript_uk.txt
-            Then, as your FINAL action, save the full review report (with all
-            tables) to talks/${{ matrix.talk_id }}/review_report.md — write it
-            only after every approved correction has been applied, so a fresh
-            report file proves the correction pass completed.
-
-            Be thorough but precise. Only change what genuinely needs correction.
-            Do not use TodoWrite – this runs in CI, no one sees progress updates.
+          prompt: ${{ steps.review_prompt.outputs.prompt }}
 
       - name: Keep the review journal
         if: "!cancelled() && steps.review.outputs.execution_file != ''"
@@ -914,6 +879,19 @@ jobs:
             --work-dir "talks/${TALK_ID}/${VIDEO_SLUG}/work" \
             --timing-source "${TIMING_SOURCE}"
 
+      - name: Render build prompt
+        id: build_prompt
+        if: inputs.dry_run != true
+        env:
+          TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
+          SLICE: ${{ matrix.slice }}
+        run: >-
+          python -m tools.render_prompt templates/build_prompt.md --talk-id "$TALK_ID"
+          --var video_slug="$VIDEO_SLUG" --var timing_source="$TIMING_SOURCE" --var slice="$SLICE"
+          --github-output prompt
+
       - name: Build timecodes (Claude)
         id: build_llm
         if: inputs.dry_run != true
@@ -926,81 +904,7 @@ jobs:
           path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 80 --dangerously-skip-permissions --effort high --model ${{ env.MODEL_BUILD }}"
           show_full_output: true
-          prompt: |
-            Assign timecodes to Ukrainian subtitle blocks.
-
-            TALK: talks/${{ needs.prepare-build.outputs.talk_id }}
-            VIDEO: ${{ matrix.video_slug }}
-            TIMING SOURCE: ${{ matrix.timing_source }}
-            SLICE: ${{ matrix.slice }}
-
-            Step 1 — Read:
-            - UK blocks: talks/${{ needs.prepare-build.outputs.talk_id }}/${{ matrix.video_slug }}/work/uk_blocks.json
-            - Timing:    talks/${{ needs.prepare-build.outputs.talk_id }}/${{ matrix.video_slug }}/work/timing.json
-            - Context:   talks/${{ needs.prepare-build.outputs.talk_id }}/transcript_en.txt
-
-            timing.json format:
-              whisper → {"source":"whisper","words":[{"w":word,"s":start_ms,"e":end_ms},...]}
-              en-srt  → {"source":"en-srt","blocks":[{"n":idx,"s":start_ms,"e":end_ms,"t":text},...]}
-
-            SLICE true means this talk was recorded as several videos (tapes,
-            parts) that share ONE transcript, and this VIDEO speaks only part
-            of it. uk_blocks.json holds the whole transcript. Find where this
-            video's speech begins and ends in it, time only the blocks this
-            recording actually speaks, and SKIP every block that belongs to
-            another part (before or after this video) — do not emit a line for
-            it. Section markers such as "[Плівка 2]" or a title line are
-            skipped too. Inside this video's own stretch, keep every spoken
-            block. If the recording speaks nothing in the transcript, write an
-            empty timecodes.txt and say why in your final message: the leg
-            then fails on purpose, because such a video should be declared
-            `sync: ignored` instead.
-
-            Step 2 — For each block in uk_blocks.json, determine start and end timecodes.
-
-            WHISPER mode:
-              - Understand the meaning of the Ukrainian block text
-              - Locate the matching words in the English speech (use transcript_en.txt for context)
-              - Find those words in timing.json, use "s" of first match as start and "e" of last as end
-              - Convert ms to HH:MM:SS,mmm
-
-            EN-SRT mode:
-              - Match each UK block to the EN SRT block(s) with the same meaning
-              - 1 UK = 1 EN: copy "s" and "e"
-              - 1 UK = N EN: start = "s" of first, end = "e" of last
-              - N UK = 1 EN: split the EN block time range proportionally
-              - UK blocks that have NO counterpart in any EN SRT block MUST be SKIPPED — do not emit a timecode line for them. This includes:
-                • editorial closing signatures (e.g. "H.H. Shri Mataji Nirmala Devi" / "Її Святість Шрі Матаджі Нірмала Деві")
-                • parenthetical stage directions that describe audio not present in EN SRT (e.g. "(Just speaking about details of flight.)")
-                • any trailing transcript paragraphs past the last EN SRT block
-              - The EN SRT is the ground truth for what is subtitled; transcript-only content must not leak into the output.
-
-            Step 3 — Write to:
-            talks/${{ needs.prepare-build.outputs.talk_id }}/${{ matrix.video_slug }}/work/timecodes.txt
-
-            EXACT format — one line per block, IDs in ascending order, no other text:
-            #<id> | HH:MM:SS,mmm | HH:MM:SS,mmm
-
-            Rules:
-            - WHISPER mode: every block in uk_blocks.json must appear exactly once
-              (SLICE true: every block this video speaks, exactly once)
-            - EN-SRT mode: emit only blocks that have an EN SRT counterpart; IDs may skip but must be strictly ascending
-            - SLICE true, either mode: IDs may skip but must be strictly ascending
-            - Timecodes must be non-overlapping
-            - Do NOT write block text, only the id and timecodes
-            - Do NOT use TodoWrite
-
-            ROLE: you are a TRANSLATION ALIGNER, not a coder.
-            Match UK block meaning directly to words in timing.json (whisper)
-            or blocks in timing.json (en-srt), then Write the timecodes line
-            by line. Do NOT author a Python/Bash script that computes or
-            distributes timecodes procedurally — proportional distribution,
-            weight-by-char allocation, paragraph-range guessing, or any
-            other mechanical assignment is banned. Each timecode must come
-            from a specific matched word or block in timing.json, read with
-            Read and emitted with Write. If you find yourself about to run
-            Bash with multi-line Python that computes start/end times, stop
-            and match each UK block by meaning instead.
+          prompt: ${{ steps.build_prompt.outputs.prompt }}
 
       - name: Keep the build journal
         if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"

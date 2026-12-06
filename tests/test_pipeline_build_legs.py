@@ -300,8 +300,11 @@ def test_commit_knows_which_videos_were_built():
 
 
 def test_the_builder_is_told_whether_it_builds_a_slice():
-    prompt = _step("build-timecodes", "Build timecodes (Claude)")["with"]["prompt"]
-    assert "SLICE: ${{ matrix.slice }}" in prompt
+    prompt = (ROOT / "templates" / "build_prompt.md").read_text(encoding="utf-8")
+    assert "SLICE: {{slice}}" in prompt
+    render = _step("build-timecodes", "Render build prompt")
+    assert render["env"]["SLICE"] == "${{ matrix.slice }}"
+    assert '--var slice="$SLICE"' in render["run"]
 
 
 def _whisper(path: Path, words: list[tuple[float, float, str]]) -> None:
