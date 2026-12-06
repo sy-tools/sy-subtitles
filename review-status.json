@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-06T00:28:37.850784+00:00",
+  "updated_at": "2026-12-06T01:04:03.885889+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1460,9 +1460,9 @@
     "2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti": {
       "status": "pending",
       "reviewer": null,
-      "issue_number": null,
-      "updated_at": "2026-12-06T00:28:23Z",
-      "operator_stage": "pipeline",
+      "issue_number": 2130,
+      "updated_at": "2026-12-06T01:03:43Z",
+      "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2127
     }
