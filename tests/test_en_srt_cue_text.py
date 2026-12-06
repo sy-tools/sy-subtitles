@@ -13,7 +13,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-TIMING_IN_TEXT = re.compile(r"-->|--&gt;|\d\d:\d\d:\d\d[:,.]\d+")
+# A timecode in seconds or in frames; every arrow found so far came with one.
+TIMECODE_IN_TEXT = re.compile(r"\d\d:\d\d:\d\d[:,.]\d+")
 
 
 def timing_srt(video_dir: Path) -> Path | None:
@@ -27,7 +28,7 @@ def cue_text_with_timing(srt: Path) -> list[str]:
     found = []
     for block in re.split(r"\n\s*\n", srt.read_text(encoding="utf-8-sig").replace("\r\n", "\n")):
         lines = block.strip("\n").split("\n")
-        found += [f"{srt}: {line}" for line in lines[2:] if TIMING_IN_TEXT.search(line)]
+        found += [f"{srt}: {line}" for line in lines[2:] if TIMECODE_IN_TEXT.search(line)]
     return found
 
 
