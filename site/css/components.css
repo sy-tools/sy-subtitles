@@ -2666,3 +2666,101 @@ html.help-sheet-open { overflow: hidden; }
   .stat-card .num { font-size: var(--text-3xl); }
   .stat-card .label { margin-top: var(--space-1); white-space: nowrap; }
 }
+
+/* ===== Add-talk progress (#/add/progress/<talk>/<pr>) — js/add_progress.js renders it ===== */
+.add-progress[hidden] { display: none; }
+.add-progress { display: flex; flex-direction: column; gap: var(--space-7); }
+.add-progress__eyebrow { font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--fg5); }
+/* Headings here are the view's own: no page's h2/h3 look (uppercase, rules) applies. */
+.add-progress__title { margin: var(--space-2) 0 0; padding: 0; border: 0; text-transform: none; font-family: var(--f-serif); font-weight: 400;
+  font-size: var(--text-display); line-height: 1.15; letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }
+.add-progress__meta { margin-top: var(--space-2); font-family: var(--f-mono); font-size: var(--text-sm); color: var(--fg5); }
+.add-progress__note { max-width: 56ch; font-size: var(--text-base); line-height: 1.55; color: var(--fg4); }
+.add-progress__stamp { font-family: var(--f-mono); font-size: var(--text-xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
+
+/* --- .add-thread: four stops on one thread; the part already walked is lit --- */
+.add-thread { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; }
+.add-thread__stop { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: 0 var(--space-1); text-align: center; }
+.add-thread__stop:not(:first-child)::before { content: ''; position: absolute; top: calc(var(--space-8) / 2 - 1px);
+  right: 50%; width: 100%; border-top: 2px dashed var(--border2); }
+/* Lit: the stop before this one is done. The glow is the signed-in dawn thread's. */
+.add-thread__stop--lit:not(:first-child)::before { border-top-style: solid; border-top-color: var(--primary-border);
+  box-shadow: 0 0 var(--space-3) var(--aura); }
+.add-thread__node { position: relative; z-index: 1; display: grid; place-items: center;
+  width: var(--space-8); height: var(--space-8); border-radius: var(--radius-pill);
+  border: 1.5px dashed var(--border3); background: var(--bg); color: var(--fg5); }
+.add-thread__stop--done .add-thread__node { border-style: solid; border-color: var(--primary-border); background: var(--primary-bg); color: var(--primary-fg); }
+.add-thread__stop--failed .add-thread__node { border-style: solid; border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
+.add-thread__stop--action .add-thread__node { border-style: solid; border-color: var(--issue-border); background: var(--issue-bg); color: var(--issue-fg); }
+.add-thread__stop--running .add-thread__node { border-style: solid; border-color: var(--sync-progress); color: var(--sync-progress);
+  box-shadow: 0 0 0 var(--space-1) var(--bg), 0 0 var(--space-4) var(--space-1) var(--aura); }
+.add-thread__pulse { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-pill); background: currentColor;
+  animation: sy-busy-pulse 1.4s ease-in-out infinite; }
+.add-thread__name { font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase;
+  line-height: 1.35; color: var(--fg5);
+  /* Two lines always: a name that wraps must not push its time below its neighbours'. */
+  min-height: calc(2 * 1.35em); }
+.add-thread__name--short { display: none; }
+.add-thread__stop--done .add-thread__name { color: var(--primary-fg); }
+.add-thread__stop--running .add-thread__name { color: var(--fg); }
+.add-thread__stop--failed .add-thread__name { color: var(--danger-fg); }
+.add-thread__stop--action .add-thread__name { color: var(--issue-fg); }
+.add-thread__time { font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
+
+/* --- .add-focus: the one thing the page says right now --- */
+.add-focus { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-7); align-items: start;
+  padding: var(--space-7); border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--bg2);
+  /* The rings travel past the mark; they end at the panel's edge, not over it. */
+  overflow: hidden; }
+.add-focus--failed { border-color: var(--danger-border); }
+.add-focus--action { border-color: var(--issue-border); }
+/* The app loader's mark and rings (.app-loader__ring, .app-loader__yantra), at two thirds of its size. */
+.add-focus__mark { position: relative; display: grid; place-items: center;
+  width: calc(var(--space-8) * 2); height: calc(var(--space-8) * 2); border-radius: var(--radius-pill); }
+.add-focus--running .add-focus__mark { margin: var(--space-3) var(--space-4); }
+.add-focus--done .add-focus__mark { border: 1.5px solid var(--primary-border); background: var(--primary-bg); color: var(--primary-fg); }
+.add-focus--failed .add-focus__mark { border: 1.5px solid var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
+.add-focus--action .add-focus__mark { border: 1.5px solid var(--issue-border); background: var(--issue-bg); color: var(--issue-fg); }
+.add-focus__kicker { font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg5); }
+.add-focus__say { margin: var(--space-2) 0 0; padding: 0; border: 0; text-transform: none; letter-spacing: normal; font-family: var(--f-serif); font-weight: 400; font-size: var(--text-3xl);
+  line-height: 1.25; color: var(--fg); }
+.add-focus--failed .add-focus__say { color: var(--danger-fg); }
+.add-focus--action .add-focus__say { color: var(--issue-fg); }
+.add-focus__detail { margin-top: var(--space-3); max-width: 52ch; font-size: var(--text-md); line-height: 1.55; color: var(--fg3); }
+.add-focus__clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); margin-top: var(--space-5);
+  font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.add-focus__elapsed { font-size: var(--text-display); line-height: 1; color: var(--sync-progress); }
+.add-focus__typ { font-size: var(--text-xs); color: var(--fg5); }
+.add-focus__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+
+/* --- .add-trail: where each finished stage lives --- */
+.add-trail__title { margin-bottom: var(--space-2); font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--fg5); }
+.add-trail__list { list-style: none; border-top: 1px solid var(--border); }
+.add-trail__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) 0; border-bottom: 1px solid var(--border); font-size: var(--text-md); color: var(--fg3); }
+.add-trail__mark { display: grid; place-items: center; color: var(--accent-green); }
+.add-trail__link { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.add-trail__time { font-family: var(--f-mono); font-size: var(--text-xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .add-thread__pulse { animation: none; opacity: 0.8; }
+  .add-focus .app-loader__yantra { animation: none; }
+  .add-focus .app-loader__ring { animation: none; opacity: 0.4; }
+  .add-focus .app-loader__ring:nth-child(2) { transform: scale(1.3); }
+  .add-focus .app-loader__ring:nth-child(3) { transform: scale(1.6); opacity: 0.2; }
+}
+@media (max-width: 768px) {
+  .add-progress { gap: var(--space-6); }
+  .add-progress__title { font-size: var(--text-3xl); line-height: 1.25; }
+  .add-thread__name--full { display: none; }
+  .add-thread__name--short { display: inline; }
+  .add-thread__name { min-height: 0; }
+  .add-focus--running .add-focus__mark { margin: var(--space-2) var(--space-3); }
+  .add-focus { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding: var(--space-6) var(--space-5); }
+  .add-focus__mark { width: calc(var(--space-8) + var(--space-5)); height: calc(var(--space-8) + var(--space-5)); }
+  .add-focus__actions .btn { flex: 1 1 auto; min-height: var(--touch-min); }
+  .add-trail__row { min-height: var(--touch-min); }
+}

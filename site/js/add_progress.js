@@ -12,11 +12,13 @@ var _ap = typeof module !== 'undefined' && module.exports
     return {
       ghJson: gh.ghJson, freshFetch: gh.freshFetch, base64ToUtf8: gh.base64ToUtf8,
       sourceCheckState: sc.sourceCheckState, findingsHref: sc.sourceCheckFindingsHref,
+      expectedInputs: sc.expectedInputs,
     };
   })()
   : {
     ghJson: ghJson, freshFetch: freshFetch, base64ToUtf8: base64ToUtf8,
     sourceCheckState: sourceCheckState, findingsHref: sourceCheckFindingsHref,
+    expectedInputs: expectedInputs,
   };
 
 // Mirrors TALK_ID_RE in tools/workflow_validation.py.
@@ -336,6 +338,223 @@ function _enCheck(snap, st, now) {
   return _model(st, 'running', false, extra);
 }
 
+// ── The view ────────────────────────────────────────────────────────────────
+
+var FOCUS_TEXT_KEYS = [
+  'pr.branch', 'pr.commit', 'pr.pr', 'setup.queued', 'setup.running', 'setup.failed', 'setup.not_add_talk',
+  'merge.running', 'merge.running_manual', 'merge.failed', 'merge.manual', 'merge.stuck',
+  'en.waiting', 'en.running', 'en.whisper', 'en.whisper_long', 'en.landing', 'en.not_started',
+  'en.clean', 'en.attention', 'en.failed', 'en.nothing', 'pr_closed', 'mismatch',
+];
+var PROGRESS_STRING_KEYS = [].concat(
+  STAGE_KEYS.map(function (k) { return 'add_progress.name.' + k; }),
+  STAGE_KEYS.map(function (k) { return 'add_progress.short.' + k; }),
+  ['running', 'done', 'attention', 'action', 'failed', 'mismatch'].map(function (k) { return 'add_progress.eyebrow.' + k; }),
+  FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k; }),
+  FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k + '.head'; }),
+  ['setup', 'merge', 'en', 'whisper'].map(function (k) { return 'add_progress.typ.' + k; }),
+  ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'link.pr', 'link.setup_commit', 'link.run.setup',
+    'link.run.merge', 'link.run.en', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
+    'note.total', 'stamp', 'trail.title', 'step_of'].map(function (k) { return 'add_progress.' + k; })
+);
+
+var ICON_PATHS = {
+  check: '<path d="M4.5 10.5l3.5 3.5 7.5-8"/>',
+  cross: '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/>',
+  ext: '<path d="M8.5 5H5v10h10v-3.5M11.5 5H15v3.5M15 5l-6 6"/>',
+  alert: '<path d="M10 3.5l7 12.5H3z"/><path d="M10 8.5v3.5M10 14.4v.2"/>',
+  merge: '<circle cx="6" cy="5" r="1.8"/><circle cx="6" cy="15" r="1.8"/><circle cx="14" cy="10.5" r="1.8"/>'
+    + '<path d="M6 6.8v6.4M6 7c0 2.6 2.4 3.5 6.2 3.5"/>',
+  dash: '<path d="M6.5 10h7"/>',
+  list: '<path d="M7.5 5.5h8M7.5 10h8M7.5 14.5h8M4.3 5.5h.2M4.3 10h.2M4.3 14.5h.2"/>',
+};
+var NODE_ICON = { done: 'check', failed: 'cross', action: 'alert', skipped: 'dash' };
+var FOCUS_TONE = { running: 'running', done: 'done', attention: 'done', failed: 'failed', mismatch: 'failed', action: 'action' };
+
+function _icon(name, size) {
+  return '<svg viewBox="0 0 20 20" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor"'
+    + ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON_PATHS[name] + '</svg>';
+}
+
+function formatDuration(ms) {
+  var sec = Math.max(0, Math.round(ms / 1000));
+  var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+}
+
+// A done stage whose end is unknown (the PR's creation, seen from a later
+// visit) has no duration to show; only an open stage's clock runs.
+var TICKING = { running: 1, action: 1, failed: 1 };
+
+function _stageTime(stage, now) {
+  if (stage.startedAt && stage.endedAt) return formatDuration(stage.endedAt - stage.startedAt);
+  if (stage.startedAt && TICKING[stage.state]) return formatDuration(now - stage.startedAt);
+  return '';
+}
+
+// view: { t, esc, safeHref, title, date, location, prNumber, now, updatedAt, iconSrc }
+function renderProgress(model, view) {
+  var v = view;
+  var say = function (key, params) {
+    var text = v.t(key);
+    Object.keys(params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(params[k])); });
+    return v.esc(text);
+  };
+  var finished = model.terminal && (model.overall === 'done' || model.overall === 'attention');
+  var focusStage = finished ? model.stages[3] : model.stages[model.current];
+
+  function href(h) {
+    return /^[?#]/.test(h) ? v.esc(h) : v.safeHref(h);
+  }
+  function anchor(cls, h, label, lead) {
+    var external = /^https?:/.test(h);
+    return '<a class="' + cls + '" href="' + href(h) + '"' + (external ? ' target="_blank" rel="noopener"' : '') + '>'
+      + (lead ? _icon(lead, 16) : '') + label + (external ? _icon('ext', 14) : '') + '</a>';
+  }
+  // Inline link labels are lower case; the same words on a button start a sentence.
+  var capital = function (text, asButton) { return asButton ? text.charAt(0).toUpperCase() + text.slice(1) : text; };
+  function linkLabel(link, stageKey, asButton) {
+    if (link.kind === 'pr') return say(asButton ? 'add_progress.btn.pr' : 'add_progress.link.pr', { n: v.prNumber });
+    if (link.kind === 'run') return capital(say('add_progress.link.run.' + stageKey), asButton);
+    if (link.kind === 'setup_commit') return capital(say('add_progress.link.setup_commit'), asButton);
+    if (link.kind === 'findings') return say(asButton ? 'add_progress.btn.findings' : 'add_progress.link.findings');
+    return say('add_progress.btn.merge');
+  }
+
+  var stops = model.stages.map(function (stage, i) {
+    var lit = i > 0 && model.stages[i - 1].state === 'done';
+    var node = stage.state === 'running' ? '<span class="add-thread__pulse"></span>'
+      : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
+        : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
+    return '<li class="add-thread__stop add-thread__stop--' + stage.state + (lit ? ' add-thread__stop--lit' : '') + '"'
+      + (i === model.current && !finished ? ' aria-current="step"' : '') + '>'
+      + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
+      + '<span class="add-thread__name add-thread__name--full">' + say('add_progress.name.' + stage.key) + '</span>'
+      + '<span class="add-thread__name add-thread__name--short">' + say('add_progress.short.' + stage.key) + '</span>'
+      + '<span class="add-thread__time">' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
+  }).join('');
+
+  var tone = FOCUS_TONE[model.overall];
+  var mark = tone === 'running'
+    ? '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
+      + '<img class="app-loader__yantra" src="' + v.esc(v.iconSrc) + '" alt="">'
+    : _icon(tone === 'done' ? 'check' : tone === 'action' ? 'alert' : 'cross', 28);
+  var kicker = finished ? say('add_progress.name.en')
+    : say('add_progress.step_of', { n: model.current + 1 }) + ' · ' + say('add_progress.name.' + focusStage.key);
+  var clock = '';
+  if (tone === 'running' && focusStage.startedAt) {
+    var typ = focusStage.key === 'en' ? (model.whisper ? 'whisper' : 'en') : focusStage.key;
+    clock = '<p class="add-focus__clock"><span class="add-focus__elapsed">' + v.esc(formatDuration(v.now - focusStage.startedAt))
+      + '</span>' + (focusStage.key === 'pr' ? '' : '<span class="add-focus__typ">' + say('add_progress.typ.' + typ) + '</span>') + '</p>';
+  }
+  var actions = [];
+  if (model.homeHref) actions.push(anchor('btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list'));
+  focusStage.links.forEach(function (link) {
+    var cls = link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost';
+    actions.push(anchor(cls, link.href, linkLabel(link, focusStage.key, true)));
+  });
+  var focus = '<div class="add-focus add-focus--' + tone + '" role="status">'
+    + '<span class="add-focus__mark" aria-hidden="true">' + mark + '</span><div>'
+    + '<p class="add-focus__kicker">' + kicker + '</p>'
+    + '<h3 class="add-focus__say">' + say(focusStage.textKey + '.head') + '</h3>'
+    + '<p class="add-focus__detail">' + say(focusStage.textKey, focusStage.params) + '</p>' + clock
+    + (actions.length ? '<div class="add-focus__actions">' + actions.join('') + '</div>' : '') + '</div></div>';
+
+  var rows = model.stages.filter(function (stage) {
+    return stage.state === 'done' && (finished || stage !== focusStage);
+  }).map(function (stage) {
+    var link = stage.links[0];
+    return '<li class="add-trail__row"><span class="add-trail__mark">' + _icon('check', 16) + '</span>'
+      + '<span>' + say('add_progress.name.' + stage.key) + '</span>'
+      + (link ? anchor('add-trail__link', link.href, linkLabel(link, stage.key, false)) : '<span></span>')
+      + '<span class="add-trail__time">' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
+  }).join('');
+  var trail = rows ? '<div><p class="add-trail__title">' + say('add_progress.trail.title') + '</p>'
+    + '<ul class="add-trail__list">' + rows + '</ul></div>' : '';
+
+  var first = model.stages[0].startedAt, last = model.stages[3].endedAt;
+  var note = finished ? (first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
+    : model.terminal ? ''
+      : say(model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet') + ' ' + say('add_progress.note.leave');
+  var stamp = new Date(v.updatedAt).toTimeString().slice(0, 8);
+  var meta = [v.date, v.location].filter(Boolean).join(' · ');
+
+  return '<section class="add-progress add-progress--' + model.overall + '">'
+    + '<header><p class="add-progress__eyebrow">' + say('add_progress.eyebrow.' + model.overall) + '</p>'
+    + '<h2 class="add-progress__title">' + v.esc(v.title || '') + '</h2>'
+    + (meta ? '<p class="add-progress__meta">' + v.esc(meta) + '</p>' : '') + '</header>'
+    + '<ol class="add-thread">' + stops + '</ol>' + focus + trail
+    + '<footer>' + (note ? '<p class="add-progress__note">' + note + '</p>' : '')
+    + '<p class="add-progress__stamp">' + say('add_progress.stamp', { t: stamp }) + '</p></footer></section>';
+}
+
+// ── Fixtures: the styleguide's live examples, and the renderer's tests ───────
+
+var _FX_NOW = Date.parse('2026-12-06T10:30:00Z');
+var _FX_REPO = 'https://github.com/sy-tools/sy-subtitles';
+var _FX_TALK = '2003-12-25_Christmas-Puja';
+
+function _fxRun(id, sha, over) {
+  return Object.assign({ id: id, html_url: _FX_REPO + '/actions/runs/' + id, status: 'completed', conclusion: 'success',
+    created_at: '2026-12-06T10:00:05Z', updated_at: '2026-12-06T10:00:57Z', head_sha: sha }, over || {});
+}
+
+function _fxSnapshot(over) {
+  return Object.assign({
+    talkId: _FX_TALK, pr: 2107,
+    pull: { number: 2107, html_url: _FX_REPO + '/pull/2107', state: 'open', merged: false, merged_at: null,
+      merge_commit_sha: null, auto_merge: { merge_method: 'squash' }, mergeable_state: 'blocked',
+      head_ref: 'add-talk/' + _FX_TALK + '--tester--100000', head_sha: 'head2', created_at: '2026-12-06T09:59:59Z' },
+    commits: ['raw1', 'head2'], setupRun: _fxRun(11, 'raw1'), setupFailedStep: null, ciRun: null,
+    checkRun: null, checkJobs: null, record: null, talk: null, fetchedAt: _FX_NOW,
+  }, over || {});
+}
+
+function _fxMerged(over) {
+  var snap = _fxSnapshot(over);
+  snap.pull = Object.assign({}, snap.pull, { state: 'closed', merged: true, merged_at: '2026-12-06T10:06:10Z',
+    merge_commit_sha: 'merge3' });
+  snap.ciRun = _fxRun(12, 'head2', { created_at: '2026-12-06T10:01:00Z', updated_at: '2026-12-06T10:06:05Z' });
+  return snap;
+}
+
+var _FX_VIEW = { title: 'Christmas Puja', date: '2003-12-25', location: 'Ganapatipule', prNumber: 2107 };
+var _FX_TALK_FILES = {
+  id: _FX_TALK, title: 'Christmas Puja', language: 'en', videos: [{ slug: 'Talk' }, { slug: 'Puja' }],
+  _metaBlobSha: 'm1', _transcriptSha: { en: 't1' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 'a1', 'Puja/en': 'b1' },
+  _whisperSha: { Talk: 'wa', Puja: 'wb' },
+};
+
+function _fxWhisperJobs(bothDone) {
+  var job = function (slug, finishedJob) {
+    return { name: 'whisper (' + _FX_TALK + ') / whisper (' + _FX_TALK + ', ' + slug + ')',
+      status: finishedJob ? 'completed' : 'in_progress', conclusion: finishedJob ? 'success' : null,
+      started_at: '2026-12-06T10:07:00Z' };
+  };
+  return [{ name: 'discover', status: 'completed', conclusion: 'success', started_at: '2026-12-06T10:06:20Z' },
+    job('Talk', true), job('Puja', bothDone)];
+}
+
+var PROGRESS_FIXTURES = {
+  stage2: { snapshot: _fxSnapshot({ commits: ['raw1'], setupRun: _fxRun(11, 'raw1', { status: 'in_progress', conclusion: null }) }),
+    opts: { now: Date.parse('2026-12-06T10:00:43Z') }, view: _FX_VIEW },
+  whisper: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { status: 'in_progress', conclusion: null }),
+    checkJobs: _fxWhisperJobs(false), talk: Object.assign({}, _FX_TALK_FILES, { _whisperSha: {} }) }),
+  opts: { now: _FX_NOW }, view: _FX_VIEW },
+  attention: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { updated_at: '2026-12-06T10:29:00Z' }),
+    checkJobs: _fxWhisperJobs(true), talk: _FX_TALK_FILES,
+    record: { verdict: 'attention', inputs: _ap.expectedInputs(_FX_TALK_FILES) } }),
+  opts: { now: _FX_NOW }, view: _FX_VIEW },
+  failed: { snapshot: _fxSnapshot({ commits: ['raw1'], setupRun: _fxRun(11, 'raw1', { conclusion: 'failure' }),
+    setupFailedStep: 'Detect new talks' }), opts: { now: Date.parse('2026-12-06T10:02:00Z') }, view: _FX_VIEW },
+  action: { snapshot: (function () {
+    var snap = _fxSnapshot({ ciRun: _fxRun(12, 'head2', { created_at: '2026-12-06T10:01:00Z', updated_at: '2026-12-06T10:06:05Z' }) });
+    snap.pull = Object.assign({}, snap.pull, { auto_merge: null });
+    return snap;
+  })(), opts: { now: Date.parse('2026-12-06T10:08:00Z') }, view: _FX_VIEW },
+};
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     parseProgressHash: parseProgressHash,
@@ -343,5 +562,9 @@ if (typeof module !== 'undefined' && module.exports) {
     talkInputsFromTree: talkInputsFromTree,
     fetchProgressSnapshot: fetchProgressSnapshot,
     deriveStages: deriveStages,
+    renderProgress: renderProgress,
+    formatDuration: formatDuration,
+    PROGRESS_FIXTURES: PROGRESS_FIXTURES,
+    PROGRESS_STRING_KEYS: PROGRESS_STRING_KEYS,
   };
 }

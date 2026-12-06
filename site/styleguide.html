@@ -593,6 +593,18 @@ there; the last one clicked is <code>.is-current</code>. One without is plain te
 their own section; wording folds away, as in the Markdown report.</p>
 <div id="sg-src-findings" class="src-findings sg-card" style="padding:0"></div>
 
+<h2>Add-talk progress (<code>.add-progress</code>)</h2>
+<p style="color:var(--fg4)">What the Add Talk page becomes after "Create PR", at
+<code>#/add/progress/&lt;talk&gt;/&lt;pr&gt;</code>: <code>.add-thread</code> (four stops, the walked part lit,
+short names on a phone), <code>.add-focus</code> (the one thing the page says now; the app loader's mark while it
+works) and <code>.add-trail</code> (where each finished stage lives). Rendered by
+<code>js/add_progress.js</code> from its own fixtures; the language follows the buttons below.</p>
+<div class="sg-row" style="gap:var(--space-3)">
+  <button class="btn btn--sm" type="button" data-sg-progress-lang="uk" aria-pressed="true">UK</button>
+  <button class="btn btn--sm" type="button" data-sg-progress-lang="en" aria-pressed="false">EN</button>
+</div>
+<div id="sg-add-progress" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--space-6)"></div>
+
 <h2>Stat strip (<code>.stats-bar</code>)</h2>
 <p>The index's filter: one <code>.stat-card</code> per group of talks — a number over a label, tinted by
 <code>.info</code>, <code>.warn</code> or <code>.good</code>, with <code>.active</code> (and
@@ -1045,6 +1057,31 @@ click on the video gives the keys back.</p>
 <script src="js/pipeline_stages.js"></script>
 <script src="js/source_check_view.js"></script>
 <script src="js/source_check_findings.js"></script>
+<script src="js/i18n_strings.js"></script>
+<script src="js/github_api.js"></script>
+<script src="js/add_progress.js"></script>
+<script>
+(function () {
+  var mount = document.getElementById('sg-add-progress');
+  function paint(lang) {
+    var dict = I18N[lang];
+    mount.innerHTML = Object.keys(PROGRESS_FIXTURES).map(function (name) {
+      var fx = PROGRESS_FIXTURES[name];
+      var view = Object.assign({ t: function (k) { return dict[k] !== undefined ? dict[k] : k; }, esc: esc,
+        safeHref: safeHref, now: fx.opts.now, updatedAt: fx.opts.now, iconSrc: 'icon.png' }, fx.view);
+      return '<div class="sg-card" data-fixture="' + name + '">'
+        + renderProgress(deriveStages(fx.snapshot, fx.opts), view) + '</div>';
+    }).join('');
+    document.querySelectorAll('[data-sg-progress-lang]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-sg-progress-lang') === lang));
+    });
+  }
+  document.querySelectorAll('[data-sg-progress-lang]').forEach(function (b) {
+    b.addEventListener('click', function () { paint(b.getAttribute('data-sg-progress-lang')); });
+  });
+  paint('uk');
+})();
+</script>
 <script>
 (function () {
   var labels = { 'pipe.src_check': 'EN check', 'src_check.attention': 'attention',

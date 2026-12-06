@@ -381,3 +381,75 @@ describe('deriveStages', () => {
     assert.strictEqual(m.overall, 'done');
   });
 });
+
+// ── renderProgress ────────────────────────────────────────────────────────
+const { renderProgress, PROGRESS_FIXTURES, PROGRESS_STRING_KEYS } = require('../site/js/add_progress');
+const { I18N } = require('../site/js/i18n_strings');
+const { esc, safeHref } = require('../site/js/html_escape');
+
+function view(fixture, lang) {
+  return Object.assign({
+    t: (k) => (I18N[lang || 'uk'][k] !== undefined ? I18N[lang || 'uk'][k] : k),
+    esc, safeHref, updatedAt: fixture.opts.now, iconSrc: 'icon.png',
+  }, fixture.view);
+}
+const html = (name, lang) => {
+  const fx = PROGRESS_FIXTURES[name];
+  return renderProgress(deriveStages(fx.snapshot, fx.opts), Object.assign(view(fx, lang), { now: fx.opts.now }));
+};
+
+describe('renderProgress', () => {
+  it('the whisper state: four stops, the count, the run and the way home', () => {
+    const h = html('whisper');
+    for (const k of ['pr', 'setup', 'merge', 'en']) assert.ok(h.includes(I18N.uk['add_progress.short.' + k]), k);
+    assert.ok(h.includes('1 з 2'), 'whisper count');
+    assert.ok(h.includes('href="https://github.com/sy-tools/sy-subtitles/actions/runs/'), 'run link');
+    assert.ok(h.includes('href="?q=' + PROGRESS_FIXTURES.whisper.snapshot.talkId + '&amp;f=all"'), 'home link');
+    assert.ok(h.includes('role="status"'));
+    assert.ok(h.includes('class="app-loader__yantra"'), 'the working mark');
+    assert.ok(h.includes('>Запуск EN-перевірки<'), 'a button label starts with a capital');
+  });
+
+  it('the action state offers to merge the PR on GitHub', () => {
+    const h = html('action');
+    assert.ok(h.includes(I18N.uk['add_progress.btn.merge']));
+    assert.ok(h.includes('href="' + PROGRESS_FIXTURES.action.snapshot.pull.html_url + '"'));
+  });
+
+  it('a failed stage names the step it stopped on', () => {
+    assert.ok(html('failed').includes('Detect new talks'));
+  });
+
+  it('the attention verdict reads as added, with the findings', () => {
+    const h = html('attention');
+    assert.ok(h.includes(I18N.uk['add_progress.eyebrow.attention']));
+    assert.ok(h.includes('href="#/review/' + PROGRESS_FIXTURES.attention.snapshot.talkId + '/findings"'));
+  });
+
+  it('a finished stage with no known end shows no time, not the time since it began', () => {
+    const times = html('whisper').match(/<span class="add-thread__time">([^<]*)<\/span>/g);
+    assert.strictEqual(times[0], '<span class="add-thread__time"></span>');
+  });
+
+  it('offers no "add another"', () => {
+    for (const name of Object.keys(PROGRESS_FIXTURES)) {
+      const h = html(name);
+      assert.ok(!h.includes('Додати ще одну') && !h.includes('Add another'), name);
+    }
+  });
+
+  it('external links open in a new tab without an opener', () => {
+    const h = html('whisper');
+    for (const a of h.match(/<a [^>]*href="https:[^>]*>/g)) assert.ok(a.includes('target="_blank"') && a.includes('rel="noopener"'), a);
+  });
+
+  it('every string it asks for exists in both languages', () => {
+    for (const k of PROGRESS_STRING_KEYS) {
+      assert.ok(I18N.uk[k] !== undefined, 'uk ' + k);
+      assert.ok(I18N.en[k] !== undefined, 'en ' + k);
+    }
+    for (const name of Object.keys(PROGRESS_FIXTURES)) {
+      for (const lang of ['uk', 'en']) assert.ok(!/add_progress\./.test(html(name, lang)), name + ' ' + lang + ' shows a raw key');
+    }
+  });
+});
