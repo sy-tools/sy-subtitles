@@ -247,15 +247,29 @@ jobs:
     timeout-minutes: 20
     # Every browser test runs in each engine the app is watched in: a page that
     # lays out or breaks lines differently in one of them is a defect there.
+    # The `mobile` tests run in an engine's phone lane (test-e2e-mobile) instead,
+    # where it has one: Firefox has none, so its desktop lane keeps them.
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-        shard: [0, 1, 2, 3]
-        # The same tests cost Firefox the most CPU, and the pull request waits
-        # for the longest job: one more shard brings it level with the others.
+        # Each engine is cut into as many shards as bring its jobs level by
+        # measured time: the same tests cost Firefox about twice the CPU of
+        # Chromium, and Firefox also runs the `mobile` set that the others leave
+        # to their phone lanes.
         include:
-          - {browser: firefox, shard: 4}
+          - {browser: chromium, shard: 0, shards: 3}
+          - {browser: chromium, shard: 1, shards: 3}
+          - {browser: chromium, shard: 2, shards: 3}
+          - {browser: firefox, shard: 0, shards: 6}
+          - {browser: firefox, shard: 1, shards: 6}
+          - {browser: firefox, shard: 2, shards: 6}
+          - {browser: firefox, shard: 3, shards: 6}
+          - {browser: firefox, shard: 4, shards: 6}
+          - {browser: firefox, shard: 5, shards: 6}
+          - {browser: webkit, shard: 0, shards: 4}
+          - {browser: webkit, shard: 1, shards: 4}
+          - {browser: webkit, shard: 2, shards: 4}
+          - {browser: webkit, shard: 3, shards: 4}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -279,17 +293,17 @@ jobs:
       - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
         # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
-        # An engine's shard count is the length of its shard list (test_ci_gate.py
-        # holds the two together), so resizing it cannot silently drop tests.
+        # An engine's `shards` is the number of its rows (test_ci_gate.py holds
+        # the two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
-      - run: pytest tests/ -n auto -m e2e --tb=short --shard=${{ matrix.shard }}/${{ matrix.browser == 'firefox' && 5 || 4 }}
+      - run: pytest tests/ -n auto -m "${{ matrix.browser == 'firefox' && 'e2e' || 'e2e and not mobile' }}" --tb=short --shard=${{ matrix.shard }}/${{ matrix.shards }}
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
 
-  # The `mobile` browser tests once more as a phone (a Playwright device: its
-  # screen, scale, touch and user agent), in the engine that phone runs: every
-  # iPhone browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
+  # The `mobile` browser tests as a phone (a Playwright device: its screen,
+  # scale, touch and user agent), in the engine that phone runs: every iPhone
+  # browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
   # Playwright emulates no mobile Firefox. One shard each: the set is a few
   # hundred tests, kept shorter than a desktop shard.
   test-e2e-mobile:
