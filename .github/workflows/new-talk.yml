@@ -33,9 +33,11 @@ jobs:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
 
+      # Cached: every PR that edits a meta.yaml runs this far, new talk or not.
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          cache: 'pip'
 
       # Python packages only. No apt: it once held this job for 6m39s on a
       # stalled mirror, to install ffmpeg for a vtt→srt conversion that

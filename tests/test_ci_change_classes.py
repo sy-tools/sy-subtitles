@@ -164,6 +164,31 @@ def test_a_dispatch_onto_a_branch_checks_the_wordlist_like_its_pr(two_commits, t
     assert _detect(repo, tmp_path, "workflow_dispatch")["wordlist"] == "true"
 
 
+def test_a_dispatch_onto_a_stale_branch_measures_only_its_own_commits(two_commits, tmp_path):  # noqa: F811
+    """main gained code after the branch was cut; the talk branch changed none."""
+    repo, _, _ = two_commits("talks/2000-01-01_x/meta.yaml")
+    branch = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True)
+    subprocess.run(["git", "checkout", "-q", "HEAD~1"], cwd=repo, check=True)
+    (repo / "tools").mkdir()
+    (repo / "tools" / "x.py").write_text("x\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "main moves on"], cwd=repo, check=True)
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=repo, check=True)
+    subprocess.run(["git", "checkout", "-q", branch.stdout.strip()], cwd=repo, check=True)
+    outputs = _detect(repo, tmp_path, "workflow_dispatch")
+    assert (outputs["code"], outputs["data"]) == ("false", "true")
+
+
+def test_a_dispatch_onto_a_branch_unrelated_to_main_runs_every_lane(two_commits, tmp_path):  # noqa: F811
+    repo, _, _ = two_commits("talks/2000-01-01_x/meta.yaml")
+    subprocess.run(["git", "checkout", "-q", "--orphan", "other"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "unrelated"], cwd=repo, check=True)
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "master"], cwd=repo, check=False)
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "main"], cwd=repo, check=False)
+    outputs = _detect(repo, tmp_path, "workflow_dispatch")
+    assert (outputs["code"], outputs["data"]) == ("true", "true")
+
+
 def test_a_dispatch_on_main_itself_runs_every_lane(two_commits, tmp_path):  # noqa: F811
     """On main the range from main is empty, which says nothing about the commit."""
     repo, _, _ = two_commits("talks/2000-01-01_x/transcript_uk.txt")

@@ -116,11 +116,13 @@ jobs:
           # sync-subtitles.yml) is that PR's head: measured from main, like the
           # PR's own run. On main itself that range is empty and says nothing.
           MAIN="origin/${DEFAULT_BRANCH:-main}"
+          FORK_POINT=""
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            FORK_POINT=$(git merge-base "$MAIN" HEAD 2>/dev/null || true)
+          fi
           if [ "$EVENT" = "pull_request" ]; then
             RANGE="$BASE_SHA...$HEAD_SHA"
-          elif [ "$EVENT" = "workflow_dispatch" ] \
-              && git rev-parse -q --verify "$MAIN^{commit}" >/dev/null \
-              && [ "$(git merge-base "$MAIN" HEAD)" != "$(git rev-parse HEAD)" ]; then
+          elif [ -n "$FORK_POINT" ] && [ "$FORK_POINT" != "$(git rev-parse HEAD)" ]; then
             RANGE="$MAIN...HEAD"
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
             RANGE="$BEFORE..$AFTER"
