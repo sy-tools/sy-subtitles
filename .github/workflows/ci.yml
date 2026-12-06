@@ -273,10 +273,10 @@ jobs:
       - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
         # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
-        # --num-shards is the length of the shard list (test_ci_gate.py holds the
-        # two together), so resizing it cannot silently drop tests.
+        # The shard count is the length of the shard list (test_ci_gate.py holds
+        # the two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
-      - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=4
+      - run: pytest tests/ -n auto -m e2e --tb=short --shard=${{ matrix.shard }}/4
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'

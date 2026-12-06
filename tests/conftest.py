@@ -98,6 +98,38 @@ def _app_defect(nodeid):
     return E2E_BROWSER == "webkit" and _webkit_app_defect(nodeid)
 
 
+def shard_of(items, shard):
+    """The tests of shard "I/N": every Nth, from the Ith (tests/test_e2e_shard.py says why)."""
+    try:
+        index, count = (int(part) for part in shard.split("/"))
+    except ValueError:
+        raise pytest.UsageError(f"--shard={shard!r}: expected INDEX/COUNT, e.g. 0/4") from None
+    if not 0 <= index < count:
+        raise pytest.UsageError(f"--shard={shard!r}: the shards of {count} are 0..{count - 1}")
+    return items[index::count]
+
+
+def pytest_addoption(parser):
+    parser.addoption("--shard", metavar="INDEX/COUNT", help="run one shard of the selected tests, e.g. 0/4")
+
+
+class _Shard:
+    # Last, so that the shards are dealt from what -m has kept.
+    @pytest.hookimpl(trylast=True)
+    def pytest_collection_modifyitems(self, config, items):
+        kept = shard_of(items, config.getoption("shard"))
+        mine = {id(item) for item in kept}
+        config.hook.pytest_deselected(items=[item for item in items if id(item) not in mine])
+        items[:] = kept
+
+
+def pytest_configure(config):
+    if config.getoption("shard") is not None:
+        # Refused here, before any xdist worker collects with it.
+        shard_of([], config.getoption("shard"))
+        config.pluginmanager.register(_Shard(), "sy-shard")
+
+
 def pytest_collection_modifyitems(config, items):
     for item in items:
         if E2E_DEVICE and item.get_closest_marker("e2e") and not item.get_closest_marker("mobile"):
