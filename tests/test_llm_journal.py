@@ -9,6 +9,7 @@ with secret values redacted (GitHub masks secrets in logs, not in artifacts,
 and this repo is public), and uploads it.
 """
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -35,10 +36,14 @@ def test_redact_ignores_empty_and_short_values():
     assert redact("abc", ["", "ab"]) == "abc"
 
 
-def _run(*args: str, env: dict) -> subprocess.CompletedProcess:
+def _run(*args: str, env: dict, tmp_path: Path) -> subprocess.CompletedProcess:
+    # as the workflow runs it: a lone copy, isolated, away from the checkout
+    copy = tmp_path / "runner_temp" / "llm_journal.py"
+    copy.parent.mkdir(exist_ok=True)
+    shutil.copy(ROOT / "tools" / "llm_journal.py", copy)
     return subprocess.run(
-        [sys.executable, "-m", "tools.llm_journal", *args],
-        cwd=ROOT,
+        [sys.executable, "-I", str(copy), *args],
+        cwd=copy.parent,
         env={"PATH": "/usr/bin:/bin", **env},
         capture_output=True,
         text=True,
@@ -49,13 +54,13 @@ def test_cli_copies_the_journal_redacted(tmp_path):
     src = tmp_path / "claude-execution-output.json"
     src.write_text('[{"tool_result": "SECRET_VALUE_123"}]', encoding="utf-8")
     dest = tmp_path / "out" / "translate.json"
-    res = _run(str(src), str(dest), "--secret-env", "TOK", env={"TOK": "SECRET_VALUE_123"})
+    res = _run(str(src), str(dest), "--secret-env", "TOK", env={"TOK": "SECRET_VALUE_123"}, tmp_path=tmp_path)
     assert res.returncode == 0, res.stderr
     assert dest.read_text(encoding="utf-8") == '[{"tool_result": "***"}]'
 
 
 def test_cli_fails_on_a_missing_journal(tmp_path):
-    res = _run(str(tmp_path / "nope.json"), str(tmp_path / "d.json"), env={})
+    res = _run(str(tmp_path / "nope.json"), str(tmp_path / "d.json"), env={}, tmp_path=tmp_path)
     assert res.returncode != 0
     assert "nope.json" in res.stderr
 
@@ -83,11 +88,14 @@ def test_every_llm_step_keeps_its_journal(job_name, index, step):
     assert step_id, f"{job_name}: {step['name']!r} needs an id so its execution_file can be read"
     output = f"steps.{step_id}.outputs.execution_file"
     steps = _jobs()[job_name]["steps"]
-    keep, upload = steps[index + 1], steps[index + 2]
+    # index + 1 undoes the agent's changes to the checkout
+    keep, upload = steps[index + 2], steps[index + 3]
 
-    # copied right away: the next LLM step in the job overwrites the same file
+    # copied before the next LLM step in the job overwrites the same file
     assert keep["env"]["JOURNAL"] == f"${{{{ {output} }}}}"
-    assert "tools.llm_journal" in keep["run"]
+    # the copy taken before any agent ran, isolated from the checkout: the
+    # journal is kept even when the undo failed, and then most of all
+    assert keep["run"].startswith('python -I "$RUNNER_TEMP/llm_journal.py" ')
     assert "--secret-env OAUTH_TOKEN" in keep["run"] and "--secret-env GITHUB_TOKEN" in keep["run"]
     # kept when the agent failed too – that is when the journal matters most
     for s in (keep, upload):
@@ -103,7 +111,7 @@ def test_every_llm_step_keeps_its_journal(job_name, index, step):
 def test_journal_artifact_names_are_unique_per_step():
     names = []
     for job_name, index, _ in _llm_steps():
-        names.append(_jobs()[job_name]["steps"][index + 2]["with"]["name"])
+        names.append(_jobs()[job_name]["steps"][index + 3]["with"]["name"])
     assert len(set(names)) == len(names)
 
 
