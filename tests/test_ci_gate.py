@@ -213,11 +213,16 @@ def test_the_mobile_lane_runs_the_mobile_tests_alone() -> None:
 def test_every_e2e_test_runs_once_per_browser() -> None:
     """pytest-shard splits by --num-shards: a count that drifts from the shard
     list either drops tests or runs some twice, silently."""
-    shards = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]["shard"]
-    m = re.search(r"--num-shards=(\S+)", _e2e_pytest_step()["run"])
+    matrix = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]
+    shards = {b: list(matrix["shard"]) for b in matrix["browser"]}
+    for extra in matrix.get("include", []):
+        shards[extra["browser"]].append(extra["shard"])
+    run = _e2e_pytest_step()["run"]
+    m = re.search(r"--num-shards=\$\{\{ matrix.browser == 'firefox' && (\d+) \|\| (\d+) \}\}", run)
     assert m, "the e2e lane does not shard"
-    assert m.group(1) == str(len(shards))
-    assert shards == list(range(len(shards)))
+    counts = {b: int(m.group(1) if b == "firefox" else m.group(2)) for b in shards}
+    for browser, ids in shards.items():
+        assert sorted(ids) == list(range(counts[browser])), browser
     assert "--shard-id=${{ matrix.shard }}" in _e2e_pytest_step()["run"]
 
 
