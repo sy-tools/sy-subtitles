@@ -19,6 +19,7 @@ import functools
 import http.client
 import http.server
 import re
+import socket
 import threading
 from contextlib import closing
 from pathlib import Path
@@ -149,6 +150,35 @@ def served(tmp_path):
 def test_a_connection_is_kept_for_the_next_request(shape, served):
     handler = HANDLER_SHAPES[shape](served)
     assert _connections_opened_by_two_requests(CountingSpaServer, handler) == 1
+
+
+class KeepsItsSockets:
+    def get_request(self):
+        request = super().get_request()
+        self.sockets = [*getattr(self, "sockets", []), request[0]]
+        return request
+
+
+class SocketKeepingSpaServer(KeepsItsSockets, SpaHTTPServer):
+    pass
+
+
+@pytest.mark.parametrize("shape", HANDLER_SHAPES)
+def test_a_response_is_sent_whole_without_waiting_for_the_browser(shape, served):
+    """http.server sends a response as two writes, headers and then body. On a
+    kept connection Nagle's algorithm holds the second until the first is
+    acknowledged, and a browser with nothing to say delays that by 40 ms on
+    Linux: half a second for the page's 70 files, on every load in CI."""
+    with SocketKeepingSpaServer(("127.0.0.1", 0), HANDLER_SHAPES[shape](served)) as httpd:
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            with closing(http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)) as conn:
+                conn.request("GET", "/a.js")
+                assert conn.getresponse().read() == b"a"
+                (kept,) = httpd.sockets
+                assert kept.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY)
+        finally:
+            httpd.shutdown()
 
 
 def test_a_bare_server_opens_a_connection_for_every_request(served):

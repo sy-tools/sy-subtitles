@@ -48,6 +48,11 @@ class SpaHTTPServer(http.server.ThreadingHTTPServer):
     EADDRNOTAVAIL — a navigation dies with net::ERR_ADDRESS_INVALID, or one
     script silently fails to load. A response therefore has to say its
     Content-Length: the connection no longer closes to end the body.
+
+    A kept connection also needs TCP_NODELAY. http.server sends headers and
+    body as two writes, and Nagle's algorithm holds the second until the
+    browser acknowledges the first — which Linux delays by 40 ms when the
+    browser has nothing to send: half a second on every load of the page.
     """
 
     allow_reuse_address = True
@@ -61,7 +66,7 @@ class SpaHTTPServer(http.server.ThreadingHTTPServer):
 def _keeping_connections(handler):
     if isinstance(handler, functools.partial):
         return functools.partial(_keeping_connections(handler.func), *handler.args, **handler.keywords)
-    return type(handler.__name__, (handler,), {"protocol_version": "HTTP/1.1"})
+    return type(handler.__name__, (handler,), {"protocol_version": "HTTP/1.1", "disable_nagle_algorithm": True})
 
 
 def injection(exchange_url, client_id, burn_ref="", help_repo="", gate_phrase=""):
