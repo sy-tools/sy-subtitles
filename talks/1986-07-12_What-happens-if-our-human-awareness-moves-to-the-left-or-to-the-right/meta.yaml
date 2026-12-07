@@ -11,3 +11,10 @@ videos:
   - r2WVwFRkAHDxdYTABAXk9YBFZUGgBfVUVYEUdSQUANFlBGRhlTSF9AG1dbWVIPEQ
   - r2PSEqd1kdXRYfMi4mKzklHAI1TD5NMBwdaw0-IiBmFBtQUgUU
   - r2UDIcGzYoLBVaMiQbAAIYNUg2JhkCNzhFRhcrDVRFVFlQUgUU
+source_check:
+  accept:
+  - kind: "not_in_video"
+    text: "Public Porgram, day 2, Munich, Germany, 12-07-1986"
+    reason: "Це просто заголовок, в транскрипті допустимо"
+    by: "SlavaSubotskiy"
+    by_id: 11644864
