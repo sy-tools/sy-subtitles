@@ -417,8 +417,9 @@ function _closed(st) {
 
 // GitHub cuts the called workflow's part of a job name to 100 characters: 97 of
 // it, then "...". The caller's part is read the same way, as a talk id can be
-// long enough to reach 100 there too. No talk id or slug holds a "." or a " / ",
-// so a part ending "..." is a cut one. A cut that ends inside the talk id still
+// long enough to reach 100 there too. Uncut, either part ends with ")", so one
+// ending "..." is a cut one; ids and slugs may hold dots, but no space, so
+// " / " falls only between the parts. A cut that ends inside the talk id still
 // keeps 88 characters of it: two talks would have to share that long a
 // beginning to be taken for each other, and dated titles do not.
 var JOB_NAME_CUT = '...';

@@ -601,6 +601,27 @@ describe('whisper jobs whose names GitHub cut', () => {
     assert.deepStrictEqual(whisperOf(id, jobs), { done: 0, total: 1 });
     assert.deepStrictEqual(whisperOf('1988-12-11_Adi-Shakti-Puja', jobs), { done: 0, total: 1 });
   });
+
+  it('tells apart two talks whose ids differ only past their 88th character', () => {
+    const shared = '1990-01-01_' + 'Shri-Puja-'.repeat(7) + 'Shri-Pu';
+    const a = shared + 'a', b = shared + 'bc';
+    assert.deepStrictEqual([shared.length, a.length, b.length], [88, 89, 90]);
+    const jobs = [job(a, 'Talk', true), job(b, 'Talk', false)];
+    assert.strictEqual(jobs[0].name.split(' / ')[1], jobs[1].name.split(' / ')[1], 'the called parts read the same');
+    assert.ok(!jobs[0].name.split(' / ')[0].endsWith('...') && !jobs[1].name.split(' / ')[0].endsWith('...'));
+    assert.deepStrictEqual(whisperOf(a, jobs), { done: 1, total: 1 });
+    assert.deepStrictEqual(whisperOf(b, jobs), { done: 0, total: 1 });
+  });
+
+  it('counts only the per-video jobs of the called workflow', () => {
+    const id = '1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles';
+    const caller = 'whisper (' + id + ')';
+    const other = (called) => ({ name: caller + ' / ' + called, status: 'completed', conclusion: 'success',
+      started_at: t('10:09:00') });
+    const jobs = [other('discover'), other('commit'), other('whisper'), job(id, 'Ganesha-Puja-Talk', false),
+      other('whisper (' + id + ', Ganesha-Puja-Talk) / nested')];
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 0, total: 1 });
+  });
 });
 
 describe('final review: a merged PR is past setup and merge', () => {
