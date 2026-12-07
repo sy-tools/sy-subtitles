@@ -795,7 +795,11 @@ def test_a_choice_made_ahead_draws_the_way_into_the_pipeline_and_its_start_has_n
     assert pg.evaluate(CONNECTOR_STYLE, STOP_5) == "solid"
     assert pg.locator(STOP_5 + ".add-thread__stop--lit").count() == 0, "neutral until the EN check is done"
     just_now = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    _en_check_finished(pg, "clean", writes=[just_now])
+    _en_check_finished(pg, "clean")
+    pg.route(
+        "**/actions/workflows/source-check.yml/runs*",
+        lambda r: _json(r, {"workflow_runs": [{**_run(13, "merge3"), "updated_at": just_now}]}),
+    )
     pg.evaluate("addProgress.poller.repoll()")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
     assert len(_dispatches(calls)) == 1

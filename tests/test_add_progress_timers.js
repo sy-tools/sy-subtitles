@@ -225,7 +225,7 @@ describe('renderProgress: a planned start draws its connector solid', () => {
   });
 });
 
-// ── Review round 1 ─────────────────────────────────────────────────────────
+// ── Review rounds ──────────────────────────────────────────────────────────
 const { fetchProgressSnapshot } = require('../site/js/add_progress');
 const yaml = require('../site/js/vendor/js-yaml.min.js');
 
@@ -235,102 +235,47 @@ const pipeRun = (id, over) => Object.assign({ id, html_url: 'https://github.com/
 const operatorWith = (over) => Object.assign({}, fx('pipeline_offer').snapshot, over);
 
 describe('the EN verdict\'s time', () => {
-  // Every publish of the check rewrites the record from main as it is then:
-  // an edit to any EN input, made any time later, is a write too.
-  const noWhisper = (over) => Object.assign({}, fx('attention').snapshot, { checkJobs: [] }, over);
-  const verdictAt = (name, s, opts) => model(name, s, opts).stages[3].endedAt;
-
-  it('is the first write since the merge: a talk opened again long after, its sources edited since', () => {
-    const s = noWhisper({ recordWrites: ['2026-12-09T12:30:00Z', iso('11:00:00'), iso('10:20:00')] });
-    assert.strictEqual(verdictAt('attention', s, { now: Date.parse('2026-12-09T13:00:00Z') }), at('10:20:00'));
-    const m = model('attention', s, { now: Date.parse('2026-12-09T13:00:00Z') });
-    assert.deepStrictEqual(progressTimes(m).total, { ms: at('10:20:00') - PR_AT });
+  it('is the merge\'s check run\'s end', () => {
+    assert.strictEqual(model('attention').stages[3].endedAt, EN_END);
   });
 
-  it('is the same before and after the EN sources were fixed following an "attention" verdict', () => {
-    const op = (over) => operatorWith(Object.assign({ checkJobs: [] }, over));
-    const live = model('pipeline_offer', op({ recordWrites: [iso('10:29:30')],
-      record: Object.assign({}, fx('pipeline_offer').snapshot.record, { verdict: 'attention' }) }));
-    const reloaded = model('pipeline_offer', op({ recordWrites: [iso('11:15:00'), iso('10:29:30')] }),
-      { now: at('11:20:00') });
-    assert.strictEqual(live.stages[3].endedAt, at('10:29:30'));
-    assert.strictEqual(reloaded.stages[3].endedAt, at('10:29:30'));
-    assert.deepStrictEqual(progressTimes(reloaded), progressTimes(live));
-  });
-
-  // A whisper talk (the merge's run had its whisper jobs; the fixture's ends at
-  // 10:29:00): the verdict is the first write once the whisper was on main.
-  const whisperTalk = (over) => Object.assign({}, fx('attention').snapshot, over);
-  const DELIVERED = '2026-12-20T09:00:00Z';
-
-  describe('with the bot token: the whisper merges while the run waits, the run\'s own last write has it', () => {
-    const live = whisperTalk({ whisperLanded: iso('10:25:00'), recordWrites: [iso('10:28:30'), iso('10:15:00')] });
-    const reloaded = whisperTalk({ whisperLanded: iso('10:25:00'),
-      recordWrites: [DELIVERED, iso('10:28:30'), iso('10:15:00')] });
-
-    it('is that write, not the delivery noted in meta.yaml weeks later', () => {
-      assert.strictEqual(verdictAt('attention', live), at('10:28:30'));
-      assert.strictEqual(verdictAt('attention', reloaded, { now: Date.parse('2026-12-20T10:00:00Z') }), at('10:28:30'));
-    });
-
-    it('is the same live and on a reload', () => {
-      assert.deepStrictEqual(progressTimes(model('attention', reloaded, { now: Date.parse('2026-12-20T10:00:00Z') })),
-        progressTimes(model('attention', live)));
-    });
-  });
-
-  describe('without it: the whisper PR waits for a person and merges after the run', () => {
-    const live = whisperTalk({ whisperLanded: iso('10:45:00'),
-      recordWrites: [iso('10:50:00'), iso('10:28:30'), iso('10:15:00')] });
-    const reloaded = whisperTalk({ whisperLanded: iso('10:45:00'),
-      recordWrites: [DELIVERED, iso('10:50:00'), iso('10:28:30'), iso('10:15:00')] });
-
-    it('is the write the merge brought, not the run\'s "no whisper" before it nor the delivery after', () => {
-      assert.strictEqual(verdictAt('attention', live, { now: at('10:55:00') }), at('10:50:00'));
-      assert.strictEqual(verdictAt('attention', reloaded, { now: Date.parse('2026-12-20T10:00:00Z') }), at('10:50:00'));
-    });
-
-    it('is the same live and on a reload', () => {
-      assert.deepStrictEqual(progressTimes(model('attention', reloaded, { now: Date.parse('2026-12-20T10:00:00Z') })),
-        progressTimes(model('attention', live, { now: at('10:55:00') })));
-    });
-  });
-
-  it('a write in the second the whisper landed already has it', () => {
-    const s = whisperTalk({ whisperLanded: iso('10:40:00'), recordWrites: [iso('10:41:00'), iso('10:40:00'), iso('10:20:00')] });
-    assert.strictEqual(verdictAt('attention', s, { now: at('10:50:00') }), at('10:40:00'));
-  });
-
-  it('a pipeline started early changes nothing: an interim write before the whisper landed is not the verdict', () => {
-    const s = operatorWith({ whisperLanded: iso('10:38:00'),
-      pipelineRun: pipeRun(14, { conclusion: 'failure', created_at: iso('10:10:00'), updated_at: iso('10:35:00') }),
-      recordWrites: [iso('12:00:00'), iso('10:40:00'), iso('10:29:00'), iso('10:15:00')] });
-    const m = model('pipeline_offer', s, { now: at('10:45:00') });
-    assert.strictEqual(m.stages[3].endedAt, at('10:40:00'));
-  });
-
-  it('is the check run\'s end while when the whisper landed is unknown, or no write came after it', () => {
-    assert.strictEqual(verdictAt('attention', whisperTalk({ recordWrites: [iso('10:40:00'), iso('10:20:00')] })), EN_END);
-    assert.strictEqual(verdictAt('attention', whisperTalk({ whisperLanded: iso('10:45:00'),
-      recordWrites: [iso('10:40:00'), iso('10:20:00')] })), EN_END);
-  });
-
-  it('is the check run\'s end when no write is known', () => {
-    assert.strictEqual(verdictAt('attention', fx('attention').snapshot), EN_END);
-    assert.strictEqual(verdictAt('attention', Object.assign({}, fx('attention').snapshot, { recordWrites: [] })), EN_END);
-  });
-
-  it('is the first write when no check run was found', () => {
-    const s = operatorWith({ checkRun: null, recordWrites: [iso('12:00:00'), iso('10:29:30')] });
-    const m = model('pipeline_offer', s);
-    assert.strictEqual(m.verdict, 'clean');
-    assert.deepStrictEqual(progressTimes(m).total, { ms: at('10:29:30') - PR_AT });
-  });
-
-  it('unknown, with no check run and no write: the time to add the talk is not drawn, nor left ticking', () => {
+  it('unknown, with no check run: the time to add the talk is not drawn, nor left ticking', () => {
     const m = model('pipeline_offer', operatorWith({ checkRun: null }));
     assert.strictEqual(m.verdict, 'clean');
     assert.strictEqual(progressTimes(m).total, null);
+  });
+
+  it('a settled operator page for a whisper talk keeps its clocks from poll to poll: nothing to redraw', async () => {
+    const API = 'https://api.github.com/repos/sy-tools/sy-subtitles';
+    const first = fx('pipeline_offer').snapshot;
+    const calls = [];
+    const tree = { tree: [['meta.yaml', 'm1'], ['transcript_en.txt', 't1'], ['Talk/source/en.srt', 'a1'],
+      ['Puja/source/en.srt', 'b1'], ['Talk/source/whisper.json', 'wa'], ['Puja/source/whisper.json', 'wb']]
+      .map(([path, sha]) => ({ path, sha, type: 'blob' })) };
+    const f = async (url) => {
+      calls.push(url.replace(API, ''));
+      const body = url.includes('/git/trees/main:talks/') ? tree : { workflow_runs: [] };
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    const polls = [first];
+    for (let i = 0; i < 2; i++) {
+      polls.push(await fetchProgressSnapshot(API, 'gho_x', first.talkId, 2107,
+        { fetchImpl: f, parseYaml: yaml.load, previous: Object.assign({ talkNow: first.talk }, polls[i]),
+          pipeline: true, enSettled: true }));
+    }
+    assert.ok(calls.every((u) => /^\/(actions\/workflows\/subtitle-pipeline\.yml\/runs|git\/trees\/main:talks\/)/.test(u)),
+      'a settled EN check is not asked again: ' + calls.join('\n'));
+    const drawn = polls.map((snap, i) => {
+      const m = deriveStages(snap, { now: at('10:30:00') + i * 60000 });
+      return { times: progressTimes(m), html: renderProgress(m, Object.assign({ t: t('uk'), esc, safeHref, iconSrc: 'icon.png',
+        talkId: first.talkId, now: 0, updatedAt: 0 }, fx('pipeline_offer').view)) };
+    });
+    assert.deepStrictEqual(drawn[0].times, { total: { ms: EN_END - PR_AT }, withPipeline: null, gap: { since: EN_END } });
+    assert.ok(first.checkJobs.some((j) => j.name.indexOf('whisper (') === 0), 'a whisper talk');
+    for (const d of drawn.slice(1)) {
+      assert.deepStrictEqual(d.times, drawn[0].times);
+      assert.strictEqual(d.html, drawn[0].html);
+    }
   });
 });
 
@@ -397,155 +342,5 @@ describe('the wait before an auto-start', () => {
   it('25:00 for one fired when the page was reopened 25 minutes later: whoever started it, that was a wait', () => {
     const m = model('pipeline_offer', autoAfter(25 * 60000), { now: EN_END + 26 * 60000 });
     assert.deepStrictEqual(progressTimes(m).gap, { ms: 25 * 60000 });
-  });
-});
-
-describe('fetchProgressSnapshot: when the verdict was written', () => {
-  const API = 'https://api.github.com/repos/sy-tools/sy-subtitles';
-  const TALK_ID = '2003-12-25_Christmas-Puja';
-  const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
-  const META = "title: 'Christmas Puja'\ndate: '2003-12-25'\nlanguage: en\nvideos:\n- slug: Talk\n  title: 'Talk'\n";
-  const write = (hm) => ({ commit: { committer: { date: iso(hm) } } });
-  const PULL = { number: 2107, html_url: 'https://github.com/sy-tools/sy-subtitles/pull/2107',
-    state: 'closed', merged: true, merged_at: iso('10:08:00'), merge_commit_sha: 'merge3',
-    head: { ref: 'add-talk/' + TALK_ID + '--t--1', sha: 'head2' }, created_at: iso('10:00:00') };
-  const whisperJob = (slug) => ({ name: 'whisper (' + TALK_ID + ') / whisper (' + TALK_ID + ', ' + slug + ')',
-    status: 'completed', conclusion: 'success', started_at: iso('10:09:00') });
-  const landedAt = { A: [write('12:00:00'), write('10:25:00')], B: [write('10:31:00')] };
-  const mainCommits = (url) => landedAt[/source%2Fwhisper|source\/whisper/.test(url)
-    && decodeURIComponent(url).match(/\/([^/]+)\/source\/whisper\.json/)[1]] || [];
-  const routes = (checkStatus, record, writes, jobs) => [
-    { match: '/pulls/2107/commits', payload: [{ sha: 'raw1' }, { sha: 'head2' }] },
-    { match: '/pulls/2107', payload: PULL },
-    { match: '/actions/workflows/new-talk.yml/runs', payload: { workflow_runs: [] } },
-    { match: '/actions/workflows/ci.yml/runs', payload: { workflow_runs: [] } },
-    { match: '/actions/workflows/source-check.yml/runs', payload: { workflow_runs: [
-      pipeRun(9, { head_sha: 'merge3', status: checkStatus, conclusion: checkStatus === 'completed' ? 'success' : null })] } },
-    { match: '/actions/runs/9/jobs', payload: { jobs: jobs || [] } },
-    { match: '/contents/source-check/', payload: { content: b64(JSON.stringify(record)) } },
-    { match: '/commits?sha=state', payload: writes || [write('10:52:00'), write('10:20:00')] },
-    { match: '/commits?sha=main', payload: mainCommits },
-    { match: '/git/trees/', payload: { tree: [{ path: 'meta.yaml', sha: 'm1', type: 'blob' }] } },
-    { match: '/contents/talks/', payload: { content: b64(META) } },
-    { match: '/actions/workflows/subtitle-pipeline.yml/runs', payload: { workflow_runs: [] } },
-  ];
-  const fetchWith = (list, calls) => async (url) => {
-    calls.push(url.replace(API, ''));
-    const r = list.find((x) => url.includes(x.match));
-    if (!r) throw new Error('unrouted: ' + url);
-    const payload = typeof r.payload === 'function' ? r.payload(url) : r.payload;
-    return new Response(JSON.stringify(payload), { status: r.status || 200, headers: { 'Content-Type': 'application/json' } });
-  };
-  const read = (list, calls, deps) => fetchProgressSnapshot(API, 'gho_x', TALK_ID, 2107,
-    Object.assign({ fetchImpl: fetchWith(list, calls), parseYaml: yaml.load, pipeline: true }, deps));
-  const CLEAN = { verdict: 'clean', inputs: {} };
-  const asked = (calls) => calls.filter((u) => u.startsWith('/commits?'));
-
-  it('asks the state branch when the record was written, since the merge, once the check run is over', async () => {
-    const calls = [];
-    const snap = await read(routes('completed', CLEAN), calls);
-    const url = asked(calls)[0];
-    assert.ok(url && url.includes('sha=state') && url.includes('path=' + encodeURIComponent('source-check/' + TALK_ID + '.json'))
-      && url.includes('since=' + encodeURIComponent(iso('10:08:00'))), url);
-    assert.deepStrictEqual(snap.recordWrites, [iso('10:52:00'), iso('10:20:00')]);
-  });
-
-  it('does not ask while the check run goes, nor for a record with no verdict', async () => {
-    for (const [status, record] of [['in_progress', CLEAN], ['completed', { inputs: {} }]]) {
-      const calls = [];
-      const snap = await read(routes(status, record), calls);
-      assert.deepStrictEqual(asked(calls), [], status);
-      assert.strictEqual(snap.recordWrites, null, status);
-    }
-  });
-
-  it('reads on to the oldest writes when a page comes back full: the first write is on the last page', async () => {
-    const calls = [];
-    const full = Array.from({ length: 100 }, () => write('11:00:00'));
-    const pages = (url) => (/[?&]page=2(&|$)/.test(url) ? [write('10:30:00'), write('10:20:00')] : full);
-    const snap = await read(routes('completed', CLEAN, pages), calls);
-    assert.strictEqual(asked(calls).length, 2);
-    assert.strictEqual(snap.recordWrites.length, 102);
-    assert.strictEqual(snap.recordWrites[101], iso('10:20:00'));
-  });
-
-  it('a failed ask does not fail the poll, and is asked once more at the next one', async () => {
-    const failing = routes('completed', CLEAN).map((r) => (r.match === '/commits?sha=state'
-      ? { match: r.match, status: 502, payload: { message: 'Bad gateway' } } : r));
-    const calls = [];
-    const snap = await read(failing, calls);
-    assert.strictEqual(snap.recordWrites, null);
-    assert.strictEqual(snap.verdictTimesOwed, true);
-
-    const again = [];
-    const next = await read(routes('completed', CLEAN), again, { previous: snap, enSettled: true });
-    assert.strictEqual(asked(again).length, 1, 'one ask in the poll, none of the rest of the EN check');
-    assert.ok(!again.some((u) => u.startsWith('/actions/workflows/source-check.yml')), again.join('\n'));
-    assert.deepStrictEqual(next.recordWrites, [iso('10:52:00'), iso('10:20:00')]);
-    assert.ok(!next.verdictTimesOwed);
-
-    const settled = [];
-    await read(routes('completed', CLEAN), settled, { previous: next, enSettled: true });
-    assert.deepStrictEqual(asked(settled), [], 'once known, not asked again');
-  });
-
-  const landing = (calls) => calls.filter((u) => u.startsWith('/commits?sha=main'));
-
-  it('for a whisper talk, asks main when each video\'s whisper landed, and keeps the latest landing', async () => {
-    const calls = [];
-    const snap = await read(routes('completed', CLEAN, null, [whisperJob('A'), whisperJob('B')]), calls);
-    const urls = landing(calls).map(decodeURIComponent);
-    assert.deepStrictEqual(urls.map((u) => u.match(/path=([^&]+)/)[1]).sort(),
-      ['talks/' + TALK_ID + '/A/source/whisper.json', 'talks/' + TALK_ID + '/B/source/whisper.json']);
-    assert.ok(urls.every((u) => u.includes('since=' + iso('10:08:00'))), urls.join('\n'));
-    assert.strictEqual(snap.whisperLanded, iso('10:31:00'), 'A first landed at 10:25, B at 10:31');
-  });
-
-  it('a video whose whisper has not landed yet leaves the landing unknown', async () => {
-    const snap = await read(routes('completed', CLEAN, null, [whisperJob('A'), whisperJob('C')]), []);
-    assert.strictEqual(snap.whisperLanded, null);
-    assert.ok(!snap.verdictTimesOwed, 'known to be not yet, not a failure');
-  });
-
-  it('asks main nothing for a talk that needed no whisper', async () => {
-    const calls = [];
-    const snap = await read(routes('completed', CLEAN), calls);
-    assert.deepStrictEqual(landing(calls), []);
-    assert.strictEqual(snap.whisperLanded, null);
-  });
-
-  it('a failed ask of the landing is owed like the writes\'', async () => {
-    const list = routes('completed', CLEAN, null, [whisperJob('A')]).map((r) => (r.match === '/commits?sha=main'
-      ? { match: r.match, status: 503, payload: {} } : r));
-    const snap = await read(list, []);
-    assert.strictEqual(snap.verdictTimesOwed, true);
-    assert.strictEqual(snap.recordWrites, null);
-    assert.strictEqual(snap.whisperLanded, null);
-  });
-
-  it('reads at most ten pages', async () => {
-    const calls = [];
-    const full = Array.from({ length: 100 }, () => write('11:00:00'));
-    const snap = await read(routes('completed', CLEAN, () => full), calls);
-    assert.strictEqual(asked(calls).length, 10);
-    assert.strictEqual(snap.recordWrites.length, 1000);
-    assert.ok(!snap.verdictTimesOwed);
-  });
-
-  it('a page past the first that is not found is a failure, not the end of the list', async () => {
-    const full = Array.from({ length: 100 }, () => write('11:00:00'));
-    const list = routes('completed', CLEAN, () => full);
-    const f = async (url) => (url.includes('/commits?sha=state') && /[?&]page=2(&|$)/.test(url)
-      ? new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
-      : fetchWith(list, [])(url));
-    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK_ID, 2107, { fetchImpl: f, parseYaml: yaml.load, pipeline: true });
-    assert.strictEqual(snap.recordWrites, null);
-    assert.strictEqual(snap.verdictTimesOwed, true);
-  });
-
-  it('a session that has ended fails the poll as anywhere else', async () => {
-    const expired = routes('completed', CLEAN).map((r) => (r.match === '/commits?sha=state'
-      ? { match: r.match, status: 401, payload: { message: 'Bad credentials' } } : r));
-    await assert.rejects(read(expired, []), (e) => e.status === 401);
   });
 });
