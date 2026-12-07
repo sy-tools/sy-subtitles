@@ -6800,9 +6800,12 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_timeout(300)
+        page.wait_for_function("previewState._frozen === true")
+        # The position write is throttled; flushing it now is what would land
+        # the end position if the freeze had not cancelled it.
+        page.evaluate("flushPreviewPos()")
         pos = page.evaluate("localStorage.getItem('sy.preview_pos.2001-01-01_Test-Talk.Test-Video')")
-        assert pos in (None, "0"), f"freeze must not persist the end position, got {pos}"
+        assert pos == "0", f"freeze must not persist the end position, got {pos}"
 
     # Vimeo's getDuration() asked at ready answers with the metadata length, a
     # whole number of seconds (1591), while the media really ends earlier
@@ -6824,11 +6827,15 @@ class TestEndFreeze:
     def test_late_metadata_length_does_not_override_the_media_length(self, server, page):
         # The media length can land before getDuration() answers; the rounded
         # metadata arriving second must not move the threshold back.
-        page.add_init_script("window.__mockDurationDelayMs = 600")
+        page.add_init_script("window.__mockDurationHeld = true")
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
-        page.wait_for_function("window._vimeoPlayer && window._vimeoPlayer._callbacks.durationchange", timeout=10000)
+        page.wait_for_function(
+            "window._vimeoPlayer && window._vimeoPlayer._callbacks.durationchange && typeof window.__releaseMockDuration === 'function'",
+            timeout=10000,
+        )
         page.evaluate(f"window._vimeoPlayer._setMediaDuration({self.MEDIA_END_SEC})")
         assert page.evaluate("!window.__mockDurationAnswered"), "the metadata must land second"
+        page.evaluate("window.__releaseMockDuration()")
         page.wait_for_function("window.__mockDurationAnswered === true", timeout=10000)
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")

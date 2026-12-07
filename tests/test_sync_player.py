@@ -19,6 +19,7 @@ from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     mock_youtube_js,
     page,
     server,
+    spa_confirm_accept,
     spa_path,
 )
 
@@ -1020,11 +1021,8 @@ class TestRevertAllEditsHighlightRecovery:
                 }
             }
         """)
-        page.wait_for_timeout(50)
-
         # Revert all edits — this calls renderReview() which rebuilds the DOM.
-        page.click("#btn-revert-all")
-        page.wait_for_timeout(100)
+        _revert_all_and_rebuild(page)
 
         # After the rebuild, drive another timeupdate at nearly the same position.
         _set_time(page, 6.01)
@@ -1050,13 +1048,24 @@ class TestRevertAllEditsHighlightRecovery:
             }
           }
         """)
-        page.click("#btn-revert-all")
-        page.wait_for_timeout(100)
+        _revert_all_and_rebuild(page)
 
         _set_time(page, 6.01)
 
         count = page.evaluate("document.querySelectorAll('.cell.en.current').length")
         assert count == 1, f"EN .current must self-heal after revertAllEdits, got {count}"
+
+
+def _revert_all_and_rebuild(page):  # noqa: F811
+    """Revert all asks first; only an accepted dialog rebuilds the grid, and
+    the rebuilt grid has no row marked current until a timeupdate marks one."""
+    page.wait_for_function("Object.keys(reviewState.edits).length > 0")
+    page.click("#btn-revert-all")
+    spa_confirm_accept(page)
+    page.wait_for_function(
+        "Object.keys(reviewState.edits).length === 0"
+        " && document.querySelectorAll('#review-grid .cell.current').length === 0"
+    )
 
 
 class TestSeekToClearsPausedEagerly:
@@ -1329,6 +1338,9 @@ class TestResizeBar:
         TestFollowCenteringBelowBar._install_long_srt(page)
         page.set_viewport_size({"width": 1280, "height": 800})
         _goto_review_srt(page, server)
+        # The long SRT can still be rendering: a scroll asked for before the
+        # page is tall enough lands short, at 0.
+        page.wait_for_function("document.documentElement.scrollHeight > innerHeight + 600", timeout=RENDER_WAIT_MS)
         page.evaluate("window.scrollTo(0, 600)")
         page.click("#btn-sync-player")
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
