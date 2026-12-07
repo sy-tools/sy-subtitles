@@ -561,10 +561,10 @@ describe('buildMetaYamlChecked — a failed build yields no YAML', () => {
       ],
     };
     assert.deepStrictEqual(buildMetaYamlChecked(fields), {
-      ok: true, yaml: buildMetaYaml(fields), badVideos: [],
+      ok: true, yaml: buildMetaYaml(fields), badVideos: [], badSlugs: [],
     });
     assert.deepStrictEqual(buildMetaYamlChecked(base), {
-      ok: true, yaml: buildMetaYaml(base), badVideos: [],
+      ok: true, yaml: buildMetaYaml(base), badVideos: [], badSlugs: [],
     });
   });
 
@@ -577,7 +577,7 @@ describe('buildMetaYamlChecked — a failed build yields no YAML', () => {
         { slug: 'C', title: 'C', url: 'https://youtu.b' },
       ],
     });
-    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [1, 2] });
+    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [1, 2], badSlugs: [] });
   });
 
   it('treats a mirror that cannot be stored as that video\'s failure', () => {
@@ -585,13 +585,35 @@ describe('buildMetaYamlChecked — a failed build yields no YAML', () => {
       ...base,
       videos: [{ slug: 'A', title: 'A', url: YT_URL, mediaUrls: [GD_URLS[0], 'https://drive.google.com/file/d/short/view'] }],
     });
-    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [0] });
+    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [0], badSlugs: [] });
   });
 
   it('does not throw where buildMetaYaml does', () => {
     const fields = { ...base, videos: [{ slug: 'A', title: 'A', url: 'nope' }] };
     assert.throws(() => buildMetaYaml(fields));
     assert.doesNotThrow(() => buildMetaYamlChecked(fields));
+  });
+
+  it('names the video whose slug the workflows would refuse and returns no YAML', () => {
+    const fields = {
+      ...base,
+      videos: [
+        { slug: 'A', title: 'A', url: 'https://vimeo.com/1/2' },
+        { slug: '', title: 'Пуджа', url: 'https://vimeo.com/3/4' },
+        { slug: '-rf', title: '-rf', url: '' },
+      ],
+    };
+    assert.deepStrictEqual(buildMetaYamlChecked(fields), {
+      ok: false, yaml: '', badVideos: [], badSlugs: [1, 2],
+    });
+    assert.throws(() => buildMetaYaml(fields), /slug/);
+  });
+
+  it('builds a talk whose video slug is as long as a long amruta title makes it', () => {
+    const slug = 'What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich';
+    const res = buildMetaYamlChecked({ ...base, videos: [{ slug, title: 'T', url: YT_URL }] });
+    assert.strictEqual(res.ok, true);
+    assert.ok(res.yaml.includes('- slug: ' + slug + '\n'), res.yaml);
   });
 });
 

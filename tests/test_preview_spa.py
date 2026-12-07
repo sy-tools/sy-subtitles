@@ -5144,7 +5144,7 @@ class TestBookmarkletExtraction:
         page.wait_for_timeout(200)  # let updateAddPreview run
         preview = page.locator("#add-preview")
         old_ref = yaml.safe_load(preview.text_content())["videos"][0]["video_ref"]
-        errors = page.locator("#add-videos .field-error")
+        errors = page.locator("#add-videos .add-video-url-error")
         assert errors.count() == 2 and not errors.nth(0).is_visible() and not errors.nth(1).is_visible()
         assert page.locator("#add-submit").is_enabled()
 
@@ -5178,6 +5178,66 @@ class TestBookmarkletExtraction:
         page.evaluate("SPA.submitAddTalk()")
         submitted = page.evaluate("window._submitted")
         assert len(submitted) == 1 and video["video_ref"] in submitted[0]["files"][0]["content"], submitted
+
+    def test_add_form_names_a_long_video_title_as_the_workflows_accept(self, server, page):
+        """The video slug of a long amruta title is written whole, not refused."""
+        title = "What happens if our human awareness moves to the left or to the right? Munich"
+        payload = {
+            "t": "What happens if our human awareness moves to the left or to the right?",
+            "d": "1986-07-12",
+            "u": "https://www.amruta.org/1986/07/12/long-title/",
+            "v": [{"id": "123456", "h": "abcd", "l": title}],
+            "tx": "Some transcript.",
+        }
+        sign_in_as_writer(page)
+        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.wait_for_selector("#add-form", state="visible", timeout=5000)
+        page.wait_for_timeout(200)  # let updateAddPreview run
+        meta = yaml.safe_load(page.locator("#add-preview").text_content())
+        slug = meta["videos"][0]["slug"]
+        assert slug == "What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich"
+        assert not page.locator("#add-videos .add-video-title-error").is_visible()
+        assert page.locator("#add-submit").is_enabled()
+
+    def test_add_form_blocks_submit_on_a_video_title_that_names_no_folder(self, server, page):
+        """A title with no Latin letter or digit slugifies to nothing, and an
+        empty video slug fails new-talk.yml: the row says so and submit is
+        refused before the PR exists."""
+        payload = {
+            "t": "Slugless Talk",
+            "d": "1982-07-12",
+            "u": "https://www.amruta.org/1982/07/12/slugless/",
+            "v": [{"id": "123456", "h": "abcd", "l": "Puja"}],
+            "tx": "Some transcript.",
+        }
+        sign_in_as_writer(page)
+        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.wait_for_selector("#add-form", state="visible", timeout=5000)
+        page.wait_for_timeout(200)  # let updateAddPreview run
+        title_error = page.locator("#add-videos .add-video-title-error")
+        assert not title_error.is_visible()
+        page.evaluate(
+            "() => { "
+            + CAPTURE_SUBMIT
+            + " window._alerts = []; window.alert = function(m) { window._alerts.push(m); }; }"
+        )
+
+        page.fill(".add-video-title", "Пуджа")
+
+        assert title_error.is_visible() and title_error.text_content().strip()
+        assert not page.locator("#add-videos .add-video-url-error").is_visible()
+        assert page.get_attribute(".add-video-title", "aria-invalid") == "true"
+        assert "slug" not in page.locator("#add-preview").text_content()
+        assert page.locator("#add-submit").is_disabled()
+        assert page.evaluate("SPA.submitAddTalk()") is False
+        assert page.evaluate("window._submitted") == []
+        assert page.evaluate("window._alerts") == [title_error.text_content().strip()]
+
+        page.fill(".add-video-title", "Пуджа Puja")
+        assert not title_error.is_visible()
+        assert page.get_attribute(".add-video-title", "aria-invalid") is None
+        assert yaml.safe_load(page.locator("#add-preview").text_content())["videos"][0]["slug"] == "Puja"
+        assert page.locator("#add-submit").is_enabled()
 
     def test_transcript_collapses_hardwrapped_paragraphs_and_nbsp(self, browser):
         """Older amruta posts hard-wrap paragraph text with literal newlines,

@@ -596,7 +596,7 @@ class TestSpaContract:
         for talk, slug in [
             ("1993-09-19_Ganesha-Puja", "Talk"),
             ("2000-07-23_Guru-Puja-Shraddha", "Talk_2.part-1"),
-            ("1979-09-27_" + "x" * SLUG_MAX_LEN, "_" + "y" * 63),
+            ("1979-09-27_" + "x" * SLUG_MAX_LEN, "_" + "y" * (SLUG_MAX_LEN - 1)),
         ]:
             assert TALK_ID_RE.fullmatch(talk) and VIDEO_SLUG_RE.fullmatch(slug)
             found = place.fullmatch(f"{talk}/{slug}")
@@ -607,7 +607,7 @@ class TestSpaContract:
             ("1993-09-19_" + "x" * (SLUG_MAX_LEN + 1), "Talk"),  # one character past the talk id
             ("1993-09-19_Ganesha", "-rf"),  # an option-shaped slug
             ("1993-09-19_Ganesha", "."),  # a dot-only slug
-            ("1993-09-19_Ganesha", "y" * 65),  # one character past the slug
+            ("1993-09-19_Ganesha", "y" * (SLUG_MAX_LEN + 1)),  # one character past the slug
             # Digits only a Unicode-aware \d calls digits. The browser's \d is
             # ASCII, so the SPA cannot place these; the workflow must not let one
             # render either, or the video renders and is never listed. Without a

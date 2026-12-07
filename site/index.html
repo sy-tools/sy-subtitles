@@ -7734,13 +7734,15 @@ function addVideoRowWithUrl(videoUrl, videoTitle, mediaUrls) {
     + '<label><span style="color:var(--fg4);font-size:13px;">' + t('add.sync_role') + '</span>'
     + '<select class="add-video-sync input compact" style="margin-top:4px">' + opts + '</select></label>'
     + '<button type="button" onclick="this.parentElement.remove();applyDefaultSyncRoles();updateAddPreview()" style="padding:8px;background:var(--danger-bg);color:var(--danger-fg);border:1px solid var(--danger-border);border-radius:4px;cursor:pointer;">&times;</button>'
-    // Shown by updateAddPreview while this row's link cannot be stored.
-    + '<div class="field-error" role="alert" style="grid-column:1/-1">' + t('add.video_url_unsupported') + '</div>';
+    // Shown by updateAddPreview while this row's link cannot be stored, or its
+    // title names no video slug the workflows accept.
+    + '<div class="field-error add-video-url-error" role="alert" style="grid-column:1/-1">' + t('add.video_url_unsupported') + '</div>'
+    + '<div class="field-error add-video-title-error" role="alert" style="grid-column:1/-1">' + t('add.video_title_no_slug') + '</div>';
   // Hidden from here, not by an attribute in the string above: the row exists
   // only once the form is open, so the boot-time hiding guard
   // (tests/test_spa_hidden_surfaces.py) could not resolve it. That it really
   // stops rendering is asserted where the row exists — the add-form E2E.
-  div.querySelector('.field-error').hidden = true;
+  div.querySelectorAll('.field-error').forEach(function(el) { el.hidden = true; });
   container.appendChild(div);
   div.querySelectorAll('input').forEach(function(inp) {
     inp.addEventListener('input', function() { applyDefaultSyncRoles(); updateAddPreview(); });
@@ -7839,18 +7841,24 @@ function updateAddPreview() {
   });
 
   document.querySelectorAll('#add-videos > div').forEach(function(row) {
-    var bad = built.badVideos.indexOf(videoRows.indexOf(row)) !== -1;
-    var input = row.querySelector('.add-video-url');
-    if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
-    row.querySelector('.field-error').hidden = !bad;
+    var i = videoRows.indexOf(row);
+    markAddVideoField(row, '.add-video-url', '.add-video-url-error', built.badVideos.indexOf(i) !== -1);
+    markAddVideoField(row, '.add-video-title', '.add-video-title-error', built.badSlugs.indexOf(i) !== -1);
   });
   // The YAML submit sends is this variable, never the preview's text: what is
   // on screen while a build has failed is a message, not a file.
   addTalkYaml = built.ok ? built.yaml : null;
+  addTalkBlockedBy = built.ok ? null : t(built.badVideos.length ? 'add.video_url_unsupported' : 'add.video_title_no_slug');
   document.getElementById('add-preview').textContent = built.ok ? built.yaml : t('add.preview_blocked');
   addTalkDuplicate = manifest ? talkFromSameAmrutaPage(manifest.talks, url) : null;
   showAddTalkDuplicate(addTalkDuplicate);
   document.getElementById('add-submit').disabled = !built.ok || !!addTalkDuplicate || addTalkIndexPending;
+}
+
+function markAddVideoField(row, inputSel, errorSel, bad) {
+  var input = row.querySelector(inputSel);
+  if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  row.querySelector(errorSel).hidden = !bad;
 }
 
 // Built from nodes: the title comes from a meta.yaml anyone can open a PR on.
@@ -7877,8 +7885,11 @@ function showAddTalkDuplicate(talk) {
 }
 
 // meta.yaml of the add form as last built by updateAddPreview — null while a
-// video link cannot be stored, and then nothing may be submitted.
+// video link cannot be stored or a video slug would be refused, and then
+// nothing may be submitted.
 var addTalkYaml = null;
+// Why addTalkYaml is null: what submit tells the editor.
+var addTalkBlockedBy = null;
 // The talk the form's amruta.org page already has, as last found by updateAddPreview.
 var addTalkDuplicate = null;
 var addTalkIndexPending = false;
@@ -8236,7 +8247,7 @@ SPA.submitAddTalk = function() {
   // outright when it cannot be built — the disabled button is not the guard.
   updateAddPreview();
   var yaml = addTalkYaml;
-  if (yaml == null) { alert(t('add.video_url_unsupported')); return false; }
+  if (yaml == null) { alert(addTalkBlockedBy); return false; }
   if (addTalkDuplicate || addTalkIndexPending) { document.getElementById('add-url').focus(); return false; }
 
   var declared = (yaml.match(/^  sync: \w+$/gm) || []).map(function(l) { return l.trim().slice('sync: '.length); });
