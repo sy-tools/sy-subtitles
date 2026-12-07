@@ -2713,6 +2713,12 @@ html.help-sheet-open { overflow: hidden; }
 .add-thread__stop--failed .add-thread__name { color: var(--danger-fg); }
 .add-thread__stop--action .add-thread__name { color: var(--issue-fg); }
 .add-thread__stop--offer .add-thread__name { color: var(--primary-fg); }
+/* A done stage with a verdict to heed (the EN check): the talk card's colours for it
+   (.pipe-node.src-attention / .src-failed), after --done so they take its place. */
+.add-thread__stop--verdict-attention .add-thread__node { border-color: var(--issue-border); background: var(--issue-bg); color: var(--issue-fg); }
+.add-thread__stop--verdict-attention .add-thread__name { color: var(--issue-fg); }
+.add-thread__stop--verdict-failed .add-thread__node { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
+.add-thread__stop--verdict-failed .add-thread__name { color: var(--danger-fg); }
 .add-thread__time { font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
 
 /* --- .add-focus: the one thing the page says right now --- */
@@ -2742,6 +2748,15 @@ html.help-sheet-open { overflow: hidden; }
 .add-focus__typ { font-size: var(--text-xs); color: var(--fg5); }
 .add-focus__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
 
+/* --- .add-autostart: a pipeline start chosen ahead, for when the EN check has its verdict --- */
+.add-autostart { margin-top: var(--space-4); }
+.add-autostart__toggle { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); color: var(--fg3);
+  cursor: pointer; }
+.add-autostart__toggle input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--link); cursor: pointer; }
+.add-autostart__chosen { margin-top: var(--space-1); padding-left: calc(15px + var(--space-2)); font-size: var(--text-sm);
+  color: var(--fg4); }
+.add-autostart__problem { margin-top: var(--space-3); max-width: 52ch; font-size: var(--text-md); line-height: 1.55; color: var(--danger-fg); }
+
 /* --- .add-trail: where each finished stage lives --- */
 .add-trail__title { margin-bottom: var(--space-2); font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--fg5); }
@@ -2749,6 +2764,8 @@ html.help-sheet-open { overflow: hidden; }
 .add-trail__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3);
   padding: var(--space-3) 0; border-bottom: 1px solid var(--border); font-size: var(--text-md); color: var(--fg3); }
 .add-trail__mark { display: grid; place-items: center; color: var(--accent-green); }
+.add-trail__row--attention .add-trail__mark { color: var(--issue-fg); }
+.add-trail__row--failed .add-trail__mark { color: var(--danger-fg); }
 .add-trail__link { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .add-trail__time { font-family: var(--f-mono); font-size: var(--text-xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
 

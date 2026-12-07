@@ -15,6 +15,7 @@ function world() {
     hasPipeline: () => w.operator,
     now: () => NOW,
     hidden: () => w.hidden,
+    asksWhileHidden: () => w.asksWhileHidden,
     setTimer: (fn, ms) => { const timer = { fn, ms, live: true }; w.timers.push(timer); return timer; },
     clearTimer: (timer) => { if (timer) timer.live = false; },
     painted: (poller) => { if (w.paintThrows) throw w.paintThrows; w.painted.push(poller.model); },
@@ -87,6 +88,38 @@ describe('createProgressPoller: one poll', () => {
     assert.strictEqual(w.asked.length, 2);
     w.poller.shown();
     assert.strictEqual(w.asked.length, 2, 'the held poll is made once');
+  });
+
+  it('a hidden tab that has something to do at the next answer goes on asking (a stored auto-start)', async () => {
+    const w = world();
+    w.poller.poll();
+    await w.answer(fx('whisper'));
+    w.hidden = true;
+    w.asksWhileHidden = true;
+    await w.fire();
+    assert.strictEqual(w.asked.length, 2, 'asked though hidden');
+    await w.answer(fx('whisper'));
+    assert.strictEqual(w.waiting().length, 1, 'and the next poll is booked');
+    w.asksWhileHidden = false;
+    await w.fire();
+    assert.strictEqual(w.asked.length, 2, 'nothing to do: held until shown, as ever');
+  });
+
+  it('a held poll goes when the page comes to have something to do, though the tab stays hidden', async () => {
+    const w = world();
+    w.poller.poll();
+    await w.answer(fx('whisper'));
+    w.hidden = true;
+    await w.fire();
+    assert.strictEqual(w.asked.length, 1, 'held');
+    w.poller.resume();
+    assert.strictEqual(w.asked.length, 1, 'nothing to do yet: still held');
+    w.asksWhileHidden = true;
+    w.poller.resume();
+    assert.strictEqual(w.asked.length, 2);
+    await w.answer(fx('whisper'));
+    w.poller.resume();
+    assert.strictEqual(w.asked.length, 2, 'not held any more: nothing to resume');
   });
 
   it('a poll made by hand while hidden is the held one: showing the tab does not make it again', async () => {

@@ -17,7 +17,7 @@ var _ap = typeof module !== 'undefined' && module.exports
       expectedInputs: sc.expectedInputs, sourceCheckVerdict: sc.sourceCheckVerdict,
       getPipelineStages: require('./pipeline_stages').getPipelineStages,
       PIPELINE_WORKFLOW: pd.PIPELINE_WORKFLOW, latestRunsByTalk: pd.latestRunsByTalk, runState: pd.runState,
-      withDispatchedRuns: pd.withDispatchedRuns,
+      withDispatchedRuns: pd.withDispatchedRuns, initialValues: pd.initialValues, buildPipelineInputs: pd.buildPipelineInputs,
     };
   })()
   : {
@@ -26,7 +26,7 @@ var _ap = typeof module !== 'undefined' && module.exports
     expectedInputs: expectedInputs, sourceCheckVerdict: sourceCheckVerdict,
     getPipelineStages: getPipelineStages,
     PIPELINE_WORKFLOW: PIPELINE_WORKFLOW, latestRunsByTalk: latestRunsByTalk, runState: runState,
-    withDispatchedRuns: withDispatchedRuns,
+    withDispatchedRuns: withDispatchedRuns, initialValues: initialValues, buildPipelineInputs: buildPipelineInputs,
   };
 
 // Mirrors TALK_ID_RE in tools/workflow_validation.py.
@@ -428,6 +428,9 @@ function _verdictBeforePipeline(snap, talk) {
   return byPipeline ? verdict : null;
 }
 
+// The verdicts the page shows in a colour of their own (renderProgress).
+var VERDICT_TONE = { attention: 'attention', failed: 'failed' };
+
 function _enCheck(snap, st, now) {
   var pull = snap.pull, en = st[3];
   var run = snap.checkRun;
@@ -462,7 +465,7 @@ function _enCheck(snap, st, now) {
     var verdictLinks = state === 'clean' ? runLink
       : [{ kind: 'findings', href: _ap.findingsHref(snap.talkId) }].concat(runLink);
     _set(en, 'done', 'en.' + state, { params: { verdict: state }, links: verdictLinks,
-      endedAt: run ? _ms(run.updated_at) : null });
+      endedAt: run ? _ms(run.updated_at) : null, tone: VERDICT_TONE[state] || null });
     return _model(st, state === 'clean' ? 'done' : 'attention', true, Object.assign({ verdict: state }, extra));
   }
   if (!run && now - _ms(pull.merged_at) > CHECK_START_MS) {
@@ -546,6 +549,87 @@ function progressPipelineStages(talk) {
   }), null);
 }
 
+// ── The operator's auto-start ───────────────────────────────────────────────
+//
+// A start chosen ahead, for when the EN check has its verdict. It is fired by
+// this page in the operator's own session (the pipeline's guard on who may
+// spend tokens sees the operator, as for any start), so it lives in this
+// browser: one per talk and PR, in localStorage.
+
+// The model's word on a stored auto-start: 'fire', 'drop', or null (wait).
+// It waits until the operator's stage is live (after the merge, roles read):
+// the stage still waiting, or a view without it, decides nothing. It fires on any
+// verdict, as asked. Anything but the offer of a start means a run exists or
+// has left its results (or the talk is gone): the choice is spent.
+function autoStartAction(model, intent) {
+  if (!intent || !model) return null;
+  var stage = model.stages[model.stages.length - 1];
+  if (stage.key !== PIPELINE_STAGE || stage.state === 'waiting') return null;
+  if (stage.state !== 'offer') return 'drop';
+  return model.verdict ? 'fire' : null;
+}
+
+function autoStartKey(talkId, pr) {
+  return 'sy_autostart__' + talkId + '__' + pr;
+}
+
+// Storage that is missing or throws (a private window, blocked site data)
+// holds no choice. A choice is the operator's who made it (user: the numeric
+// GitHub id): in a browser others sign in to as well, it is no one else's to
+// see, fire or spend, so for them it is not there.
+function readAutoStart(storage, talkId, pr, userId) {
+  try {
+    var intent = JSON.parse(storage.getItem(autoStartKey(talkId, pr)));
+    var valid = intent && intent.values && typeof intent.values === 'object';
+    return valid && userId != null && intent.user === userId ? intent : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveAutoStart(storage, talkId, pr, userId, values, now) {
+  try {
+    storage.setItem(autoStartKey(talkId, pr), JSON.stringify({ values: values, savedAt: now, user: userId }));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function dropAutoStart(storage, talkId, pr) {
+  try { storage.removeItem(autoStartKey(talkId, pr)); } catch (e) { /* nothing was stored */ }
+}
+
+// Read and removed before anything is sent: localStorage is the same for every
+// tab of the site, so of two tabs open on the talk only the first to take it
+// fires. The page takes it under a Web Lock held until the run is sent
+// (fireAutoStart in index.html): the two steps alone are not one across tabs.
+function takeAutoStart(storage, talkId, pr, userId) {
+  var intent = readAutoStart(storage, talkId, pr, userId);
+  if (intent) dropAutoStart(storage, talkId, pr);
+  return intent;
+}
+
+// The stored choice checked against the workflow's inputs as they are read when
+// it fires (the page reads them afresh for it): the workflow may have changed since. A value it no longer takes is refused, never replaced by
+// another; an input added since gets the workflow's own default, as the dialog
+// would have shown it.
+function autoStartPayload(inputs, values, talkId) {
+  var names = inputs.map(function (input) { return input.name; });
+  var gone = Object.keys(values).filter(function (name) { return names.indexOf(name) === -1; });
+  if (gone.length) throw new Error(gone.join(', ') + ': not an input of the workflow any more');
+  if (values.talk_id !== talkId) throw new Error('talk_id: chosen for ' + values.talk_id);
+  return _ap.buildPipelineInputs(inputs, Object.assign(_ap.initialValues(inputs, talkId, null), values));
+}
+
+// The steps, in the order the run's name gives them (run-name in subtitle-pipeline.yml).
+var AUTOSTART_STEPS = ['whisper', 'translate', 'review', 'build'];
+
+function autoStartSummary(values) {
+  return { model: String(values.model || ''),
+    steps: AUTOSTART_STEPS.filter(function (step) { return values[step] === true; }) };
+}
+
 // ── How often to ask ────────────────────────────────────────────────────────
 
 var POLL_FAST_MS = 5000;
@@ -600,7 +684,9 @@ var PROGRESS_STRING_KEYS = [].concat(
   ['setup', 'merge', 'en', 'whisper', 'pipeline'].map(function (k) { return 'add_progress.typ.' + k; }),
   ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'link.pr', 'link.setup_commit', 'link.run.setup',
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
-    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'stamp', 'trail.title', 'step_of']
+    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart', 'note.autostart_stalled', 'stamp',
+    'trail.title', 'step_of', 'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused',
+    'autostart.title', 'autostart.save', 'autostart.unsaved']
     .map(function (k) { return 'add_progress.' + k; }),
   [START_LABEL_KEY]
 );
@@ -623,6 +709,12 @@ var NODE_ICON = { done: 'check', failed: 'cross', action: 'alert', offer: 'play'
 var FOCUS_TONE = { running: 'running', done: 'done', attention: 'done', failed: 'failed', mismatch: 'failed',
   action: 'action', offer: 'offer' };
 var FOCUS_ICON = { done: 'check', action: 'alert', offer: 'play', failed: 'cross' };
+// A finished stage that ended in a verdict to heed (the EN check's findings, or
+// its failure) keeps its place as done, so the stop after it reads as reached,
+// and shows that verdict in the colours the talk card gives it: findings in the
+// issue colours with the alert mark, a failure in the danger ones with a cross.
+var VERDICT_ICON = { attention: 'alert', failed: 'cross' };
+var VERDICT_FOCUS = { attention: 'action', failed: 'failed' };
 
 function _icon(name, size) {
   return '<svg viewBox="0 0 20 20" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor"'
@@ -701,9 +793,11 @@ function renderProgress(model, view) {
   var stops = model.stages.map(function (stage, i) {
     var lit = i > 0 && model.stages[i - 1].state === 'done';
     var node = stage.state === 'running' ? '<span class="add-thread__pulse"></span>'
-      : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
-        : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
-    return '<li class="add-thread__stop add-thread__stop--' + stage.state + (lit ? ' add-thread__stop--lit' : '') + '"'
+      : stage.tone ? _icon(VERDICT_ICON[stage.tone], 16)
+        : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
+          : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
+    return '<li class="add-thread__stop add-thread__stop--' + stage.state
+      + (stage.tone ? ' add-thread__stop--verdict-' + stage.tone : '') + (lit ? ' add-thread__stop--lit' : '') + '"'
       + (i === model.current && !finished ? ' aria-current="step"' : '') + '>'
       + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
       + '<span class="add-thread__name add-thread__name--full">' + say('add_progress.name.' + stage.key) + '</span>'
@@ -711,7 +805,7 @@ function renderProgress(model, view) {
       + '<span class="add-thread__time"' + _since(stage) + '>' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
   }).join('');
 
-  var tone = FOCUS_TONE[model.overall];
+  var tone = focusStage.tone ? VERDICT_FOCUS[focusStage.tone] : FOCUS_TONE[model.overall];
   var mark = tone === 'running'
     ? '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
       + '<img class="app-loader__yantra" src="' + v.esc(v.iconSrc) + '" alt="">'
@@ -757,18 +851,37 @@ function renderProgress(model, view) {
   // A leading start is its stage's first link, and goes before the way home.
   var actions = startLeads ? own.slice(0, 1).concat(home, own.slice(1))
     : home.concat(pipelineAside ? actionsOf(pipelineAside) : [], own);
+  // The auto-start is chosen beside the early start, and only there: once the
+  // EN check has its verdict the start itself is the next step.
+  var autoStartable = !!pipelineStage && pipelineStage.state === 'offer' && !model.verdict;
+  var autoStartOn = autoStartable && !!(v.autostart && v.autostart.values);
+  var autoStart = '';
+  if (autoStartable) {
+    var chosen = autoStartOn ? autoStartSummary(v.autostart.values) : null;
+    autoStart = '<div class="add-autostart"><label class="add-autostart__toggle">'
+      + '<input type="checkbox" data-progress-autostart data-focus-key="pipeline:autostart"' + (autoStartOn ? ' checked' : '') + '>'
+      + '<span>' + say('add_progress.autostart.label') + '</span></label>'
+      + (chosen ? '<p class="add-autostart__chosen">' + say('add_progress.autostart.chosen',
+        { model: chosen.model, steps: chosen.steps.join(', ') || '—' }) + '</p>' : '') + '</div>';
+  }
+  // Said only while the start is still on offer: a run that came after all (a
+  // dispatch that timed out yet started one, a start from the card) answers it.
+  var problem = v.autostartProblem && pipelineStage && pipelineStage.state === 'offer'
+    ? '<p class="add-autostart__problem">' + say('add_progress.autostart.' + v.autostartProblem.key,
+      { reason: v.autostartProblem.reason || '' }) + '</p>' : '';
   var focus = '<div class="add-focus add-focus--' + tone + '">'
     + '<span class="add-focus__mark" aria-hidden="true">' + mark + '</span><div>'
     + '<p class="add-focus__kicker">' + kicker + '</p>'
     + '<h3 class="add-focus__say">' + say(focusStage.textKey + '.head') + '</h3>'
-    + '<p class="add-focus__detail">' + say(focusStage.textKey, focusStage.params) + '</p>' + clock
-    + (actions.length ? '<div class="add-focus__actions">' + actions.join('') + '</div>' : '') + '</div></div>';
+    + '<p class="add-focus__detail">' + say(focusStage.textKey, focusStage.params) + '</p>' + clock + problem
+    + (actions.length ? '<div class="add-focus__actions">' + actions.join('') + '</div>' : '') + autoStart + '</div></div>';
 
   var rows = model.stages.filter(function (stage) {
     return stage.state === 'done' && (finished || stage !== focusStage);
   }).map(function (stage) {
     var link = stage.links[0];
-    return '<li class="add-trail__row"><span class="add-trail__mark">' + _icon('check', 16) + '</span>'
+    return '<li class="add-trail__row' + (stage.tone ? ' add-trail__row--' + stage.tone : '') + '">'
+      + '<span class="add-trail__mark">' + _icon(stage.tone ? VERDICT_ICON[stage.tone] : 'check', 16) + '</span>'
       + '<span>' + say('add_progress.name.' + stage.key) + '</span>'
       + (link ? anchor('add-trail__link', link.href, linkLabel(link, stage.key, false), null, 'trail:' + stage.key)
         : '<span></span>')
@@ -784,8 +897,10 @@ function renderProgress(model, view) {
   var note = model.terminal
     ? (finished && !onPipeline && first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
     : onPipeline ? say(focusStage.state === 'offer' ? 'add_progress.note.pipeline_offer' : 'add_progress.note.leave')
-      : say(startAside ? 'add_progress.note.pipeline_early' : model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet')
-        + ' ' + say('add_progress.note.leave');
+      : autoStartOn ? say(model.stages[3].textKey === 'add_progress.en.not_started'
+        ? 'add_progress.note.autostart_stalled' : 'add_progress.note.autostart')
+        : say(startAside ? 'add_progress.note.pipeline_early' : model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet')
+          + ' ' + say('add_progress.note.leave');
   var stamp = new Date(v.updatedAt).toTimeString().slice(0, 8);
   var meta = [v.date, v.location].filter(Boolean).join(' · ');
 
@@ -801,7 +916,8 @@ function renderProgress(model, view) {
 var TITLE_MARK = { running: '… ', done: '✓ ', attention: '✓ ', offer: '✓ ', action: '! ', failed: '! ', mismatch: '! ' };
 
 function progressPageTitle(model, talkTitle) {
-  return (model ? TITLE_MARK[model.overall] : '… ') + talkTitle;
+  if (!model) return '… ' + talkTitle;
+  return (_focusStage(model).tone ? '! ' : TITLE_MARK[model.overall]) + talkTitle;
 }
 
 // What the page's live region says: only the focus sentence, so a poll that
@@ -822,6 +938,8 @@ function progressAnnouncement(model, t) {
 // view: { talkId, pr, autoMergeRefused }
 // io: { fetchSnapshot(deps) → Promise (fetchProgressSnapshot's deps: previous, pipeline, enSettled),
 //   hasPipeline() → the viewer has the pipeline stage, now() → ms, hidden() → the tab is hidden,
+//   asksWhileHidden()? → the page has to act on an answer even unseen (a stored auto-start fires
+//   at the EN verdict): a hidden tab then goes on asking, at the pace the browser allows it,
 //   setTimer(fn, ms) → timer, clearTimer(timer),
 //   painted(poller): poller.model is new; failed(error, poller): a poll failed, and may stop the poller;
 //   broke(error, poller): painted or failed threw;
@@ -835,6 +953,10 @@ function createProgressPoller(view, io) {
     dispatched: null, polling: false, owed: false, timer: null, waitingVisible: false, stopped: false,
   };
 
+  function mayAsk() {
+    return !io.hidden() || !!(io.asksWhileHidden && io.asksWhileHidden());
+  }
+
   function derive() {
     p.model = deriveStages(p.snap, { now: io.now(), autoMergeRefused: p.autoMergeRefused, dispatched: p.dispatched });
     io.painted(p);
@@ -846,7 +968,7 @@ function createProgressPoller(view, io) {
     var ms = nextPollMs(p.owed ? null : p.model, { sinceStartMs: io.now() - p.startedAt, errors: p.errors });
     if (ms == null) { io.rested(p); return; }
     p.timer = io.setTimer(function () {
-      if (io.hidden()) { p.waitingVisible = true; return; }
+      if (!mayAsk()) { p.waitingVisible = true; return; }
       p.poll();
     }, ms);
   }
@@ -896,10 +1018,13 @@ function createProgressPoller(view, io) {
     p.poll();
   };
 
-  p.shown = function () {
-    if (io.hidden() || !p.waitingVisible) return;
-    p.poll();
+  // A poll held for the tab to be shown goes as soon as it may: the tab is
+  // shown, or the page has come to have something to do at the next answer
+  // (a choice stored in another tab while this one was hidden).
+  p.resume = function () {
+    if (p.waitingVisible && mayAsk()) p.poll();
   };
+  p.shown = p.resume;
 
   p.syncRole = function () {
     if (p.snap && !!p.snap.pipeline !== io.hasPipeline()) p.repoll();
@@ -997,6 +1122,10 @@ var PROGRESS_FIXTURES = {
     checkJobs: _fxWhisperJobs(true), talk: _FX_TALK_FILES,
     record: { verdict: 'attention', inputs: _ap.expectedInputs(_FX_TALK_FILES) } }),
   opts: { now: _FX_NOW }, view: _FX_VIEW },
+  en_failed: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { updated_at: '2026-12-06T10:29:00Z' }),
+    checkJobs: _fxWhisperJobs(true), talk: _FX_TALK_FILES,
+    record: { verdict: 'failed', inputs: _ap.expectedInputs(_FX_TALK_FILES) } }),
+  opts: { now: _FX_NOW }, view: _FX_VIEW },
   failed: { snapshot: _fxSnapshot({ commits: ['raw1'], setupRun: _fxRun(11, 'raw1', { conclusion: 'failure' }),
     setupFailedStep: 'Detect new talks' }), opts: { now: Date.parse('2026-12-06T10:02:00Z') }, view: _FX_VIEW },
   action: { snapshot: (function () {
@@ -1008,6 +1137,14 @@ var PROGRESS_FIXTURES = {
     checkJobs: _fxWhisperJobs(false), talk: Object.assign({}, _FX_TALK_FILES, { _whisperSha: {} }),
     pipeline: true, pipelineRun: null }), opts: { now: _FX_NOW }, view: _FX_VIEW },
   pipeline_offer: { snapshot: _fxOperator(null), opts: { now: _FX_NOW }, view: _FX_VIEW },
+  pipeline_autostart: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { status: 'in_progress', conclusion: null }),
+    checkJobs: _fxWhisperJobs(false), talk: Object.assign({}, _FX_TALK_FILES, { _whisperSha: {} }),
+    pipeline: true, pipelineRun: null }), opts: { now: _FX_NOW },
+  view: Object.assign({ autostart: { values: { talk_id: _FX_TALK, whisper: true, translate: true, review: false, build: true,
+    model: 'claude-fable-5-2' } } }, _FX_VIEW) },
+  pipeline_autostart_failed: { snapshot: _fxOperator(null), opts: { now: _FX_NOW },
+    view: Object.assign({ autostartProblem: { key: 'failed', reason: 'model: claude-retired-1 is not one of the workflow options' } },
+      _FX_VIEW) },
   pipeline_running: { snapshot: _fxOperator({ status: 'in_progress', conclusion: null }),
     opts: { now: Date.parse('2026-12-06T11:02:00Z') }, view: _FX_VIEW },
   pipeline_done: { snapshot: _fxOperator({ updated_at: '2026-12-06T11:31:00Z' }),
@@ -1029,6 +1166,14 @@ if (typeof module !== 'undefined' && module.exports) {
     nextPollMs: nextPollMs,
     createProgressPoller: createProgressPoller,
     fetchPipelineTalk: fetchPipelineTalk,
+    autoStartAction: autoStartAction,
+    autoStartKey: autoStartKey,
+    readAutoStart: readAutoStart,
+    saveAutoStart: saveAutoStart,
+    dropAutoStart: dropAutoStart,
+    takeAutoStart: takeAutoStart,
+    autoStartPayload: autoStartPayload,
+    autoStartSummary: autoStartSummary,
     PROGRESS_FIXTURES: PROGRESS_FIXTURES,
     PROGRESS_STRING_KEYS: PROGRESS_STRING_KEYS,
   };

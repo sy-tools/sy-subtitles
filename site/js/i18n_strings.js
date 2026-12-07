@@ -545,6 +545,15 @@ var I18N = {
     'add_progress.link.run.pipeline': 'запуск пайплайна',
     'add_progress.note.pipeline_offer': 'Запускати не обовʼязково звідси: та сама кнопка є на картці промови, і запуск звідти теж буде видно тут.',
     'add_progress.note.pipeline_early': 'Пайплайн можна запустити, не чекаючи EN-перевірки, — але вона ще не звірила джерела, з яких він перекладає й таймить.',
+    'add_progress.note.autostart': 'Автозапуск спрацює з цієї сторінки, поки вона відкрита (на комп’ютері — і у фоновій вкладці; телефон може призупинити фонову вкладку, і тоді автозапуск спрацює, коли ви до неї повернетеся). Якщо сторінку закрити, він спрацює, коли ви знову відкриєте її в цьому браузері, якщо до того часу пайплайн ніхто не запустив.',
+    'add_progress.note.autostart_stalled': 'Автозапуск чекає висновку EN-перевірки, а вона не почалася, тож він не спрацює, доки перевірку не запустять.',
+    'add_progress.autostart.label': 'Автозапуск пайплайна після EN-перевірки',
+    'add_progress.autostart.chosen': 'Запустить {steps} з {model}, хоч би що знайшла перевірка.',
+    'add_progress.autostart.unsaved': 'Автозапуск не збережено: цей браузер не дає сторінці його запам’ятати. Коли перевірка завершиться, запустіть пайплайн кнопкою.',
+    'add_progress.autostart.failed': 'Автозапуск не відбувся: {reason}. Запустіть пайплайн кнопкою.',
+    'add_progress.autostart.refused': 'Автозапуск не відбувся: для промови вже йшов запуск.',
+    'add_progress.autostart.title': 'Автозапуск пайплайна: {talk}',
+    'add_progress.autostart.save': 'Зберегти для автозапуску',
     'add_progress.poll_failed': 'Не вдалося отримати стан з GitHub — пробуємо ще раз.'
   },
   en: {
@@ -1088,6 +1097,15 @@ var I18N = {
     'add_progress.link.run.pipeline': 'pipeline run',
     'add_progress.note.pipeline_offer': 'It does not have to start from here: the talk’s card has the same button, and a run started there shows here too.',
     'add_progress.note.pipeline_early': 'The pipeline can be started without waiting for the EN check — but the check has not yet compared the sources it translates and times from.',
+    'add_progress.note.autostart': 'Auto-start fires from this page while it is open (on a computer, in a background tab too; a phone may pause a background tab, and then auto-start fires when you return to it). If you close the page, it fires when you next open it in this browser, unless someone has started the pipeline by then.',
+    'add_progress.note.autostart_stalled': 'Auto-start waits for the EN check’s verdict, and the check has not started, so it will not fire until the check runs.',
+    'add_progress.autostart.label': 'Auto-start the pipeline after the EN check',
+    'add_progress.autostart.chosen': 'Runs {steps} with {model}, whatever the check finds.',
+    'add_progress.autostart.unsaved': 'Auto-start was not saved: this browser does not let the page keep it. Start the pipeline with the button once the check is done.',
+    'add_progress.autostart.failed': 'Auto-start did not run: {reason}. Start the pipeline with the button.',
+    'add_progress.autostart.refused': 'Auto-start did not run: the talk already had a run going.',
+    'add_progress.autostart.title': 'Auto-start the pipeline: {talk}',
+    'add_progress.autostart.save': 'Save for auto-start',
     'add_progress.poll_failed': 'Could not get the state from GitHub — trying again.'
   }
 };

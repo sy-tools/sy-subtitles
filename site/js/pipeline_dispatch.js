@@ -216,13 +216,14 @@ function _gh() {
 //
 // io: { fetchImpl?, timeoutMs?, now() → ms,
 //   readRuns(fetch) → Promise<{ talkId: run }> (the runs as the page keeps them),
-//   readInputs(fetch) → Promise<inputs>, ask(talkId, inputs, stages, opts) → Promise<payload | null>
+//   readInputs(fetch, opts) → Promise<inputs>, ask(talkId, inputs, stages, opts) → Promise<payload | null>
 //   (the dialog, told the start's opts; null when dismissed), dispatch(payload, fetch) → Promise<body>,
 //   refused(talkId): the talk has a run going; sent(talkId, dispatchedRun); failed(error);
 //   busy(talkId, on): every start button of the talk, wherever it is drawn. Not
 //   the caller's: a start begun on one page can end while another shows. }
 // opts: { stages(fetch) → stages | Promise, wanted() → still wanted once GitHub
-//   has answered, and whatever else the caller's dialog reads }
+//   has answered, refused()?, failed(error)?: told besides io (a start nobody
+//   pressed has no button to show it by), and whatever else the dialog reads }
 function createPipelineStarter(io) {
   var starting = {};
   var within = function (run) {
@@ -238,12 +239,13 @@ function createPipelineStarter(io) {
     var going = function (runs) {
       if (!isRunActive(runs[talkId])) return false;
       io.refused(talkId);
+      if (opts.refused) opts.refused();
       return true;
     };
     return Promise.resolve().then(function () {
       busy(true);
       return within(function (f) {
-        return Promise.all([io.readRuns(f), io.readInputs(f), opts.stages ? opts.stages(f) : null]);
+        return Promise.all([io.readRuns(f), io.readInputs(f, opts), opts.stages ? opts.stages(f) : null]);
       });
     }).then(function (read) {
       if ((opts.wanted && !opts.wanted()) || going(read[0])) return null;
@@ -259,7 +261,10 @@ function createPipelineStarter(io) {
     }).then(function (sent) {
       if (sent) io.sent(talkId, sent);
       return sent || undefined;
-    }).catch(function (e) { io.failed(e); })
+    }).catch(function (e) {
+      io.failed(e);
+      if (opts.failed) opts.failed(e);
+    })
       .then(function (sent) { release(); return sent; }, function (e) { release(); throw e; });
   };
   // A button drawn while a start is under way (a card re-rendered) shows it.

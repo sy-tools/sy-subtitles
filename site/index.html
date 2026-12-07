@@ -2195,8 +2195,10 @@ document.addEventListener('visibilitychange', function() {
   if (document.visibilityState === 'visible' && document.querySelector('.pipe-run-slot')) refreshPipelineRuns(true);
 });
 
-function loadPipelineInputs(ref, fetchImpl) {
-  if (pipelineWorkflowCache[ref]) return Promise.resolve(pipelineWorkflowCache[ref]);
+// again: read past the page's copy (an auto-start is checked against the
+// workflow as it is when it fires, not as it was when the page loaded).
+function loadPipelineInputs(ref, fetchImpl, again) {
+  if (pipelineWorkflowCache[ref] && !again) return Promise.resolve(pipelineWorkflowCache[ref]);
   return getWorkflowFile(API, getAuthToken(), PIPELINE_WORKFLOW, ref, fetchImpl).then(function(text) {
     var inputs = dispatchInputsFromDoc(jsyaml.load(text));
     pipelineWorkflowCache[ref] = inputs;
@@ -2212,21 +2214,14 @@ function pipelineError(err) {
 var startPipeline = createPipelineStarter({
   now: function() { return Date.now(); },
   readRuns: fetchPipelineRuns,
-  readInputs: function(f) { return loadPipelineInputs(pipelineRef(window), f); },
+  readInputs: function(f, opts) { return loadPipelineInputs(pipelineRef(window), f, !!opts.preset); },
   ask: function(talkId, inputs, stages, opts) {
+    // An auto-start was chosen ahead: no dialog, only the check against the inputs just read.
+    if (opts.preset) return autoStartPayload(inputs, opts.preset, talkId);
     var pressed = pressedPipelineStart(talkId, opts.kind);
-    return SPA.confirm({
-      title: t('pipeline.run_title').replace('{talk}', talkId),
-      body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
-      confirmLabel: t('pipeline.run')
-    }).then(function(ok) {
+    return pipelineDialogValues(talkId, inputs, stages, t('pipeline.run_title'), t('pipeline.run')).then(function(values) {
       giveStartFocusBack(talkId, opts.kind, pressed);
-      if (!ok) return null;
-      // The dialog removes itself a moment after resolving; read it first.
-      var form = document.querySelector('.sy-modal .pipe-form');
-      return buildPipelineInputs(inputs, readPipelineForm(inputs, talkId, function(name) {
-        return form && form.querySelector('[data-pipe-input="' + name + '"]');
-      }));
+      return values && buildPipelineInputs(inputs, values);
     });
   },
   dispatch: function(payload, f) {
@@ -2246,6 +2241,23 @@ var startPipeline = createPipelineStarter({
   failed: pipelineError,
   busy: paintPipelineStarts,
 });
+
+// The talk card's dialog, drawn from the workflow's inputs: what it was left
+// set to, or null when dismissed. title holds {talk}.
+function pipelineDialogValues(talkId, inputs, stages, title, confirmLabel) {
+  return SPA.confirm({
+    title: title.replace('{talk}', talkId),
+    body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
+    confirmLabel: confirmLabel
+  }).then(function(ok) {
+    if (!ok) return null;
+    // The dialog removes itself a moment after resolving; read it first.
+    var form = document.querySelector('.sy-modal .pipe-form');
+    return readPipelineForm(inputs, talkId, function(name) {
+      return form && form.querySelector('[data-pipe-input="' + name + '"]');
+    });
+  });
+}
 
 // The busy pattern (.btn--busy), not `disabled`: disabling the button the user
 // pressed with Enter throws focus to <body>. The starter's lock is what refuses
@@ -7930,6 +7942,9 @@ function paintAddProgress(shown) {
 function repaintAddProgress(view) {
   var poller = view.poller;
   if (addProgress !== view || !poller.model) return;
+  // Read each time: another tab on the same talk may have fired or changed it.
+  var intent = storedAutoStart(view);
+  view.info.autostart = intent ? { values: intent.values } : null;
   paintAddProgress({ model: poller.model, info: view.info, pr: view.pr, talkId: view.talkId, updatedAt: poller.updatedAt });
 }
 
@@ -7999,6 +8014,8 @@ function showAddProgress(ref, info) {
     hasPipeline: addProgressHasPipeline,
     now: function() { return Date.now(); },
     hidden: function() { return document.hidden; },
+    // Only a choice this page may fire: none while operator mode is off or the role lacks llm.
+    asksWhileHidden: function() { return addProgressHasPipeline() && !!storedAutoStart(view); },
     setTimer: function(fn, ms) { return setTimeout(fn, ms); },
     clearTimer: function(timer) { clearTimeout(timer); },
     painted: function(poller) {
@@ -8008,6 +8025,7 @@ function showAddProgress(ref, info) {
       }
       if (!view.info.location && snap.talk) view.info.location = snap.talk.location || '';
       repaintAddProgress(view);
+      maybeAutoStart(view);
     },
     failed: function(e, poller) {
       if (e && e.status === 401) {
@@ -8049,8 +8067,154 @@ document.addEventListener('click', function(e) {
     },
     wanted: function() { return addProgress === view; },
   }).then(function(dispatched) {
-    if (addProgress === view) view.poller.started(dispatched);
+    if (addProgress !== view) return;
+    if (dispatched) view.info.autostartProblem = null;
+    view.poller.started(dispatched);
   });
+});
+
+// === The operator's auto-start (logic: js/add_progress.js) ===
+// Chosen on the progress page ahead of the EN verdict, fired by the page when
+// the verdict is there: from the operator's own session, so the pipeline's
+// guard on who may spend tokens is the same as for a start by hand.
+
+function addProgressStorage() {
+  try { return window.localStorage; } catch (e) { return null; }
+}
+
+// Whose choice the page reads and writes: the signed-in operator's.
+function addProgressUserId() {
+  var user = ghWriteUser();
+  return user ? user.id : undefined;
+}
+
+function storedAutoStart(view) {
+  return readAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId());
+}
+
+// After each paint: the model says whether a stored choice fires, waits, or is
+// spent. Only an operator who may spend tokens has the pipeline stage it reads
+// (addProgressHasPipeline), and a model drawn for another role is never
+// painted: roles that land late wait for the poll after them.
+// It fires once: taken out of storage before anything is sent, so another tab
+// on the talk finds nothing, and through the starter, whose fresh read of the
+// runs refuses a talk that has one going. A start that cannot run says so on
+// the stage and leaves the start by hand; nothing is tried again.
+function maybeAutoStart(view) {
+  var model = view.poller.model;
+  if (addProgress !== view || !model) return;
+  var action = autoStartAction(model, storedAutoStart(view));
+  if (action === 'drop') {
+    dropAutoStart(addProgressStorage(), view.talkId, view.pr);
+    repaintAddProgress(view);
+    return;
+  }
+  if (action !== 'fire' || !getAuthToken()) return;
+  fireAutoStart(view);
+}
+
+// The choice is taken and the run sent inside one Web Lock named for it. The
+// lock makes the read and the removal one step against another tab. What stops
+// that tab from firing too is holding the lock until the dispatch is answered:
+// a removal reaches another tab's process only some time after it is made, and
+// the lock is held for longer than that (a round trip to GitHub at least). The
+// starter's fresh read of the runs is no guard across tabs, as GitHub lists a
+// new run only seconds later. The hold is bounded: no dialog on this path, and
+// every read and the dispatch run under the starter's deadlines.
+// Without the lock (no API, or a request that rejects) the take is two steps
+// back to back and the window between tabs stays open; the start still goes,
+// as the page promised it would. Trying again after a rejection that came once
+// the lock was granted starts nothing twice: the choice taken then is gone.
+function fireAutoStart(view) {
+  var fire = function() {
+    // A start by hand under way (its dialog open, say) keeps the choice: if it
+    // ends without a run, the poll after it fires the choice. Asked here, in
+    // the lock, as a start may have begun while the lock was awaited.
+    if (addProgress !== view || startPipeline.inFlight(view.talkId)) return null;
+    var intent = takeAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId());
+    if (!intent) return null;
+    var problem = function(p) { view.info.autostartProblem = p; };
+    return startPipeline(view.talkId, {
+      kind: 'progress',
+      preset: intent.values,
+      refused: function() { problem({ key: 'refused' }); },
+      failed: function(e) { problem({ key: 'failed', reason: (e && e.message) || String(e) }); },
+    }).then(function(dispatched) {
+      if (addProgress !== view) return;
+      repaintAddProgress(view);
+      view.poller.started(dispatched);
+    });
+  };
+  var locks = navigator.locks;
+  var held = locks && locks.request ? locks.request(autoStartKey(view.talkId, view.pr), fire)
+    : Promise.resolve().then(fire);
+  held.catch(function(e) {
+    console.warn('Auto-start lock:', e);
+    return fire();
+  }).catch(function(e) { console.warn('Auto-start did not run:', e); });
+}
+
+// The checkbox is checked only by a saved choice: ticking it opens the dialog,
+// and only Save checks it. Unticking cancels at once.
+document.addEventListener('change', function(e) {
+  var box = e.target;
+  var view = addProgress;
+  if (!view || !box.matches || !box.matches('#add-progress [data-progress-autostart]')) return;
+  if (!box.checked) {
+    dropAutoStart(addProgressStorage(), view.talkId, view.pr);
+    repaintAddProgress(view);
+    return;
+  }
+  box.checked = false;
+  chooseAutoStart(view);
+});
+
+function chooseAutoStart(view) {
+  var talk = view.poller.pipelineTalk();
+  if (!talk || view.choosing) return;
+  view.choosing = true;
+  var pressed = document.activeElement;
+  withDeadline(function(f) {
+    var fresh = freshFetch(f);
+    return Promise.all([loadPipelineInputs(pipelineRef(window), fresh),
+      fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: fresh }).then(progressPipelineStages)]);
+  }, { what: 'Auto-start settings' }).then(function(read) {
+    if (addProgress !== view) return;
+    return pipelineDialogValues(view.talkId, read[0], read[1], t('add_progress.autostart.title'),
+      t('add_progress.autostart.save')).then(function(values) {
+      giveAutoStartFocusBack(pressed);
+      if (!values) return;
+      buildPipelineInputs(read[0], values);
+      if (!saveAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId(), values, Date.now())) {
+        showToast(t('add_progress.autostart.unsaved'), 6000);
+      }
+    });
+  }).catch(pipelineError).then(function() {
+    view.choosing = false;
+    repaintAddProgress(view);
+    // The verdict may have come while the dialog was open.
+    maybeAutoStart(view);
+  });
+}
+
+// As for a start's dialog (giveStartFocusBack): only when a poll's redraw has
+// replaced the checkbox under the dialog, and not over another dialog.
+function giveAutoStartFocusBack(pressed) {
+  if (!pressed || pressed.isConnected || !pressed.hasAttribute('data-progress-autostart')) return;
+  if (document.querySelectorAll('.sy-modal-backdrop').length > 1) return;
+  var again = document.querySelector('#add-progress [data-progress-autostart]');
+  if (again) again.focus({ preventScroll: true });
+}
+
+// Another tab changed something this page reads: the choice (shown here), or
+// what lets this page fire it (operator mode). A hidden tab held for being
+// shown then goes on asking if it now has a choice it may fire; resume() asks
+// that itself, so any key may call it.
+window.addEventListener('storage', function(e) {
+  var view = addProgress;
+  if (!view) return;
+  if (e.key === autoStartKey(view.talkId, view.pr)) repaintAddProgress(view);
+  view.poller.resume();
 });
 
 SPA.submitAddTalk = function() {

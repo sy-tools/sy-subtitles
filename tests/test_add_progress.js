@@ -500,7 +500,7 @@ describe('progressPageTitle / progressAnnouncement', () => {
 
   it('the tab says how it is going', () => {
     assert.strictEqual(progressPageTitle(model('whisper'), 'T'), '… T');
-    assert.strictEqual(progressPageTitle(model('attention'), 'T'), '✓ T');
+    assert.strictEqual(progressPageTitle(model('attention'), 'T'), '! T', 'findings to look at: in the verdict\'s own colour');
     assert.strictEqual(progressPageTitle(model('action'), 'T'), '! T');
     assert.strictEqual(progressPageTitle(null, 'T'), '… T');
   });

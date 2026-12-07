@@ -606,7 +606,15 @@ dialog, <code>.btn--ghost</code> beside an EN check still going and <code>.btn--
 verdict; then the stop follows that run. A stop and a focus card each have two looks for "waits on a person":
 <code>--action</code> (issue colours, a warning mark: the stage is stuck until someone steps in — the
 <code>action</code> example) and <code>--offer</code> (the done colours, not filled in, a play mark: the next step is
-ready and may wait — <code>pipeline_offer</code>, <code>pipeline_early</code>). Rendered by
+ready and may wait — <code>pipeline_offer</code>, <code>pipeline_early</code>). Beside the early start,
+<code>.add-autostart</code> lets the operator choose the run ahead, for the EN verdict, whatever it is: the checkbox
+opens the same dialog, and checked it shows the choice and the footer says the page must fire it
+(<code>pipeline_autostart</code>); <code>.add-autostart__problem</code> says why one could not run
+(<code>pipeline_autostart_failed</code>). The EN check's verdict keeps its stop done (the next one reads as
+reached) and shows in the talk card's colours: findings as <code>.add-thread__stop--verdict-attention</code> and
+<code>.add-trail__row--attention</code> (issue colours, alert mark — <code>attention</code>), a failed check as
+<code>--verdict-failed</code> and <code>--failed</code> (danger colours, cross — <code>en_failed</code>); where it
+ends the page, the focus card takes the same tone. Rendered by
 <code>js/add_progress.js</code> from its own fixtures; the language follows the buttons below.</p>
 <div class="sg-row" style="gap:var(--space-3)">
   <button class="btn btn--sm" type="button" data-sg-progress-lang="uk" aria-pressed="true">UK</button>
