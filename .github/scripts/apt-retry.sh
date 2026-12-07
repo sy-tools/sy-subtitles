@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Runs "$@" (an install that goes through apt, such as
-# `playwright install webkit --with-deps`) with a deadline per attempt, and up
-# to APT_RETRY_ATTEMPTS attempts. A runner's mirror now and then serves .debs
-# at a crawl to that one runner; waiting it out can eat the whole job timeout,
-# while a fresh attempt asking the other mirror first is quick.
+# `playwright install webkit --with-deps`) up to APT_RETRY_ATTEMPTS times. A
+# runner's mirror now and then serves .debs at a crawl to that one runner;
+# waiting it out can eat the whole job timeout, while a fresh attempt asking
+# the other mirror first is quick.
+#
+# Every attempt but the last is abandoned after APT_RETRY_DEADLINE seconds,
+# unless apt has begun installing: once dpkg has run, the downloads are done,
+# and a dpkg killed mid-unpack is the worst state to leave. So the deadline
+# waits while dpkg runs, and while the apt-get that ran it lives on to run it
+# again. The last attempt has no deadline: the job's timeout bounds it, as it
+# bounded the install before the retries.
 #
 # Between attempts:
 # - the abandoned attempt's whole process tree is killed: playwright starts
@@ -19,7 +26,6 @@ set -u
 
 attempts="${APT_RETRY_ATTEMPTS:-3}"
 deadline="${APT_RETRY_DEADLINE:-180}"
-repair_deadline="${APT_RETRY_REPAIR_DEADLINE:-60}"
 apt_root="${APT_ROOT:-}"
 mirrors="$apt_root/etc/apt/apt-mirrors.txt"
 locks=(
@@ -33,20 +39,37 @@ if [ "$#" -eq 0 ]; then
   echo "::error::usage: apt-retry.sh <command> [args...]"
   exit 2
 fi
+if ! [[ "$attempts" =~ ^[1-9][0-9]*$ ]]; then
+  echo "::error::APT_RETRY_ATTEMPTS must be a whole number from 1, got '$attempts'"
+  exit 2
+fi
+if ! [[ "$deadline" =~ ^[1-9][0-9]*$ ]]; then
+  echo "::error::APT_RETRY_DEADLINE must be a whole number of seconds from 1, got '$deadline'"
+  exit 2
+fi
 
-# $1 and every live process under it. ps, not pgrep: the macOS one the tests
-# run on has no way to walk a tree.
+# "pid name" for $1 and every live process under it; nothing once $1 has
+# exited, though the shell may not have reaped it yet. ps, not pgrep: the
+# macOS one the tests run on has no way to walk a tree.
 tree() {
-  ps -A -o pid= -o ppid= | awk -v root="$1" '
-    { parent[$1] = $2 }
+  ps -A -o pid= -o ppid= -o stat= -o comm= | awk -v root="$1" '
+    $3 ~ /^Z/ { next }
+    {
+      parent[$1] = $2
+      name = $0
+      sub(/^ *[0-9]+ +[0-9]+ +[^ ]+ +/, "", name)
+      sub(/.*\//, "", name)
+      named[$1] = name
+    }
     END {
+      if (!(root in parent)) exit
       keep[root] = 1
       grew = 1
       while (grew) {
         grew = 0
         for (p in parent) if (!(p in keep) && (parent[p] in keep)) { keep[p] = 1; grew = 1 }
       }
-      for (p in keep) print p
+      for (p in keep) print p, named[p]
     }' | sort -n
 }
 
@@ -56,7 +79,7 @@ tree() {
 kill_tree() {
   local frozen="" now
   while :; do
-    now=$(tree "$1" | tr '\n' ' ')
+    now=$(tree "$1" | awk '{ printf "%s ", $1 }')
     [ "$now" = "$frozen" ] && break
     frozen=$now
     # shellcheck disable=SC2086 # one pid per word
@@ -66,25 +89,58 @@ kill_tree() {
   sudo kill -KILL $frozen 2>/dev/null
 }
 
-# 124 when the deadline killed the command, as timeout(1) returns.
+# Whether the "pid name" lines in $1 name a process $2.
+names() {
+  printf '%s\n' "$1" | awk -v name="$2" '$2 == name { found = 1 } END { exit !found }'
+}
+
+# The script runs one command at a time, so its job table holds that one:
+# unlike `kill -0 $pid`, it cannot mistake a recycled pid for the command.
+running() {
+  [ -n "$(jobs -pr)" ]
+}
+
+# Runs "${@:2}" with a deadline of $1 seconds (empty: none). Sets
+# `abandoned` when it killed the command for running past it.
 run_with_deadline() {
-  local limit=$1 pid start status
+  local limit=$1 pid start noted="" installing="" procs idle=0
   shift
+  abandoned=""
   "$@" &
   pid=$!
   start=$SECONDS
-  while kill -0 "$pid" 2>/dev/null; do
+  while running; do
     # SECONDS counts whole seconds: -gt never cuts an attempt short.
-    if [ $((SECONDS - start)) -gt "$limit" ]; then
-      kill_tree "$pid"
-      wait "$pid" 2>/dev/null
-      return 124
+    if [ -n "$limit" ] && [ $((SECONDS - start)) -gt "$limit" ]; then
+      procs=$(tree "$pid")
+      if names "$procs" dpkg; then
+        installing=1
+      fi
+      if [ -z "$procs" ]; then
+        # It has just exited; the next look at the job table sees that.
+        idle=0
+      elif [ -n "$installing" ] && { names "$procs" dpkg || names "$procs" apt-get; }; then
+        idle=0
+        if [ -z "$noted" ]; then
+          echo "past the ${limit} s deadline, but dpkg is running: waiting for the install to finish"
+          noted=1
+        fi
+      else
+        idle=$((idle + 1))
+      fi
+      # One look can catch ps misnaming a process (macOS's names it after its
+      # interpreter now and then), so it takes two in a row to give up on it.
+      if [ "$idle" -ge 2 ]; then
+        kill_tree "$pid"
+        # Reaps it here, so the shell does not report the kill on its own.
+        wait "$pid" 2>/dev/null
+        abandoned=1
+        return 1
+      fi
     fi
     sleep 0.2
   done
   wait "$pid"
-  status=$?
-  return "$status"
 }
 
 release_locks() {
@@ -100,7 +156,7 @@ release_locks() {
 }
 
 repair_dpkg() {
-  run_with_deadline "$repair_deadline" sudo dpkg --configure -a
+  sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a
   local status=$?
   if [ "$status" -ne 0 ]; then
     echo "::warning::dpkg --configure -a ended with status $status; the next attempt may refuse to start"
@@ -125,13 +181,19 @@ swap_mirrors() {
 }
 
 for attempt in $(seq 1 "$attempts"); do
-  echo "::group::attempt $attempt of $attempts: $*"
-  run_with_deadline "$deadline" "$@"
+  if [ "$attempt" -lt "$attempts" ]; then
+    limit=$deadline
+    echo "::group::attempt $attempt of $attempts, deadline $deadline s: $*"
+  else
+    limit=""
+    echo "::group::attempt $attempt of $attempts, no deadline but the job's: $*"
+  fi
+  run_with_deadline "$limit" "$@"
   status=$?
   echo "::endgroup::"
   [ "$status" -eq 0 ] && exit 0
 
-  if [ "$status" -eq 124 ]; then
+  if [ -n "$abandoned" ]; then
     why="still running after $deadline s (a slow mirror?)"
   else
     why="exit status $status"
