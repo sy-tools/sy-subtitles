@@ -534,6 +534,96 @@ describe('final review: the verdict waits for this talk', () => {
   });
 });
 
+describe('whisper jobs whose names GitHub cut', () => {
+  const derive = (s) => deriveStages(s, { now: NOW });
+  const cutLikeGitHub = (segment) => (segment.length > 100 ? segment.slice(0, 97) + '...' : segment);
+  const job = (talkId, slug, finished) => ({
+    name: cutLikeGitHub('whisper (' + talkId + ')') + ' / ' + cutLikeGitHub('whisper (' + talkId + ', ' + slug + ')'),
+    status: finished ? 'completed' : 'in_progress', conclusion: finished ? 'success' : null, started_at: t('10:09:00'),
+  });
+  const mergedTalk = (talkId, over) => {
+    const s = merged(Object.assign({ talkId, checkRun: run({ id: 9, head_sha: 'merge3' }), talk: META_TALK }, over));
+    s.pull.head_ref = 'add-talk/' + talkId + '--tester--120000';
+    return s;
+  };
+  const whisperOf = (talkId, jobs) => derive(mergedTalk(talkId, {
+    checkJobs: [{ name: 'discover', status: 'completed', conclusion: 'success', started_at: t('10:08:10') }].concat(jobs),
+  })).whisper;
+
+  it('finds a talk whose id the cut reaches', () => {
+    const id = '1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles';
+    const jobs = [job(id, 'Ganesha-Puja-Talk', true), job(id, 'Ganesha-Puja', false)];
+    assert.ok(jobs[0].name.endsWith('-from-the-shackle...'), jobs[0].name);
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 1, total: 2 });
+  });
+
+  it('finds a talk whose cut falls between its id and the slug', () => {
+    const id = '1998-05-10_Sahasrara-Puja-Blessing-of-Divine-Pours-Only-If-Sahasrara-is-Completely-Open';
+    const jobs = [job(id, 'Sahasrara-Puja-Talk', false)];
+    assert.ok(jobs[0].name.endsWith('-Completely-Open,...'), jobs[0].name);
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 0, total: 1 });
+  });
+
+  it('the cut reaching the id keeps the verdict on hold while that whisper runs', () => {
+    const id = '1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles';
+    const m = derive(mergedTalk(id, { checkRun: done({ id: 9, head_sha: 'merge3' }),
+      checkJobs: [job(id, 'Ganesha-Puja-Talk', false)], record: { verdict: 'failed', inputs: inputsOf(META_TALK) } }));
+    assert.strictEqual(m.terminal, false);
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.whisper');
+  });
+
+  it('finds a talk whose video slug is cut', () => {
+    const id = '1991-12-06_Shri-Raja-Rajeshwari-Puja-The-Queen-of-all-the-Queens';
+    const jobs = [job(id, 'Raja-Rajeshwarai-Puja-Talk-Delhi', false)];
+    assert.ok(jobs[0].name.endsWith(', Raja-Rajeshwarai-Puja-...'), jobs[0].name);
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 0, total: 1 });
+  });
+
+  it('counts two videos whose cut names read the same', () => {
+    const id = '2001-06-03_Adi-Shakti-Puja-Humanity-has-to-be-saved-through-you-and-nobody-else';
+    const jobs = [job(id, 'Adi-Shakti-Puja-Talk', true), job(id, 'Adi-Shakti-Puja-Full', false)];
+    assert.strictEqual(jobs[0].name, jobs[1].name, 'both cut to the same text');
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 1, total: 2 });
+  });
+
+  it('finds a talk whose caller part is cut too', () => {
+    const id = '2026-01-01_' + 'Word-'.repeat(21) + 'End';
+    const jobs = [job(id, 'Talk', false)];
+    assert.ok(jobs[0].name.split(' / ')[0].endsWith('...'), jobs[0].name);
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 0, total: 1 });
+  });
+
+  it('does not take another talk\'s cut jobs, nor a talk whose id this one\'s begins with', () => {
+    const id = '1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages';
+    const other = '1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles';
+    const jobs = [job(id, 'Adi-Shakti-Puja-Talk', false), job(other, 'Ganesha-Puja-Talk', false),
+      job('1988-12-11_Adi-Shakti-Puja', 'Talk', false)];
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 0, total: 1 });
+    assert.deepStrictEqual(whisperOf('1988-12-11_Adi-Shakti-Puja', jobs), { done: 0, total: 1 });
+  });
+
+  it('tells apart two talks whose ids differ only past their 88th character', () => {
+    const shared = '1990-01-01_' + 'Shri-Puja-'.repeat(7) + 'Shri-Pu';
+    const a = shared + 'a', b = shared + 'bc';
+    assert.deepStrictEqual([shared.length, a.length, b.length], [88, 89, 90]);
+    const jobs = [job(a, 'Talk', true), job(b, 'Talk', false)];
+    assert.strictEqual(jobs[0].name.split(' / ')[1], jobs[1].name.split(' / ')[1], 'the called parts read the same');
+    assert.ok(!jobs[0].name.split(' / ')[0].endsWith('...') && !jobs[1].name.split(' / ')[0].endsWith('...'));
+    assert.deepStrictEqual(whisperOf(a, jobs), { done: 1, total: 1 });
+    assert.deepStrictEqual(whisperOf(b, jobs), { done: 0, total: 1 });
+  });
+
+  it('counts only the per-video jobs of the called workflow', () => {
+    const id = '1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles';
+    const caller = 'whisper (' + id + ')';
+    const other = (called) => ({ name: caller + ' / ' + called, status: 'completed', conclusion: 'success',
+      started_at: t('10:09:00') });
+    const jobs = [other('discover'), other('commit'), other('whisper'), job(id, 'Ganesha-Puja-Talk', false),
+      other('whisper (' + id + ', Ganesha-Puja-Talk) / nested')];
+    assert.deepStrictEqual(whisperOf(id, jobs), { done: 0, total: 1 });
+  });
+});
+
 describe('final review: a merged PR is past setup and merge', () => {
   it('reaches the EN check even with no setup or CI run on record', () => {
     const s = merged({ setupRun: null, ciRun: null, commits: [], checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: META_TALK });
