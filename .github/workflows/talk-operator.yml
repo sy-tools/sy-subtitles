@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
       - name: Open an Operator issue for each new talk
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
       - name: Update the Operator issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -133,7 +133,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
       - name: Check the talk and the stage
         id: gate
         env:
@@ -199,7 +199,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
       - name: Take the talk to QA
         id: gate
         env:
@@ -239,7 +239,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
       - name: Send the talk back to QA
         id: gate
         env:
@@ -297,7 +297,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
       - name: Check the talk and the stage
         id: gate
         env:

@@ -100,7 +100,7 @@ def test_refresh_writes_the_list_and_fails_loudly() -> None:
     build = steps[_index(steps, _runs("tools.build_wordlist"))]
     assert "--check" not in build["run"], "the refresh must WRITE the list, not merely assert it"
     assert not build.get("continue-on-error")
-    installs = _index(steps, _runs("pip install -r requirements.txt"))
+    installs = _index(steps, _runs("-r requirements-secret-jobs.txt"))
     assert installs < _index(steps, _runs("tools.build_wordlist"))
 
 
@@ -221,11 +221,11 @@ def test_a_dispatched_run_without_a_range_is_not_wordlist_checked(two_commits, t
 
 
 def test_wordlist_generator_deps_are_runtime_requirements() -> None:
-    """The refresh job installs requirements.txt only.
+    """The refresh job installs the secret jobs' hash lock only.
 
     ``tools.build_wordlist`` spell-checks against the vendored hunspell
     dictionary through spylls; with spylls confined to requirements-dev.txt the
     refresh would die on an ImportError.
     """
-    runtime = (REPO_ROOT / "requirements.txt").read_text(encoding="utf-8")
-    assert "spylls" in runtime, "spylls is imported by tools.build_wordlist at runtime"
+    runtime = (REPO_ROOT / "requirements-secret-jobs.txt").read_text(encoding="utf-8")
+    assert "spylls==" in runtime, "spylls is imported by tools.build_wordlist at runtime"

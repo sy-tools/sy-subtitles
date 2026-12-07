@@ -62,7 +62,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       - name: Rebuild the typo-hint wordlist
         run: python -m tools.build_wordlist

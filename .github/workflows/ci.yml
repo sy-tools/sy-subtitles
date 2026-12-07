@@ -89,6 +89,7 @@ jobs:
             # the original the subtitle face is derived from, held to it by tests
             'fonts-src/'
             'requirements*.txt'
+            'requirements*.in'
             'ruff.toml'
             # the ruff pin-lockstep guard must run when only the pre-commit rev moves
             '.pre-commit-config.yaml'
