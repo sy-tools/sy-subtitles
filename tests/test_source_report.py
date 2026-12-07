@@ -60,6 +60,8 @@ def test_json_carries_the_report_and_counts_per_kind(tmp_path):
         "text": texts[11],
         "witness": "srt+whisper",
         "accepted": None,
+        "accepted_by": None,
+        "accepted_declarations": [],
     }
     assert data["inputs"] == report.inputs
 
@@ -329,3 +331,17 @@ def test_no_real_ids_in_the_report(tmp_path):
         assert "r2MadeUpRefForTests" not in text, name
         assert _scan(text) == [], name
         assert _scan_other_providers(text) == [], name
+
+
+def test_declared_finding_names_its_author(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "reason": "tape note", "by": "tester", "by_id": 42}
+    markdown = report_markdown(check_talk(talk_with_an_unspoken_line(tmp_path, [entry])))
+    assert "declared: tape note (by tester)\n" in markdown
+
+
+def test_json_carries_who_accepted_and_the_declarations(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "reason": "tape note", "by": "tester", "by_id": 42}
+    [finding] = report_json(check_talk(talk_with_an_unspoken_line(tmp_path, [entry])))["findings"]
+    assert finding["accepted_by"] == {"login": "tester", "id": 42}
+    assert finding["accepted_declarations"] == [{"kind": "not_in_video", "video": None, "text": unspoken_words()}]
+    json.dumps(finding)
