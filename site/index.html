@@ -8050,9 +8050,7 @@ function showAddProgress(ref, info) {
     },
     failed: function(e, poller) {
       if (e && e.status === 401) {
-        stopAddProgress();
-        clearAuth(); updateAuthUI(); showToast(t('auth.expired'));
-        showAddProgressSignedOut(ref);
+        addProgressSessionExpired(ref);
         return;
       }
       console.warn('Add-talk progress poll failed:', e && e.status, e && e.message);
@@ -8127,6 +8125,14 @@ function maybeAutoStart(view) {
   var action = autoStartAction(model, storedAutoStart(view));
   if (action === 'drop') {
     dropAutoStart(addProgressStorage(), view.talkId, view.pr);
+    // A choice made before the merge, for a PR that will not bring the talk
+    // (closed without a merge, or not adding this talk): said, as the box it
+    // was ticked in is gone. Spent rather than kept, as a PR merged or
+    // reopened much later is a new decision to start the pipeline.
+    var pull = view.poller.snap && view.poller.snap.pull;
+    var merged = !!(pull && pull.merged);
+    if (pull && pull.state === 'closed' && !merged) view.info.autostartProblem = { key: 'cancelled' };
+    else if (model.terminal && !merged) view.info.autostartProblem = { key: 'not_added' };
     repaintAddProgress(view);
     return;
   }
@@ -8190,15 +8196,29 @@ document.addEventListener('change', function(e) {
   chooseAutoStart(view);
 });
 
+// GitHub no longer takes the token: signed out, as everywhere, and the view
+// becomes the prompt to sign in again.
+function addProgressSessionExpired(ref) {
+  stopAddProgress();
+  clearAuth(); updateAuthUI(); showToast(t('auth.expired'));
+  showAddProgressSignedOut(ref);
+}
+
+// The dialog's defaults are the talk card's, read from main once the talk is
+// there; before the merge, from the PR's head, which is all there is yet.
 function chooseAutoStart(view) {
+  var snap = view.poller.snap;
+  var pull = snap && snap.pull;
   var talk = view.poller.pipelineTalk();
-  if (!talk || view.choosing) return;
+  if (!pull || (pull.merged && !talk) || view.choosing) return;
   view.choosing = true;
   var pressed = document.activeElement;
   withDeadline(function(f) {
     var fresh = freshFetch(f);
-    return Promise.all([loadPipelineInputs(pipelineRef(window), fresh),
-      fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: fresh }).then(progressPipelineStages)]);
+    var readTalk = pull.merged
+      ? fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: fresh })
+      : fetchHeadTalk(API, getAuthToken(), view.talkId, pull.head_sha, { fetchImpl: fresh, parseYaml: jsyaml.load });
+    return Promise.all([loadPipelineInputs(pipelineRef(window), fresh), readTalk.then(progressPipelineStages)]);
   }, { what: 'Auto-start settings' }).then(function(read) {
     if (addProgress !== view) return;
     return pipelineDialogValues(view.talkId, read[0], read[1], t('add_progress.autostart.title'),
@@ -8209,13 +8229,21 @@ function chooseAutoStart(view) {
       if (!saveAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId(), values, Date.now())) {
         showToast(t('add_progress.autostart.unsaved'), 6000);
       }
-    });
-  }).catch(pipelineError).then(function() {
+    }).catch(function(e) { autoStartError('add_progress.autostart.not_saved', e); });
+  }, function(e) {
+    // Nothing is started here: the reads only fill in the dialog.
+    if (e && e.status === 401) addProgressSessionExpired({ talkId: view.talkId, pr: view.pr });
+    else autoStartError('add_progress.autostart.read_failed', e);
+  }).then(function() {
     view.choosing = false;
     repaintAddProgress(view);
     // The verdict may have come while the dialog was open.
     maybeAutoStart(view);
   });
+}
+
+function autoStartError(key, e) {
+  showToast(t(key) + ': ' + ((e && e.message) || String(e)), 6000);
 }
 
 // As for a start's dialog (giveStartFocusBack): only when a poll's redraw has
