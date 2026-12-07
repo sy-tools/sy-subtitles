@@ -2132,7 +2132,7 @@ var pipelineRunsFetchedAt = 0;
 var pipelineDispatching = {};
 // Runs this tab started that GitHub does not list yet (withDispatchedRuns).
 var pipelineDispatched = {};
-// A pipeline runs for 30-90 minutes; a slower poll than a burn's is plenty.
+// A full pipeline run takes 10-40 minutes; a slower poll than a burn's is plenty.
 // window.__SY_PIPELINE_POLL_MS shortens it for the e2e suite only.
 var PIPELINE_POLL_MS = 15000;
 // Index re-renders (every search keystroke, every filter click) reuse a list
@@ -2208,44 +2208,50 @@ function pipelineError(err) {
     : t('pipeline.failed') + ': ' + ((err && err.message) || String(err)), 5000);
 }
 
-// Resolves once the dialog is over, with the run it dispatched ({ since, run })
-// or with nothing: dismissed, refused, failed, or the talk already has a run on.
+// Resolves once the dialog is over, with the run it dispatched (dispatchedRun)
+// or with nothing: dismissed, failed, or refused as the talk has a run on.
 function openPipelineDialog(talkId, stages) {
   if (pipelineDispatching[talkId]) return Promise.resolve();
-  if (isRunActive(pipelineRuns[talkId])) { showToast(t('pipeline.already_running'), 4000); return Promise.resolve(); }
   pipelineDispatching[talkId] = true;
   var ref = pipelineRef(window);
   var done = function(dispatched) { delete pipelineDispatching[talkId]; return dispatched; };
-  return loadPipelineInputs(ref).then(function(inputs) {
-    return SPA.confirm({
-      title: t('pipeline.run_title').replace('{talk}', talkId),
-      body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
-      confirmLabel: t('pipeline.run')
-    }).then(function(ok) {
-      if (!ok) return;
-      // The dialog removes itself a moment after resolving; read it first.
-      var form = document.querySelector('.sy-modal .pipe-form');
-      var values = readPipelineForm(inputs, talkId, function(name) {
-        return form && form.querySelector('[data-pipe-input="' + name + '"]');
-      });
-      var payload = buildPipelineInputs(inputs, values);
-      // Re-read the runs: the card's copy can be minutes old, and another tab or
-      // person may have started this talk meanwhile.
-      return fetchPipelineRuns().then(function() {
-        if (isRunActive(pipelineRuns[talkId])) {
-          paintPipelineRuns();
-          showToast(t('pipeline.already_running'), 4000);
-          return;
-        }
-        return dispatchWorkflow(API, getAuthToken(), PIPELINE_WORKFLOW, ref, payload).then(function(body) {
-          var run = { id: runIdFromDispatch(body), status: 'queued', conclusion: null,
-                      html_url: (body && body.html_url) || '' };
-          pipelineDispatched[talkId] = { since: Date.now(), run: run };
-          pipelineRuns[talkId] = run;
-          paintPipelineRuns();
-          showToast(t('pipeline.started'), 3000);
-          schedulePipelinePoll();
-          return pipelineDispatched[talkId];
+  var refusedAsRunning = function() {
+    if (!isRunActive(pipelineRuns[talkId])) return false;
+    paintPipelineRuns();
+    showToast(t('pipeline.already_running'), 4000);
+    return true;
+  };
+  // GitHub is asked before the dialog opens: the cards' copy of the runs is
+  // kept current only while cards are on screen in a visible tab, and a start
+  // refused on a run that ended long ago could not be retried without a reload.
+  return fetchPipelineRuns().then(function() {
+    if (refusedAsRunning()) return;
+    return loadPipelineInputs(ref).then(function(inputs) {
+      return SPA.confirm({
+        title: t('pipeline.run_title').replace('{talk}', talkId),
+        body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
+        confirmLabel: t('pipeline.run')
+      }).then(function(ok) {
+        if (!ok) return;
+        // The dialog removes itself a moment after resolving; read it first.
+        var form = document.querySelector('.sy-modal .pipe-form');
+        var values = readPipelineForm(inputs, talkId, function(name) {
+          return form && form.querySelector('[data-pipe-input="' + name + '"]');
+        });
+        var payload = buildPipelineInputs(inputs, values);
+        // And asked again: the dialog can stay open for minutes, and another
+        // tab or person may have started this talk meanwhile.
+        return fetchPipelineRuns().then(function() {
+          if (refusedAsRunning()) return;
+          return dispatchWorkflow(API, getAuthToken(), PIPELINE_WORKFLOW, ref, payload).then(function(body) {
+            var sent = dispatchedRun(body, pipelineRuns[talkId], Date.now());
+            pipelineDispatched[talkId] = sent;
+            pipelineRuns[talkId] = sent.run;
+            paintPipelineRuns();
+            showToast(t('pipeline.started'), 3000);
+            schedulePipelinePoll();
+            return sent;
+          });
         });
       });
     });
@@ -7800,18 +7806,17 @@ var addTalkDuplicate = null;
 var addTalkIndexPending = false;
 
 // === Add-talk progress (logic and view: js/add_progress.js) ===
-// One talk at a time; `gen` drops the answers of a poll the view has moved on from.
-var addProgress = null;
-var addProgressGen = 0;
+// One talk at a time. When to ask GitHub, and what, is createProgressPoller's;
+// here are only its effects: the requests, the DOM, the timers.
+var addProgress = null;   // { talkId, pr, info, poller, ticker }
 
 function addProgressEl() { return document.getElementById('add-progress'); }
 
 // keepView: the PR was just created and the creating steps stay on screen
 // until the first poll paints over them.
 function stopAddProgress(keepView) {
-  addProgressGen++;
   if (addProgress) {
-    clearTimeout(addProgress.timer);
+    addProgress.poller.stop();
     clearInterval(addProgress.ticker);
   }
   addProgress = null;
@@ -7822,19 +7827,16 @@ function stopAddProgress(keepView) {
   if (live) live.textContent = '';
 }
 
-function addProgressView(state) {
-  return Object.assign({ t: t, esc: esc, safeHref: safeHref, now: Date.now(), updatedAt: state.updatedAt || Date.now(),
-    iconSrc: 'icon.png', prNumber: state.pr }, state.info);
-}
-
-function paintAddProgress(state) {
+// shown: { model, info, pr, talkId, updatedAt? }
+function paintAddProgress(shown) {
   var el = addProgressEl();
   el.hidden = false;
-  el.innerHTML = renderProgress(state.model, addProgressView(state));
+  el.innerHTML = renderProgress(shown.model, Object.assign({ t: t, esc: esc, safeHref: safeHref, now: Date.now(),
+    updatedAt: shown.updatedAt || Date.now(), iconSrc: 'icon.png', prNumber: shown.pr }, shown.info));
   var live = document.getElementById('add-progress-live');
-  var said = progressAnnouncement(state.model, t);
+  var said = progressAnnouncement(shown.model, t);
   if (live.textContent !== said) live.textContent = said;
-  document.title = progressPageTitle(state.model, state.info.title || state.talkId) + ' — SY Subtitles';
+  document.title = progressPageTitle(shown.model, shown.info.title || shown.talkId) + ' — SY Subtitles';
 }
 
 function tickAddProgress() {
@@ -7844,9 +7846,9 @@ function tickAddProgress() {
   });
 }
 
-function startAddProgressTicker(state) {
-  clearInterval(state.ticker);
-  state.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
+function startAddProgressTicker(view) {
+  clearInterval(view.ticker);
+  view.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
 }
 
 // The pipeline stage goes to whom the talk card offers "Run pipeline"
@@ -7856,17 +7858,11 @@ function addProgressHasPipeline() {
   return operatorModeOn() && !!user && maySpendLlm(operatorRoles, user.id);
 }
 
-function deriveAddProgress(state) {
-  return deriveStages(state.snap, { now: Date.now(), autoMergeRefused: state.autoMergeRefused,
-    dispatched: state.dispatched });
-}
-
 // Before the PR exists there is nothing to ask GitHub: the steps come from the click.
 function showAddCreating(info, step) {
   document.getElementById('add-form').style.display = 'none';
-  var state = { talkId: '', pr: 0, info: info,
-    model: deriveStages(null, { creating: step, pipeline: addProgressHasPipeline() }) };
-  paintAddProgress(state);
+  paintAddProgress({ talkId: '', pr: 0, info: info,
+    model: deriveStages(null, { creating: step, pipeline: addProgressHasPipeline() }) });
 }
 
 // Signed out there is no token to ask GitHub with; signing in from here
@@ -7898,121 +7894,63 @@ function showAddProgress(ref, info) {
   if (addProgress && addProgress.talkId === ref.talkId && addProgress.pr === ref.pr) return;
   stopAddProgress(!!info.title);
   if (!getAuthToken()) { showAddProgressSignedOut(ref); return; }
-  var gen = addProgressGen;
-  var dateFromId = ref.talkId.slice(0, 10);
-  var state = addProgress = {
-    talkId: ref.talkId, pr: ref.pr, gen: gen, errors: 0, startedAt: Date.now(),
-    autoMergeRefused: !!info.autoMergeRefused, model: null, timer: null, ticker: null, waitingVisible: false,
-    info: { title: info.title || '', date: info.date || dateFromId, location: info.location || '' },
-    // dispatched: the pipeline run this view started, until GitHub lists it.
-    // owed: a poll was asked for that no finished poll has answered yet.
-    dispatched: null, polling: false, owed: false,
+  var view = addProgress = {
+    talkId: ref.talkId, pr: ref.pr, ticker: null, poller: null,
+    info: { title: info.title || '', date: info.date || ref.talkId.slice(0, 10), location: info.location || '' },
   };
-  // A visit by address knows nothing until GitHub answers several requests.
-  if (!info.title) showAddProgressLoader(t('index.loading'));
-  startAddProgressTicker(state);
-  pollAddProgress(gen);
-}
-
-function pollAddProgress(gen) {
-  var state = addProgress;
-  if (!state || state.gen !== gen) return;
-  // One poll at a time, and none left waiting behind it: each ends by
-  // scheduling the next, so a second chain would double every poll from then on.
-  if (state.polling) { state.owed = true; return; }
-  clearTimeout(state.timer);
-  state.waitingVisible = false;
-  state.polling = true;
-  var owedBefore = state.owed, answered = false;
-  state.owed = false;
-  fetchProgressSnapshot(API, getAuthToken(), state.talkId, state.pr, { parseYaml: jsyaml.load, previous: state.snap,
-    pipeline: addProgressHasPipeline, enSettled: !!(state.model && state.model.verdict) })
-    .then(function(snap) {
-      if (addProgress !== state || state.gen !== gen) return;
-      answered = true;
-      state.errors = 0;
-      state.updatedAt = Date.now();
-      state.snap = snap;
-      // roles.yaml landed, or operator mode was switched, after the snapshot
-      // had decided whose view it is: ask again rather than paint the other one.
-      if (!!snap.pipeline !== addProgressHasPipeline()) { state.owed = true; return; }
-      if (!state.info.title) {
-        state.info.title = (snap.talk && snap.talk.title) || (snap.pull && snap.pull.title.replace(/^Add /, '')) || state.talkId;
+  view.poller = createProgressPoller({ talkId: ref.talkId, pr: ref.pr, autoMergeRefused: !!info.autoMergeRefused }, {
+    fetchSnapshot: function(deps) {
+      return fetchProgressSnapshot(API, getAuthToken(), ref.talkId, ref.pr, Object.assign({ parseYaml: jsyaml.load }, deps));
+    },
+    hasPipeline: addProgressHasPipeline,
+    now: function() { return Date.now(); },
+    hidden: function() { return document.hidden; },
+    setTimer: function(fn, ms) { return setTimeout(fn, ms); },
+    clearTimer: function(timer) { clearTimeout(timer); },
+    painted: function(poller) {
+      var snap = poller.snap;
+      if (!view.info.title) {
+        view.info.title = (snap.talk && snap.talk.title) || (snap.pull && snap.pull.title.replace(/^Add /, '')) || view.talkId;
       }
-      if (!state.info.location && snap.talk) state.info.location = snap.talk.location || '';
-      state.model = deriveAddProgress(state);
-      paintAddProgress(state);
-    }, function(e) {
-      if (addProgress !== state || state.gen !== gen) return;
+      if (!view.info.location && snap.talk) view.info.location = snap.talk.location || '';
+      paintAddProgress({ model: poller.model, info: view.info, pr: view.pr, talkId: view.talkId, updatedAt: poller.updatedAt });
+    },
+    failed: function(e, poller) {
       if (e && e.status === 401) {
-        var ref = { talkId: state.talkId, pr: state.pr };
         stopAddProgress();
         clearAuth(); updateAuthUI(); showToast(t('auth.expired'));
         showAddProgressSignedOut(ref);
         return;
       }
-      state.errors++;
-      state.owed = state.owed || owedBefore;
       console.warn('Add-talk progress poll failed:', e && e.status, e && e.message);
-      if (!state.model) showAddProgressLoader(t('add_progress.poll_failed'));
-    })
-    .catch(function(e) { console.error('Add-talk progress paint failed:', e); })
-    .then(function() {
-      state.polling = false;
-      if (answered && state.owed) pollAddProgress(gen);
-      else scheduleAddProgress(gen);
-    });
-}
-
-function scheduleAddProgress(gen) {
-  var state = addProgress;
-  if (!state || state.gen !== gen) return;
-  // An owed poll is retried even from a finished view: what it was asked for
-  // (a run just started, the operator's stage) is not in that view yet.
-  var ms = nextPollMs(state.owed ? null : state.model, { sinceStartMs: Date.now() - state.startedAt, errors: state.errors });
-  if (ms == null) { clearInterval(state.ticker); return; }
-  state.timer = setTimeout(function() {
-    if (document.hidden) { state.waitingVisible = true; return; }
-    pollAddProgress(gen);
-  }, ms);
+      if (!poller.model) showAddProgressLoader(t('add_progress.poll_failed'));
+    },
+    broke: function(e) { console.error('Add-talk progress paint failed:', e); },
+    woke: function() { startAddProgressTicker(view); },
+    rested: function() { clearInterval(view.ticker); },
+  });
+  // A visit by address knows nothing until GitHub answers several requests.
+  if (!info.title) showAddProgressLoader(t('index.loading'));
+  startAddProgressTicker(view);
+  view.poller.poll();
 }
 
 document.addEventListener('visibilitychange', function() {
-  var state = addProgress;
-  if (!document.hidden && state && state.waitingVisible) {
-    state.waitingVisible = false;
-    pollAddProgress(state.gen);
-  }
+  if (addProgress) addProgress.poller.shown();
 });
 
-// A finished view has stopped its clocks along with its polling.
-function repollAddProgress() {
-  var state = addProgress;
-  if (!state) return;
-  state.owed = true;
-  startAddProgressTicker(state);
-  pollAddProgress(state.gen);
-}
-
 function syncAddProgressRole() {
-  var state = addProgress;
-  if (state && state.snap && !!state.snap.pipeline !== addProgressHasPipeline()) repollAddProgress();
+  if (addProgress) addProgress.poller.syncRole();
 }
 
 document.addEventListener('click', function(e) {
-  var state = addProgress;
-  if (!state || !state.snap || !state.snap.talk) return;
-  if (!e.target.closest || !e.target.closest('#add-progress [data-progress-run]')) return;
-  openPipelineDialog(state.talkId, progressPipelineStages(state.snap.talk)).then(function(dispatched) {
-    if (addProgress !== state) return;
-    if (dispatched) {
-      state.dispatched = dispatched;
-      state.model = deriveAddProgress(state);
-      paintAddProgress(state);
-    }
-    // Also when nothing was dispatched: a refusal means GitHub has a run for
-    // this talk that the view has not seen.
-    repollAddProgress();
+  var view = addProgress;
+  var talk = view && view.poller.pipelineTalk();
+  if (!talk || !e.target.closest || !e.target.closest('#add-progress [data-progress-run]')) return;
+  fetchPipelineTalk(API, getAuthToken(), view.talkId, talk).then(function(now) {
+    return openPipelineDialog(view.talkId, progressPipelineStages(now));
+  }, pipelineError).then(function(dispatched) {
+    if (addProgress === view) view.poller.started(dispatched);
   });
 });
 

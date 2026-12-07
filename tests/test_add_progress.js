@@ -692,17 +692,93 @@ describe('fetchProgressSnapshot: the pipeline runs', () => {
     assert.strictEqual(snap.pipeline, true);
   });
 
-  it('once the EN check has its verdict, only the pipeline runs are asked again', async () => {
+  const settled = () => Object.assign(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [],
+    record: { verdict: 'clean', inputs: inputsOf(META_TALK) }, talk: META_TALK }),
+  { pipeline: true, pipelineRun: null, talkNow: META_TALK });
+
+  it('once the EN check has its verdict and a run is going, only the pipeline runs are asked again', async () => {
     const calls = [];
-    const previous = Object.assign(merged({ checkRun: done({ id: 9, head_sha: 'merge3' }), checkJobs: [],
-      record: { verdict: 'clean', inputs: inputsOf(META_TALK) }, talk: META_TALK }), { pipeline: true, pipelineRun: null });
+    const previous = settled();
     const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
       deps(routerFetch([pipelineRuns], calls), { previous, pipeline: true, enSettled: true }));
     assert.deepStrictEqual(calls.map((c) => c.url.split('?')[0]), ['/actions/workflows/subtitle-pipeline.yml/runs']);
     assert.strictEqual(snap.record.verdict, 'clean');
     assert.strictEqual(snap.talk, META_TALK);
+    assert.strictEqual(snap.talkNow, META_TALK);
     assert.strictEqual(snap.checkRun.id, 9);
     assert.strictEqual(snap.pipelineRun.id, 22);
+  });
+
+  const noRun = { match: '/actions/workflows/subtitle-pipeline.yml/runs', payload: { workflow_runs: [] } };
+
+  it('with no run listed, main is read again: a translation may be there that no listed run made', async () => {
+    const calls = [];
+    const mainNow = { match: '/git/trees/main:talks/' + TALK, payload: { tree: [
+      { path: 'meta.yaml', sha: 'm1', type: 'blob' },
+      { path: 'A/source/whisper.json', sha: 'wa', type: 'blob' },
+      { path: 'B/source/whisper.json', sha: 'wb', type: 'blob' },
+      { path: 'transcript_uk.txt', sha: 'u1', type: 'blob' }] } };
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
+      deps(routerFetch([noRun, mainNow], calls), { previous: settled(), pipeline: true, enSettled: true }));
+    assert.deepStrictEqual(calls.map((c) => c.url.split('?')[0]),
+      ['/actions/workflows/subtitle-pipeline.yml/runs', '/git/trees/main:talks/' + TALK]);
+    assert.strictEqual(snap.talk, META_TALK, 'the EN check keeps the talk it read');
+    assert.deepStrictEqual(snap.talkNow._whisperSha, { A: 'wa', B: 'wb' });
+    assert.deepStrictEqual(snap.talkNow.videos, META_TALK.videos);
+    assert.deepStrictEqual(snap.talkNow._transcriptSha, { uk: 'u1' });
+  });
+
+  it('with a run listed, the run says what there is: main is not read', async () => {
+    const calls = [];
+    const failedRun = { match: '/actions/workflows/subtitle-pipeline.yml/runs', payload: { workflow_runs: [
+      pipeRun({ id: 21, status: 'completed', conclusion: 'failure' })] } };
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
+      deps(routerFetch([failedRun], calls), { previous: settled(), pipeline: true, enSettled: true }));
+    assert.deepStrictEqual(calls.map((c) => c.url.split('?')[0]), ['/actions/workflows/subtitle-pipeline.yml/runs']);
+    assert.strictEqual(snap.talkNow, META_TALK);
+  });
+
+  it('a talk gone from main keeps the last one read', async () => {
+    const gone = { match: '/git/trees/', status: 404, payload: {} };
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
+      deps(routerFetch([noRun, gone], []), { previous: settled(), pipeline: true, enSettled: true }));
+    assert.strictEqual(snap.talkNow, META_TALK);
+  });
+
+  it('while the EN check is still being read, the talk it reads is the talk on main', async () => {
+    const snap = await fetchProgressSnapshot(API, 'gho_x', TALK, 2107,
+      deps(routerFetch(afterMerge.concat([pipelineRuns]), []), { pipeline: true }));
+    assert.strictEqual(snap.talkNow, snap.talk);
+  });
+});
+
+describe('fetchPipelineTalk: the talk a start takes its defaults from', () => {
+  const { fetchPipelineTalk } = require('../site/js/add_progress');
+  const tree = (entries) => ({ match: '/git/trees/main:talks/' + TALK, payload: { tree: entries } });
+
+  it('is main as it is at the click: a failed run\'s whisper lands after the view stopped asking', async () => {
+    const calls = [];
+    const now = await fetchPipelineTalk(API, 'gho_x', TALK, META_TALK, { fetchImpl: routerFetch([tree([
+      { path: 'meta.yaml', sha: 'm1', type: 'blob' },
+      { path: 'A/source/whisper.json', sha: 'wa', type: 'blob' },
+      { path: 'B/source/whisper.json', sha: 'wb', type: 'blob' }])], calls) });
+    assert.deepStrictEqual(calls.map((c) => [c.method, c.url, c.cache]),
+      [['GET', '/git/trees/main:talks/' + TALK + '?recursive=1', 'no-store']]);
+    assert.deepStrictEqual(now._whisperSha, { A: 'wa', B: 'wb' });
+    assert.deepStrictEqual(now.videos, META_TALK.videos, 'the videos are meta.yaml\'s, which a run does not write');
+    assert.strictEqual(progressPipelineStages(now).whisper, true);
+  });
+
+  it('a talk gone from main is the one the view last read', async () => {
+    const gone = { match: '/git/trees/', status: 404, payload: {} };
+    assert.strictEqual(await fetchPipelineTalk(API, 'gho_x', TALK, META_TALK, { fetchImpl: routerFetch([gone], []) }),
+      META_TALK);
+  });
+
+  it('any other failure is the caller\'s to report', async () => {
+    const down = { match: '/git/trees/', status: 502, payload: { message: 'Bad gateway' } };
+    await assert.rejects(fetchPipelineTalk(API, 'gho_x', TALK, META_TALK, { fetchImpl: routerFetch([down], []) }),
+      (e) => e.status === 502);
   });
 });
 
@@ -754,7 +830,7 @@ describe('deriveStages: the pipeline stage', () => {
         const m = derive(s);
         assert.strictEqual(m.stages[3].textKey, 'add_progress.' + enText);
         assert.strictEqual(m.current, 3);
-        assert.strictEqual(m.stages[4].state, 'action');
+        assert.strictEqual(m.stages[4].state, 'offer');
         assert.deepStrictEqual(m.stages[4].links, [{ kind: 'start' }]);
         assert.strictEqual(m.terminal, false);
         assert.strictEqual(m.overall, enText === 'en.not_started' ? 'failed' : 'running');
@@ -799,9 +875,9 @@ describe('deriveStages: the pipeline stage', () => {
 
   it('a clean verdict hands the start to the operator and keeps the view open', () => {
     const m = derive(verdictSnap('clean'));
-    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'action']);
+    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'offer']);
     assert.strictEqual(m.current, 4);
-    assert.strictEqual(m.overall, 'action');
+    assert.strictEqual(m.overall, 'offer');
     assert.strictEqual(m.terminal, false);
     assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer');
     assert.deepStrictEqual(m.stages[4].links.map((l) => l.kind), ['start']);
@@ -810,7 +886,7 @@ describe('deriveStages: the pipeline stage', () => {
 
   it('an attention verdict still offers the run, with the findings next to it', () => {
     const m = derive(verdictSnap('attention'));
-    assert.strictEqual(m.stages[4].state, 'action');
+    assert.strictEqual(m.stages[4].state, 'offer');
     assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer_attention');
     assert.deepStrictEqual(m.stages[4].links.map((l) => l.kind), ['start', 'findings']);
   });
@@ -819,16 +895,16 @@ describe('deriveStages: the pipeline stage', () => {
     const talk = Object.assign({}, META_TALK, { videos: [] });
     const m = derive(verdictSnap('clean', { talk, record: null }));
     assert.strictEqual(m.stages[3].textKey, 'add_progress.en.nothing');
-    assert.strictEqual(m.stages[4].state, 'action');
+    assert.strictEqual(m.stages[4].state, 'offer');
     assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer');
   });
 
   it('a failed verdict offers the run as attention does, saying what the check could not do', () => {
     const m = derive(verdictSnap('failed'));
-    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'action']);
+    assert.deepStrictEqual(states(m), ['done', 'done', 'done', 'done', 'offer']);
     assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.offer_failed');
     assert.deepStrictEqual(m.stages[4].links, [{ kind: 'start' }, { kind: 'findings', href: '#/review/' + TALK + '/findings' }]);
-    assert.strictEqual(m.overall, 'action');
+    assert.strictEqual(m.overall, 'offer');
     assert.strictEqual(m.terminal, false);
     assert.strictEqual(m.current, 4);
   });
@@ -904,7 +980,7 @@ describe('deriveStages: the pipeline stage', () => {
     });
     it('is dropped when GitHub plainly never listed it', () => {
       const m = derive(verdictSnap('clean'), { dispatched: Object.assign({}, dispatched, { since: NOW - 3 * 60 * 1000 }) });
-      assert.strictEqual(m.stages[4].state, 'action');
+      assert.strictEqual(m.stages[4].state, 'offer');
     });
     it('with no link while GitHub returned none', () => {
       const bare = { since, run: { id: 0, status: 'queued', conclusion: null, html_url: '' } };
@@ -940,6 +1016,94 @@ describe('deriveStages: the pipeline stage', () => {
     assert.strictEqual(derive(verdictSnap('clean')).verdict, 'clean');
     assert.strictEqual(deriveStages(verdictSnap('attention'), { now: NOW }).verdict, 'attention');
     assert.strictEqual(derive(merged({ checkRun: run({ id: 9, head_sha: 'merge3' }), checkJobs: [], talk: META_TALK })).verdict, null);
+  });
+
+  describe('a start sent again seconds after a failed run, when the dispatch named no run', () => {
+    const failedJustNow = pipeRun({ id: 21, status: 'completed', conclusion: 'failure', created_at: new Date(NOW - 30000).toISOString() });
+    const sent = (over) => Object.assign({ since: NOW - 5000, after: 21, run: { id: 0, status: 'queued', conclusion: null, html_url: '' } }, over);
+
+    it('the failed run the view was showing is not the new one: the view goes live', () => {
+      const m = derive(verdictSnap('clean', { pipelineRun: failedJustNow }), { dispatched: sent() });
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.queued');
+      assert.strictEqual(m.terminal, false);
+      assert.strictEqual(nextPollMs(m, { sinceStartMs: 600000, errors: 0 }), 30000);
+    });
+    it('a run listed after it takes over', () => {
+      const m = derive(verdictSnap('clean', { pipelineRun: pipeRun({ id: 22 }) }), { dispatched: sent() });
+      assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.running');
+    });
+    it('the failed run is back once the new one plainly never came', () => {
+      const m = derive(verdictSnap('clean', { pipelineRun: failedJustNow }), { dispatched: sent({ since: NOW - 3 * 60 * 1000 }) });
+      assert.strictEqual(m.stages[4].state, 'failed');
+      assert.strictEqual(m.terminal, true);
+    });
+  });
+
+  describe('main moved on under a check that had its verdict', () => {
+    const withWhisper = Object.assign({}, META_TALK, { _whisperSha: { A: 'wa', B: 'wb' } });
+    const newCaptions = Object.assign({}, withWhisper, { _srcSrtSha: { 'A/en': 'a2', 'B/en': 'b1' } });
+    const finishedRun = pipeRun({ status: 'completed', conclusion: 'success' });
+    const reloaded = (over) => merged(Object.assign({
+      checkRun: done({ id: 9, head_sha: 'merge3', updated_at: t('10:20:00') }), checkJobs: whisperJobs(true, true),
+      record: { verdict: 'attention', inputs: inputsOf(withWhisper) }, talk: newCaptions,
+      pipeline: true, pipelineRun: finishedRun,
+    }, over));
+
+    it('with a pipeline run on record, the verdict the record holds stands', () => {
+      const m = derive(reloaded());
+      assert.deepStrictEqual(states(m).slice(3), ['done', 'done']);
+      assert.strictEqual(m.stages[3].textKey, 'add_progress.en.attention');
+      assert.strictEqual(m.verdict, 'attention');
+      assert.strictEqual(m.terminal, true);
+    });
+    it('a running pipeline has the page, not a check that is only being recomputed', () => {
+      const m = derive(reloaded({ pipelineRun: pipeRun() }));
+      assert.strictEqual(m.current, 4);
+      assert.strictEqual(m.eyebrow, 'pipeline');
+    });
+    it('with no pipeline run the check is simply not done yet', () => {
+      const m = derive(reloaded({ pipelineRun: null }));
+      assert.deepStrictEqual(states(m).slice(3), ['running', 'offer']);
+      assert.strictEqual(m.verdict, null);
+    });
+    it('a record computed before this talk\'s whisper landed holds no verdict to keep', () => {
+      const m = derive(reloaded({ record: { verdict: 'failed', inputs: inputsOf(META_TALK) }, talk: withWhisper }));
+      assert.strictEqual(m.stages[3].state, 'running');
+      assert.strictEqual(m.verdict, null);
+      assert.strictEqual(m.terminal, false);
+    });
+    it('the check\'s own run still going holds the verdict back as ever', () => {
+      const m = derive(reloaded({ checkRun: run({ id: 9, head_sha: 'merge3' }) }));
+      assert.strictEqual(m.stages[3].state, 'running');
+    });
+    it('a record with no verdict in it is nothing to keep', () => {
+      const m = derive(reloaded({ record: { verdict: 'unheard-of', inputs: inputsOf(withWhisper) } }));
+      assert.strictEqual(m.stages[3].state, 'running');
+    });
+  });
+
+  it('what is on main now, not what the EN check read, says whether a translation is there', () => {
+    const translated = Object.assign({}, META_TALK, { _transcriptSha: { en: 't1', uk: 'u1' } });
+    const m = derive(verdictSnap('clean', { talkNow: translated }));
+    assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.present');
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.clean', 'the EN check keeps the talk it read');
+  });
+
+  describe('the offer is an invitation, not an alarm', () => {
+    it('has its own state, on the stop and on the page', () => {
+      const m = derive(verdictSnap('clean'));
+      assert.strictEqual(m.stages[4].state, 'offer');
+      assert.strictEqual(m.overall, 'offer');
+      assert.strictEqual(progressPageTitle(m, 'T'), '✓ T');
+    });
+    it('a stage that waits on a person because something is stuck keeps its warning', () => {
+      const stuck = snap(Object.assign({ pipeline: true }, SET_UP, { ciRun: done({ head_sha: 'head2' }) }));
+      stuck.pull.auto_merge = null;
+      const m = derive(stuck);
+      assert.strictEqual(m.stages[2].state, 'action');
+      assert.strictEqual(m.overall, 'action');
+      assert.strictEqual(progressPageTitle(m, 'T'), '! T');
+    });
   });
 
   describe('nextPollMs', () => {
@@ -1014,6 +1178,16 @@ describe('renderProgress: the pipeline stage', () => {
     assert.ok(h.indexOf('data-progress-run') < h.indexOf(uk('add_progress.btn.home')), 'the start comes first');
   });
 
+  it('the offer has its own calm tone; a stuck merge keeps the warning one', () => {
+    const offer = html('pipeline_offer');
+    assert.ok(offer.includes('class="add-focus add-focus--offer"'));
+    assert.ok(offer.includes('add-thread__stop--offer'));
+    assert.ok(!offer.includes('--action'), 'nothing on the page borrows the warning look');
+    const stuck = html('action');
+    assert.ok(stuck.includes('class="add-focus add-focus--action"'));
+    assert.ok(stuck.includes('add-thread__stop--action'));
+  });
+
   it('the running pipeline: its run, its clock and its usual time', () => {
     const h = html('pipeline_running');
     assert.ok(h.includes('href="' + fx('pipeline_running').snapshot.pipelineRun.html_url + '"'));
@@ -1064,7 +1238,7 @@ describe('renderProgress: the pipeline stage', () => {
       assert.ok(h.indexOf(uk('add_progress.btn.home')) < h.indexOf('data-progress-run'), 'after the primary action');
       assert.ok(h.indexOf('data-progress-run') < h.indexOf('>Запуск EN-перевірки<'), 'before the EN check\'s own links');
       assert.match(h, /add-thread__stop--running[^>]*aria-current="step"/);
-      assert.ok(h.includes('add-thread__stop--action'), 'the pipeline stop shows it can be started');
+      assert.ok(h.includes('add-thread__stop--offer'), 'the pipeline stop shows it can be started');
     });
 
     it('says the check is still comparing what the pipeline would build from', () => {

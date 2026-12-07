@@ -2,6 +2,7 @@
 address rebuilds it from GitHub alone. Every GitHub endpoint is mocked."""
 
 import base64
+import datetime
 import json
 import re
 
@@ -283,7 +284,7 @@ def test_an_operator_starts_the_pipeline_from_the_fifth_stage(server, browser): 
     calls = []
     ctx, pg = _operator_view(browser, calls, "clean", runs=[])
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
-    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=10000)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
     assert pg.locator("#add-progress .add-thread__stop").count() == 5
     pg.click("#add-progress [data-progress-run]")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
@@ -314,7 +315,7 @@ def test_a_dismissed_dialog_starts_nothing_and_keeps_the_offer(server, browser):
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
     assert not [c for c in calls if c["url"].endswith("/dispatches")]
-    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=5000)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=5000)
     ctx.close()
 
 
@@ -355,11 +356,83 @@ def test_a_failed_run_is_started_again_and_the_finished_view_comes_back_to_life(
     ctx.close()
 
 
+TAB_HIDDEN = """hidden => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' });
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+}"""
+
+
+def test_run_again_opens_after_this_tabs_own_run_failed_behind_a_hidden_tab(server, browser):  # noqa: F811
+    """Opened by address there are no cards, and the cards' copy of the runs goes stale for good once a
+    tick of its poll lands on a hidden tab. The start must not be refused on that copy's word."""
+    calls = []
+    runs = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=runs)
+    pg.add_init_script("window.__SY_PIPELINE_POLL_MS = 200;")
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    pg.evaluate(TAB_HIDDEN, True)
+    pg.wait_for_timeout(600)
+    runs.append({**_pipeline_run("completed", "failure"), "id": 555})
+    pg.evaluate(TAB_HIDDEN, False)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=5000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    ctx.close()
+
+
+def test_a_quick_run_again_shows_the_new_run_when_the_dispatch_names_none(server, browser):  # noqa: F811
+    """GitHub may accept a dispatch with 204 and no run id; the failed run, seconds old, is then not the new one."""
+    calls = []
+    just_now = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    failed = {**_pipeline_run("completed", "failure"), "created_at": just_now, "updated_at": just_now}
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[failed])
+
+    def accept_without_a_run(route):
+        calls.append({"method": "POST", "url": route.request.url})
+        route.fulfill(status=204, body="")
+
+    pg.route("**/api.github.com/repos/**/actions/workflows/subtitle-pipeline.yml/dispatches", accept_without_a_run)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    pg.wait_for_timeout(1500)
+    assert "add-thread__stop--running" in pg.get_attribute(STOP_5, "class"), "the poll after the dispatch kept it"
+    assert len([c for c in calls if c["url"].endswith("/dispatches")]) == 1
+    ctx.close()
+
+
+def test_run_again_takes_its_defaults_from_main_as_it_is_at_the_click(server, browser):  # noqa: F811
+    """A failed run's bot PR lands its whisper after the view has ended; the retry must not run whisper again."""
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[_pipeline_run("completed", "failure")])
+    tree = [{"path": "meta.yaml", "sha": "m1", "type": "blob"}]
+    record = base64.b64encode(json.dumps({"verdict": "clean", "inputs": {f"talks/{TALK}/meta.yaml": "m1"}}).encode())
+    pg.route("**/contents/source-check/*", lambda r: _json(r, {"content": record.decode()}))
+    pg.route("**/git/trees/main:talks/**", lambda r: _json(r, {"tree": tree}))
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    tree.extend({"path": f"{slug}/source/whisper.json", "sha": "w" + slug, "type": "blob"} for slug in ("A", "B"))
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert not pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "both videos have whisper on main now"
+    ctx.close()
+
+
 def test_a_failed_en_verdict_still_offers_the_start_next_to_the_findings(server, browser):  # noqa: F811
     calls = []
     ctx, pg = _operator_view(browser, calls, "failed", runs=[])
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
-    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=10000)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
     assert pg.locator("#add-progress .add-focus .btn--primary[data-progress-run]").count() == 1
     assert pg.locator(f'#add-progress .add-focus a[href="#/review/{TALK}/findings"]').count() == 1
     pg.click("#add-progress [data-progress-run]")
@@ -376,7 +449,7 @@ def test_the_pipeline_starts_while_the_en_check_is_still_running(server, browser
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     en_running = "#add-progress .add-thread__stop:nth-child(4).add-thread__stop--running[aria-current='step']"
     pg.wait_for_selector(en_running, timeout=10000)
-    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=5000)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=5000)
     assert re.search(r"1 (з|of) 2", pg.locator("#add-progress .add-focus").inner_text()), (
         "the card is still the EN check's"
     )
@@ -439,5 +512,5 @@ def test_roles_landing_after_the_view_is_painted_add_the_stage(server, browser):
     assert pg.locator("#add-progress .add-thread__stop").count() == 4
     assert held, "roles.yaml is still on its way"
     held[0].fulfill(status=200, content_type="text/plain", body=ROLES)
-    pg.wait_for_selector(STOP_5 + ".add-thread__stop--action", timeout=10000)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
     ctx.close()

@@ -91,7 +91,14 @@ function sourceCheckState(record, tk) {
   if (_countedVideos(tk).length === 0) return null;
   if (!record || !record.inputs || typeof record.inputs !== 'object') return 'pending';
   if (!_sameInputs(record.inputs, expectedInputs(tk))) return 'pending';
-  return SOURCE_CHECK_VERDICTS.indexOf(record.verdict) === -1 ? 'pending' : record.verdict;
+  return sourceCheckVerdict(record) || 'pending';
+}
+
+// The verdict a record holds about the inputs it names, whether or not those
+// are the tree's now; null when it holds none. Whoever shows it for a talk
+// goes through sourceCheckState, or says of which inputs it speaks.
+function sourceCheckVerdict(record) {
+  return record && SOURCE_CHECK_VERDICTS.indexOf(record.verdict) !== -1 ? record.verdict : null;
 }
 
 function sourceCheckNoSrt(record) {
@@ -226,6 +233,7 @@ if (typeof module !== 'undefined' && module.exports) {
     reviewHashInMode: reviewHashInMode,
     expectedInputs: expectedInputs,
     sourceCheckState: sourceCheckState,
+    sourceCheckVerdict: sourceCheckVerdict,
     sourceCheckNoSrt: sourceCheckNoSrt,
     sourceCheckRecord: sourceCheckRecord,
     sourceCheckOf: sourceCheckOf,

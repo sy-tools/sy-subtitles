@@ -600,7 +600,10 @@ short names on a phone), <code>.add-focus</code> (the one thing the page says no
 works) and <code>.add-trail</code> (where each finished stage lives). An operator who may start the pipeline gets
 a fifth stop — the <code>pipeline_*</code> examples: the start is a button that opens the talk card's pipeline
 dialog, <code>.btn--ghost</code> beside an EN check still going and <code>.btn--primary</code> once the check has its
-verdict; then the stop follows that run. Rendered by
+verdict; then the stop follows that run. A stop and a focus card each have two looks for "waits on a person":
+<code>--action</code> (issue colours, a warning mark: the stage is stuck until someone steps in — the
+<code>action</code> example) and <code>--offer</code> (the done colours, not filled in, a play mark: the next step is
+ready and may wait — <code>pipeline_offer</code>, <code>pipeline_early</code>). Rendered by
 <code>js/add_progress.js</code> from its own fixtures; the language follows the buttons below.</p>
 <div class="sg-row" style="gap:var(--space-3)">
   <button class="btn btn--sm" type="button" data-sg-progress-lang="uk" aria-pressed="true">UK</button>

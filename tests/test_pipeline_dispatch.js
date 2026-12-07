@@ -285,7 +285,7 @@ describe('runChipHtml', () => {
   });
 });
 
-const { withDispatchedRuns, DISPATCH_VISIBLE_WITHIN_MS } = require('../site/js/pipeline_dispatch');
+const { withDispatchedRuns, dispatchedRun, DISPATCH_VISIBLE_WITHIN_MS } = require('../site/js/pipeline_dispatch');
 
 describe('withDispatchedRuns', () => {
   const T0 = Date.parse('2026-11-10T10:00:00Z');
@@ -323,5 +323,36 @@ describe('withDispatchedRuns', () => {
     const y = { ...listedRun(3, '2026-11-10T09:00:00Z'), display_title: '2002-02-02_Y | build' };
     const r = withDispatchedRuns({ '2002-02-02_Y': y }, dispatched(9), T0 + 1000);
     assert.strictEqual(r.runs['2002-02-02_Y'], y);
+  });
+
+  describe('a start sent seconds after the talk\'s previous run, with no run id in the answer', () => {
+    const previous = listedRun(5, '2026-11-10T09:59:30Z', 'completed');
+    const sent = { '2001-01-01_X': dispatchedRun(null, previous, T0) };
+
+    it('remembers the run that was already listed', () => {
+      assert.deepStrictEqual(sent['2001-01-01_X'], {
+        since: T0, after: 5, run: { id: 0, status: 'queued', conclusion: null, html_url: '' },
+      });
+    });
+    it('does not take that run for the new one, young as it is', () => {
+      const r = withDispatchedRuns({ '2001-01-01_X': previous }, sent, T0 + 5000);
+      assert.strictEqual(r.runs['2001-01-01_X'].status, 'queued');
+      assert.ok(r.dispatched['2001-01-01_X']);
+    });
+    it('hands over to any run listed after it', () => {
+      const r = withDispatchedRuns({ '2001-01-01_X': listedRun(6, '2026-11-10T10:00:03Z') }, sent, T0 + 5000);
+      assert.strictEqual(r.runs['2001-01-01_X'].id, 6);
+      assert.deepStrictEqual(r.dispatched, {});
+    });
+    it('falls back to the listed run once the new one plainly never came', () => {
+      const r = withDispatchedRuns({ '2001-01-01_X': previous }, sent, T0 + DISPATCH_VISIBLE_WITHIN_MS + 1);
+      assert.strictEqual(r.runs['2001-01-01_X'], previous);
+    });
+  });
+
+  it('dispatchedRun keeps the id and the link GitHub answered with', () => {
+    const d = dispatchedRun({ workflow_run_id: 9, html_url: 'https://github.com/x/actions/runs/9' }, null, T0);
+    assert.deepStrictEqual(d, { since: T0, after: 0,
+      run: { id: 9, status: 'queued', conclusion: null, html_url: 'https://github.com/x/actions/runs/9' } });
   });
 });

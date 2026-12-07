@@ -177,9 +177,12 @@ function withDispatchedRuns(listed, dispatched, nowMs) {
   Object.keys(dispatched).forEach(function(talkId) {
     var d = dispatched[talkId];
     var seen = listed[talkId];
-    var arrived = seen && (d.run.id
-      ? seen.id >= d.run.id
-      : Date.parse(seen.created_at) >= d.since - DISPATCH_CLOCK_SKEW_MS);
+    // Run ids only grow. Without one from the dispatch, the run that was listed
+    // when it was sent tells the new one apart; its age cannot, as a start sent
+    // again seconds after a failure finds that failure inside the clock's slack.
+    var arrived = seen && (d.run.id ? seen.id >= d.run.id
+      : d.after ? seen.id > d.after
+        : Date.parse(seen.created_at) >= d.since - DISPATCH_CLOCK_SKEW_MS);
     if (arrived || nowMs - d.since > DISPATCH_VISIBLE_WITHIN_MS) return;
     runs[talkId] = d.run;
     still[talkId] = d;
@@ -189,6 +192,13 @@ function withDispatchedRuns(listed, dispatched, nowMs) {
 
 function runIdFromDispatch(body) {
   return (body && body.workflow_run_id) || 0;
+}
+
+// What withDispatchedRuns keeps of a dispatch GitHub accepted. `body` is null
+// when it answered 204; lastListed is the talk's run the list had just before.
+function dispatchedRun(body, lastListed, nowMs) {
+  return { since: nowMs, after: (lastListed && lastListed.id) || 0,
+    run: { id: runIdFromDispatch(body), status: 'queued', conclusion: null, html_url: (body && body.html_url) || '' } };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -207,6 +217,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isRunActive: isRunActive,
     runChipHtml: runChipHtml,
     runIdFromDispatch: runIdFromDispatch,
+    dispatchedRun: dispatchedRun,
     withDispatchedRuns: withDispatchedRuns,
     DISPATCH_VISIBLE_WITHIN_MS: DISPATCH_VISIBLE_WITHIN_MS,
   };

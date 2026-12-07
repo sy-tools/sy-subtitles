@@ -2695,6 +2695,8 @@ html.help-sheet-open { overflow: hidden; }
 .add-thread__stop--done .add-thread__node { border-style: solid; border-color: var(--primary-border); background: var(--primary-bg); color: var(--primary-fg); }
 .add-thread__stop--failed .add-thread__node { border-style: solid; border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
 .add-thread__stop--action .add-thread__node { border-style: solid; border-color: var(--issue-border); background: var(--issue-bg); color: var(--issue-fg); }
+/* Offer: a step that is ready and waits on nobody's alarm. The done stop's colours, not yet filled in. */
+.add-thread__stop--offer .add-thread__node { border-style: solid; border-color: var(--primary-border); color: var(--primary-fg); }
 .add-thread__stop--running .add-thread__node { border-style: solid; border-color: var(--sync-progress); color: var(--sync-progress);
   box-shadow: 0 0 0 var(--space-1) var(--bg), 0 0 var(--space-4) var(--space-1) var(--aura); }
 .add-thread__pulse { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-pill); background: currentColor;
@@ -2708,6 +2710,7 @@ html.help-sheet-open { overflow: hidden; }
 .add-thread__stop--running .add-thread__name { color: var(--fg); }
 .add-thread__stop--failed .add-thread__name { color: var(--danger-fg); }
 .add-thread__stop--action .add-thread__name { color: var(--issue-fg); }
+.add-thread__stop--offer .add-thread__name { color: var(--primary-fg); }
 .add-thread__time { font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
 
 /* --- .add-focus: the one thing the page says right now --- */
@@ -2724,6 +2727,7 @@ html.help-sheet-open { overflow: hidden; }
 .add-focus--done .add-focus__mark { border: 1.5px solid var(--primary-border); background: var(--primary-bg); color: var(--primary-fg); }
 .add-focus--failed .add-focus__mark { border: 1.5px solid var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
 .add-focus--action .add-focus__mark { border: 1.5px solid var(--issue-border); background: var(--issue-bg); color: var(--issue-fg); }
+.add-focus--offer .add-focus__mark { border: 1.5px solid var(--primary-border); color: var(--primary-fg); }
 .add-focus__kicker { font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg5); }
 .add-focus__say { margin: var(--space-2) 0 0; padding: 0; border: 0; text-transform: none; letter-spacing: normal; font-family: var(--f-serif); font-weight: 400; font-size: var(--text-3xl);
   line-height: 1.25; color: var(--fg); }
