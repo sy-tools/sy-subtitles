@@ -157,6 +157,9 @@ separate processes on separate ports.
 - Rotate the client secret: regenerate in the App settings, update the
   `GH_OAUTH_CLIENT_SECRET` secret of the `main` environment, re-run `deploy-worker.yml`. Users stay
   signed in (tokens are unaffected).
+- Signing out of the SPA revokes that token on GitHub through the Worker
+  (`POST /revoke`); a token that should die without its browser is revoked by
+  the user at GitHub → Settings → Applications → Authorized GitHub Apps.
 - Revoke all user tokens: App settings → Advanced → Revoke all user tokens.
 - A revoked/expired token in a browser triggers a silent sign-out on the next
   API call.

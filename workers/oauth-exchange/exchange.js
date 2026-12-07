@@ -1,6 +1,8 @@
 // OAuth code→token exchange for the review SPA: the GitHub App's
-// client_secret must never ship in the static SPA, so this Worker does the one
-// privileged step, POST /exchange {code, code_verifier?} -> {token}.
+// client_secret must never ship in the static SPA, so this Worker does the
+// privileged steps: POST /exchange {code, code_verifier?} -> {token}, and
+// POST /revoke {token} -> 204 at sign-out, which is the only time it is
+// handed a token.
 // Env: GH_CLIENT_ID, GH_CLIENT_SECRET, ALLOWED_ORIGINS (comma-separated).
 // CommonJS so the Node tests can require it; index.mjs adapts it to Workers.
 // Never log tokens or codes.
@@ -69,6 +71,50 @@ async function handleExchange(request, env, fetchImpl) {
   return json({ token: gh.access_token }, 200, origin);
 }
 
+// Sign-out ends the token on GitHub, not only in the browser: otherwise it
+// stays valid for good (the App issues tokens that never expire), on a
+// borrowed computer or wherever it leaked. Only the holder of a token can name
+// it, so revoking whatever is presented gives no one more than they had.
+async function handleRevoke(request, env, fetchImpl) {
+  var origin = allowedOrigin(request, env);
+  if (!origin) return json({ error: 'origin not allowed' }, 403, null);
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  }
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405, origin);
+
+  var body = null;
+  try { body = await request.json(); } catch (e) { /* not JSON */ }
+  if (!body || typeof body.token !== 'string' || !/^[A-Za-z0-9_]{1,255}$/.test(body.token)) {
+    return json({ error: 'missing token' }, 400, origin);
+  }
+
+  var ghResp = await fetchImpl('https://api.github.com/applications/' + encodeURIComponent(env.GH_CLIENT_ID) + '/token', {
+    method: 'DELETE',
+    headers: {
+      'Authorization': 'Basic ' + btoa(env.GH_CLIENT_ID + ':' + env.GH_CLIENT_SECRET),
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+      // The REST API refuses a request without one.
+      'User-Agent': 'sy-subtitles-oauth',
+    },
+    body: JSON.stringify({ access_token: body.token }),
+  });
+  // 404: GitHub knows no such token any more, which is what was asked for.
+  // Wrong App credentials answer 401, so a broken secret does not pass as one.
+  if (ghResp.status === 204 || ghResp.status === 404) {
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  }
+  return json({ error: 'github http ' + ghResp.status }, 502, origin);
+}
+
+function handleRequest(request, env, fetchImpl) {
+  var path = new URL(request.url).pathname;
+  return path === '/revoke'
+    ? handleRevoke(request, env, fetchImpl)
+    : handleExchange(request, env, fetchImpl);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { handleExchange: handleExchange };
+  module.exports = { handleExchange: handleExchange, handleRevoke: handleRevoke, handleRequest: handleRequest };
 }

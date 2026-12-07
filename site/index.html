@@ -7261,8 +7261,18 @@ SPA.ghAccountMenu = function() {
     confirmLabel: t('auth.logout')
   }).then(function(ok) {
     if (!ok) return;
+    var token = getAuthToken();
     clearAuth();
     updateAuthUI();
+    if (!token) return;
+    // The token never expires: unless GitHub revokes it, it outlives the
+    // sign-out wherever a copy of it went.
+    revokeToken(revokeUrlFor(ghExchangeUrl()), token).then(function() {
+      showToast(t('auth.signed_out'));
+    }, function(err) {
+      console.warn('GitHub token revoke failed:', err && err.status);
+      showToast(t('auth.revoke_failed'));
+    });
   });
 };
 
