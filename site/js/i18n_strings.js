@@ -552,6 +552,7 @@ var I18N = {
     'add_progress.autostart.unsaved': 'Автозапуск не збережено: цей браузер не дає сторінці його запам’ятати. Коли перевірка завершиться, запустіть пайплайн кнопкою.',
     'add_progress.autostart.failed': 'Автозапуск не відбувся: {reason}. Запустіть пайплайн кнопкою.',
     'add_progress.autostart.refused': 'Автозапуск не відбувся: для промови вже йшов запуск.',
+    'add_progress.autostart.cancelled': 'Автозапуск скасовано: PR закрили без злиття, тож промова не потрапила в main.',
     'add_progress.autostart.title': 'Автозапуск пайплайна: {talk}',
     'add_progress.autostart.save': 'Зберегти для автозапуску',
     'add_progress.poll_failed': 'Не вдалося отримати стан з GitHub — пробуємо ще раз.'
@@ -1104,6 +1105,7 @@ var I18N = {
     'add_progress.autostart.unsaved': 'Auto-start was not saved: this browser does not let the page keep it. Start the pipeline with the button once the check is done.',
     'add_progress.autostart.failed': 'Auto-start did not run: {reason}. Start the pipeline with the button.',
     'add_progress.autostart.refused': 'Auto-start did not run: the talk already had a run going.',
+    'add_progress.autostart.cancelled': 'Auto-start was cancelled: the PR was closed without being merged, so the talk did not reach main.',
     'add_progress.autostart.title': 'Auto-start the pipeline: {talk}',
     'add_progress.autostart.save': 'Save for auto-start',
     'add_progress.poll_failed': 'Could not get the state from GitHub — trying again.'

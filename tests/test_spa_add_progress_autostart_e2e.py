@@ -19,10 +19,12 @@ from tests.test_spa_add_progress_e2e import (  # noqa: F401
     _json,
     _operator_view,
     _pipeline_run,
+    _run,
     server,
 )
 from tests.test_spa_auth_actions_e2e import PIPELINE_YML, REVIEW_STATUS_UNASSIGNED, _page, _wire_pipeline
-from tests.test_spa_operator_mode_e2e import OPERATOR_ID
+from tests.test_spa_operator_mode_e2e import OPERATOR, OPERATOR_ID
+from tests.test_spa_operator_mode_e2e import _page as _operator_page
 
 pytestmark = pytest.mark.e2e
 
@@ -646,4 +648,85 @@ def test_a_view_left_while_the_lock_was_awaited_takes_and_sends_nothing(server, 
     pg.wait_for_timeout(800)
     assert not _dispatches(calls)
     assert _kept(pg) is not None
+    ctx.close()
+
+
+def _before_the_merge(browser, calls, setup_running=False):
+    """An operator's view of the PR, not merged yet: the setup still running, or done with the merge to come."""
+    ctx, pg = _operator_page(browser, calls, OPERATOR)
+    _github(pg, merged=False)
+    _wire_pipeline(pg, calls, runs=[])
+    pg.route("**/git/trees/head2:talks/**", lambda r: _json(r, {"message": "Not Found"}, 404))
+    if setup_running:
+        pg.route("**/pulls/9/commits*", lambda r: _json(r, [{"sha": "raw1"}]))
+        pg.route(
+            "**/actions/workflows/new-talk.yml/runs*",
+            lambda r: _json(r, {"workflow_runs": [_run(11, "raw1", "in_progress", None)]}),
+        )
+    return ctx, pg
+
+
+def test_a_choice_made_while_the_setup_runs_fires_after_the_merge_and_the_verdict(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _before_the_merge(browser, calls, setup_running=True)
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(2).add-thread__stop--running", timeout=10000)
+    pg.wait_for_selector(BOX, timeout=5000)
+    _choose(pg)
+    _github(pg, merged=False)
+    pg.route("**/git/trees/head2:talks/**", lambda r: _json(r, {"message": "Not Found"}, 404))
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(3).add-thread__stop--running", timeout=5000)
+    assert pg.is_checked(BOX), "the choice is there through the merge"
+    assert not _dispatches(calls)
+    _github(pg, merged=True)
+    _en_check_finished(pg, "clean")
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    posts = _dispatches(calls)
+    assert len(posts) == 1
+    sent = posts[0]["body"]["inputs"]
+    assert sent["model"] == "claude-fable-5-2" and sent["review"] == "false" and sent["whisper"] == "true"
+    ctx.close()
+
+
+def test_a_choice_made_before_the_merge_is_cancelled_when_the_pr_is_closed_unmerged(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _before_the_merge(browser, calls)
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    _choose(pg)
+    closed = {
+        "number": 9,
+        "html_url": "https://github.com/sy-tools/sy-subtitles/pull/9",
+        "title": "Add Brand New Talk",
+        "state": "closed",
+        "merged": False,
+        "merged_at": None,
+        "merge_commit_sha": None,
+        "auto_merge": None,
+        "mergeable_state": "clean",
+        "head": {"ref": f"add-talk/{TALK}--tester--100000", "sha": "head2"},
+        "created_at": "2026-12-06T10:00:00Z",
+    }
+    pg.route("**/repos/sy-tools/sy-subtitles/pulls/9", lambda r: _json(r, closed))
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector("#add-progress .add-autostart__problem", timeout=5000)
+    assert pg.locator(BOX).count() == 0
+    assert _kept(pg) is None
+    _repolled(pg)
+    assert not _dispatches(calls)
+    ctx.close()
+
+
+def test_before_the_merge_the_dialog_takes_its_defaults_from_the_pr_head(server, browser):  # noqa: F811
+    ctx, pg = _before_the_merge(browser, [])
+    head_tree = [{"path": "meta.yaml", "sha": "m1", "type": "blob"}] + [
+        {"path": f"{slug}/source/whisper.json", "sha": "w" + slug, "type": "blob"} for slug in ("A", "B")
+    ]
+    pg.route("**/git/trees/head2:talks/**", lambda r: _json(r, {"tree": head_tree}))
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    _open_choice(pg)
+    assert not pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "the PR head has whisper for both videos"
     ctx.close()

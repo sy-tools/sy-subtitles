@@ -8106,6 +8106,11 @@ function maybeAutoStart(view) {
   var action = autoStartAction(model, storedAutoStart(view));
   if (action === 'drop') {
     dropAutoStart(addProgressStorage(), view.talkId, view.pr);
+    // A choice made before the merge, for a PR closed without one: said, as
+    // the box it was ticked in is gone. Spent rather than kept, as a PR
+    // reopened much later is a new decision to start the pipeline.
+    var pull = view.poller.snap && view.poller.snap.pull;
+    if (pull && pull.state === 'closed' && !pull.merged) view.info.autostartProblem = { key: 'cancelled' };
     repaintAddProgress(view);
     return;
   }
@@ -8169,15 +8174,21 @@ document.addEventListener('change', function(e) {
   chooseAutoStart(view);
 });
 
+// The dialog's defaults are the talk card's, read from main once the talk is
+// there; before the merge, from the PR's head, which is all there is yet.
 function chooseAutoStart(view) {
+  var snap = view.poller.snap;
+  var pull = snap && snap.pull;
   var talk = view.poller.pipelineTalk();
-  if (!talk || view.choosing) return;
+  if (!pull || (pull.merged && !talk) || view.choosing) return;
   view.choosing = true;
   var pressed = document.activeElement;
   withDeadline(function(f) {
     var fresh = freshFetch(f);
-    return Promise.all([loadPipelineInputs(pipelineRef(window), fresh),
-      fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: fresh }).then(progressPipelineStages)]);
+    var readTalk = pull.merged
+      ? fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: fresh })
+      : fetchHeadTalk(API, getAuthToken(), view.talkId, pull.head_sha, { fetchImpl: fresh, parseYaml: jsyaml.load });
+    return Promise.all([loadPipelineInputs(pipelineRef(window), fresh), readTalk.then(progressPipelineStages)]);
   }, { what: 'Auto-start settings' }).then(function(read) {
     if (addProgress !== view) return;
     return pipelineDialogValues(view.talkId, read[0], read[1], t('add_progress.autostart.title'),

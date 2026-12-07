@@ -218,6 +218,25 @@ function fetchPipelineTalk(api, token, talkId, base, deps) {
     fetchImpl: d.fetchImpl });
 }
 
+// The talk as the PR's head commit has it: before the merge there is none on
+// main, and the dialog draws its defaults from what the PR brings (a head
+// without the talk yet is a talk with nothing in it: the workflow's defaults).
+function fetchHeadTalk(api, token, talkId, headSha, deps) {
+  var d = deps || {};
+  var at = encodeURIComponent(headSha);
+  return _ap.withDeadline(function (fetchWithSignal) {
+    var get = function (path) { return _orNullOn404(_ap.ghJson(api + path, token, null, _ap.freshFetch(fetchWithSignal))); };
+    return Promise.all([
+      get('/git/trees/' + at + ':talks/' + encodeURIComponent(talkId) + '?recursive=1'),
+      get('/contents/talks/' + encodeURIComponent(talkId) + '/meta.yaml?ref=' + at),
+    ]).then(function (read) {
+      var meta = read[1] && read[1].content ? d.parseYaml(_ap.base64ToUtf8(read[1].content)) : null;
+      return talkInputsFromTree(talkId, read[0] ? read[0].tree : [], meta);
+    });
+  }, { timeoutMs: d.timeoutMs != null ? d.timeoutMs : SNAPSHOT_TIMEOUT_MS, what: 'Pipeline defaults',
+    fetchImpl: d.fetchImpl });
+}
+
 // Only runs dispatched since the merge: the talk did not exist before it, and
 // an unbounded list would lose this talk's run behind a batch of later ones.
 function _fetchPipelineRun(get, talkId, snap) {
@@ -569,6 +588,20 @@ function autoStartAction(model, intent) {
   return model.verdict ? 'fire' : null;
 }
 
+// Whether the page offers the auto-start: from the first view that has the
+// PR (the choice is kept by its number) until the EN check has its verdict,
+// when the start itself is the next step. Before the merge the pipeline stage
+// waits: offered while the PR may still bring the talk to main (a failed setup
+// can be fixed by a new commit), not once it cannot (closed unmerged, not an
+// add-talk PR, another talk's PR: the view has ended). After the merge it is
+// offered while the start is (no run, no results yet).
+function autoStartOffered(model) {
+  var stage = model.stages[model.stages.length - 1];
+  if (stage.key !== PIPELINE_STAGE || model.verdict) return false;
+  if (stage.state === 'offer') return true;
+  return stage.state === 'waiting' && model.stages[0].state === 'done' && !model.terminal;
+}
+
 function autoStartKey(talkId, pr) {
   return 'sy_autostart__' + talkId + '__' + pr;
 }
@@ -624,6 +657,8 @@ function autoStartPayload(inputs, values, talkId) {
 
 // The steps, in the order the run's name gives them (run-name in subtitle-pipeline.yml).
 var AUTOSTART_STEPS = ['whisper', 'translate', 'review', 'build'];
+
+var PROBLEM_STAGE = { cancelled: 'skipped' };
 
 function autoStartSummary(values) {
   return { model: String(values.model || ''),
@@ -686,7 +721,7 @@ var PROGRESS_STRING_KEYS = [].concat(
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
     'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart', 'note.autostart_stalled', 'stamp',
     'trail.title', 'step_of', 'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused',
-    'autostart.title', 'autostart.save', 'autostart.unsaved']
+    'autostart.title', 'autostart.save', 'autostart.unsaved', 'autostart.cancelled']
     .map(function (k) { return 'add_progress.' + k; }),
   [START_LABEL_KEY]
 );
@@ -853,7 +888,7 @@ function renderProgress(model, view) {
     : home.concat(pipelineAside ? actionsOf(pipelineAside) : [], own);
   // The auto-start is chosen beside the early start, and only there: once the
   // EN check has its verdict the start itself is the next step.
-  var autoStartable = !!pipelineStage && pipelineStage.state === 'offer' && !model.verdict;
+  var autoStartable = autoStartOffered(model);
   var autoStartOn = autoStartable && !!(v.autostart && v.autostart.values);
   var autoStart = '';
   if (autoStartable) {
@@ -864,9 +899,12 @@ function renderProgress(model, view) {
       + (chosen ? '<p class="add-autostart__chosen">' + say('add_progress.autostart.chosen',
         { model: chosen.model, steps: chosen.steps.join(', ') || '—' }) + '</p>' : '') + '</div>';
   }
-  // Said only while the start is still on offer: a run that came after all (a
-  // dispatch that timed out yet started one, a start from the card) answers it.
-  var problem = v.autostartProblem && pipelineStage && pipelineStage.state === 'offer'
+  // Said only while the stage is as the problem found it: a start that could
+  // not run, while the start is still on offer (a run that came after all, a
+  // dispatch that timed out yet started one, a start from the card, answers
+  // it); a choice cancelled with the PR, while the stage is skipped.
+  var problem = v.autostartProblem && pipelineStage
+    && pipelineStage.state === (PROBLEM_STAGE[v.autostartProblem.key] || 'offer')
     ? '<p class="add-autostart__problem">' + say('add_progress.autostart.' + v.autostartProblem.key,
       { reason: v.autostartProblem.reason || '' }) + '</p>' : '';
   var focus = '<div class="add-focus add-focus--' + tone + '">'
@@ -1142,6 +1180,11 @@ var PROGRESS_FIXTURES = {
     pipeline: true, pipelineRun: null }), opts: { now: _FX_NOW },
   view: Object.assign({ autostart: { values: { talk_id: _FX_TALK, whisper: true, translate: true, review: false, build: true,
     model: 'claude-fable-5-2' } } }, _FX_VIEW) },
+  pipeline_autostart_setup: { snapshot: _fxSnapshot({ commits: ['raw1'],
+    setupRun: _fxRun(11, 'raw1', { status: 'in_progress', conclusion: null }), pipeline: true }),
+  opts: { now: Date.parse('2026-12-06T10:00:43Z') },
+  view: Object.assign({ autostart: { values: { talk_id: _FX_TALK, whisper: true, translate: true, review: true, build: true,
+    model: 'claude-opus-5-5' } } }, _FX_VIEW) },
   pipeline_autostart_failed: { snapshot: _fxOperator(null), opts: { now: _FX_NOW },
     view: Object.assign({ autostartProblem: { key: 'failed', reason: 'model: claude-retired-1 is not one of the workflow options' } },
       _FX_VIEW) },
@@ -1166,6 +1209,8 @@ if (typeof module !== 'undefined' && module.exports) {
     nextPollMs: nextPollMs,
     createProgressPoller: createProgressPoller,
     fetchPipelineTalk: fetchPipelineTalk,
+    fetchHeadTalk: fetchHeadTalk,
+    autoStartOffered: autoStartOffered,
     autoStartAction: autoStartAction,
     autoStartKey: autoStartKey,
     readAutoStart: readAutoStart,

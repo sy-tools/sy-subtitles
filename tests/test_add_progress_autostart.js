@@ -223,9 +223,71 @@ describe('renderProgress: the auto-start', () => {
     assert.strictEqual(box(render('pipeline_offer', { autostart: { values: { model: 'x' } } })), undefined);
   });
 
-  it('is not offered before the merge, nor while a run goes', () => {
+  it('is not offered to a viewer without the pipeline stage, nor while a run goes', () => {
     assert.strictEqual(box(render('stage2')), undefined);
     assert.strictEqual(box(render('pipeline_running')), undefined);
+  });
+
+  describe('before the merge: from the first view that has the PR', () => {
+    const operator = (name, over) => Object.assign({}, fx(name).snapshot, { pipeline: true }, over);
+    const draw = (snapshot, name, view) => renderProgress(deriveStages(snapshot, fx(name).opts),
+      Object.assign({ t, esc, safeHref, now: fx(name).opts.now, updatedAt: fx(name).opts.now, iconSrc: 'icon.png',
+        talkId: snapshot.talkId }, fx(name).view, view));
+    const closed = (name) => {
+      const snap = operator(name);
+      snap.pull = Object.assign({}, snap.pull, { state: 'closed', merged: false });
+      return snap;
+    };
+
+    it('is offered while the setup runs, while the merge waits, and when the setup failed (a fix can follow)', () => {
+      for (const name of ['stage2', 'action', 'failed']) {
+        const h = draw(operator(name), name);
+        assert.ok(box(h), name);
+        assert.ok(h.includes('data-focus-key="pipeline:autostart"'), name);
+      }
+    });
+
+    it('sits in the focus card of the stage the page is on, under its actions', () => {
+      const h = draw(operator('action'), 'action');
+      const card = /<div class="add-focus [^"]*">.*?<\/div><\/div>/.exec(h)[0];
+      assert.ok(card.indexOf('add-focus__actions') < card.indexOf('data-progress-autostart'), card);
+    });
+
+    it('checked before the merge, the footer says what is waited for, not that the tab can just be closed', () => {
+      const h = draw(operator('stage2'), 'stage2', { autostart: { values: { model: 'claude-fable-5-2', whisper: true } } });
+      assert.ok(/ checked/.test(box(h)));
+      assert.ok(h.includes(esc(I18N.uk['add_progress.note.autostart'])), h);
+      assert.ok(!h.includes(esc(I18N.uk['add_progress.note.leave'])));
+    });
+
+    it('is not offered while the PR is being created: there is no PR to keep the choice by', () => {
+      const m = deriveStages(null, { creating: 'pr', pipeline: true });
+      assert.strictEqual(box(renderProgress(m, Object.assign({ t, esc, safeHref, now: 0, updatedAt: 0, iconSrc: 'i',
+        talkId: '' }, fx('stage2').view))), undefined);
+    });
+
+    it('is not offered on a PR that will not bring the talk to main', () => {
+      assert.strictEqual(box(draw(closed('action'), 'action')), undefined, 'closed unmerged');
+      const notAddTalk = operator('stage2', { commits: ['raw1'], setupRun: fx('stage2').snapshot.setupRun });
+      notAddTalk.setupRun = Object.assign({}, notAddTalk.setupRun, { status: 'completed', conclusion: 'success' });
+      assert.strictEqual(box(draw(notAddTalk, 'stage2')), undefined, 'not an add-talk PR');
+      const other = operator('stage2');
+      other.pull = Object.assign({}, other.pull, { head_ref: 'add-talk/2001-01-01_Other--x--1' });
+      assert.strictEqual(box(draw(other, 'stage2')), undefined, 'another talk\'s PR');
+    });
+
+    it('a choice made before the merge waits through it, and is spent if the PR is closed unmerged', () => {
+      const intent = { values: { model: 'x' } };
+      assert.strictEqual(autoStartAction(deriveStages(operator('action'), fx('action').opts), intent), null);
+      assert.strictEqual(autoStartAction(deriveStages(operator('failed'), fx('failed').opts), intent), null);
+      assert.strictEqual(autoStartAction(deriveStages(closed('action'), fx('action').opts), intent), 'drop');
+    });
+
+    it('a choice spent by a PR closed unmerged says so where the pipeline stage is skipped', () => {
+      const h = draw(closed('action'), 'action', { autostartProblem: { key: 'cancelled' } });
+      assert.ok(h.includes('class="add-autostart__problem"'), h);
+      assert.ok(h.includes(esc(I18N.uk['add_progress.autostart.cancelled'])));
+    });
   });
 
   it('an auto-start that could not run says why on the stage, next to the start', () => {
@@ -238,9 +300,43 @@ describe('renderProgress: the auto-start', () => {
   it('its strings are there in both languages', () => {
     for (const k of ['add_progress.autostart.label', 'add_progress.autostart.chosen', 'add_progress.autostart.failed',
       'add_progress.autostart.refused', 'add_progress.autostart.save', 'add_progress.autostart.unsaved',
-      'add_progress.note.autostart', 'add_progress.note.autostart_stalled']) {
+      'add_progress.note.autostart', 'add_progress.note.autostart_stalled', 'add_progress.autostart.cancelled']) {
       assert.ok(PROGRESS_STRING_KEYS.includes(k), k);
       assert.ok(I18N.uk[k] && I18N.en[k], k);
     }
+  });
+});
+
+describe('fetchHeadTalk: the talk as the PR head has it, for the dialog before the merge', () => {
+  const { fetchHeadTalk } = require('../site/js/add_progress');
+  const API = 'https://api.github.com/repos/sy-tools/sy-subtitles';
+  const b64 = (text) => Buffer.from(text, 'utf8').toString('base64');
+  const routed = (routes, calls) => async (url, init) => {
+    calls.push({ url: url.replace(API, ''), cache: init && init.cache });
+    const route = routes.find((r) => url.includes(r.match));
+    if (!route) throw new Error('unrouted: ' + url);
+    return new Response(JSON.stringify(route.payload), { status: route.status || 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  it('reads the subtree and meta.yaml at the head commit, past the HTTP cache', async () => {
+    const calls = [];
+    const talk = await fetchHeadTalk(API, 'gho_x', TALK, 'head2', { parseYaml: yaml.load, fetchImpl: routed([
+      { match: '/git/trees/head2:talks/' + TALK, payload: { tree: [
+        { path: 'meta.yaml', sha: 'm1', type: 'blob' },
+        { path: 'Talk/source/whisper.json', sha: 'w1', type: 'blob' }] } },
+      { match: '/contents/talks/' + TALK + '/meta.yaml?ref=head2', payload: { content: b64("title: 'X'\nvideos:\n- slug: Talk\n") } },
+    ], calls) });
+    assert.deepStrictEqual(calls.map((c) => c.url).sort(), ['/contents/talks/' + TALK + '/meta.yaml?ref=head2',
+      '/git/trees/head2:talks/' + TALK + '?recursive=1']);
+    assert.ok(calls.every((c) => c.cache === 'no-store'));
+    assert.deepStrictEqual(talk.videos, [{ slug: 'Talk' }]);
+    assert.deepStrictEqual(talk._whisperSha, { Talk: 'w1' });
+  });
+
+  it('a head that has not got the talk yet is a talk with nothing in it: the workflow\'s defaults', async () => {
+    const talk = await fetchHeadTalk(API, 'gho_x', TALK, 'raw1', { parseYaml: yaml.load, fetchImpl: routed([
+      { match: '/git/trees/', status: 404, payload: {} }, { match: '/contents/', status: 404, payload: {} }], []) });
+    assert.deepStrictEqual(talk.videos, []);
+    assert.deepStrictEqual(talk._whisperSha, {});
   });
 });
