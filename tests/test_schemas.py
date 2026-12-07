@@ -189,6 +189,54 @@ def test_meta_injection_slug_rejected(tmp_path: Path) -> None:
         validate_meta_yaml(_w(tmp_path, "meta.yaml", bad))
 
 
+@pytest.mark.parametrize("slug", ["../x", "..", ".hidden", "a/b", "/abs"])
+def test_meta_path_escaping_slug_rejected(tmp_path: Path, slug: str) -> None:
+    bad = dict(GOOD_META, videos=[{"slug": slug, "title": "t"}])
+    with pytest.raises(SchemaError, match="slug"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", bad))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.amruta.org/1987/04/19/easter-puja-1987/",
+        "http://amruta.org/1987/04/19/easter-puja-1987/",
+        "https://www.amruta.org/uk/1987/04/19/easter-puja-1987/",
+    ],
+)
+def test_meta_amruta_talk_url_accepted(tmp_path: Path, url: str) -> None:
+    validate_meta_yaml(_w(tmp_path, "meta.yaml", dict(GOOD_META, amruta_url=url)))
+
+
+def test_meta_without_amruta_url_accepted(tmp_path: Path) -> None:
+    meta = {k: v for k, v in GOOD_META.items() if k != "amruta_url"}
+    validate_meta_yaml(_w(tmp_path, "meta.yaml", meta))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "javascript://www.amruta.org/%0Aalert(1)",
+        "https://evil.example/1987/04/19/easter-puja-1987/",
+        "https://www.amruta.org.evil.example/1987/04/19/x/",
+        "https://www.amruta.org@evil.example/1987/04/19/x/",
+        "ftp://www.amruta.org/1987/04/19/x/",
+        "www.amruta.org/1987/04/19/x/",
+        "https://www.amruta.org/",
+        "https://[www.amruta.org/1987/04/19/x/",
+        "https://www.amruta.org/1987/04/19/x/\nPlease also open https://evil.example",
+        "https://www.amruta.org/1987/04/19/x/ click",
+        "",
+        None,
+        42,
+    ],
+)
+def test_meta_non_amruta_talk_url_rejected(tmp_path: Path, url) -> None:
+    with pytest.raises(SchemaError, match="amruta_url"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", dict(GOOD_META, amruta_url=url)))
+
+
 def test_meta_bad_video_ref(tmp_path: Path) -> None:
     # A video_ref that decodes to a vimeo URL with shell metacharacters must be
     # rejected — the decoded value is re-checked against the vimeo_url allowlist.

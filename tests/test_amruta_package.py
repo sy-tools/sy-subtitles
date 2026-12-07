@@ -137,6 +137,31 @@ def test_email_subject_and_body():
     )
 
 
+def test_email_without_an_amruta_url_has_no_link_line():
+    meta = {k: v for k, v in yaml.safe_load(META).items() if k != "amruta_url"}
+    subject, body = ap.email(meta)
+    assert body == "Jai Shri Mataji!\n\nPlease upload transcript and subtitles for the Easter Puja: Materialism"
+
+
+def test_a_slug_that_leaves_the_talk_directory_is_refused(repo):
+    meta = repo / "talks" / TALK / "meta.yaml"
+    meta.write_text(META + "- slug: ../../escaped\n  title: Escaped\n", encoding="utf-8")
+    with pytest.raises(ap.PackageError, match="slug"):
+        ap.package_files(repo, TALK)
+
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "https://evil.example/1987/04/19/easter-puja-1987/"])
+def test_an_amruta_url_that_is_not_an_amruta_talk_page_is_refused(repo, url):
+    meta = repo / "talks" / TALK / "meta.yaml"
+    meta.write_text(META.replace("https://www.amruta.org/1987/04/19/easter-puja-1987/", url), encoding="utf-8")
+    with pytest.raises(ap.PackageError, match="amruta_url"):
+        ap.load_meta(repo / "talks" / TALK)
+
+
+def test_load_meta_returns_the_validated_meta(repo):
+    assert ap.load_meta(repo / "talks" / TALK)["amruta_url"] == "https://www.amruta.org/1987/04/19/easter-puja-1987/"
+
+
 def test_email_addresses_from_env():
     env = {"AMRUTA_EMAIL_TO": "help@amruta.org", "AMRUTA_EMAIL_CC": "syccua@gmail.com"}
     assert ap.email_addresses(env) == ("help@amruta.org", "syccua@gmail.com")
@@ -189,6 +214,7 @@ def test_append_delivery_creates_then_appends(tmp_path):
 TEXT_ONLY_TALK = "2001-02-03_Text-Only-Talk"
 TEXT_ONLY_META = (
     "title: Text-only talk\ndate: '2001-02-03'\namruta_url: https://www.amruta.org/2001/02/03/text-only-talk/\n"
+    "language: en\n"
 )
 
 

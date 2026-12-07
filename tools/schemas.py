@@ -16,10 +16,13 @@ format is simple enough (`#N | start | end` per line) that a regex suffices.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
+from .amruta_url import talk_key
 from .vimeo_codec import decode_video_source
 from .workflow_validation import (
     InvalidWorkflowInput,
@@ -114,6 +117,21 @@ def validate_whisper_json(path: str) -> dict:
     return data
 
 
+def _check_amruta_url(url: Any, path: str) -> None:
+    # It is a link in the delivery e-mail and on the SPA's talk page, so it must
+    # be an amruta.org page and nothing else: no other scheme, host or text.
+    if (
+        not isinstance(url, str)
+        or re.search(r"\s", url)
+        # talk_key first: it turns a URL urlsplit cannot parse into None.
+        or talk_key(url) is None
+        or urlsplit(url).scheme.lower() not in ("http", "https")
+    ):
+        raise SchemaError(
+            "meta.yaml", path, f"amruta_url {url!r} is not an amruta.org page — omit the key when there is none"
+        )
+
+
 ALLOWED_LANGUAGES = frozenset({"en", "hi", "mr", "fr", "it", "es", "de", "pt", "ru"})
 DATE_RE_LEN = 10  # YYYY-MM-DD
 
@@ -144,6 +162,9 @@ def validate_meta_yaml(path: str) -> dict:
             path,
             f"language {language!r} not in allowed set {sorted(ALLOWED_LANGUAGES)}",
         )
+
+    if "amruta_url" in data:
+        _check_amruta_url(data["amruta_url"], path)
 
     # Optional, but a malformed spec must fail loudly: ignoring it would ship the
     # very remarks it was meant to strip.
