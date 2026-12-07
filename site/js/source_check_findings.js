@@ -229,8 +229,9 @@ function renderSourceAcceptBar(view, o) {
   var t = o.t, esc = o.esc, pkg = a.pkg;
   var lock = _lockHtml(a, o);
   var picked = pkg.keys.length + pkg.missingComment.length;
-  if (!picked && !lock) return '';
+  if (!picked && !lock && !a.error) return '';
   var html = '<div class="src-accept-bar">' + lock;
+  if (a.error) html += '<p class="src-accept-bar__note src-accept-bar__error" role="alert">' + esc(a.error) + '</p>';
   if (picked) {
     html += '<div class="src-accept-bar__row">'
       + '<input type="text" class="src-accept-bar__fill" data-accept-fill value="' + esc(a.fillText || '') + '" placeholder="'
@@ -304,7 +305,7 @@ function renderSourceFindings(view, o) {
       + o.esc(o.t('src_findings.report')) + '</a>';
   }
   var body = _bodyHtml(view, o);
-  if (o.accept && (view.status === 'clean' || view.status === 'attention')) {
+  if (o.accept && view.status !== 'loading' && view.status !== 'error') {
     body += '<div class="src-accept-slot">' + renderSourceAcceptBar(view, o) + '</div>';
   }
   return '<div class="src-findings__head">' + head + '</div>' + body;

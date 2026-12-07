@@ -473,6 +473,19 @@ describe('renderSourceFindings — accepting and revoking', () => {
     assert.match(html, /Revoking also reopens:[\s\S]*Line 4[\s\S]*the end of side one again/);
   });
 
+  it('an_error_is_shown_in_the_bar', () => {
+    const html = renderWith(accept({ error: 'meta.yaml just changed' }));
+    assert.match(html, /<p class="src-accept-bar__note src-accept-bar__error" role="alert">meta.yaml just changed<\/p>/);
+  });
+
+  it('a_check_being_recomputed_still_shows_the_lock_banner', () => {
+    const pr = { number: 9, html_url: 'https://github.com/x/pull/9' };
+    const a = accept({ lock: { state: 'merged_waiting', pr } });
+    a.pkg = buildAcceptPackage({ status: 'pending' }, a.drafts, USER, []);
+    const html = renderSourceFindings({ status: 'pending' }, { t, esc, safeHref, repo: REPO, talkId: ID, accept: a });
+    assert.match(html, /src-accept-lock--merged_waiting/);
+  });
+
   it('a_sending_bar_names_the_step_and_refuses_a_second_click', () => {
     const html = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: 'x' }]], sending: 'pending.commit' }));
     assert.match(html, /<button[^>]*data-accept-send[^>]*aria-disabled="true"[^>]*>pending.commit<\/button>/);
