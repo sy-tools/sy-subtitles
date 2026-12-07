@@ -1881,13 +1881,6 @@ function renderIndex(el) {
     var div = document.createElement('div');
     div.className = 'talk-item' + (isMine ? ' talk-item--mine' : '');
     var dateStr = tk.date || tk.id.substring(0, 10);
-    var badge = '';
-    if (st) {
-      var bc = st.status === 'approved' ? 'approved' : st.status === 'in-progress' ? 'in-review' : 'needs-review';
-      var bt = st.status === 'approved' ? t('badge.approved') : st.status === 'in-progress' ? t('badge.in_review') + (st.reviewer ? ' (' + esc(st.reviewer) + ')' : '') : t('badge.needs_review');
-      var href = safeHref(st.issue_number ? 'https://github.com/' + REPO + '/issues/' + st.issue_number : '#');
-      badge = '<a href="' + href + '" target="_blank" class="review-badge ' + bc + '">' + bt + '</a>';
-    }
     // Which action links to show. View (preview) needs subtitles on a playable
     // video; Review needs any transcript or subtitles; "Take" needs EN+UK
     // transcripts. See js/talk_actions.js.
@@ -1918,7 +1911,7 @@ function renderIndex(el) {
     var workBadges = '';
     if (expertOn() && workItems.length) {
       workBadges = '<span class="work-badges">' + workItems.map(function(w) {
-        return '<a class="work-badge work-badge--' + w.state + '" target="_blank" href="'
+        return '<a class="work-badge work-badge--' + w.state + '" target="_blank" rel="noopener" href="'
           + safeHref(w.url) + '">' + (w.kind === 'pr' ? 'PR ' : '') + '#' + w.number + '</a>';
       }).join('') + '</span>';
     }
@@ -1928,7 +1921,7 @@ function renderIndex(el) {
     // addEventListener below (no raw tk.id in an inline onclick string).
     var amrutaHref = safeHref(tk.amrutaUrl);
     var dateHtml = amrutaHref
-      ? '<a href="' + amrutaHref + '" target="_blank" title="' + esc(t('link.amruta')) + '" style="color:var(--fg5);text-decoration:none;">' + esc(dateStr) + ' &#x2197;</a>'
+      ? '<a href="' + amrutaHref + '" target="_blank" rel="noopener" title="' + esc(t('link.amruta')) + '" style="color:var(--fg5);text-decoration:none;">' + esc(dateStr) + ' &#x2197;</a>'
       : esc(dateStr);
     // A text-only talk has no video: say so up front, before anyone looks for a player.
     if (stages.textOnly) {
@@ -1943,7 +1936,7 @@ function renderIndex(el) {
     var expertHtml = authLogin
       ? ' <button type="button" class="expert-only expert-btn pipe-run-btn" style="display:none;" title="' + esc(t('expert.run_pipeline')) + '" data-i18n-title="expert.run_pipeline">&#x25B6; pipeline</button>'
         + '<span class="pipe-run-slot" data-pipe-talk="' + esc(tk.id) + '">' + pipelineRunChip(tk.id) + '</span>'
-      : ' <a href="' + safeHref('https://github.com/' + REPO + '/actions/workflows/subtitle-pipeline.yml') + '" target="_blank" class="expert-only expert-btn" style="display:none;" title="' + esc(t('expert.copy_and_run')) + '">&#x25B6; pipeline</a>';
+      : ' <a href="' + safeHref('https://github.com/' + REPO + '/actions/workflows/subtitle-pipeline.yml') + '" target="_blank" rel="noopener" class="expert-only expert-btn" style="display:none;" title="' + esc(t('expert.copy_and_run')) + '">&#x25B6; pipeline</a>';
     // A talk the operator holds shows which step it is at, in expert view too.
     var statusBadge = opStep && (opMode || (expertMode && (phase === 'operator' || phase === 'sent')))
       ? renderOperatorBadge(opStep, st) : renderStatusBadge(reviewStatusOf, st, t, esc, safeHref, REPO);
@@ -4891,12 +4884,12 @@ SPA.openPreviewEditor = function() {
         body: t('modal.copied_body_srt'),
         confirmLabel: t('modal.open_github'),
         singleButton: true
-      }).then(function(ok) { if (ok) window.open(url); });
+      }).then(function(ok) { if (ok) window.open(url, '_blank', 'noopener'); });
     }).catch(function() {
-      window.open(url);
+      window.open(url, '_blank', 'noopener');
     });
   } else {
-    window.open(url);
+    window.open(url, '_blank', 'noopener');
   }
 };
 
@@ -5808,10 +5801,10 @@ var withBusyButton = createBusyRunner({
 function ghCreatedDialog(titleKey, res) {
   SPA.confirm({
     title: t(titleKey),
-    body: '<a href="' + safeHref(res.html_url) + '" target="_blank">#' + res.number + '</a>',
+    body: '<a href="' + safeHref(res.html_url) + '" target="_blank" rel="noopener">#' + res.number + '</a>',
     confirmLabel: t('modal.view_on_github'),
     singleButton: true
-  }).then(function(ok) { if (ok) window.open(res.html_url); });
+  }).then(function(ok) { if (ok) window.open(res.html_url, '_blank', 'noopener'); });
 }
 
 // Shared failure path for signed-in write calls. 401 = revoked token → silent
@@ -5851,7 +5844,7 @@ function ghWriteError(err) {
     var burl = 'https://github.com/' + REPO + '/tree/' + err.branch;
     SPA.confirm({
       title: t('pr.failed'),
-      body: esc(msg) + '<br><br><a href="' + safeHref(burl) + '" target="_blank">' + esc(err.branch) + '</a>',
+      body: esc(msg) + '<br><br><a href="' + safeHref(burl) + '" target="_blank" rel="noopener">' + esc(err.branch) + '</a>',
       confirmLabel: 'OK',
       singleButton: true
     });
@@ -6146,7 +6139,7 @@ function toggleSyncDropdown(inf) {
   }
   if (inf.prUrl || inf.branch) {
     item(t('sync.open_pr'), function() {
-      window.open(inf.prUrl || ('https://github.com/' + REPO + '/tree/' + inf.branch));
+      window.open(inf.prUrl || ('https://github.com/' + REPO + '/tree/' + inf.branch), '_blank', 'noopener');
     });
   }
   // Finalize: only meaningful while the PR is still a draft. After it, the
@@ -6234,7 +6227,7 @@ SPA.markerChipClick = function() {
     d.textContent = label; d.onclick = function() { dd.classList.remove('open'); fn(); };
     dd.appendChild(d);
   }
-  if (inf.issueUrl) item(t('marker.open_issue'), function() { window.open(inf.issueUrl); });
+  if (inf.issueUrl) item(t('marker.open_issue'), function() { window.open(inf.issueUrl, '_blank', 'noopener'); });
   if (inf.status === 'pending' || inf.status === 'error' || inf.dirty) {
     item(t('sync.sync_now'), function() { if (markerSync) markerSync.flush({ force: true }); });
   }
@@ -6405,12 +6398,12 @@ function openIssuePage(issueTitle, issueBody) {
         body: t('modal.copied_body_issue'),
         confirmLabel: t('modal.open_github'),
         singleButton: true
-      }).then(function(ok) { if (ok) window.open(shortUrl); });
+      }).then(function(ok) { if (ok) window.open(shortUrl, '_blank', 'noopener'); });
     }).catch(function() {
-      window.open(shortUrl);
+      window.open(shortUrl, '_blank', 'noopener');
     });
   } else {
-    window.open(url);
+    window.open(url, '_blank', 'noopener');
   }
 }
 
@@ -6470,14 +6463,14 @@ SPA.openEditor = function() {
         body: t('modal.copied_body_srt'),
         confirmLabel: t('modal.open_github'),
         singleButton: true
-      }).then(function(ok) { if (ok) window.open(url); });
+      }).then(function(ok) { if (ok) window.open(url, '_blank', 'noopener'); });
     }).catch(function() {
       // Clipboard can reject (document not focused, permission denied) —
       // the edits are NOT exported then; say so instead of a dead button.
       showToast(t('error.clipboard'));
     });
   } else {
-    window.open(url);
+    window.open(url, '_blank', 'noopener');
   }
 };
 
@@ -6631,7 +6624,7 @@ function renderOperatorBadge(stage, st) {
   var text = chip ? t(chip.label) : '';
   var cls = OPERATOR_BADGE_CLASS[stage] || 'in-progress';
   var href = safeHref(operatorIssueUrl(st));
-  if (href) return '<a href="' + href + '" target="_blank" class="review-badge ' + cls + '">' + esc(text) + '</a>';
+  if (href) return '<a href="' + href + '" target="_blank" rel="noopener" class="review-badge ' + cls + '">' + esc(text) + '</a>';
   return '<span class="review-badge ' + cls + '">' + esc(text) + '</span>';
 }
 
