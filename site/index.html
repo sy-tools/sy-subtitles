@@ -5345,8 +5345,18 @@ function sourceAcceptOptions() {
 
 function paintSourceAcceptBar() {
   var slot = document.querySelector('#review-findings .src-accept-slot');
+  var status = document.querySelector('#review-findings .src-accept-status-slot');
   var opts = sourceFindingsRenderOptions();
-  if (slot && opts.accept) slot.innerHTML = renderSourceAcceptBar(reviewState.findingsView, opts);
+  if (!opts.accept) return;
+  if (slot) slot.innerHTML = renderSourceAcceptBar(reviewState.findingsView, opts);
+  if (status) status.innerHTML = renderSourceAcceptStatus(reviewState.findingsView, opts);
+}
+
+// The status card stands above the list; whoever pressed Send at the bottom
+// of a long list is taken to it.
+function showSourceAcceptStatus() {
+  var card = document.querySelector('#review-findings .src-accept-lock');
+  if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function sourceAcceptReportMetaSha(talkId) {
@@ -5474,6 +5484,7 @@ function sendSourceAccept() {
     a.sending = 'pending.working';
     a.error = '';
     paintSourceAcceptBar();
+    showSourceAcceptStatus();
     // The pane's lock may be minutes old: another device can have opened a
     // package since, and two open packages for one talk would conflict.
     return refreshSourceAccept().then(function() {
@@ -5504,6 +5515,7 @@ function sendSourceAcceptNow(a, token, pkg, user, summary) {
       a.lockedKeys = pkg.keys.slice();
       a.showClosed = false;
       paintSourceFindings();
+      showSourceAcceptStatus();
       startSourceAcceptPoll();
     }, function(e) {
       a.sending = null;

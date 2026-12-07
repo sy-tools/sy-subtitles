@@ -443,6 +443,29 @@ describe('renderSourceFindings — accepting and revoking', () => {
     assert.match(html, /data-accept-send[^>]*disabled/);
   });
 
+  it('package_status_stands_above_the_list_with_its_steps', () => {
+    Object.assign(LABELS, { 'src_accept.step_pr': 'PR opened', 'src_accept.step_merge': 'Merge once CI passes',
+      'src_accept.step_check': 'EN check recomputed', 'src_accept.affects': 'Changes the talk meta.yaml',
+      'src_accept.sending_title': 'Sending the package' });
+    const pr = { number: 9, html_url: 'https://github.com/x/pull/9' };
+    const html = renderWith(accept({ lock: { state: 'open', pr } }));
+    assert.ok(html.indexOf('src-accept-lock--open') < html.indexOf('src-findings__list'), 'status first');
+    assert.match(html, /src-accept-lock--open[^"]*is-busy/);
+    assert.match(html, /<li class="src-accept-step is-done">PR opened<\/li><li class="src-accept-step is-running">Merge once CI passes<\/li><li class="src-accept-step">EN check recomputed<\/li>/);
+    assert.match(html, /Changes the talk meta.yaml/);
+    const merged = renderWith(accept({ lock: { state: 'merged_waiting', pr } }));
+    assert.match(merged, /is-done">PR opened[\s\S]*is-done">Merge once CI passes[\s\S]*is-running">EN check recomputed/);
+    const fell = renderWith(accept({ lock: { state: 'check_fell', pr, run: { href: 'https://github.com/x/r/1', state: 'failed' } } }));
+    assert.match(fell, /is-failed">EN check recomputed/);
+    assert.ok(!/src-accept-lock--check_fell[^"]*is-busy/.test(fell));
+  });
+
+  it('a_package_being_sent_shows_its_status_card', () => {
+    const html = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: 'x' }]], sending: 'pending.commit' }));
+    assert.match(html, /src-accept-lock--sending[^"]*is-busy[\s\S]*Sending the package/);
+    assert.match(html, /<li class="src-accept-step is-running">PR opened<\/li>/);
+  });
+
   it('send_is_off_until_the_package_state_is_known', () => {
     const html = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: 'x' }]], lock: { state: 'unknown' } }));
     assert.match(html, /data-accept-send[^>]*disabled/);

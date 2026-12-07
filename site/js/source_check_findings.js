@@ -190,31 +190,59 @@ function _findingHtml(row, o) {
 // not be read. Sending then could open a second package for the talk.
 var _LOCKING = ['unknown', 'open', 'merged_waiting'];
 
-// One flex item for the sentence: the bar's gap would otherwise open between
+// One flex item for the sentence: the card's gap would otherwise open between
 // a link and the full stop after it.
 function _lockText(html) {
   return '<span class="src-accept-lock__text">' + html + '</span>';
 }
 
-function _lockHtml(a, o) {
+// The three things a package waits on, in order; each state says how far it got.
+var _STEPS = ['src_accept.step_pr', 'src_accept.step_merge', 'src_accept.step_check'];
+var _STEP_MARKS = {
+  sending: ['running', '', ''],
+  open: ['done', 'running', ''],
+  merged_waiting: ['done', 'done', 'running'],
+  check_fell: ['done', 'done', 'failed'],
+  closed: ['done', 'failed', ''],
+};
+var _BUSY = ['sending', 'open', 'merged_waiting'];
+
+function _stepsHtml(state, o) {
+  return '<ol class="src-accept-steps">' + _STEPS.map(function (key, i) {
+    var mark = _STEP_MARKS[state][i];
+    return '<li class="src-accept-step' + (mark ? ' is-' + mark : '') + '">' + o.esc(o.t(key)) + '</li>';
+  }).join('') + '</ol>';
+}
+
+// A package changes the talk's meta.yaml and takes minutes: it is announced
+// above the findings, moving while it moves, not as a line under the list.
+function renderSourceAcceptStatus(view, o) {
+  var a = o.accept;
+  if (!a) return '';
   var t = o.t, esc = o.esc, lock = a.lock || { state: 'free' };
+  var state = a.sending ? 'sending' : lock.state;
   var link = _prLinkHtml(lock.pr, o);
-  var body;
-  if (lock.state === 'open') {
-    body = _lockText(esc(t('src_accept.lock_open')).replace('{pr}', link)) + ' <button type="button" class="btn btn--ghost btn--sm" data-accept-cancel>'
+  var head;
+  if (state === 'sending') {
+    head = _lockText(esc(t('src_accept.sending_title')));
+  } else if (state === 'open') {
+    head = _lockText(esc(t('src_accept.lock_open')).replace('{pr}', link)) + ' <button type="button" class="btn btn--ghost btn--sm" data-accept-cancel>'
       + esc(t(a.cancelArmed ? 'src_accept.cancel_confirm' : 'src_accept.cancel')) + '</button>';
-  } else if (lock.state === 'merged_waiting') {
-    body = _lockText(esc(t('src_accept.lock_merged')).replace('{pr}', link));
-  } else if (lock.state === 'check_fell') {
+  } else if (state === 'merged_waiting') {
+    head = _lockText(esc(t('src_accept.lock_merged')).replace('{pr}', link));
+  } else if (state === 'check_fell') {
     var run = lock.run && o.safeHref(lock.run.href || '');
-    body = _lockText(esc(t('src_accept.lock_fell'))
+    head = _lockText(esc(t('src_accept.lock_fell'))
       + (run ? ' <a href="' + run + '" target="_blank" rel="noopener">' + esc(t('src_accept.lock_fell_run')) + '</a>' : ''));
-  } else if (lock.state === 'closed' && a.showClosed) {
-    body = _lockText(esc(t('src_accept.lock_closed')).replace('{pr}', link));
+  } else if (state === 'closed' && a.showClosed) {
+    head = _lockText(esc(t('src_accept.lock_closed')).replace('{pr}', link));
   } else {
     return '';
   }
-  return '<div class="src-accept-lock src-accept-lock--' + esc(lock.state) + '" role="status">' + body + '</div>';
+  var busy = _BUSY.indexOf(state) !== -1;
+  return '<div class="src-accept-lock src-accept-lock--' + esc(state) + (busy ? ' is-busy' : '') + '" role="status">'
+    + '<div class="src-accept-lock__head">' + head + '</div>' + _stepsHtml(state, o)
+    + (busy ? '<p class="src-accept-lock__note">' + esc(t('src_accept.affects')) + '</p>' : '') + '</div>';
 }
 
 function _sendHtml(a, o) {
@@ -235,10 +263,9 @@ function renderSourceAcceptBar(view, o) {
   var a = o.accept;
   if (!a) return '';
   var t = o.t, esc = o.esc, pkg = a.pkg;
-  var lock = _lockHtml(a, o);
   var picked = pkg.keys.length + pkg.missingComment.length;
-  if (!picked && !lock && !a.error) return '';
-  var html = '<div class="src-accept-bar">' + lock;
+  if (!picked && !a.error) return '';
+  var html = '<div class="src-accept-bar">';
   if (a.error) html += '<p class="src-accept-bar__note src-accept-bar__error" role="alert">' + esc(a.error) + '</p>';
   if (picked) {
     html += '<div class="src-accept-bar__row">'
@@ -313,10 +340,12 @@ function renderSourceFindings(view, o) {
       + o.esc(o.t('src_findings.report')) + '</a>';
   }
   var body = _bodyHtml(view, o);
+  var status = '';
   if (o.accept && view.status !== 'loading' && view.status !== 'error') {
+    status = '<div class="src-accept-status-slot">' + renderSourceAcceptStatus(view, o) + '</div>';
     body += '<div class="src-accept-slot">' + renderSourceAcceptBar(view, o) + '</div>';
   }
-  return '<div class="src-findings__head">' + head + '</div>' + body;
+  return '<div class="src-findings__head">' + head + '</div>' + status + body;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -327,5 +356,6 @@ if (typeof module !== 'undefined' && module.exports) {
     fetchSourceCheckReport: fetchSourceCheckReport,
     renderSourceFindings: renderSourceFindings,
     renderSourceAcceptBar: renderSourceAcceptBar,
+    renderSourceAcceptStatus: renderSourceAcceptStatus,
   };
 }

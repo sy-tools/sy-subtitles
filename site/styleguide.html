@@ -602,9 +602,11 @@ state from <code>js/source_accept_state.js</code>). Each finding that can be dec
 (<code>.src-finding__pick</code>) beside its row, never inside the seek button; a picked acceptance opens its
 comment (<code>.src-finding__comment</code>). A finding too short to be named is offered disabled; an order or a
 wording finding is not offered. A finding in a package on its way is <code>.is-locked</code> and says so
-(<code>.src-finding__inflight</code>). The sticky bar (<code>.src-accept-bar</code>, also painted alone by
-<code>renderSourceAcceptBar</code>) fills empty comments, sends the package, and carries the package's state
-(<code>.src-accept-lock--{state}</code>); every state is shown below the pane.</p>
+(<code>.src-finding__inflight</code>, pulsing). The package's state is a card above the list
+(<code>.src-accept-lock--{state}</code>, <code>renderSourceAcceptStatus</code>) with its three steps
+(<code>.src-accept-step</code> <code>.is-done</code> / <code>.is-running</code> / <code>.is-failed</code>); while it
+is busy (<code>.is-busy</code>) a bar sweeps along its top edge. The sticky bar (<code>.src-accept-bar</code>,
+<code>renderSourceAcceptBar</code>) fills empty comments and sends. Every state is shown below the pane.</p>
 <div id="sg-src-accept" class="src-findings sg-card" style="padding:0"></div>
 <div id="sg-src-accept-states"></div>
 
@@ -1189,15 +1191,16 @@ click on the video gives the keys back.</p>
   document.getElementById('sg-src-accept').innerHTML = renderSourceFindings(view,
     opts({ lock: { state: 'open', pr: pr }, lockedKeys: [sourceFindingKey(view.open[2])] }));
   var states = [
+    { sending: 'pending.commit' },
     { lock: { state: 'open', pr: pr }, cancelArmed: true },
     { lock: { state: 'merged_waiting', pr: pr } },
     { lock: { state: 'check_fell', pr: pr, run: { state: 'failed', href: 'https://github.com/sy-tools/sy-subtitles/actions/runs/1' } } },
     { lock: { state: 'closed', pr: pr }, showClosed: true },
-    { sending: 'pending.commit' },
     { error: tr('src_accept.error_stale') },
   ];
   document.getElementById('sg-src-accept-states').innerHTML = states.map(function (st) {
-    return '<div class="sg-card src-findings">' + renderSourceAcceptBar(view, opts(st)) + '</div>';
+    var o = opts(st);
+    return '<div class="sg-card src-findings">' + renderSourceAcceptStatus(view, o) + renderSourceAcceptBar(view, o) + '</div>';
   }).join('');
 })();
 </script>

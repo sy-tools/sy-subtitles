@@ -331,9 +331,38 @@ a.src-check:hover { border-color: var(--fg4); }
 .src-accept-bar__note { margin: 0; color: var(--fg4); font-size: var(--text-sm); }
 .src-accept-bar__error { color: var(--issue-fg); }
 .src-accept-bar__note ul { margin: var(--space-1) 0 0; padding-left: var(--space-6); }
-.src-accept-lock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--fg3); font-size: var(--text-md); }
+.src-accept-lock { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2);
+  margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--border2);
+  border-radius: var(--radius-lg); background: var(--bg2); color: var(--fg3); font-size: var(--text-md); }
 .src-accept-lock a { color: var(--link); }
-.src-accept-lock--check_fell, .src-accept-lock--closed { color: var(--issue-fg); }
+.src-accept-lock__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--fg2); }
+.src-accept-lock--check_fell .src-accept-lock__head, .src-accept-lock--closed .src-accept-lock__head { color: var(--issue-fg); }
+.src-accept-lock__note { margin: 0; color: var(--fg4); font-size: var(--text-sm); }
+/* A package takes minutes and changes the talk: the card moves while it does,
+   so it does not read as a static note. */
+.src-accept-lock.is-busy { border-color: var(--sync-progress); }
+.src-accept-lock.is-busy::before { content: ""; position: absolute; top: 0; left: 0; width: 40%; height: 3px;
+  background: var(--sync-progress); animation: src-accept-sweep 1.6s ease-in-out infinite; }
+@keyframes src-accept-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.src-accept-steps { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; padding: 0;
+  list-style: none; color: var(--fg5); font-size: var(--text-sm); }
+.src-accept-step { display: inline-flex; align-items: center; gap: var(--space-2); }
+.src-accept-step::before { content: ""; flex: none; width: var(--space-3); height: var(--space-3); box-sizing: border-box;
+  border: 1px solid var(--border3); border-radius: var(--radius-pill); }
+.src-accept-step.is-done { color: var(--fg3); }
+.src-accept-step.is-done::before { border-color: var(--sync-progress); background: var(--sync-progress); }
+.src-accept-step.is-running { color: var(--fg); font-weight: 600; }
+.src-accept-step.is-running::before { border-color: var(--sync-progress); background: var(--sync-progress);
+  animation: sy-busy-pulse 1.4s ease-in-out infinite; }
+.src-accept-step.is-failed { color: var(--issue-fg); }
+.src-accept-step.is-failed::before { border-color: var(--issue-fg); background: var(--issue-fg); }
+.src-finding-item.is-locked { box-shadow: inset 3px 0 0 var(--sync-progress); }
+.src-finding-item.is-locked .src-finding__inflight { color: var(--sync-progress); animation: sy-busy-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  /* The bar and the dot stay drawn: they are what separates "working" from "stuck". */
+  .src-accept-lock.is-busy::before { animation: none; width: 100%; opacity: 0.5; }
+  .src-accept-step.is-running::before, .src-finding-item.is-locked .src-finding__inflight { animation: none; }
+}
 .ai-tag { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 10px; background: var(--bg3); color: var(--fg6); border: 1px solid var(--border2); margin-left: 4px; }
 .expert-btn { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; background: var(--bg3); color: var(--fg5); border: 1px solid var(--border2); text-decoration: none; margin-left: 6px; }
 .expert-btn:hover { background: var(--bg4); color: var(--link); }
