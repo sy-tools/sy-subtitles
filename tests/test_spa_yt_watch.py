@@ -12,6 +12,7 @@ import pytest
 
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
     focus_player_frame,
+    keys_away_ringed,
     mock_player_js,
     mock_youtube_js,
     overlay_at,
@@ -166,7 +167,7 @@ def test_the_capture_dot_never_shows_on_the_watch_page(server, page):  # noqa: F
     page.wait_for_function("document.getElementById('view-preview').classList.contains('fs-mode')")
     focus_player_frame(page)
     dot = page.locator("#fs-capture-dot")
-    assert dot.get_attribute("data-keys-away") is not None
+    keys_away_ringed(page)
     assert dot.is_hidden()
 
 
@@ -206,7 +207,7 @@ def test_a_reload_resumes_where_it_was_left_not_where_youtube_was(server, page):
     _handover(server, page, data={**DATA, "t": 125.4})
     page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
     page.evaluate("window._vimeoPlayer._setTime(300)")
-    page.wait_for_timeout(1500)
+    page.wait_for_function("localStorage.getItem(previewPosKey(previewState.talkId, previewState.videoSlug)) === '300'")
     page.reload()
     page.wait_for_function("window._vimeoPlayer && window._vimeoPlayer._currentTime > 0")
     assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 300) < 1

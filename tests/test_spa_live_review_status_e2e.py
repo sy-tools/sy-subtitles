@@ -94,6 +94,8 @@ def test_a_failing_issues_api_keeps_the_file_statuses_and_the_session(server, br
     _serve_issues(pg, seen, CLAIMED_ON_GITHUB, status=500)
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
+    while not seen:  # the route handler runs only while Playwright waits
+        pg.wait_for_timeout(50)
     pg.wait_for_timeout(500)
     assert seen, "the live path was tried"
     assert _in_review_count(pg) == "0"

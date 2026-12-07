@@ -11,6 +11,7 @@ from tests.test_preview_spa import (  # noqa: F401 — fixtures
     GATE_TEST_HASH,
     MOCK_TREE,
     focus_player_frame,
+    keys_away_ringed,
     mock_player_js,
     mock_youtube_js,
     overlay_at,
@@ -248,7 +249,7 @@ def test_the_capture_dot_never_shows_even_while_the_player_holds_the_keys(server
     assert page.evaluate("matchMedia('(hover: hover)').matches")
     focus_player_frame(page)
     dot = page.locator("#fs-capture-dot")
-    assert dot.get_attribute("data-keys-away") is not None
+    keys_away_ringed(page)
     assert dot.is_hidden()
 
 
@@ -303,7 +304,8 @@ def test_keys_reach_the_app_inside_the_static_page(server, page):  # noqa: F811
     page.goto(f"{server}/s/{TOKEN}/")
     app = _app_frame(page)
     app.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
-    app.wait_for_timeout(300)
+    # A seek steps from the time the overlay loop last read, which it reads only once the player is ready.
+    app.wait_for_function("previewState.player && typeof previewState.lastSec === 'number'")
     page.keyboard.press("ArrowRight")
     app.wait_for_function("_vimeoPlayer.getCurrentTime() >= 5")
 
@@ -447,7 +449,7 @@ def test_copying_the_link_with_subtitles_over_the_video(server, page):  # noqa: 
 def test_copying_the_link_with_subtitles_below_from_the_moment_shown(server, page):  # noqa: F811
     _open_preview(page, server)
     page.evaluate("window._vimeoPlayer._setTime(125.6)")
-    page.wait_for_timeout(150)
+    page.wait_for_function("previewState.currentTime === 125.6")
     page.click("#btn-share")
     assert "00:02:05" in page.text_content("#share-time-label")
     page.check("#share-time")
@@ -536,7 +538,7 @@ def test_opening_the_share_menu_closes_the_download_one(server, page):  # noqa: 
 def test_the_link_is_written_within_the_click(server, page):  # noqa: F811
     _open_preview(page, server)
     page.click("#btn-share")
-    page.wait_for_timeout(200)
+    page.wait_for_function("shareTokenCache.token !== ''")
     written = page.evaluate(
         """() => { window._clipText = null; document.getElementById('share-over').click(); return window._clipText; }"""
     )

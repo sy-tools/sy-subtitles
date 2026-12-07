@@ -14,6 +14,7 @@ from tests.test_preview_spa import (  # noqa: F401 — re-exported fixtures
     SPA_URL,
     TOUCH_FS_EVENT_LOG,
     focus_player_frame,
+    keys_away_ringed,
     mock_player_js,
     mock_youtube_js,
     server,
@@ -102,7 +103,7 @@ def test_fullscreen_shows_no_capture_dot_where_there_is_no_keyboard(vimeo, serve
     assert dot.get_attribute("data-flash") is not None
     assert dot.is_hidden()
     focus_player_frame(vimeo)
-    assert dot.get_attribute("data-keys-away") is not None
+    keys_away_ringed(vimeo)
     assert dot.is_hidden()
 
 
