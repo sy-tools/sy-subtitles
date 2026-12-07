@@ -443,6 +443,12 @@ describe('renderSourceFindings — accepting and revoking', () => {
     assert.match(html, /data-accept-send[^>]*disabled/);
   });
 
+  it('send_is_off_until_the_package_state_is_known', () => {
+    const html = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: 'x' }]], lock: { state: 'unknown' } }));
+    assert.match(html, /data-accept-send[^>]*disabled/);
+    assert.ok(!html.includes('src-accept-lock'));
+  });
+
   it('lock_banner_per_state', () => {
     const pr = { number: 9, html_url: 'https://github.com/x/pull/9' };
     const open = renderWith(accept({ lock: { state: 'open', pr } }));

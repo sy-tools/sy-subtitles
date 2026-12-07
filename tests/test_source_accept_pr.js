@@ -35,10 +35,14 @@ function routerFetch(routes, calls) {
   };
 }
 
+const REPO_NAME = 'sy-tools/sy-subtitles';
+
 function pull(number, ref, over) {
   return Object.assign({ number, html_url: 'https://github.com/x/pull/' + number, state: 'open', merged_at: null,
-    merge_commit_sha: null, head: { ref } }, over || {});
+    merge_commit_sha: null, head: { ref, repo: { full_name: REPO_NAME } }, base: { repo: { full_name: REPO_NAME } } }, over || {});
 }
+
+const NO_BRANCHES = { method: 'GET', match: '/git/matching-refs/heads/source-accept/', payload: [] };
 
 function row(over) {
   return Object.assign({ kind: 'not_in_video', video: 'Talk', line: 6, lineEnd: null, text: 'Public Program, day 2, Munich',
@@ -48,7 +52,7 @@ function row(over) {
 describe('findSourceAcceptPrs', () => {
   it('finds_only_this_talks_branches', async () => {
     const calls = [];
-    const f = routerFetch([{ method: 'GET', match: '/pulls?', payload: [
+    const f = routerFetch([NO_BRANCHES, { method: 'GET', match: '/pulls?', payload: [
       pull(9, 'source-accept/' + TALK + 'x--tester--1'),
       pull(8, 'add-talk/' + TALK + '--tester--1'),
       pull(7, 'source-accept/' + TALK + '--tester--120000', { state: 'closed', merged_at: 't', merge_commit_sha: 'c7' }),
@@ -57,12 +61,44 @@ describe('findSourceAcceptPrs', () => {
     assert.deepStrictEqual(found, { openPr: null, lastPr: {
       number: 7, html_url: 'https://github.com/x/pull/7', branch: 'source-accept/' + TALK + '--tester--120000',
       state: 'closed', merged: true, mergeCommitSha: 'c7' } });
-    assert.strictEqual(calls[0].cache, 'no-store');
-    assert.match(calls[0].url, /state=all/);
+    const list = calls.find((c) => c.url.includes('/pulls?'));
+    assert.strictEqual(list.cache, 'no-store');
+    assert.match(list.url, /state=all/);
+  });
+
+  it('an_open_package_older_than_the_window_still_locks', async () => {
+    const calls = [];
+    const branch = 'source-accept/' + TALK + '--a--1';
+    const f = routerFetch([
+      { method: 'GET', match: '/git/matching-refs/heads/source-accept/' + TALK + '--', payload: [{ ref: 'refs/heads/' + branch }] },
+      { method: 'GET', match: '/pulls?state=open&head=' + encodeURIComponent('sy-tools:' + branch), payload: [pull(3, branch)] },
+      { method: 'GET', match: '/pulls?', payload: [] },
+    ], calls);
+    const found = await findSourceAcceptPrs(API, 'tok', TALK, f);
+    assert.strictEqual(found.openPr.number, 3);
+    assert.strictEqual(found.lastPr.number, 3);
+    assert.ok(calls.every((c) => c.cache === 'no-store'));
+  });
+
+  it('a_branch_without_an_open_pr_locks_nothing', async () => {
+    const branch = 'source-accept/' + TALK + '--a--1';
+    const f = routerFetch([
+      { method: 'GET', match: '/git/matching-refs/', payload: [{ ref: 'refs/heads/' + branch }] },
+      { method: 'GET', match: '/pulls?state=open&head=', payload: [] },
+      { method: 'GET', match: '/pulls?', payload: [] },
+    ], []);
+    assert.deepStrictEqual(await findSourceAcceptPrs(API, 'tok', TALK, f), { openPr: null, lastPr: null });
+  });
+
+  it('a_fork_with_a_matching_branch_name_locks_nothing', async () => {
+    const f = routerFetch([NO_BRANCHES, { method: 'GET', match: '/pulls?', payload: [
+      pull(9, 'source-accept/' + TALK + '--a--2', { head: { ref: 'source-accept/' + TALK + '--a--2', repo: { full_name: 'someone/fork' } } }),
+    ] }], []);
+    assert.deepStrictEqual(await findSourceAcceptPrs(API, 'tok', TALK, f), { openPr: null, lastPr: null });
   });
 
   it('open_pr_wins_over_older_merged', async () => {
-    const f = routerFetch([{ method: 'GET', match: '/pulls?', payload: [
+    const f = routerFetch([NO_BRANCHES, { method: 'GET', match: '/pulls?', payload: [
       pull(9, 'source-accept/' + TALK + '--a--2'),
       pull(7, 'source-accept/' + TALK + '--a--1', { state: 'closed', merged_at: 't', merge_commit_sha: 'c7' }),
     ] }], []);

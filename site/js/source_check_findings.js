@@ -186,7 +186,9 @@ function _findingHtml(row, o) {
   return o.accept ? _acceptItemHtml(row, o) : '<li>' + _findingInnerHtml(row, o) + '</li>';
 }
 
-var _LOCKING = ['open', 'merged_waiting'];
+// 'unknown': GitHub has not said yet whether a package is on its way, or could
+// not be read. Sending then could open a second package for the talk.
+var _LOCKING = ['unknown', 'open', 'merged_waiting'];
 
 // One flex item for the sentence: the bar's gap would otherwise open between
 // a link and the full stop after it.

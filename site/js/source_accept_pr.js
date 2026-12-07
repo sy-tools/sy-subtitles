@@ -27,18 +27,44 @@ function _pr(r) {
   };
 }
 
-// The newest packages only: one older than the last fifty PRs has long been
-// settled, and a settled package locks nothing.
+function _repoOf(api) {
+  var m = /\/repos\/([^/]+)\/([^/]+)$/.exec(api);
+  return m ? { owner: m[1], full: m[1] + '/' + m[2] } : { owner: '', full: '' };
+}
+
+// Only this repository's own branches: a fork can name a branch the same way.
+function _ownPackage(r, prefix, repo) {
+  return !!r && !!r.head && String(r.head.ref).indexOf(prefix) === 0
+    && (r.head.repo && r.head.repo.full_name) === repo.full
+    && (!r.base || !r.base.repo || r.base.repo.full_name === repo.full);
+}
+
+// An open package is found by its branch, which lives until the PR merges or
+// is withdrawn, however many PRs were opened since. The recent list only has
+// to tell what became of the newest package, and a merged one stops locking
+// within minutes of its merge.
 function findSourceAcceptPrs(api, token, talkId, fetchImpl) {
   var prefix = _branchPrefix(talkId);
-  return _sapGh.ghJson(api + '/pulls?state=all&sort=created&direction=desc&per_page=50', token, null,
-    _sapGh.freshFetch(fetchImpl))
-    .then(function (list) {
-      var mine = (list || []).filter(function (r) { return r && r.head && String(r.head.ref).indexOf(prefix) === 0; })
-        .map(_pr);
-      var open = mine.filter(function (p) { return p.state === 'open'; })[0] || null;
-      return { openPr: open, lastPr: mine[0] || null };
-    });
+  var repo = _repoOf(api);
+  var fresh = _sapGh.freshFetch(fetchImpl);
+  var branches = _sapGh.ghJson(api + '/git/matching-refs/heads/' + prefix.split('/').map(encodeURIComponent).join('/'),
+    token, null, fresh).then(function (refs) {
+    return Promise.all((refs || []).map(function (r) {
+      var branch = String(r.ref).replace(/^refs\/heads\//, '');
+      return _sapGh.ghJson(api + '/pulls?state=open&head=' + encodeURIComponent(repo.owner + ':' + branch), token, null, fresh);
+    }));
+  });
+  var recent = _sapGh.ghJson(api + '/pulls?state=all&sort=created&direction=desc&per_page=50', token, null, fresh);
+  return Promise.all([branches, recent]).then(function (got) {
+    var mine = (got[1] || []).filter(function (r) { return _ownPackage(r, prefix, repo); }).map(_pr);
+    var open = [].concat.apply([], got[0]).filter(function (r) { return _ownPackage(r, prefix, repo) && r.state === 'open'; })
+      .map(_pr).concat(mine.filter(function (p) { return p.state === 'open'; }))
+      .sort(function (a, b) { return b.number - a.number; });
+    var openPr = open[0] || null;
+    var last = mine[0] || null;
+    if (openPr && (!last || openPr.number >= last.number)) last = openPr;
+    return { openPr: openPr, lastPr: last };
+  });
 }
 
 function metaShaAt(api, token, talkId, ref, fetchImpl) {

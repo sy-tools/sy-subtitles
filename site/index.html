@@ -5323,21 +5323,24 @@ function paintSourceFindings() {
 // reviewState.accept exists only for a writer on the findings pane. The lock
 // is recomputed from GitHub, never kept only here: another device, or this
 // one after a reload, must see the same package on its way.
-var SOURCE_ACCEPT_LOCKING = ['open', 'merged_waiting'];
+// 'unknown' locks too: until GitHub has answered, a send could open a second
+// package for the talk.
+var SOURCE_ACCEPT_LOCKING = ['unknown', 'open', 'merged_waiting'];
 
 function sourceAcceptStart(talkId) {
   var user = ghWriteUser();
   stopSourceAcceptPoll();
   reviewState.accept = user && getAuthToken() ? {
-    talkId: talkId, drafts: createAcceptDrafts(localStorage, talkId), lock: { state: 'free' }, lockedKeys: [],
-    sending: null, cancelArmed: false, showClosed: false, fillText: '', error: '',
+    talkId: talkId, drafts: createAcceptDrafts(localStorage, talkId), lock: { state: 'unknown' }, lockedKeys: [],
+    sending: null, cancelArmed: false, showClosed: false, fillText: '', error: '', readFailed: false,
   } : null;
 }
 
 function sourceAcceptOptions() {
   var a = reviewState.accept, view = reviewState.findingsView;
   if (!a || a.talkId !== reviewState.talkId || !view || view.status === 'loading' || view.status === 'error') return null;
-  return Object.assign({}, a, { pkg: buildAcceptPackage(view, a.drafts, ghWriteUser() || {}, a.lockedKeys) });
+  return Object.assign({}, a, { pkg: buildAcceptPackage(view, a.drafts, ghWriteUser() || {}, a.lockedKeys),
+    error: a.error || (a.readFailed ? t('src_accept.error_read') : '') });
 }
 
 function paintSourceAcceptBar() {
@@ -5371,6 +5374,7 @@ function refreshSourceAccept() {
       var lock = acceptLockState({ openPr: found.openPr, lastPr: last, mergedMetaSha: shas[0], mainMetaSha: shas[1],
         reportMetaSha: sourceAcceptReportMetaSha(talkId), run: sourceCheckRunNow });
       var sent = a.drafts.sent();
+      a.readFailed = false;
       a.lock = lock;
       a.showClosed = lock.state === 'closed' && !!sent && sent.pr === lock.pr.number;
       if (lock.state === 'free' && sent) a.drafts.setSent(null);
@@ -5380,7 +5384,12 @@ function refreshSourceAccept() {
         if (reviewState.accept === a) a.lockedKeys = keys;
       });
     });
-  }).catch(function(e) { console.warn('[SPA] source-accept state not read:', e && e.message); });
+  }).catch(function(e) {
+    console.warn('[SPA] source-accept state not read:', e && e.message);
+    if (reviewState.accept !== a) return;
+    a.lock = { state: 'unknown' };
+    a.readFailed = true;
+  });
 }
 
 var sourceAcceptPoll = null;
@@ -5465,29 +5474,48 @@ function sendSourceAccept() {
     a.sending = 'pending.working';
     a.error = '';
     paintSourceAcceptBar();
-    return sendSourceAcceptPackage(API, token, { talkId: a.talkId, base: BRANCH, pkg: pkg, user: user, summary: summary,
-      onStep: function(step) {
-        a.sending = pendingStepKey(step);
-        var live = document.getElementById('sr-action-status');
-        if (live) live.textContent = t(a.sending);
-        paintSourceAcceptBar();
-      } })
-      .then(function(pr) {
-        if (pr.autoMerge === false) console.warn('[SPA] auto-merge not enabled:', pr.autoMergeError);
+    // The pane's lock may be minutes old: another device can have opened a
+    // package since, and two open packages for one talk would conflict.
+    return refreshSourceAccept().then(function() {
+      if (a.lock.state !== 'free' && a.lock.state !== 'closed' && a.lock.state !== 'check_fell') {
         a.sending = null;
-        a.drafts.setSent({ pr: pr.number, keys: pkg.keys });
-        a.lock = { state: 'open', pr: { number: pr.number, html_url: pr.html_url, branch: pr.branch, state: 'open', merged: false } };
-        a.lockedKeys = pkg.keys.slice();
-        a.showClosed = false;
         paintSourceFindings();
         startSourceAcceptPoll();
-      }, function(e) {
-        a.sending = null;
-        if (e && (e.status === 401 || e.status === 403)) ghWriteError(e);
-        a.error = sourceAcceptErrorText(e);
-        paintSourceAcceptBar();
-      });
+        return;
+      }
+      return sendSourceAcceptNow(a, token, pkg, user, summary);
+    });
   });
+}
+
+function sendSourceAcceptNow(a, token, pkg, user, summary) {
+  return sendSourceAcceptPackage(API, token, { talkId: a.talkId, base: BRANCH, pkg: pkg, user: user, summary: summary,
+    onStep: function(step) {
+      a.sending = pendingStepKey(step);
+      var live = document.getElementById('sr-action-status');
+      if (live) live.textContent = t(a.sending);
+      paintSourceAcceptBar();
+    } })
+    .then(function(pr) {
+      if (pr.autoMerge === false) console.warn('[SPA] auto-merge not enabled:', pr.autoMergeError);
+      a.sending = null;
+      a.drafts.setSent({ pr: pr.number, keys: pkg.keys });
+      a.lock = { state: 'open', pr: { number: pr.number, html_url: pr.html_url, branch: pr.branch, state: 'open', merged: false } };
+      a.lockedKeys = pkg.keys.slice();
+      a.showClosed = false;
+      paintSourceFindings();
+      startSourceAcceptPoll();
+    }, function(e) {
+      a.sending = null;
+      if (e && (e.status === 401 || e.status === 403)) ghWriteError(e);
+      // A send can fail after its PR was made (a timeout on the last call):
+      // GitHub, not this page, says whether a package is now on its way.
+      return refreshSourceAccept().then(function() {
+        a.error = sourceAcceptErrorText(e);
+        paintSourceFindings();
+        startSourceAcceptPoll();
+      });
+    });
 }
 
 function cancelSourceAccept() {

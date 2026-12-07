@@ -292,6 +292,7 @@ def test_the_switcher_opens_the_player_at_the_previews_time(server, page):  # no
     assert page.is_visible("#btn-sync-player")
 
 
+REPO_NAME = "sy-tools/sy-subtitles"
 META = "title: Test Talk\ndate: '2001-01-01'\nvideos:\n- slug: Test-Video\n- slug: Test-Video-2\n"
 META_SHA = INPUTS[f"talks/{TALK}/meta.yaml"]
 
@@ -303,6 +304,7 @@ class FakeGitHub:
         self.pulls = list(pulls)
         self.metas = {"main": (META, META_SHA), **(metas or {})}
         self.writes = []
+        self.fail_reads = False
 
     def handle(self, route):
         req = route.request
@@ -314,8 +316,21 @@ class FakeGitHub:
             self.writes.append((method, path, body))
         if method == "GET" and path == "/repos/sy-tools/sy-subtitles":
             return _json(route, 200, {"permissions": {"push": True}})
+        if method == "GET" and "/git/matching-refs/heads/" in path:
+            prefix = path.split("/git/matching-refs/heads/", 1)[1].replace("%2F", "/")
+            refs = [
+                pr["head"]["ref"] for pr in self.pulls if pr["state"] == "open" and pr["head"]["ref"].startswith(prefix)
+            ]
+            return _json(route, 200, [{"ref": "refs/heads/" + r} for r in refs])
         if method == "GET" and path.endswith("/pulls"):
-            return _json(route, 200, self.pulls)
+            if self.fail_reads:
+                return _json(route, 500, {"message": "Server Error"})
+            params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+            pulls = self.pulls
+            if "head" in params:
+                branch = params["head"].replace("%3A", ":").replace("%2F", "/").split(":", 1)[1]
+                pulls = [pr for pr in pulls if pr["head"]["ref"] == branch and pr["state"] == "open"]
+            return _json(route, 200, pulls)
         if method == "GET" and path.endswith(f"/contents/talks/{TALK}/meta.yaml"):
             ref = dict(p.split("=", 1) for p in query.split("&") if "=" in p).get("ref", "main")
             ref = ref.replace("%2F", "/")
@@ -337,7 +352,8 @@ class FakeGitHub:
                 "state": "open",
                 "merged_at": None,
                 "merge_commit_sha": None,
-                "head": {"ref": body["head"]},
+                "head": {"ref": body["head"], "repo": {"full_name": REPO_NAME}},
+                "base": {"repo": {"full_name": REPO_NAME}},
             }
             self.pulls.insert(0, pr)
             return _json(route, 201, pr)
@@ -439,7 +455,8 @@ def _open_package(declared_text):
         "state": "open",
         "merged_at": None,
         "merge_commit_sha": None,
-        "head": {"ref": branch},
+        "head": {"ref": branch, "repo": {"full_name": REPO_NAME}},
+        "base": {"repo": {"full_name": REPO_NAME}},
     }
     return FakeGitHub(pulls=[pr], metas={branch: (meta, "branch-sha")})
 
@@ -469,3 +486,29 @@ def test_cancel_unlocks_and_keeps_comments(server, page):  # noqa: F811
     assert [m for m, p, _ in github.writes if "/pulls/11" in p or "/git/refs/heads/" in p] == ["PATCH", "DELETE"]
     assert not _pick(page, 12).locator("input[type=checkbox]").is_disabled()
     assert _pick(page, 12).locator("textarea").input_value() == "tape note"
+
+
+def test_a_failed_read_keeps_send_off_and_says_so(server, page):  # noqa: F811
+    github = FakeGitHub()
+    github.fail_reads = True
+    _wire_writer(page, github)
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").fill("x")
+    page.wait_for_selector(".src-accept-bar__error", timeout=WAIT_MS)
+    assert page.is_disabled("[data-accept-send]")
+
+
+def test_send_rechecks_github_and_refuses_when_another_package_opened(server, page):  # noqa: F811
+    github = FakeGitHub()
+    _wire_writer(page, github)
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").fill("x")
+    page.wait_for_function("() => !document.querySelector('[data-accept-send]').disabled", timeout=WAIT_MS)
+    github.pulls.extend(_open_package("A passage the subtitles lack").pulls)
+    github.metas.update(_open_package("A passage the subtitles lack").metas)
+    page.click("[data-accept-send]")
+    page.wait_for_selector(".src-accept-lock--open", timeout=WAIT_MS)
+    assert "PR #9" in page.inner_text(".src-accept-lock--open")
+    assert [(m, p) for m, p, _ in github.writes if m == "PUT" or p.endswith("/pulls")] == []
