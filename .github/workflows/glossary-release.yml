@@ -27,6 +27,12 @@ jobs:
             CHANGED=true
           else
             NUM=${LATEST#glossary-v}
+            # Bash arithmetic reads a name as a variable: a non-number would
+            # quietly count from 1 again.
+            if ! [[ "$NUM" =~ ^[0-9]+$ ]]; then
+              echo "::error::latest glossary tag '$LATEST' does not end in a number"
+              exit 1
+            fi
             NEXT="glossary-v$((NUM + 1))"
             # A manual dispatch must not cut an empty release.
             if git diff --quiet "$LATEST" HEAD -- glossary/; then

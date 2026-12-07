@@ -522,14 +522,8 @@ jobs:
             exit 1
           fi
 
-          EN_COUNT=$(python3 -c "
-          from tools.align_uk import load_transcript
-          print(len(load_transcript('$EN')))
-          ")
-          UK_COUNT=$(python3 -c "
-          from tools.align_uk import load_transcript
-          print(len(load_transcript('$UK')))
-          ")
+          EN_COUNT=$(python3 -c "import sys; from tools.align_uk import load_transcript; print(len(load_transcript(sys.argv[1])))" "$EN")
+          UK_COUNT=$(python3 -c "import sys; from tools.align_uk import load_transcript; print(len(load_transcript(sys.argv[1])))" "$UK")
 
           echo "EN paragraphs: $EN_COUNT"
           echo "UK paragraphs: $UK_COUNT"
@@ -670,19 +664,21 @@ jobs:
         if: "!cancelled() && steps.undo_translate.outcome != 'failure' && steps.undo_review.outcome != 'failure'"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TALK_DIR: talks/${{ matrix.talk_id }}
         run: |
-          TALK_DIR="talks/${{ matrix.talk_id }}"
           GTAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null || echo "pre-release")
-          python3 -c "
-          import json
+          export GTAG
+          python3 - <<'PY'
+          import json, os
           from pathlib import Path
-          p = Path('$TALK_DIR/glossary.json')
+          p = Path(os.environ['TALK_DIR']) / 'glossary.json'
+          tag = os.environ['GTAG']
           data = json.loads(p.read_text()) if p.exists() else {}
-          data['translated_with'] = '$GTAG'
-          data['reviewed_with'] = '$GTAG'
+          data['translated_with'] = tag
+          data['reviewed_with'] = tag
           p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
-          print(f'Glossary version: $GTAG')
-          "
+          print(f'Glossary version: {tag}')
+          PY
 
       - name: Upload translation artifacts
         if: "!cancelled() && steps.undo_translate.outcome != 'failure' && steps.undo_review.outcome != 'failure'"
@@ -1182,7 +1178,7 @@ jobs:
           TIMING_SOURCE: ${{ matrix.timing_source }}
           SLICE: ${{ matrix.slice }}
         run: |
-          N=$(python3 -c "import json; print(len(json.load(open('talks/${TALK_ID}/${VIDEO_SLUG}/work/uk_blocks.json'))))")
+          N=$(python3 -c "import json, sys; print(len(json.load(open(sys.argv[1]))))" "talks/${TALK_ID}/${VIDEO_SLUG}/work/uk_blocks.json")
           # Whisper mode times every UK block. In en-srt mode the builder may
           # skip blocks with no EN counterpart, and a slice skips every block
           # another video speaks: the count is then only an upper bound.
@@ -1723,7 +1719,7 @@ jobs:
             else
               READ_STEP="Watch the video with subtitles, review the translation"
             fi
-            META_TITLE=$(python3 -c "import yaml; print(yaml.safe_load(open('talks/$TALK_ID/meta.yaml'))['title'])" 2>/dev/null || echo "$TALK_ID")
+            META_TITLE=$(python3 -c "import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))['title'])" "talks/$TALK_ID/meta.yaml" 2>/dev/null || echo "$TALK_ID")
             gh issue create \
               --title "Review: $TALK_ID" \
               --label "review:pending,talk-review" \
