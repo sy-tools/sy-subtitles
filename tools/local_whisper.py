@@ -101,7 +101,9 @@ def check_downloader() -> None:
     is then silently unused, so yt-dlp itself is asked.
     """
     listing = subprocess.run(
-        [sys.executable, "-m", "yt_dlp", "--list-impersonate-targets"], capture_output=True, text=True
+        [sys.executable, "-m", "yt_dlp", "--ignore-config", "--list-impersonate-targets"],
+        capture_output=True,
+        text=True,
     )
     usable = [line for line in listing.stdout.splitlines() if "curl_cffi" in line and "(unavailable)" not in line]
     if listing.returncode != 0 or not usable:
@@ -117,6 +119,7 @@ def download_audio(url: str, dest_dir) -> Path:
         sys.executable,
         "-m",
         "yt_dlp",
+        "--ignore-config",
         "--no-progress",
         *provider_flags(url),
         "-f",
