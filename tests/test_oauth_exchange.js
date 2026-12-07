@@ -165,7 +165,11 @@ describe('handleRevoke', () => {
 describe('handleRequest', () => {
   it('sends /revoke to the revoke handler and everything else to the exchange', async () => {
     const seen = [];
-    const f = async (url) => { seen.push(url); return new Response(url.includes('api.github.com') ? null : JSON.stringify({ access_token: 'gho_x' }), { status: url.includes('api.github.com') ? 204 : 200 }); };
+    const f = async (url) => {
+      seen.push(url);
+      const revoke = url.startsWith('https://api.github.com/');
+      return new Response(revoke ? null : JSON.stringify({ access_token: 'gho_x' }), { status: revoke ? 204 : 200 });
+    };
     assert.strictEqual((await handleRequest(revokeReq({}), ENV, f)).status, 204);
     assert.strictEqual((await handleRequest(req({}), ENV, f)).status, 200);
     assert.deepStrictEqual(seen, ['https://api.github.com/applications/Iv1.test/token', 'https://github.com/login/oauth/access_token']);
