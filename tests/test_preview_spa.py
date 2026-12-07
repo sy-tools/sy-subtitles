@@ -3590,8 +3590,7 @@ class TestPreviewEditMode:
     def test_add_edit_creates_item_and_pauses(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")  # same button, label now "Edit"
         count = page.locator(".edit-item").count()
         assert count == 1
@@ -3601,8 +3600,7 @@ class TestPreviewEditMode:
     def test_add_edit_initial_text_equals_original(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         text = page.locator(".edit-item .edited").first.inner_text().strip()
         assert text == "Перший субтитр"
@@ -3610,8 +3608,7 @@ class TestPreviewEditMode:
     def test_add_edit_focuses_contenteditable(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         focused = page.evaluate("document.activeElement.classList.contains('edited')")
@@ -3620,12 +3617,10 @@ class TestPreviewEditMode:
     def test_add_edit_existing_block_does_not_duplicate(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.keyboard.press("Escape")  # blur
-        page.evaluate("window._vimeoPlayer._setTime(3)")  # still inside block 0 (1000-5000)
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 3)  # still inside block 0 (1000-5000)
         page.click("#btn-mark")
         count = page.locator(".edit-item").count()
         assert count == 1
@@ -3633,8 +3628,7 @@ class TestPreviewEditMode:
     def test_add_edit_no_active_subtitle_does_nothing(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(5.5)")  # gap between blocks
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 5.5)  # gap between blocks
         page.click("#btn-mark")
         count = page.locator(".edit-item").count()
         assert count == 0
@@ -3642,8 +3636,7 @@ class TestPreviewEditMode:
     def test_edit_text_persists_to_storage(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         # Type new text into focused contenteditable.
@@ -3659,8 +3652,7 @@ class TestPreviewEditMode:
     def test_edit_equal_to_original_removes_entry(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -3680,8 +3672,7 @@ class TestPreviewEditMode:
     def test_edit_enter_resumes_video(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         assert page.evaluate("window._vimeoPlayer._paused") is True
@@ -3693,8 +3684,7 @@ class TestPreviewEditMode:
     def test_delete_edit_row_removes_from_storage(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -3727,8 +3717,7 @@ class TestPreviewEditMode:
     def test_create_issue_edit_mode_body_has_before_after(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3753,8 +3742,7 @@ class TestPreviewEditMode:
     def test_open_preview_editor_clipboards_rebuilt_srt(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3787,8 +3775,7 @@ class TestPreviewEditMode:
         the 'final/uk.srt in opened' substring check."""
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -3840,8 +3827,7 @@ class TestPreviewEditMode:
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
         # Edit block 0 ("Перший субтитр") via UI, block 1 ("Другий субтитр") via state.
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3876,8 +3862,7 @@ class TestPreviewEditMode:
         subtly normalizing the source file."""
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(7)")  # inside block 2 (6–10s)
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 7)  # inside block 2 (6–10s)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3932,8 +3917,7 @@ class TestPreviewEditMode:
         """Edit block 0 to 'ПЕРШИЙ_НОВ' via the UI, trigger openPreviewEditor,
         return the captured clipboard text."""
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4092,8 +4076,7 @@ class TestPreviewEditMode:
         page.wait_for_function("previewState.srtLang === 'en'", timeout=5000)
 
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4136,8 +4119,7 @@ class TestPreviewEditMode:
         page.wait_for_function("previewState.srtLang === 'en'", timeout=5000)
 
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4174,8 +4156,7 @@ class TestPreviewEditMode:
 
         # Plant a UK edit through the real UI flow.
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4213,8 +4194,7 @@ class TestPreviewEditMode:
     def test_overlay_reflects_edited_text_during_playback(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         # Overwrite the edit text.
@@ -4225,16 +4205,14 @@ class TestPreviewEditMode:
         """)
         page.wait_for_timeout(50)
         # Drive the player timeupdate to re-render overlay.
-        page.evaluate("window._vimeoPlayer._setTime(3)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 3)
         overlay = page.evaluate("document.getElementById('subtitle-overlay').textContent")
         assert overlay == "Відредагований субтитр"
 
     def test_overlay_falls_back_to_original_when_edit_reverted(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -4242,8 +4220,7 @@ class TestPreviewEditMode:
           el.dispatchEvent(new Event('input', { bubbles: true }));
         """)
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(3)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 3)
         overlay = page.evaluate("document.getElementById('subtitle-overlay').textContent")
         assert overlay == "Перший субтитр"
 
@@ -4279,8 +4256,7 @@ class TestPreviewEditMode:
         page.add_init_script(self.CLEAR_ALL_EVENT_LOG)
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -4300,6 +4276,13 @@ class TestPreviewEditMode:
         assert count == 0
         canon = page.evaluate(f"JSON.parse(localStorage.getItem('{CANON_UK_KEY}') || 'null') || {{}}")
         assert canon == {}
+
+
+def _seek_with_srt(page, sec):
+    """Mark and Edit act on the loaded SRT and on the time the overlay loop
+    last read; both land after the player shows, later still on a loaded runner."""
+    page.wait_for_function("previewState.subtitles.length > 0")
+    drawn_at(page, sec)
 
 
 class TestIndexSingleLink:
@@ -4399,7 +4382,7 @@ class TestReviewSrtLangDropdowns:
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
         page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
 
     def test_manifest_has_src_srt_langs(self, server, page):
         """buildManifest should populate _srcSrtLangs from source/*.srt."""
@@ -4445,7 +4428,7 @@ class TestReviewSrtLangDropdowns:
         """switchSrtLang should save choice to localStorage."""
         self._goto_review_srt(server, page)
         page.evaluate("SPA.switchSrtLang('right', 'en')")
-        page.wait_for_timeout(500)
+        page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
         saved = page.evaluate("localStorage.getItem('sy_review_srt_right_2001-01-01_Test-Talk')")
         assert saved == "en"
 
@@ -4705,7 +4688,7 @@ class TestPreviewVideoSwitcher:
     def test_switcher_changes_route(self, server, page):
         _goto_preview_video(page, server)
         page.select_option("#preview-video-select", "Test-Video-2")
-        page.wait_for_timeout(500)
+        page.wait_for_url(re.compile("Test-Video-2"))
         assert "Test-Video-2" in page.url
 
 
@@ -4829,7 +4812,7 @@ class TestAddTalkForm:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
 
     def test_form_prefilled_from_bookmarklet_data(self, server, page):
         self._open_add_form(page, server)
@@ -4884,7 +4867,7 @@ class TestAddTalkForm:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
 
         yaml_text = page.locator("#add-preview").text_content()
         # The colon-bearing video title must be quoted in the rendered preview.
@@ -5152,7 +5135,7 @@ class TestBookmarkletExtraction:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
         meta = yaml.safe_load(page.locator("#add-preview").text_content())
         yt, vimeo = meta["videos"]
         assert yt["video_ref"].startswith("r2") and vimeo["video_ref"].startswith("r1"), meta["videos"]
@@ -5189,7 +5172,7 @@ class TestBookmarkletExtraction:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
         preview = page.locator("#add-preview")
         old_ref = yaml.safe_load(preview.text_content())["videos"][0]["video_ref"]
         errors = page.locator("#add-videos .field-error")
@@ -5443,7 +5426,7 @@ class TestStickyHeaders:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(500)
+        page.wait_for_function("previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
 
     def test_freshness_bar_is_sticky(self, server, page):
         self._goto_review(server, page)
@@ -5561,7 +5544,7 @@ class TestPreviewOnPhone:
         page.set_viewport_size({"width": width, "height": height})
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(500)
+        page.wait_for_function("previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
 
     def test_video_box_is_no_taller_than_the_width_allows(self, server, page):
         self._goto_preview(server, page, 390, 844)
@@ -6698,7 +6681,7 @@ class TestEndFreeze:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(1000)
+        page.wait_for_function("previewState._duration > 0")
 
     def _enter_fs(self, page):
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
@@ -6870,14 +6853,12 @@ class TestClearAllCount:
 
     def test_clear_all_btn_shows_count(self, server, page):
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         btn = page.locator("#btn-clear-all")
         assert btn.is_visible()
         assert "(1)" in (btn.text_content() or "")
-        page.evaluate("window._vimeoPlayer._setTime(7)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 7)
         page.click("#btn-mark")
         assert "(2)" in (btn.text_content() or "")
 
@@ -6891,8 +6872,7 @@ class TestEditItemLayout:
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_selector(".edit-item")
 
@@ -6947,8 +6927,7 @@ class TestDestructiveButtonsInSync:
         the UI communicates 'destructive action' consistently."""
         self._goto_preview(server, page)
         # Make clear-all visible by adding a marker.
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         clear_bg = page.evaluate("getComputedStyle(document.getElementById('btn-clear-all')).backgroundColor")
         self._goto_review_with_edit(server, page)
@@ -7064,8 +7043,7 @@ class TestClipboardCopyDialog:
         _goto_preview_video(page, server)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -7154,8 +7132,7 @@ class TestClipboardCopyDialog:
         _goto_preview_video(page, server)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -8266,8 +8243,7 @@ class TestEditFieldHygiene:
         _goto_preview_video(page, server)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.keyboard.type("Перший рядок")
