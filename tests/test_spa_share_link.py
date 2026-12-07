@@ -181,6 +181,18 @@ def test_a_branch_merged_and_gone_falls_back_to_main(server, page):  # noqa: F81
 
 
 @YT
+@pytest.mark.parametrize("ref", ["f" * 40, "refs/pull/1/head"])
+def test_a_link_naming_a_commit_or_a_pull_ref_shows_main(server, page, ref):  # noqa: F811
+    asked = _route_trees(page, {ref: dict(MOCK_TREE, sha="f" * 40), "main": MOCK_TREE})
+    page.goto(f"{server}/index.html")
+    enc = _enc_branch(page, ref)
+    _open(page, server, f"b={enc}")
+    assert ref not in asked
+    assert asked[-1] == "main"
+    assert overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
 def test_edits_kept_on_this_device_are_not_shown(server, page):  # noqa: F811
     page.add_init_script(
         f"localStorage.setItem('srt_edits_{TALK}_{VIDEO}_uk', JSON.stringify({{'0': 'Локальна правка'}}))"

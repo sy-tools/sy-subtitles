@@ -25,9 +25,12 @@
   var TOKEN_RE = /^[0-9a-f]{10}$/;
   var SHARE_HASH_RE = /^#\/s\/([^/?#]*)(?:\?(.*))?$/;
   var LANG_RE = /^[a-z]{2}$/;
-  // What git allows in a branch name, less what no branch of this repo uses;
-  // a decoded name is checked against it before it goes into a URL path.
+  // What git allows in a branch name, less what no branch of this repo uses.
   var BRANCH_RE = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
+  // GitHub resolves a commit sha (also abbreviated) or a ref outside
+  // refs/heads in the same URL position as a branch, and through this
+  // repository's own URLs it reaches commits of any fork in its network.
+  var NOT_A_BRANCH_HEAD_RE = /^(?:[0-9a-fA-F]{4,}|refs|pull)$/;
   var KEY = 'sahaja-yoga-subtitles';
   var DEFAULTS = { branch: 'main', lang: 'uk', scale: 1, time: null, layout: 'overlay', theme: 'auto' };
   var THEME_CODES = { dark: 'd', light: 'l' };
@@ -74,6 +77,23 @@
     return toB64url(xorReverse(Array.prototype.slice.call(utf8(String(name)))).reverse());
   }
 
+  // A segment starting with a dot (git refuses one in a branch name) would be
+  // resolved by the browser as . or .. and walk the URL out of the repository.
+  function isOrdinaryBranch(name) {
+    if (typeof name !== 'string' || !BRANCH_RE.test(name)) return false;
+    var segments = name.split('/');
+    if (NOT_A_BRANCH_HEAD_RE.test(segments[0])) return false;
+    return segments.every(function (s) { return s.charAt(0) !== '.'; });
+  }
+
+  function safeBranch(name) {
+    return isOrdinaryBranch(name) ? name : DEFAULTS.branch;
+  }
+
+  function branchPath(name) {
+    return String(name).split('/').map(encodeURIComponent).join('/');
+  }
+
   function decodeBranch(text) {
     if (!text || !/^[A-Za-z0-9_-]+$/.test(text)) return null;
     var name;
@@ -82,8 +102,7 @@
     } catch (e) {
       return null;
     }
-    if (!BRANCH_RE.test(name) || name.split('/').indexOf('..') !== -1) return null;
-    return name;
+    return isOrdinaryBranch(name) ? name : null;
   }
 
   function shareQuery(opts) {
@@ -177,7 +196,7 @@
   }
 
   function treeUrl(api, ref) {
-    return api + '/git/trees/' + ref.split('/').map(encodeURIComponent).join('/') + '?recursive=1';
+    return api + '/git/trees/' + branchPath(ref) + '?recursive=1';
   }
 
   // The shared branch's tree, or main's once that branch is gone: a branch is
@@ -349,6 +368,9 @@
     shareToken: shareToken,
     encodeBranch: encodeBranch,
     decodeBranch: decodeBranch,
+    isOrdinaryBranch: isOrdinaryBranch,
+    safeBranch: safeBranch,
+    branchPath: branchPath,
     shareUrl: shareUrl,
     isShareHash: isShareHash,
     parseShareHash: parseShareHash,

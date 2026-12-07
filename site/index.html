@@ -755,11 +755,11 @@ function deriveRepo(hostname, pathname, search) {
 var REPO = deriveRepo();
 function getBranchFromURL() {
   var params = new URLSearchParams(location.search);
-  return params.get('branch') || 'main';
+  return ShareLink.safeBranch(params.get('branch'));
 }
 var BRANCH = getBranchFromURL();
-var RAW = 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH;
 var RAW_ROOT = 'https://raw.githubusercontent.com/' + REPO;
+var RAW = RAW_ROOT + '/' + ShareLink.branchPath(BRANCH);
 // Content that has a blob sha in the manifest is read at the manifest's commit
 // (js/manifest_fetch.js rawFileUrl): the branch URL can be answered from a CDN
 // copy older than the push, whatever query it carries.
@@ -1329,7 +1329,7 @@ function loadManifest() {
     return cache;
   }
 
-  return fetchRepoRead(API + '/git/trees/' + BRANCH + '?recursive=1', { headers: headers })
+  return fetchRepoRead(API + '/git/trees/' + ShareLink.branchPath(BRANCH) + '?recursive=1', { headers: headers })
     .then(function(r) {
       if (r.status === 401 && hadToken) {
         // Revoked/invalid token: silently sign out and retry unauthenticated

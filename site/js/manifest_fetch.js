@@ -63,7 +63,7 @@ function isCommitSha(commit) {
 // it once per content (a short prefix is unsafe across commits). A branch read
 // carries no version: its CDN copy may lag a push by minutes.
 function rawFileUrl(rawRoot, commit, branch, path, blobSha) {
-  if (!isCommitSha(commit)) return rawRoot + '/' + branch + '/' + path;
+  if (!isCommitSha(commit)) return rawRoot + '/' + branch.split('/').map(encodeURIComponent).join('/') + '/' + path;
   return rawRoot + '/' + commit + '/' + path + (blobSha ? '?v=' + blobSha : '');
 }
 
