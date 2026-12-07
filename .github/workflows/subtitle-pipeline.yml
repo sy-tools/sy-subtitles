@@ -124,10 +124,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 env:
   # Push-triggered runs have no inputs context — fall back to the default.
@@ -160,6 +157,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Install pyyaml
         run: pip install pyyaml
@@ -306,6 +304,10 @@ jobs:
       matrix: ${{ fromJson(needs.discover.outputs.whisper_matrix) }}
       fail-fast: false
     uses: ./.github/workflows/whisper.yml
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
     # Without `inherit` the called workflow cannot mint the bot App token and
     # opens its PR with GITHUB_TOKEN — whose CI waits for a person.
     # tests/test_bot_pr_app_token.py
@@ -709,6 +711,8 @@ jobs:
       captions_fetched: ${{ steps.captions.outputs.fetched }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: git pull --rebase
 
       - name: Download translation artifacts
@@ -1392,6 +1396,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -1469,6 +1475,10 @@ jobs:
     # prepare-build is here for its captions_fetched and build_matrix
     # outputs; it already precedes this job through build-timecodes.
     needs: [discover, translate-and-review, prepare-build, build-timecodes]
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     if: |
       inputs.dry_run != true && always() &&
       !cancelled() &&

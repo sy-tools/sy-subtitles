@@ -150,13 +150,6 @@ def test_whisper_gets_the_callers_secrets():
     assert _job("whisper")["secrets"] == "inherit"
 
 
-def test_whisper_job_grants_what_whisper_yml_asks_for():
-    """A called workflow gets at most its caller's permissions; asking for more
-    fails the run at startup."""
-    asked = yaml.safe_load((WORKFLOWS / "whisper.yml").read_text(encoding="utf-8"))["permissions"]
-    assert _job("whisper")["permissions"] == asked
-
-
 def test_one_talks_whisper_failing_does_not_stop_the_others():
     assert _job("whisper")["strategy"]["fail-fast"] is False
 

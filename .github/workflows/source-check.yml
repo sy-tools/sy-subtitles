@@ -125,6 +125,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: read
     uses: ./.github/workflows/whisper.yml
     # Without `inherit` the called workflow cannot mint the bot App token and
     # opens its PR with GITHUB_TOKEN — whose CI waits for a person.

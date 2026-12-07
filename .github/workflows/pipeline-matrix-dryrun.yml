@@ -28,6 +28,7 @@ permissions:
   id-token: write
   issues: write
   pull-requests: write
+  actions: read
 
 jobs:
   # Only talks with a snapshot under tests/fixtures/pipeline_snapshots can run.
