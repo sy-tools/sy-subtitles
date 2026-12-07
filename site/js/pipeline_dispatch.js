@@ -216,13 +216,13 @@ function _gh() {
 //
 // io: { fetchImpl?, timeoutMs?, now() → ms,
 //   readRuns(fetch) → Promise<{ talkId: run }> (the runs as the page keeps them),
-//   readInputs(fetch) → Promise<inputs>, ask(talkId, inputs, stages) → Promise<payload | null>
-//   (the dialog; null when dismissed), dispatch(payload, fetch) → Promise<body>,
+//   readInputs(fetch) → Promise<inputs>, ask(talkId, inputs, stages, opts) → Promise<payload | null>
+//   (the dialog, told the start's opts; null when dismissed), dispatch(payload, fetch) → Promise<body>,
 //   refused(talkId): the talk has a run going; sent(talkId, dispatchedRun); failed(error);
 //   busy(talkId, on): every start button of the talk, wherever it is drawn. Not
 //   the caller's: a start begun on one page can end while another shows. }
 // opts: { stages(fetch) → stages | Promise, wanted() → still wanted once GitHub
-//   has answered }
+//   has answered, and whatever else the caller's dialog reads }
 function createPipelineStarter(io) {
   var starting = {};
   var within = function (run) {
@@ -247,7 +247,7 @@ function createPipelineStarter(io) {
       });
     }).then(function (read) {
       if ((opts.wanted && !opts.wanted()) || going(read[0])) return null;
-      return Promise.resolve().then(function () { return io.ask(talkId, read[1], read[2]); }).then(function (payload) {
+      return Promise.resolve().then(function () { return io.ask(talkId, read[1], read[2], opts); }).then(function (payload) {
         if (!payload) return null;
         return within(function (f) {
           return io.readRuns(f).then(function (runs) {

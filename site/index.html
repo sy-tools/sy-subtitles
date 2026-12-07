@@ -2026,10 +2026,10 @@ function renderIndex(el) {
     // injected into HTML). stopPropagation keeps the card from expanding; the
     // anchor's default action still opens the pipeline workflow in a new tab.
     var expBtn = div.querySelector('.expert-btn');
-    if (expBtn && expBtn.classList.contains('pipe-run-btn')) markPipelineStart(expBtn, tk.id);
+    if (expBtn && expBtn.classList.contains('pipe-run-btn')) markPipelineStart(expBtn, tk.id, 'expert');
     if (expBtn) expBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      if (expBtn.classList.contains('pipe-run-btn')) { openPipelineDialog(tk.id, stages); return; }
+      if (expBtn.classList.contains('pipe-run-btn')) { openPipelineDialog(tk.id, stages, 'expert'); return; }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tk.id);
     });
 
@@ -2214,12 +2214,14 @@ var startPipeline = createPipelineStarter({
   now: function() { return Date.now(); },
   readRuns: fetchPipelineRuns,
   readInputs: function(f) { return loadPipelineInputs(pipelineRef(window), f); },
-  ask: function(talkId, inputs, stages) {
+  ask: function(talkId, inputs, stages, opts) {
+    var pressed = pressedPipelineStart(talkId, opts.kind);
     return SPA.confirm({
       title: t('pipeline.run_title').replace('{talk}', talkId),
       body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
       confirmLabel: t('pipeline.run')
     }).then(function(ok) {
+      giveStartFocusBack(talkId, opts.kind, pressed);
       if (!ok) return null;
       // The dialog removes itself a moment after resolving; read it first.
       var form = document.querySelector('.sy-modal .pipe-form');
@@ -2260,42 +2262,53 @@ function setPipelineStartBusy(button, on) {
   }
 }
 
-// Talks whose start began with the focus on one of their start buttons.
-var pipelineStartFocused = {};
-
 // Every start button of the talk, on whichever page: a start begun on the
-// progress page can end over the index, and the other way round. A focus the
-// start took away (the dialog's, or a page repainted under it) goes back to
-// the talk's button; one the user moved elsewhere stays there.
+// progress page can end over the index, and the other way round.
 function paintPipelineStarts(talkId, on) {
-  var buttons = Array.prototype.filter.call(document.querySelectorAll('[data-pipe-start]'), function(button) {
-    return button.dataset.pipeStart === talkId;
+  pipelineStartButtons(talkId).forEach(function(button) { setPipelineStartBusy(button, on); });
+}
+
+// kind: which of the talk's start buttons (progress, op, expert); none, all.
+function pipelineStartButtons(talkId, kind) {
+  return Array.prototype.filter.call(document.querySelectorAll('[data-pipe-start]'), function(button) {
+    return button.dataset.pipeStart === talkId && (!kind || button.dataset.pipeKind === kind);
   });
-  buttons.forEach(function(button) { setPipelineStartBusy(button, on); });
+}
+
+// The start button that had the focus as its dialog opened: the one the dialog
+// hands it back to.
+function pressedPipelineStart(talkId, kind) {
   var active = document.activeElement;
-  if (on) {
-    pipelineStartFocused[talkId] = buttons.indexOf(active) !== -1;
-    return;
-  }
-  var lost = !active || active === document.body || !active.isConnected || !!active.closest('.sy-modal-backdrop');
-  var back = buttons.filter(function(button) { return button.offsetParent !== null; })[0];
-  if (pipelineStartFocused[talkId] && lost && back) back.focus();
-  delete pipelineStartFocused[talkId];
+  return pipelineStartButtons(talkId, kind).indexOf(active) !== -1 ? active : null;
+}
+
+// The dialog gives the focus back to what had it, unless a redraw replaced
+// that node under it (the progress view's poll, the index's re-render): the
+// focus would then be left on <body>. Only that case, which the start itself
+// caused, is put right, onto the same button drawn anew; and not while another
+// dialog is open over the page, which keeps its own focus.
+function giveStartFocusBack(talkId, kind, pressed) {
+  if (!pressed || pressed.isConnected) return;
+  if (document.querySelectorAll('.sy-modal-backdrop').length > 1) return;
+  var again = pipelineStartButtons(talkId, kind)[0];
+  if (again) again.focus({ preventScroll: true });
 }
 
 // A card's start buttons are found by talk, not kept: the index re-renders its
 // cards (a search keystroke, a status repaint) while a start is asking GitHub,
 // and a button drawn then is busy from the start.
-function markPipelineStart(button, talkId) {
+function markPipelineStart(button, talkId, kind) {
   button.dataset.pipeStart = talkId;
+  button.dataset.pipeKind = kind;
   setPipelineStartBusy(button, startPipeline.inFlight(talkId));
 }
 
 // A talk card's start: its stages are the card's, and it is not wanted once
 // the page has moved to another view while GitHub was answering.
-function openPipelineDialog(talkId, stages) {
+function openPipelineDialog(talkId, stages, kind) {
   var from = location.hash;
   return startPipeline(talkId, {
+    kind: kind,
     stages: function() { return stages; },
     wanted: function() { return location.hash === from; },
   });
@@ -6825,8 +6838,8 @@ function appendRunPipeline(div, tk, stages) {
   var row = document.createElement('div');
   row.className = 'op-actions';
   var run = opButton('op-run-btn', 'btn--primary', t('op.run_pipeline'));
-  markPipelineStart(run, tk.id);
-  run.addEventListener('click', function(e) { e.stopPropagation(); openPipelineDialog(tk.id, stages); });
+  markPipelineStart(run, tk.id, 'op');
+  run.addEventListener('click', function(e) { e.stopPropagation(); openPipelineDialog(tk.id, stages, 'op'); });
   row.appendChild(run);
   div.appendChild(row);
 }
@@ -7872,26 +7885,32 @@ function stopAddProgress(keepView) {
 }
 
 // shown: { model, info, pr, talkId, updatedAt? }
-// Each poll redraws the view; the element that had the focus is drawn again, and
-// gets it back rather than leaving it on <body> (a start's dialog hands it back
-// to the button it was opened from, which the poll after it replaces).
-function addProgressFocusKey(el) {
-  var active = document.activeElement;
-  if (!active || active === el || !el.contains(active)) return null;
-  if (active.hasAttribute('data-progress-run')) return '[data-progress-run]';
-  var href = active.getAttribute('href');
-  return href ? 'a[href="' + CSS.escape(href) + '"]' : null;
-}
-
+// Drawn again only when what the view shows has changed: a redraw moves the
+// focus and makes a screen reader say the control again. What changes every
+// poll is set in place instead: the clocks tick on their own ([data-since]),
+// and the stamp is written here. So the drawing is compared at a fixed time.
+// The node that keeps it is the view's own, so anything else drawn into the
+// element meanwhile (the loader, the sign-in prompt) is never taken for it.
+// A control that had the focus gets it back by its data-focus-key.
 function paintAddProgress(shown) {
   var el = addProgressEl();
   el.hidden = false;
-  var focusKey = addProgressFocusKey(el);
-  el.innerHTML = renderProgress(shown.model, Object.assign({ t: t, esc: esc, safeHref: safeHref, now: Date.now(),
-    updatedAt: shown.updatedAt || Date.now(), iconSrc: 'icon.png', prNumber: shown.pr, talkId: shown.talkId,
-    starting: !!shown.talkId && startPipeline.inFlight(shown.talkId) }, shown.info));
-  var again = focusKey && el.querySelector(focusKey);
-  if (again) again.focus({ preventScroll: true });
+  var view = Object.assign({ t: t, esc: esc, safeHref: safeHref, iconSrc: 'icon.png', prNumber: shown.pr,
+    talkId: shown.talkId, starting: !!shown.talkId && startPipeline.inFlight(shown.talkId) }, shown.info);
+  var updatedAt = shown.updatedAt || Date.now();
+  var shape = renderProgress(shown.model, Object.assign({}, view, { now: 0, updatedAt: 0 }));
+  var drawn = el.firstElementChild;
+  if (drawn && drawn.__shape === shape) {
+    var stamp = el.querySelector('.add-progress__stamp');
+    if (stamp) stamp.textContent = t('add_progress.stamp').split('{t}').join(new Date(updatedAt).toTimeString().slice(0, 8));
+  } else {
+    var active = document.activeElement;
+    var key = active && el.contains(active) ? active.getAttribute('data-focus-key') : null;
+    el.innerHTML = renderProgress(shown.model, Object.assign({}, view, { now: Date.now(), updatedAt: updatedAt }));
+    if (el.firstElementChild) el.firstElementChild.__shape = shape;
+    var again = key && el.querySelector('[data-focus-key="' + CSS.escape(key) + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
   var live = document.getElementById('add-progress-live');
   var said = progressAnnouncement(shown.model, t);
   if (live.textContent !== said) live.textContent = said;
@@ -8014,6 +8033,7 @@ document.addEventListener('click', function(e) {
   if (!talk || !e.target.closest || !e.target.closest('#add-progress [data-progress-run]')) return;
   if (startPipeline.inFlight(view.talkId)) return;
   startPipeline(view.talkId, {
+    kind: 'progress',
     stages: function(f) {
       return fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: f }).then(progressPipelineStages);
     },

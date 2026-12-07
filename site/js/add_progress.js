@@ -680,9 +680,12 @@ function renderProgress(model, view) {
   function href(h) {
     return /^[?#]/.test(h) ? v.esc(h) : v.safeHref(h);
   }
-  function anchor(cls, h, label, lead) {
+  // key: what a redraw finds the control by to give it its focus back. Never
+  // the address: the trail and the card can show the same one twice.
+  function anchor(cls, h, label, lead, key) {
     var external = /^https?:/.test(h);
-    return '<a class="' + cls + '" href="' + href(h) + '"' + (external ? ' target="_blank" rel="noopener"' : '') + '>'
+    return '<a class="' + cls + '" href="' + href(h) + '" data-focus-key="' + v.esc(key) + '"'
+      + (external ? ' target="_blank" rel="noopener"' : '') + '>'
       + (lead ? _icon(lead, 16) : '') + label + (external ? _icon('ext', 14) : '') + '</a>';
   }
   // Inline link labels are lower case; the same words on a button start a sentence.
@@ -735,18 +738,21 @@ function renderProgress(model, view) {
     return stage.links.map(function (link) {
       if (link.kind === 'start') {
         return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost')
-          + (v.starting ? ' btn--busy' : '') + '" data-progress-run data-pipe-start="' + v.esc(v.talkId || '') + '"'
+          + (v.starting ? ' btn--busy' : '') + '" data-progress-run data-focus-key="' + stage.key + ':start"'
+          + ' data-pipe-start="' + v.esc(v.talkId || '') + '" data-pipe-kind="progress"'
           + (v.starting ? ' aria-disabled="true" aria-busy="true"' : '') + '>'
           + (stage.state === 'offer' ? _icon('play', 16) + say(START_LABEL_KEY) : say('add_progress.btn.run_again'))
           + '</button>';
       }
-      return anchor(link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost', link.href, linkLabel(link, stage.key, true));
+      return anchor(link.kind === 'merge' ? 'btn btn--issue' : 'btn btn--ghost', link.href, linkLabel(link, stage.key, true),
+        null, stage.key + ':' + link.kind);
     });
   };
   // A done pipeline already has its row in the trail below.
   var pipelineAside = !onPipeline && pipelineStage && pipelineStage.state !== 'done' ? pipelineStage : null;
   var home = model.homeHref
-    ? [anchor(startLeads ? 'btn btn--ghost' : 'btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list')] : [];
+    ? [anchor(startLeads ? 'btn btn--ghost' : 'btn btn--primary', model.homeHref, say('add_progress.btn.home'), 'list', 'home')]
+    : [];
   var own = actionsOf(focusStage);
   // A leading start is its stage's first link, and goes before the way home.
   var actions = startLeads ? own.slice(0, 1).concat(home, own.slice(1))
@@ -764,7 +770,8 @@ function renderProgress(model, view) {
     var link = stage.links[0];
     return '<li class="add-trail__row"><span class="add-trail__mark">' + _icon('check', 16) + '</span>'
       + '<span>' + say('add_progress.name.' + stage.key) + '</span>'
-      + (link ? anchor('add-trail__link', link.href, linkLabel(link, stage.key, false)) : '<span></span>')
+      + (link ? anchor('add-trail__link', link.href, linkLabel(link, stage.key, false), null, 'trail:' + stage.key)
+        : '<span></span>')
       + '<span class="add-trail__time">' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
   }).join('');
   var trail = rows ? '<div><p class="add-trail__title">' + say('add_progress.trail.title') + '</p>'

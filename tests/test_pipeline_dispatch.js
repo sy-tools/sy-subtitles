@@ -380,7 +380,7 @@ describe('createPipelineStarter', () => {
       now: () => T0,
       readRuns: (f) => read(f, 'runs').then(() => w.runs[Math.min(reads++, w.runs.length - 1)]),
       readInputs: (f) => read(f, 'inputs').then(() => INPUTS),
-      ask: (talkId, inputs, stages) => { w.asked.push({ talkId, inputs, stages }); return Promise.resolve(w.payload); },
+      ask: (talkId, inputs, stages, opts) => { w.asked.push({ talkId, inputs, stages, opts }); return Promise.resolve(w.payload); },
       dispatch: (payload, f) => read(f, 'dispatch').then(() => w.body),
       refused: (talkId) => w.log.push('refused ' + talkId),
       sent: (talkId, sent) => w.log.push(['sent', talkId, sent]),
@@ -405,7 +405,8 @@ describe('createPipelineStarter', () => {
   it('opens the dialog with the stages read for this start, and dispatches what it returns', async () => {
     const w = world();
     const sent = await w.start(TALK, w.opts);
-    assert.deepStrictEqual(w.asked, [{ talkId: TALK, inputs: INPUTS, stages: { whisper: true } }]);
+    assert.deepStrictEqual(w.asked, [{ talkId: TALK, inputs: INPUTS, stages: { whisper: true }, opts: w.opts }],
+      'the dialog is told which start it is (the button pressed gets the focus back from it)');
     assert.deepStrictEqual(w.log.at(-1), ['sent', TALK, sent]);
     assert.deepStrictEqual(w.busy, [true, false]);
   });

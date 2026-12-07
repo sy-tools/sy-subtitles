@@ -1282,3 +1282,45 @@ def test_a_card_chip_follows_the_run_it_started(server, browser):
     )
     pg.wait_for_selector(".pipe-run.pipe-run--success", timeout=5000)
     ctx.close()
+
+
+def test_a_start_that_ends_leaves_the_focus_in_another_open_dialog(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    held = _hold_runs(pg)
+    pg.focus(".pipe-run-btn")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".pipe-run-btn.btn--busy", timeout=5000)
+    pg.evaluate("() => { SPA.confirm({ title: 'other', body: '<input id=\"other-input\">' }); }")
+    pg.wait_for_selector("#other-input", timeout=5000)
+    pg.wait_for_timeout(100)
+    pg.focus("#other-input")
+    pg.keyboard.type("abc")
+    for route in held:
+        route.abort()
+    held.clear()
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy)", timeout=5000)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("document.activeElement.id") == "other-input"
+    ctx.close()
+
+
+def test_a_start_that_ends_does_not_scroll_the_page_back_to_its_button(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    pg.evaluate(
+        "() => { const s = document.createElement('div'); s.id = 'spacer'; s.style.height = '4000px';"
+        " s.textContent = 'x'; document.body.appendChild(s); }"
+    )
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".pipe-run-btn.btn--busy", timeout=5000)
+    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    pg.click("#spacer")
+    y_before = pg.evaluate("window.scrollY")
+    for route in held:
+        route.abort()
+    held.clear()
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy)", timeout=5000)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("window.scrollY") == y_before
+    assert pg.evaluate("document.activeElement === document.body")
+    ctx.close()

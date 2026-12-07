@@ -566,6 +566,7 @@ def test_a_start_opened_from_the_keyboard_gives_the_focus_back_when_the_dialog_c
     pg.focus("#add-progress [data-progress-run]")
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     pg.evaluate("addProgress.poller.repoll()")
     pg.wait_for_timeout(500)
     pg.keyboard.press("Escape")
@@ -573,6 +574,66 @@ def test_a_start_opened_from_the_keyboard_gives_the_focus_back_when_the_dialog_c
     pg.wait_for_selector("#add-progress [data-progress-run]" + IDLE, timeout=5000)
     pg.wait_for_function(
         "document.activeElement && document.activeElement.matches('[data-progress-run]')", timeout=5000
+    )
+    ctx.close()
+
+
+def _failed_run_view(browser, origin):
+    """A finished view whose run GitHub can still answer differently: a poll can change what it shows."""
+    run = _pipeline_run("completed", "failure")
+    ctx, pg = _operator_view(browser, [], "clean", runs=[run])
+    pg.goto(f"{origin}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    return ctx, pg, run
+
+
+def _redrawn(pg, run):
+    """Answers the next poll with a run that ended later than it said, and waits for the view to be drawn anew."""
+    pg.evaluate("document.querySelector('#add-progress .add-progress').__old = true")
+    run["updated_at"] = "2026-12-06T10:52:00Z"
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function("!document.querySelector('#add-progress .add-progress').__old", timeout=5000)
+
+
+def test_a_poll_that_changes_nothing_leaves_the_view_as_it_is(server, browser):  # noqa: F811
+    """Not drawn again: the focused control keeps its node, and a screen reader is not told it again."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.focus("#add-progress [data-progress-run]")
+    pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine = true")
+    stamp = pg.locator("#add-progress .add-progress__stamp").inner_text()
+    pg.wait_for_timeout(1100)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-progress__stamp').textContent !== t", arg=stamp, timeout=5000
+    )
+    assert pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine === true")
+    assert pg.evaluate("document.activeElement.matches('#add-progress [data-progress-run]')")
+    ctx.close()
+
+
+def test_a_redraw_keeps_the_focus_on_the_same_link_of_two_with_one_address(server, browser):  # noqa: F811
+    ctx, pg, run = _failed_run_view(browser, server)
+    pr_links = f'#add-progress .add-trail__link[href="{PR_URL}"]'
+    assert pg.locator(pr_links).count() == 2
+    pg.evaluate(f"document.querySelectorAll('{pr_links}')[1].focus()")
+    _redrawn(pg, run)
+    assert pg.evaluate(f"document.activeElement === document.querySelectorAll('{pr_links}')[1]")
+    ctx.close()
+
+
+def test_a_start_dialog_gives_the_focus_back_to_a_start_drawn_anew_under_it(server, browser):  # noqa: F811
+    ctx, pg, run = _failed_run_view(browser, server)
+    pg.focus("#add-progress [data-progress-run]")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    _redrawn(pg, run)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_function(
+        "document.activeElement && document.activeElement.matches('#add-progress [data-progress-run]')", timeout=5000
     )
     ctx.close()
 
