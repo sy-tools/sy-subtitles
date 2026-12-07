@@ -25,6 +25,11 @@ function slugify(text) {
   return slug;
 }
 
+// Twin of VIDEO_SLUG_RE in tools/workflow_validation.py. A video is named by
+// the same slugify as a talk, so it shares SLUG_MAX_LEN. The first character
+// is never a dot or a dash: "..", "-rf" defeat path safety.
+var VIDEO_SLUG_RE = new RegExp('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,' + (SLUG_MAX_LEN - 1) + '}$');
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { slugify: slugify, SLUG_MAX_LEN: SLUG_MAX_LEN };
+  module.exports = { slugify: slugify, SLUG_MAX_LEN: SLUG_MAX_LEN, VIDEO_SLUG_RE: VIDEO_SLUG_RE };
 }

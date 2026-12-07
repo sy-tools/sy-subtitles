@@ -58,7 +58,18 @@ def test_talk_id_rejects_invalid(value: str) -> None:
         validate_talk_id(value)
 
 
-@pytest.mark.parametrize("value", ["morning", "talk_01", "talk-01", "a", "v.1"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "morning",
+        "talk_01",
+        "talk-01",
+        "a",
+        "v.1",
+        # PR #2191: what the SPA wrote for a long amruta title, refused at 64.
+        "What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich",
+    ],
+)
 def test_video_slug_accepts(value: str) -> None:
     assert validate_video_slug(value) == value
 

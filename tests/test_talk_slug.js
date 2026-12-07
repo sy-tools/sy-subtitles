@@ -25,3 +25,31 @@ test('slugify matches the SPA for the Raksha Bandhan talk', () => {
 test('the slug length limit is the fixture\'s', () => {
   assert.strictEqual(SLUG_MAX_LEN, fixture.max_len);
 });
+
+// Twin of VIDEO_SLUG_RE in tools/workflow_validation.py, held to it by the
+// fixture's video_slugs.
+const { VIDEO_SLUG_RE } = require('../site/js/talk_slug.js');
+
+for (const slug of fixture.video_slugs.valid) {
+  test(`VIDEO_SLUG_RE accepts ${JSON.stringify(slug)}`, () => {
+    assert.ok(VIDEO_SLUG_RE.test(slug));
+  });
+}
+
+for (const slug of fixture.video_slugs.invalid) {
+  test(`VIDEO_SLUG_RE refuses ${JSON.stringify(slug)}`, () => {
+    assert.ok(!VIDEO_SLUG_RE.test(slug));
+  });
+}
+
+test('every slug slugify names is a video slug', () => {
+  for (const c of fixture.cases) {
+    if (c.expected) assert.ok(VIDEO_SLUG_RE.test(slugify(c.input)), c.input);
+  }
+});
+
+test('a video slug may be exactly as long as the slug limit and no longer', () => {
+  assert.ok(VIDEO_SLUG_RE.test('x'.repeat(fixture.max_len)));
+  assert.ok(VIDEO_SLUG_RE.test('_' + 'x'.repeat(fixture.max_len - 1)));
+  assert.ok(!VIDEO_SLUG_RE.test('x'.repeat(fixture.max_len + 1)));
+});
