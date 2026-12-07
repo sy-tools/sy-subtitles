@@ -17,7 +17,6 @@ var _ap = typeof module !== 'undefined' && module.exports
       expectedInputs: sc.expectedInputs, sourceCheckVerdict: sc.sourceCheckVerdict,
       getPipelineStages: require('./pipeline_stages').getPipelineStages,
       PIPELINE_WORKFLOW: pd.PIPELINE_WORKFLOW, latestRunsByTalk: pd.latestRunsByTalk, runState: pd.runState,
-      runTalkId: pd.runTalkId,
       withDispatchedRuns: pd.withDispatchedRuns, initialValues: pd.initialValues, buildPipelineInputs: pd.buildPipelineInputs,
     };
   })()
@@ -27,7 +26,7 @@ var _ap = typeof module !== 'undefined' && module.exports
     expectedInputs: expectedInputs, sourceCheckVerdict: sourceCheckVerdict,
     getPipelineStages: getPipelineStages,
     PIPELINE_WORKFLOW: PIPELINE_WORKFLOW, latestRunsByTalk: latestRunsByTalk, runState: runState,
-    runTalkId: runTalkId, withDispatchedRuns: withDispatchedRuns, initialValues: initialValues, buildPipelineInputs: buildPipelineInputs,
+    withDispatchedRuns: withDispatchedRuns, initialValues: initialValues, buildPipelineInputs: buildPipelineInputs,
   };
 
 // Mirrors TALK_ID_RE in tools/workflow_validation.py.
@@ -169,7 +168,7 @@ function _snapshot(api, token, talkId, pr, d, f) {
     });
 }
 
-var EN_CHECK_KEYS = ['checkRun', 'checkJobs', 'record', 'recordWrites', 'talk', 'talkMissing'];
+var EN_CHECK_KEYS = ['checkRun', 'checkJobs', 'record', 'recordWrites', 'recordWritesOwed', 'talk', 'talkMissing'];
 
 function _hasPipelineStage(d) {
   return !!(typeof d.pipeline === 'function' ? d.pipeline() : d.pipeline);
@@ -181,7 +180,7 @@ function _afterMerge(get, talkId, snap, d) {
   var enCheck;
   if (kept) {
     EN_CHECK_KEYS.forEach(function (k) { if (k in prev) snap[k] = prev[k]; });
-    enCheck = Promise.resolve();
+    enCheck = prev.recordWritesOwed ? _fetchRecordWrites(get, talkId, snap) : Promise.resolve();
   } else {
     enCheck = _fetchEnCheck(get, talkId, snap, d.parseYaml);
   }
@@ -244,25 +243,40 @@ function _fetchPipelineRun(get, talkId, snap) {
   return get('/actions/workflows/' + _ap.PIPELINE_WORKFLOW + '/runs?event=workflow_dispatch&per_page=100&created='
     + encodeURIComponent('>=' + snap.pull.merged_at))
     .then(function (runs) {
-      var list = (runs && runs.workflow_runs) || [];
-      snap.pipelineRun = _runOf(_ap.latestRunsByTalk(list)[talkId]);
-      snap.pipelineRuns = list.filter(function (r) { return _ap.runTalkId(r.display_title) === talkId; }).map(_runOf);
+      snap.pipelineRun = _runOf(_ap.latestRunsByTalk((runs && runs.workflow_runs) || [])[talkId]);
     });
 }
+
+var WRITES_PAGE = 100;
 
 // The record carries no time of its own, and the merge's check run is not
 // always the one that wrote the verdict: a talk that needed whisper gets it
 // from a later run, once the whisper PR has merged. Its commits on `state` say
 // when each version was written. Asked only for a verdict the merge's run has
-// finished with, so a poll while the check runs costs nothing more.
+// finished with, so a poll while the check runs costs nothing more. GitHub
+// lists the newest first, and the oldest are the ones that tell: a full page
+// is read on from. A failure other than the session's leaves the time to the
+// check run's end until the next poll asks again (recordWritesOwed).
 function _fetchRecordWrites(get, talkId, snap) {
   var run = snap.checkRun;
   if (!_ap.sourceCheckVerdict(snap.record) || (run && run.status !== 'completed')) return null;
-  return _orNullOn404(get('/commits?sha=state&per_page=100&path=' + encodeURIComponent('source-check/' + talkId + '.json')
-    + '&since=' + encodeURIComponent(snap.pull.merged_at)))
-    .then(function (commits) {
-      snap.recordWrites = (commits || []).map(function (c) { return c.commit.committer.date; });
+  var path = '/commits?sha=state&per_page=' + WRITES_PAGE + '&path=' + encodeURIComponent('source-check/' + talkId + '.json')
+    + '&since=' + encodeURIComponent(snap.pull.merged_at) + '&page=';
+  var writes = [];
+  var page = function (n) {
+    return _orNullOn404(get(path + n)).then(function (commits) {
+      (commits || []).forEach(function (c) { writes.push(c.commit.committer.date); });
+      return commits && commits.length === WRITES_PAGE ? page(n + 1) : null;
     });
+  };
+  return page(1).then(function () {
+    snap.recordWrites = writes;
+    snap.recordWritesOwed = false;
+  }, function (e) {
+    if (e && e.status === 401) throw e;
+    snap.recordWrites = null;
+    snap.recordWritesOwed = true;
+  });
 }
 
 function _fetchEnCheck(get, talkId, snap, parseYaml) {
@@ -471,22 +485,23 @@ function _verdictBeforePipeline(snap, talk) {
 // The verdicts the page shows in a colour of their own (renderProgress).
 var VERDICT_TONE = { attention: 'attention', failed: 'failed' };
 
-function _listedRuns(snap) {
-  return snap.pipelineRuns || (snap.pipelineRun ? [snap.pipelineRun] : []);
-}
-
-// The newest write of the record, but none after the first pipeline run had
-// ended: a run's files (captions) land on main then, and the record is written
-// again for them, on a later visit than the one that saw the verdict.
-// Without a write known, the merge's check run's end.
+// Every publish of the check rewrites the record from main as it is then, so
+// any later edit to the talk's EN inputs (a delivery noted in meta.yaml, a
+// fixed transcript) is a write too: the verdict is the first write that had
+// it. After a whisper the merge's run landed, that is the first write after
+// the run, the one made once the whisper PR merged; with none after it, the
+// whisper was on main in time and the run's own last write had it. Without a
+// write known, the merge's check run's end.
 function _verdictAt(snap) {
-  var writes = (snap.recordWrites || []).map(_ms);
-  if (!writes.length) return snap.checkRun ? _ms(snap.checkRun.updated_at) : null;
-  var ends = _listedRuns(snap).filter(function (r) { return r.status === 'completed'; })
-    .map(function (r) { return _ms(r.updated_at); });
-  var landed = ends.length ? Math.min.apply(null, ends) : Infinity;
-  var before = writes.filter(function (w) { return w <= landed; });
-  return before.length ? Math.max.apply(null, before) : Math.min.apply(null, writes);
+  var run = snap.checkRun;
+  var end = run ? _ms(run.updated_at) : null;
+  var writes = (snap.recordWrites || []).map(_ms).sort(function (a, b) { return a - b; });
+  if (!writes.length) return end;
+  var whisper = _whisperOf(snap.checkJobs, snap.talkId);
+  if (!whisper) return writes[0];
+  var after = writes.filter(function (w) { return w > end; });
+  if (after.length) return after[0];
+  return writes[writes.length - 1];
 }
 
 function _enCheck(snap, st, now) {

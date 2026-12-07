@@ -899,11 +899,23 @@ def test_the_wait_for_the_pipeline_fits_a_phone(server, browser):  # noqa: F811
 
 
 def test_the_verdict_counts_from_the_record_a_later_check_run_wrote(server, browser):  # noqa: F811
-    """A talk that needed whisper has its verdict from the run after the whisper PR merged, not from the merge's."""
+    """A talk that needed whisper has its verdict from the run after the whisper PR merged, not from the merge's
+    (whose own write, at 10:00:40, still lacked it)."""
     asked = []
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
     _github(pg, merged=True)
-    _en_check_finished(pg, "clean", writes=["2026-12-06T10:30:00Z", "2026-12-06T10:01:00Z"])
+    _en_check_finished(pg, "clean", writes=["2026-12-06T10:30:00Z", "2026-12-06T10:00:40Z"])
+    landed = "whisper (" + TALK + ") / whisper (" + TALK + ", {})"
+    jobs = [
+        {
+            "name": landed.format(slug),
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-06T10:07:00Z",
+        }
+        for slug in ("A", "B")
+    ]
+    pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": jobs}))
     pg.on("request", lambda req: asked.append(req.url) if RECORD_WRITES.search(req.url) else None)
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)
