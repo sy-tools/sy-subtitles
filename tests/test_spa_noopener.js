@@ -48,7 +48,7 @@ function domTargetsWithoutRel(name, text) {
     if (!m) return;
     const near = lines.slice(Math.max(0, i - 5), i + 6).join('\n');
     const ok = m[1]
-      ? new RegExp(m[1].replace(/[$.]/g, '\\$&') + '\\.rel\\s*=\\s*["\'][^"\']*\\bnoopener\\b').test(near)
+      ? [...near.matchAll(/([\w$.]+)\.rel\s*=\s*["'][^"']*\bnoopener\b/g)].some((r) => r[1] === m[1])
       : /setAttribute\(\s*["']rel["']\s*,\s*["'][^"']*\bnoopener\b/.test(near);
     if (!ok) out.push(name + ':' + (i + 1));
   });
