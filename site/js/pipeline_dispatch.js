@@ -201,6 +201,65 @@ function dispatchedRun(body, lastListed, nowMs) {
     run: { id: runIdFromDispatch(body), status: 'queued', conclusion: null, html_url: (body && body.html_url) || '' } };
 }
 
+function _gh() {
+  return typeof module !== 'undefined' && module.exports ? require('./github_api')
+    : { withDeadline: withDeadline, freshFetch: freshFetch };
+}
+
+// One start of a run, from whichever button: the reads that decide it, the
+// dialog, the dispatch. Every read skips the HTTP cache (GitHub lets a run list
+// be served a minute old, and these decide whether to start one) and runs under
+// a deadline, so a stalled connection fails the start instead of keeping the
+// talk marked as starting. The dispatch is under it too: one that timed out may
+// still have started a run, which the next read of the runs shows. One start per
+// talk at a time.
+//
+// io: { fetchImpl?, timeoutMs?, now() → ms,
+//   readRuns(fetch) → Promise<{ talkId: run }> (the runs as the page keeps them),
+//   readInputs(fetch) → Promise<inputs>, ask(talkId, inputs, stages) → Promise<payload | null>
+//   (the dialog; null when dismissed), dispatch(payload, fetch) → Promise<body>,
+//   refused(talkId): the talk has a run going; sent(talkId, dispatchedRun); failed(error) }
+// opts: { stages(fetch) → stages | Promise, wanted() → still wanted once GitHub
+//   has answered, busy(on) }
+function createPipelineStarter(io) {
+  var starting = {};
+  var within = function (run) {
+    var gh = _gh();
+    return gh.withDeadline(function (f) { return run(gh.freshFetch(f)); },
+      { timeoutMs: io.timeoutMs, what: 'Pipeline start', fetchImpl: io.fetchImpl });
+  };
+  return function start(talkId, opts) {
+    if (starting[talkId]) return Promise.resolve();
+    starting[talkId] = true;
+    var busy = opts.busy || function () {};
+    var release = function () { delete starting[talkId]; busy(false); };
+    var going = function (runs) {
+      if (!isRunActive(runs[talkId])) return false;
+      io.refused(talkId);
+      return true;
+    };
+    busy(true);
+    return within(function (f) {
+      return Promise.all([io.readRuns(f), io.readInputs(f), opts.stages ? opts.stages(f) : null]);
+    }).then(function (read) {
+      if ((opts.wanted && !opts.wanted()) || going(read[0])) return null;
+      return Promise.resolve().then(function () { return io.ask(talkId, read[1], read[2]); }).then(function (payload) {
+        if (!payload) return null;
+        return within(function (f) {
+          return io.readRuns(f).then(function (runs) {
+            if (going(runs)) return null;
+            return io.dispatch(payload, f).then(function (body) { return dispatchedRun(body, runs[talkId], io.now()); });
+          });
+        });
+      });
+    }).then(function (sent) {
+      if (sent) io.sent(talkId, sent);
+      return sent || undefined;
+    }).catch(function (e) { io.failed(e); })
+      .then(function (sent) { release(); return sent; }, function (e) { release(); throw e; });
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PIPELINE_WORKFLOW: PIPELINE_WORKFLOW,
@@ -218,6 +277,7 @@ if (typeof module !== 'undefined' && module.exports) {
     runChipHtml: runChipHtml,
     runIdFromDispatch: runIdFromDispatch,
     dispatchedRun: dispatchedRun,
+    createPipelineStarter: createPipelineStarter,
     withDispatchedRuns: withDispatchedRuns,
     DISPATCH_VISIBLE_WITHIN_MS: DISPATCH_VISIBLE_WITHIN_MS,
   };

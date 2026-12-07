@@ -89,6 +89,20 @@ describe('createProgressPoller: one poll', () => {
     assert.strictEqual(w.asked.length, 2, 'the held poll is made once');
   });
 
+  it('a poll made by hand while hidden is the held one: showing the tab does not make it again', async () => {
+    const w = world();
+    w.poller.poll();
+    await w.answer(fx('whisper'));
+    w.hidden = true;
+    await w.fire();
+    w.poller.repoll();
+    assert.strictEqual(w.asked.length, 2);
+    await w.answer(fx('whisper'));
+    w.hidden = false;
+    w.poller.shown();
+    assert.strictEqual(w.asked.length, 2);
+  });
+
   it('stopped, a late answer paints nothing and books nothing', async () => {
     const w = world();
     w.poller.poll();

@@ -356,3 +356,132 @@ describe('withDispatchedRuns', () => {
       run: { id: 9, status: 'queued', conclusion: null, html_url: 'https://github.com/x/actions/runs/9' } });
   });
 });
+
+describe('createPipelineStarter', () => {
+  const { createPipelineStarter } = require('../site/js/pipeline_dispatch');
+  const TALK = '2001-01-01_X';
+  const T0 = Date.parse('2026-11-10T10:00:00Z');
+  const INPUTS = [{ name: 'talk_id', type: 'string' }];
+  const failedRun = { id: 5, status: 'completed', conclusion: 'failure' };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  // runs: what each read of the run list answers, in turn.
+  function world(over) {
+    const w = Object.assign({ runs: [{}, {}], payload: { talk_id: TALK }, body: null, wanted: true,
+      log: [], fetched: [], asked: [], busy: [] }, over);
+    let reads = 0;
+    const read = (f, what) => f('https://api.github.com/' + what).then(() => w.log.push(what));
+    w.io = {
+      fetchImpl: (url, init) => {
+        w.fetched.push({ url, cache: init && init.cache });
+        return w.stall ? new Promise(() => {}) : Promise.resolve({});
+      },
+      timeoutMs: 50,
+      now: () => T0,
+      readRuns: (f) => read(f, 'runs').then(() => w.runs[Math.min(reads++, w.runs.length - 1)]),
+      readInputs: (f) => read(f, 'inputs').then(() => INPUTS),
+      ask: (talkId, inputs, stages) => { w.asked.push({ talkId, inputs, stages }); return Promise.resolve(w.payload); },
+      dispatch: (payload, f) => read(f, 'dispatch').then(() => w.body),
+      refused: (talkId) => w.log.push('refused ' + talkId),
+      sent: (talkId, sent) => w.log.push(['sent', talkId, sent]),
+      failed: (e) => w.log.push(['failed', e]),
+    };
+    w.start = createPipelineStarter(w.io);
+    w.opts = {
+      stages: (f) => read(f, 'stages').then(() => ({ whisper: true })),
+      wanted: () => w.wanted,
+      busy: (on) => w.busy.push(on),
+    };
+    return w;
+  }
+
+  it('every read, before the dialog and after it, goes past the HTTP cache', async () => {
+    const w = world();
+    await w.start(TALK, w.opts);
+    assert.deepStrictEqual(w.fetched.map((f) => f.url.split('/').pop()), ['runs', 'inputs', 'stages', 'runs', 'dispatch']);
+    assert.ok(w.fetched.every((f) => f.cache === 'no-store'), JSON.stringify(w.fetched));
+  });
+
+  it('opens the dialog with the stages read for this start, and dispatches what it returns', async () => {
+    const w = world();
+    const sent = await w.start(TALK, w.opts);
+    assert.deepStrictEqual(w.asked, [{ talkId: TALK, inputs: INPUTS, stages: { whisper: true } }]);
+    assert.deepStrictEqual(w.log.at(-1), ['sent', TALK, sent]);
+    assert.deepStrictEqual(w.busy, [true, false]);
+  });
+
+  it('a 204 remembers the run the read after the dialog listed for the talk', async () => {
+    const w = world({ runs: [{}, { [TALK]: failedRun }] });
+    const sent = await w.start(TALK, w.opts);
+    assert.deepStrictEqual(sent, { since: T0, after: 5, run: { id: 0, status: 'queued', conclusion: null, html_url: '' } });
+  });
+
+  it('a run going for the talk refuses the start before the dialog', async () => {
+    const w = world({ runs: [{ [TALK]: { id: 6, status: 'in_progress' } }] });
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
+    assert.deepStrictEqual(w.asked, []);
+    assert.ok(w.log.includes('refused ' + TALK));
+    assert.deepStrictEqual(w.busy, [true, false]);
+  });
+
+  it('a run started while the dialog was open refuses the dispatch', async () => {
+    const w = world({ runs: [{ [TALK]: failedRun }, { [TALK]: { id: 6, status: 'queued' } }] });
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
+    assert.ok(!w.log.includes('dispatch'));
+    assert.ok(w.log.includes('refused ' + TALK));
+  });
+
+  it('a dismissed dialog dispatches nothing', async () => {
+    const w = world({ payload: null });
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
+    assert.deepStrictEqual(w.log, ['runs', 'inputs', 'stages']);
+  });
+
+  it('no dialog once the start is no longer wanted (the view was left while GitHub answered)', async () => {
+    const w = world({ wanted: false });
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
+    assert.deepStrictEqual(w.asked, []);
+    assert.deepStrictEqual(w.busy, [true, false]);
+  });
+
+  it('one start per talk at a time: a second click while the first is under way does nothing', async () => {
+    const w = world();
+    const first = w.start(TALK, w.opts);
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
+    await first;
+    assert.strictEqual(w.asked.length, 1);
+    assert.deepStrictEqual(w.busy, [true, false]);
+  });
+
+  it('a stalled read fails the start at the deadline and lets the next click try again', { timeout: 3000 }, async () => {
+    const w = world({ stall: true });
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
+    const failure = w.log.find((e) => Array.isArray(e) && e[0] === 'failed');
+    assert.strictEqual(failure[1].name, 'TimeoutError');
+    assert.deepStrictEqual(w.busy, [true, false]);
+    w.stall = false;
+    await w.start(TALK, w.opts);
+    assert.strictEqual(w.asked.length, 1);
+  });
+
+  it('a dialog that throws (a value the workflow refuses) is reported, and the talk is free again', async () => {
+    const w = world();
+    w.io.ask = () => { throw new Error('whisper: x is not one of the workflow options'); };
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
+    assert.strictEqual(w.log.at(-1)[0], 'failed');
+    w.io.ask = () => Promise.resolve(null);
+    await w.start(TALK, w.opts);
+    assert.strictEqual(w.fetched.length, 6, 'read again');
+  });
+
+  it('a caller whose report throws still frees the talk', async () => {
+    const w = world({ runs: [{ [TALK]: { id: 6, status: 'queued' } }] });
+    w.io.refused = () => { throw new Error('paint'); };
+    await w.start(TALK, w.opts).catch(() => {});
+    await settle();
+    assert.deepStrictEqual(w.busy, [true, false]);
+    w.io.refused = () => {};
+    await w.start(TALK, w.opts);
+    assert.strictEqual(w.fetched.length, 6);
+  });
+});

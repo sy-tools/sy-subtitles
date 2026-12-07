@@ -428,6 +428,82 @@ def test_run_again_takes_its_defaults_from_main_as_it_is_at_the_click(server, br
     ctx.close()
 
 
+FETCH_SPY = """(() => {
+  const real = window.fetch;
+  window.__fetches = [];
+  window.fetch = function(url, init) {
+    window.__fetches.push({ url: String(url), cache: init && init.cache });
+    return real.apply(this, arguments);
+  };
+})();"""
+# The start's own reads of the run list; the view's snapshot asks with `created=`.
+START_RUNS = re.compile(r"/actions/workflows/subtitle-pipeline\.yml/runs\?event=workflow_dispatch&per_page=20$")
+
+
+def test_the_start_reads_the_runs_past_the_http_cache(server, browser):  # noqa: F811
+    """GitHub lets the run list be cached for a minute; a start decided on that copy refuses a run that has failed."""
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[_pipeline_run("completed", "failure")])
+    pg.add_init_script(FETCH_SPY)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    reads = [f for f in pg.evaluate("window.__fetches") if START_RUNS.search(f["url"])]
+    assert [f["cache"] for f in reads] == ["no-store", "no-store"], reads
+    ctx.close()
+
+
+def _hold_the_start(pg):
+    held = []
+    pg.route(START_RUNS, lambda route: held.append(route))
+    return held
+
+
+def _let_go(held, runs):
+    for route in held:
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": runs}))
+    held.clear()
+
+
+def test_a_start_waiting_on_github_is_busy_and_opens_one_dialog(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    held = _hold_the_start(pg)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    busy = "#add-progress [data-progress-run][disabled][aria-busy='true']"
+    pg.wait_for_selector(busy, timeout=5000)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_timeout(500)
+    assert pg.locator(busy).count() == 1, "a poll that repaints the page keeps the start busy"
+    _let_go(held, [])
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert pg.locator(".sy-modal").count() == 1
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_selector("#add-progress [data-progress-run]:not([disabled])", timeout=5000)
+    ctx.close()
+
+
+def test_a_start_answered_after_the_view_was_left_opens_no_dialog(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    held = _hold_the_start(pg)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_timeout(300)
+    assert held, "the start is asking GitHub"
+    pg.evaluate("location.hash = '#/'")
+    pg.wait_for_timeout(300)
+    _let_go(held, [])
+    pg.wait_for_timeout(1000)
+    assert pg.locator(".sy-modal").count() == 0
+    ctx.close()
+
+
 def test_a_failed_en_verdict_still_offers_the_start_next_to_the_findings(server, browser):  # noqa: F811
     calls = []
     ctx, pg = _operator_view(browser, calls, "failed", runs=[])

@@ -13,6 +13,7 @@ here by calling it directly, since its button is hidden while signed in.
 """
 
 import base64
+import datetime
 import http.server
 import json
 import threading
@@ -1150,4 +1151,34 @@ def test_pipeline_run_polling_survives_a_failed_list(server, browser):
     pg.add_init_script(EXPERT_ALL + "window.__SY_PIPELINE_POLL_MS = 200;")
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".pipe-run--success", timeout=10000)
+    ctx.close()
+
+
+def test_a_card_start_answered_without_a_run_id_is_not_taken_for_the_talks_last_run(server, browser):
+    """GitHub may answer a dispatch with 204 and no run; a run of the talk that failed seconds ago is not the new one."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    just_now = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    failed = {
+        "id": 9,
+        "status": "completed",
+        "conclusion": "failure",
+        "html_url": RUN_URL,
+        "created_at": just_now,
+        "display_title": "2001-01-01_Test-Talk | build",
+    }
+    _wire_pipeline(pg, calls, runs=[failed])
+    pg.route(
+        "**/api.github.com/repos/**/actions/workflows/subtitle-pipeline.yml/dispatches",
+        lambda r: (calls.append({"method": "POST", "url": r.request.url}), r.fulfill(status=204, body=""))[1],
+    )
+    pg.add_init_script(EXPERT_ALL + "window.__SY_PIPELINE_POLL_MS = 200;")
+    pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(".pipe-run.pipe-run--failure", timeout=10000)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(".pipe-run.pipe-run--queued", timeout=5000)
+    pg.wait_for_timeout(1000)
+    assert pg.locator(".pipe-run.pipe-run--queued").count() == 1, "the cards' poll kept the new run"
     ctx.close()

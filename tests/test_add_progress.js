@@ -1041,15 +1041,16 @@ describe('deriveStages: the pipeline stage', () => {
 
   describe('main moved on under a check that had its verdict', () => {
     const withWhisper = Object.assign({}, META_TALK, { _whisperSha: { A: 'wa', B: 'wb' } });
-    const newCaptions = Object.assign({}, withWhisper, { _srcSrtSha: { 'A/en': 'a2', 'B/en': 'b1' } });
+    const noCaptionsForA = Object.assign({}, withWhisper, { _srcSrtSha: { 'B/en': 'b1' } });
     const finishedRun = pipeRun({ status: 'completed', conclusion: 'success' });
     const reloaded = (over) => merged(Object.assign({
       checkRun: done({ id: 9, head_sha: 'merge3', updated_at: t('10:20:00') }), checkJobs: whisperJobs(true, true),
-      record: { verdict: 'attention', inputs: inputsOf(withWhisper) }, talk: newCaptions,
+      record: { verdict: 'attention', inputs: inputsOf(noCaptionsForA) }, talk: withWhisper,
       pipeline: true, pipelineRun: finishedRun,
     }, over));
+    const drifted = (talk) => derive(reloaded({ talk: talk }));
 
-    it('with a pipeline run on record, the verdict the record holds stands', () => {
+    it('with a pipeline run on record and its captions landed, the verdict the record holds stands', () => {
       const m = derive(reloaded());
       assert.deepStrictEqual(states(m).slice(3), ['done', 'done']);
       assert.strictEqual(m.stages[3].textKey, 'add_progress.en.attention');
@@ -1079,6 +1080,23 @@ describe('deriveStages: the pipeline stage', () => {
     it('a record with no verdict in it is nothing to keep', () => {
       const m = derive(reloaded({ record: { verdict: 'unheard-of', inputs: inputsOf(withWhisper) } }));
       assert.strictEqual(m.stages[3].state, 'running');
+    });
+    it('a whisper the run heard again is the run\'s too: the verdict stands', () => {
+      const m = drifted(Object.assign({}, withWhisper, { _whisperSha: { A: 'wa2', B: 'wb' } }));
+      assert.strictEqual(m.verdict, 'attention');
+    });
+    describe('a change no pipeline makes is the check\'s to judge again', () => {
+      const cases = {
+        'the EN transcript': { _transcriptSha: { en: 't2' } },
+        'meta.yaml': { _metaBlobSha: 'm2' },
+        'captions that were already there': { _srcSrtSha: { 'A/en': 'a1', 'B/en': 'b2' } },
+        'a corrected final EN SRT': { _srtSha: { 'B/en': 'f1' } },
+      };
+      Object.keys(cases).forEach((what) => it(what, () => {
+        const m = drifted(Object.assign({}, withWhisper, cases[what]));
+        assert.strictEqual(m.stages[3].state, 'running');
+        assert.strictEqual(m.verdict, null);
+      }));
     });
   });
 
@@ -1176,6 +1194,14 @@ describe('renderProgress: the pipeline stage', () => {
     assert.ok(h.includes(uk('add_progress.eyebrow.done')), 'the talk is added whatever the operator does next');
     assert.strictEqual((h.match(/btn--primary/g) || []).length, 1, 'one primary action');
     assert.ok(h.indexOf('data-progress-run') < h.indexOf(uk('add_progress.btn.home')), 'the start comes first');
+  });
+
+  it('while a start is asking GitHub, its button is busy and cannot be pressed again', () => {
+    const fx = PROGRESS_FIXTURES.pipeline_offer;
+    const render = (starting) => renderProgress(deriveStages(fx.snapshot, fx.opts),
+      Object.assign(view(fx), { now: fx.opts.now, starting }));
+    assert.match(render(true), /<button type="button" class="btn btn--primary" data-progress-run disabled aria-busy="true">/);
+    assert.match(render(false), /<button type="button" class="btn btn--primary" data-progress-run>/);
   });
 
   it('the offer has its own calm tone; a stuck merge keeps the warning one', () => {

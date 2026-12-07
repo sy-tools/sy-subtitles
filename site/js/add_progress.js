@@ -301,7 +301,7 @@ function _model(stages, overall, terminal, extra) {
 // opts: { now, autoMergeRefused?, creating? ('branch' | 'commit' | 'pr'),
 //   pipeline? (the viewer has the pipeline stage; read only while creating —
 //   afterwards the snapshot says whether it looked for the runs),
-//   dispatched? ({ since, run }: a run this tab started, as openPipelineDialog keeps it) }
+//   dispatched? (dispatchedRun: a run this tab started, as createPipelineStarter hands it over) }
 function deriveStages(snap, opts) {
   var o = opts || {};
   var now = o.now != null ? o.now : Date.now();
@@ -408,19 +408,28 @@ function _whisperOf(jobs, talkId) {
     startedAt: started.length ? Math.min.apply(null, started) : null };
 }
 
-// Once a pipeline run exists, main moves on under the EN check: the run lands
-// files the check reads (captions, whisper), and its record is stale until the
-// check republishes. This stage is the check of the talk as it was added, and
-// the verdict of that check is the one the stale record holds. Not so a record
-// computed before the talk's whisper landed: the check itself never took that
-// one for its verdict (see `landing` below).
+// A pipeline run lands files the EN check reads: captions it fetched (a new
+// source/en.srt; one already there is never replaced) and whisper, heard again.
+// Until the check republishes, its record names the files from before them, and
+// the verdict it holds is the check's last one on everything else the talk has.
+// That verdict stands while the only difference is such files. Any other is a
+// change no run makes (a corrected transcript, meta.yaml, an EN SRT), which the
+// check has yet to judge. Nor does a record computed before the talk had whisper
+// at all hold a verdict: the check itself never took one for it (see `landing`).
+var PIPELINE_ADDS = /\/source\/en\.srt$/;
+var PIPELINE_REPLACES = /\/source\/whisper\.json$/;
+
 function _verdictBeforePipeline(snap, talk) {
   var record = snap.record, verdict = _ap.sourceCheckVerdict(record);
   if (!snap.pipelineRun || !verdict || !record.inputs || typeof record.inputs !== 'object') return null;
-  var heardSince = Object.keys(_ap.expectedInputs(talk)).some(function (path) {
-    return /\/source\/whisper\.json$/.test(path) && !(path in record.inputs);
+  var was = record.inputs, now = _ap.expectedInputs(talk);
+  var keys = Object.keys(was).concat(Object.keys(now).filter(function (k) { return !(k in was); }));
+  var byPipeline = keys.every(function (k) {
+    if (was[k] === now[k]) return true;
+    if (!(k in was)) return PIPELINE_ADDS.test(k);
+    return k in now && PIPELINE_REPLACES.test(k);
   });
-  return heardSince ? null : verdict;
+  return byPipeline ? verdict : null;
 }
 
 function _enCheck(snap, st, now) {
@@ -530,7 +539,7 @@ function _pipeline(snap, en, now, dispatched) {
   return en.verdict ? finish('offer', false, { eyebrow: 'done' }) : finish(en.overall, false);
 }
 
-// The stages the talk card hands openPipelineDialog (its defaults read them),
+// The stages the talk card hands its pipeline dialog (its defaults read them),
 // from the snapshot's subtree instead of the index's manifest.
 function progressPipelineStages(talk) {
   var srt = talk._srtSha || {};
@@ -659,7 +668,8 @@ function _stageTime(stage, now) {
   return '';
 }
 
-// view: { t, esc, safeHref, title, date, location, prNumber, now, updatedAt, iconSrc }
+// view: { t, esc, safeHref, title, date, location, prNumber, now, updatedAt, iconSrc,
+//   starting: a start from this page is asking GitHub }
 function renderProgress(model, view) {
   var v = view;
   var say = function (key, params) {
@@ -728,7 +738,8 @@ function renderProgress(model, view) {
   var actionsOf = function (stage) {
     return stage.links.map(function (link) {
       if (link.kind === 'start') {
-        return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost') + '" data-progress-run>'
+        return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost') + '" data-progress-run'
+          + (v.starting ? ' disabled aria-busy="true"' : '') + '>'
           + (stage.state === 'offer' ? _icon('play', 16) + say(START_LABEL_KEY) : say('add_progress.btn.run_again'))
           + '</button>';
       }
@@ -890,9 +901,9 @@ function createProgressPoller(view, io) {
     if (p.snap && !!p.snap.pipeline !== io.hasPipeline()) p.repoll();
   };
 
-  // dispatched: what openPipelineDialog resolved with. Nothing, when the dialog
-  // was dismissed or refused the start: a refusal means the talk has a run on
-  // that this view may not have seen, so GitHub is asked either way.
+  // dispatched: what the start resolved with; nothing when it started no run.
+  // A refusal means the talk has a run on that this view may not have seen, and
+  // a dispatch that timed out may have started one, so GitHub is asked either way.
   p.started = function (dispatched) {
     if (p.stopped) return;
     if (dispatched) {
