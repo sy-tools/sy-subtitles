@@ -1198,22 +1198,22 @@
    "verdict": "clean"
   },
   "1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right": {
-   "computed_at": "2026-12-07T15:09:23Z",
+   "computed_at": "2026-12-07T21:27:16Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 1,
+    "not_in_video": 0,
     "order": 0,
     "wording": 2
    },
    "inputs": {
     "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich/source/en.srt": "80e0f5bb6604fc10687eac23d9bd72b22a54d43b",
     "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich/source/whisper.json": "c7e06a9e7a1334905f4364ebb9ed42cfe4178831",
-    "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/meta.yaml": "6c97bfa56999f01566f946094fa989b504f5c533",
+    "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/meta.yaml": "2dce93b425dd65e2cdc75145f7bdaca54414d316",
     "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/transcript_en.txt": "dfc14ab7b52f7f67a7b8420acd529a2dfe181876"
    },
    "no_srt": [],
-   "verdict": "attention"
+   "verdict": "clean"
   },
   "1986-07-13_Shri-Kartikeya-Puja-Woman-Is-A-Woman": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3245,5 +3245,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-07T15:09:23Z"
+ "updated_at": "2026-12-07T21:27:16Z"
 }

@@ -1,6 +1,6 @@
 {
  "talk_id": "1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right",
- "verdict": "attention",
+ "verdict": "clean",
  "reasons": [],
  "videos": [
   {
@@ -18,7 +18,7 @@
    "at_ms": 1325300,
    "text": "Public Porgram, day 2, Munich, Germany, 12-07-1986",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": "Це просто заголовок, в транскрипті допустимо"
   },
   {
    "kind": "wording",
@@ -42,13 +42,13 @@
   }
  ],
  "inputs": {
-  "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/meta.yaml": "6c97bfa56999f01566f946094fa989b504f5c533",
+  "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/meta.yaml": "2dce93b425dd65e2cdc75145f7bdaca54414d316",
   "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/transcript_en.txt": "dfc14ab7b52f7f67a7b8420acd529a2dfe181876",
   "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich/source/en.srt": "80e0f5bb6604fc10687eac23d9bd72b22a54d43b",
   "talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich/source/whisper.json": "c7e06a9e7a1334905f4364ebb9ed42cfe4178831"
  },
  "counts": {
-  "not_in_video": 1,
+  "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
