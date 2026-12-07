@@ -154,6 +154,13 @@ fixture: `@pytest.mark.parametrize("page", PROVIDERS, indirect=True)`
 time only when polled — wait out the adapter's 250 ms poll after `_setTime`
 where the test listens for `timeupdate`.
 
+A wait for the page to get somewhere (a dialog, a drawn subtitle, a finished
+fade) sets no deadline of its own: on a fresh CI runner WebKit can draw no
+frame for seconds, and a short one fails a page that is right, only late.
+Playwright's default and the per-test deadline bound it instead.
+`tests/test_e2e_wait_deadlines.py` refuses a literal under 5 s; a deadline
+that is the behaviour under test is a named constant (`BOOT_BUDGET_MS`).
+
 ## Dry-run snapshots
 
 `tests/test_dryrun_matrix.py` replays the full pipeline against canned LLM

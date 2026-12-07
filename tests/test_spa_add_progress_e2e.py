@@ -116,8 +116,8 @@ def test_submit_turns_the_form_into_progress(server, browser):  # noqa: F811
     assert view.is_visible()
     pg.wait_for_function("document.querySelector('#add-progress .add-thread__stop--running') !== null", timeout=10000)
     assert view.locator(".add-thread__stop--running .add-thread__name--full").inner_text().strip() != ""
-    pg.wait_for_function("1", timeout=1000)
-    pg.wait_for_timeout(500)
+    while not patches:  # the route handler runs only while Playwright waits
+        pg.wait_for_timeout(50)
     assert patches and f"#/add/progress/{TALK}/9" in patches[0]["body"], patches
     ctx.close()
 

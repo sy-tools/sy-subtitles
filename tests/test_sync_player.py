@@ -701,7 +701,7 @@ class TestReopenPreservesPlayhead:
 
         # Show again (toggle on).
         page.click("#btn-sync-player")
-        page.wait_for_selector("#sync-player-bar:not([hidden])", timeout=2000)
+        page.wait_for_selector("#sync-player-bar:not([hidden])")
 
         # The mock player was not remounted — _currentTime must still be 8.
         current = page.evaluate("window._vimeoPlayer._currentTime")

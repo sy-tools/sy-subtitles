@@ -483,26 +483,26 @@ def overlay_at(page, sec):
     return page.evaluate("document.getElementById('subtitle-overlay').textContent")
 
 
-def spa_confirm_accept(page, timeout=2000):
+def spa_confirm_accept(page):
     """Accept the SPA custom confirm dialog (clicks primary/danger button).
 
     Returns the title+body text for assertions about what was shown.
     Replaces native confirm() handling via page.once("dialog", ...).
     """
-    page.wait_for_selector(".sy-modal", timeout=timeout)
+    page.wait_for_selector(".sy-modal")
     title = page.locator(".sy-modal-title").text_content() or ""
     body_loc = page.locator(".sy-modal-body")
     body = body_loc.text_content() if body_loc.count() else ""
     page.locator(".sy-modal-btn.primary, .sy-modal-btn.danger").first.click()
-    page.wait_for_selector(".sy-modal", state="detached", timeout=timeout)
+    page.wait_for_selector(".sy-modal", state="detached")
     return f"{title}\n{body}".strip()
 
 
-def spa_confirm_dismiss(page, timeout=2000):
+def spa_confirm_dismiss(page):
     """Cancel the SPA custom confirm dialog (clicks the non-primary button)."""
-    page.wait_for_selector(".sy-modal", timeout=timeout)
+    page.wait_for_selector(".sy-modal")
     page.locator(".sy-modal-btn:not(.primary):not(.danger)").first.click()
-    page.wait_for_selector(".sy-modal", state="detached", timeout=timeout)
+    page.wait_for_selector(".sy-modal", state="detached")
 
 
 @pytest.mark.mobile
@@ -586,13 +586,11 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         # Move the playhead into the gap without emitting a timeupdate.
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === ''",
-            timeout=2000,
         )
 
     def test_overlay_height_held_through_gap(self, server, page):
@@ -607,7 +605,6 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         page.wait_for_timeout(300)  # let the height settle
         h_text = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
@@ -615,7 +612,6 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === ''",
-            timeout=2000,
         )
         page.wait_for_timeout(300)  # past any height transition
         h_gap = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
@@ -632,7 +628,6 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         h = page.evaluate("document.getElementById('subtitle-overlay').style.getPropertyValue('height')")
         assert h.endswith("px"), f"fullscreen should pin an explicit px height, got {h!r}"
@@ -653,7 +648,6 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         page.set_viewport_size({"width": 390, "height": 844})
         # Not a fixed sleep: the repin waits for the next animation frame, and
@@ -692,7 +686,6 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         page.evaluate("document.getElementById('view-preview').style.setProperty('--preview-aspect', '4 / 3')")
         page.wait_for_timeout(300)
@@ -731,7 +724,6 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         page.wait_for_timeout(300)
         in_fallback = page.evaluate("parseFloat(document.getElementById('subtitle-overlay').style.height)")
@@ -758,7 +750,6 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         h = page.evaluate("document.getElementById('subtitle-overlay').style.getPropertyValue('height')")
         assert h == "", f"embedded should not pin a height, got {h!r}"
@@ -778,14 +769,12 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         page.wait_for_timeout(300)
         h_text = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === ''",
-            timeout=2000,
         )
         page.wait_for_timeout(300)
         h_gap = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
@@ -801,12 +790,10 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').style.getPropertyValue('height').endsWith('px')",
-            timeout=2000,
         )
         page.evaluate("document.getElementById('view-preview').classList.remove('fs-mode')")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').style.getPropertyValue('height') === ''",
-            timeout=2000,
         )
 
     @pytest.mark.mobile
@@ -817,14 +804,12 @@ class TestPreviewView:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-            timeout=2000,
         )
         # Scrub into block 2 (6..10s) by setting the raw field — no event fired.
         page.evaluate("window._vimeoPlayer._currentTime = 7")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent !== 'Перший субтитр'"
             " && document.getElementById('subtitle-overlay').textContent !== ''",
-            timeout=2000,
         )
 
     def test_marker_add(self, server, page):
@@ -5821,7 +5806,6 @@ class TestFullscreenCursorIdle:
         self._goto_preview(server, page)
         page.wait_for_function(
             "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
-            timeout=2000,
         )
         self._set_fs(page, True)
 
@@ -5871,7 +5855,6 @@ class TestFullscreenCursorIdle:
         self._goto_preview(server, page)
         page.wait_for_function(
             "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
-            timeout=2000,
         )
         self._set_fs(page, True)
         r = page.evaluate(
@@ -5896,7 +5879,6 @@ class TestFullscreenCursorIdle:
         self._goto_preview(server, page)
         page.wait_for_function(
             "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
-            timeout=2000,
         )
         self._set_fs(page, True)
         r = page.evaluate(
@@ -6039,7 +6021,7 @@ class TestFullscreenCursorIdle:
     def test_blind_click_toggles_playback_and_shows_the_cursor(self, server, page):
         self._playing_hidden(server, page)
         page.mouse.click(301, 300)
-        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=2000)
+        page.wait_for_function("window._vimeoPlayer._paused === true")
         assert self._state(page) == "visible"
 
     def test_double_click_leaves_fullscreen_and_keeps_playing(self, server, page):
@@ -6242,7 +6224,7 @@ class TestFullscreenCursorIdle:
     def test_press_after_the_shield_came_back_by_an_event_is_an_ordinary_click(self, server, page):
         self._back_with_player_focused(server, page, "event")
         page.mouse.click(300, 300)
-        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=2000)
+        page.wait_for_function("window._vimeoPlayer._paused === true")
         assert page.evaluate("document.activeElement.id") != "focus-probe"
 
     def test_first_press_after_the_shield_came_back_by_timeout_only_closes_menus(self, server, page):
@@ -6291,9 +6273,9 @@ class TestFullscreenCursorIdle:
         page.evaluate("SPA.toggleFullscreen()")
         assert self._state(page) == "visible"
         # Toggling back before requestFullscreen settles races syncFsMode.
-        page.wait_for_function("!!document.fullscreenElement", timeout=2000)
+        page.wait_for_function("!!document.fullscreenElement")
         page.evaluate("SPA.toggleFullscreen()")
-        page.wait_for_function("!document.fullscreenElement", timeout=2000)
+        page.wait_for_function("!document.fullscreenElement")
         assert self._state(page) == "off"
 
     _HOVER_STUB = """
@@ -6335,7 +6317,6 @@ class TestFullscreenCursorIdle:
         page.wait_for_function(
             "getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'",
             polling=50,
-            timeout=2000,
         )
 
     def _enter(self, page, layout):
@@ -6400,7 +6381,6 @@ class TestFullscreenCursorIdle:
         self._goto_preview(server, page)
         page.wait_for_function(
             "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
-            timeout=2000,
         )
         self._set_fs(page, True)
         self._dismiss_poster(page)
@@ -6471,7 +6451,6 @@ class TestTouchFullscreenChrome:
         try:
             page.wait_for_function(
                 f"getComputedStyle(document.querySelector('{selector}'), {pseudo}).opacity === '{value}'",
-                timeout=2000,
             )
         except PlaywrightTimeoutError:
             pytest.fail(f"{selector} {pseudo} opacity never reached {value}: {touch_fs_snapshot(page)}")
@@ -6858,7 +6837,7 @@ class TestEditItemLayout:
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_timeout(200)
         page.click("#btn-mark")
-        page.wait_for_selector(".edit-item", timeout=3000)
+        page.wait_for_selector(".edit-item")
 
     def test_delete_button_is_rightmost(self, server, page):
         self._open_edit_mode(server, page)
@@ -6954,9 +6933,7 @@ class TestRevertAllConfirmation:
         page.click("#btn-revert-all")
         # If the dialog never opens, the helper raises — fail with a clear
         # assertion message instead of a timeout.
-        assert page.wait_for_selector(".sy-modal", timeout=2000) is not None, (
-            "Expected a confirm dialog before reverting"
-        )
+        assert page.wait_for_selector(".sy-modal") is not None, "Expected a confirm dialog before reverting"
         spa_confirm_accept(page)
 
     def test_revert_all_cancel_keeps_edits(self, server, page):
@@ -7010,7 +6987,7 @@ class TestClipboardCopyDialog:
         """Assert: (1) dialog appears, (2) window.open has NOT been called,
         (3) clicking the primary button fires window.open with the expected
         URL. Guarantees the dialog actually blocks the tab-open."""
-        page.wait_for_selector(".sy-modal", timeout=2000)
+        page.wait_for_selector(".sy-modal")
         assert page.evaluate("window._openCount") == 0, "window.open must NOT be called until the dialog is accepted"
         body = page.locator(".sy-modal-body").text_content() or ""
         # Dialog body must tell user what to do next (paste / select-all).
@@ -7018,7 +6995,7 @@ class TestClipboardCopyDialog:
             f"Dialog body must contain next-step instructions, got: {body!r}"
         )
         page.locator(".sy-modal-btn.primary").first.click()
-        page.wait_for_selector(".sy-modal", state="detached", timeout=2000)
+        page.wait_for_selector(".sy-modal", state="detached")
         url = page.evaluate("window._openedUrl || ''")
         assert expected_url_substr in url, (
             f"window.open not called with expected URL after dialog accept.\n"
@@ -7131,7 +7108,7 @@ class TestClipboardCopyDialog:
         page.wait_for_timeout(50)
         page.evaluate(self._STUBS)
         page.evaluate("SPA.openPreviewEditor()")
-        page.wait_for_selector(".sy-modal", timeout=2000)
+        page.wait_for_selector(".sy-modal")
 
     def test_info_dialog_has_corner_close_button(self, server, page):
         """The info dialog must offer a corner close (X) so the user can
@@ -7143,7 +7120,7 @@ class TestClipboardCopyDialog:
         """Escape closes the dialog and must NOT open a GitHub tab."""
         self._open_preview_editor_dialog(page, server)
         page.keyboard.press("Escape")
-        page.wait_for_selector(".sy-modal", state="detached", timeout=2000)
+        page.wait_for_selector(".sy-modal", state="detached")
         assert page.evaluate("window._openCount") == 0, "Escape must dismiss the dialog WITHOUT opening a GitHub tab."
 
     def test_corner_close_dismisses_without_opening_tab(self, server, page):
@@ -7151,7 +7128,7 @@ class TestClipboardCopyDialog:
         a GitHub tab."""
         self._open_preview_editor_dialog(page, server)
         page.locator(".sy-modal-close").click()
-        page.wait_for_selector(".sy-modal", state="detached", timeout=2000)
+        page.wait_for_selector(".sy-modal", state="detached")
         assert page.evaluate("window._openCount") == 0, (
             "Clicking the corner close (X) must dismiss the dialog WITHOUT opening a GitHub tab."
         )
@@ -7930,7 +7907,7 @@ class TestPassphraseGate:
         goto_spa(page, server)
         page.wait_for_selector("a.preview-link", timeout=10000)
         page.click("a.preview-link")
-        page.wait_for_selector("#sy-gate-input", timeout=2000)
+        page.wait_for_selector("#sy-gate-input")
         # Still on the index; preview NOT rendered.
         assert "active" in page.locator("#view-index").get_attribute("class")
         assert "active" not in page.locator("#view-preview").get_attribute("class")
@@ -7942,7 +7919,7 @@ class TestPassphraseGate:
         page.click("a.preview-link")
         page.fill("#sy-gate-input", "wrong-phrase")
         page.click(".sy-modal-btn.primary")
-        page.wait_for_selector(".sy-modal-error", state="visible", timeout=2000)
+        page.wait_for_selector(".sy-modal-error", state="visible")
         assert "active" not in page.locator("#view-preview").get_attribute("class")
         assert page.locator("#sy-gate-input").count() == 1  # modal still open
 
@@ -7957,7 +7934,7 @@ class TestPassphraseGate:
         page.wait_for_selector("#view-preview.active", timeout=6000)
         # close() removes the backdrop on a 120ms animation timer; wait it out
         # before asserting (same pattern as test_cancel_stays_on_index).
-        page.wait_for_selector(".sy-modal", state="detached", timeout=2000)
+        page.wait_for_selector(".sy-modal", state="detached")
         assert page.locator(".sy-modal").count() == 0
 
     def test_cancel_stays_on_index(self, server, page):
@@ -7965,15 +7942,15 @@ class TestPassphraseGate:
         goto_spa(page, server)
         page.wait_for_selector("a.preview-link", timeout=10000)
         page.click("a.preview-link")
-        page.wait_for_selector("#sy-gate-input", timeout=2000)
+        page.wait_for_selector("#sy-gate-input")
         page.click(".sy-modal-btn:not(.primary)")
-        page.wait_for_selector(".sy-modal", state="detached", timeout=2000)
+        page.wait_for_selector(".sy-modal", state="detached")
         assert "active" in page.locator("#view-index").get_attribute("class")
 
     def test_deep_link_to_review_while_locked_redirects_and_prompts(self, server, page):
         _enable_gate(page)
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_selector("#sy-gate-input", timeout=4000)
+        page.wait_for_selector("#sy-gate-input")
         # Redirected to the index; review NOT rendered.
         assert "active" in page.locator("#view-index").get_attribute("class")
         assert "active" not in page.locator("#view-review").get_attribute("class")
@@ -8000,7 +7977,7 @@ class TestPassphraseGate:
         goto_spa(page, server)
         page.wait_for_selector("a.preview-link", timeout=10000)
         page.click("a.preview-link")
-        page.wait_for_selector("#sy-gate-input", timeout=2000)
+        page.wait_for_selector("#sy-gate-input")
         # The modal slides in with a transform (sy-modal-in). Two separate
         # bounding_box() round trips can straddle that animation and read the
         # input still shifted down by up to 8px while the button has settled,
@@ -8023,7 +8000,7 @@ class TestPassphraseGate:
         goto_spa(page, server)
         page.wait_for_selector("a.preview-link", timeout=10000)
         page.click("a.preview-link")
-        page.wait_for_selector("#sy-gate-input", timeout=2000)
+        page.wait_for_selector("#sy-gate-input")
         inp = page.locator("#sy-gate-input")
         page.fill("#sy-gate-input", "secret123")
         assert inp.get_attribute("type") == "password"  # masked by default
@@ -9127,7 +9104,7 @@ class TestVideoPoster:
         poster = page.locator("#view-preview .video-wrap > .video-poster")
         assert poster.count() == 1
         # The still and its button show once the box has the video's shape.
-        page.wait_for_selector(".video-poster[data-shaped]", timeout=3000)
+        page.wait_for_selector(".video-poster[data-shaped]")
         page.wait_for_function(
             "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
         )
@@ -9140,7 +9117,7 @@ class TestVideoPoster:
         assert play[0] < 40 and play[1] < 40 and play[2], "a small button at the bottom-left corner"
         assert page.evaluate("window._vimeoPlayer._paused")
         poster.click()
-        page.wait_for_function("!document.querySelector('.video-poster')", timeout=3000)
+        page.wait_for_function("!document.querySelector('.video-poster')")
         assert not page.evaluate("window._vimeoPlayer._paused")
 
     @pytest.mark.parametrize("page", ["vimeo"], indirect=True)
