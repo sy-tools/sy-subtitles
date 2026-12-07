@@ -1,6 +1,6 @@
 // OAuth code→token exchange for the review SPA: the GitHub App's
 // client_secret must never ship in the static SPA, so this Worker does the one
-// privileged step, POST /exchange {code} -> {token}.
+// privileged step, POST /exchange {code, code_verifier?} -> {token}.
 // Env: GH_CLIENT_ID, GH_CLIENT_SECRET, ALLOWED_ORIGINS (comma-separated).
 // CommonJS so the Node tests can require it; index.mjs adapts it to Workers.
 // Never log tokens or codes.
@@ -41,15 +41,25 @@ async function handleExchange(request, env, fetchImpl) {
   if (!body || typeof body.code !== 'string' || !body.code) {
     return json({ error: 'missing code' }, 400, origin);
   }
+  // Optional: GitHub itself refuses a code issued for a PKCE challenge unless
+  // its verifier comes with it, so requiring one here would add nothing, and
+  // would fail a sign-in begun before the SPA sent it.
+  var hasVerifier = body.code_verifier !== undefined;
+  if (hasVerifier && !(typeof body.code_verifier === 'string'
+      && /^[A-Za-z0-9._~-]{43,128}$/.test(body.code_verifier))) {
+    return json({ error: 'bad code_verifier' }, 400, origin);
+  }
 
+  var ghBody = {
+    client_id: env.GH_CLIENT_ID,
+    client_secret: env.GH_CLIENT_SECRET,
+    code: body.code,
+  };
+  if (hasVerifier) ghBody.code_verifier = body.code_verifier;
   var ghResp = await fetchImpl('https://github.com/login/oauth/access_token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify({
-      client_id: env.GH_CLIENT_ID,
-      client_secret: env.GH_CLIENT_SECRET,
-      code: body.code,
-    }),
+    body: JSON.stringify(ghBody),
   });
   var gh = null;
   try { gh = await ghResp.json(); } catch (e) { gh = {}; }

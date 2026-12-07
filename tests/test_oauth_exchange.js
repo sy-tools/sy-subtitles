@@ -70,6 +70,26 @@ describe('handleExchange', () => {
     assert.strictEqual(called, false);
   });
 
+  it('passes a PKCE verifier on to GitHub', async () => {
+    const capture = {};
+    const verifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+    const r = await handleExchange(req({ body: { code: 'abc123', code_verifier: verifier } }), ENV,
+      ghFetch(200, { access_token: 'gho_x' }, capture));
+    assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(JSON.parse(capture.init.body),
+      { client_id: 'Iv1.test', client_secret: 'shhh', code: 'abc123', code_verifier: verifier });
+  });
+
+  it('rejects a malformed verifier with 400 without calling GitHub', async () => {
+    let called = false;
+    const f = async () => { called = true; return new Response('{}'); };
+    for (const code_verifier of ['', 'short', 'x'.repeat(129), 'a'.repeat(42) + ' ', 42]) {
+      const r = await handleExchange(req({ body: { code: 'abc123', code_verifier } }), ENV, f);
+      assert.strictEqual(r.status, 400, JSON.stringify(code_verifier));
+    }
+    assert.strictEqual(called, false);
+  });
+
   it('maps a GitHub error payload to 502 {error} (never leaks the secret)', async () => {
     const r = await handleExchange(req({}), ENV, ghFetch(200, { error: 'bad_verification_code' }));
     assert.strictEqual(r.status, 502);

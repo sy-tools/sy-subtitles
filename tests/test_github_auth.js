@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const {
   makeAuthState, buildAuthorizeUrl, parseAuthCallback, isValidAuthCallback,
   stripAuthParams, saveAuth, getAuthToken, getAuthUser, clearAuth,
+  makeCodeVerifier, codeChallenge,
 } = require('../site/js/github_auth');
 
 function fakeStorage() {
@@ -34,6 +35,24 @@ describe('buildAuthorizeUrl', () => {
     assert.ok(u.includes('client_id=Iv1.abc'));
     assert.ok(u.includes('state=s%261'));
     assert.ok(u.includes('redirect_uri=http%3A%2F%2Flocalhost%3A8000%2F%3Frepo%3Da%2Fb'));
+  });
+});
+
+describe('PKCE', () => {
+  it('makes a 43-char base64url verifier from 32 bytes of the injected RNG', () => {
+    const v = makeCodeVerifier((arr) => { assert.strictEqual(arr.length, 32); arr.fill(0xff); });
+    assert.strictEqual(v, '_'.repeat(42) + '8');
+    assert.match(makeCodeVerifier(), /^[A-Za-z0-9_-]{43}$/);
+  });
+  it('derives the S256 challenge (RFC 7636 appendix B vector)', async () => {
+    assert.strictEqual(
+      await codeChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),
+      'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+  });
+  it('asks GitHub for an S256 challenge when one is given', () => {
+    const u = new URL(buildAuthorizeUrl('Iv1.abc', 's1', 'http://localhost:8000/', 'E9Mel-_x'));
+    assert.strictEqual(u.searchParams.get('code_challenge'), 'E9Mel-_x');
+    assert.strictEqual(u.searchParams.get('code_challenge_method'), 'S256');
   });
 });
 

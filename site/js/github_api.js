@@ -5,12 +5,14 @@ function authHeaders(token) {
   return token ? { Authorization: 'Bearer ' + token } : {};
 }
 
-function exchangeCode(exchangeUrl, code, fetchImpl) {
+function exchangeCode(exchangeUrl, code, fetchImpl, codeVerifier) {
   var f = fetchImpl || fetch;
+  var body = { code: code };
+  if (codeVerifier) body.code_verifier = codeVerifier;
   return f(exchangeUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code: code }),
+    body: JSON.stringify(body),
   }).then(function (r) {
     return r.json().catch(function () { return {}; }).then(function (body) {
       if (!r.ok || !body.token) {

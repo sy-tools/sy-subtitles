@@ -34,6 +34,11 @@ describe('exchangeCode', () => {
     assert.strictEqual(capture.init.method, 'POST');
     assert.deepStrictEqual(JSON.parse(capture.init.body), { code: 'c1' });
   });
+  it('sends the PKCE verifier with the code when there is one', async () => {
+    const capture = {};
+    await exchangeCode('https://w.example/exchange', 'c1', fetchDouble(200, { token: 'gho_t' }, capture), 'v'.repeat(43));
+    assert.deepStrictEqual(JSON.parse(capture.init.body), { code: 'c1', code_verifier: 'v'.repeat(43) });
+  });
   it('rejects with Error{status} on an {error} payload', async () => {
     await assert.rejects(
       exchangeCode('https://w.example/exchange', 'c1', fetchDouble(502, { error: 'bad_verification_code' })),
