@@ -300,6 +300,16 @@ jobs:
         # A runner's mirror sometimes serves the .debs at a crawl; the script
         # gives up on such an attempt and retries (tests/test_ci_apt_retry.py).
       - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+        env:
+          APT_RETRY_DEADLINE: 25
+      - name: TEMP apt-retry diagnostics
+        if: always()
+        run: |
+          echo "--- processes"; ps -ef | grep -E 'apt|dpkg|http' | grep -v grep || echo "none"
+          echo "--- lock holders"; sudo fuser -v /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/cache/apt/archives/lock /var/lib/apt/lists/lock || echo "no holders"
+          echo "--- mirrors"; cat /etc/apt/apt-mirrors.txt
+          echo "--- dpkg audit"; sudo dpkg --audit && echo "dpkg audit: clean"
+          echo "--- partial"; ls -la /var/cache/apt/archives/partial | head
         # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
         # WebKit draws through Mesa's software GL, which compiles a shader the
@@ -379,6 +389,16 @@ jobs:
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
         # Retried on a slow mirror, as in test-e2e.
       - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+        env:
+          APT_RETRY_DEADLINE: 25
+      - name: TEMP apt-retry diagnostics
+        if: always()
+        run: |
+          echo "--- processes"; ps -ef | grep -E 'apt|dpkg|http' | grep -v grep || echo "none"
+          echo "--- lock holders"; sudo fuser -v /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/cache/apt/archives/lock /var/lib/apt/lists/lock || echo "no holders"
+          echo "--- mirrors"; cat /etc/apt/apt-mirrors.txt
+          echo "--- dpkg audit"; sudo dpkg --audit && echo "dpkg audit: clean"
+          echo "--- partial"; ls -la /var/cache/apt/archives/partial | head
         # WebKit draws through Mesa's software GL, which compiles a shader the
         # first time a runner needs it, and the page gets no frame until it is
         # done. A fresh runner has compiled none, so the first test to draw
