@@ -622,8 +622,7 @@ def test_cross_device_pull_adopts_remote_edits_without_push(server, browser):
         timeout=10000,
     )
 
-    # Settle: no debounce is armed (no local edit), so nothing may push.
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert not _review_sync_puts(calls), "clean local state must not push"
     assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls")]
     assert not [c for c in calls if c["url"].endswith("/git/refs")]
@@ -1312,6 +1311,14 @@ def test_transcript_edits_of_a_merged_pr_are_cleared_paragraph_by_paragraph(serv
 # ---------------------------------------------------------------------------
 
 
+def _no_push_coming(pg):
+    """Every push waits on `dirty`, and only a pull's reconcile sets it with no
+    edit behind it: once a pull has run to the end with `dirty` still false, no
+    push is coming. Waiting instead would have to outlast the 15 s debounce."""
+    info = pg.evaluate("async () => { await window.editSync.pull(true); return window.editSync.getInfo(); }")
+    assert info["dirty"] is False and info["status"] != "pending", info
+
+
 def _capture_in_fullscreen_at(pg, seconds):
     pg.evaluate(f"window._vimeoPlayer._currentTime = {seconds}; window.previewState.currentTime = {seconds};")
     pg.evaluate(
@@ -1344,7 +1351,7 @@ def test_a_row_captured_in_fullscreen_survives_a_reload_until_it_is_typed_into(s
 
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}
     assert pg.locator(".edit-item").count() == 1
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert len(_video_state_docs(calls)) == pushes, "nothing was retired, so nothing is pushed"
 
     _edit_preview_block_at(pg, 3, " ДОПИСАНО")
@@ -1378,7 +1385,7 @@ def test_a_row_captured_on_another_device_is_not_swept_from_this_one(server, bro
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}
     assert _stored(pg, HELD_KEY) == {"0": BLOCK0}
     assert pg.locator(".edit-item").count() == 1
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert not _review_sync_puts(calls), "the capture must not be taken off the other device's PR"
     ctx.close()
 
