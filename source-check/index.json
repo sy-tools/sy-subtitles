@@ -615,6 +615,24 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope": {
+   "computed_at": "2026-12-07T11:33:02Z",
+   "counts": {
+    "not_in_subtitles": 10,
+    "not_in_transcript": 0,
+    "not_in_video": 11,
+    "order": 0,
+    "wording": 47
+   },
+   "inputs": {
+    "talks/1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope/Physical-Problems-Left-Side-Source-NITL/source/en.srt": "08444dd2a53aa592dacbb2f8c471e4a32162005d",
+    "talks/1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope/Physical-Problems-Left-Side-Source-NITL/source/whisper.json": "94438d687486214bc55e6d27112bd4b4292dc081",
+    "talks/1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope/meta.yaml": "7c278f71aa1225967f015a961ecee858eedc7746",
+    "talks/1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope/transcript_en.txt": "5cd99162c094cb97a69de64f3751582a79a3b15c"
+   },
+   "no_srt": [],
+   "verdict": "attention"
+  },
   "1982-12-19_Shri-Mahakali-Puja-Desire-Within-Havan": {
    "computed_at": "2026-11-29T10:50:55Z",
    "counts": {
@@ -3209,5 +3227,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-06T22:58:21Z"
+ "updated_at": "2026-12-07T11:33:02Z"
 }
