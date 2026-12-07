@@ -8,7 +8,15 @@ import json
 
 import pytest
 
-from tests.test_spa_auth_actions_e2e import MOCK_TREE, SPA_URL, _wire, server  # noqa: F401
+from tests.test_spa_auth_actions_e2e import (  # noqa: F401
+    EXPERT_ALL,
+    MOCK_TREE,
+    SPA_URL,
+    _hold_runs,
+    _wire,
+    _wire_pipeline,
+    server,
+)
 
 pytestmark = pytest.mark.e2e
 
@@ -378,6 +386,90 @@ def test_a_talk_without_artifacts_is_new_and_offers_run_pipeline(server, browser
     assert _chip(pg, "op-all") == "3"
     _card(pg, NEW_TALK).locator(".op-run-btn").wait_for(timeout=5000)
     assert _card(pg, QA_TALK).locator(".op-run-btn").count() == 0
+    ctx.close()
+
+
+def test_run_pipeline_on_a_card_is_busy_while_the_start_asks_github(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], OPERATOR)
+    _wire_pipeline(pg, [], runs=[])
+    pg.goto(f"{server}{SPA_URL}")
+    run = _card(pg, NEW_TALK).locator(".op-run-btn")
+    run.wait_for(timeout=10000)
+    _hold_runs(pg)
+    run.click()
+    _card(pg, NEW_TALK).locator(
+        ".op-run-btn.btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
+    ).wait_for(timeout=5000)
+    ctx.close()
+
+
+def _keyboard_start_redrawn_under_its_dialog(pg, button):
+    pg.focus(button)
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.evaluate("renderIndex(document.getElementById('index-content'))")
+
+
+def test_a_closed_start_dialog_gives_the_focus_back_to_the_button_pressed(server, browser):  # noqa: F811
+    """The card was drawn again under the dialog: its own button gets the focus, not the talk's first one."""
+    ctx, pg = _page(browser, [], OPERATOR)
+    _wire_pipeline(pg, [], runs=[])
+    pg.add_init_script(EXPERT_ALL)
+    pg.goto(f"{server}{SPA_URL}")
+    op = f".talk-item[data-talk-id='{NEW_TALK}'] .op-run-btn"
+    pg.wait_for_selector(op, timeout=10000)
+    assert _card(pg, NEW_TALK).locator(".pipe-run-btn").count() == 1, "the expert button comes first on the card"
+    _keyboard_start_redrawn_under_its_dialog(pg, op)
+    pg.evaluate(
+        "() => { const s = document.createElement('div'); s.style.height = '4000px'; document.body.appendChild(s);"
+        " window.scrollTo(0, document.body.scrollHeight); }"
+    )
+    y = pg.evaluate("window.scrollY")
+    assert y > 0
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_function(
+        f'document.activeElement && document.activeElement.matches("{op}") && document.activeElement.isConnected',
+        timeout=5000,
+    )
+    assert pg.evaluate("window.scrollY") == y, "the focus comes back without scrolling the page to the button"
+    ctx.close()
+
+
+def test_a_closed_start_dialog_leaves_the_focus_in_a_dialog_still_open(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], OPERATOR)
+    _wire_pipeline(pg, [], runs=[])
+    pg.goto(f"{server}{SPA_URL}")
+    op = f".talk-item[data-talk-id='{NEW_TALK}'] .op-run-btn"
+    pg.wait_for_selector(op, timeout=10000)
+    _keyboard_start_redrawn_under_its_dialog(pg, op)
+    pg.evaluate("() => { SPA.confirm({ title: 'other', body: '<input id=\"other-input\">' }); }")
+    pg.wait_for_selector("#other-input", timeout=5000)
+    pg.wait_for_timeout(100)
+    pg.focus("#other-input")
+    pg.evaluate(
+        "document.querySelector('.sy-modal .pipe-form').closest('.sy-modal').querySelector('.sy-modal-close').click()"
+    )
+    pg.wait_for_timeout(400)
+    assert pg.evaluate("document.activeElement.id") == "other-input"
+    ctx.close()
+
+
+def test_a_closed_start_dialog_moves_no_focus_the_start_did_not_take(server, browser):  # noqa: F811
+    """Pressed without focusing it (WebKit and Firefox on macOS do not focus a clicked button)."""
+    ctx, pg = _page(browser, [], OPERATOR)
+    _wire_pipeline(pg, [], runs=[])
+    pg.goto(f"{server}{SPA_URL}")
+    op = f".talk-item[data-talk-id='{NEW_TALK}'] .op-run-btn"
+    pg.wait_for_selector(op, timeout=10000)
+    pg.locator(op).dispatch_event("click")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.evaluate("renderIndex(document.getElementById('index-content'))")
+    pg.evaluate("document.querySelector('.sy-modal-close').click()")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    assert pg.evaluate("document.activeElement === document.body")
     ctx.close()
 
 

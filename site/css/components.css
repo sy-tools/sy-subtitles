@@ -313,6 +313,8 @@ a.src-check:hover { border-color: var(--fg4); }
 .expert-btn { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; background: var(--bg3); color: var(--fg5); border: 1px solid var(--border2); text-decoration: none; margin-left: 6px; }
 .expert-btn:hover { background: var(--bg4); color: var(--link); }
 .expert-btn:is(button) { font: inherit; font-size: 10px; cursor: pointer; }
+/* Not a flex .btn: the busy dot needs a box of its own to be drawn. */
+.expert-btn.btn--busy::before { display: inline-block; margin-inline-end: var(--space-1); vertical-align: middle; }
 
 /* Run status of the newest subtitle-pipeline run, on a talk card (expert mode). */
 .pipe-run { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
@@ -2679,8 +2681,9 @@ html.help-sheet-open { overflow: hidden; }
 .add-progress__note { max-width: 56ch; font-size: var(--text-base); line-height: 1.55; color: var(--fg4); }
 .add-progress__stamp { font-family: var(--f-mono); font-size: var(--text-xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
 
-/* --- .add-thread: four stops on one thread; the part already walked is lit --- */
-.add-thread { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; }
+/* --- .add-thread: the stops on one thread; the part already walked is lit ---
+   Equal columns for as many stops as there are: four, or five with an operator's pipeline. */
+.add-thread { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); list-style: none; }
 .add-thread__stop { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
   padding: 0 var(--space-1); text-align: center; }
 .add-thread__stop:not(:first-child)::before { content: ''; position: absolute; top: calc(var(--space-8) / 2 - 1px);
@@ -2694,6 +2697,8 @@ html.help-sheet-open { overflow: hidden; }
 .add-thread__stop--done .add-thread__node { border-style: solid; border-color: var(--primary-border); background: var(--primary-bg); color: var(--primary-fg); }
 .add-thread__stop--failed .add-thread__node { border-style: solid; border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
 .add-thread__stop--action .add-thread__node { border-style: solid; border-color: var(--issue-border); background: var(--issue-bg); color: var(--issue-fg); }
+/* Offer: a step that is ready and waits on nobody's alarm. The done stop's colours, not yet filled in. */
+.add-thread__stop--offer .add-thread__node { border-style: solid; border-color: var(--primary-border); color: var(--primary-fg); }
 .add-thread__stop--running .add-thread__node { border-style: solid; border-color: var(--sync-progress); color: var(--sync-progress);
   box-shadow: 0 0 0 var(--space-1) var(--bg), 0 0 var(--space-4) var(--space-1) var(--aura); }
 .add-thread__pulse { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-pill); background: currentColor;
@@ -2707,6 +2712,7 @@ html.help-sheet-open { overflow: hidden; }
 .add-thread__stop--running .add-thread__name { color: var(--fg); }
 .add-thread__stop--failed .add-thread__name { color: var(--danger-fg); }
 .add-thread__stop--action .add-thread__name { color: var(--issue-fg); }
+.add-thread__stop--offer .add-thread__name { color: var(--primary-fg); }
 .add-thread__time { font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
 
 /* --- .add-focus: the one thing the page says right now --- */
@@ -2723,6 +2729,7 @@ html.help-sheet-open { overflow: hidden; }
 .add-focus--done .add-focus__mark { border: 1.5px solid var(--primary-border); background: var(--primary-bg); color: var(--primary-fg); }
 .add-focus--failed .add-focus__mark { border: 1.5px solid var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
 .add-focus--action .add-focus__mark { border: 1.5px solid var(--issue-border); background: var(--issue-bg); color: var(--issue-fg); }
+.add-focus--offer .add-focus__mark { border: 1.5px solid var(--primary-border); color: var(--primary-fg); }
 .add-focus__kicker { font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg5); }
 .add-focus__say { margin: var(--space-2) 0 0; padding: 0; border: 0; text-transform: none; letter-spacing: normal; font-family: var(--f-serif); font-weight: 400; font-size: var(--text-3xl);
   line-height: 1.25; color: var(--fg); }

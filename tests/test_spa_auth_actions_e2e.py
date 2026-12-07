@@ -13,8 +13,10 @@ here by calling it directly, since its button is hidden while signed in.
 """
 
 import base64
+import datetime
 import http.server
 import json
+import re
 import threading
 from pathlib import Path
 
@@ -1150,4 +1152,175 @@ def test_pipeline_run_polling_survives_a_failed_list(server, browser):
     pg.add_init_script(EXPERT_ALL + "window.__SY_PIPELINE_POLL_MS = 200;")
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".pipe-run--success", timeout=10000)
+    ctx.close()
+
+
+def test_a_card_start_answered_without_a_run_id_is_not_taken_for_the_talks_last_run(server, browser):
+    """GitHub may answer a dispatch with 204 and no run; a run of the talk that failed seconds ago is not the new one."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    just_now = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    failed = {
+        "id": 9,
+        "status": "completed",
+        "conclusion": "failure",
+        "html_url": RUN_URL,
+        "created_at": just_now,
+        "display_title": "2001-01-01_Test-Talk | build",
+    }
+    _wire_pipeline(pg, calls, runs=[failed])
+    pg.route(
+        "**/api.github.com/repos/**/actions/workflows/subtitle-pipeline.yml/dispatches",
+        lambda r: (calls.append({"method": "POST", "url": r.request.url}), r.fulfill(status=204, body=""))[1],
+    )
+    pg.add_init_script(EXPERT_ALL + "window.__SY_PIPELINE_POLL_MS = 200;")
+    pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(".pipe-run.pipe-run--failure", timeout=10000)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(".pipe-run.pipe-run--queued", timeout=5000)
+    pg.wait_for_timeout(1000)
+    assert pg.locator(".pipe-run.pipe-run--queued").count() == 1, "the cards' poll kept the new run"
+    ctx.close()
+
+
+CARD_RUNS = re.compile(r"/actions/workflows/subtitle-pipeline\.yml/runs")
+
+
+def _card_view(browser, server, calls, runs, init=""):
+    """The index in expert mode, its first read of the runs answered."""
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    _wire_pipeline(pg, calls, runs=runs)
+    pg.add_init_script(EXPERT_ALL + init)
+    with pg.expect_response(CARD_RUNS):
+        pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(".pipe-run-btn", timeout=10000)
+    return ctx, pg
+
+
+def _hold_runs(pg):
+    held = []
+    pg.route(CARD_RUNS, lambda route: held.append(route))
+    return held
+
+
+def _answer_runs(held, runs):
+    for route in held:
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": runs}))
+    held.clear()
+
+
+def test_a_card_start_stays_busy_through_a_re_render_and_opens_one_dialog(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    busy = ".pipe-run-btn.btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
+    pg.wait_for_selector(busy, timeout=5000)
+    pg.fill("#search-input", "Test")
+    pg.wait_for_timeout(500)
+    assert pg.locator(".pipe-run-btn").count() == 1
+    assert pg.locator(busy).count() == 1, "the card drawn by the keystroke shows the start under way"
+    _answer_runs(held, [])
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert pg.locator(".sy-modal").count() == 1
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy):not([aria-disabled]):not([aria-busy])", timeout=5000)
+    ctx.close()
+
+
+def test_a_card_start_answered_after_the_index_was_left_opens_no_dialog(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".pipe-run-btn[aria-busy='true']", timeout=5000)
+    pg.evaluate("location.hash = '#/add'")
+    pg.wait_for_timeout(300)
+    _answer_runs(held, [])
+    pg.wait_for_timeout(1000)
+    assert pg.locator(".sy-modal").count() == 0
+    ctx.close()
+
+
+def test_a_card_start_refused_on_a_run_it_had_not_seen_shows_that_run(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    assert pg.locator(".pipe-run").count() == 0
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".pipe-run-btn[aria-busy='true']", timeout=5000)
+    running = {
+        "id": 9,
+        "status": "in_progress",
+        "conclusion": None,
+        "html_url": RUN_URL,
+        "display_title": "2001-01-01_Test-Talk | build",
+    }
+    _answer_runs(held, [running])
+    pg.wait_for_selector(".pipe-run.pipe-run--running", timeout=5000)
+    assert pg.locator(".sy-modal").count() == 0
+    ctx.close()
+
+
+def test_a_card_chip_follows_the_run_it_started(server, browser):
+    calls = []
+    runs = []
+    ctx, pg = _card_view(browser, server, calls, runs=runs, init="window.__SY_PIPELINE_POLL_MS = 200;")
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(".pipe-run.pipe-run--queued", timeout=5000)
+    runs.append(
+        {
+            "id": 555,
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": RUN_URL,
+            "created_at": "2099-01-01T00:00:00Z",
+            "display_title": "2001-01-01_Test-Talk | build",
+        }
+    )
+    pg.wait_for_selector(".pipe-run.pipe-run--success", timeout=5000)
+    ctx.close()
+
+
+def test_a_start_that_ends_leaves_the_focus_in_another_open_dialog(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    held = _hold_runs(pg)
+    pg.focus(".pipe-run-btn")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".pipe-run-btn.btn--busy", timeout=5000)
+    pg.evaluate("() => { SPA.confirm({ title: 'other', body: '<input id=\"other-input\">' }); }")
+    pg.wait_for_selector("#other-input", timeout=5000)
+    pg.wait_for_timeout(100)
+    pg.focus("#other-input")
+    pg.keyboard.type("abc")
+    for route in held:
+        route.abort()
+    held.clear()
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy)", timeout=5000)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("document.activeElement.id") == "other-input"
+    ctx.close()
+
+
+def test_a_start_that_ends_does_not_scroll_the_page_back_to_its_button(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    pg.evaluate(
+        "() => { const s = document.createElement('div'); s.id = 'spacer'; s.style.height = '4000px';"
+        " s.textContent = 'x'; document.body.appendChild(s); }"
+    )
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".pipe-run-btn.btn--busy", timeout=5000)
+    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    pg.click("#spacer")
+    y_before = pg.evaluate("window.scrollY")
+    for route in held:
+        route.abort()
+    held.clear()
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy)", timeout=5000)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("window.scrollY") == y_before
+    assert pg.evaluate("document.activeElement === document.body")
     ctx.close()

@@ -51,6 +51,7 @@
 <script src="js/passphrase_gate.js"></script>
 <script src="js/github_auth.js"></script>
 <script src="js/github_api.js"></script>
+<script src="js/pipeline_dispatch.js"></script>
 <script src="js/add_progress.js"></script>
 <script src="js/help_videos.js"></script>
 <script src="js/help_sheet.js"></script>
@@ -66,7 +67,6 @@
 <script src="js/burn_geometry.js"></script>
 <script src="js/burn_below.js"></script>
 <script src="js/burn_video.js"></script>
-<script src="js/pipeline_dispatch.js"></script>
 <script src="js/burn_artifact.js"></script>
 <script src="js/export_menu.js"></script>
 <script src="js/clip_time.js"></script>
@@ -2026,9 +2026,10 @@ function renderIndex(el) {
     // injected into HTML). stopPropagation keeps the card from expanding; the
     // anchor's default action still opens the pipeline workflow in a new tab.
     var expBtn = div.querySelector('.expert-btn');
+    if (expBtn && expBtn.classList.contains('pipe-run-btn')) markPipelineStart(expBtn, tk.id, 'expert');
     if (expBtn) expBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      if (expBtn.classList.contains('pipe-run-btn')) { openPipelineDialog(tk.id, stages); return; }
+      if (expBtn.classList.contains('pipe-run-btn')) { openPipelineDialog(tk.id, stages, 'expert'); return; }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tk.id);
     });
 
@@ -2129,10 +2130,9 @@ var pipelineRuns = {};
 var pipelineRunsTimer = null;
 var pipelineRunsLoading = false;
 var pipelineRunsFetchedAt = 0;
-var pipelineDispatching = {};
 // Runs this tab started that GitHub does not list yet (withDispatchedRuns).
 var pipelineDispatched = {};
-// A pipeline runs for 30-90 minutes; a slower poll than a burn's is plenty.
+// A full pipeline run takes 10-40 minutes; a slower poll than a burn's is plenty.
 // window.__SY_PIPELINE_POLL_MS shortens it for the e2e suite only.
 var PIPELINE_POLL_MS = 15000;
 // Index re-renders (every search keystroke, every filter click) reuse a list
@@ -2165,8 +2165,10 @@ function schedulePipelinePoll() {
   }
 }
 
-function fetchPipelineRuns() {
-  return listWorkflowRuns(API, getAuthToken(), PIPELINE_WORKFLOW).then(function(runs) {
+// fetchImpl: a start passes one that skips the HTTP cache; the cards' poll only
+// paints, and a list up to a minute old (GitHub's max-age) is lag it outgrows.
+function fetchPipelineRuns(fetchImpl) {
+  return listWorkflowRuns(API, getAuthToken(), PIPELINE_WORKFLOW, fetchImpl).then(function(runs) {
     var merged = withDispatchedRuns(latestRunsByTalk(runs), pipelineDispatched, Date.now());
     pipelineRuns = merged.runs;
     pipelineDispatched = merged.dispatched;
@@ -2194,9 +2196,9 @@ document.addEventListener('visibilitychange', function() {
   if (document.visibilityState === 'visible' && document.querySelector('.pipe-run-slot')) refreshPipelineRuns(true);
 });
 
-function loadPipelineInputs(ref) {
+function loadPipelineInputs(ref, fetchImpl) {
   if (pipelineWorkflowCache[ref]) return Promise.resolve(pipelineWorkflowCache[ref]);
-  return getWorkflowFile(API, getAuthToken(), PIPELINE_WORKFLOW, ref).then(function(text) {
+  return getWorkflowFile(API, getAuthToken(), PIPELINE_WORKFLOW, ref, fetchImpl).then(function(text) {
     var inputs = dispatchInputsFromDoc(jsyaml.load(text));
     pipelineWorkflowCache[ref] = inputs;
     return inputs;
@@ -2208,45 +2210,108 @@ function pipelineError(err) {
     : t('pipeline.failed') + ': ' + ((err && err.message) || String(err)), 5000);
 }
 
-function openPipelineDialog(talkId, stages) {
-  if (pipelineDispatching[talkId]) return;
-  if (isRunActive(pipelineRuns[talkId])) { showToast(t('pipeline.already_running'), 4000); return; }
-  pipelineDispatching[talkId] = true;
-  var ref = pipelineRef(window);
-  var done = function() { delete pipelineDispatching[talkId]; };
-  loadPipelineInputs(ref).then(function(inputs) {
+var startPipeline = createPipelineStarter({
+  now: function() { return Date.now(); },
+  readRuns: fetchPipelineRuns,
+  readInputs: function(f) { return loadPipelineInputs(pipelineRef(window), f); },
+  ask: function(talkId, inputs, stages, opts) {
+    var pressed = pressedPipelineStart(talkId, opts.kind);
     return SPA.confirm({
       title: t('pipeline.run_title').replace('{talk}', talkId),
       body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
       confirmLabel: t('pipeline.run')
     }).then(function(ok) {
-      if (!ok) return;
+      giveStartFocusBack(talkId, opts.kind, pressed);
+      if (!ok) return null;
       // The dialog removes itself a moment after resolving; read it first.
       var form = document.querySelector('.sy-modal .pipe-form');
-      var values = readPipelineForm(inputs, talkId, function(name) {
+      return buildPipelineInputs(inputs, readPipelineForm(inputs, talkId, function(name) {
         return form && form.querySelector('[data-pipe-input="' + name + '"]');
-      });
-      var payload = buildPipelineInputs(inputs, values);
-      // Re-read the runs: the card's copy can be minutes old, and another tab or
-      // person may have started this talk meanwhile.
-      return fetchPipelineRuns().then(function() {
-        if (isRunActive(pipelineRuns[talkId])) {
-          paintPipelineRuns();
-          showToast(t('pipeline.already_running'), 4000);
-          return;
-        }
-        return dispatchWorkflow(API, getAuthToken(), PIPELINE_WORKFLOW, ref, payload).then(function(body) {
-          var run = { id: runIdFromDispatch(body), status: 'queued', conclusion: null,
-                      html_url: (body && body.html_url) || '' };
-          pipelineDispatched[talkId] = { since: Date.now(), run: run };
-          pipelineRuns[talkId] = run;
-          paintPipelineRuns();
-          showToast(t('pipeline.started'), 3000);
-          schedulePipelinePoll();
-        });
-      });
+      }));
     });
-  }).catch(pipelineError).then(done, done);
+  },
+  dispatch: function(payload, f) {
+    return dispatchWorkflow(API, getAuthToken(), PIPELINE_WORKFLOW, pipelineRef(window), payload, f);
+  },
+  refused: function() {
+    paintPipelineRuns();
+    showToast(t('pipeline.already_running'), 4000);
+  },
+  sent: function(talkId, sent) {
+    pipelineDispatched[talkId] = sent;
+    pipelineRuns[talkId] = sent.run;
+    paintPipelineRuns();
+    showToast(t('pipeline.started'), 3000);
+    schedulePipelinePoll();
+  },
+  failed: pipelineError,
+  busy: paintPipelineStarts,
+});
+
+// The busy pattern (.btn--busy), not `disabled`: disabling the button the user
+// pressed with Enter throws focus to <body>. The starter's lock is what refuses
+// a second click.
+function setPipelineStartBusy(button, on) {
+  button.classList.toggle('btn--busy', on);
+  if (on) {
+    button.setAttribute('aria-disabled', 'true');
+    button.setAttribute('aria-busy', 'true');
+  } else {
+    button.removeAttribute('aria-disabled');
+    button.removeAttribute('aria-busy');
+  }
+}
+
+// Every start button of the talk, on whichever page: a start begun on the
+// progress page can end over the index, and the other way round.
+function paintPipelineStarts(talkId, on) {
+  pipelineStartButtons(talkId).forEach(function(button) { setPipelineStartBusy(button, on); });
+}
+
+// kind: which of the talk's start buttons (progress, op, expert); none, all.
+function pipelineStartButtons(talkId, kind) {
+  return Array.prototype.filter.call(document.querySelectorAll('[data-pipe-start]'), function(button) {
+    return button.dataset.pipeStart === talkId && (!kind || button.dataset.pipeKind === kind);
+  });
+}
+
+// The start button that had the focus as its dialog opened: the one the dialog
+// hands it back to.
+function pressedPipelineStart(talkId, kind) {
+  var active = document.activeElement;
+  return pipelineStartButtons(talkId, kind).indexOf(active) !== -1 ? active : null;
+}
+
+// The dialog gives the focus back to what had it, unless a redraw replaced
+// that node under it (the progress view's poll, the index's re-render): the
+// focus would then be left on <body>. Only that case, which the start itself
+// caused, is put right, onto the same button drawn anew; and not while another
+// dialog is open over the page, which keeps its own focus.
+function giveStartFocusBack(talkId, kind, pressed) {
+  if (!pressed || pressed.isConnected) return;
+  if (document.querySelectorAll('.sy-modal-backdrop').length > 1) return;
+  var again = pipelineStartButtons(talkId, kind)[0];
+  if (again) again.focus({ preventScroll: true });
+}
+
+// A card's start buttons are found by talk, not kept: the index re-renders its
+// cards (a search keystroke, a status repaint) while a start is asking GitHub,
+// and a button drawn then is busy from the start.
+function markPipelineStart(button, talkId, kind) {
+  button.dataset.pipeStart = talkId;
+  button.dataset.pipeKind = kind;
+  setPipelineStartBusy(button, startPipeline.inFlight(talkId));
+}
+
+// A talk card's start: its stages are the card's, and it is not wanted once
+// the page has moved to another view while GitHub was answering.
+function openPipelineDialog(talkId, stages, kind) {
+  var from = location.hash;
+  return startPipeline(talkId, {
+    kind: kind,
+    stages: function() { return stages; },
+    wanted: function() { return location.hash === from; },
+  });
 }
 
 // === PREVIEW VIEW ===
@@ -6577,6 +6642,7 @@ function applyOperatorMode() {
   var flag = document.getElementById('operator-flag');
   if (flag) flag.hidden = !operatorModeOn();
   applyExpertMode();
+  syncAddProgressRole();
   if (manifest && document.getElementById('index-content')) {
     renderStats();
     renderIndex(document.getElementById('index-content'));
@@ -6765,14 +6831,15 @@ function appendTakeQa(div, tk, issue) {
 
 // The pipeline's own guard decides who may spend tokens; the button is only
 // offered to whom roles.yaml would let through. Progress shows through the
-// artifacts and the run chip, so there is no waiting state here.
+// artifacts and the run chip; the button is busy only while a start asks GitHub.
 function appendRunPipeline(div, tk, stages) {
   var user = ghWriteUser();
   if (!user || !maySpendLlm(operatorRoles, user.id)) return;
   var row = document.createElement('div');
   row.className = 'op-actions';
   var run = opButton('op-run-btn', 'btn--primary', t('op.run_pipeline'));
-  run.addEventListener('click', function(e) { e.stopPropagation(); openPipelineDialog(tk.id, stages); });
+  markPipelineStart(run, tk.id, 'op');
+  run.addEventListener('click', function(e) { e.stopPropagation(); openPipelineDialog(tk.id, stages, 'op'); });
   row.appendChild(run);
   div.appendChild(row);
 }
@@ -7796,18 +7863,17 @@ var addTalkDuplicate = null;
 var addTalkIndexPending = false;
 
 // === Add-talk progress (logic and view: js/add_progress.js) ===
-// One talk at a time; `gen` drops the answers of a poll the view has moved on from.
-var addProgress = null;
-var addProgressGen = 0;
+// One talk at a time. When to ask GitHub, and what, is createProgressPoller's;
+// here are only its effects: the requests, the DOM, the timers.
+var addProgress = null;   // { talkId, pr, info, poller, ticker }
 
 function addProgressEl() { return document.getElementById('add-progress'); }
 
 // keepView: the PR was just created and the creating steps stay on screen
 // until the first poll paints over them.
 function stopAddProgress(keepView) {
-  addProgressGen++;
   if (addProgress) {
-    clearTimeout(addProgress.timer);
+    addProgress.poller.stop();
     clearInterval(addProgress.ticker);
   }
   addProgress = null;
@@ -7818,19 +7884,44 @@ function stopAddProgress(keepView) {
   if (live) live.textContent = '';
 }
 
-function addProgressView(state) {
-  return Object.assign({ t: t, esc: esc, safeHref: safeHref, now: Date.now(), updatedAt: state.updatedAt || Date.now(),
-    iconSrc: 'icon.png', prNumber: state.pr }, state.info);
-}
-
-function paintAddProgress(state) {
+// shown: { model, info, pr, talkId, updatedAt? }
+// Drawn again only when what the view shows has changed: a redraw moves the
+// focus and makes a screen reader say the control again. What changes every
+// poll is set in place instead: the clocks tick on their own ([data-since]),
+// and the stamp is written here. So the drawing is compared at a fixed time,
+// and with no start under way: a start paints its button busy in place.
+// The node that keeps it is the view's own, so anything else drawn into the
+// element meanwhile (the loader, the sign-in prompt) is never taken for it.
+// A control that had the focus gets it back by its data-focus-key.
+function paintAddProgress(shown) {
   var el = addProgressEl();
   el.hidden = false;
-  el.innerHTML = renderProgress(state.model, addProgressView(state));
+  var view = Object.assign({ t: t, esc: esc, safeHref: safeHref, iconSrc: 'icon.png', prNumber: shown.pr,
+    talkId: shown.talkId, starting: !!shown.talkId && startPipeline.inFlight(shown.talkId) }, shown.info);
+  var updatedAt = shown.updatedAt || Date.now();
+  var shape = renderProgress(shown.model, Object.assign({}, view, { now: 0, updatedAt: 0, starting: false }));
+  var drawn = el.firstElementChild;
+  if (drawn && drawn.__shape === shape) {
+    var stamp = el.querySelector('.add-progress__stamp');
+    if (stamp) stamp.textContent = t('add_progress.stamp').split('{t}').join(new Date(updatedAt).toTimeString().slice(0, 8));
+  } else {
+    var active = document.activeElement;
+    var key = active && el.contains(active) ? active.getAttribute('data-focus-key') : null;
+    el.innerHTML = renderProgress(shown.model, Object.assign({}, view, { now: Date.now(), updatedAt: updatedAt }));
+    if (el.firstElementChild) el.firstElementChild.__shape = shape;
+    var again = key && el.querySelector('[data-focus-key="' + CSS.escape(key) + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
   var live = document.getElementById('add-progress-live');
-  var said = progressAnnouncement(state.model, t);
+  var said = progressAnnouncement(shown.model, t);
   if (live.textContent !== said) live.textContent = said;
-  document.title = progressPageTitle(state.model, state.info.title || state.talkId) + ' — SY Subtitles';
+  document.title = progressPageTitle(shown.model, shown.info.title || shown.talkId) + ' — SY Subtitles';
+}
+
+function repaintAddProgress(view) {
+  var poller = view.poller;
+  if (addProgress !== view || !poller.model) return;
+  paintAddProgress({ model: poller.model, info: view.info, pr: view.pr, talkId: view.talkId, updatedAt: poller.updatedAt });
 }
 
 function tickAddProgress() {
@@ -7840,11 +7931,23 @@ function tickAddProgress() {
   });
 }
 
+function startAddProgressTicker(view) {
+  clearInterval(view.ticker);
+  view.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
+}
+
+// The pipeline stage goes to whom the talk card offers "Run pipeline"
+// (appendRunPipeline): the same person gets the same start in both places.
+function addProgressHasPipeline() {
+  var user = ghWriteUser();
+  return operatorModeOn() && !!user && maySpendLlm(operatorRoles, user.id);
+}
+
 // Before the PR exists there is nothing to ask GitHub: the steps come from the click.
 function showAddCreating(info, step) {
   document.getElementById('add-form').style.display = 'none';
-  var state = { talkId: '', pr: 0, info: info, model: deriveStages(null, { creating: step }) };
-  paintAddProgress(state);
+  paintAddProgress({ talkId: '', pr: 0, info: info,
+    model: deriveStages(null, { creating: step, pipeline: addProgressHasPipeline() }) });
 }
 
 // Signed out there is no token to ask GitHub with; signing in from here
@@ -7876,68 +7979,69 @@ function showAddProgress(ref, info) {
   if (addProgress && addProgress.talkId === ref.talkId && addProgress.pr === ref.pr) return;
   stopAddProgress(!!info.title);
   if (!getAuthToken()) { showAddProgressSignedOut(ref); return; }
-  var gen = addProgressGen;
-  var dateFromId = ref.talkId.slice(0, 10);
-  var state = addProgress = {
-    talkId: ref.talkId, pr: ref.pr, gen: gen, errors: 0, startedAt: Date.now(),
-    autoMergeRefused: !!info.autoMergeRefused, model: null, timer: null, ticker: null, waitingVisible: false,
-    info: { title: info.title || '', date: info.date || dateFromId, location: info.location || '' },
+  var view = addProgress = {
+    talkId: ref.talkId, pr: ref.pr, ticker: null, poller: null,
+    info: { title: info.title || '', date: info.date || ref.talkId.slice(0, 10), location: info.location || '' },
   };
-  // A visit by address knows nothing until GitHub answers several requests.
-  if (!info.title) showAddProgressLoader(t('index.loading'));
-  state.ticker = setInterval(function() { if (!document.hidden) tickAddProgress(); }, 1000);
-  pollAddProgress(gen);
-}
-
-function pollAddProgress(gen) {
-  var state = addProgress;
-  if (!state || state.gen !== gen) return;
-  fetchProgressSnapshot(API, getAuthToken(), state.talkId, state.pr, { parseYaml: jsyaml.load, previous: state.snap })
-    .then(function(snap) {
-      if (addProgress !== state || state.gen !== gen) return;
-      state.errors = 0;
-      state.updatedAt = Date.now();
-      state.snap = snap;
-      if (!state.info.title) {
-        state.info.title = (snap.talk && snap.talk.title) || (snap.pull && snap.pull.title.replace(/^Add /, '')) || state.talkId;
+  view.poller = createProgressPoller({ talkId: ref.talkId, pr: ref.pr, autoMergeRefused: !!info.autoMergeRefused }, {
+    fetchSnapshot: function(deps) {
+      return fetchProgressSnapshot(API, getAuthToken(), ref.talkId, ref.pr, Object.assign({ parseYaml: jsyaml.load }, deps));
+    },
+    hasPipeline: addProgressHasPipeline,
+    now: function() { return Date.now(); },
+    hidden: function() { return document.hidden; },
+    setTimer: function(fn, ms) { return setTimeout(fn, ms); },
+    clearTimer: function(timer) { clearTimeout(timer); },
+    painted: function(poller) {
+      var snap = poller.snap;
+      if (!view.info.title) {
+        view.info.title = (snap.talk && snap.talk.title) || (snap.pull && snap.pull.title.replace(/^Add /, '')) || view.talkId;
       }
-      if (!state.info.location && snap.talk) state.info.location = snap.talk.location || '';
-      state.model = deriveStages(snap, { now: Date.now(), autoMergeRefused: state.autoMergeRefused });
-      paintAddProgress(state);
-    }, function(e) {
-      if (addProgress !== state || state.gen !== gen) return;
+      if (!view.info.location && snap.talk) view.info.location = snap.talk.location || '';
+      repaintAddProgress(view);
+    },
+    failed: function(e, poller) {
       if (e && e.status === 401) {
-        var ref = { talkId: state.talkId, pr: state.pr };
         stopAddProgress();
         clearAuth(); updateAuthUI(); showToast(t('auth.expired'));
         showAddProgressSignedOut(ref);
         return;
       }
-      state.errors++;
       console.warn('Add-talk progress poll failed:', e && e.status, e && e.message);
-      if (!state.model) showAddProgressLoader(t('add_progress.poll_failed'));
-    })
-    .catch(function(e) { console.error('Add-talk progress paint failed:', e); })
-    .then(function() { scheduleAddProgress(gen); });
-}
-
-function scheduleAddProgress(gen) {
-  var state = addProgress;
-  if (!state || state.gen !== gen) return;
-  var ms = nextPollMs(state.model, { sinceStartMs: Date.now() - state.startedAt, errors: state.errors });
-  if (ms == null) { clearInterval(state.ticker); return; }
-  state.timer = setTimeout(function() {
-    if (document.hidden) { state.waitingVisible = true; return; }
-    pollAddProgress(gen);
-  }, ms);
+      if (!poller.model) showAddProgressLoader(t('add_progress.poll_failed'));
+    },
+    broke: function(e) { console.error('Add-talk progress paint failed:', e); },
+    woke: function() { startAddProgressTicker(view); },
+    rested: function() { clearInterval(view.ticker); },
+  });
+  // A visit by address knows nothing until GitHub answers several requests.
+  if (!info.title) showAddProgressLoader(t('index.loading'));
+  startAddProgressTicker(view);
+  view.poller.poll();
 }
 
 document.addEventListener('visibilitychange', function() {
-  var state = addProgress;
-  if (!document.hidden && state && state.waitingVisible) {
-    state.waitingVisible = false;
-    pollAddProgress(state.gen);
-  }
+  if (addProgress) addProgress.poller.shown();
+});
+
+function syncAddProgressRole() {
+  if (addProgress) addProgress.poller.syncRole();
+}
+
+document.addEventListener('click', function(e) {
+  var view = addProgress;
+  var talk = view && view.poller.pipelineTalk();
+  if (!talk || !e.target.closest || !e.target.closest('#add-progress [data-progress-run]')) return;
+  if (startPipeline.inFlight(view.talkId)) return;
+  startPipeline(view.talkId, {
+    kind: 'progress',
+    stages: function(f) {
+      return fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: f }).then(progressPipelineStages);
+    },
+    wanted: function() { return addProgress === view; },
+  }).then(function(dispatched) {
+    if (addProgress === view) view.poller.started(dispatched);
+  });
 });
 
 SPA.submitAddTalk = function() {

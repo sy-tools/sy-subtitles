@@ -2,12 +2,24 @@
 address rebuilds it from GitHub alone. Every GitHub endpoint is mocked."""
 
 import base64
+import datetime
 import json
 import re
 
 import pytest
+import yaml
 
-from tests.test_spa_auth_actions_e2e import REVIEW_STATUS_UNASSIGNED, SPA_URL, _page, server  # noqa: F401
+from tests.test_spa_auth_actions_e2e import (  # noqa: F401
+    PIPELINE_YML,
+    REVIEW_STATUS_UNASSIGNED,
+    RUN_URL,
+    SPA_URL,
+    _page,
+    _wire_pipeline,
+    server,
+)
+from tests.test_spa_operator_mode_e2e import OPERATOR, ROLES, TREE
+from tests.test_spa_operator_mode_e2e import _page as _operator_page
 
 pytestmark = pytest.mark.e2e
 
@@ -229,4 +241,526 @@ def test_a_failing_first_poll_says_it_is_retrying(server, browser):  # noqa: F81
         " && /GitHub/.test(document.querySelector('#add-progress .app-loader__caption').textContent)",
         timeout=10000,
     )
+    ctx.close()
+
+
+def _en_check_finished(pg, verdict):
+    tree = [{"path": "meta.yaml", "sha": "m1", "type": "blob"}]
+    inputs = {f"talks/{TALK}/meta.yaml": "m1"}
+    for slug in ("A", "B"):
+        tree.append({"path": f"{slug}/source/whisper.json", "sha": "w" + slug, "type": "blob"})
+        inputs[f"talks/{TALK}/{slug}/source/whisper.json"] = "w" + slug
+    record = base64.b64encode(json.dumps({"verdict": verdict, "inputs": inputs}).encode()).decode()
+    pg.route("**/actions/workflows/source-check.yml/runs*", lambda r: _json(r, {"workflow_runs": [_run(13, "merge3")]}))
+    pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": []}))
+    pg.route("**/contents/source-check/*", lambda r: _json(r, {"content": record}))
+    pg.route("**/git/trees/main:talks/**", lambda r: _json(r, {"tree": tree}))
+
+
+def _pipeline_run(status, conclusion=None):
+    return {
+        **_run(21, "main4", status, conclusion),
+        "created_at": "2026-12-06T10:40:00Z",
+        "display_title": TALK + " | translate review build",
+    }
+
+
+EN_CHECK_RUNNING = None
+
+
+def _operator_view(browser, calls, verdict, runs, roles=ROLES, **page):
+    ctx, pg = _operator_page(browser, calls, OPERATOR, roles=roles, **page)
+    _github(pg, merged=True)
+    if verdict is not EN_CHECK_RUNNING:
+        _en_check_finished(pg, verdict)
+    _wire_pipeline(pg, calls, runs=runs)
+    return ctx, pg
+
+
+STOP_5 = "#add-progress .add-thread__stop:nth-child(5)"
+
+
+def test_an_operator_starts_the_pipeline_from_the_fifth_stage(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    assert pg.locator("#add-progress .add-thread__stop").count() == 5
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    names = pg.eval_on_selector_all(".sy-modal [data-pipe-input]", "els => els.map(e => e.dataset.pipeInput)")
+    dispatch_inputs = yaml.safe_load(PIPELINE_YML)[True]["workflow_dispatch"]["inputs"]
+    assert names == [name for name in dispatch_inputs if name != "talk_id"], "the talk card's form, not a second one"
+    assert not pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "both videos already have whisper on main"
+    assert pg.is_checked(".sy-modal [data-pipe-input='translate']")
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/dispatches")]
+    assert len(posts) == 1
+    assert posts[0]["body"]["inputs"]["talk_id"] == TALK
+    assert posts[0]["body"]["inputs"]["whisper"] == "false"
+    assert pg.locator(f'#add-progress .add-focus a[href="{RUN_URL}"]').count() == 1
+    assert pg.locator("#add-progress [data-progress-run]").count() == 0
+    ctx.close()
+
+
+def test_a_dismissed_dialog_starts_nothing_and_keeps_the_offer(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "attention", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress [data-progress-run]", timeout=10000)
+    assert pg.locator(f'#add-progress .add-focus a[href="#/review/{TALK}/findings"]').count() == 1
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    assert not [c for c in calls if c["url"].endswith("/dispatches")]
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=5000)
+    ctx.close()
+
+
+@pytest.mark.parametrize(
+    ("run", "state"),
+    [
+        (_pipeline_run("in_progress"), "running"),
+        (_pipeline_run("completed", "success"), "done"),
+        (_pipeline_run("completed", "failure"), "failed"),
+    ],
+)
+def test_a_run_started_elsewhere_is_rebuilt_from_github(server, browser, run, state):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[run])
+    asked = []
+    pg.on("request", lambda req: asked.append(req.url) if "subtitle-pipeline.yml/runs" in req.url else None)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + f".add-thread__stop--{state}", timeout=10000)
+    assert pg.locator(f'#add-progress a[href="{RUNS}21"]').count() >= 1
+    assert asked and "created=%3E%3D2026-12-06T10%3A06%3A00Z" in asked[0], asked
+    ctx.close()
+
+
+def test_a_failed_run_is_started_again_and_the_finished_view_comes_back_to_life(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[_pipeline_run("completed", "failure")])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert len([c for c in calls if c["url"].endswith("/dispatches")]) == 1
+    elapsed = pg.locator("#add-progress .add-focus__elapsed")
+    before = elapsed.inner_text()
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-focus__elapsed').textContent !== t", arg=before, timeout=5000
+    )
+    ctx.close()
+
+
+TAB_HIDDEN = """hidden => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' });
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+}"""
+
+
+def test_run_again_opens_after_this_tabs_own_run_failed_behind_a_hidden_tab(server, browser):  # noqa: F811
+    """Opened by address there are no cards, and the cards' copy of the runs goes stale for good once a
+    tick of its poll lands on a hidden tab. The start must not be refused on that copy's word."""
+    calls = []
+    runs = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=runs)
+    pg.add_init_script("window.__SY_PIPELINE_POLL_MS = 200;")
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    pg.evaluate(TAB_HIDDEN, True)
+    pg.wait_for_timeout(600)
+    runs.append({**_pipeline_run("completed", "failure"), "id": 555})
+    pg.evaluate(TAB_HIDDEN, False)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=5000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    ctx.close()
+
+
+def test_a_quick_run_again_shows_the_new_run_when_the_dispatch_names_none(server, browser):  # noqa: F811
+    """GitHub may accept a dispatch with 204 and no run id; the failed run, seconds old, is then not the new one."""
+    calls = []
+    just_now = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    failed = {**_pipeline_run("completed", "failure"), "created_at": just_now, "updated_at": just_now}
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[failed])
+
+    def accept_without_a_run(route):
+        calls.append({"method": "POST", "url": route.request.url})
+        route.fulfill(status=204, body="")
+
+    pg.route("**/api.github.com/repos/**/actions/workflows/subtitle-pipeline.yml/dispatches", accept_without_a_run)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    pg.wait_for_timeout(1500)
+    assert "add-thread__stop--running" in pg.get_attribute(STOP_5, "class"), "the poll after the dispatch kept it"
+    assert len([c for c in calls if c["url"].endswith("/dispatches")]) == 1
+    ctx.close()
+
+
+def test_run_again_takes_its_defaults_from_main_as_it_is_at_the_click(server, browser):  # noqa: F811
+    """A failed run's bot PR lands its whisper after the view has ended; the retry must not run whisper again."""
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[_pipeline_run("completed", "failure")])
+    tree = [{"path": "meta.yaml", "sha": "m1", "type": "blob"}]
+    record = base64.b64encode(json.dumps({"verdict": "clean", "inputs": {f"talks/{TALK}/meta.yaml": "m1"}}).encode())
+    pg.route("**/contents/source-check/*", lambda r: _json(r, {"content": record.decode()}))
+    pg.route("**/git/trees/main:talks/**", lambda r: _json(r, {"tree": tree}))
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    tree.extend({"path": f"{slug}/source/whisper.json", "sha": "w" + slug, "type": "blob"} for slug in ("A", "B"))
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert not pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "both videos have whisper on main now"
+    ctx.close()
+
+
+FETCH_SPY = """(() => {
+  const real = window.fetch;
+  window.__fetches = [];
+  window.fetch = function(url, init) {
+    window.__fetches.push({ url: String(url), cache: init && init.cache });
+    return real.apply(this, arguments);
+  };
+})();"""
+# The start's own reads of the run list; the view's snapshot asks with `created=`.
+START_RUNS = re.compile(r"/actions/workflows/subtitle-pipeline\.yml/runs\?event=workflow_dispatch&per_page=20$")
+
+
+def test_the_start_reads_the_runs_past_the_http_cache(server, browser):  # noqa: F811
+    """GitHub lets the run list be cached for a minute; a start decided on that copy refuses a run that has failed."""
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[_pipeline_run("completed", "failure")])
+    pg.add_init_script(FETCH_SPY)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    fetches = pg.evaluate("window.__fetches")
+    reads = [f for f in fetches if START_RUNS.search(f["url"])]
+    assert [f["cache"] for f in reads] == ["no-store", "no-store"], reads
+    workflow = [f for f in fetches if "/contents/.github/workflows/subtitle-pipeline.yml" in f["url"]]
+    assert [f["cache"] for f in workflow] == ["no-store"], workflow
+    ctx.close()
+
+
+def _hold_the_start(pg):
+    held = []
+    pg.route(START_RUNS, lambda route: held.append(route))
+    return held
+
+
+def _let_go(held, runs):
+    for route in held:
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": runs}))
+    held.clear()
+
+
+def test_a_start_waiting_on_github_is_busy_and_opens_one_dialog(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    held = _hold_the_start(pg)
+    polls = []
+    pg.on("request", lambda req: polls.append(req.url) if "/pulls/9" in req.url or "created=" in req.url else None)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine = true")
+    pg.click("#add-progress [data-progress-run]")
+    busy = "#add-progress [data-progress-run].btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
+    pg.wait_for_selector(busy, timeout=5000)
+    before = len(polls)
+    pg.locator(busy).dispatch_event("click")
+    pg.wait_for_timeout(500)
+    assert len(polls) == before, "a click on a busy start asks GitHub nothing"
+    stamp = pg.locator("#add-progress .add-progress__stamp").inner_text()
+    pg.wait_for_timeout(1100)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-progress__stamp').textContent !== t", arg=stamp, timeout=5000
+    )
+    assert pg.locator(busy).count() == 1, "a poll keeps the start busy"
+    assert pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine === true"), (
+        "busy is painted in place: neither the start nor the poll after it draws the view again"
+    )
+    _let_go(held, [])
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert pg.locator(".sy-modal").count() == 1
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_selector(
+        "#add-progress [data-progress-run]:not(.btn--busy):not([aria-disabled]):not([aria-busy])", timeout=5000
+    )
+    ctx.close()
+
+
+def test_a_start_answered_after_the_view_was_left_opens_no_dialog(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    held = _hold_the_start(pg)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_timeout(300)
+    assert held, "the start is asking GitHub"
+    pg.evaluate("location.hash = '#/'")
+    pg.wait_for_timeout(300)
+    _let_go(held, [])
+    pg.wait_for_timeout(1000)
+    assert pg.locator(".sy-modal").count() == 0
+    ctx.close()
+
+
+TREE_WITH_TALK = {"sha": "op2", "tree": TREE["tree"] + [{"path": f"talks/{TALK}/meta.yaml", "type": "blob"}]}
+CARD_RUN = f".talk-item[data-talk-id='{TALK}'] .op-run-btn"
+BUSY = ".btn--busy[aria-disabled='true'][aria-busy='true']"
+IDLE = ":not(.btn--busy):not([aria-disabled]):not([aria-busy]):not([disabled])"
+
+
+@pytest.mark.parametrize("left", ["while_github_answers", "with_the_dialog_open"])
+def test_a_start_from_the_progress_page_frees_the_talks_card_when_it_ends(server, browser, left):  # noqa: F811
+    """The operator goes back to the index mid-start: the card drawn there is busy, and freed with the start."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[], tree=TREE_WITH_TALK)
+    held = _hold_the_start(pg) if left == "while_github_answers" else None
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    if held is None:
+        pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    else:
+        pg.wait_for_selector("#add-progress [data-progress-run]" + BUSY, timeout=5000)
+    pg.evaluate("location.hash = '#/'")
+    pg.wait_for_selector(CARD_RUN + BUSY, state="attached", timeout=10000)
+    if held is None:
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    else:
+        _let_go(held, [])
+    pg.wait_for_selector(CARD_RUN + IDLE, state="attached", timeout=5000)
+    ctx.close()
+
+
+def test_the_progress_page_shows_a_start_begun_on_the_talks_card(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[], tree=TREE_WITH_TALK)
+    pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(CARD_RUN, timeout=10000)
+    held = _hold_the_start(pg)
+    pg.click(CARD_RUN)
+    pg.wait_for_selector(CARD_RUN + BUSY, timeout=5000)
+    pg.evaluate(f"location.hash = '#/add/progress/{TALK}/9'")
+    pg.wait_for_selector("#add-progress [data-progress-run]" + BUSY, timeout=10000)
+    _let_go(held, [])
+    pg.wait_for_selector("#add-progress [data-progress-run]" + IDLE, timeout=5000)
+    assert pg.locator(".sy-modal").count() == 0, "the card's start is not wanted on another page"
+    ctx.close()
+
+
+def test_a_start_opened_from_the_keyboard_gives_the_focus_back_when_the_dialog_closes(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.focus("#add-progress [data-progress-run]")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_timeout(500)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_selector("#add-progress [data-progress-run]" + IDLE, timeout=5000)
+    pg.wait_for_function(
+        "document.activeElement && document.activeElement.matches('[data-progress-run]')", timeout=5000
+    )
+    ctx.close()
+
+
+def _failed_run_view(browser, origin):
+    """A finished view whose run GitHub can still answer differently: a poll can change what it shows."""
+    run = _pipeline_run("completed", "failure")
+    ctx, pg = _operator_view(browser, [], "clean", runs=[run])
+    pg.goto(f"{origin}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
+    return ctx, pg, run
+
+
+def _redrawn(pg, run):
+    """Answers the next poll with a run that ended later than it said, and waits for the view to be drawn anew."""
+    pg.evaluate("document.querySelector('#add-progress .add-progress').__old = true")
+    run["updated_at"] = "2026-12-06T10:52:00Z"
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function("!document.querySelector('#add-progress .add-progress').__old", timeout=5000)
+
+
+def test_a_poll_that_changes_nothing_leaves_the_view_as_it_is(server, browser):  # noqa: F811
+    """Not drawn again: the focused control keeps its node, and a screen reader is not told it again."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.focus("#add-progress [data-progress-run]")
+    pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine = true")
+    stamp = pg.locator("#add-progress .add-progress__stamp").inner_text()
+    pg.wait_for_timeout(1100)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-progress__stamp').textContent !== t", arg=stamp, timeout=5000
+    )
+    assert pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine === true")
+    assert pg.evaluate("document.activeElement.matches('#add-progress [data-progress-run]')")
+    ctx.close()
+
+
+def test_a_poll_that_changes_nothing_while_a_clock_ticks_keeps_the_nodes(server, browser):  # noqa: F811
+    """The clocks change every second: what is compared is the view at a fixed time."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[_pipeline_run("in_progress")])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=10000)
+    assert pg.locator("#add-progress [data-since]").count() > 0
+    link = "#add-progress .add-focus a[data-focus-key='pipeline:run']"
+    pg.focus(link)
+    pg.evaluate("l => document.querySelector(l).__mine = true", link)
+    stamp = pg.locator("#add-progress .add-progress__stamp").inner_text()
+    pg.wait_for_timeout(1100)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-progress__stamp').textContent !== t", arg=stamp, timeout=5000
+    )
+    assert pg.evaluate("l => document.querySelector(l).__mine === true", link), "redrawn though nothing changed"
+    ctx.close()
+
+
+def test_the_view_comes_back_over_the_loader_with_the_same_model(server, browser):  # noqa: F811
+    """What was last drawn is the view's own node's to remember: the sign-in prompt drawn over it is not the view."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.evaluate(
+        "talk => { stopAddProgress(); showAddProgressSignedOut({ talkId: talk, pr: 9 }); resumeAddProgressAfterSignIn(); }",
+        TALK,
+    )
+    pg.wait_for_selector("#add-progress .add-thread", timeout=5000)
+    ctx.close()
+
+
+def test_a_redraw_keeps_the_focus_on_the_same_link_of_two_with_one_address(server, browser):  # noqa: F811
+    ctx, pg, run = _failed_run_view(browser, server)
+    pr_links = f'#add-progress .add-trail__link[href="{PR_URL}"]'
+    assert pg.locator(pr_links).count() == 2
+    pg.evaluate(f"document.querySelectorAll('{pr_links}')[1].focus()")
+    _redrawn(pg, run)
+    assert pg.evaluate(f"document.activeElement === document.querySelectorAll('{pr_links}')[1]")
+    ctx.close()
+
+
+def test_a_start_dialog_gives_the_focus_back_to_a_start_drawn_anew_under_it(server, browser):  # noqa: F811
+    ctx, pg, run = _failed_run_view(browser, server)
+    pg.focus("#add-progress [data-progress-run]")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    _redrawn(pg, run)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_function(
+        "document.activeElement && document.activeElement.matches('#add-progress [data-progress-run]')", timeout=5000
+    )
+    ctx.close()
+
+
+def test_a_failed_en_verdict_still_offers_the_start_next_to_the_findings(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "failed", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    assert pg.locator("#add-progress .add-focus .btn--primary[data-progress-run]").count() == 1
+    assert pg.locator(f'#add-progress .add-focus a[href="#/review/{TALK}/findings"]').count() == 1
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert len([c for c in calls if c["url"].endswith("/dispatches")]) == 1
+    ctx.close()
+
+
+def test_the_pipeline_starts_while_the_en_check_is_still_running(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    en_running = "#add-progress .add-thread__stop:nth-child(4).add-thread__stop--running[aria-current='step']"
+    pg.wait_for_selector(en_running, timeout=10000)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=5000)
+    assert re.search(r"1 (з|of) 2", pg.locator("#add-progress .add-focus").inner_text()), (
+        "the card is still the EN check's"
+    )
+    assert pg.locator("#add-progress .add-focus .btn--primary").count() == 1
+    assert pg.locator("#add-progress .add-focus .btn--primary[data-progress-run]").count() == 0
+    pg.click("#add-progress .add-focus .btn--ghost[data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "the talk has no whisper on main yet"
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/dispatches")]
+    assert len(posts) == 1
+    assert posts[0]["body"]["inputs"]["talk_id"] == TALK
+    assert posts[0]["body"]["inputs"]["whisper"] == "true"
+    pg.wait_for_selector(en_running, timeout=5000)
+    assert pg.locator(f'#add-progress .add-focus a[href="{RUN_URL}"]').count() == 1
+    assert pg.locator(f'#add-progress .add-focus a[href="{RUNS}13"]').count() == 1
+    assert pg.locator("#add-progress [data-progress-run]").count() == 0
+    ctx.close()
+
+
+def _four_stages_and_no_pipeline_request(pg, origin):
+    asked = []
+    pg.on("request", lambda req: asked.append(req.url) if "subtitle-pipeline.yml" in req.url else None)
+    pg.goto(f"{origin}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)
+    pg.wait_for_timeout(500)
+    assert pg.locator("#add-progress .add-thread__stop").count() == 4
+    assert pg.locator("#add-progress [data-progress-run]").count() == 0
+    assert not asked, asked
+
+
+def test_everyone_else_keeps_four_stages(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    _en_check_finished(pg, "clean")
+    _four_stages_and_no_pipeline_request(pg, server)
+    ctx.close()
+
+
+def test_an_operator_who_may_not_spend_llm_keeps_four_stages(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[], roles=ROLES.replace("  llm: true\n", ""))
+    _four_stages_and_no_pipeline_request(pg, server)
+    ctx.close()
+
+
+def test_operator_mode_switched_off_keeps_four_stages(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.add_init_script("localStorage.setItem('sy_operator_mode', '0');")
+    _four_stages_and_no_pipeline_request(pg, server)
+    ctx.close()
+
+
+def test_roles_landing_after_the_view_is_painted_add_the_stage(server, browser):  # noqa: F811
+    held = []
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.route("**/raw.githubusercontent.com/**/roles.yaml", lambda route: held.append(route))
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)
+    assert pg.locator("#add-progress .add-thread__stop").count() == 4
+    assert held, "roles.yaml is still on its way"
+    held[0].fulfill(status=200, content_type="text/plain", body=ROLES)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
     ctx.close()

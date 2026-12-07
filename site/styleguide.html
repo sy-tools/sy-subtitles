@@ -528,9 +528,12 @@ again. One home for "not the content yet", so there is no second place to keep i
 
 <h2>Pipeline run (expert mode)</h2>
 <p>The newest <code>subtitle-pipeline.yml</code> run of a talk, beside its <code>▶ pipeline</code>
-button. Rendered by <code>runChipHtml</code> in <code>js/pipeline_dispatch.js</code>; it links to the run.</p>
+button. Rendered by <code>runChipHtml</code> in <code>js/pipeline_dispatch.js</code>; it links to the run.
+While a start asks GitHub, every start button of that talk (this one, the card's <code>Run pipeline</code>,
+the add-talk progress page's) wears <code>.btn--busy</code> with <code>aria-disabled</code>.</p>
 <div class="sg-row">
   <button type="button" class="expert-btn">&#x25B6; pipeline</button>
+  <button type="button" class="expert-btn btn--busy" aria-disabled="true" aria-busy="true">&#x25B6; pipeline</button>
   <a href="#" class="pipe-run pipe-run--queued">queued</a>
   <a href="#" class="pipe-run pipe-run--running">running</a>
   <a href="#" class="pipe-run pipe-run--success">done</a>
@@ -597,7 +600,13 @@ their own section; wording folds away, as in the Markdown report.</p>
 <p style="color:var(--fg4)">What the Add Talk page becomes after "Create PR", at
 <code>#/add/progress/&lt;talk&gt;/&lt;pr&gt;</code>: <code>.add-thread</code> (four stops, the walked part lit,
 short names on a phone), <code>.add-focus</code> (the one thing the page says now; the app loader's mark while it
-works) and <code>.add-trail</code> (where each finished stage lives). Rendered by
+works) and <code>.add-trail</code> (where each finished stage lives). An operator who may start the pipeline gets
+a fifth stop — the <code>pipeline_*</code> examples: the start is a button that opens the talk card's pipeline
+dialog, <code>.btn--ghost</code> beside an EN check still going and <code>.btn--primary</code> once the check has its
+verdict; then the stop follows that run. A stop and a focus card each have two looks for "waits on a person":
+<code>--action</code> (issue colours, a warning mark: the stage is stuck until someone steps in — the
+<code>action</code> example) and <code>--offer</code> (the done colours, not filled in, a play mark: the next step is
+ready and may wait — <code>pipeline_offer</code>, <code>pipeline_early</code>). Rendered by
 <code>js/add_progress.js</code> from its own fixtures; the language follows the buttons below.</p>
 <div class="sg-row" style="gap:var(--space-3)">
   <button class="btn btn--sm" type="button" data-sg-progress-lang="uk" aria-pressed="true">UK</button>
@@ -1059,6 +1068,7 @@ click on the video gives the keys back.</p>
 <script src="js/source_check_findings.js"></script>
 <script src="js/i18n_strings.js"></script>
 <script src="js/github_api.js"></script>
+<script src="js/pipeline_dispatch.js"></script>
 <script src="js/add_progress.js"></script>
 <script>
 (function () {
