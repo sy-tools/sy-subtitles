@@ -8,7 +8,7 @@ import socket
 import threading
 import time
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlparse
 
 import pytest
 import yaml
@@ -2683,12 +2683,8 @@ class TestBranchSelector:
     )
     def test_a_branch_param_that_is_no_branch_of_this_repo_reads_main(self, server, page, branch_param):
         asked = []
-        page.on(
-            "request",
-            lambda r: (
-                asked.append(r.url) if ("api.github.com" in r.url or "raw.githubusercontent.com" in r.url) else None
-            ),
-        )
+        github_hosts = {"api.github.com", "raw.githubusercontent.com"}
+        page.on("request", lambda r: asked.append(r.url) if urlparse(r.url).hostname in github_hosts else None)
         page.goto(f"{server}{SPA_URL}?branch={branch_param}")
         page.wait_for_selector(".talk-item", timeout=10000)
         assert page.evaluate("BRANCH") == "main"
