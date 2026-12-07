@@ -2,8 +2,9 @@
 
 The Worker (workers/oauth-exchange/) must be deployed through CI, not from a
 laptop: the workflow deploys on merge to main (paths-filtered) and on manual
-dispatch, and injects the GitHub App credentials as Worker secrets from repo
-secrets — never inline.
+dispatch, and injects the GitHub App credentials as Worker secrets from the
+`main` environment's secrets — never inline, never repo secrets (those would be
+readable from any branch).
 """
 
 from pathlib import Path
@@ -45,8 +46,16 @@ def test_wrangler_action_is_sha_pinned() -> None:
     assert re.fullmatch(r"[0-9a-f]{40}", ref), f"not SHA-pinned: {ref}"
 
 
-def test_worker_secrets_come_from_repo_secrets_not_inline() -> None:
-    """GH_CLIENT_ID / GH_CLIENT_SECRET must flow repo-secret -> env -> wrangler
+def test_job_reads_secrets_of_main_environment() -> None:
+    """The secrets live only in the `main` environment, which admits only
+    branch main. A job without `environment: main` sees none of them, and
+    wrangler fails on "Value for secret GH_CLIENT_ID not found"."""
+    data = _load()
+    assert data["jobs"]["deploy"].get("environment") == "main"
+
+
+def test_worker_secrets_come_from_secrets_not_inline() -> None:
+    """GH_CLIENT_ID / GH_CLIENT_SECRET must flow secret -> env -> wrangler
     `secrets:` input; a literal value in the workflow would leak the secret."""
     text = WF.read_text(encoding="utf-8")
     assert "${{ secrets.CLOUDFLARE_API_TOKEN }}" in text
