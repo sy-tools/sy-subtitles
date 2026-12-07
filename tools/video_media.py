@@ -181,6 +181,7 @@ def download(
             sys.executable,
             "-m",
             "yt_dlp",
+            "--ignore-config",
             "--no-continue",
             *transport_args(url),
             *_format_args(provider, purpose),

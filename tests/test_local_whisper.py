@@ -298,7 +298,7 @@ class TestDownloaderCheck:
     def test_asks_this_interpreters_yt_dlp_for_impersonate_targets(self, monkeypatch):
         calls = fake_yt_dlp(monkeypatch, IMPERSONATION_AVAILABLE)
         local_whisper.check_downloader()
-        assert calls == [[sys.executable, "-m", "yt_dlp", "--list-impersonate-targets"]]
+        assert calls == [[sys.executable, "-m", "yt_dlp", "--ignore-config", "--list-impersonate-targets"]]
 
     def test_curl_cffi_installed_but_unusable_is_reported(self, monkeypatch):
         fake_yt_dlp(monkeypatch, IMPERSONATION_UNAVAILABLE)

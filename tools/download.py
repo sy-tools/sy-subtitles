@@ -441,6 +441,7 @@ class AmrutaDownloader:
         with tempfile.TemporaryDirectory() as scratch:
             cmd = [
                 "yt-dlp",
+                "--ignore-config",
                 "--referer",
                 "https://www.amruta.org/",
                 "--write-subs",
@@ -594,6 +595,7 @@ class AmrutaDownloader:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         cmd = [
             "yt-dlp",
+            "--ignore-config",
             "--referer",
             "https://www.amruta.org/",
             "-o",
