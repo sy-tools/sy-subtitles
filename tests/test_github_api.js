@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { authHeaders, exchangeCode, getViewer, listIssueComments, passQa,
+const { authHeaders, exchangeCode, revokeToken, revokeUrlFor, getViewer, listIssueComments, passQa,
   withDeadline, GH_REQUEST_TIMEOUT_MS } = require('../site/js/github_api');
 
 // Statuses the Fetch spec forbids a body on; Response throws otherwise.
@@ -46,6 +46,24 @@ describe('exchangeCode', () => {
   });
   it('rejects on a 200 without token (malformed worker reply)', async () => {
     await assert.rejects(exchangeCode('https://w.example/exchange', 'c1', fetchDouble(200, {})));
+  });
+});
+
+describe('revokeToken', () => {
+  it('POSTs {token} to the Worker and resolves on 204', async () => {
+    const capture = {};
+    await revokeToken('https://w.example/revoke', 'ghu_t', fetchDouble(204, null, capture));
+    assert.strictEqual(capture.url, 'https://w.example/revoke');
+    assert.strictEqual(capture.init.method, 'POST');
+    assert.deepStrictEqual(JSON.parse(capture.init.body), { token: 'ghu_t' });
+  });
+  it('rejects with Error{status} when the Worker could not revoke', async () => {
+    await assert.rejects(revokeToken('https://w.example/revoke', 'ghu_t', fetchDouble(502, { error: 'x' })),
+      (e) => e.status === 502);
+  });
+  it('finds the revoke endpoint beside the exchange one', () => {
+    assert.strictEqual(revokeUrlFor('https://w.example/exchange'), 'https://w.example/revoke');
+    assert.strictEqual(revokeUrlFor('http://localhost:8787/exchange'), 'http://localhost:8787/revoke');
   });
 });
 
