@@ -875,12 +875,12 @@ class TestPinnedActions:
 class TestVimeoImpersonation:
     """Newer Vimeo videos block yt-dlp on its TLS fingerprint.
 
-    Measured 2026-07-31 on two real talks: the 2014-era video (id 104915825)
-    downloads with a plain yt-dlp, while the 2025-era one (id 1065815961)
-    answers 401 — and a real browser plays the very same URL and hash, which is
-    what rules out a stale hash or a privacy setting. yt-dlp names the cause
-    itself: "This request has been blocked due to its TLS fingerprint. Install
-    a required impersonation dependency."
+    Measured 2026-07-31 on two real talks: the 2014-era video downloads
+    with a plain yt-dlp, while the 2025-era one answers 401 — and a real
+    browser plays the very same URL and hash, which is what rules out a stale
+    hash or a privacy setting. yt-dlp names the cause itself: "This request
+    has been blocked due to its TLS fingerprint. Install a required
+    impersonation dependency."
 
     That dependency is the `curl-cffi` extra, and it has to be on the
     requirement, not merely installed alongside: `pip install yt-dlp` resolves

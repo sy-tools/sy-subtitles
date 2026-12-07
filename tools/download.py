@@ -468,7 +468,7 @@ class AmrutaDownloader:
                     text = vtt_to_srt(text)
                 if not text.strip():
                     continue  # an empty en.srt would read as "has EN subtitles"
-                parts = os.path.basename(f).rsplit(".", 2)  # e.g. ['333507352', 'en', 'vtt']
+                parts = os.path.basename(f).rsplit(".", 2)  # e.g. ['123456789', 'en', 'vtt']
                 lang = parts[1] if len(parts) == 3 else "en"
                 out = os.path.join(output_dir, f"{lang}.srt")
                 # Vimeo tracks can carry a BOM inside a cue, which yt-dlp keeps.
