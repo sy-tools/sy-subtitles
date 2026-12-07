@@ -41,6 +41,8 @@
 <script src="js/add_talk_data.js"></script>
 <script src="js/pipeline_stages.js"></script>
 <script src="js/source_check_view.js"></script>
+<script src="js/source_accept_yaml.js"></script>
+<script src="js/source_accept_state.js"></script>
 <script src="js/source_check_findings.js"></script>
 <script src="js/pipeline_view.js"></script>
 <script src="js/shell_version.js"></script>
@@ -50,6 +52,7 @@
 <script src="js/passphrase_gate.js"></script>
 <script src="js/github_auth.js"></script>
 <script src="js/github_api.js"></script>
+<script src="js/source_accept_pr.js"></script>
 <script src="js/pipeline_dispatch.js"></script>
 <script src="js/add_progress.js"></script>
 <script src="js/help_videos.js"></script>
@@ -5297,11 +5300,288 @@ function reviewVideoPlayable(slug) {
   return videos.some(function(v) { return v.slug === slug && isPlayableSource(v.source); });
 }
 
+function sourceFindingsRenderOptions() {
+  return { t: t, esc: esc, safeHref: safeHref, repo: REPO, talkId: reviewState.talkId, run: sourceCheckRunNow,
+    accept: sourceAcceptOptions() };
+}
+
+// A repaint must not take the caret out of a comment being typed: the
+// textarea is rebuilt from the draft, then focused again where it was.
 function paintSourceFindings() {
   var pane = document.getElementById('review-findings');
-  pane.innerHTML = renderSourceFindings(reviewState.findingsView || { status: 'loading' },
-    { t: t, esc: esc, safeHref: safeHref, repo: REPO, talkId: reviewState.talkId, run: sourceCheckRunNow });
+  var active = document.activeElement;
+  var typing = active && pane.contains(active) && active.getAttribute('data-comment-key');
+  var caret = typing ? [active.selectionStart, active.selectionEnd] : null;
+  pane.innerHTML = renderSourceFindings(reviewState.findingsView || { status: 'loading' }, sourceFindingsRenderOptions());
+  if (!typing) return;
+  var again = Array.prototype.find.call(pane.querySelectorAll('[data-comment-key]'),
+    function(el) { return el.getAttribute('data-comment-key') === typing; });
+  if (again) { again.focus(); again.setSelectionRange(caret[0], caret[1]); }
 }
+
+// --- Accepting and revoking findings (js/source_accept_*.js) ----------------
+// reviewState.accept exists only for a writer on the findings pane. The lock
+// is recomputed from GitHub, never kept only here: another device, or this
+// one after a reload, must see the same package on its way.
+// 'unknown' locks too: until GitHub has answered, a send could open a second
+// package for the talk.
+var SOURCE_ACCEPT_LOCKING = ['unknown', 'open', 'merged_waiting'];
+
+function sourceAcceptStart(talkId) {
+  var user = ghWriteUser();
+  stopSourceAcceptPoll();
+  reviewState.accept = user && getAuthToken() ? {
+    talkId: talkId, drafts: createAcceptDrafts(localStorage, talkId), lock: { state: 'unknown' }, lockedKeys: [],
+    sending: null, cancelArmed: false, showClosed: false, fillText: '', error: '', readFailed: false,
+  } : null;
+}
+
+function sourceAcceptOptions() {
+  var a = reviewState.accept, view = reviewState.findingsView;
+  if (!a || a.talkId !== reviewState.talkId || !view || view.status === 'loading' || view.status === 'error') return null;
+  return Object.assign({}, a, { pkg: buildAcceptPackage(view, a.drafts, ghWriteUser() || {}, a.lockedKeys),
+    error: a.error || (a.readFailed ? t('src_accept.error_read') : '') });
+}
+
+function paintSourceAcceptBar() {
+  var slot = document.querySelector('#review-findings .src-accept-slot');
+  var status = document.querySelector('#review-findings .src-accept-status-slot');
+  var opts = sourceFindingsRenderOptions();
+  if (!opts.accept) return;
+  if (slot) slot.innerHTML = renderSourceAcceptBar(reviewState.findingsView, opts);
+  if (status) status.innerHTML = renderSourceAcceptStatus(reviewState.findingsView, opts);
+}
+
+// The status card stands above the list; whoever pressed Send at the bottom
+// of a long list is taken to it.
+function showSourceAcceptStatus() {
+  var card = document.querySelector('#review-findings .src-accept-lock');
+  if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function sourceAcceptReportMetaSha(talkId) {
+  var report = reviewState.findingsReport;
+  return report && report.inputs ? report.inputs['talks/' + talkId + '/meta.yaml'] || null : null;
+}
+
+// One look at GitHub: which package is on its way, and which findings it carries.
+function refreshSourceAccept() {
+  var a = reviewState.accept;
+  if (!a) return Promise.resolve();
+  var token = getAuthToken(), talkId = a.talkId;
+  return findSourceAcceptPrs(API, token, talkId).then(function(found) {
+    var last = found.lastPr;
+    var merged = !found.openPr && last && last.merged;
+    return Promise.all([
+      merged ? metaShaAt(API, token, talkId, last.mergeCommitSha) : null,
+      merged ? metaShaAt(API, token, talkId, BRANCH) : null,
+      merged ? refreshSourceCheckRun() : null,
+    ]).then(function(shas) {
+      if (reviewState.accept !== a) return;
+      // The tree listing was read when the page loaded; a merged package has
+      // moved meta.yaml since, and the report is judged against the fresh blob.
+      if (shas[1] && reviewState.talk) reviewState.talk._metaBlobSha = shas[1];
+      var lock = acceptLockState({ openPr: found.openPr, lastPr: last, mergedMetaSha: shas[0], mainMetaSha: shas[1],
+        reportMetaSha: sourceAcceptReportMetaSha(talkId), run: sourceCheckRunNow });
+      var sent = a.drafts.sent();
+      a.readFailed = false;
+      a.lock = lock;
+      a.showClosed = lock.state === 'closed' && !!sent && sent.pr === lock.pr.number;
+      if (lock.state === 'free' && sent) a.drafts.setSent(null);
+      if (SOURCE_ACCEPT_LOCKING.indexOf(lock.state) === -1) { a.lockedKeys = []; return; }
+      if (sent && sent.pr === lock.pr.number) { a.lockedKeys = sent.keys.slice(); return; }
+      return inflightKeysFromPr(API, token, talkId, lock.pr, reviewState.findingsView).then(function(keys) {
+        if (reviewState.accept === a) a.lockedKeys = keys;
+      });
+    });
+  }).catch(function(e) {
+    console.warn('[SPA] source-accept state not read:', e && e.message);
+    if (reviewState.accept !== a) return;
+    a.lock = { state: 'unknown' };
+    a.readFailed = true;
+  });
+}
+
+var sourceAcceptPoll = null;
+
+function stopSourceAcceptPoll() {
+  if (sourceAcceptPoll) clearInterval(sourceAcceptPoll.timer);
+  sourceAcceptPoll = null;
+}
+
+// While a package is on its way the pane looks again every OPERATOR_POLL_MS,
+// and gives up after OPERATOR_WAIT_MAX_MS without a change, as the operator
+// stage does.
+function startSourceAcceptPoll() {
+  var a = reviewState.accept;
+  if (!a || SOURCE_ACCEPT_LOCKING.indexOf(a.lock.state) === -1) { stopSourceAcceptPoll(); return; }
+  if (sourceAcceptPoll && sourceAcceptPoll.accept === a) return;
+  stopSourceAcceptPoll();
+  var poll = { accept: a, since: Date.now(), last: '' };
+  poll.timer = setInterval(function() {
+    if (reviewState.accept !== a || reviewState.mode !== 'findings') { stopSourceAcceptPoll(); return; }
+    reloadSourceFindingsReport().then(function() {
+      var seen = JSON.stringify([a.lock, reviewState.findingsView && reviewState.findingsView.status]);
+      if (seen !== poll.last) { poll.last = seen; poll.since = Date.now(); }
+      if (Date.now() - poll.since > OPERATOR_WAIT_MAX_MS) stopSourceAcceptPoll();
+      else if (SOURCE_ACCEPT_LOCKING.indexOf(a.lock.state) === -1) stopSourceAcceptPoll();
+    });
+  }, OPERATOR_POLL_MS);
+  sourceAcceptPoll = poll;
+}
+
+function reloadSourceFindingsReport() {
+  var talkId = reviewState.talkId;
+  return fetchSourceCheckReport(sourceCheckJsonUrl(RAW_ROOT, talkId)).then(function(report) {
+    if (reviewState.talkId !== talkId || reviewState.mode !== 'findings') return;
+    if (report) reviewState.findingsReport = report;
+    return refreshSourceAccept().then(function() {
+      if (reviewState.talkId !== talkId) return;
+      reviewState.findingsView = sourceFindingsView(reviewState.findingsReport, reviewState.talk, reviewVideoPlayable);
+      pruneSourceAcceptDrafts();
+      paintSourceFindings();
+    });
+  });
+}
+
+// Only a report that lists findings can say a draft's finding is gone: one
+// being recomputed lists none, and would take every comment with it.
+function pruneSourceAcceptDrafts() {
+  var view = reviewState.findingsView;
+  if (reviewState.accept && view && (view.status === 'clean' || view.status === 'attention')) reviewState.accept.drafts.prune(view);
+}
+
+function sourceAcceptRows() {
+  var view = reviewState.findingsView || {};
+  return (view.open || []).concat(view.declared || []);
+}
+
+function sourceAcceptSummary(pkg, drafts) {
+  var rows = sourceAcceptRows();
+  return pkg.keys.map(function(key) {
+    var row = rows.filter(function(r) { return sourceFindingKey(r) === key; })[0];
+    var draft = drafts.get(key);
+    return { action: draft.action, kind: row.kind, line: row.line, text: row.text,
+      comment: draft.action === 'accept' ? String(draft.comment).trim() : '' };
+  });
+}
+
+function sourceAcceptErrorText(e) {
+  if (e && e.code === 'stale_base') return t('src_accept.error_stale');
+  if (e && e.code === 'source_accept_noop') return t('src_accept.error_noop');
+  if (e && e.code === 'source_accept_yaml') return t('src_accept.error_yaml').replace('{e}', e.message);
+  return (e && e.message) || String(e);
+}
+
+function sendSourceAccept() {
+  var a = reviewState.accept, user = ghWriteUser(), token = getAuthToken();
+  var opts = sourceAcceptOptions();
+  if (!a || !user || !token || !opts || a.sending) return;
+  var pkg = opts.pkg;
+  if (!pkg.keys.length || pkg.missingComment.length || SOURCE_ACCEPT_LOCKING.indexOf(a.lock.state) !== -1) return;
+  var summary = sourceAcceptSummary(pkg, a.drafts);
+  actionLock.run('source-accept', function() {
+    a.sending = 'pending.working';
+    a.error = '';
+    paintSourceAcceptBar();
+    showSourceAcceptStatus();
+    // The pane's lock may be minutes old: another device can have opened a
+    // package since, and two open packages for one talk would conflict.
+    return refreshSourceAccept().then(function() {
+      if (a.lock.state !== 'free' && a.lock.state !== 'closed' && a.lock.state !== 'check_fell') {
+        a.sending = null;
+        paintSourceFindings();
+        startSourceAcceptPoll();
+        return;
+      }
+      return sendSourceAcceptNow(a, token, pkg, user, summary);
+    });
+  });
+}
+
+function sendSourceAcceptNow(a, token, pkg, user, summary) {
+  return sendSourceAcceptPackage(API, token, { talkId: a.talkId, base: BRANCH, pkg: pkg, user: user, summary: summary,
+    onStep: function(step) {
+      a.sending = pendingStepKey(step);
+      var live = document.getElementById('sr-action-status');
+      if (live) live.textContent = t(a.sending);
+      paintSourceAcceptBar();
+    } })
+    .then(function(pr) {
+      if (pr.autoMerge === false) console.warn('[SPA] auto-merge not enabled:', pr.autoMergeError);
+      a.sending = null;
+      a.drafts.setSent({ pr: pr.number, keys: pkg.keys });
+      a.lock = { state: 'open', pr: { number: pr.number, html_url: pr.html_url, branch: pr.branch, state: 'open', merged: false } };
+      a.lockedKeys = pkg.keys.slice();
+      a.showClosed = false;
+      paintSourceFindings();
+      showSourceAcceptStatus();
+      startSourceAcceptPoll();
+    }, function(e) {
+      a.sending = null;
+      if (e && (e.status === 401 || e.status === 403)) ghWriteError(e);
+      // A send can fail after its PR was made (a timeout on the last call):
+      // GitHub, not this page, says whether a package is now on its way.
+      return refreshSourceAccept().then(function() {
+        a.error = sourceAcceptErrorText(e);
+        paintSourceFindings();
+        startSourceAcceptPoll();
+      });
+    });
+}
+
+function cancelSourceAccept() {
+  var a = reviewState.accept;
+  if (!a || a.lock.state !== 'open') return;
+  if (!a.cancelArmed) { a.cancelArmed = true; paintSourceAcceptBar(); return; }
+  var pr = a.lock.pr;
+  actionLock.run('source-accept', function() {
+    return cancelSourceAcceptPackage(API, getAuthToken(), pr).then(function() {
+      a.cancelArmed = false;
+      a.lock = { state: 'closed', pr: pr };
+      a.showClosed = true;
+      a.lockedKeys = [];
+      stopSourceAcceptPoll();
+      paintSourceFindings();
+    }, function(e) {
+      a.cancelArmed = false;
+      a.error = sourceAcceptErrorText(e);
+      paintSourceAcceptBar();
+    });
+  });
+}
+
+(function() {
+  var pane = document.getElementById('review-findings');
+  pane.addEventListener('change', function(e) {
+    var box = e.target.closest('input[data-accept-key]');
+    if (!box || !reviewState.accept) return;
+    reviewState.accept.drafts.set(box.getAttribute('data-accept-key'),
+      { selected: box.checked, action: box.getAttribute('data-accept-action') });
+    paintSourceFindings();
+  });
+  pane.addEventListener('input', function(e) {
+    var a = reviewState.accept;
+    if (!a) return;
+    var key = e.target.getAttribute('data-comment-key');
+    if (key) { a.drafts.set(key, { comment: e.target.value }); paintSourceAcceptBar(); return; }
+    if (e.target.hasAttribute('data-accept-fill')) a.fillText = e.target.value;
+  });
+  pane.addEventListener('click', function(e) {
+    var a = reviewState.accept;
+    if (!a) return;
+    if (e.target.closest('[data-accept-fill-apply]')) {
+      var opts = sourceAcceptOptions();
+      if (!opts || !a.fillText.trim()) return;
+      a.drafts.fillEmpty(opts.pkg.missingComment, a.fillText);
+      paintSourceFindings();
+    } else if (e.target.closest('[data-accept-send]')) {
+      sendSourceAccept();
+    } else if (e.target.closest('[data-accept-cancel]')) {
+      cancelSourceAccept();
+    }
+  });
+})();
 
 function openSourceFindings() {
   var talkId = reviewState.talkId;
@@ -5319,12 +5599,24 @@ function openSourceFindings() {
     SyncPlayer.init(talkId, handoffVideo, takeReviewStartMs(handoffVideo));
   }
   reviewState.findingsView = { status: 'loading' };
+  reviewState.findingsReport = null;
+  sourceAcceptStart(talkId);
   paintSourceFindings();
   var token = bumpLoadToken(reviewState);
   fetchSourceCheckReport(sourceCheckJsonUrl(RAW_ROOT, talkId)).then(function(report) {
     if (!isCurrentLoad(reviewState, token)) return;
+    reviewState.findingsReport = report;
     reviewState.findingsView = sourceFindingsView(report, reviewState.talk, reviewVideoPlayable);
     paintSourceFindings();
+    if (reviewState.accept) {
+      refreshSourceAccept().then(function() {
+        if (!isCurrentLoad(reviewState, token)) return;
+        reviewState.findingsView = sourceFindingsView(report, reviewState.talk, reviewVideoPlayable);
+        pruneSourceAcceptDrafts();
+        paintSourceFindings();
+        startSourceAcceptPoll();
+      });
+    }
     // A review link opened from outside drew no index, so nothing asked yet.
     if (reviewState.findingsView.status === 'pending') refreshSourceCheckRun();
   });

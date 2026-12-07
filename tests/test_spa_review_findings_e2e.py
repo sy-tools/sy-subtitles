@@ -1,10 +1,12 @@
 """E2E for the review screen's findings mode: the EN source check's findings
 for a talk, and a click on one that moves the docked player to it."""
 
+import base64
 import hashlib
 import json
 
 import pytest
+import yaml
 
 from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     MOCK_TREE,
@@ -288,3 +290,279 @@ def test_the_switcher_opens_the_player_at_the_previews_time(server, page):  # no
     page.wait_for_function("SyncPlayer.isOpen()", timeout=WAIT_MS)
     assert page.is_visible("#sync-player-bar")
     assert page.is_visible("#btn-sync-player")
+
+
+REPO_NAME = "sy-tools/sy-subtitles"
+META = "title: Test Talk\ndate: '2001-01-01'\nvideos:\n- slug: Test-Video\n- slug: Test-Video-2\n"
+META_SHA = INPUTS[f"talks/{TALK}/meta.yaml"]
+
+
+class FakeGitHub:
+    """GitHub as the accept flow sees it: pull requests, meta.yaml per ref, and every write."""
+
+    def __init__(self, pulls=(), metas=None):
+        self.pulls = list(pulls)
+        self.metas = {"main": (META, META_SHA), **(metas or {})}
+        self.writes = []
+        self.fail_reads = False
+
+    def handle(self, route):
+        req = route.request
+        url = req.url.split("api.github.com", 1)[1]
+        path, _, query = url.partition("?")
+        method = req.method
+        body = json.loads(req.post_data) if req.post_data else None
+        if method != "GET":
+            self.writes.append((method, path, body))
+        if method == "GET" and path == "/repos/sy-tools/sy-subtitles":
+            return _json(route, 200, {"permissions": {"push": True}})
+        if method == "GET" and "/git/matching-refs/heads/" in path:
+            prefix = path.split("/git/matching-refs/heads/", 1)[1].replace("%2F", "/")
+            refs = [
+                pr["head"]["ref"] for pr in self.pulls if pr["state"] == "open" and pr["head"]["ref"].startswith(prefix)
+            ]
+            return _json(route, 200, [{"ref": "refs/heads/" + r} for r in refs])
+        if method == "GET" and path.endswith("/pulls"):
+            if self.fail_reads:
+                return _json(route, 500, {"message": "Server Error"})
+            params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+            pulls = self.pulls
+            if "head" in params:
+                branch = params["head"].replace("%3A", ":").replace("%2F", "/").split(":", 1)[1]
+                pulls = [pr for pr in pulls if pr["head"]["ref"] == branch and pr["state"] == "open"]
+            return _json(route, 200, pulls)
+        if method == "GET" and path.endswith(f"/contents/talks/{TALK}/meta.yaml"):
+            ref = dict(p.split("=", 1) for p in query.split("&") if "=" in p).get("ref", "main")
+            ref = ref.replace("%2F", "/")
+            if ref not in self.metas:
+                return _json(route, 404, {"message": "Not Found"})
+            text, sha = self.metas[ref]
+            return _json(route, 200, {"content": base64.b64encode(text.encode()).decode(), "sha": sha})
+        if method == "GET" and "/git/ref/heads/" in path:
+            return _json(route, 200, {"object": {"sha": "base1"}})
+        if method == "POST" and path.endswith("/git/refs"):
+            return _json(route, 201, {})
+        if method == "PUT" and "/contents/" in path:
+            return _json(route, 201, {"content": {}})
+        if method == "POST" and path.endswith("/pulls"):
+            pr = {
+                "number": 11,
+                "html_url": "https://github.com/sy-tools/sy-subtitles/pull/11",
+                "node_id": "PR_11",
+                "state": "open",
+                "merged_at": None,
+                "merge_commit_sha": None,
+                "head": {"ref": body["head"], "repo": {"full_name": REPO_NAME}},
+                "base": {"repo": {"full_name": REPO_NAME}},
+            }
+            self.pulls.insert(0, pr)
+            return _json(route, 201, pr)
+        if method == "POST" and path == "/graphql":
+            return _json(route, 200, {"data": {}})
+        if method == "PATCH" and "/pulls/" in path:
+            for pr in self.pulls:
+                if path.endswith(f"/pulls/{pr['number']}"):
+                    pr["state"] = "closed"
+            return _json(route, 200, {})
+        if method == "DELETE" and "/git/refs/heads/" in path:
+            return route.fulfill(status=204, body="")
+        if method == "GET" and "/commits/" in path:
+            return _json(route, 200, {"parents": [{"sha": "parent-sha"}]})
+        if "/actions/workflows/" in path:
+            return _json(route, 200, {"workflow_runs": []})
+        return _json(route, 200, TREE)
+
+    def put_meta(self):
+        [put] = [b for m, p, b in self.writes if m == "PUT"]
+        return base64.b64decode(put["content"]).decode()
+
+
+def _sign_in(pg):
+    pg.add_init_script(
+        "localStorage.setItem('sy_gh_token', 'gho_e2e');"
+        "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'tester', avatar_url: 'icon.png', id: 42}));"
+    )
+
+
+def _wire_writer(pg, github):
+    _wire(pg)
+    _sign_in(pg)
+    pg.route("**/api.github.com/**", github.handle)
+
+
+def _pick(pg, line):
+    return pg.locator(f"#review-findings .src-finding-item:has(.src-finding__line:text-matches(' {line}$'))")
+
+
+def test_non_writer_sees_no_controls(server, page):  # noqa: F811
+    _wire(page)
+    _open_findings(page, server)
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert page.locator("#review-findings input[data-accept-key]").count() == 0
+
+
+def test_select_fill_send_opens_one_pr_and_locks(server, page):  # noqa: F811
+    github = FakeGitHub()
+    _wire_writer(page, github)
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").fill("tape note, not spoken")
+    _pick(page, 40).locator("input[type=checkbox]").check()
+    assert page.is_disabled("[data-accept-send]")
+    page.fill("[data-accept-fill]", "subtitles cover the talk only")
+    page.click("[data-accept-fill-apply]")
+    assert _pick(page, 40).locator("textarea").input_value() == "subtitles cover the talk only"
+    assert _pick(page, 12).locator("textarea").input_value() == "tape note, not spoken"
+    page.click("[data-accept-send]")
+    page.wait_for_selector(".src-accept-lock--open", timeout=WAIT_MS)
+    assert [m for m, _, _ in github.writes].count("PUT") == 1
+    assert [p for m, p, _ in github.writes if m == "POST" and p.endswith("/pulls")] != []
+    written = yaml.safe_load(github.put_meta())["source_check"]["accept"]
+    assert {(e["text"], e["reason"], e["by"], e["by_id"]) for e in written} == {
+        ("A passage no video carries", "tape note, not spoken", "tester", 42),
+        ("A passage the subtitles lack", "subtitles cover the talk only", "tester", 42),
+    }
+    assert _pick(page, 12).locator("input[type=checkbox]").is_disabled()
+    assert "PR #11" in _pick(page, 12).inner_text()
+
+
+def test_typing_does_not_seek(server, page):  # noqa: F811
+    _wire_writer(page, FakeGitHub())
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").click()
+    page.keyboard.type("a reason")
+    assert page.evaluate("() => SyncPlayer.currentVideoSlug()") in (None, "")
+    assert page.locator("#review-findings .is-current").count() == 0
+
+
+def test_comment_survives_repaint(server, page):  # noqa: F811
+    _wire_writer(page, FakeGitHub())
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").fill("kept")
+    page.evaluate(
+        "() => { const ta = document.querySelector('#review-findings textarea'); ta.focus(); ta.setSelectionRange(1, 3); }"
+    )
+    page.evaluate("() => paintSourceFindings()")
+    assert _pick(page, 12).locator("textarea").input_value() == "kept"
+    assert page.evaluate(
+        "() => { const el = document.activeElement;"
+        " return [el.tagName, el.value, el.selectionStart, el.selectionEnd]; }"
+    ) == ["TEXTAREA", "kept", 1, 3]
+    page.reload()
+    page.wait_for_selector("#review-findings textarea", timeout=WAIT_MS)
+    assert _pick(page, 12).locator("textarea").input_value() == "kept"
+
+
+def _open_package(declared_text):
+    branch = f"source-accept/{TALK}--other--101010"
+    meta = META + f'source_check:\n  accept:\n  - kind: "not_in_video"\n    text: "{declared_text}"\n    reason: "r"\n'
+    pr = {
+        "number": 9,
+        "html_url": "https://github.com/sy-tools/sy-subtitles/pull/9",
+        "state": "open",
+        "merged_at": None,
+        "merge_commit_sha": None,
+        "head": {"ref": branch, "repo": {"full_name": REPO_NAME}},
+        "base": {"repo": {"full_name": REPO_NAME}},
+    }
+    return FakeGitHub(pulls=[pr], metas={branch: (meta, "branch-sha")})
+
+
+def test_locked_after_reload(server, page):  # noqa: F811
+    _wire_writer(page, _open_package("A passage no video carries"))
+    _open_findings(page, server)
+    page.wait_for_selector(".src-accept-lock--open", timeout=WAIT_MS)
+    page.wait_for_selector("#review-findings .src-finding-item.is-locked", timeout=WAIT_MS)
+    assert _pick(page, 12).locator("input[type=checkbox]").is_disabled()
+    _pick(page, 40).locator("input[type=checkbox]").check()
+    _pick(page, 40).locator("textarea").fill("x")
+    assert page.is_disabled("[data-accept-send]")
+
+
+def test_cancel_unlocks_and_keeps_comments(server, page):  # noqa: F811
+    github = FakeGitHub()
+    _wire_writer(page, github)
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").fill("tape note")
+    page.click("[data-accept-send]")
+    page.wait_for_selector(".src-accept-lock--open", timeout=WAIT_MS)
+    page.click("[data-accept-cancel]")
+    page.click("[data-accept-cancel]")
+    page.wait_for_selector(".src-accept-lock--closed", timeout=WAIT_MS)
+    assert [m for m, p, _ in github.writes if "/pulls/11" in p or "/git/refs/heads/" in p] == ["PATCH", "DELETE"]
+    assert not _pick(page, 12).locator("input[type=checkbox]").is_disabled()
+    assert _pick(page, 12).locator("textarea").input_value() == "tape note"
+
+
+def test_a_failed_read_keeps_send_off_and_says_so(server, page):  # noqa: F811
+    github = FakeGitHub()
+    github.fail_reads = True
+    _wire_writer(page, github)
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").fill("x")
+    page.wait_for_selector(".src-accept-bar__error", timeout=WAIT_MS)
+    assert page.is_disabled("[data-accept-send]")
+
+
+def test_send_rechecks_github_and_refuses_when_another_package_opened(server, page):  # noqa: F811
+    github = FakeGitHub()
+    _wire_writer(page, github)
+    _open_findings(page, server)
+    _pick(page, 12).locator("input[type=checkbox]").check()
+    _pick(page, 12).locator("textarea").fill("x")
+    page.wait_for_function("() => !document.querySelector('[data-accept-send]').disabled", timeout=WAIT_MS)
+    github.pulls.extend(_open_package("A passage the subtitles lack").pulls)
+    github.metas.update(_open_package("A passage the subtitles lack").metas)
+    page.click("[data-accept-send]")
+    page.wait_for_selector(".src-accept-lock--open", timeout=WAIT_MS)
+    assert "PR #9" in page.inner_text(".src-accept-lock--open")
+    assert [(m, p) for m, p, _ in github.writes if m == "PUT" or p.endswith("/pulls")] == []
+
+
+def test_a_merged_package_waits_for_the_check_then_shows_as_accepted(server, page):  # noqa: F811
+    text = "A passage no video carries"
+    branch = f"source-accept/{TALK}--other--101010"
+    merged_meta = META + f'source_check:\n  accept:\n  - kind: "not_in_video"\n    text: "{text}"\n    reason: "r"\n'
+    pr = {
+        "number": 7,
+        "html_url": "https://github.com/sy-tools/sy-subtitles/pull/7",
+        "state": "closed",
+        "merged_at": "2026-12-07T00:00:00Z",
+        "merge_commit_sha": "merge-sha",
+        "head": {"ref": branch, "repo": {"full_name": REPO_NAME}},
+        "base": {"repo": {"full_name": REPO_NAME}},
+    }
+    github = FakeGitHub(
+        pulls=[pr],
+        metas={
+            "main": (merged_meta, "new-meta"),
+            "merge-sha": (merged_meta, "new-meta"),
+            "parent-sha": (META, META_SHA),
+        },
+    )
+    done = json.loads(json.dumps(REPORT))
+    done["inputs"][f"talks/{TALK}/meta.yaml"] = "new-meta"
+    for finding in done["findings"]:
+        if finding["text"] == text:
+            finding.update(
+                accepted="r",
+                accepted_by={"login": "other", "id": 7},
+                accepted_declarations=[{"kind": "not_in_video", "video": None, "text": text}],
+            )
+    served = {"report": REPORT}
+    _wire_writer(page, github)
+    page.route(
+        f"**/raw.githubusercontent.com/**/state/source-check/{TALK}.json", lambda r: _json(r, 200, served["report"])
+    )
+    _open_findings(page, server)
+    page.wait_for_selector(".src-accept-lock--merged_waiting", timeout=WAIT_MS)
+    assert "PR #7" in page.inner_text(".src-accept-lock--merged_waiting")
+    served["report"] = done
+    page.evaluate("() => reloadSourceFindingsReport()")
+    page.wait_for_selector("#review-findings .src-finding-item input[data-accept-action='revoke']", timeout=WAIT_MS)
+    assert page.locator(".src-accept-lock").count() == 0
+    assert "accepted by @other" in page.inner_text("#review-findings")

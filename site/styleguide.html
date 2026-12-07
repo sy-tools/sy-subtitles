@@ -596,6 +596,20 @@ there; the last one clicked is <code>.is-current</code>. One without is plain te
 their own section; wording folds away, as in the Markdown report.</p>
 <div id="sg-src-findings" class="src-findings sg-card" style="padding:0"></div>
 
+<h3>Accepting and revoking findings</h3>
+<p>What a writer sees on the same pane (<code>renderSourceFindings</code> with its <code>accept</code> option,
+state from <code>js/source_accept_state.js</code>). Each finding that can be declared gets a pick
+(<code>.src-finding__pick</code>) beside its row, never inside the seek button; a picked acceptance opens its
+comment (<code>.src-finding__comment</code>). A finding too short to be named is offered disabled; an order or a
+wording finding is not offered. A finding in a package on its way is <code>.is-locked</code> and says so
+(<code>.src-finding__inflight</code>, still: only the card moves). The package's state is a card above the list
+(<code>.src-accept-lock--{state}</code>, <code>renderSourceAcceptStatus</code>) with its three steps
+(<code>.src-accept-step</code> <code>.is-done</code> / <code>.is-running</code> / <code>.is-failed</code>); while it
+is busy (<code>.is-busy</code>) a bar sweeps along its top edge. The sticky bar (<code>.src-accept-bar</code>,
+<code>renderSourceAcceptBar</code>) fills empty comments and sends. Every state is shown below the pane.</p>
+<div id="sg-src-accept" class="src-findings sg-card" style="padding:0"></div>
+<div id="sg-src-accept-states"></div>
+
 <h2>Add-talk progress (<code>.add-progress</code>)</h2>
 <p style="color:var(--fg4)">What the Add Talk page becomes after "Create PR", at
 <code>#/add/progress/&lt;talk&gt;/&lt;pr&gt;</code>: <code>.add-thread</code> (four stops, the walked part lit,
@@ -1082,6 +1096,9 @@ click on the video gives the keys back.</p>
 <script src="js/review_status_source.js"></script>
 <script src="js/pipeline_stages.js"></script>
 <script src="js/source_check_view.js"></script>
+<script src="js/vendor/js-yaml.min.js"></script>
+<script src="js/source_accept_yaml.js"></script>
+<script src="js/source_accept_state.js"></script>
 <script src="js/source_check_findings.js"></script>
 <script src="js/i18n_strings.js"></script>
 <script src="js/github_api.js"></script>
@@ -1139,6 +1156,52 @@ click on the video gives the keys back.</p>
     t: function (k) { return labels[k] || k; }, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id });
   var current = mount.querySelector('.src-finding--seek');
   if (current) current.classList.add('is-current');
+})();
+</script>
+<script>
+(function () {
+  var dict = I18N.en;
+  function tr(k) { return dict[k] !== undefined ? dict[k] : k; }
+  var tk = { id: '2001-01-01_Test-Talk', title: 'Test Talk', language: 'en', videos: [{ slug: 'Talk', sync: '' }],
+    _metaBlobSha: 'm', _transcriptSha: { en: 't' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 's' }, _whisperSha: { Talk: 'w' } };
+  function f(kind, line, atMs, text, accepted, by, decls) {
+    return { kind: kind, video: 'Talk', line: line, line_end: null, at_ms: atMs, text: text, witness: 'srt+whisper',
+      accepted: accepted || null, accepted_by: by || null, accepted_declarations: decls || [] };
+  }
+  var report = { verdict: 'attention', reasons: [], videos: [{ slug: 'Talk', srt: 'source/en.srt', whisper: true }],
+    inputs: expectedInputs(tk), findings: [
+      f('not_in_video', 6, 1325300, 'Public Program, day 2, Munich, Germany, 12-07-1986'),
+      f('not_in_video', 14, 1402000, 'uh, yes.'),
+      f('not_in_subtitles', 40, 2500000, 'A passage the subtitles lack, said after the talk'),
+      f('order', 52, 3100000, 'spoken after lines 50-51: and so it goes on'),
+      f('not_in_video', 3, 2000, 'End of side one of the tape.', 'editorial line', { login: 'tester', id: 42 },
+        [{ kind: 'not_in_video', video: null, text: 'End of side one of the tape.' }]) ] };
+  var view = sourceFindingsView(report, tk);
+  var store = {}, storage = { getItem: function (k) { return store[k] || null; },
+    setItem: function (k, v) { store[k] = v; }, removeItem: function (k) { delete store[k]; } };
+  var drafts = createAcceptDrafts(storage, tk.id);
+  drafts.set(sourceFindingKey(view.open[0]), { selected: true, action: 'accept', comment: 'Editorial heading from amruta, not spoken' });
+  var pr = { number: 2210, html_url: 'https://github.com/sy-tools/sy-subtitles/pull/2210' };
+  var user = { login: 'tester', id: 42 };
+  function opts(accept) {
+    return { t: tr, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id,
+      accept: Object.assign({ drafts: drafts, lock: { state: 'free' }, lockedKeys: [], sending: null, cancelArmed: false,
+        showClosed: false, fillText: '', error: '', pkg: buildAcceptPackage(view, drafts, user, accept && accept.lockedKeys || []) }, accept || {}) };
+  }
+  document.getElementById('sg-src-accept').innerHTML = renderSourceFindings(view,
+    opts({ lock: { state: 'open', pr: pr }, lockedKeys: [sourceFindingKey(view.open[2])] }));
+  var states = [
+    { sending: 'pending.commit' },
+    { lock: { state: 'open', pr: pr }, cancelArmed: true },
+    { lock: { state: 'merged_waiting', pr: pr } },
+    { lock: { state: 'check_fell', pr: pr, run: { state: 'failed', href: 'https://github.com/sy-tools/sy-subtitles/actions/runs/1' } } },
+    { lock: { state: 'closed', pr: pr }, showClosed: true },
+    { error: tr('src_accept.error_stale') },
+  ];
+  document.getElementById('sg-src-accept-states').innerHTML = states.map(function (st) {
+    var o = opts(st);
+    return '<div class="sg-card src-findings">' + renderSourceAcceptStatus(view, o) + renderSourceAcceptBar(view, o) + '</div>';
+  }).join('');
 })();
 </script>
 <script src="js/load_token.js"></script>

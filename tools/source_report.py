@@ -189,7 +189,9 @@ def _wording_lines(findings: list[Finding]) -> list[str]:
 def _declared_lines(findings: list[Finding]) -> list[str]:
     lines = [f"## Declared ({len(findings)})", ""]
     for finding in findings:
-        lines += [f"{_where(finding)} · {_TITLES[finding.kind].lower()} · declared: {finding.accepted}", ""]
+        by = (finding.accepted_by or {}).get("login")
+        author = f" (by {by})" if by else ""
+        lines += [f"{_where(finding)} · {_TITLES[finding.kind].lower()} · declared: {finding.accepted}{author}", ""]
         lines += [f"> {finding.text}", ""]
     return lines
 

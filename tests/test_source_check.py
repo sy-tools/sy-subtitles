@@ -798,6 +798,42 @@ def test_declaration_accepts_its_finding_and_the_talk_is_clean(tmp_path):
     assert (finding.kind, finding.accepted) == ("not_in_video", "tape note, not spoken")
 
 
+def test_declaration_author_reaches_the_finding(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "reason": "tape note", "by": "tester", "by_id": 42}
+    [finding] = check_talk(talk_with_an_unspoken_line(tmp_path, [entry])).findings
+    assert finding.accepted_by == {"login": "tester", "id": 42}
+
+
+def test_declaration_without_author_is_still_honoured(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "reason": "tape note"}
+    [finding] = check_talk(talk_with_an_unspoken_line(tmp_path, [entry])).findings
+    assert (finding.accepted, finding.accepted_by) == ("tape note", None)
+
+
+def test_a_declared_id_that_is_not_a_number_is_dropped(tmp_path):
+    entry = {"kind": "not_in_video", "text": unspoken_words(), "reason": "tape note", "by": "tester", "by_id": "42x"}
+    [finding] = check_talk(talk_with_an_unspoken_line(tmp_path, [entry])).findings
+    assert finding.accepted_by == {"login": "tester", "id": None}
+
+
+def test_every_accepting_declaration_is_listed(tmp_path):
+    first = {"kind": "not_in_video", "text": unspoken_words(first=0, count=4), "reason": "one"}
+    second = {"kind": "not_in_video", "text": unspoken_words(first=2, count=4), "video": "Talk", "reason": "two"}
+    report = check_talk(talk_with_an_unspoken_line(tmp_path, [first, second]))
+    [finding] = report.findings
+    assert finding.accepted == "one"
+    assert finding.accepted_declarations == [
+        {"kind": "not_in_video", "video": None, "text": first["text"]},
+        {"kind": "not_in_video", "video": "Talk", "text": second["text"]},
+    ]
+    assert report.reasons == []
+
+
+def test_unaccepted_finding_lists_no_declarations(tmp_path):
+    [finding] = check_talk(talk_with_an_unspoken_line(tmp_path, [])).findings
+    assert (finding.accepted_by, finding.accepted_declarations) == (None, [])
+
+
 def test_declaration_is_matched_on_words_not_on_punctuation_or_case(tmp_path):
     entry = {"kind": "not_in_video", "text": unspoken_words().upper().replace(" ", ",  "), "reason": "tape note"}
     report = check_talk(talk_with_an_unspoken_line(tmp_path, [entry]))

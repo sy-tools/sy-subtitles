@@ -453,6 +453,18 @@ another run, which finds the file and only checks. That cannot go round: a
 talk returns to whisper only while a video still lacks the file, and
 `whisper.yml` opens a PR only when it has a new file to add.
 
+**Accepting a finding.** A legitimate difference is declared in the talk's
+`meta.yaml` (`source_check: accept:`), and a writer does that from the
+findings pane rather than by hand (design: `docs/source-check-accept-design.md`).
+Picked findings, each with its reason, go as one package: the SPA rewrites only
+the `source_check:` block and opens an auto-merged PR from a
+`source-accept/{talk}--` branch with the writer's own token — so `gate` and this
+workflow start by themselves, and the commit author is the proof of who
+accepted (`by`/`by_id` in the declaration are for display). The talk is locked
+while a package is on its way: its PR is open, or it merged and the published
+report was not computed from that `meta.yaml` yet. The lock is read back from
+GitHub, never kept only in the page, and a fallen check run releases it.
+
 **Serializing.** Only the two publishing jobs share the concurrency group,
 without cancelling the running one: on the workflow it would hold a run for
 as long as whisper takes. The group keeps an older reading of `main` from

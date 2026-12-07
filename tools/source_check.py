@@ -94,7 +94,10 @@ class Finding:
     where to look in a recording — for a passage no video carries, where it
     would have been. `witness` names what the finding stands on besides the
     transcript: "srt+whisper", "srt" or "whisper". `accepted` holds the reason
-    of the declaration that accepts it.
+    of the declaration that accepts it and `accepted_by` who wrote it, as that
+    declaration says (display only: git history is the proof).
+    `accepted_declarations` names every declaration that accepts it, so that
+    revoking the acceptance can remove them all.
     """
 
     kind: str
@@ -105,6 +108,8 @@ class Finding:
     text: str
     witness: str
     accepted: str | None = None
+    accepted_by: dict | None = None
+    accepted_declarations: list = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -821,6 +826,8 @@ class _Declaration:
     text: str
     video: str | None
     reason: str
+    by: str | None = None
+    by_id: int | None = None
 
     def __str__(self) -> str:
         return f'{self.kind} "{self.text}"'
@@ -847,6 +854,8 @@ def _declarations(declared) -> tuple[list[_Declaration], list[str]]:
             text=str(entry.get("text") or ""),
             video=entry.get("video"),
             reason=str(entry.get("reason") or "").strip(),
+            by=str(entry["by"]) if entry.get("by") else None,
+            by_id=entry.get("by_id") if type(entry.get("by_id")) is int else None,
         )
         if declaration.kind not in DECIDING:
             why = f"{declaration.kind or 'no kind'} is not a deciding kind"
@@ -861,6 +870,13 @@ def _declarations(declared) -> tuple[list[_Declaration], list[str]]:
     return usable, notes
 
 
+def _accepted(finding: Finding, accepting: list[_Declaration]) -> Finding:
+    first = accepting[0]
+    by = {"login": first.by, "id": first.by_id} if first.by or first.by_id is not None else None
+    named = [{"kind": d.kind, "video": d.video, "text": d.text} for d in accepting]
+    return replace(finding, accepted=first.reason, accepted_by=by, accepted_declarations=named)
+
+
 def _accept_declared(findings: list[Finding], declared) -> tuple[list[Finding], list[str]]:
     declarations, notes = _declarations(declared)
     used = set()
@@ -868,7 +884,7 @@ def _accept_declared(findings: list[Finding], declared) -> tuple[list[Finding], 
     for finding in findings:
         accepting = [declaration for declaration in declarations if declaration.accepts(finding)]
         used.update(accepting)
-        judged.append(replace(finding, accepted=accepting[0].reason) if accepting else finding)
+        judged.append(_accepted(finding, accepting) if accepting else finding)
     notes += [f"stale declaration: {declaration}" for declaration in declarations if declaration not in used]
     return judged, notes
 
