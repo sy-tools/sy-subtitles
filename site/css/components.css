@@ -2720,6 +2720,23 @@ html.help-sheet-open { overflow: hidden; }
 .add-thread__stop--verdict-failed .add-thread__node { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-fg); }
 .add-thread__stop--verdict-failed .add-thread__name { color: var(--danger-fg); }
 .add-thread__time { font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
+/* Planned: the start is chosen ahead (the operator's auto-start), so the way into the stop is
+   already drawn — solid, in the neutral colour until the stop before is done and lights it. */
+.add-thread__stop--planned:not(:first-child)::before { border-top-style: solid; }
+/* The wait before this stop's stage began, over the connector into it: that connector runs from
+   the stop before's centre to this one's, so its middle is this stop's left edge. It sits in a band
+   above the nodes, not beside them: between two nodes of five narrow columns it would cover one. */
+.add-thread:has(.add-thread__gap) { padding-top: var(--space-5); }
+.add-thread__gap { position: absolute; top: calc(-1 * var(--space-1)); left: 0; transform: translate(-50%, -100%);
+  font-family: var(--f-mono); font-size: var(--text-2xs); line-height: 1.2; color: var(--fg5); white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+
+/* --- .add-progress__route: the thread with the clocks that count along it, kept close --- */
+.add-progress__route { display: flex; flex-direction: column; gap: var(--space-4); }
+.add-progress__totals { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-3);
+  font-family: var(--f-mono); font-size: var(--text-xs); color: var(--fg5); font-variant-numeric: tabular-nums; }
+.add-progress__total + .add-progress__total::before { content: '·'; content: '·' / ''; margin-right: var(--space-3); }
+.add-progress__total-time { color: var(--fg3); }
 
 /* --- .add-focus: the one thing the page says right now --- */
 .add-focus { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-7); align-items: start;
@@ -2782,6 +2799,9 @@ html.help-sheet-open { overflow: hidden; }
   .add-thread__name--full { display: none; }
   .add-thread__name--short { display: inline; }
   .add-thread__name { min-height: 0; }
+  /* Five columns leave no room between the nodes: the wait goes under its stop's time instead. */
+  .add-thread:has(.add-thread__gap) { padding-top: 0; }
+  .add-thread__gap { position: static; transform: none; white-space: normal; }
   .add-focus--running .add-focus__mark { margin: var(--space-2) var(--space-3); }
   .add-focus { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding: var(--space-6) var(--space-5); }
   .add-focus__mark { width: calc(var(--space-8) + var(--space-5)); height: calc(var(--space-8) + var(--space-5)); }

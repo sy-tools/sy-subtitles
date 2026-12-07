@@ -817,3 +817,76 @@ def test_a_clean_en_verdict_stays_green(server, browser):  # noqa: F811
     )
     assert pg.locator("#add-progress .add-focus--done").count() == 1
     ctx.close()
+
+
+TOTALS = "#add-progress .add-progress__totals"
+GAP = STOP_5 + " .add-thread__gap"
+
+
+def _text(pg, selector):
+    return pg.locator(selector).inner_text().strip()
+
+
+def test_the_time_to_add_the_talk_runs_until_the_en_verdict_and_stops_there(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(TOTALS + " [data-since]", timeout=10000)
+    ticking = _text(pg, TOTALS)
+    pg.wait_for_function(
+        "([sel, t]) => document.querySelector(sel).innerText.trim() !== t", arg=[TOTALS, ticking], timeout=5000
+    )
+    _en_check_finished(pg, "clean")
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=5000)
+    assert pg.locator(TOTALS + " [data-since]").count() == 0
+    assert re.search(r"(Загалом|Total) 0:50$", _text(pg, TOTALS)), _text(pg, TOTALS)
+    pg.wait_for_timeout(1100)
+    assert re.search(r"(Загалом|Total) 0:50$", _text(pg, TOTALS)), "stopped at the verdict"
+    assert pg.locator("#add-progress .add-progress__total").count() == 1, "no pipeline stage, no time with it"
+    ctx.close()
+
+
+def test_the_time_with_the_pipeline_and_the_wait_for_it_come_with_a_run_started_by_hand(server, browser):  # noqa: F811
+    runs = []
+    ctx, pg = _operator_view(browser, [], "clean", runs=runs)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    assert pg.locator("#add-progress .add-progress__total").count() == 1, "no run, no time with it"
+    assert pg.locator(GAP + " [data-since]").count() == 1, "the wait ticks while the start is on offer"
+    runs.append(_pipeline_run("in_progress"))
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert pg.locator("#add-progress .add-progress__total").count() == 2
+    assert pg.locator("#add-progress .add-progress__total:nth-child(2) [data-since]").count() == 1, (
+        "ticks while it runs"
+    )
+    assert pg.locator(GAP + " [data-since]").count() == 0
+    assert _text(pg, GAP).endswith("39:10"), "from the verdict at 10:00:50 to the start at 10:40:00"
+    gap_box = pg.locator(GAP).bounding_box()
+    nodes = [
+        pg.locator(f"#add-progress .add-thread__stop:nth-child({i}) .add-thread__node").bounding_box() for i in (4, 5)
+    ]
+    assert gap_box["y"] + gap_box["height"] <= nodes[0]["y"], "over the thread, clear of its nodes"
+    middle = gap_box["x"] + gap_box["width"] / 2
+    assert nodes[0]["x"] + nodes[0]["width"] < middle < nodes[1]["x"], "centred on the connector into the pipeline"
+    route = pg.locator("#add-progress .add-progress__route").bounding_box()
+    assert gap_box["y"] >= route["y"] - 0.5, "inside the thread's own box, not in the space between it and the header"
+    ctx.close()
+
+
+def test_the_wait_for_the_pipeline_fits_a_phone(server, browser):  # noqa: F811
+    runs = [_pipeline_run("in_progress")]
+    ctx, pg = _operator_view(browser, [], "clean", runs=runs)
+    pg.set_viewport_size({"width": 320, "height": 640})
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(GAP, timeout=10000)
+    stop = pg.locator(STOP_5).bounding_box()
+    gap_box = pg.locator(GAP).bounding_box()
+    assert stop["x"] <= gap_box["x"] and gap_box["x"] + gap_box["width"] <= stop["x"] + stop["width"] + 0.5, (
+        "within its own stop's column",
+        stop,
+        gap_box,
+    )
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 320
+    ctx.close()

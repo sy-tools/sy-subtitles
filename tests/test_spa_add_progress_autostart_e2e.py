@@ -3,6 +3,7 @@ chosen ahead, fired by the page once the EN check has its verdict. Every GitHub
 endpoint is mocked."""
 
 import base64
+import datetime
 import json
 import re
 
@@ -779,4 +780,53 @@ def test_a_settings_read_with_an_expired_session_signs_out_as_everywhere(server,
     pg.wait_for_selector('#add-progress a[href="https://github.com/sy-tools/sy-subtitles/pull/9"]', timeout=5000)
     assert pg.evaluate("localStorage.getItem('sy_gh_token')") is None
     assert pg.locator(BOX).count() == 0
+    ctx.close()
+
+
+CONNECTOR_STYLE = "sel => getComputedStyle(document.querySelector(sel), '::before').borderTopStyle"
+
+
+def test_a_choice_made_ahead_draws_the_way_into_the_pipeline_and_its_start_has_no_wait(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _early(browser, server, calls)
+    assert pg.evaluate(CONNECTOR_STYLE, STOP_5) == "dashed"
+    _choose(pg)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--planned", timeout=5000)
+    assert pg.evaluate(CONNECTOR_STYLE, STOP_5) == "solid"
+    assert pg.locator(STOP_5 + ".add-thread__stop--lit").count() == 0, "neutral until the EN check is done"
+    just_now = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _en_check_finished(pg, "clean")
+    pg.route(
+        "**/actions/workflows/source-check.yml/runs*",
+        lambda r: _json(r, {"workflow_runs": [{**_run(13, "merge3"), "updated_at": just_now}]}),
+    )
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert len(_dispatches(calls)) == 1
+    assert pg.locator("#add-progress .add-progress__total").count() == 2
+    _repolled(pg)
+    assert pg.locator("#add-progress .add-thread__gap").count() == 0, "fired by the page open at the verdict"
+    ctx.close()
+
+
+def test_an_auto_start_fired_on_a_page_reopened_long_after_the_verdict_shows_the_wait(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[])
+    pg.add_init_script(_stored_once())
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=10000)
+    assert len(_dispatches(calls)) == 1
+    pg.wait_for_selector(STOP_5 + " .add-thread__gap", timeout=5000)
+    assert pg.locator(STOP_5 + " .add-thread__gap [data-since]").count() == 0, "fixed at the start"
+    ctx.close()
+
+
+def test_unticking_the_choice_dashes_the_way_again(server, browser):  # noqa: F811
+    ctx, pg = _early(browser, server, [])
+    _choose(pg)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--planned", timeout=5000)
+    pg.click(BOX)
+    pg.wait_for_selector(BOX + ":not(:checked)", timeout=5000)
+    assert pg.locator(STOP_5 + ".add-thread__stop--planned").count() == 0
+    assert pg.evaluate(CONNECTOR_STYLE, STOP_5) == "dashed"
     ctx.close()
