@@ -101,7 +101,7 @@ function inflightKeysFromPr(api, token, talkId, pr, view, fetchImpl) {
     .catch(function () { return []; });
 }
 
-function _refused(code, message) {
+function _sapRefused(code, message) {
   var e = new Error(message);
   e.code = code;
   return e;
@@ -139,15 +139,15 @@ function sendSourceAcceptPackage(api, token, opts, fetchImpl) {
   var path = _metaPath(opts.talkId);
   var base = opts.base || 'main';
   return _sapGh.getFileContent(api, token, path, base, fetchImpl).then(function (file) {
-    if (!file) throw _refused('source_accept_yaml', path + ' not found on ' + base);
+    if (!file) throw _sapRefused('source_accept_yaml', path + ' not found on ' + base);
     var next = _sapYaml.applySourceAcceptPackage(file.content, opts.pkg);
-    if (next === file.content) throw _refused('source_accept_noop', 'the package changes nothing in ' + path);
+    if (next === file.content) throw _sapRefused('source_accept_noop', 'the package changes nothing in ' + path);
     var before, after;
     try { before = _sapJsyaml.load(file.content); after = _sapJsyaml.load(next); } catch (e) {
-      throw _refused('source_accept_yaml', path + ' does not parse after the edit');
+      throw _sapRefused('source_accept_yaml', path + ' does not parse after the edit');
     }
     if (JSON.stringify(_withoutSourceCheck(before)) !== JSON.stringify(_withoutSourceCheck(after))) {
-      throw _refused('source_accept_yaml', 'the edit changed more of ' + path + ' than source_check');
+      throw _sapRefused('source_accept_yaml', 'the edit changed more of ' + path + ' than source_check');
     }
     var title = _title(opts.pkg, opts.talkId);
     return _sapGh.submitFilesPr(api, token, {
