@@ -352,7 +352,10 @@ list of commands: a command allowlist that lets python run allows everything.
 - **Nothing worth stealing.** The LLM jobs hold only a read-only job token,
   handed to claude-code-action so it mints no write-scoped App token.
   `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` removes the OAuth and Actions tokens
-  from the agent's environment.
+  from the agent's environment. The OAuth token is set only on the steps
+  that use it — the action, the check that it resolved, the journal's
+  redaction — never in a workflow- or job-level `env`, where every other
+  step (installs, the commit job) would hold it too.
 - **No way out.** Every Bash command runs in Claude Code's sandbox
   (`.github/claude/agent-settings.json`): no network, no writes outside the
   checkout or into `.git`, and the runner's IPC that leads out of it hidden —
