@@ -276,6 +276,8 @@ def test_the_switcher_opens_the_player_at_the_previews_time(server, page):  # no
     page.wait_for_function(
         "window.previewState && previewState.videoSlug === 'Test-Video-2' && previewState.player", timeout=WAIT_MS
     )
+    # The SDK is fetched when the video opens: the player is built after it.
+    page.wait_for_function("window._vimeoPlayer", timeout=WAIT_MS)
     page.evaluate("window._vimeoPlayer._setTime(30)")
     page.wait_for_function("Math.abs(previewState.currentTime - 30) < 0.5", timeout=WAIT_MS)
 

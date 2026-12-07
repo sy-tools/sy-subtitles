@@ -212,6 +212,11 @@ def _goto_review_srt_real(page, server):  # noqa: F811
     page.wait_for_selector(".cell.uk", timeout=15000)
 
 
+def _wait_vimeo_sdk(page):
+    """The SDK is fetched when the player mounts, so it lands after the iframe."""
+    page.wait_for_function("typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'", timeout=15000)
+
+
 # These run live in CI (Vimeo is a stable platform). reruns absorbs a rare
 # transient network blip so it cannot red-fail an unrelated PR — a genuine
 # Vimeo SDK/embed breakage still fails all attempts.
@@ -219,10 +224,12 @@ def _goto_review_srt_real(page, server):  # noqa: F811
 @pytest.mark.skipif(_SKIP_REAL, reason=_SKIP_REASON)
 class TestRealVimeoIntegration:
     def test_real_vimeo_sdk_loads(self, server, real_vimeo_page):  # noqa: F811
-        """Real player.vimeo.com/api/player.js must load and expose Vimeo.Player."""
+        """Real player.vimeo.com/api/player.js loads when a Vimeo video is opened,
+        and only then."""
         _goto_review_srt_real(real_vimeo_page, server)
-        sdk_present = real_vimeo_page.evaluate("typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'")
-        assert sdk_present, "Vimeo.Player must be defined after page load (real SDK)"
+        assert real_vimeo_page.evaluate("typeof Vimeo === 'undefined'"), "the page must not load the SDK up front"
+        real_vimeo_page.click("#btn-sync-player")
+        _wait_vimeo_sdk(real_vimeo_page)
 
     def test_real_vimeo_iframe_mounts_on_show(self, server, real_vimeo_page):  # noqa: F811
         """Clicking Show video must create a real iframe pointing at player.vimeo.com."""
@@ -240,6 +247,7 @@ class TestRealVimeoIntegration:
         _goto_review_srt_real(real_vimeo_page, server)
         real_vimeo_page.click("#btn-sync-player")
         real_vimeo_page.wait_for_selector("#sync-player-mount iframe", state="attached", timeout=15000)
+        _wait_vimeo_sdk(real_vimeo_page)
         # Create a second Vimeo.Player handle against the same iframe and await ready().
         # The production code's own player instance is separate; both work against the
         # same iframe and the Vimeo SDK handles the multiplexing.
@@ -267,6 +275,7 @@ class TestRealVimeoIntegration:
         _goto_review_srt_real(real_vimeo_page, server)
         real_vimeo_page.click("#btn-sync-player")
         real_vimeo_page.wait_for_selector("#sync-player-mount iframe", state="attached", timeout=15000)
+        _wait_vimeo_sdk(real_vimeo_page)
         # Every await here is bounded: page.evaluate has no timeout of its own,
         # and a promise the player never settles held a CI shard for hours.
         # Vimeo moves the playhead but (since 2026-09) leaves the promise

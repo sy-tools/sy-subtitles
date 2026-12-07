@@ -528,11 +528,12 @@ class TestSmartPauseGuards:
 
 class TestFailOpen:
     def test_show_without_vimeo_sdk_surfaces_toast(self, server, page):  # noqa: F811
+        # The SDK is fetched on the click; an adblock, a dropped network or a
+        # CSP refuses it.
+        page.route("**/player.vimeo.com/api/player.js", lambda route: route.abort())
         _goto_review_srt(page, server)
-        # Simulate SDK missing (adblock, network failure, CSP) right before user click.
-        page.evaluate("delete window.Vimeo")
         page.click("#btn-sync-player")
-        page.wait_for_timeout(50)
+        page.wait_for_function("document.getElementById('toast').classList.contains('show')", timeout=RENDER_WAIT_MS)
         # Bar stays hidden.
         assert page.locator("#sync-player-bar").get_attribute("hidden") is not None
         # Toast is visible with the localized message.

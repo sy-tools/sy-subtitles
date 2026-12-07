@@ -148,7 +148,12 @@ function fakePlayer(opts = {}) {
     destroy() { p.calls.push(['destroy']); },
     getPaused() { return opts.getPausedRejects ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(p.paused); },
     getAspect() { return Promise.resolve(opts.aspect === undefined ? null : opts.aspect); },
-    ready() { return opts.readyRejects ? Promise.reject(new Error('not ready')) : Promise.resolve(); },
+    ready() {
+      if (!opts.readyRejects) return Promise.resolve();
+      const e = new Error('not ready');
+      if (opts.readyRejects === 'api') e.noPlayer = true;
+      return Promise.reject(e);
+    },
   };
   return p;
 }
@@ -827,6 +832,16 @@ describe('show, hide, toggle', () => {
     assert.strictEqual(page.saved('T', 'yt').open, false);
     sp.show();
     assert.strictEqual(page.made.length, 2);
+  });
+
+  it('a Vimeo player whose SDK fails to load closes the bar again', async () => {
+    const { page, sp } = opened({ player: { readyRejects: 'api' } });
+    const p = page.player();
+    await withWarnings(page, flush);
+    assert.deepStrictEqual(p.calls, [['destroy']]);
+    assert.ok(page.bar.hasAttribute('hidden'));
+    assert.strictEqual(sp.isOpen(), false);
+    assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
   });
 
   it('a Vimeo player is not waited on: its own error shows in the iframe', async () => {

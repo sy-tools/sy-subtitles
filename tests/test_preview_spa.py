@@ -3428,12 +3428,19 @@ class TestPreviewModeDefaults:
         assert mode1 is True
 
 
+def _top_frame_only(js):
+    """An init script runs in every frame. The player's iframe, until the SDK
+    swaps it out, starts as about:blank on the page's origin, and seeding there
+    would put back a key the app has already migrated."""
+    return f"if (window.top === window) {{ {js} }}"
+
+
 class TestPreviewLegacyMigration:
     def test_legacy_markers_migrated_to_new_key(self, server, page):
         # Seed legacy key before navigation — use init script so it runs
         # before any SPA code sees localStorage.
         legacy = json.dumps([{"time": 2.0, "tc": "00:00:02", "text": "legacy one", "comment": ""}])
-        page.add_init_script(f"localStorage.setItem({LEGACY_KEY!r}, {legacy!r});")
+        page.add_init_script(_top_frame_only(f"localStorage.setItem({LEGACY_KEY!r}, {legacy!r});"))
         _goto_preview_video(page, server)
         new = page.evaluate(f"JSON.parse(localStorage.getItem('{PREVIEW_KEY}') || 'null')")
         assert new is not None
@@ -3447,8 +3454,10 @@ class TestPreviewLegacyMigration:
         new_payload = json.dumps({"mode": "edit", "markers": [], "edits": {"uk": {"0": "нове"}}})
         legacy_payload = json.dumps([{"time": 1, "tc": "00:00:01", "text": "stale", "comment": ""}])
         page.add_init_script(
-            f"localStorage.setItem({PREVIEW_KEY!r}, {new_payload!r});"
-            f"localStorage.setItem({LEGACY_KEY!r}, {legacy_payload!r});"
+            _top_frame_only(
+                f"localStorage.setItem({PREVIEW_KEY!r}, {new_payload!r});"
+                f"localStorage.setItem({LEGACY_KEY!r}, {legacy_payload!r});"
+            )
         )
         _goto_preview_video(page, server)
         stored = page.evaluate(f"JSON.parse(localStorage.getItem('{PREVIEW_KEY}') || 'null')")
@@ -3457,7 +3466,7 @@ class TestPreviewLegacyMigration:
         assert legacy_after is None
 
     def test_corrupt_legacy_json_falls_back_to_default(self, server, page):
-        page.add_init_script(f"localStorage.setItem({LEGACY_KEY!r}, '{{not-json');")
+        page.add_init_script(_top_frame_only(f"localStorage.setItem({LEGACY_KEY!r}, '{{not-json');"))
         _goto_preview_video(page, server)
         stored = page.evaluate(f"JSON.parse(localStorage.getItem('{PREVIEW_KEY}') || 'null')")
         assert stored is not None

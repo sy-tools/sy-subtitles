@@ -1,14 +1,15 @@
 // A script from a CDN runs with the user's GitHub token in reach, a font sheet
 // from Google hands it every visitor's address, and either one sends every
-// browser test out to the network. Vimeo's player API is the one exception: it
-// is the player's own service, and the tests replace it with a mock.
+// browser test out to the network. The players' own APIs (Vimeo, YouTube) are
+// no exception: js/video_player.js loads each when a video of that provider is
+// opened, so a page view without one runs no third-party script.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 
 const PAGES = ['site/index.html', 'site/styleguide.html'];
-const ALLOWED_REMOTE = ['https://player.vimeo.com/api/player.js'];
+const ALLOWED_REMOTE = [];
 const FAMILIES = ['Fraunces', 'Inter', 'JetBrains Mono'];
 
 function remoteRefs(html) {

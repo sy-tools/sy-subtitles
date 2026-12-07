@@ -321,10 +321,12 @@ function createSyncPlayer(deps) {
       p.getAspect().then(function(aspect) {
         if (aspect && state && state.player === p) mount.style.setProperty('--sync-aspect', aspect);
       }).catch(function() {});
-      // A YouTube player loads its API first, and can fail after this returns
-      // (or never answer: the adapter times ready out). A Vimeo player that
-      // fails keeps the bar open on Vimeo's own error message in the iframe.
-      if (p.provider === 'yt') p.ready().catch(function(e) {
+      // A player loads its provider's API first, and can fail after this
+      // returns (or, YouTube, never answer: the adapter times ready out). A
+      // Vimeo player built and then failing keeps the bar open on Vimeo's own
+      // error message in the iframe.
+      p.ready().catch(function(e) {
+        if (p.provider !== 'yt' && !(e && e.noPlayer)) return;
         if (!state || state.player !== p) return;
         console.warn('[SyncPlayer] player failed to load:', e);
         try { p.destroy(); } catch (_) {}
