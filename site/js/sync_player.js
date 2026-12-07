@@ -35,6 +35,7 @@ function createSyncPlayer(deps) {
   var mount = null;
   var resizeHandle = null;
   var persistTimer = null;
+  var scrollGuard = null;
   var gridClickHandler = null;
   var resizePointerMove = null;
   var resizePointerUp = null;
@@ -202,6 +203,7 @@ function createSyncPlayer(deps) {
     doc.body.classList.remove('sync-player-resizing');
     doc.removeEventListener('keydown', onGlobalKeydown);
     win.removeEventListener('scroll', onWindowScroll);
+    releaseScrollGuard();
     doc.documentElement.style.removeProperty('--sync-player-h');
     state = null;
     if (btnSync) btnSync.style.display = 'none';
@@ -509,13 +511,24 @@ function createSyncPlayer(deps) {
     try { win.scrollTo({ top: targetScrollY, behavior: 'smooth' }); }
     catch (e) { win.scrollTo(0, targetScrollY); }
     // scrollend releases the guard exactly; the timeout covers browsers
-    // without it and an animation interrupted before it fires.
+    // without it and an animation interrupted before it fires. A row reached
+    // while the last scroll is still guarded takes the guard over: the older
+    // timer would otherwise end it mid-animation, and the rest of this
+    // scroll would read as the viewer's.
+    releaseScrollGuard();
     var clearGuard = function() {
-      win.removeEventListener('scrollend', clearGuard);
+      releaseScrollGuard();
       if (state) state.isAutoScrolling = false;
     };
     win.addEventListener('scrollend', clearGuard, { once: true });
-    win.setTimeout(clearGuard, SCROLL_GUARD_MS);
+    scrollGuard = { end: clearGuard, timer: win.setTimeout(clearGuard, SCROLL_GUARD_MS) };
+  }
+
+  function releaseScrollGuard() {
+    if (!scrollGuard) return;
+    win.removeEventListener('scrollend', scrollGuard.end);
+    win.clearTimeout(scrollGuard.timer);
+    scrollGuard = null;
   }
 
   function findCellByMs(side, ms) {

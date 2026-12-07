@@ -661,6 +661,14 @@ describe('destroy', () => {
     assert.deepStrictEqual(page.saved(), { open: true, lastTime: 12346 });
   });
 
+  it("drops a scroll's guard: its timer and its scrollend listener", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    sp.destroy();
+    assert.strictEqual(page.pending(1000).length, 0);
+    assert.strictEqual(page.winEv.count('scrollend'), 0);
+  });
+
   it('hides the bar but keeps it saved open, and tears the player down', () => {
     const { page, sp } = opened();
     const p = page.player();
@@ -1056,6 +1064,20 @@ describe('Follow', () => {
     assert.strictEqual(page.pending(1000).length, 2, 'the scroll guard and the position write');
     page.runTimers(1000);
     assert.strictEqual(page.winEv.count('scrollend'), 0, 'the guard drops its scrollend listener');
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it("a row reached within the guard keeps its scroll's guard: the earlier scroll's timer does not end it", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    const earlier = page.pending(1000);
+    timeupdate(page, 3.5);
+    earlier.filter((t) => !t.cleared).forEach((t) => { t.ran = true; t.fn(); });
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false, 'the second smooth scroll is still its own');
+    page.winEv.dispatch('scrollend');
+    assert.strictEqual(page.winEv.count('scrollend'), 0, 'no listener of an earlier scroll is left behind');
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), true);
   });
