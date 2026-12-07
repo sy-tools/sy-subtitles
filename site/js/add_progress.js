@@ -599,8 +599,8 @@ function dropAutoStart(storage, talkId, pr) {
 
 // Read and removed before anything is sent: localStorage is the same for every
 // tab of the site, so of two tabs open on the talk only the first to take it
-// fires. The two steps are not one across tabs; the page takes it under a Web
-// Lock to make them so.
+// fires. The page takes it under a Web Lock held until the run is sent
+// (fireAutoStart in index.html): the two steps alone are not one across tabs.
 function takeAutoStart(storage, talkId, pr, userId) {
   var intent = readAutoStart(storage, talkId, pr, userId);
   if (intent) dropAutoStart(storage, talkId, pr);
@@ -940,6 +940,10 @@ function createProgressPoller(view, io) {
     dispatched: null, polling: false, owed: false, timer: null, waitingVisible: false, stopped: false,
   };
 
+  function mayAsk() {
+    return !io.hidden() || !!(io.asksWhileHidden && io.asksWhileHidden());
+  }
+
   function derive() {
     p.model = deriveStages(p.snap, { now: io.now(), autoMergeRefused: p.autoMergeRefused, dispatched: p.dispatched });
     io.painted(p);
@@ -951,7 +955,7 @@ function createProgressPoller(view, io) {
     var ms = nextPollMs(p.owed ? null : p.model, { sinceStartMs: io.now() - p.startedAt, errors: p.errors });
     if (ms == null) { io.rested(p); return; }
     p.timer = io.setTimer(function () {
-      if (io.hidden() && !(io.asksWhileHidden && io.asksWhileHidden())) { p.waitingVisible = true; return; }
+      if (!mayAsk()) { p.waitingVisible = true; return; }
       p.poll();
     }, ms);
   }
@@ -1001,10 +1005,13 @@ function createProgressPoller(view, io) {
     p.poll();
   };
 
-  p.shown = function () {
-    if (io.hidden() || !p.waitingVisible) return;
-    p.poll();
+  // A poll held for the tab to be shown goes as soon as it may: the tab is
+  // shown, or the page has come to have something to do at the next answer
+  // (a choice stored in another tab while this one was hidden).
+  p.resume = function () {
+    if (p.waitingVisible && mayAsk()) p.poll();
   };
+  p.shown = p.resume;
 
   p.syncRole = function () {
     if (p.snap && !!p.snap.pipeline !== io.hasPipeline()) p.repoll();

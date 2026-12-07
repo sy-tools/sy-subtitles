@@ -105,6 +105,23 @@ describe('createProgressPoller: one poll', () => {
     assert.strictEqual(w.asked.length, 2, 'nothing to do: held until shown, as ever');
   });
 
+  it('a held poll goes when the page comes to have something to do, though the tab stays hidden', async () => {
+    const w = world();
+    w.poller.poll();
+    await w.answer(fx('whisper'));
+    w.hidden = true;
+    await w.fire();
+    assert.strictEqual(w.asked.length, 1, 'held');
+    w.poller.resume();
+    assert.strictEqual(w.asked.length, 1, 'nothing to do yet: still held');
+    w.asksWhileHidden = true;
+    w.poller.resume();
+    assert.strictEqual(w.asked.length, 2);
+    await w.answer(fx('whisper'));
+    w.poller.resume();
+    assert.strictEqual(w.asked.length, 2, 'not held any more: nothing to resume');
+  });
+
   it('a poll made by hand while hidden is the held one: showing the tab does not make it again', async () => {
     const w = world();
     w.poller.poll();

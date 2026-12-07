@@ -8014,7 +8014,8 @@ function showAddProgress(ref, info) {
     hasPipeline: addProgressHasPipeline,
     now: function() { return Date.now(); },
     hidden: function() { return document.hidden; },
-    asksWhileHidden: function() { return !!storedAutoStart(view); },
+    // Only a choice this page may fire: none while operator mode is off or the role lacks llm.
+    asksWhileHidden: function() { return addProgressHasPipeline() && !!storedAutoStart(view); },
     setTimer: function(fn, ms) { return setTimeout(fn, ms); },
     clearTimer: function(timer) { clearTimeout(timer); },
     painted: function(poller) {
@@ -8109,8 +8110,26 @@ function maybeAutoStart(view) {
     return;
   }
   if (action !== 'fire' || !getAuthToken()) return;
-  takeAutoStartOnce(view).then(function(intent) {
-    if (!intent || addProgress !== view) return;
+  fireAutoStart(view);
+}
+
+// The choice is taken and the run sent inside one Web Lock named for it. The
+// lock makes the read and the removal one step against another tab, and
+// holding it until the dispatch is answered covers what the lock alone does
+// not: a removal reaches another tab's process only some time later, so that
+// tab, once it gets the lock, may still read the choice. By then the run is
+// sent, and the starter's fresh read of the runs (or this tab's own run) makes
+// it refuse. The hold is bounded: no dialog on this path, and every read and
+// the dispatch run under the starter's deadlines. Without the API (an old
+// browser) the take is two steps back to back, which leaves that window open.
+function fireAutoStart(view) {
+  var fire = function() {
+    // A start by hand under way (its dialog open, say) keeps the choice: if it
+    // ends without a run, the poll after it fires the choice. Asked here, in
+    // the lock, as a start may have begun while the lock was awaited.
+    if (addProgress !== view || startPipeline.inFlight(view.talkId)) return null;
+    var intent = takeAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId());
+    if (!intent) return null;
     var problem = function(p) { view.info.autostartProblem = p; };
     return startPipeline(view.talkId, {
       kind: 'progress',
@@ -8122,23 +8141,12 @@ function maybeAutoStart(view) {
       repaintAddProgress(view);
       view.poller.started(dispatched);
     });
-  });
-}
-
-// Read and removed under a Web Lock named for the choice: getItem then
-// removeItem are two steps, and two tabs in two processes could otherwise
-// both read it before either removes it. Without the API (an old browser),
-// the two steps are taken back to back, which leaves that narrow window.
-function takeAutoStartOnce(view) {
-  var take = function() {
-    // A start by hand under way (its dialog open, say) keeps the choice: if it
-    // ends without a run, the poll after it fires the choice. Asked here, in
-    // the lock, as a start may have begun while the lock was awaited.
-    if (startPipeline.inFlight(view.talkId)) return null;
-    return takeAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId());
   };
   var locks = navigator.locks;
-  return locks && locks.request ? locks.request(autoStartKey(view.talkId, view.pr), take) : Promise.resolve(take());
+  var held = locks && locks.request ? locks.request(autoStartKey(view.talkId, view.pr), fire)
+    : Promise.resolve().then(fire);
+  // The choice is still stored when the lock was refused: the next poll tries again.
+  held.catch(function(e) { console.warn('Auto-start did not run:', e); });
 }
 
 // The checkbox is checked only by a saved choice: ticking it opens the dialog,
@@ -8193,9 +8201,13 @@ function giveAutoStartFocusBack(pressed) {
   if (again) again.focus({ preventScroll: true });
 }
 
+// Another tab changed the choice: shown here, and a hidden tab held for being
+// shown now goes on asking if it has a choice to fire.
 window.addEventListener('storage', function(e) {
   var view = addProgress;
-  if (view && e.key === autoStartKey(view.talkId, view.pr)) repaintAddProgress(view);
+  if (!view || e.key !== autoStartKey(view.talkId, view.pr)) return;
+  repaintAddProgress(view);
+  view.poller.resume();
 });
 
 SPA.submitAddTalk = function() {

@@ -474,3 +474,96 @@ def test_a_choice_is_checked_against_the_workflow_as_it_is_when_it_fires(server,
     assert "claude-fable-5-2" in pg.locator("#add-progress .add-autostart__problem").inner_text()
     assert not _dispatches(calls)
     ctx.close()
+
+
+def _held_hidden(pg):
+    pg.evaluate(HIDE, True)
+    for _ in range(3):
+        pg.clock.run_for(65000)
+        pg.wait_for_timeout(300)
+    assert pg.evaluate("addProgress.poller.waitingVisible"), "held for the tab to be shown"
+
+
+def test_a_hidden_tab_on_hold_wakes_for_a_choice_saved_in_another_tab(server, browser):  # noqa: F811
+    calls = []
+    ctx, hidden = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[])
+    hidden.clock.install()
+    hidden.goto(f"{server}{SPA_URL}{PROGRESS}")
+    hidden.wait_for_selector(BOX, timeout=10000)
+    _held_hidden(hidden)
+    _, other = _operator_view(_SameContext(ctx), calls, EN_CHECK_RUNNING, runs=[])
+    other.goto(f"{server}{SPA_URL}{PROGRESS}")
+    other.wait_for_selector(BOX, timeout=10000)
+    other.evaluate(_store())
+    other.close()
+    hidden.wait_for_selector(BOX + ":checked", state="attached", timeout=5000)
+    _en_check_finished(hidden, "clean")
+    for _ in range(4):
+        hidden.clock.run_for(65000)
+        hidden.wait_for_timeout(400)
+        if _dispatches(calls):
+            break
+    assert hidden.evaluate("document.hidden")
+    assert len(_dispatches(calls)) == 1
+    ctx.close()
+
+
+def test_a_hidden_tab_whose_choice_cannot_fire_stops_asking(server, browser):  # noqa: F811
+    """Operator mode switched off: the choice stays, but nothing here may fire it, so nothing is asked unseen."""
+    ctx, pg = _operator_view(browser, [], EN_CHECK_RUNNING, runs=[])
+    pg.add_init_script(_stored_once())
+    pg.clock.install()
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    asked = []
+    pg.on("request", lambda req: asked.append(req.url) if "source-check.yml/runs" in req.url else None)
+    pg.evaluate(HIDE, True)
+    pg.clock.run_for(65000)
+    pg.wait_for_timeout(300)
+    assert asked, "a hidden tab with a choice to fire goes on asking"
+    pg.evaluate("localStorage.setItem('sy_operator_mode', '0')")
+    pg.clock.run_for(65000)
+    pg.wait_for_timeout(300)
+    before = len(asked)
+    for _ in range(3):
+        pg.clock.run_for(65000)
+        pg.wait_for_timeout(300)
+    assert len(asked) == before
+    assert _kept(pg) is not None
+    ctx.close()
+
+
+LOCK_SPY = """(() => {
+  window.__lock = { held: 0, log: [] };
+  const request = navigator.locks.request.bind(navigator.locks);
+  navigator.locks.request = function (name, ...rest) {
+    const callback = rest.pop();
+    return request(name, ...rest, async (lock) => {
+      window.__lock.held++;
+      window.__lock.log.push('in');
+      try { return await callback(lock); } finally { window.__lock.held--; window.__lock.log.push('out'); }
+    });
+  };
+  const fetch0 = window.fetch;
+  window.fetch = function (url) {
+    if (String(url).endsWith('/dispatches')) window.__lock.log.push('dispatch held=' + window.__lock.held);
+    return fetch0.apply(this, arguments);
+  };
+})();"""
+
+
+@pytest.mark.parametrize("answer", ["accepted", "failed"])
+def test_the_choice_is_taken_and_dispatched_inside_one_held_lock(server, browser, answer):  # noqa: F811
+    """localStorage removals reach other processes late: the lock is held until the run is sent, not just the take,
+    and let go however the dispatch ends."""
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[])
+    if answer == "failed":
+        pg.route(DISPATCHES, lambda r: _json(r, {"message": "Server Error"}, 502))
+    pg.add_init_script(_stored_once())
+    pg.add_init_script(LOCK_SPY)
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_function("window.__lock.log.includes('out')", timeout=10000)
+    assert pg.evaluate("window.__lock.log") == ["in", "dispatch held=1", "out"]
+    assert pg.evaluate("window.__lock.held") == 0
+    ctx.close()
