@@ -535,7 +535,15 @@ that the PR needs that approval, rather than losing what the run produced.
 
 The key is a secret of the `main` environment, never a repository secret. That
 environment admits only the `main` branch, so a workflow pushed on another
-branch cannot read it; reaching it takes a commit merged into `main`. The
+branch cannot read it; reaching it takes a commit merged into `main`. That
+keeps it from a fork and from an unmerged branch, not from a collaborator with
+write access: `main` asks for no approving review (one maintainer cannot
+approve their own PR), and the required `gate` is a commit status that any
+workflow in the repository holding `statuses: write` can post. Anyone who can
+write can therefore merge, and so reach every secret of `main`: this key, the
+Claude tokens and the Worker's credentials. Trust in the collaborators
+is the barrier; required reviewers on the environment are no option either, as
+every LLM, commit and operator job runs in it and would wait for a person. The
 minting jobs run in that environment, so running them from a branch needs the
 branch admitted to `main` for the run, exactly as the pipeline's LLM jobs
 already do. The one step that sees the key runs an action pinned to a commit.
