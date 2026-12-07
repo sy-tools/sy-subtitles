@@ -20,10 +20,13 @@ function talkActionVisibility(tk) {
 // them would show an empty column of editable cells that could only create a
 // transcript nobody asked for, so a missing language falls back to the first
 // transcript the talk has (English first). `available` empty/unknown = the
-// manifest says nothing, so the pair is left as asked.
+// manifest says nothing, so the pair is left as asked — once each side is a
+// language code at all, since it comes from a URL anyone can write.
 function reviewColumnLangs(langs, available) {
+  var isLang = typeof isReviewLang === 'function' ? isReviewLang : require('./edit_store').isReviewLang;
+  langs = { left: isLang(langs.left) ? langs.left : 'en', right: isLang(langs.right) ? langs.right : 'uk' };
   var have = available || [];
-  if (!have.length) return { left: langs.left, right: langs.right };
+  if (!have.length) return langs;
   var fallback = have.indexOf('en') !== -1 ? 'en' : have.slice().sort()[0];
   function pick(lang) { return have.indexOf(lang) !== -1 ? lang : fallback; }
   return { left: pick(langs.left), right: pick(langs.right) };
