@@ -428,6 +428,9 @@ function _verdictBeforePipeline(snap, talk) {
   return byPipeline ? verdict : null;
 }
 
+// The verdicts the page shows in a colour of their own (renderProgress).
+var VERDICT_TONE = { attention: 'attention', failed: 'failed' };
+
 function _enCheck(snap, st, now) {
   var pull = snap.pull, en = st[3];
   var run = snap.checkRun;
@@ -462,7 +465,7 @@ function _enCheck(snap, st, now) {
     var verdictLinks = state === 'clean' ? runLink
       : [{ kind: 'findings', href: _ap.findingsHref(snap.talkId) }].concat(runLink);
     _set(en, 'done', 'en.' + state, { params: { verdict: state }, links: verdictLinks,
-      endedAt: run ? _ms(run.updated_at) : null });
+      endedAt: run ? _ms(run.updated_at) : null, tone: VERDICT_TONE[state] || null });
     return _model(st, state === 'clean' ? 'done' : 'attention', true, Object.assign({ verdict: state }, extra));
   }
   if (!run && now - _ms(pull.merged_at) > CHECK_START_MS) {
@@ -706,6 +709,12 @@ var NODE_ICON = { done: 'check', failed: 'cross', action: 'alert', offer: 'play'
 var FOCUS_TONE = { running: 'running', done: 'done', attention: 'done', failed: 'failed', mismatch: 'failed',
   action: 'action', offer: 'offer' };
 var FOCUS_ICON = { done: 'check', action: 'alert', offer: 'play', failed: 'cross' };
+// A finished stage that ended in a verdict to heed (the EN check's findings, or
+// its failure) keeps its place as done, so the stop after it reads as reached,
+// and shows that verdict in the colours the talk card gives it: findings in the
+// issue colours with the alert mark, a failure in the danger ones with a cross.
+var VERDICT_ICON = { attention: 'alert', failed: 'cross' };
+var VERDICT_FOCUS = { attention: 'action', failed: 'failed' };
 
 function _icon(name, size) {
   return '<svg viewBox="0 0 20 20" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor"'
@@ -784,9 +793,11 @@ function renderProgress(model, view) {
   var stops = model.stages.map(function (stage, i) {
     var lit = i > 0 && model.stages[i - 1].state === 'done';
     var node = stage.state === 'running' ? '<span class="add-thread__pulse"></span>'
-      : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
-        : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
-    return '<li class="add-thread__stop add-thread__stop--' + stage.state + (lit ? ' add-thread__stop--lit' : '') + '"'
+      : stage.tone ? _icon(VERDICT_ICON[stage.tone], 16)
+        : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
+          : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
+    return '<li class="add-thread__stop add-thread__stop--' + stage.state
+      + (stage.tone ? ' add-thread__stop--verdict-' + stage.tone : '') + (lit ? ' add-thread__stop--lit' : '') + '"'
       + (i === model.current && !finished ? ' aria-current="step"' : '') + '>'
       + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
       + '<span class="add-thread__name add-thread__name--full">' + say('add_progress.name.' + stage.key) + '</span>'
@@ -794,7 +805,7 @@ function renderProgress(model, view) {
       + '<span class="add-thread__time"' + _since(stage) + '>' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
   }).join('');
 
-  var tone = FOCUS_TONE[model.overall];
+  var tone = focusStage.tone ? VERDICT_FOCUS[focusStage.tone] : FOCUS_TONE[model.overall];
   var mark = tone === 'running'
     ? '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
       + '<img class="app-loader__yantra" src="' + v.esc(v.iconSrc) + '" alt="">'
@@ -869,7 +880,8 @@ function renderProgress(model, view) {
     return stage.state === 'done' && (finished || stage !== focusStage);
   }).map(function (stage) {
     var link = stage.links[0];
-    return '<li class="add-trail__row"><span class="add-trail__mark">' + _icon('check', 16) + '</span>'
+    return '<li class="add-trail__row' + (stage.tone ? ' add-trail__row--' + stage.tone : '') + '">'
+      + '<span class="add-trail__mark">' + _icon(stage.tone ? VERDICT_ICON[stage.tone] : 'check', 16) + '</span>'
       + '<span>' + say('add_progress.name.' + stage.key) + '</span>'
       + (link ? anchor('add-trail__link', link.href, linkLabel(link, stage.key, false), null, 'trail:' + stage.key)
         : '<span></span>')
@@ -904,7 +916,8 @@ function renderProgress(model, view) {
 var TITLE_MARK = { running: '… ', done: '✓ ', attention: '✓ ', offer: '✓ ', action: '! ', failed: '! ', mismatch: '! ' };
 
 function progressPageTitle(model, talkTitle) {
-  return (model ? TITLE_MARK[model.overall] : '… ') + talkTitle;
+  if (!model) return '… ' + talkTitle;
+  return (_focusStage(model).tone ? '! ' : TITLE_MARK[model.overall]) + talkTitle;
 }
 
 // What the page's live region says: only the focus sentence, so a poll that
@@ -1108,6 +1121,10 @@ var PROGRESS_FIXTURES = {
   attention: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { updated_at: '2026-12-06T10:29:00Z' }),
     checkJobs: _fxWhisperJobs(true), talk: _FX_TALK_FILES,
     record: { verdict: 'attention', inputs: _ap.expectedInputs(_FX_TALK_FILES) } }),
+  opts: { now: _FX_NOW }, view: _FX_VIEW },
+  en_failed: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { updated_at: '2026-12-06T10:29:00Z' }),
+    checkJobs: _fxWhisperJobs(true), talk: _FX_TALK_FILES,
+    record: { verdict: 'failed', inputs: _ap.expectedInputs(_FX_TALK_FILES) } }),
   opts: { now: _FX_NOW }, view: _FX_VIEW },
   failed: { snapshot: _fxSnapshot({ commits: ['raw1'], setupRun: _fxRun(11, 'raw1', { conclusion: 'failure' }),
     setupFailedStep: 'Detect new talks' }), opts: { now: Date.parse('2026-12-06T10:02:00Z') }, view: _FX_VIEW },

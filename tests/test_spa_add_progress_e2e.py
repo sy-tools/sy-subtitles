@@ -764,3 +764,53 @@ def test_roles_landing_after_the_view_is_painted_add_the_stage(server, browser):
     held[0].fulfill(status=200, content_type="text/plain", body=ROLES)
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
     ctx.close()
+
+
+TOKEN_COLOUR = """([prop, token]) => {
+  const probe = document.createElement('span');
+  probe.style.setProperty(prop, 'var(' + token + ')');
+  document.body.appendChild(probe);
+  const value = getComputedStyle(probe).getPropertyValue(prop);
+  probe.remove();
+  return value;
+}"""
+STYLE_OF = "([sel, prop]) => getComputedStyle(document.querySelector(sel)).getPropertyValue(prop)"
+
+
+@pytest.mark.parametrize(
+    ("verdict", "family", "focus"), [("attention", "issue", "action"), ("failed", "danger", "failed")]
+)
+def test_the_en_verdict_shows_in_the_talk_cards_colours(server, browser, verdict, family, focus):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    _en_check_finished(pg, verdict)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    stop = "#add-progress .add-thread__stop:nth-child(4)"
+    pg.wait_for_selector(stop + ".add-thread__stop--done", timeout=10000)
+    node, name = stop + " .add-thread__node", stop + " .add-thread__name--full"
+    assert pg.evaluate(STYLE_OF, [node, "border-top-color"]) == pg.evaluate(
+        TOKEN_COLOUR, ["border-top-color", f"--{family}-border"]
+    )
+    assert pg.evaluate(STYLE_OF, [node, "background-color"]) == pg.evaluate(
+        TOKEN_COLOUR, ["background-color", f"--{family}-bg"]
+    )
+    assert pg.evaluate(STYLE_OF, [name, "color"]) == pg.evaluate(TOKEN_COLOUR, ["color", f"--{family}-fg"])
+    mark = "#add-progress .add-trail__row:last-child .add-trail__mark"
+    assert pg.evaluate(STYLE_OF, [mark, "color"]) == pg.evaluate(TOKEN_COLOUR, ["color", f"--{family}-fg"])
+    assert pg.locator(f"#add-progress .add-focus--{focus}").count() == 1
+    assert pg.title().startswith("! ")
+    ctx.close()
+
+
+def test_a_clean_en_verdict_stays_green(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    _en_check_finished(pg, "clean")
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    node = "#add-progress .add-thread__stop:nth-child(4) .add-thread__node"
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)
+    assert pg.evaluate(STYLE_OF, [node, "background-color"]) == pg.evaluate(
+        TOKEN_COLOUR, ["background-color", "--primary-bg"]
+    )
+    assert pg.locator("#add-progress .add-focus--done").count() == 1
+    ctx.close()
