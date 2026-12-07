@@ -435,13 +435,15 @@ def focus_player_frame(page):
         frame.onload = () => { frame.contentDocument.querySelector('button').focus(); resolve(); };
         document.querySelector('#view-preview .video-wrap').appendChild(frame);
     })""")
-    # The ring is painted from the window's blur, and again a settling moment
-    # later; a test with the page clock paused never gets the second.
-    page.wait_for_function("""() => {
-        const view = document.getElementById('view-preview');
-        const away = view.classList.contains('fs-mode') && document.activeElement.tagName === 'IFRAME';
-        return away === document.getElementById('fs-capture-dot').hasAttribute('data-keys-away');
-    }""")
+    page.wait_for_function("document.activeElement.tagName === 'IFRAME'")
+
+
+def keys_away_ringed(page):
+    # The ring is painted again a settling moment after the window's blur:
+    # Firefox blurs the window before the frame is the active element. A test
+    # with the page clock paused never gets that repaint, so only a test that
+    # needs the ring waits for it.
+    page.wait_for_selector("#fs-capture-dot[data-keys-away]", state="attached")
 
 
 # The touch-fullscreen tests have failed rarely, and only in WebKit on CI. A
@@ -1338,7 +1340,7 @@ class TestPreviewMarkHotkeys:
         dot = page.locator("#fs-capture-dot")
         assert dot.get_attribute("data-keys-away") is None
         focus_player_frame(page)
-        assert dot.get_attribute("data-keys-away") is not None
+        keys_away_ringed(page)
         assert dot.is_visible()
         # Not by blurring the frame: WebKit leaves focus inside a frame whose
         # element is blurred.
