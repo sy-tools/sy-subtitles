@@ -8114,14 +8114,17 @@ function maybeAutoStart(view) {
 }
 
 // The choice is taken and the run sent inside one Web Lock named for it. The
-// lock makes the read and the removal one step against another tab, and
-// holding it until the dispatch is answered covers what the lock alone does
-// not: a removal reaches another tab's process only some time later, so that
-// tab, once it gets the lock, may still read the choice. By then the run is
-// sent, and the starter's fresh read of the runs (or this tab's own run) makes
-// it refuse. The hold is bounded: no dialog on this path, and every read and
-// the dispatch run under the starter's deadlines. Without the API (an old
-// browser) the take is two steps back to back, which leaves that window open.
+// lock makes the read and the removal one step against another tab. What stops
+// that tab from firing too is holding the lock until the dispatch is answered:
+// a removal reaches another tab's process only some time after it is made, and
+// the lock is held for longer than that (a round trip to GitHub at least). The
+// starter's fresh read of the runs is no guard across tabs, as GitHub lists a
+// new run only seconds later. The hold is bounded: no dialog on this path, and
+// every read and the dispatch run under the starter's deadlines.
+// Without the lock (no API, or a request that rejects) the take is two steps
+// back to back and the window between tabs stays open; the start still goes,
+// as the page promised it would. Trying again after a rejection that came once
+// the lock was granted starts nothing twice: the choice taken then is gone.
 function fireAutoStart(view) {
   var fire = function() {
     // A start by hand under way (its dialog open, say) keeps the choice: if it
@@ -8145,8 +8148,10 @@ function fireAutoStart(view) {
   var locks = navigator.locks;
   var held = locks && locks.request ? locks.request(autoStartKey(view.talkId, view.pr), fire)
     : Promise.resolve().then(fire);
-  // The choice is still stored when the lock was refused: the next poll tries again.
-  held.catch(function(e) { console.warn('Auto-start did not run:', e); });
+  held.catch(function(e) {
+    console.warn('Auto-start lock:', e);
+    return fire();
+  }).catch(function(e) { console.warn('Auto-start did not run:', e); });
 }
 
 // The checkbox is checked only by a saved choice: ticking it opens the dialog,
@@ -8201,12 +8206,14 @@ function giveAutoStartFocusBack(pressed) {
   if (again) again.focus({ preventScroll: true });
 }
 
-// Another tab changed the choice: shown here, and a hidden tab held for being
-// shown now goes on asking if it has a choice to fire.
+// Another tab changed something this page reads: the choice (shown here), or
+// what lets this page fire it (operator mode). A hidden tab held for being
+// shown then goes on asking if it now has a choice it may fire; resume() asks
+// that itself, so any key may call it.
 window.addEventListener('storage', function(e) {
   var view = addProgress;
-  if (!view || e.key !== autoStartKey(view.talkId, view.pr)) return;
-  repaintAddProgress(view);
+  if (!view) return;
+  if (e.key === autoStartKey(view.talkId, view.pr)) repaintAddProgress(view);
   view.poller.resume();
 });
 

@@ -518,12 +518,17 @@ def test_a_hidden_tab_whose_choice_cannot_fire_stops_asking(server, browser):  #
     asked = []
     pg.on("request", lambda req: asked.append(req.url) if "source-check.yml/runs" in req.url else None)
     pg.evaluate(HIDE, True)
-    pg.clock.run_for(65000)
-    pg.wait_for_timeout(300)
+    for _ in range(10):
+        pg.clock.run_for(65000)
+        pg.wait_for_timeout(300)
+        if asked:
+            break
     assert asked, "a hidden tab with a choice to fire goes on asking"
     pg.evaluate("localStorage.setItem('sy_operator_mode', '0')")
-    pg.clock.run_for(65000)
-    pg.wait_for_timeout(300)
+    for _ in range(2):
+        pg.clock.run_for(65000)
+        pg.wait_for_timeout(1000)
+    assert pg.evaluate("addProgress.poller.waitingVisible"), "held: nothing here may fire the choice"
     before = len(asked)
     for _ in range(3):
         pg.clock.run_for(65000)
@@ -535,10 +540,11 @@ def test_a_hidden_tab_whose_choice_cannot_fire_stops_asking(server, browser):  #
 
 LOCK_SPY = """(() => {
   window.__lock = { held: 0, log: [] };
-  const request = navigator.locks.request.bind(navigator.locks);
-  navigator.locks.request = function (name, ...rest) {
+  const locks = Object.getPrototypeOf(navigator.locks);
+  const request = locks.request;
+  locks.request = function (name, ...rest) {
     const callback = rest.pop();
-    return request(name, ...rest, async (lock) => {
+    return request.call(this, name, ...rest, async (lock) => {
       window.__lock.held++;
       window.__lock.log.push('in');
       try { return await callback(lock); } finally { window.__lock.held--; window.__lock.log.push('out'); }
@@ -566,4 +572,78 @@ def test_the_choice_is_taken_and_dispatched_inside_one_held_lock(server, browser
     pg.wait_for_function("window.__lock.log.includes('out')", timeout=10000)
     assert pg.evaluate("window.__lock.log") == ["in", "dispatch held=1", "out"]
     assert pg.evaluate("window.__lock.held") == 0
+    ctx.close()
+
+
+def test_a_hidden_tab_held_with_operator_mode_off_wakes_when_another_tab_turns_it_on(server, browser):  # noqa: F811
+    calls = []
+    ctx, hidden = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[])
+    hidden.add_init_script(_stored_once())
+    hidden.clock.install()
+    hidden.goto(f"{server}{SPA_URL}{PROGRESS}")
+    hidden.wait_for_selector(BOX + ":checked", timeout=10000)
+    hidden.evaluate("localStorage.setItem('sy_operator_mode', '0')")
+    _held_hidden(hidden)
+    _en_check_finished(hidden, "clean")
+    _, other = _operator_view(_SameContext(ctx), calls, EN_CHECK_RUNNING, runs=[])
+    other.goto(f"{server}{SPA_URL}")
+    other.evaluate("localStorage.setItem('sy_operator_mode', '0'); localStorage.setItem('sy_operator_mode', '1')")
+    for _ in range(20):
+        hidden.wait_for_timeout(250)
+        if _dispatches(calls):
+            break
+    assert hidden.evaluate("document.hidden")
+    assert len(_dispatches(calls)) == 1
+    ctx.close()
+
+
+UNHANDLED = (
+    "window.__unhandled = []; addEventListener('unhandledrejection', e => window.__unhandled.push(String(e.reason)));"
+)
+
+
+@pytest.mark.parametrize("when", ["before_the_grant", "after_the_grant"])
+def test_a_lock_that_rejects_is_neither_unhandled_nor_a_second_start(server, browser, when):  # noqa: F811
+    """Refused before it is granted, the lock is no reason to drop the start: it goes as on a browser without the
+    API. Rejected after the callback ran (the start was made), nothing is started again."""
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[])
+    warned = []
+    pg.on("console", lambda m: warned.append(m.text) if "Auto-start" in m.text else None)
+    pg.add_init_script(_stored_once())
+    pg.add_init_script(UNHANDLED)
+    stub = (
+        "Object.getPrototypeOf(navigator.locks).request = () => Promise.reject(new DOMException('denied', 'SecurityError'));"
+        if when == "before_the_grant"
+        else "Object.getPrototypeOf(navigator.locks).request = (name, callback) => Promise.resolve(callback({ name }))"
+        ".then(() => Promise.reject(new Error('lost after the grant')));"
+    )
+    pg.add_init_script(stub)
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=10000)
+    _repolled(pg)
+    assert len(_dispatches(calls)) == 1
+    assert pg.evaluate("window.__unhandled") == []
+    assert warned, "the rejection is logged"
+    ctx.close()
+
+
+def test_a_view_left_while_the_lock_was_awaited_takes_and_sends_nothing(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=[])
+    pg.add_init_script(_stored_once())
+    pg.add_init_script(
+        "window.__granted = []; Object.getPrototypeOf(navigator.locks).request = (name, callback) =>"
+        " new Promise((resolve, reject) =>"
+        " window.__granted.push(() => Promise.resolve(callback({ name })).then(resolve, reject)));"
+    )
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.wait_for_function("window.__granted.length > 0", timeout=5000)
+    pg.evaluate("location.hash = '#/add/progress/2002-02-03_Another-Talk/10'")
+    pg.wait_for_function("addProgress && addProgress.talkId === '2002-02-03_Another-Talk'", timeout=5000)
+    pg.evaluate("window.__granted.splice(0).forEach((grant) => grant())")
+    pg.wait_for_timeout(800)
+    assert not _dispatches(calls)
+    assert _kept(pg) is not None
     ctx.close()
