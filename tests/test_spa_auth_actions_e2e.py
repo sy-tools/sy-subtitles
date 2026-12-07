@@ -1217,8 +1217,9 @@ def test_a_card_start_stays_busy_through_a_re_render_and_opens_one_dialog(server
     pg.click(".pipe-run-btn")
     busy = ".pipe-run-btn.btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
     pg.wait_for_selector(busy, timeout=5000)
+    pg.evaluate("document.querySelector('.pipe-run-btn').__old = true")
     pg.fill("#search-input", "Test")
-    pg.wait_for_timeout(500)
+    pg.wait_for_function("!!document.querySelector('.pipe-run-btn') && !document.querySelector('.pipe-run-btn').__old")
     assert pg.locator(".pipe-run-btn").count() == 1
     assert pg.locator(busy).count() == 1, "the card drawn by the keystroke shows the start under way"
     _answer_runs(held, [])
@@ -1292,7 +1293,11 @@ def test_a_start_that_ends_leaves_the_focus_in_another_open_dialog(server, brows
     pg.wait_for_selector(".pipe-run-btn.btn--busy", timeout=5000)
     pg.evaluate("() => { SPA.confirm({ title: 'other', body: '<input id=\"other-input\">' }); }")
     pg.wait_for_selector("#other-input", timeout=5000)
-    pg.wait_for_timeout(100)
+    # SPA.confirm focuses its own button on a timer; focusing the input before it fires loses the focus to it.
+    pg.wait_for_function(
+        "document.activeElement && document.activeElement.closest('.sy-modal')"
+        " && document.activeElement.closest('.sy-modal').contains(document.getElementById('other-input'))"
+    )
     pg.focus("#other-input")
     pg.keyboard.type("abc")
     for route in held:

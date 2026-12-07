@@ -178,8 +178,10 @@ def test_leaving_the_view_stops_asking_github(server, browser):  # noqa: F811
     pg.on("request", lambda req: asked.append(req.url) if "/pulls/9" in req.url else None)
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     _progress(pg)
+    pg.evaluate("window.__poller = addProgress.poller")
     pg.evaluate("location.hash = '#/'")
-    pg.wait_for_timeout(300)
+    # A poll already under way may still ask for the PR's commits after the route left.
+    pg.wait_for_function("__poller.stopped && !__poller.polling")
     before = len(asked)
     pg.wait_for_timeout(6000)
     assert len(asked) == before, "the progress view kept polling after the route left it"
@@ -513,10 +515,11 @@ def test_a_start_answered_after_the_view_was_left_opens_no_dialog(server, browse
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
     pg.click("#add-progress [data-progress-run]")
-    pg.wait_for_timeout(300)
+    while not held:  # the route handler runs only while Playwright waits
+        pg.wait_for_timeout(50)
     assert held, "the start is asking GitHub"
     pg.evaluate("location.hash = '#/'")
-    pg.wait_for_timeout(300)
+    pg.wait_for_function("addProgress === null")
     _let_go(held, [])
     pg.wait_for_timeout(1000)
     assert pg.locator(".sy-modal").count() == 0
@@ -576,7 +579,7 @@ def test_a_start_opened_from_the_keyboard_gives_the_focus_back_when_the_dialog_c
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
     pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     pg.evaluate("addProgress.poller.repoll()")
-    pg.wait_for_timeout(500)
+    pg.wait_for_function("!addProgress.poller.polling && !addProgress.poller.owed")
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
     pg.wait_for_selector("#add-progress [data-progress-run]" + IDLE, timeout=5000)

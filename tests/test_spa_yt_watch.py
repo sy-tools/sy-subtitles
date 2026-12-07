@@ -206,7 +206,7 @@ def test_a_reload_resumes_where_it_was_left_not_where_youtube_was(server, page):
     _handover(server, page, data={**DATA, "t": 125.4})
     page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
     page.evaluate("window._vimeoPlayer._setTime(300)")
-    page.wait_for_timeout(1500)
+    page.wait_for_function("localStorage.getItem(previewPosKey(previewState.talkId, previewState.videoSlug)) === '300'")
     page.reload()
     page.wait_for_function("window._vimeoPlayer && window._vimeoPlayer._currentTime > 0")
     assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 300) < 1
