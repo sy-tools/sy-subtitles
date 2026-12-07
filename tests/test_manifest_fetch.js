@@ -151,6 +151,10 @@ describe('rawFileUrl — content is read at the manifest commit, never at the br
   it('pins the commit even when the blob sha is unknown', () => {
     assert.strictEqual(rawFileUrl(ROOT, C, 'main', 'talks/x/transcript_uk.txt', ''), ROOT + '/' + C + '/talks/x/transcript_uk.txt');
   });
+  it('encodes each segment of the branch it reads at, keeping its slashes', () => {
+    assert.strictEqual(rawFileUrl(ROOT, '', 'feat/a b', 'talks/x/meta.yaml'), ROOT + '/feat/a%20b/talks/x/meta.yaml');
+    assert.strictEqual(rawFileUrl(ROOT, '', 'a?b', 'p'), ROOT + '/a%3Fb/p');
+  });
 });
 
 describe('isCommitSha — whether a read can be pinned', () => {

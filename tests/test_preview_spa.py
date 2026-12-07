@@ -8,7 +8,7 @@ import socket
 import threading
 import time
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlparse
 
 import pytest
 import yaml
@@ -2670,6 +2670,26 @@ class TestBranchSelector:
         page.wait_for_selector("#branch-btn", timeout=10000)
         branch = page.evaluate("BRANCH")
         assert branch == "dev"
+
+    @pytest.mark.parametrize(
+        "branch_param",
+        [
+            "../../../../other/repo/git/trees/main",
+            "%2e%2e/%2e%2e/%2e%2e/%2e%2e/other/repo/git/trees/main",
+            "%252e%252e/%252e%252e/%252e%252e/%252e%252e/other/repo/git/trees/main",
+            "0123456789abcdef0123456789abcdef01234567",
+            "refs/pull/1/head",
+        ],
+    )
+    def test_a_branch_param_that_is_no_branch_of_this_repo_reads_main(self, server, page, branch_param):
+        asked = []
+        github_hosts = {"api.github.com", "raw.githubusercontent.com"}
+        page.on("request", lambda r: asked.append(r.url) if urlparse(r.url).hostname in github_hosts else None)
+        page.goto(f"{server}{SPA_URL}?branch={branch_param}")
+        page.wait_for_selector(".talk-item", timeout=10000)
+        assert page.evaluate("BRANCH") == "main"
+        assert any(u.endswith("/git/trees/main?recursive=1") for u in asked), asked
+        assert not any("other/repo" in u or "0123456789abcdef" in u or "/pull/" in u for u in asked), asked
 
     def test_branch_param_used_in_api_calls(self, server, page):
         """API calls use the branch from URL param."""

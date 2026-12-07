@@ -372,7 +372,7 @@ function issueHasAssignee(issue, login) {
 // branch alive for a minute, long enough to push to it or to take a merged PR
 // for a live one. Never asked in a loop, so the cost is nil.
 function getBranchHeadSha(api, token, branch, fetchImpl) {
-  return ghJson(api + '/git/ref/heads/' + branch, token, BYPASS_HTTP_CACHE, fetchImpl)
+  return ghJson(api + '/git/ref/heads/' + branch.split('/').map(encodeURIComponent).join('/'), token, BYPASS_HTTP_CACHE, fetchImpl)
     .then(function (r) { return r.object.sha; });
 }
 

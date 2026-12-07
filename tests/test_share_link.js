@@ -47,6 +47,76 @@ describe('encodeBranch / decodeBranch', () => {
   });
 });
 
+describe('safeBranch — only an ordinary branch of this repository', () => {
+  const SHAPES_OF_THIS_REPOS_BRANCHES = [
+    'main',
+    'dev',
+    'feat/add-progress-timers',
+    'fix/diwali-1987-en-srt-timing',
+    'review/1085-fixes',
+    'sync/2001-01-01_Test-Talk/Test-Video-uk',
+    'add-talk/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right--SlavaSubotskiy--131236',
+    'bot/pipeline/20260807-211505-22940',
+    'bot/whisper/20261130-223614-17700',
+    'dependabot/pip/ruff-gte-0.16.10',
+    'someone-patch-5',
+    'someone-accumulated-edits',
+  ];
+
+  it('keeps every branch name the repository uses', () => {
+    for (const name of SHAPES_OF_THIS_REPOS_BRANCHES) {
+      assert.strictEqual(S.isOrdinaryBranch(name), true, name);
+      assert.strictEqual(S.safeBranch(name), name, name);
+    }
+  });
+
+  const REFUSED = [
+    '../../other/repo/main',
+    '..',
+    'a/../b',
+    './main',
+    'feat/.hidden',
+    '/main',
+    'main/',
+    'a//b',
+    'a b',
+    '%2e%2e/x',
+    'refs/heads/main',
+    'refs/pull/1/head',
+    'pull/1/head',
+    '0123456789abcdef0123456789abcdef01234567',
+    '0123456789ABCDEF0123456789ABCDEF01234567',
+    'abc1234',
+    '0123456789abcdef0123456789abcdef01234567/talks',
+    '',
+  ];
+
+  it('falls back to main for anything else', () => {
+    for (const name of REFUSED) {
+      assert.strictEqual(S.isOrdinaryBranch(name), false, name);
+      assert.strictEqual(S.safeBranch(name), 'main', name);
+    }
+    assert.strictEqual(S.safeBranch(null), 'main');
+    assert.strictEqual(S.safeBranch(undefined), 'main');
+  });
+
+  it('is the rule a share link\'s branch is held to', () => {
+    for (const name of REFUSED.filter(Boolean)) {
+      assert.strictEqual(S.decodeBranch(S.encodeBranch(name)), null, name);
+    }
+    const hash = '#/s/0123456789?b=' + S.encodeBranch('f'.repeat(40));
+    assert.strictEqual(S.parseShareHash(hash).branch, 'main');
+  });
+});
+
+describe('branchPath — a branch as URL path segments', () => {
+  it('keeps the slashes and encodes each segment', () => {
+    assert.strictEqual(S.branchPath('feat/x'), 'feat/x');
+    assert.strictEqual(S.branchPath('feat/a b/c%d'), 'feat/a%20b/c%25d');
+    assert.strictEqual(S.branchPath('a?b#c'), 'a%3Fb%23c');
+  });
+});
+
 describe('shareUrl', () => {
   const BASE = 'https://sy-tools.github.io/sy-subtitles/';
 

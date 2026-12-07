@@ -298,6 +298,15 @@ describe('branch + contents + pull primitives', () => {
     await getBranchHeadSha(API, 'gho_x', 'sync/u/t', f);
     assert.strictEqual(seenInit.cache, 'no-store');
   });
+  it('getBranchHeadSha encodes each segment of the branch, keeping its slashes', async () => {
+    let asked = null;
+    const f = async (url) => {
+      asked = url;
+      return new Response(JSON.stringify({ object: { sha: 'abc123' } }), { status: 200 });
+    };
+    await getBranchHeadSha(API, 'gho_x', 'feat/a b?c', f);
+    assert.strictEqual(asked, API + '/git/ref/heads/feat/a%20b%3Fc');
+  });
   it('createRef POSTs refs/heads/<name> with the sha', async () => {
     const calls = [];
     const f = routerFetch([{ method: 'POST', match: '/git/refs', status: 201,
