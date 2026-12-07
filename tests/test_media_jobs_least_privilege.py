@@ -67,22 +67,30 @@ def _level(scope_grant: str | None) -> int:
     return {None: 0, "none": 0, "read": 1, "write": 2}[scope_grant]
 
 
-def test_every_caller_grants_what_the_whisper_jobs_ask() -> None:
-    # A called workflow gets at most its caller's permissions; a job asking
-    # for more fails the whole run at startup.
+def _most_asked(name: str) -> dict[str, str]:
+    data = _load(name)
     asked: dict[str, str] = {}
-    for job in _load("whisper.yml")["jobs"].values():
-        for scope, grant in (job.get("permissions") or {}).items():
+    for perms in [data.get("permissions")] + [job.get("permissions") for job in data["jobs"].values()]:
+        for scope, grant in (perms if isinstance(perms, dict) else {}).items():
             if _level(grant) > _level(asked.get(scope)):
                 asked[scope] = grant
+    return asked
+
+
+def test_every_caller_grants_what_the_called_workflow_asks() -> None:
+    # A called workflow gets at most its caller's permissions; a job asking
+    # for more fails the whole run at startup.
     short = []
     for wf in sorted(WORKFLOWS.glob("*.yml")):
-        for job_id, job in (yaml.safe_load(wf.read_text(encoding="utf-8"))["jobs"] or {}).items():
-            if job.get("uses") == "./.github/workflows/whisper.yml":
-                granted = job.get("permissions") or {}
-                short += [
-                    f"{wf.name}:{job_id} {scope}"
-                    for scope, grant in asked.items()
-                    if _level(granted.get(scope)) < _level(grant)
-                ]
+        data = _load(wf.name)
+        for job_id, job in (data["jobs"] or {}).items():
+            uses = str(job.get("uses", ""))
+            if not uses.startswith("./.github/workflows/"):
+                continue
+            granted = job.get("permissions") or data.get("permissions") or {}
+            short += [
+                f"{wf.name}:{job_id} -> {uses.rsplit('/', 1)[1]}: {scope}"
+                for scope, grant in _most_asked(uses.rsplit("/", 1)[1]).items()
+                if _level(granted.get(scope)) < _level(grant)
+            ]
     assert short == []
