@@ -2195,8 +2195,10 @@ document.addEventListener('visibilitychange', function() {
   if (document.visibilityState === 'visible' && document.querySelector('.pipe-run-slot')) refreshPipelineRuns(true);
 });
 
-function loadPipelineInputs(ref, fetchImpl) {
-  if (pipelineWorkflowCache[ref]) return Promise.resolve(pipelineWorkflowCache[ref]);
+// again: read past the page's copy (an auto-start is checked against the
+// workflow as it is when it fires, not as it was when the page loaded).
+function loadPipelineInputs(ref, fetchImpl, again) {
+  if (pipelineWorkflowCache[ref] && !again) return Promise.resolve(pipelineWorkflowCache[ref]);
   return getWorkflowFile(API, getAuthToken(), PIPELINE_WORKFLOW, ref, fetchImpl).then(function(text) {
     var inputs = dispatchInputsFromDoc(jsyaml.load(text));
     pipelineWorkflowCache[ref] = inputs;
@@ -2212,9 +2214,9 @@ function pipelineError(err) {
 var startPipeline = createPipelineStarter({
   now: function() { return Date.now(); },
   readRuns: fetchPipelineRuns,
-  readInputs: function(f) { return loadPipelineInputs(pipelineRef(window), f); },
+  readInputs: function(f, opts) { return loadPipelineInputs(pipelineRef(window), f, !!opts.preset); },
   ask: function(talkId, inputs, stages, opts) {
-    // An auto-start was chosen ahead: no dialog, only the check against the workflow as it is now.
+    // An auto-start was chosen ahead: no dialog, only the check against the inputs just read.
     if (opts.preset) return autoStartPayload(inputs, opts.preset, talkId);
     var pressed = pressedPipelineStart(talkId, opts.kind);
     return pipelineDialogValues(talkId, inputs, stages, t('pipeline.run_title'), t('pipeline.run')).then(function(values) {
@@ -7941,7 +7943,7 @@ function repaintAddProgress(view) {
   var poller = view.poller;
   if (addProgress !== view || !poller.model) return;
   // Read each time: another tab on the same talk may have fired or changed it.
-  var intent = readAutoStart(addProgressStorage(), view.talkId, view.pr);
+  var intent = storedAutoStart(view);
   view.info.autostart = intent ? { values: intent.values } : null;
   paintAddProgress({ model: poller.model, info: view.info, pr: view.pr, talkId: view.talkId, updatedAt: poller.updatedAt });
 }
@@ -8012,6 +8014,7 @@ function showAddProgress(ref, info) {
     hasPipeline: addProgressHasPipeline,
     now: function() { return Date.now(); },
     hidden: function() { return document.hidden; },
+    asksWhileHidden: function() { return !!storedAutoStart(view); },
     setTimer: function(fn, ms) { return setTimeout(fn, ms); },
     clearTimer: function(timer) { clearTimeout(timer); },
     painted: function(poller) {
@@ -8078,37 +8081,64 @@ function addProgressStorage() {
   try { return window.localStorage; } catch (e) { return null; }
 }
 
+// Whose choice the page reads and writes: the signed-in operator's.
+function addProgressUserId() {
+  var user = ghWriteUser();
+  return user ? user.id : undefined;
+}
+
+function storedAutoStart(view) {
+  return readAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId());
+}
+
 // After each paint: the model says whether a stored choice fires, waits, or is
 // spent. Only an operator who may spend tokens has the pipeline stage it reads
-// (addProgressHasPipeline), and a model drawn for another role is never painted:
-// roles that land late wait for the poll after them. It fires once: taken out of storage before anything is sent (another
-// tab on the talk then finds nothing), and through the starter, whose fresh
-// read of the runs refuses a talk that has one going. A start that cannot run
-// says so on the stage and leaves the start by hand; nothing is tried again.
+// (addProgressHasPipeline), and a model drawn for another role is never
+// painted: roles that land late wait for the poll after them.
+// It fires once: taken out of storage before anything is sent, so another tab
+// on the talk finds nothing, and through the starter, whose fresh read of the
+// runs refuses a talk that has one going. A start that cannot run says so on
+// the stage and leaves the start by hand; nothing is tried again.
 function maybeAutoStart(view) {
   var model = view.poller.model;
   if (addProgress !== view || !model) return;
-  var storage = addProgressStorage();
-  var action = autoStartAction(model, readAutoStart(storage, view.talkId, view.pr));
+  var action = autoStartAction(model, storedAutoStart(view));
   if (action === 'drop') {
-    dropAutoStart(storage, view.talkId, view.pr);
+    dropAutoStart(addProgressStorage(), view.talkId, view.pr);
     repaintAddProgress(view);
     return;
   }
-  if (action !== 'fire' || !getAuthToken() || startPipeline.inFlight(view.talkId)) return;
-  var intent = takeAutoStart(storage, view.talkId, view.pr);
-  if (!intent) return;
-  var problem = function(p) { view.info.autostartProblem = p; };
-  startPipeline(view.talkId, {
-    kind: 'progress',
-    preset: intent.values,
-    refused: function() { problem({ key: 'refused' }); },
-    failed: function(e) { problem({ key: 'failed', reason: (e && e.message) || String(e) }); },
-  }).then(function(dispatched) {
-    if (addProgress !== view) return;
-    repaintAddProgress(view);
-    view.poller.started(dispatched);
+  if (action !== 'fire' || !getAuthToken()) return;
+  takeAutoStartOnce(view).then(function(intent) {
+    if (!intent || addProgress !== view) return;
+    var problem = function(p) { view.info.autostartProblem = p; };
+    return startPipeline(view.talkId, {
+      kind: 'progress',
+      preset: intent.values,
+      refused: function() { problem({ key: 'refused' }); },
+      failed: function(e) { problem({ key: 'failed', reason: (e && e.message) || String(e) }); },
+    }).then(function(dispatched) {
+      if (addProgress !== view) return;
+      repaintAddProgress(view);
+      view.poller.started(dispatched);
+    });
   });
+}
+
+// Read and removed under a Web Lock named for the choice: getItem then
+// removeItem are two steps, and two tabs in two processes could otherwise
+// both read it before either removes it. Without the API (an old browser),
+// the two steps are taken back to back, which leaves that narrow window.
+function takeAutoStartOnce(view) {
+  var take = function() {
+    // A start by hand under way (its dialog open, say) keeps the choice: if it
+    // ends without a run, the poll after it fires the choice. Asked here, in
+    // the lock, as a start may have begun while the lock was awaited.
+    if (startPipeline.inFlight(view.talkId)) return null;
+    return takeAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId());
+  };
+  var locks = navigator.locks;
+  return locks && locks.request ? locks.request(autoStartKey(view.talkId, view.pr), take) : Promise.resolve(take());
 }
 
 // The checkbox is checked only by a saved choice: ticking it opens the dialog,
@@ -8142,7 +8172,9 @@ function chooseAutoStart(view) {
       giveAutoStartFocusBack(pressed);
       if (!values) return;
       buildPipelineInputs(read[0], values);
-      saveAutoStart(addProgressStorage(), view.talkId, view.pr, values, Date.now());
+      if (!saveAutoStart(addProgressStorage(), view.talkId, view.pr, addProgressUserId(), values, Date.now())) {
+        showToast(t('add_progress.autostart.unsaved'), 6000);
+      }
     });
   }).catch(pipelineError).then(function() {
     view.choosing = false;

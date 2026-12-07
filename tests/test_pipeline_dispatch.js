@@ -379,7 +379,7 @@ describe('createPipelineStarter', () => {
       timeoutMs: 50,
       now: () => T0,
       readRuns: (f) => read(f, 'runs').then(() => w.runs[Math.min(reads++, w.runs.length - 1)]),
-      readInputs: (f) => read(f, 'inputs').then(() => INPUTS),
+      readInputs: (f, opts) => { w.inputsFor = opts; return read(f, 'inputs').then(() => INPUTS); },
       ask: (talkId, inputs, stages, opts) => { w.asked.push({ talkId, inputs, stages, opts }); return Promise.resolve(w.payload); },
       dispatch: (payload, f) => read(f, 'dispatch').then(() => w.body),
       refused: (talkId) => w.log.push('refused ' + talkId),
@@ -423,6 +423,12 @@ describe('createPipelineStarter', () => {
     assert.deepStrictEqual(w.asked, []);
     assert.ok(w.log.includes('refused ' + TALK));
     assert.deepStrictEqual(w.busy, [true, false]);
+  });
+
+  it('reads the inputs for the start it is (an auto-start reads them afresh, a dialog may use the page\'s copy)', async () => {
+    const w = world();
+    await w.start(TALK, w.opts);
+    assert.strictEqual(w.inputsFor, w.opts);
   });
 
   it('a start that is refused or fails also tells the caller that began it, besides the page', async () => {

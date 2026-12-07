@@ -2,7 +2,9 @@
 chosen ahead, fired by the page once the EN check has its verdict. Every GitHub
 endpoint is mocked."""
 
+import base64
 import json
+import re
 
 import pytest
 
@@ -14,17 +16,20 @@ from tests.test_spa_add_progress_e2e import (  # noqa: F401
     _en_check_finished,
     _four_stages_and_no_pipeline_request,
     _github,
+    _json,
     _operator_view,
     _pipeline_run,
     server,
 )
-from tests.test_spa_auth_actions_e2e import REVIEW_STATUS_UNASSIGNED, _page, _wire_pipeline
+from tests.test_spa_auth_actions_e2e import PIPELINE_YML, REVIEW_STATUS_UNASSIGNED, _page, _wire_pipeline
+from tests.test_spa_operator_mode_e2e import OPERATOR_ID
 
 pytestmark = pytest.mark.e2e
 
 PROGRESS = f"#/add/progress/{TALK}/9"
 KEY = f"sy_autostart__{TALK}__9"
 BOX = "#add-progress [data-progress-autostart]"
+DISPATCHES = re.compile(r"/actions/workflows/subtitle-pipeline\.yml/dispatches$")
 CHOSEN = {
     "talk_id": TALK,
     "whisper": True,
@@ -38,12 +43,27 @@ CHOSEN = {
     "oauth_token": "default",
     "review_issue": True,
 }
+HIDE = """hidden => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' });
+  document.dispatchEvent(new Event('visibilitychange'));
+}"""
 
 
-def _stored(values=None):
-    """An init script: the choice is in this browser before the page loads."""
-    intent = json.dumps({"values": values or CHOSEN, "savedAt": 0})
+def _store(values=None, user=OPERATOR_ID):
+    intent = json.dumps({"values": values or CHOSEN, "savedAt": 0, "user": user})
     return f"localStorage.setItem({json.dumps(KEY)}, {json.dumps(intent)});"
+
+
+def _stored_once(values=None, user=OPERATOR_ID):
+    """An init script that puts the choice in this browser before the first load only, not again on a reload."""
+    return (
+        "if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); " + _store(values, user) + " }"
+    )
+
+
+def _kept(pg):
+    return pg.evaluate(f"localStorage.getItem({json.dumps(KEY)})")
 
 
 def _dispatches(calls):
@@ -56,9 +76,14 @@ def _repolled(pg, times=2):
         pg.wait_for_timeout(300)
 
 
-def _choose(pg):
+def _open_choice(pg):
     pg.click(BOX)
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+
+
+def _choose(pg):
+    _open_choice(pg)
     assert pg.locator(".sy-modal-btn.primary").inner_text() in ("Зберегти для автозапуску", "Save for auto-start")
     assert pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "no whisper on main yet: the dialog's own default"
     pg.select_option(".sy-modal [data-pipe-input='model']", "claude-fable-5-2")
@@ -67,18 +92,26 @@ def _choose(pg):
     pg.wait_for_selector(BOX + ":checked", timeout=5000)
 
 
+def _early(browser, origin, calls, init=None, runs=None):
+    ctx, pg = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[] if runs is None else runs)
+    if init:
+        pg.add_init_script(init)
+    pg.goto(f"{origin}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    return ctx, pg
+
+
 def test_a_choice_made_before_the_verdict_starts_the_run_when_it_comes(server, browser):  # noqa: F811
     calls = []
-    ctx, pg = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[])
-    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
-    pg.wait_for_selector(BOX, timeout=10000)
+    ctx, pg = _early(browser, server, calls)
     assert not pg.is_checked(BOX)
     _choose(pg)
     assert "claude-fable-5-2" in pg.locator("#add-progress .add-autostart__chosen").inner_text()
     note = pg.locator("#add-progress .add-progress__note").inner_text()
     assert "Вкладку можна закрити" not in note and "You can close this tab" not in note
-    stored = json.loads(pg.evaluate(f"localStorage.getItem({json.dumps(KEY)})"))
+    stored = json.loads(_kept(pg))
     assert stored["values"]["model"] == "claude-fable-5-2"
+    assert stored["user"] == OPERATOR_ID
     assert not _dispatches(calls), "nothing before the verdict"
     _en_check_finished(pg, "clean")
     pg.evaluate("addProgress.poller.repoll()")
@@ -90,9 +123,28 @@ def test_a_choice_made_before_the_verdict_starts_the_run_when_it_comes(server, b
     assert sent["model"] == "claude-fable-5-2"
     assert sent["review"] == "false"
     assert sent["whisper"] == "true" and sent["translate"] == "true" and sent["build"] == "true"
-    assert pg.evaluate(f"localStorage.getItem({json.dumps(KEY)})") is None
+    assert _kept(pg) is None
     assert pg.locator(BOX).count() == 0
     _repolled(pg)
+    assert len(_dispatches(calls)) == 1
+    ctx.close()
+
+
+def test_a_hidden_tab_fires_at_the_verdict_without_being_shown(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[])
+    pg.clock.install()
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    _choose(pg)
+    pg.evaluate(HIDE, True)
+    _en_check_finished(pg, "clean")
+    for _ in range(4):
+        pg.clock.run_for(35000)
+        pg.wait_for_timeout(400)
+        if _dispatches(calls):
+            break
+    assert pg.evaluate("document.hidden")
     assert len(_dispatches(calls)) == 1
     ctx.close()
 
@@ -101,9 +153,7 @@ def test_a_choice_made_before_the_verdict_starts_the_run_when_it_comes(server, b
 def test_a_page_opened_after_the_verdict_fires_a_stored_choice_once(server, browser, verdict):  # noqa: F811
     calls = []
     ctx, pg = _operator_view(browser, calls, verdict, runs=[])
-    pg.add_init_script(
-        f"if (!sessionStorage.getItem('seeded')) {{ sessionStorage.setItem('seeded', '1'); {_stored()} }}"
-    )
+    pg.add_init_script(_stored_once())
     pg.goto(f"{server}{SPA_URL}{PROGRESS}")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=10000)
     _repolled(pg)
@@ -114,9 +164,7 @@ def test_a_page_opened_after_the_verdict_fires_a_stored_choice_once(server, brow
 
 
 def test_a_choice_stays_through_a_reload(server, browser):  # noqa: F811
-    ctx, pg = _operator_view(browser, [], EN_CHECK_RUNNING, runs=[])
-    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
-    pg.wait_for_selector(BOX, timeout=10000)
+    ctx, pg = _early(browser, server, [])
     _choose(pg)
     pg.reload()
     pg.wait_for_selector(BOX + ":checked", timeout=10000)
@@ -126,14 +174,12 @@ def test_a_choice_stays_through_a_reload(server, browser):  # noqa: F811
 
 def test_unticking_cancels_the_choice(server, browser):  # noqa: F811
     calls = []
-    ctx, pg = _operator_view(browser, calls, EN_CHECK_RUNNING, runs=[])
-    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
-    pg.wait_for_selector(BOX, timeout=10000)
+    ctx, pg = _early(browser, server, calls)
     _choose(pg)
     pg.click(BOX)
     pg.wait_for_selector(BOX + ":not(:checked)", timeout=5000)
     assert pg.locator(".sy-modal").count() == 0, "no dialog to cancel"
-    assert pg.evaluate(f"localStorage.getItem({json.dumps(KEY)})") is None
+    assert _kept(pg) is None
     _en_check_finished(pg, "clean")
     _repolled(pg)
     assert not _dispatches(calls)
@@ -141,15 +187,125 @@ def test_unticking_cancels_the_choice(server, browser):  # noqa: F811
     ctx.close()
 
 
+def test_a_dismissed_dialog_leaves_the_box_unticked_and_nothing_stored(server, browser):  # noqa: F811
+    ctx, pg = _early(browser, server, [])
+    _open_choice(pg)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_timeout(300)
+    assert not pg.is_checked(BOX)
+    assert _kept(pg) is None
+    ctx.close()
+
+
+def test_a_choice_the_workflow_refuses_at_save_is_not_stored(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], EN_CHECK_RUNNING, runs=[])
+    required = PIPELINE_YML.replace(
+        "    inputs:\n",
+        "    inputs:\n      reviewer:\n        description: 'Who reviews'\n        required: true\n        type: string\n",
+        1,
+    )
+    pg.route(
+        "**/api.github.com/repos/**/contents/.github/workflows/subtitle-pipeline.yml*",
+        lambda r: _json(r, {"encoding": "base64", "content": base64.b64encode(required.encode()).decode()}),
+    )
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    _open_choice(pg)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_function("document.getElementById('toast').textContent.includes('reviewer is required')", timeout=5000)
+    assert not pg.is_checked(BOX)
+    assert _kept(pg) is None
+    ctx.close()
+
+
+def test_a_browser_that_refuses_to_keep_the_choice_says_so(server, browser):  # noqa: F811
+    blocked = (
+        "const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {"
+        " if (String(k).indexOf('sy_autostart__') === 0) throw new DOMException('denied', 'SecurityError');"
+        " return set.call(this, k, v); };"
+    )
+    ctx, pg = _early(browser, server, [], init=blocked)
+    _open_choice(pg)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_function(
+        "['Автозапуск не збережено', 'Auto-start was not saved']"
+        ".some(t => document.getElementById('toast').textContent.includes(t))",
+        timeout=5000,
+    )
+    assert not pg.is_checked(BOX)
+    ctx.close()
+
+
+def test_a_verdict_that_comes_while_the_dialog_is_open_fires_on_save(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _early(browser, server, calls)
+    _open_choice(pg)
+    _en_check_finished(pg, "clean")
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=5000)
+    assert not _dispatches(calls)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert len(_dispatches(calls)) == 1
+    ctx.close()
+
+
+def test_a_start_by_hand_under_way_at_the_verdict_keeps_the_choice_and_it_fires_when_that_is_dismissed(
+    server,  # noqa: F811
+    browser,
+):
+    calls = []
+    ctx, pg = _early(browser, server, calls, init=_stored_once())
+    pg.click("#add-progress [data-progress-run]")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    _en_check_finished(pg, "clean")
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=5000)
+    pg.wait_for_timeout(300)
+    assert not _dispatches(calls)
+    assert _kept(pg) is not None, "the choice outlives the start by hand while that is under way"
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    posts = _dispatches(calls)
+    assert len(posts) == 1
+    assert posts[0]["body"]["inputs"]["model"] == "claude-fable-5-2"
+    ctx.close()
+
+
+def test_a_page_signed_out_meanwhile_keeps_the_choice_and_starts_nothing(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _early(browser, server, calls, init=_stored_once())
+    pg.evaluate("localStorage.removeItem('sy_gh_token')")
+    _en_check_finished(pg, "clean")
+    _repolled(pg)
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=5000)
+    assert not _dispatches(calls)
+    assert _kept(pg) is not None
+    ctx.close()
+
+
 def test_a_run_that_already_exists_spends_the_choice_without_a_start(server, browser):  # noqa: F811
     calls = []
     ctx, pg = _operator_view(browser, calls, "clean", runs=[_pipeline_run("completed", "failure")])
-    pg.add_init_script(_stored())
+    pg.add_init_script(_stored_once())
     pg.goto(f"{server}{SPA_URL}{PROGRESS}")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
     pg.wait_for_function(f"localStorage.getItem({json.dumps(KEY)}) === null", timeout=5000)
     _repolled(pg)
     assert not _dispatches(calls)
+    ctx.close()
+
+
+def test_another_operators_choice_in_this_browser_is_neither_shown_fired_nor_spent(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _early(browser, server, calls, init=_stored_once(user=42))
+    assert not pg.is_checked(BOX)
+    _en_check_finished(pg, "clean")
+    _repolled(pg)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=5000)
+    assert not _dispatches(calls)
+    assert json.loads(_kept(pg))["user"] == 42
     ctx.close()
 
 
@@ -164,34 +320,76 @@ class _SameContext:
 
 
 def test_two_tabs_on_the_talk_start_it_once(server, browser):  # noqa: F811
+    """Both tabs reach the decision before either dispatch is answered: only taking the choice stops the second."""
     calls = []
     ctx, first = _operator_view(browser, calls, "clean", runs=[])
     _, second = _operator_view(_SameContext(ctx), calls, "clean", runs=[])
+    held = []
+    for pg in (first, second):
+        pg.route(DISPATCHES, lambda route: held.append(route))
     first.goto(f"{server}{SPA_URL}")
-    first.evaluate(_stored())
+    first.evaluate(_store())
     first.evaluate(f"location.hash = {json.dumps(PROGRESS)}")
     second.goto(f"{server}{SPA_URL}{PROGRESS}")
     for pg in (first, second):
         pg.wait_for_selector("#add-progress .add-thread", timeout=10000)
     for pg in (first, second):
         _repolled(pg)
-    assert len(_dispatches(calls)) == 1
+    first.wait_for_timeout(500)
+    assert len(held) == 1
+    for route in held:
+        route.fulfill(status=204, body="")
+    ctx.close()
+
+
+def test_a_choice_changed_in_another_tab_shows_here(server, browser):  # noqa: F811
+    ctx, first = _early(browser, server, [])
+    _, second = _operator_view(_SameContext(ctx), [], EN_CHECK_RUNNING, runs=[])
+    second.goto(f"{server}{SPA_URL}{PROGRESS}")
+    second.wait_for_selector(BOX, timeout=10000)
+    _choose(first)
+    second.wait_for_selector(BOX + ":checked", timeout=5000)
+    first.click(BOX)
+    second.wait_for_selector(BOX + ":not(:checked)", timeout=5000)
+    ctx.close()
+
+
+def test_a_choice_stored_behind_the_pages_back_shows_at_its_next_poll(server, browser):  # noqa: F811
+    ctx, pg = _early(browser, server, [])
+    pg.evaluate(_store())
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector(BOX + ":checked", timeout=5000)
+    ctx.close()
+
+
+@pytest.mark.parametrize("cause", ["dispatch_failed", "choice_refused"])
+def test_a_problem_goes_once_a_run_comes_after_all(server, browser, cause):  # noqa: F811
+    """A dispatch that failed may yet have started one; a start from the card elsewhere is one too."""
+    calls = []
+    runs = []
+    ctx, pg = _operator_view(browser, calls, "clean", runs=runs)
+    if cause == "dispatch_failed":
+        pg.route(DISPATCHES, lambda r: _json(r, {"message": "Server Error"}, 502))
+    choice = dict(CHOSEN, model="claude-retired-1") if cause == "choice_refused" else None
+    pg.add_init_script(_stored_once(choice))
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector("#add-progress .add-autostart__problem", timeout=10000)
+    runs.append(_pipeline_run("in_progress"))
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
+    assert pg.locator("#add-progress .add-autostart__problem").count() == 0
     ctx.close()
 
 
 def test_a_choice_the_workflow_no_longer_takes_says_so_and_leaves_the_start(server, browser):  # noqa: F811
     calls = []
     ctx, pg = _operator_view(browser, calls, "clean", runs=[])
-    pg.add_init_script(
-        "if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
-        + _stored(dict(CHOSEN, model="claude-retired-1"))
-        + " }"
-    )
+    pg.add_init_script(_stored_once(dict(CHOSEN, model="claude-retired-1")))
     pg.goto(f"{server}{SPA_URL}{PROGRESS}")
     pg.wait_for_selector("#add-progress .add-autostart__problem", timeout=10000)
     assert "claude-retired-1" in pg.locator("#add-progress .add-autostart__problem").inner_text()
     assert pg.locator("#add-progress [data-progress-run]").count() == 1
-    assert pg.evaluate(f"localStorage.getItem({json.dumps(KEY)})") is None, "tried once, not again"
+    assert _kept(pg) is None, "tried once, not again"
     _repolled(pg)
     assert not _dispatches(calls)
     pg.click("#add-progress [data-progress-run]")
@@ -209,7 +407,7 @@ def test_everyone_else_sees_no_auto_start_and_starts_nothing(server, browser):  
     _github(pg, merged=True)
     _en_check_finished(pg, "clean")
     _wire_pipeline(pg, calls, runs=[])
-    pg.add_init_script(_stored())
+    pg.add_init_script(_store())
     _four_stages_and_no_pipeline_request(pg, server)
     assert pg.locator(BOX).count() == 0
     assert not _dispatches(calls)
@@ -217,9 +415,7 @@ def test_everyone_else_sees_no_auto_start_and_starts_nothing(server, browser):  
 
 
 def test_a_choice_saved_from_the_keyboard_leaves_the_focus_on_the_checkbox(server, browser):  # noqa: F811
-    ctx, pg = _operator_view(browser, [], EN_CHECK_RUNNING, runs=[])
-    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
-    pg.wait_for_selector(BOX, timeout=10000)
+    ctx, pg = _early(browser, server, [])
     pg.focus(BOX)
     pg.keyboard.press("Space")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
@@ -227,4 +423,54 @@ def test_a_choice_saved_from_the_keyboard_leaves_the_focus_on_the_checkbox(serve
     pg.keyboard.press("Enter")
     pg.wait_for_selector(BOX + ":checked", timeout=5000)
     pg.wait_for_function(f"document.activeElement && document.activeElement.matches({json.dumps(BOX)})", timeout=5000)
+    ctx.close()
+
+
+def test_the_checkbox_gets_the_focus_back_though_a_poll_redrew_it_under_the_dialog(server, browser):  # noqa: F811
+    ctx, pg = _early(browser, server, [])
+    pg.focus(BOX)
+    pg.keyboard.press("Space")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.evaluate("document.querySelector('#add-progress .add-progress').__old = true")
+    whisper = "whisper (" + TALK + ") / whisper (" + TALK + ", {})"
+    both_heard = [
+        {"name": "discover", "status": "completed", "conclusion": "success", "started_at": "2026-12-06T10:06:10Z"},
+        {
+            "name": whisper.format("A"),
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-06T10:07:00Z",
+        },
+        {
+            "name": whisper.format("B"),
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-06T10:07:00Z",
+        },
+    ]
+    pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": both_heard}))
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function("!document.querySelector('#add-progress .add-progress').__old", timeout=5000)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_function(f"document.activeElement && document.activeElement.matches({json.dumps(BOX)})", timeout=5000)
+    ctx.close()
+
+
+def test_a_choice_is_checked_against_the_workflow_as_it_is_when_it_fires(server, browser):  # noqa: F811
+    """The page read the workflow for the dialog; one changed since must not be dispatched from that copy."""
+    calls = []
+    ctx, pg = _early(browser, server, calls)
+    _choose(pg)
+    retired = PIPELINE_YML.replace("          - claude-fable-5-2\n", "")
+    pg.route(
+        "**/api.github.com/repos/**/contents/.github/workflows/subtitle-pipeline.yml*",
+        lambda r: _json(r, {"encoding": "base64", "content": base64.b64encode(retired.encode()).decode()}),
+    )
+    _en_check_finished(pg, "clean")
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector("#add-progress .add-autostart__problem", timeout=5000)
+    assert "claude-fable-5-2" in pg.locator("#add-progress .add-autostart__problem").inner_text()
+    assert not _dispatches(calls)
     ctx.close()

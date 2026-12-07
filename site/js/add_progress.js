@@ -571,19 +571,22 @@ function autoStartKey(talkId, pr) {
 }
 
 // Storage that is missing or throws (a private window, blocked site data)
-// holds no choice; the checkbox then simply does not stay checked.
-function readAutoStart(storage, talkId, pr) {
+// holds no choice. A choice is the operator's who made it (user: the numeric
+// GitHub id): in a browser others sign in to as well, it is no one else's to
+// see, fire or spend, so for them it is not there.
+function readAutoStart(storage, talkId, pr, userId) {
   try {
     var intent = JSON.parse(storage.getItem(autoStartKey(talkId, pr)));
-    return intent && intent.values && typeof intent.values === 'object' ? intent : null;
+    var valid = intent && intent.values && typeof intent.values === 'object';
+    return valid && userId != null && intent.user === userId ? intent : null;
   } catch (e) {
     return null;
   }
 }
 
-function saveAutoStart(storage, talkId, pr, values, now) {
+function saveAutoStart(storage, talkId, pr, userId, values, now) {
   try {
-    storage.setItem(autoStartKey(talkId, pr), JSON.stringify({ values: values, savedAt: now }));
+    storage.setItem(autoStartKey(talkId, pr), JSON.stringify({ values: values, savedAt: now, user: userId }));
     return true;
   } catch (e) {
     return false;
@@ -594,17 +597,18 @@ function dropAutoStart(storage, talkId, pr) {
   try { storage.removeItem(autoStartKey(talkId, pr)); } catch (e) { /* nothing was stored */ }
 }
 
-// Read and removed in one go, before anything is sent: localStorage is the same
-// for every tab of the site at once, so of two tabs open on the talk only the
-// first to take it fires.
-function takeAutoStart(storage, talkId, pr) {
-  var intent = readAutoStart(storage, talkId, pr);
+// Read and removed before anything is sent: localStorage is the same for every
+// tab of the site, so of two tabs open on the talk only the first to take it
+// fires. The two steps are not one across tabs; the page takes it under a Web
+// Lock to make them so.
+function takeAutoStart(storage, talkId, pr, userId) {
+  var intent = readAutoStart(storage, talkId, pr, userId);
   if (intent) dropAutoStart(storage, talkId, pr);
   return intent;
 }
 
-// The stored choice checked against the workflow as it is when it fires: it may
-// have changed since. A value it no longer takes is refused, never replaced by
+// The stored choice checked against the workflow's inputs as they are read when
+// it fires (the page reads them afresh for it): the workflow may have changed since. A value it no longer takes is refused, never replaced by
 // another; an input added since gets the workflow's own default, as the dialog
 // would have shown it.
 function autoStartPayload(inputs, values, talkId) {
@@ -677,8 +681,9 @@ var PROGRESS_STRING_KEYS = [].concat(
   ['setup', 'merge', 'en', 'whisper', 'pipeline'].map(function (k) { return 'add_progress.typ.' + k; }),
   ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'link.pr', 'link.setup_commit', 'link.run.setup',
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
-    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart', 'stamp', 'trail.title', 'step_of',
-    'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused', 'autostart.title', 'autostart.save']
+    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart', 'note.autostart_stalled', 'stamp',
+    'trail.title', 'step_of', 'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused',
+    'autostart.title', 'autostart.save', 'autostart.unsaved']
     .map(function (k) { return 'add_progress.' + k; }),
   [START_LABEL_KEY]
 );
@@ -848,7 +853,9 @@ function renderProgress(model, view) {
       + (chosen ? '<p class="add-autostart__chosen">' + say('add_progress.autostart.chosen',
         { model: chosen.model, steps: chosen.steps.join(', ') || '—' }) + '</p>' : '') + '</div>';
   }
-  var problem = v.autostartProblem
+  // Said only while the start is still on offer: a run that came after all (a
+  // dispatch that timed out yet started one, a start from the card) answers it.
+  var problem = v.autostartProblem && pipelineStage && pipelineStage.state === 'offer'
     ? '<p class="add-autostart__problem">' + say('add_progress.autostart.' + v.autostartProblem.key,
       { reason: v.autostartProblem.reason || '' }) + '</p>' : '';
   var focus = '<div class="add-focus add-focus--' + tone + '">'
@@ -878,8 +885,10 @@ function renderProgress(model, view) {
   var note = model.terminal
     ? (finished && !onPipeline && first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
     : onPipeline ? say(focusStage.state === 'offer' ? 'add_progress.note.pipeline_offer' : 'add_progress.note.leave')
-      : say(startAside ? 'add_progress.note.pipeline_early' : model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet')
-        + ' ' + say(autoStartOn ? 'add_progress.note.autostart' : 'add_progress.note.leave');
+      : autoStartOn ? say(model.stages[3].textKey === 'add_progress.en.not_started'
+        ? 'add_progress.note.autostart_stalled' : 'add_progress.note.autostart')
+        : say(startAside ? 'add_progress.note.pipeline_early' : model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet')
+          + ' ' + say('add_progress.note.leave');
   var stamp = new Date(v.updatedAt).toTimeString().slice(0, 8);
   var meta = [v.date, v.location].filter(Boolean).join(' · ');
 
@@ -916,6 +925,8 @@ function progressAnnouncement(model, t) {
 // view: { talkId, pr, autoMergeRefused }
 // io: { fetchSnapshot(deps) → Promise (fetchProgressSnapshot's deps: previous, pipeline, enSettled),
 //   hasPipeline() → the viewer has the pipeline stage, now() → ms, hidden() → the tab is hidden,
+//   asksWhileHidden()? → the page has to act on an answer even unseen (a stored auto-start fires
+//   at the EN verdict): a hidden tab then goes on asking, at the pace the browser allows it,
 //   setTimer(fn, ms) → timer, clearTimer(timer),
 //   painted(poller): poller.model is new; failed(error, poller): a poll failed, and may stop the poller;
 //   broke(error, poller): painted or failed threw;
@@ -940,7 +951,7 @@ function createProgressPoller(view, io) {
     var ms = nextPollMs(p.owed ? null : p.model, { sinceStartMs: io.now() - p.startedAt, errors: p.errors });
     if (ms == null) { io.rested(p); return; }
     p.timer = io.setTimer(function () {
-      if (io.hidden()) { p.waitingVisible = true; return; }
+      if (io.hidden() && !(io.asksWhileHidden && io.asksWhileHidden())) { p.waitingVisible = true; return; }
       p.poll();
     }, ms);
   }

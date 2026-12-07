@@ -15,6 +15,8 @@ const path = require('node:path');
 const fx = (name) => PROGRESS_FIXTURES[name];
 const TALK = fx('pipeline_offer').snapshot.talkId;
 const PR = 2107;
+const ME = 11644864;
+const SOMEONE_ELSE = 42;
 const model = (snapshot, opts) => deriveStages(snapshot, Object.assign({ now: fx('pipeline_offer').opts.now }, opts));
 const withRecord = (verdict) => {
   const s = fx('pipeline_offer').snapshot;
@@ -91,39 +93,48 @@ describe('autoStartAction: when a stored auto-start fires', () => {
 describe('the stored auto-start: one per talk and PR, on this device', () => {
   it('is saved and read back by talk and PR', () => {
     const s = memoryStorage();
-    saveAutoStart(s, TALK, PR, CHOSEN, 1000);
+    saveAutoStart(s, TALK, PR, ME, CHOSEN, 1000);
     assert.deepStrictEqual(Object.keys(s.data), [autoStartKey(TALK, PR)]);
     assert.notStrictEqual(autoStartKey(TALK, PR), autoStartKey(TALK, PR + 1));
-    assert.deepStrictEqual(readAutoStart(s, TALK, PR), { values: CHOSEN, savedAt: 1000 });
-    assert.strictEqual(readAutoStart(s, TALK, PR + 1), null);
+    assert.deepStrictEqual(readAutoStart(s, TALK, PR, ME), { values: CHOSEN, savedAt: 1000, user: ME });
+    assert.strictEqual(readAutoStart(s, TALK, PR + 1, ME), null);
   });
 
   it('is taken once: the second taker, another tab, finds nothing', () => {
     const s = memoryStorage();
-    saveAutoStart(s, TALK, PR, CHOSEN, 1000);
-    assert.deepStrictEqual(takeAutoStart(s, TALK, PR).values, CHOSEN);
-    assert.strictEqual(takeAutoStart(s, TALK, PR), null);
+    saveAutoStart(s, TALK, PR, ME, CHOSEN, 1000);
+    assert.deepStrictEqual(takeAutoStart(s, TALK, PR, ME).values, CHOSEN);
+    assert.strictEqual(takeAutoStart(s, TALK, PR, ME), null);
     assert.deepStrictEqual(s.data, {});
+  });
+
+  it('belongs to the operator who chose it: another one signed in this browser neither sees, fires nor spends it', () => {
+    const s = memoryStorage();
+    saveAutoStart(s, TALK, PR, SOMEONE_ELSE, CHOSEN, 1000);
+    assert.strictEqual(readAutoStart(s, TALK, PR, ME), null);
+    assert.strictEqual(takeAutoStart(s, TALK, PR, ME), null);
+    assert.ok(readAutoStart(s, TALK, PR, SOMEONE_ELSE), 'still there for whom it is');
+    assert.strictEqual(readAutoStart(s, TALK, PR, undefined), null, 'nobody signed in owns nothing');
   });
 
   it('is dropped on demand', () => {
     const s = memoryStorage();
-    saveAutoStart(s, TALK, PR, CHOSEN, 1000);
+    saveAutoStart(s, TALK, PR, ME, CHOSEN, 1000);
     dropAutoStart(s, TALK, PR);
-    assert.strictEqual(readAutoStart(s, TALK, PR), null);
+    assert.strictEqual(readAutoStart(s, TALK, PR, ME), null);
   });
 
   it('a value that is not a choice is nothing stored, and a storage that throws stores nothing', () => {
     const s = memoryStorage();
     s.setItem(autoStartKey(TALK, PR), '{not json');
-    assert.strictEqual(readAutoStart(s, TALK, PR), null);
+    assert.strictEqual(readAutoStart(s, TALK, PR, ME), null);
     s.setItem(autoStartKey(TALK, PR), JSON.stringify({ values: 'x' }));
-    assert.strictEqual(readAutoStart(s, TALK, PR), null);
+    assert.strictEqual(readAutoStart(s, TALK, PR, ME), null);
     const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); }, removeItem() { throw new Error('denied'); } };
-    assert.strictEqual(readAutoStart(broken, TALK, PR), null);
-    assert.strictEqual(takeAutoStart(broken, TALK, PR), null);
-    assert.strictEqual(saveAutoStart(broken, TALK, PR, CHOSEN, 1), false);
-    assert.strictEqual(readAutoStart(null, TALK, PR), null);
+    assert.strictEqual(readAutoStart(broken, TALK, PR, ME), null);
+    assert.strictEqual(takeAutoStart(broken, TALK, PR, ME), null);
+    assert.strictEqual(saveAutoStart(broken, TALK, PR, ME, CHOSEN, 1), false);
+    assert.strictEqual(readAutoStart(null, TALK, PR, ME), null);
   });
 });
 
@@ -184,6 +195,29 @@ describe('renderProgress: the auto-start', () => {
     assert.ok(h.includes(I18N.uk['add_progress.note.autostart']));
   });
 
+  it('checked, the footer says only what the label does not', () => {
+    const h = render('pipeline_autostart');
+    const note = /<p class="add-progress__note">([^<]*)<\/p>/.exec(h)[1];
+    assert.strictEqual(note, esc(I18N.uk['add_progress.note.autostart']));
+  });
+
+  it('checked while the EN check never started, the footer says it cannot fire yet', () => {
+    const f = fx('pipeline_autostart');
+    const stalled = Object.assign({}, f.snapshot, { checkRun: null });
+    const m = deriveStages(stalled, { now: f.opts.now + 60 * 60 * 1000 });
+    assert.strictEqual(m.stages[3].textKey, 'add_progress.en.not_started');
+    const h = renderProgress(m, Object.assign({ t, esc, safeHref, now: f.opts.now, updatedAt: f.opts.now, iconSrc: 'icon.png',
+      talkId: f.snapshot.talkId }, f.view));
+    assert.ok(h.includes(esc(I18N.uk['add_progress.note.autostart_stalled'])), h);
+    assert.ok(!h.includes(esc(I18N.uk['add_progress.note.autostart'])));
+  });
+
+  it('a problem is said only while the start is on offer: a run that came anyway answers it', () => {
+    const problem = { autostartProblem: { key: 'failed', reason: 'x' } };
+    assert.ok(!render('pipeline_running', problem).includes('add-autostart__problem'));
+    assert.ok(!render('pipeline_done', problem).includes('add-autostart__problem'));
+  });
+
   it('is not offered once the EN check has its verdict: the start button is there', () => {
     assert.strictEqual(box(render('pipeline_offer')), undefined);
     assert.strictEqual(box(render('pipeline_offer', { autostart: { values: { model: 'x' } } })), undefined);
@@ -203,7 +237,8 @@ describe('renderProgress: the auto-start', () => {
 
   it('its strings are there in both languages', () => {
     for (const k of ['add_progress.autostart.label', 'add_progress.autostart.chosen', 'add_progress.autostart.failed',
-      'add_progress.autostart.refused', 'add_progress.autostart.save', 'add_progress.note.autostart']) {
+      'add_progress.autostart.refused', 'add_progress.autostart.save', 'add_progress.autostart.unsaved',
+      'add_progress.note.autostart', 'add_progress.note.autostart_stalled']) {
       assert.ok(PROGRESS_STRING_KEYS.includes(k), k);
       assert.ok(I18N.uk[k] && I18N.en[k], k);
     }

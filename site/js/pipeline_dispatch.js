@@ -216,7 +216,7 @@ function _gh() {
 //
 // io: { fetchImpl?, timeoutMs?, now() → ms,
 //   readRuns(fetch) → Promise<{ talkId: run }> (the runs as the page keeps them),
-//   readInputs(fetch) → Promise<inputs>, ask(talkId, inputs, stages, opts) → Promise<payload | null>
+//   readInputs(fetch, opts) → Promise<inputs>, ask(talkId, inputs, stages, opts) → Promise<payload | null>
 //   (the dialog, told the start's opts; null when dismissed), dispatch(payload, fetch) → Promise<body>,
 //   refused(talkId): the talk has a run going; sent(talkId, dispatchedRun); failed(error);
 //   busy(talkId, on): every start button of the talk, wherever it is drawn. Not
@@ -245,7 +245,7 @@ function createPipelineStarter(io) {
     return Promise.resolve().then(function () {
       busy(true);
       return within(function (f) {
-        return Promise.all([io.readRuns(f), io.readInputs(f), opts.stages ? opts.stages(f) : null]);
+        return Promise.all([io.readRuns(f), io.readInputs(f, opts), opts.stages ? opts.stages(f) : null]);
       });
     }).then(function (read) {
       if ((opts.wanted && !opts.wanted()) || going(read[0])) return null;
