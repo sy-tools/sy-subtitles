@@ -124,7 +124,8 @@ describe('trackLabel', () => {
 function fakeYouTube(opts) {
   opts = opts || {};
   const calls = { alerts: [], setTrack: [], fetched: [], cleared: 0, player: [], unloaded: [] };
-  const popup = { location: null, closed: false, close() { this.closed = true; } };
+  const youTubeWindow = {};
+  const popup = { location: null, closed: false, opener: youTubeWindow, close() { this.closed = true; } };
   let entries = opts.entries || [];
   let track = opts.track || {};
   const player = {
@@ -216,6 +217,14 @@ describe('ytGrab (the bookmarklet)', () => {
     assert.deepStrictEqual(got, { id: 'abcDEF123_-', data: {
       title: 'The Spirit', lang: 'en', tlang: 'uk', refusedTlang: '', t: 0, rows: [[0, 1000, 'Hello world'], [900, 10, '\n']],
     } });
+  });
+
+  it('leaves the watch tab no handle back to the YouTube page', async () => {
+    const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' } });
+    W.ytGrab(BASE, MSG, f.g);
+    await settle();
+    assert.strictEqual(f.popup.opener, null);
+    assert.ok(f.popup.location.startsWith(BASE + '#/watch/'), f.popup.location);
   });
 
   it('hands over the moment the viewer was at on YouTube', async () => {

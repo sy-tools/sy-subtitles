@@ -209,7 +209,7 @@
     var base = src.replace(/js\/bookmarklet\.js.*$/, "");
     var data = extractAmrutaTalk(document);
     var url = base + "index.html#/add?data=" + encodeURIComponent(JSON.stringify(data));
-    window.open(url);
+    window.open(url, "_blank", "noopener");
   }
 
   if (typeof module !== "undefined" && module.exports) {

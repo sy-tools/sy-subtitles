@@ -136,6 +136,7 @@
     if (!tracks.length) { g.alert(msg.noTracks); return; }
     var win = g.open('about:blank', '_blank');
     if (!win) { g.alert(msg.blocked); return; }
+    win.opener = null;
     var video = p.getVideoData() || {};
     var state = p.getPlayerState ? p.getPlayerState() : 1;
     var started = state === 1 || state === 2 || state === 3;
