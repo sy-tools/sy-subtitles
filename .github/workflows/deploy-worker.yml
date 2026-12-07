@@ -1,7 +1,9 @@
 name: Deploy OAuth Worker
 
-# Requires repo secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
-# GH_OAUTH_CLIENT_ID, GH_OAUTH_CLIENT_SECRET (see docs/github-app-setup.md).
+# Reads secrets of the `main` environment, which admits only branch main:
+# CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GH_OAUTH_CLIENT_ID,
+# GH_OAUTH_CLIENT_SECRET (see docs/github-app-setup.md). Never repo secrets:
+# any branch's workflow could read those.
 
 on:
   push:
@@ -21,6 +23,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: main
     steps:
       - uses: actions/checkout@v7
 

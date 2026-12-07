@@ -33,16 +33,19 @@ After creation: note the **Client ID** (`Iv1.…`), generate a **client secret**
 App settings → Install App → sy-tools → Only select repositories →
 `sy-subtitles`.
 
-## 3. Set repo secrets (once)
+## 3. Set the `main` environment's secrets (once)
 
 The Worker is deployed by CI (`.github/workflows/deploy-worker.yml`), never
-from a laptop. It needs four repo secrets:
+from a laptop. It needs four secrets of the `main` environment, which admits
+only branch `main`. Not repo secrets: a workflow on any branch could read
+those, and the deploy job, which declares `environment: main`, would not
+see them.
 
 ```bash
-gh secret set GH_OAUTH_CLIENT_ID      # the Iv1.… client id (step 1)
-gh secret set GH_OAUTH_CLIENT_SECRET  # the generated client secret (step 1)
-gh secret set CLOUDFLARE_ACCOUNT_ID   # see 3a
-gh secret set CLOUDFLARE_API_TOKEN    # see 3b
+gh secret set --env main GH_OAUTH_CLIENT_ID      # the Iv1.… client id (step 1)
+gh secret set --env main GH_OAUTH_CLIENT_SECRET  # the generated client secret (step 1)
+gh secret set --env main CLOUDFLARE_ACCOUNT_ID   # see 3a
+gh secret set --env main CLOUDFLARE_API_TOKEN    # see 3b
 ```
 
 ### 3a. CLOUDFLARE_ACCOUNT_ID
@@ -80,10 +83,10 @@ A Cloudflare account on the **free plan** is enough (Workers free tier:
      -H "Authorization: Bearer <token>"   # expect "status": "active"
    ```
 
-6. `gh secret set CLOUDFLARE_API_TOKEN` (paste the token).
+6. `gh secret set --env main CLOUDFLARE_API_TOKEN` (paste the token).
 
 This token can deploy/edit Workers on the account — treat it like a password:
-it lives only in the repo secret, and can be revoked/rolled any time from the
+it lives only in the environment secret, and can be revoked/rolled any time from the
 same API Tokens page (then update the secret and re-run the workflow).
 
 ## 4. Deploy the Worker (CI)
@@ -96,7 +99,7 @@ gh workflow run deploy-worker.yml
 ```
 
 It runs `wrangler deploy` and pushes `GH_CLIENT_ID`/`GH_CLIENT_SECRET` to the
-Worker from the repo secrets. The deployed URL is
+Worker from the environment secrets. The deployed URL is
 `https://sy-subtitles-oauth.<account-subdomain>.workers.dev` (shown in the run
 log). Allowed origins live in `wrangler.toml` `[vars] ALLOWED_ORIGINS`.
 
@@ -149,7 +152,7 @@ separate processes on separate ports.
 ## Rotation / revocation
 
 - Rotate the client secret: regenerate in the App settings, update the
-  `GH_OAUTH_CLIENT_SECRET` repo secret, re-run `deploy-worker.yml`. Users stay
+  `GH_OAUTH_CLIENT_SECRET` secret of the `main` environment, re-run `deploy-worker.yml`. Users stay
   signed in (tokens are unaffected).
 - Revoke all user tokens: App settings → Advanced → Revoke all user tokens.
 - A revoked/expired token in a browser triggers a silent sign-out on the next
