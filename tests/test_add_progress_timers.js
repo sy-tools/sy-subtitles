@@ -225,7 +225,7 @@ describe('renderProgress: a planned start draws its connector solid', () => {
   });
 });
 
-// ── Review rounds ──────────────────────────────────────────────────────────
+// ── The verdict's time, and the run the pipeline total counts ──────────────
 const { fetchProgressSnapshot } = require('../site/js/add_progress');
 const yaml = require('../site/js/vendor/js-yaml.min.js');
 
@@ -281,39 +281,37 @@ describe('the EN verdict\'s time', () => {
 
 describe('progressTimes: the run the pipeline stop shows', () => {
   const TO_VERDICT = EN_END - PR_AT;
-  const withRuns = (runs, over) => operatorWith(Object.assign({ pipelineRun: runs[0] }, over));
+  const withRun = (run, over) => operatorWith(Object.assign({ pipelineRun: run }, over));
 
   it('a run that began and ended before the verdict adds nothing: never less than the time to add the talk', () => {
     const early = pipeRun(14, { conclusion: 'failure', created_at: iso('10:10:00'), updated_at: iso('10:20:00') });
-    const r = progressTimes(model('pipeline_offer', withRuns([early])));
+    const r = progressTimes(model('pipeline_offer', withRun(early)));
     assert.deepStrictEqual(r.withPipeline, { ms: TO_VERDICT });
     assert.strictEqual(r.gap, null);
   });
 
   it('a run going since before the verdict counts the wall clock from the PR', () => {
     const going = pipeRun(14, { status: 'in_progress', conclusion: null, created_at: iso('10:20:00') });
-    assert.deepStrictEqual(progressTimes(model('pipeline_offer', withRuns([going]))).withPipeline, { since: PR_AT });
+    assert.deepStrictEqual(progressTimes(model('pipeline_offer', withRun(going))).withPipeline, { since: PR_AT });
   });
 
-  it('started again, only the latest run counts: the one before it falls inside the wait', () => {
-    const first = pipeRun(14, { conclusion: 'failure' });
+  it('started again, only the latest run counts (owner\'s call): the time before it, an earlier run included, is the wait', () => {
     const again = pipeRun(15, { created_at: iso('11:40:00'), updated_at: iso('11:50:00') });
-    const r = progressTimes(model('pipeline_offer', withRuns([again, first])));
+    const r = progressTimes(model('pipeline_offer', withRun(again)));
     assert.deepStrictEqual(r.gap, { ms: at('11:40:00') - EN_END });
     assert.deepStrictEqual(r.withPipeline, { ms: TO_VERDICT + 10 * 60000 });
   });
 
   it('a run going after a failed one ticks from its own start', () => {
-    const first = pipeRun(14, { conclusion: 'failure' });
     const again = pipeRun(15, { status: 'in_progress', conclusion: null, created_at: iso('11:40:00') });
-    const r = progressTimes(model('pipeline_offer', withRuns([again, first]), { now: at('11:45:00') }));
+    const r = progressTimes(model('pipeline_offer', withRun(again), { now: at('11:45:00') }));
     assert.deepStrictEqual(r.withPipeline, { since: at('11:40:00') - TO_VERDICT });
   });
 
   it('a run this tab just sent counts from the moment it was sent, before GitHub lists it', () => {
     const first = pipeRun(14, { conclusion: 'failure' });
     const sent = { since: at('11:00:00'), after: 14, run: { id: 0, status: 'queued', conclusion: null, html_url: '' } };
-    const r = progressTimes(model('pipeline_offer', withRuns([first]), { now: at('11:00:30'), dispatched: sent }));
+    const r = progressTimes(model('pipeline_offer', withRun(first), { now: at('11:00:30'), dispatched: sent }));
     assert.deepStrictEqual(r.withPipeline, { since: at('11:00:00') - TO_VERDICT });
     assert.deepStrictEqual(r.gap, { ms: at('11:00:00') - EN_END });
   });
