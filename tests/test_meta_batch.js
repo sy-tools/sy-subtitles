@@ -94,7 +94,13 @@ describe('parseMetaBatch', () => {
   it('maps each alias back to its talk id', () => {
     const out = parseMetaBatch({ data: { repository: { m0: { text: 'title: A' }, m1: { text: 'title: B' } } } },
       { m0: 'a', m1: 'b' });
-    assert.deepStrictEqual(out, { a: 'title: A', b: 'title: B' });
+    assert.deepStrictEqual({ ...out }, { a: 'title: A', b: 'title: B' });
+  });
+
+  it('answers a talk named __proto__ like any other', () => {
+    const out = parseMetaBatch({ data: { repository: { m0: { text: 'title: P' } } } }, { m0: '__proto__' });
+    assert.ok(Object.prototype.hasOwnProperty.call(out, '__proto__'));
+    assert.strictEqual(out['__proto__'], 'title: P');
   });
 
   it('leaves a missing blob, a non-blob and a binary blob unanswered', () => {
@@ -105,12 +111,12 @@ describe('parseMetaBatch', () => {
       m0: null, m1: {}, m2: { text: null, isTruncated: false }, m3: { text: 'ok', isTruncated: false },
       m4: { text: '', isTruncated: false },
     } } }, aliases);
-    assert.deepStrictEqual(out, { d: 'ok', e: '' });
+    assert.deepStrictEqual({ ...out }, { d: 'ok', e: '' });
   });
 
   it('leaves a truncated blob unanswered, so the caller reads it another way', () => {
     const out = parseMetaBatch({ data: { repository: { m0: { text: 'half', isTruncated: true } } } }, { m0: 'a' });
-    assert.deepStrictEqual(out, {});
+    assert.deepStrictEqual({ ...out }, {});
   });
 
   it('throws when the reply carries no repository', () => {
@@ -135,7 +141,13 @@ describe('metaShaIndex', () => {
       { path: 'talks/a/transcript_en.txt', sha: 'no' },
       { path: 'meta.yaml', sha: 'no' },
     ]);
-    assert.deepStrictEqual(idx, { a: 's1', b: 's2' });
+    assert.deepStrictEqual({ ...idx }, { a: 's1', b: 's2' });
+  });
+
+  it('indexes a talk folder named __proto__ like any other', () => {
+    const idx = metaShaIndex([{ path: 'talks/__proto__/meta.yaml', sha: 's1' }]);
+    assert.strictEqual(idx['__proto__'], 's1');
+    assert.strictEqual(idx.toString, undefined);
   });
 });
 

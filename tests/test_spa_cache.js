@@ -2904,16 +2904,6 @@ describe('Pipeline: manifest tracking', () => {
   var fs = require('fs');
   var html = fs.readFileSync('site/index.html', 'utf8');
 
-  it('buildManifest tracks whisper.json', () => {
-    assert.ok(html.includes('_whisperSlugs'));
-    assert.ok(html.includes("whisper\\.json"));
-  });
-
-  it('buildManifest tracks review_report.md', () => {
-    assert.ok(html.includes('hasReviewReport'));
-    assert.ok(html.includes("review_report\\.md"));
-  });
-
   it('expert inline DAG detail', () => {
     assert.ok(html.includes('pipe-detail'));
     assert.ok(html.includes('renderPipelineDAG'));

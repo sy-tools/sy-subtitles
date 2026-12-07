@@ -42,7 +42,8 @@ function parseMetaBatch(body, aliases) {
   }
   var repo = body && body.data && body.data.repository;
   if (!repo) throw new Error('GraphQL reply has no repository');
-  var out = {};
+  // Keyed by talk id, which may be `__proto__`.
+  var out = Object.create(null);
   Object.keys(aliases).forEach(function (alias) {
     var blob = repo[alias];
     if (!blob || blob.isTruncated || typeof blob.text !== 'string') return;
@@ -51,8 +52,9 @@ function parseMetaBatch(body, aliases) {
   return out;
 }
 
+// Keyed by talk folder name, which may be `__proto__`.
 function metaShaIndex(tree) {
-  var index = {};
+  var index = Object.create(null);
   (tree || []).forEach(function (entry) {
     var m = entry.path.match(/^talks\/([^/]+)\/meta\.yaml$/);
     if (m) index[m[1]] = entry.sha || '';
