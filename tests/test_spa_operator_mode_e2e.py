@@ -389,7 +389,9 @@ def test_run_pipeline_on_a_card_is_busy_while_the_start_asks_github(server, brow
     run.wait_for(timeout=10000)
     _hold_runs(pg)
     run.click()
-    _card(pg, NEW_TALK).locator(".op-run-btn[disabled][aria-busy='true']").wait_for(timeout=5000)
+    _card(pg, NEW_TALK).locator(
+        ".op-run-btn.btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
+    ).wait_for(timeout=5000)
     ctx.close()
 
 

@@ -665,7 +665,7 @@ function _stageTime(stage, now) {
 }
 
 // view: { t, esc, safeHref, title, date, location, prNumber, now, updatedAt, iconSrc,
-//   starting: a start from this page is asking GitHub }
+//   talkId, starting: a start of this talk's pipeline is asking GitHub }
 function renderProgress(model, view) {
   var v = view;
   var say = function (key, params) {
@@ -734,8 +734,9 @@ function renderProgress(model, view) {
   var actionsOf = function (stage) {
     return stage.links.map(function (link) {
       if (link.kind === 'start') {
-        return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost') + '" data-progress-run'
-          + (v.starting ? ' disabled aria-busy="true"' : '') + '>'
+        return '<button type="button" class="btn ' + (startLeads ? 'btn--primary' : 'btn--ghost')
+          + (v.starting ? ' btn--busy' : '') + '" data-progress-run data-pipe-start="' + v.esc(v.talkId || '') + '"'
+          + (v.starting ? ' aria-disabled="true" aria-busy="true"' : '') + '>'
           + (stage.state === 'offer' ? _icon('play', 16) + say(START_LABEL_KEY) : say('add_progress.btn.run_again'))
           + '</button>';
       }

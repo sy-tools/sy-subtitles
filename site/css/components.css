@@ -313,6 +313,8 @@ a.src-check:hover { border-color: var(--fg4); }
 .expert-btn { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; background: var(--bg3); color: var(--fg5); border: 1px solid var(--border2); text-decoration: none; margin-left: 6px; }
 .expert-btn:hover { background: var(--bg4); color: var(--link); }
 .expert-btn:is(button) { font: inherit; font-size: 10px; cursor: pointer; }
+/* Not a flex .btn: the busy dot needs a box of its own to be drawn. */
+.expert-btn.btn--busy::before { display: inline-block; margin-inline-end: var(--space-1); vertical-align: middle; }
 
 /* Run status of the newest subtitle-pipeline run, on a talk card (expert mode). */
 .pipe-run { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;

@@ -2243,11 +2243,44 @@ var startPipeline = createPipelineStarter({
     schedulePipelinePoll();
   },
   failed: pipelineError,
+  busy: paintPipelineStarts,
 });
 
+// The busy pattern (.btn--busy), not `disabled`: disabling the button the user
+// pressed with Enter throws focus to <body>. The starter's lock is what refuses
+// a second click.
 function setPipelineStartBusy(button, on) {
-  button.disabled = on;
-  if (on) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
+  button.classList.toggle('btn--busy', on);
+  if (on) {
+    button.setAttribute('aria-disabled', 'true');
+    button.setAttribute('aria-busy', 'true');
+  } else {
+    button.removeAttribute('aria-disabled');
+    button.removeAttribute('aria-busy');
+  }
+}
+
+// Talks whose start began with the focus on one of their start buttons.
+var pipelineStartFocused = {};
+
+// Every start button of the talk, on whichever page: a start begun on the
+// progress page can end over the index, and the other way round. A focus the
+// start took away (the dialog's, or a page repainted under it) goes back to
+// the talk's button; one the user moved elsewhere stays there.
+function paintPipelineStarts(talkId, on) {
+  var buttons = Array.prototype.filter.call(document.querySelectorAll('[data-pipe-start]'), function(button) {
+    return button.dataset.pipeStart === talkId;
+  });
+  buttons.forEach(function(button) { setPipelineStartBusy(button, on); });
+  var active = document.activeElement;
+  if (on) {
+    pipelineStartFocused[talkId] = buttons.indexOf(active) !== -1;
+    return;
+  }
+  var lost = !active || active === document.body || !active.isConnected || !!active.closest('.sy-modal-backdrop');
+  var back = buttons.filter(function(button) { return button.offsetParent !== null; })[0];
+  if (pipelineStartFocused[talkId] && lost && back) back.focus();
+  delete pipelineStartFocused[talkId];
 }
 
 // A card's start buttons are found by talk, not kept: the index re-renders its
@@ -2265,11 +2298,6 @@ function openPipelineDialog(talkId, stages) {
   return startPipeline(talkId, {
     stages: function() { return stages; },
     wanted: function() { return location.hash === from; },
-    busy: function(on) {
-      document.querySelectorAll('[data-pipe-start]').forEach(function(button) {
-        if (button.dataset.pipeStart === talkId) setPipelineStartBusy(button, on);
-      });
-    },
   });
 }
 
@@ -7844,18 +7872,32 @@ function stopAddProgress(keepView) {
 }
 
 // shown: { model, info, pr, talkId, updatedAt? }
+// Each poll redraws the view; the element that had the focus is drawn again, and
+// gets it back rather than leaving it on <body> (a start's dialog hands it back
+// to the button it was opened from, which the poll after it replaces).
+function addProgressFocusKey(el) {
+  var active = document.activeElement;
+  if (!active || active === el || !el.contains(active)) return null;
+  if (active.hasAttribute('data-progress-run')) return '[data-progress-run]';
+  var href = active.getAttribute('href');
+  return href ? 'a[href="' + CSS.escape(href) + '"]' : null;
+}
+
 function paintAddProgress(shown) {
   var el = addProgressEl();
   el.hidden = false;
+  var focusKey = addProgressFocusKey(el);
   el.innerHTML = renderProgress(shown.model, Object.assign({ t: t, esc: esc, safeHref: safeHref, now: Date.now(),
-    updatedAt: shown.updatedAt || Date.now(), iconSrc: 'icon.png', prNumber: shown.pr }, shown.info));
+    updatedAt: shown.updatedAt || Date.now(), iconSrc: 'icon.png', prNumber: shown.pr, talkId: shown.talkId,
+    starting: !!shown.talkId && startPipeline.inFlight(shown.talkId) }, shown.info));
+  var again = focusKey && el.querySelector(focusKey);
+  if (again) again.focus({ preventScroll: true });
   var live = document.getElementById('add-progress-live');
   var said = progressAnnouncement(shown.model, t);
   if (live.textContent !== said) live.textContent = said;
   document.title = progressPageTitle(shown.model, shown.info.title || shown.talkId) + ' — SY Subtitles';
 }
 
-// view.info.starting: a start from the page is asking GitHub (renderProgress).
 function repaintAddProgress(view) {
   var poller = view.poller;
   if (addProgress !== view || !poller.model) return;
@@ -7970,12 +8012,12 @@ document.addEventListener('click', function(e) {
   var view = addProgress;
   var talk = view && view.poller.pipelineTalk();
   if (!talk || !e.target.closest || !e.target.closest('#add-progress [data-progress-run]')) return;
+  if (startPipeline.inFlight(view.talkId)) return;
   startPipeline(view.talkId, {
     stages: function(f) {
       return fetchPipelineTalk(API, getAuthToken(), view.talkId, talk, { fetchImpl: f }).then(progressPipelineStages);
     },
     wanted: function() { return addProgress === view; },
-    busy: function(on) { view.info.starting = on; repaintAddProgress(view); },
   }).then(function(dispatched) {
     if (addProgress === view) view.poller.started(dispatched);
   });

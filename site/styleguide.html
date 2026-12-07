@@ -528,9 +528,12 @@ again. One home for "not the content yet", so there is no second place to keep i
 
 <h2>Pipeline run (expert mode)</h2>
 <p>The newest <code>subtitle-pipeline.yml</code> run of a talk, beside its <code>▶ pipeline</code>
-button. Rendered by <code>runChipHtml</code> in <code>js/pipeline_dispatch.js</code>; it links to the run.</p>
+button. Rendered by <code>runChipHtml</code> in <code>js/pipeline_dispatch.js</code>; it links to the run.
+While a start asks GitHub, every start button of that talk (this one, the card's <code>Run pipeline</code>,
+the add-talk progress page's) wears <code>.btn--busy</code> with <code>aria-disabled</code>.</p>
 <div class="sg-row">
   <button type="button" class="expert-btn">&#x25B6; pipeline</button>
+  <button type="button" class="expert-btn btn--busy" aria-disabled="true" aria-busy="true">&#x25B6; pipeline</button>
   <a href="#" class="pipe-run pipe-run--queued">queued</a>
   <a href="#" class="pipe-run pipe-run--running">running</a>
   <a href="#" class="pipe-run pipe-run--success">done</a>

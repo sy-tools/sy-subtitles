@@ -385,12 +385,12 @@ describe('createPipelineStarter', () => {
       refused: (talkId) => w.log.push('refused ' + talkId),
       sent: (talkId, sent) => w.log.push(['sent', talkId, sent]),
       failed: (e) => w.log.push(['failed', e]),
+      busy: (talkId, on) => { assert.strictEqual(talkId, TALK); w.busy.push(on); },
     };
     w.start = createPipelineStarter(w.io);
     w.opts = {
       stages: (f) => read(f, 'stages').then(() => ({ whisper: true })),
       wanted: () => w.wanted,
-      busy: (on) => w.busy.push(on),
     };
     return w;
   }
@@ -477,8 +477,8 @@ describe('createPipelineStarter', () => {
   it('a button that throws as it turns busy is reported, and the talk is free again', async () => {
     const w = world();
     let first = true;
-    const opts = Object.assign({}, w.opts, { busy: (on) => { if (on && first) { first = false; throw new Error('paint'); } } });
-    assert.strictEqual(await w.start(TALK, opts), undefined);
+    w.io.busy = (talkId, on) => { if (on && first) { first = false; throw new Error('paint'); } };
+    assert.strictEqual(await w.start(TALK, w.opts), undefined);
     assert.strictEqual(w.log.at(-1)[1].message, 'paint');
     await w.start(TALK, w.opts);
     assert.strictEqual(w.asked.length, 1);

@@ -1215,7 +1215,7 @@ def test_a_card_start_stays_busy_through_a_re_render_and_opens_one_dialog(server
     ctx, pg = _card_view(browser, server, [], runs=[])
     held = _hold_runs(pg)
     pg.click(".pipe-run-btn")
-    busy = ".pipe-run-btn[disabled][aria-busy='true']"
+    busy = ".pipe-run-btn.btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
     pg.wait_for_selector(busy, timeout=5000)
     pg.fill("#search-input", "Test")
     pg.wait_for_timeout(500)
@@ -1226,7 +1226,7 @@ def test_a_card_start_stays_busy_through_a_re_render_and_opens_one_dialog(server
     assert pg.locator(".sy-modal").count() == 1
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
-    pg.wait_for_selector(".pipe-run-btn:not([disabled]):not([aria-busy])", timeout=5000)
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy):not([aria-disabled]):not([aria-busy])", timeout=5000)
     ctx.close()
 
 

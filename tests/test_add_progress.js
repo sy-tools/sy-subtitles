@@ -1186,7 +1186,7 @@ describe('renderProgress: the pipeline stage', () => {
     const h = html('pipeline_offer');
     assert.strictEqual(stops(h), 5);
     assert.ok(h.includes('Крок 5/5'), h);
-    assert.match(h, /<button type="button" class="btn btn--primary" data-progress-run>(<svg.*?<\/svg>)?Запустити пайплайн<\/button>/);
+    assert.match(h, /<button type="button" class="btn btn--primary" data-progress-run data-pipe-start="[^"]*">(<svg.*?<\/svg>)?Запустити пайплайн<\/button>/);
     assert.ok(h.includes(uk('add_progress.pipeline.offer.head')));
     assert.ok(h.includes(uk('add_progress.note.pipeline_offer')));
     assert.ok(h.includes(uk('add_progress.eyebrow.done')), 'the talk is added whatever the operator does next');
@@ -1194,12 +1194,17 @@ describe('renderProgress: the pipeline stage', () => {
     assert.ok(h.indexOf('data-progress-run') < h.indexOf(uk('add_progress.btn.home')), 'the start comes first');
   });
 
-  it('while a start is asking GitHub, its button is busy and cannot be pressed again', () => {
+  it('while a start is asking GitHub, its button is busy and keeps its focus and its ink', () => {
     const fx = PROGRESS_FIXTURES.pipeline_offer;
+    const talkId = fx.snapshot.talkId;
     const render = (starting) => renderProgress(deriveStages(fx.snapshot, fx.opts),
-      Object.assign(view(fx), { now: fx.opts.now, starting }));
-    assert.match(render(true), /<button type="button" class="btn btn--primary" data-progress-run disabled aria-busy="true">/);
-    assert.match(render(false), /<button type="button" class="btn btn--primary" data-progress-run>/);
+      Object.assign(view(fx), { now: fx.opts.now, starting, talkId }));
+    const busy = render(true), idle = render(false);
+    assert.ok(busy.includes('<button type="button" class="btn btn--primary btn--busy" data-progress-run data-pipe-start="'
+      + talkId + '" aria-disabled="true" aria-busy="true">'), busy);
+    assert.ok(idle.includes('<button type="button" class="btn btn--primary" data-progress-run data-pipe-start="'
+      + talkId + '">'), idle);
+    assert.ok(!busy.includes(' disabled'), 'the busy pattern, not the disabled one');
   });
 
   it('the offer has its own calm tone; a stuck merge keeps the warning one', () => {
@@ -1233,7 +1238,7 @@ describe('renderProgress: the pipeline stage', () => {
   it('a failed run offers another start next to its log', () => {
     const s = fx('pipeline_running').snapshot;
     const h = render(Object.assign({}, s, { pipelineRun: Object.assign({}, s.pipelineRun, { status: 'completed', conclusion: 'failure' }) }));
-    assert.match(h, /<button type="button" class="btn btn--ghost" data-progress-run>Запустити ще раз<\/button>/);
+    assert.match(h, /<button type="button" class="btn btn--ghost" data-progress-run data-pipe-start="[^"]*">Запустити ще раз<\/button>/);
     assert.ok(h.includes(uk('add_progress.pipeline.failed.head')));
     assert.ok(h.includes('add-thread__stop--failed'));
   });
@@ -1242,7 +1247,7 @@ describe('renderProgress: the pipeline stage', () => {
     const s = fx('attention').snapshot;
     const h = render(Object.assign({}, s, { record: Object.assign({}, s.record, { verdict: 'failed' }), pipeline: true, pipelineRun: null }));
     assert.strictEqual(stops(h), 5);
-    assert.match(h, /class="btn btn--primary" data-progress-run>/);
+    assert.match(h, /class="btn btn--primary" data-progress-run data-pipe-start="[^"]*">/);
     assert.ok(h.includes(uk('add_progress.pipeline.offer_failed')));
     assert.ok(h.includes('href="#/review/' + s.talkId + '/findings"'));
     assert.strictEqual((h.match(/btn--primary/g) || []).length, 1);
@@ -1250,7 +1255,7 @@ describe('renderProgress: the pipeline stage', () => {
   });
 
   describe('while the EN check is still the page\'s subject', () => {
-    const START = /<button type="button" class="btn btn--ghost" data-progress-run>(<svg.*?<\/svg>)Запустити пайплайн<\/button>/;
+    const START = /<button type="button" class="btn btn--ghost" data-progress-run data-pipe-start="[^"]*">(<svg.*?<\/svg>)Запустити пайплайн<\/button>/;
 
     it('the start is a second action in its card: the way home stays the one primary', () => {
       const h = html('pipeline_early');
@@ -1284,7 +1289,7 @@ describe('renderProgress: the pipeline stage', () => {
       const s = fx('pipeline_early').snapshot;
       const h = render(Object.assign({}, s, { pipelineRun: pipeRun({ status: 'completed', conclusion: 'failure' }) }));
       assert.ok(h.includes('href="' + pipeRun().html_url + '"'));
-      assert.match(h, /class="btn btn--ghost" data-progress-run>Запустити ще раз<\/button>/);
+      assert.match(h, /class="btn btn--ghost" data-progress-run data-pipe-start="[^"]*">Запустити ще раз<\/button>/);
     });
 
     it('everyone else sees the same card without it', () => {

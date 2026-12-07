@@ -18,7 +18,7 @@ from tests.test_spa_auth_actions_e2e import (  # noqa: F401
     _wire_pipeline,
     server,
 )
-from tests.test_spa_operator_mode_e2e import OPERATOR, ROLES
+from tests.test_spa_operator_mode_e2e import OPERATOR, ROLES, TREE
 from tests.test_spa_operator_mode_e2e import _page as _operator_page
 
 pytestmark = pytest.mark.e2e
@@ -268,8 +268,8 @@ def _pipeline_run(status, conclusion=None):
 EN_CHECK_RUNNING = None
 
 
-def _operator_view(browser, calls, verdict, runs, roles=ROLES):
-    ctx, pg = _operator_page(browser, calls, OPERATOR, roles=roles)
+def _operator_view(browser, calls, verdict, runs, roles=ROLES, **page):
+    ctx, pg = _operator_page(browser, calls, OPERATOR, roles=roles, **page)
     _github(pg, merged=True)
     if verdict is not EN_CHECK_RUNNING:
         _en_check_finished(pg, verdict)
@@ -474,11 +474,17 @@ def _let_go(held, runs):
 def test_a_start_waiting_on_github_is_busy_and_opens_one_dialog(server, browser):  # noqa: F811
     ctx, pg = _operator_view(browser, [], "clean", runs=[])
     held = _hold_the_start(pg)
+    polls = []
+    pg.on("request", lambda req: polls.append(req.url) if "/pulls/9" in req.url or "created=" in req.url else None)
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
     pg.click("#add-progress [data-progress-run]")
-    busy = "#add-progress [data-progress-run][disabled][aria-busy='true']"
+    busy = "#add-progress [data-progress-run].btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
     pg.wait_for_selector(busy, timeout=5000)
+    before = len(polls)
+    pg.locator(busy).dispatch_event("click")
+    pg.wait_for_timeout(500)
+    assert len(polls) == before, "a click on a busy start asks GitHub nothing"
     pg.evaluate("addProgress.poller.repoll()")
     pg.wait_for_timeout(500)
     assert pg.locator(busy).count() == 1, "a poll that repaints the page keeps the start busy"
@@ -487,7 +493,9 @@ def test_a_start_waiting_on_github_is_busy_and_opens_one_dialog(server, browser)
     assert pg.locator(".sy-modal").count() == 1
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
-    pg.wait_for_selector("#add-progress [data-progress-run]:not([disabled])", timeout=5000)
+    pg.wait_for_selector(
+        "#add-progress [data-progress-run]:not(.btn--busy):not([aria-disabled]):not([aria-busy])", timeout=5000
+    )
     ctx.close()
 
 
@@ -504,6 +512,68 @@ def test_a_start_answered_after_the_view_was_left_opens_no_dialog(server, browse
     _let_go(held, [])
     pg.wait_for_timeout(1000)
     assert pg.locator(".sy-modal").count() == 0
+    ctx.close()
+
+
+TREE_WITH_TALK = {"sha": "op2", "tree": TREE["tree"] + [{"path": f"talks/{TALK}/meta.yaml", "type": "blob"}]}
+CARD_RUN = f".talk-item[data-talk-id='{TALK}'] .op-run-btn"
+BUSY = ".btn--busy[aria-disabled='true'][aria-busy='true']"
+IDLE = ":not(.btn--busy):not([aria-disabled]):not([aria-busy]):not([disabled])"
+
+
+@pytest.mark.parametrize("left", ["while_github_answers", "with_the_dialog_open"])
+def test_a_start_from_the_progress_page_frees_the_talks_card_when_it_ends(server, browser, left):  # noqa: F811
+    """The operator goes back to the index mid-start: the card drawn there is busy, and freed with the start."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[], tree=TREE_WITH_TALK)
+    held = _hold_the_start(pg) if left == "while_github_answers" else None
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.click("#add-progress [data-progress-run]")
+    if held is None:
+        pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    else:
+        pg.wait_for_selector("#add-progress [data-progress-run]" + BUSY, timeout=5000)
+    pg.evaluate("location.hash = '#/'")
+    pg.wait_for_selector(CARD_RUN + BUSY, state="attached", timeout=10000)
+    if held is None:
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    else:
+        _let_go(held, [])
+    pg.wait_for_selector(CARD_RUN + IDLE, state="attached", timeout=5000)
+    ctx.close()
+
+
+def test_the_progress_page_shows_a_start_begun_on_the_talks_card(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[], tree=TREE_WITH_TALK)
+    pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(CARD_RUN, timeout=10000)
+    held = _hold_the_start(pg)
+    pg.click(CARD_RUN)
+    pg.wait_for_selector(CARD_RUN + BUSY, timeout=5000)
+    pg.evaluate(f"location.hash = '#/add/progress/{TALK}/9'")
+    pg.wait_for_selector("#add-progress [data-progress-run]" + BUSY, timeout=10000)
+    _let_go(held, [])
+    pg.wait_for_selector("#add-progress [data-progress-run]" + IDLE, timeout=5000)
+    assert pg.locator(".sy-modal").count() == 0, "the card's start is not wanted on another page"
+    ctx.close()
+
+
+def test_a_start_opened_from_the_keyboard_gives_the_focus_back_when_the_dialog_closes(server, browser):  # noqa: F811
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.focus("#add-progress [data-progress-run]")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_timeout(500)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_selector("#add-progress [data-progress-run]" + IDLE, timeout=5000)
+    pg.wait_for_function(
+        "document.activeElement && document.activeElement.matches('[data-progress-run]')", timeout=5000
+    )
     ctx.close()
 
 
