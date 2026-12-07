@@ -103,7 +103,7 @@ describe('progressTimes: the wait between the verdict and the run', () => {
     assert.deepStrictEqual(times('pipeline_offer').gap, { since: EN_END });
   });
 
-  it('is not there for a start that came within a minute: the auto-start', () => {
+  it('is not there for a start within the page\'s own lag after the verdict', () => {
     assert.strictEqual(times('pipeline_auto_fired').gap, null);
   });
 
@@ -184,10 +184,14 @@ describe('renderProgress: the wait above the connector into the pipeline', () =>
     assert.ok(g && g.includes('data-since="' + EN_END + '"'), g);
   });
 
-  it('is not drawn for an auto-start, nor while a stored one is about to fire', () => {
+  it('is not drawn for an auto-start the open page fired at the verdict', () => {
     assert.strictEqual(gapOf(render('pipeline_auto_fired')), null);
+  });
+
+  it('ticks on while a stored choice waits to fire: a page reopened long after the verdict was a wait', () => {
     const intent = { autostart: { values: { talk_id: fx('pipeline_offer').snapshot.talkId, model: 'm' } } };
-    assert.strictEqual(gapOf(render('pipeline_offer', intent)), null);
+    const g = gapOf(render('pipeline_offer', intent));
+    assert.ok(g && g.includes('data-since="' + EN_END + '"'), g);
   });
 
   it('only one stop carries it', () => {
@@ -218,5 +222,166 @@ describe('renderProgress: a planned start draws its connector solid', () => {
     assert.ok(!planned(render('pipeline_early')));
     assert.ok(!planned(render('pipeline_offer')));
     assert.ok(!planned(render('pipeline_running', { autostart: { values: { model: 'm' } } })));
+  });
+});
+
+// ── Review round 1 ─────────────────────────────────────────────────────────
+const { fetchProgressSnapshot } = require('../site/js/add_progress');
+const yaml = require('../site/js/vendor/js-yaml.min.js');
+
+const iso = (hm) => '2026-12-06T' + hm + 'Z';
+const pipeRun = (id, over) => Object.assign({ id, html_url: 'https://github.com/x/actions/runs/' + id, status: 'completed',
+  conclusion: 'success', created_at: iso('10:40:00'), updated_at: iso('10:50:00'), head_sha: 'main4' }, over);
+const operatorWith = (over) => Object.assign({}, fx('pipeline_offer').snapshot, over);
+
+describe('the EN verdict\'s time', () => {
+  it('is when the record holding the verdict was written: a whisper that landed later brought it', () => {
+    const s = Object.assign({}, fx('attention').snapshot, { recordWrites: [iso('10:52:00'), iso('10:20:00')] });
+    const m = model('attention', s, { now: at('10:53:00') });
+    assert.strictEqual(m.stages[3].endedAt, at('10:52:00'));
+    assert.deepStrictEqual(progressTimes(m).total, { ms: at('10:52:00') - PR_AT });
+  });
+
+  it('is the newest write up to the end of the first run that ended: that run\'s own files rewrite the record', () => {
+    const s = Object.assign({}, fx('pipeline_done').snapshot, { recordWrites: [iso('11:35:00'), iso('10:29:30')] });
+    assert.strictEqual(model('pipeline_done', s).stages[3].endedAt, at('10:29:30'));
+  });
+
+  it('comes from the record\'s write when no check run was found', () => {
+    const s = operatorWith({ checkRun: null, recordWrites: [iso('10:29:30')] });
+    const m = model('pipeline_offer', s);
+    assert.strictEqual(m.verdict, 'clean');
+    assert.deepStrictEqual(progressTimes(m).total, { ms: at('10:29:30') - PR_AT });
+  });
+
+  it('unknown, with no check run and no write: the time to add the talk is not drawn, nor left ticking', () => {
+    const m = model('pipeline_offer', operatorWith({ checkRun: null }));
+    assert.strictEqual(m.verdict, 'clean');
+    assert.strictEqual(progressTimes(m).total, null);
+  });
+});
+
+describe('progressTimes: the run the pipeline stop shows', () => {
+  const TO_VERDICT = EN_END - PR_AT;
+  const withRuns = (runs, over) => operatorWith(Object.assign({ pipelineRun: runs[0], pipelineRuns: runs }, over));
+
+  it('a run that began and ended before the verdict adds nothing: never less than the time to add the talk', () => {
+    const early = pipeRun(14, { conclusion: 'failure', created_at: iso('10:10:00'), updated_at: iso('10:20:00') });
+    const r = progressTimes(model('pipeline_offer', withRuns([early])));
+    assert.deepStrictEqual(r.withPipeline, { ms: TO_VERDICT });
+    assert.strictEqual(r.gap, null);
+  });
+
+  it('a run going since before the verdict counts the wall clock from the PR', () => {
+    const going = pipeRun(14, { status: 'in_progress', conclusion: null, created_at: iso('10:20:00') });
+    assert.deepStrictEqual(progressTimes(model('pipeline_offer', withRuns([going]))).withPipeline, { since: PR_AT });
+  });
+
+  it('started again, only the latest run counts: the one before it falls inside the wait', () => {
+    const first = pipeRun(14, { conclusion: 'failure' });
+    const again = pipeRun(15, { created_at: iso('11:40:00'), updated_at: iso('11:50:00') });
+    const r = progressTimes(model('pipeline_offer', withRuns([again, first])));
+    assert.deepStrictEqual(r.gap, { ms: at('11:40:00') - EN_END });
+    assert.deepStrictEqual(r.withPipeline, { ms: TO_VERDICT + 10 * 60000 });
+  });
+
+  it('a run going after a failed one ticks from its own start', () => {
+    const first = pipeRun(14, { conclusion: 'failure' });
+    const again = pipeRun(15, { status: 'in_progress', conclusion: null, created_at: iso('11:40:00') });
+    const r = progressTimes(model('pipeline_offer', withRuns([again, first]), { now: at('11:45:00') }));
+    assert.deepStrictEqual(r.withPipeline, { since: at('11:40:00') - TO_VERDICT });
+  });
+
+  it('a run this tab just sent counts from the moment it was sent, before GitHub lists it', () => {
+    const first = pipeRun(14, { conclusion: 'failure' });
+    const sent = { since: at('11:00:00'), after: 14, run: { id: 0, status: 'queued', conclusion: null, html_url: '' } };
+    const r = progressTimes(model('pipeline_offer', withRuns([first]), { now: at('11:00:30'), dispatched: sent }));
+    assert.deepStrictEqual(r.withPipeline, { since: at('11:00:00') - TO_VERDICT });
+    assert.deepStrictEqual(r.gap, { ms: at('11:00:00') - EN_END });
+  });
+
+  it('a talk whose results are on main with no run listed waits on no one', () => {
+    const talk = Object.assign({}, fx('pipeline_offer').snapshot.talk, { _transcriptSha: { en: 't1', uk: 'u1' } });
+    const m = model('pipeline_offer', operatorWith({ talk, talkNow: talk }));
+    assert.strictEqual(m.stages[4].textKey, 'add_progress.pipeline.present');
+    assert.strictEqual(progressTimes(m).gap, null);
+    assert.strictEqual(progressTimes(m).withPipeline, null);
+  });
+});
+
+describe('the wait before an auto-start', () => {
+  const autoAfter = (ms) => operatorWith({ pipelineRun: pipeRun(14, { status: 'in_progress', conclusion: null,
+    created_at: new Date(EN_END + ms).toISOString() }) });
+
+  it('none for a run 30 s after the verdict: the open page\'s own lag', () => {
+    assert.strictEqual(progressTimes(model('pipeline_offer', autoAfter(30000), { now: EN_END + 60000 })).gap, null);
+  });
+
+  it('none for a run a minute and a half after it: a poll a minute apart, a throttled tab, the dispatch', () => {
+    assert.strictEqual(progressTimes(model('pipeline_offer', autoAfter(90000), { now: EN_END + 120000 })).gap, null);
+  });
+
+  it('25:00 for one fired when the page was reopened 25 minutes later: whoever started it, that was a wait', () => {
+    const m = model('pipeline_offer', autoAfter(25 * 60000), { now: EN_END + 26 * 60000 });
+    assert.deepStrictEqual(progressTimes(m).gap, { ms: 25 * 60000 });
+  });
+});
+
+describe('fetchProgressSnapshot: when the verdict was written, and every run', () => {
+  const API = 'https://api.github.com/repos/sy-tools/sy-subtitles';
+  const TALK_ID = '2003-12-25_Christmas-Puja';
+  const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
+  const META = "title: 'Christmas Puja'\ndate: '2003-12-25'\nlanguage: en\nvideos:\n- slug: Talk\n  title: 'Talk'\n";
+  const routes = (checkStatus, record, extra) => (extra || []).concat([
+    { match: '/pulls/2107/commits', payload: [{ sha: 'raw1' }, { sha: 'head2' }] },
+    { match: '/pulls/2107', payload: { number: 2107, html_url: 'https://github.com/sy-tools/sy-subtitles/pull/2107',
+      state: 'closed', merged: true, merged_at: iso('10:08:00'), merge_commit_sha: 'merge3',
+      head: { ref: 'add-talk/' + TALK_ID + '--t--1', sha: 'head2' }, created_at: iso('10:00:00') } },
+    { match: '/actions/workflows/new-talk.yml/runs', payload: { workflow_runs: [] } },
+    { match: '/actions/workflows/ci.yml/runs', payload: { workflow_runs: [] } },
+    { match: '/actions/workflows/source-check.yml/runs', payload: { workflow_runs: [
+      pipeRun(9, { head_sha: 'merge3', status: checkStatus, conclusion: checkStatus === 'completed' ? 'success' : null })] } },
+    { match: '/actions/runs/9/jobs', payload: { jobs: [] } },
+    { match: '/contents/source-check/', payload: { content: b64(JSON.stringify(record)) } },
+    { match: '/commits?sha=state', payload: [{ commit: { committer: { date: iso('10:52:00') } } },
+      { commit: { committer: { date: iso('10:20:00') } } }] },
+    { match: '/git/trees/', payload: { tree: [{ path: 'meta.yaml', sha: 'm1', type: 'blob' }] } },
+    { match: '/contents/talks/', payload: { content: b64(META) } },
+    { match: '/actions/workflows/subtitle-pipeline.yml/runs', payload: { workflow_runs: [
+      pipeRun(31, { display_title: '2001-01-01_Other | build' }),
+      pipeRun(22, { display_title: TALK_ID + ' | build', status: 'queued', conclusion: null }),
+      pipeRun(21, { display_title: TALK_ID + ' | translate', conclusion: 'failure' })] } },
+  ]);
+  const fetchWith = (list, calls) => async (url) => {
+    calls.push(url.replace(API, ''));
+    const r = list.find((x) => url.includes(x.match));
+    if (!r) throw new Error('unrouted: ' + url);
+    return new Response(JSON.stringify(r.payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const read = (list, calls) => fetchProgressSnapshot(API, 'gho_x', TALK_ID, 2107,
+    { fetchImpl: fetchWith(list, calls), parseYaml: yaml.load, pipeline: true });
+
+  it('asks the state branch when the record was written, since the merge, once the check run is over', async () => {
+    const calls = [];
+    const snap = await read(routes('completed', { verdict: 'clean', inputs: {} }), calls);
+    const asked = calls.find((u) => u.startsWith('/commits?'));
+    assert.ok(asked && asked.includes('sha=state') && asked.includes('path=' + encodeURIComponent('source-check/' + TALK_ID + '.json'))
+      && asked.includes('since=' + encodeURIComponent(iso('10:08:00'))), asked);
+    assert.deepStrictEqual(snap.recordWrites, [iso('10:52:00'), iso('10:20:00')]);
+  });
+
+  it('does not ask while the check run goes, nor for a record with no verdict', async () => {
+    for (const [status, record] of [['in_progress', { verdict: 'clean', inputs: {} }], ['completed', { inputs: {} }]]) {
+      const calls = [];
+      const snap = await read(routes(status, record), calls);
+      assert.ok(!calls.some((u) => u.startsWith('/commits?')), status);
+      assert.strictEqual(snap.recordWrites, null, status);
+    }
+  });
+
+  it('keeps every run of this talk since the merge, newest first', async () => {
+    const snap = await read(routes('completed', { verdict: 'clean', inputs: {} }), []);
+    assert.deepStrictEqual(snap.pipelineRuns.map((r) => r.id), [22, 21]);
+    assert.strictEqual(snap.pipelineRun.id, 22);
   });
 });

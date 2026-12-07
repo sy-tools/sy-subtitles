@@ -246,7 +246,9 @@ def test_a_failing_first_poll_says_it_is_retrying(server, browser):  # noqa: F81
     ctx.close()
 
 
-def _en_check_finished(pg, verdict):
+def _en_check_finished(pg, verdict, writes=()):
+    """`writes`: the dates the state branch wrote the talk's record at, newest first."""
+    writes = [{"commit": {"committer": {"date": d}}} for d in writes]
     tree = [{"path": "meta.yaml", "sha": "m1", "type": "blob"}]
     inputs = {f"talks/{TALK}/meta.yaml": "m1"}
     for slug in ("A", "B"):
@@ -257,6 +259,10 @@ def _en_check_finished(pg, verdict):
     pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": []}))
     pg.route("**/contents/source-check/*", lambda r: _json(r, {"content": record}))
     pg.route("**/git/trees/main:talks/**", lambda r: _json(r, {"tree": tree}))
+    pg.route(RECORD_WRITES, lambda r: _json(r, list(writes)))
+
+
+RECORD_WRITES = re.compile(r"/commits\?sha=state&")
 
 
 def _pipeline_run(status, conclusion=None):
@@ -870,6 +876,8 @@ def test_the_time_with_the_pipeline_and_the_wait_for_it_come_with_a_run_started_
     assert gap_box["y"] + gap_box["height"] <= nodes[0]["y"], "over the thread, clear of its nodes"
     middle = gap_box["x"] + gap_box["width"] / 2
     assert nodes[0]["x"] + nodes[0]["width"] < middle < nodes[1]["x"], "centred on the connector into the pipeline"
+    route = pg.locator("#add-progress .add-progress__route").bounding_box()
+    assert gap_box["y"] >= route["y"] - 0.5, "inside the thread's own box, not in the space between it and the header"
     ctx.close()
 
 
@@ -887,4 +895,18 @@ def test_the_wait_for_the_pipeline_fits_a_phone(server, browser):  # noqa: F811
         gap_box,
     )
     assert pg.evaluate("document.documentElement.scrollWidth") <= 320
+    ctx.close()
+
+
+def test_the_verdict_counts_from_the_record_a_later_check_run_wrote(server, browser):  # noqa: F811
+    """A talk that needed whisper has its verdict from the run after the whisper PR merged, not from the merge's."""
+    asked = []
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    _github(pg, merged=True)
+    _en_check_finished(pg, "clean", writes=["2026-12-06T10:30:00Z", "2026-12-06T10:01:00Z"])
+    pg.on("request", lambda req: asked.append(req.url) if RECORD_WRITES.search(req.url) else None)
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)
+    assert re.search(r"(Загалом|Total) 30:00$", _text(pg, TOTALS)), _text(pg, TOTALS)
+    assert asked and "since=2026-12-06T10%3A06%3A00Z" in asked[0], asked
     ctx.close()

@@ -17,6 +17,7 @@ var _ap = typeof module !== 'undefined' && module.exports
       expectedInputs: sc.expectedInputs, sourceCheckVerdict: sc.sourceCheckVerdict,
       getPipelineStages: require('./pipeline_stages').getPipelineStages,
       PIPELINE_WORKFLOW: pd.PIPELINE_WORKFLOW, latestRunsByTalk: pd.latestRunsByTalk, runState: pd.runState,
+      runTalkId: pd.runTalkId,
       withDispatchedRuns: pd.withDispatchedRuns, initialValues: pd.initialValues, buildPipelineInputs: pd.buildPipelineInputs,
     };
   })()
@@ -26,7 +27,7 @@ var _ap = typeof module !== 'undefined' && module.exports
     expectedInputs: expectedInputs, sourceCheckVerdict: sourceCheckVerdict,
     getPipelineStages: getPipelineStages,
     PIPELINE_WORKFLOW: PIPELINE_WORKFLOW, latestRunsByTalk: latestRunsByTalk, runState: runState,
-    withDispatchedRuns: withDispatchedRuns, initialValues: initialValues, buildPipelineInputs: buildPipelineInputs,
+    runTalkId: runTalkId, withDispatchedRuns: withDispatchedRuns, initialValues: initialValues, buildPipelineInputs: buildPipelineInputs,
   };
 
 // Mirrors TALK_ID_RE in tools/workflow_validation.py.
@@ -113,7 +114,7 @@ function _snapshot(api, token, talkId, pr, d, f) {
   var snap = {
     talkId: talkId, pr: pr, pull: null, commits: [],
     setupRun: null, setupFailedStep: null, ciRun: null,
-    checkRun: null, checkJobs: null, record: null, talk: null, fetchedAt: Date.now(),
+    checkRun: null, checkJobs: null, record: null, recordWrites: null, talk: null, fetchedAt: Date.now(),
   };
   var prev = d.previous;
   if (prev && prev.pull && prev.pull.merged) {
@@ -168,7 +169,7 @@ function _snapshot(api, token, talkId, pr, d, f) {
     });
 }
 
-var EN_CHECK_KEYS = ['checkRun', 'checkJobs', 'record', 'talk', 'talkMissing'];
+var EN_CHECK_KEYS = ['checkRun', 'checkJobs', 'record', 'recordWrites', 'talk', 'talkMissing'];
 
 function _hasPipelineStage(d) {
   return !!(typeof d.pipeline === 'function' ? d.pipeline() : d.pipeline);
@@ -243,7 +244,24 @@ function _fetchPipelineRun(get, talkId, snap) {
   return get('/actions/workflows/' + _ap.PIPELINE_WORKFLOW + '/runs?event=workflow_dispatch&per_page=100&created='
     + encodeURIComponent('>=' + snap.pull.merged_at))
     .then(function (runs) {
-      snap.pipelineRun = _runOf(_ap.latestRunsByTalk((runs && runs.workflow_runs) || [])[talkId]);
+      var list = (runs && runs.workflow_runs) || [];
+      snap.pipelineRun = _runOf(_ap.latestRunsByTalk(list)[talkId]);
+      snap.pipelineRuns = list.filter(function (r) { return _ap.runTalkId(r.display_title) === talkId; }).map(_runOf);
+    });
+}
+
+// The record carries no time of its own, and the merge's check run is not
+// always the one that wrote the verdict: a talk that needed whisper gets it
+// from a later run, once the whisper PR has merged. Its commits on `state` say
+// when each version was written. Asked only for a verdict the merge's run has
+// finished with, so a poll while the check runs costs nothing more.
+function _fetchRecordWrites(get, talkId, snap) {
+  var run = snap.checkRun;
+  if (!_ap.sourceCheckVerdict(snap.record) || (run && run.status !== 'completed')) return null;
+  return _orNullOn404(get('/commits?sha=state&per_page=100&path=' + encodeURIComponent('source-check/' + talkId + '.json')
+    + '&since=' + encodeURIComponent(snap.pull.merged_at)))
+    .then(function (commits) {
+      snap.recordWrites = (commits || []).map(function (c) { return c.commit.committer.date; });
     });
 }
 
@@ -264,6 +282,9 @@ function _fetchEnCheck(get, talkId, snap, parseYaml) {
     })
     .then(function (file) {
       snap.record = file && file.content ? JSON.parse(_ap.base64ToUtf8(file.content)) : null;
+      return _fetchRecordWrites(get, talkId, snap);
+    })
+    .then(function () {
       return Promise.all([
         _orNullOn404(get(_talkTreePath(talkId))),
         _orNullOn404(get('/contents/talks/' + encodeURIComponent(talkId) + '/meta.yaml?ref=main')),
@@ -450,6 +471,24 @@ function _verdictBeforePipeline(snap, talk) {
 // The verdicts the page shows in a colour of their own (renderProgress).
 var VERDICT_TONE = { attention: 'attention', failed: 'failed' };
 
+function _listedRuns(snap) {
+  return snap.pipelineRuns || (snap.pipelineRun ? [snap.pipelineRun] : []);
+}
+
+// The newest write of the record, but none after the first pipeline run had
+// ended: a run's files (captions) land on main then, and the record is written
+// again for them, on a later visit than the one that saw the verdict.
+// Without a write known, the merge's check run's end.
+function _verdictAt(snap) {
+  var writes = (snap.recordWrites || []).map(_ms);
+  if (!writes.length) return snap.checkRun ? _ms(snap.checkRun.updated_at) : null;
+  var ends = _listedRuns(snap).filter(function (r) { return r.status === 'completed'; })
+    .map(function (r) { return _ms(r.updated_at); });
+  var landed = ends.length ? Math.min.apply(null, ends) : Infinity;
+  var before = writes.filter(function (w) { return w <= landed; });
+  return before.length ? Math.max.apply(null, before) : Math.min.apply(null, writes);
+}
+
 function _enCheck(snap, st, now) {
   var pull = snap.pull, en = st[3];
   var run = snap.checkRun;
@@ -477,14 +516,14 @@ function _enCheck(snap, st, now) {
     return _model(st, 'failed', true, extra);
   }
   if (state === null && !hold) {
-    _set(en, 'done', 'en.nothing', { links: runLink, endedAt: run ? _ms(run.updated_at) : null });
+    _set(en, 'done', 'en.nothing', { links: runLink, endedAt: _verdictAt(snap) });
     return _model(st, 'done', true, Object.assign({ verdict: 'nothing' }, extra));
   }
   if (state !== 'pending' && state !== null && !hold) {
     var verdictLinks = state === 'clean' ? runLink
       : [{ kind: 'findings', href: _ap.findingsHref(snap.talkId) }].concat(runLink);
     _set(en, 'done', 'en.' + state, { params: { verdict: state }, links: verdictLinks,
-      endedAt: run ? _ms(run.updated_at) : null, tone: VERDICT_TONE[state] || null });
+      endedAt: _verdictAt(snap), tone: VERDICT_TONE[state] || null });
     return _model(st, state === 'clean' ? 'done' : 'attention', true, Object.assign({ verdict: state }, extra));
   }
   if (!run && now - _ms(pull.merged_at) > CHECK_START_MS) {
@@ -800,37 +839,43 @@ function _stageTime(stage, now) {
   return '';
 }
 
-// A start this soon after the verdict was the auto-start's, not a wait on anyone.
-var GAP_SHOWN_MS = 60 * 1000;
+// The page's own lag in starting a run it was open for at the verdict: it
+// learns of the verdict at its next poll (once a minute while the check is
+// idle, and later in a background tab the browser throttles), then the
+// dispatch, then GitHub creating the run. A wait shorter than that is the
+// page's, not anyone's; one that is longer is shown whoever started the run.
+var GAP_SHOWN_MS = 2 * 60 * 1000;
 
 // The clocks the page keeps beside the stages': the time to add the talk (the
-// PR's creation to the EN verdict), that time with the pipeline run's own (the
-// wait for the start left out), and that wait. Each is null, or { ms } once it
-// has ended, or { since } while it runs: the page ticks now − since, so a
-// running sum is a start shifted back by what it adds.
+// PR's creation to the EN verdict), that time with the pipeline run's own, and
+// the wait from the verdict to that run. Each is null, or { ms } once it has
+// ended, or { since } while it runs: the page ticks now − since, so a running
+// sum is a start shifted back by what it adds.
+// The run is the one the pipeline stop shows, the latest: the owner's choice.
+// A run before it (one that failed, then started again) is no part of the time
+// with the pipeline and falls inside the wait.
 function progressTimes(model) {
   var start = model.stages[0].startedAt;
   var times = { total: null, withPipeline: null, gap: null };
   if (!start) return times;
   var enEnd = model.verdict ? model.stages[3].endedAt : null;
-  // A view that ended without a verdict has no end to stop at.
+  // A view that ended without a verdict, or a verdict of unknown time, has no end to stop at.
   if (enEnd) times.total = { ms: enEnd - start };
   else if (!model.verdict && !model.terminal) times.total = { since: start };
 
   var last = model.stages[model.stages.length - 1];
   if (last.key !== PIPELINE_STAGE || !enEnd) return times;
-  var run = last.startedAt ? last : null;
-  if (!run) {
+  if (!last.startedAt) {
     if (last.state === 'offer') times.gap = { since: enEnd };
     return times;
   }
-  // A run begun before the verdict overlaps the check: the wall clock from the
-  // PR counts every moment once.
-  var before = run.startedAt < enEnd;
-  var shift = before ? 0 : enEnd - start;
-  var from = before ? start : run.startedAt;
-  times.withPipeline = run.endedAt ? { ms: run.endedAt - from + shift } : { since: from - shift };
-  var gap = run.startedAt - enEnd;
+  // What the run spent before the verdict is in the time to it already: it
+  // counts from the verdict on, so nothing is counted twice and the sum is
+  // never less than the time to add the talk.
+  var counted = enEnd - start;
+  var from = Math.max(last.startedAt, enEnd);
+  times.withPipeline = last.endedAt ? { ms: counted + Math.max(0, last.endedAt - from) } : { since: from - counted };
+  var gap = last.startedAt - enEnd;
   if (gap >= GAP_SHOWN_MS) times.gap = { ms: gap };
   return times;
 }
@@ -882,12 +927,11 @@ function renderProgress(model, view) {
   var autoStartable = autoStartOffered(model);
   var intended = !!(v.autostart && v.autostart.values);
   var autoStartOn = autoStartable && intended;
-  // A choice still stored at the verdict is about to fire: the start is as
-  // planned, and no one is being waited on.
+  // A choice still stored at the verdict is about to fire: the start is as planned.
   var firing = intended && !!pipelineStage && pipelineStage.state === 'offer' && !!model.verdict;
   var planned = autoStartOn || firing;
   var times = progressTimes(model);
-  var gap = times.gap && !firing
+  var gap = times.gap
     ? '<span class="add-thread__gap">' + say('add_progress.gap') + ' ' + _clock('add-thread__gap-time', times.gap, v.now) + '</span>'
     : '';
 
