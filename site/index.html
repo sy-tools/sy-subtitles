@@ -7221,16 +7221,23 @@ function sendReviewClaim(talkId, user, token) {
 
 SPA.ghLogin = function() {
   var state = makeAuthState();
+  var verifier = makeCodeVerifier();
   try {
     sessionStorage.setItem('sy_gh_state', state);
+    sessionStorage.setItem('sy_gh_verifier', verifier);
     // App params can't ride in redirect_uri (exact-match rule) — they are
     // restored from here on the way back, before deriveRepo runs. The hash
     // route rides along too, so login returns to the page the user left.
     sessionStorage.setItem('sy_gh_return', location.search);
     sessionStorage.setItem('sy_gh_return_hash', location.hash);
   } catch (e) {}
-  location.href = buildAuthorizeUrl(ghClientId(), state,
-    buildRedirectUri(location.origin, location.pathname));
+  codeChallenge(verifier).then(function(challenge) {
+    location.href = buildAuthorizeUrl(ghClientId(), state,
+      buildRedirectUri(location.origin, location.pathname), challenge);
+  }, function(err) {
+    console.warn('GitHub sign-in could not start:', err);
+    showToast(t('auth.error_exchange'));
+  });
 };
 
 SPA.ghAccountMenu = function() {
@@ -7258,9 +7265,12 @@ function handleAuthCallback() {
   try { errParam = new URLSearchParams(search).get('error'); } catch (e) {}
   if (!params && !errParam) return;
   var saved = null;
+  var verifier = null;
   try {
     saved = sessionStorage.getItem('sy_gh_state');
+    verifier = sessionStorage.getItem('sy_gh_verifier');
     sessionStorage.removeItem('sy_gh_state');
+    sessionStorage.removeItem('sy_gh_verifier');
   } catch (e) {}
   history.replaceState(null, '', location.pathname + stripAuthParams(search) + location.hash);
   if (errParam) {
@@ -7272,7 +7282,7 @@ function handleAuthCallback() {
     showToast(t('auth.error_state'));
     return;
   }
-  exchangeCode(ghExchangeUrl(), params.code)
+  exchangeCode(ghExchangeUrl(), params.code, null, verifier)
     .then(function(token) {
       return getViewer(token).then(function(user) {
         saveAuth(token, user);

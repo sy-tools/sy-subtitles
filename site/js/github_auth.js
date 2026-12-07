@@ -18,11 +18,39 @@ function makeAuthState(getRandomValues) {
   return hex;
 }
 
-function buildAuthorizeUrl(clientId, state, redirectUri) {
+function base64url(bytes) {
+  var bin = '';
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// PKCE (RFC 7636): the code GitHub hands back can be redeemed only with this
+// tab's verifier. The exchange Worker answers any origin-header-bearing caller,
+// so without it a code that leaked (a log, a shared screen) is a token.
+// 32 random bytes: a 43-char verifier, the RFC's minimum length.
+function makeCodeVerifier(getRandomValues) {
+  var rng = getRandomValues || function (a) { return crypto.getRandomValues(a); };
+  var bytes = new Uint8Array(32);
+  rng(bytes);
+  return base64url(bytes);
+}
+
+// S256, the one method GitHub accepts.
+function codeChallenge(verifier) {
+  var data = new TextEncoder().encode(verifier);
+  return crypto.subtle.digest('SHA-256', data).then(function (hash) {
+    return base64url(new Uint8Array(hash));
+  });
+}
+
+function buildAuthorizeUrl(clientId, state, redirectUri, challenge) {
   return 'https://github.com/login/oauth/authorize'
     + '?client_id=' + encodeURIComponent(clientId)
     + '&state=' + encodeURIComponent(state)
-    + '&redirect_uri=' + encodeURIComponent(redirectUri);
+    + '&redirect_uri=' + encodeURIComponent(redirectUri)
+    + (challenge
+      ? '&code_challenge=' + encodeURIComponent(challenge) + '&code_challenge_method=S256'
+      : '');
 }
 
 function parseAuthCallback(search) {
@@ -103,6 +131,8 @@ function hasNoWrite(storage) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     makeAuthState: makeAuthState,
+    makeCodeVerifier: makeCodeVerifier,
+    codeChallenge: codeChallenge,
     buildAuthorizeUrl: buildAuthorizeUrl,
     parseAuthCallback: parseAuthCallback,
     isValidAuthCallback: isValidAuthCallback,

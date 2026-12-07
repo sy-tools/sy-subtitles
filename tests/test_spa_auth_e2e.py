@@ -259,6 +259,49 @@ def test_login_roundtrip_returns_to_the_page_the_user_left(hooks_only_server, br
     ctx.close()
 
 
+def test_login_binds_the_code_to_this_tab_with_pkce(hooks_only_server, browser):
+    """The authorize request carries an S256 challenge, and the exchange
+    sends the verifier it was derived from: GitHub redeems the code only with
+    it, so a code that leaks from the URL is no token on its own."""
+    import base64
+    import hashlib
+    from urllib.parse import parse_qs, urlparse
+
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    _route_github(pg, hooks_only_server)
+    seen = {}
+
+    def authorize(route):
+        q = parse_qs(urlparse(route.request.url).query)
+        seen["authorize"] = q
+        target = q["redirect_uri"][0] + "?code=c1&state=" + q["state"][0]
+        route.fulfill(
+            status=200, content_type="text/html", body=f"<script>location.replace({json.dumps(target)})</script>"
+        )
+
+    def exchange(route):
+        seen["exchange"] = json.loads(route.request.post_data or "{}")
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"token": "gho_e2e"}))
+
+    pg.route("https://github.com/login/oauth/authorize*", authorize)
+    pg.route(EXCHANGE_URL, exchange)
+    pg.goto(f"{hooks_only_server}/index.html?repo=sy-tools%2Fsy-subtitles")
+    pg.wait_for_selector("#gh-login-btn", state="visible", timeout=10000)
+    pg.click("#gh-login-btn")
+    pg.wait_for_selector("#gh-avatar", state="visible", timeout=10000)
+
+    q = seen["authorize"]
+    assert q.get("code_challenge_method") == ["S256"]
+    verifier = seen["exchange"].get("code_verifier", "")
+    assert len(verifier) >= 43
+    digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    assert q.get("code_challenge") == [digest]
+    assert seen["exchange"]["code"] == "c1"
+    assert pg.evaluate("sessionStorage.getItem('sy_gh_verifier')") is None, "the verifier is one-shot"
+    ctx.close()
+
+
 def test_foreign_state_url_does_not_consume_the_return_stash(auth_server, auth_page):
     """An abandoned login leaves the return stash in sessionStorage. A later
     URL carrying an UNRELATED ?state= (a pasted link, a foreign App-install

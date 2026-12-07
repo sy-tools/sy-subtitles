@@ -2,6 +2,9 @@
 
 The review SPA signs users in via a GitHub App; a Cloudflare Worker
 (`workers/oauth-exchange/`) swaps the OAuth `code` for a user token.
+The sign-in carries a `state` (CSRF) and a PKCE S256 challenge, so a `code`
+can be redeemed only together with the verifier kept in the tab that started
+it: the Worker's `Origin` check stops other sites in a browser, not a script.
 Until these steps are done, `APP_GH_CLIENT_ID` in `site/index.html` stays
 empty and the sign-in UI is hidden.
 
