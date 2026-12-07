@@ -44,7 +44,7 @@ function progressHash(talkId, pr) {
 }
 
 // The fields source_check_view.js expectedInputs() reads, from the talk's own
-// subtree. Path rules mirror buildManifest() in index.html.
+// subtree. Path rules mirror buildManifest() in manifest_build.js.
 function talkInputsFromTree(talkId, entries, meta) {
   var m = meta || {};
   var talk = {

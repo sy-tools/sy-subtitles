@@ -82,6 +82,7 @@ var SHELL_ASSETS = [
   'js/sync_status_view.js',
   'js/my_work.js',
   'js/operator.js',
+  'js/manifest_build.js',
   'js/burn_geometry.js',
   'js/burn_below.js',
   'js/burn_video.js',
