@@ -29,6 +29,7 @@ TEXTS = [
     "true",
     "12-07-1986",
     ("word " * 60).strip()[:199] + "…",
+    "control \x7f and \x85 next \x9f line \ufffe end",
 ]
 
 

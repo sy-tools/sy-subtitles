@@ -108,6 +108,21 @@ describe('applySourceAcceptPackage', () => {
     assert.deepStrictEqual(jsyaml.load(out).subtitle_omit, ['(сміх)']);
   });
 
+  it('keeps_a_comment_that_belongs_to_the_next_key', () => {
+    const tail = '\n# The video shows the dog.\nsubtitle_omit:\n- (laugh)\n';
+    const meta = HEAD + 'source_check:\n  accept:\n  - kind: not_in_video\n    text: a b c\n    reason: r\n' + tail;
+    const out = applySourceAcceptPackage(meta, { accept: [decl('one two three')], revoke: [] });
+    assert.ok(out.endsWith('    by_id: 42\n' + tail), out);
+  });
+
+  it('control_characters_are_escaped_for_pyyaml', () => {
+    const text = 'a\u007fb\u0085c\u009fd\ufffee one two';
+    const out = applySourceAcceptPackage(HEAD, { accept: [decl(text, { reason: 'r\u0080' })], revoke: [] });
+    assert.ok(!/[\u007f-\u009f\ufffe\uffff]/.test(out), JSON.stringify(out));
+    assert.strictEqual(accepted(out)[0].text, text);
+    assert.strictEqual(accepted(out)[0].reason, 'r\u0080');
+  });
+
   it('bytes_outside_the_block_are_identical', () => {
     const before = '# a comment\ntitle:   "Spaced"   # trailing\n';
     const after = 'videos:\n- slug: Talk\n';

@@ -32,8 +32,8 @@ function _isMapping(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }
 
-// [start, end) of the block's lines; blank lines before the next key stay
-// outside it, so the spacing between blocks is not the rewrite's to change.
+// [start, end) of the block's lines. Blank lines and column-0 comments before
+// the next key stay outside it: they belong to that key, not to this block.
 function _blockRange(lines) {
   var start = -1;
   for (var i = 0; i < lines.length; i++) {
@@ -42,7 +42,7 @@ function _blockRange(lines) {
   if (start === -1) return null;
   var end = start + 1;
   while (end < lines.length && !/^[^\s#]/.test(lines[end])) end++;
-  while (end > start + 1 && lines[end - 1].trim() === '') end--;
+  while (end > start + 1 && (lines[end - 1].trim() === '' || /^#/.test(lines[end - 1]))) end--;
   return [start, end];
 }
 
@@ -59,13 +59,23 @@ function _entries(blockText) {
   return block.accept;
 }
 
-// JSON is YAML: a double-quoted JSON string survives any text a finding holds.
+// JSON is YAML, except for what PyYAML refuses to read (DEL, C1 controls,
+// U+FFFE/FFFF) or folds (U+0085 into a space): those are written as \u
+// escapes, which both parsers read back as the same character.
+var _PYYAML_UNSAFE = /[\u007f-\u009f\ufffe\uffff]/g;
+
+function _quoted(v) {
+  return JSON.stringify(v).replace(_PYYAML_UNSAFE, function (c) {
+    return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4);
+  });
+}
+
 function _entryLines(entry) {
   var keys = SOURCE_ACCEPT_KEYS.filter(function (k) { return k in entry; })
     .concat(Object.keys(entry).filter(function (k) { return SOURCE_ACCEPT_KEYS.indexOf(k) === -1; }));
   return keys.map(function (k, i) {
     var v = entry[k];
-    var value = typeof v === 'number' || typeof v === 'boolean' || v === null ? String(v) : JSON.stringify(v);
+    var value = typeof v === 'number' || typeof v === 'boolean' || v === null ? String(v) : _quoted(v);
     return (i === 0 ? '  - ' : '    ') + k + ': ' + value;
   });
 }
