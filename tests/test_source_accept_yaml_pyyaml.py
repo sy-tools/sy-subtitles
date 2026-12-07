@@ -77,3 +77,28 @@ def test_a_revocation_removes_what_pyyaml_reads_back():
     revoke = [{"kind": "not_in_video", "video": None, "text": TEXTS[1]}]
     out = apply_in_node(added, {"accept": [], "revoke": revoke})
     assert [e["text"] for e in yaml.safe_load(out)["source_check"]["accept"]] == [TEXTS[0], TEXTS[2]]
+
+
+def js_tokens(texts):
+    script = (
+        "const m = require(process.argv[1]);"
+        "const texts = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+        "process.stdout.write(JSON.stringify(texts.map(m.sourceTokens)));"
+    )
+    state = ROOT / "site" / "js" / "source_accept_state.js"
+    done = subprocess.run(
+        ["node", "-e", script, str(state)], input=json.dumps(texts), capture_output=True, text=True, check=True
+    )
+    return json.loads(done.stdout)
+
+
+def test_the_spa_counts_words_as_the_checker_does():
+    texts = [
+        *TEXTS,
+        "It’s <i>Shri</i> Mataji",
+        "Матаджі́ {\\i1}x{\\i0}",
+        "uh, yes.",
+        "don't_stop 3rd",
+        "Café naïve Ⅻ ﬁne",
+    ]
+    assert js_tokens(texts) == [tokens(text) for text in texts]

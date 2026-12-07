@@ -179,6 +179,7 @@ describe('sourceFindingsView', () => {
     assert.deepStrictEqual(view.open[0], {
       kind: 'not_in_video', line: 3, lineEnd: 5, text: 'A passage no video carries', video: 'A',
       atMs: 139336, clock: '2:19', witness: 'srt+whisper', accepted: null, seekable: true,
+      acceptedBy: null, acceptedDeclarations: [],
     });
     assert.deepStrictEqual(view.open.map((r) => r.seekable), [true, false, false]);
     assert.strictEqual(view.open[1].clock, '');
@@ -190,6 +191,17 @@ describe('sourceFindingsView', () => {
       finding({ line: 1, video: 'A' }), finding({ line: 2, video: 'B' }),
     ] }), tk, (slug) => slug === 'B');
     assert.deepStrictEqual(view.open.map((r) => [r.video, r.seekable]), [['A', false], ['B', true]]);
+  });
+
+  it('carries who accepted a finding and the declarations that accept it', () => {
+    const tk = talk();
+    const decls = [{ kind: 'not_in_video', video: null, text: 'end of side one' }];
+    const view = sourceFindingsView(report(tk, { findings: [
+      finding({ line: 5, accepted: 'tape note', accepted_by: { login: 'tester', id: 42 }, accepted_declarations: decls }),
+      finding({ line: 6, accepted: 'hand note', accepted_by: null, accepted_declarations: 'junk' }),
+    ] }), tk);
+    assert.deepStrictEqual(view.declared.map((r) => [r.acceptedBy, r.acceptedDeclarations]),
+      [[{ login: 'tester', id: 42 }, decls], [null, []]]);
   });
 
   it('carries the notes of a check that was made, and which videos had no EN subtitles', () => {

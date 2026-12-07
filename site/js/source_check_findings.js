@@ -50,6 +50,8 @@ function _findingRow(f, playable) {
     clock: atMs === null ? '' : findingClock(atMs),
     witness: f.witness,
     accepted: f.accepted == null ? null : f.accepted,
+    acceptedBy: f.accepted_by && typeof f.accepted_by === 'object' ? f.accepted_by : null,
+    acceptedDeclarations: Array.isArray(f.accepted_declarations) ? f.accepted_declarations : [],
     seekable: video !== null && atMs !== null && (!playable || !!playable(video)),
   };
 }

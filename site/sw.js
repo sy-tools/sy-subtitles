@@ -53,6 +53,7 @@ var SHELL_ASSETS = [
   'js/add_progress.js',
   'js/source_check_findings.js',
   'js/source_accept_yaml.js',
+  'js/source_accept_state.js',
   'js/offline_fallback.js',
   'js/talk_slug.js',
   'js/text_sanitize.js',
