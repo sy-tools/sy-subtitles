@@ -62,7 +62,7 @@ function _entries(blockText) {
 // JSON is YAML, except for what PyYAML refuses to read (DEL, C1 controls,
 // U+FFFE/FFFF) or folds (U+0085 into a space): those are written as \u
 // escapes, which both parsers read back as the same character.
-var _PYYAML_UNSAFE = /[\u007f-\u009f\ufffe\uffff]/g;
+var _PYYAML_UNSAFE = /[\u007f-\u009f\ufffe-\uffff]/g;
 
 function _quoted(v) {
   return JSON.stringify(v).replace(_PYYAML_UNSAFE, function (c) {
