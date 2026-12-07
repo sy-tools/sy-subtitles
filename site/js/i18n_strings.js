@@ -553,6 +553,9 @@ var I18N = {
     'add_progress.autostart.failed': 'Автозапуск не відбувся: {reason}. Запустіть пайплайн кнопкою.',
     'add_progress.autostart.refused': 'Автозапуск не відбувся: для промови вже йшов запуск.',
     'add_progress.autostart.cancelled': 'Автозапуск скасовано: PR закрили без злиття, тож промова не потрапила в main.',
+    'add_progress.autostart.not_added': 'Автозапуск скасовано: цей PR не додає цю промову, тож через нього вона в main не потрапить.',
+    'add_progress.autostart.read_failed': 'Не вдалося прочитати файли промови й робочого процесу, щоб заповнити налаштування',
+    'add_progress.autostart.not_saved': 'Автозапуск не збережено',
     'add_progress.autostart.title': 'Автозапуск пайплайна: {talk}',
     'add_progress.autostart.save': 'Зберегти для автозапуску',
     'add_progress.poll_failed': 'Не вдалося отримати стан з GitHub — пробуємо ще раз.'
@@ -1106,6 +1109,9 @@ var I18N = {
     'add_progress.autostart.failed': 'Auto-start did not run: {reason}. Start the pipeline with the button.',
     'add_progress.autostart.refused': 'Auto-start did not run: the talk already had a run going.',
     'add_progress.autostart.cancelled': 'Auto-start was cancelled: the PR was closed without being merged, so the talk did not reach main.',
+    'add_progress.autostart.not_added': 'Auto-start was cancelled: this PR does not add this talk, so the talk will not reach main through it.',
+    'add_progress.autostart.read_failed': 'Could not read the talk’s files and the workflow to fill in the settings',
+    'add_progress.autostart.not_saved': 'Auto-start was not saved',
     'add_progress.autostart.title': 'Auto-start the pipeline: {talk}',
     'add_progress.autostart.save': 'Save for auto-start',
     'add_progress.poll_failed': 'Could not get the state from GitHub — trying again.'

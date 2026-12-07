@@ -288,6 +288,41 @@ describe('renderProgress: the auto-start', () => {
       assert.ok(h.includes('class="add-autostart__problem"'), h);
       assert.ok(h.includes(esc(I18N.uk['add_progress.autostart.cancelled'])));
     });
+
+    const ended = () => {
+      const notAddTalk = operator('stage2', { commits: ['raw1'] });
+      notAddTalk.setupRun = Object.assign({}, notAddTalk.setupRun, { status: 'completed', conclusion: 'success' });
+      const other = operator('stage2');
+      other.pull = Object.assign({}, other.pull, { head_ref: 'add-talk/2001-01-01_Other--x--1' });
+      return { 'not an add-talk PR': notAddTalk, 'another talk\'s PR': other, 'no such PR': Object.assign(operator('stage2'), { missing: true }) };
+    };
+
+    it('a choice made before the merge is spent when the view ends without it: the PR will not bring the talk', () => {
+      const intent = { values: { model: 'x' } };
+      for (const [why, snapshot] of Object.entries(ended())) {
+        const m = deriveStages(snapshot, fx('stage2').opts);
+        assert.strictEqual(m.terminal, true, why);
+        assert.strictEqual(autoStartAction(m, intent), 'drop', why);
+      }
+    });
+
+    it('and the stage says so, truthfully for a PR that does not add the talk', () => {
+      const snapshot = ended()['not an add-talk PR'];
+      const h = draw(snapshot, 'stage2', { autostartProblem: { key: 'not_added' } });
+      assert.ok(h.includes(esc(I18N.uk['add_progress.autostart.not_added'])), h);
+      assert.ok(!draw(operator('stage2'), 'stage2', { autostartProblem: { key: 'not_added' } }).includes('add-autostart__problem'),
+        'not while the PR may still bring the talk');
+    });
+
+    it('is not offered while a run started before the verdict has failed: its start is there', () => {
+      const s = fx('pipeline_early').snapshot;
+      const failedEarly = Object.assign({}, s, { pipelineRun: Object.assign({}, fx('pipeline_running').snapshot.pipelineRun,
+        { status: 'completed', conclusion: 'failure' }) });
+      const m = deriveStages(failedEarly, fx('pipeline_early').opts);
+      assert.strictEqual(m.stages[4].state, 'failed');
+      assert.strictEqual(m.verdict, null);
+      assert.strictEqual(box(draw(failedEarly, 'pipeline_early')), undefined);
+    });
   });
 
   it('an auto-start that could not run says why on the stage, next to the start', () => {
@@ -300,7 +335,7 @@ describe('renderProgress: the auto-start', () => {
   it('its strings are there in both languages', () => {
     for (const k of ['add_progress.autostart.label', 'add_progress.autostart.chosen', 'add_progress.autostart.failed',
       'add_progress.autostart.refused', 'add_progress.autostart.save', 'add_progress.autostart.unsaved',
-      'add_progress.note.autostart', 'add_progress.note.autostart_stalled', 'add_progress.autostart.cancelled']) {
+      'add_progress.note.autostart', 'add_progress.note.autostart_stalled', 'add_progress.autostart.cancelled', 'add_progress.autostart.not_added']) {
       assert.ok(PROGRESS_STRING_KEYS.includes(k), k);
       assert.ok(I18N.uk[k] && I18N.en[k], k);
     }

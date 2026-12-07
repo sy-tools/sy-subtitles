@@ -730,3 +730,53 @@ def test_before_the_merge_the_dialog_takes_its_defaults_from_the_pr_head(server,
     _open_choice(pg)
     assert not pg.is_checked(".sy-modal [data-pipe-input='whisper']"), "the PR head has whisper for both videos"
     ctx.close()
+
+
+def test_a_choice_made_during_setup_is_cancelled_when_the_pr_turns_out_not_to_add_the_talk(server, browser):  # noqa: F811
+    calls = []
+    ctx, pg = _before_the_merge(browser, calls, setup_running=True)
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    _choose(pg)
+    pg.route("**/actions/workflows/new-talk.yml/runs*", lambda r: _json(r, {"workflow_runs": [_run(11, "raw1")]}))
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_selector("#add-progress .add-autostart__problem", timeout=5000)
+    problem = pg.locator("#add-progress .add-autostart__problem").inner_text()
+    assert "не додає" in problem or "does not add" in problem, problem
+    assert pg.locator(BOX).count() == 0
+    assert _kept(pg) is None
+    assert not _dispatches(calls)
+    ctx.close()
+
+
+TOAST = "document.getElementById('toast').textContent"
+
+
+def test_a_settings_read_refused_says_what_could_not_be_read(server, browser):  # noqa: F811
+    ctx, pg = _before_the_merge(browser, [])
+    pg.route("**/git/trees/head2:talks/**", lambda r: _json(r, {"message": "Resource not accessible"}, 403))
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    pg.click(BOX)
+    pg.wait_for_function(f"{TOAST}.includes('Resource not accessible')", timeout=5000)
+    toast = pg.evaluate(TOAST)
+    assert "файли промови" in toast or "talk’s files" in toast, toast
+    assert "Actions" not in toast and "pipeline" not in toast.lower(), "nothing was being started: " + toast
+    assert pg.locator(".sy-modal .pipe-form").count() == 0
+    assert not pg.is_checked(BOX)
+    ctx.close()
+
+
+def test_a_settings_read_with_an_expired_session_signs_out_as_everywhere(server, browser):  # noqa: F811
+    ctx, pg = _before_the_merge(browser, [])
+    pg.route("**/git/trees/head2:talks/**", lambda r: _json(r, {"message": "Bad credentials"}, 401))
+    pg.goto(f"{server}{SPA_URL}{PROGRESS}")
+    pg.wait_for_selector(BOX, timeout=10000)
+    pg.click(BOX)
+    pg.wait_for_function(
+        f"['Сесія GitHub недійсна', 'GitHub session invalid'].some((t) => {TOAST}.includes(t))", timeout=5000
+    )
+    pg.wait_for_selector('#add-progress a[href="https://github.com/sy-tools/sy-subtitles/pull/9"]', timeout=5000)
+    assert pg.evaluate("localStorage.getItem('sy_gh_token')") is None
+    assert pg.locator(BOX).count() == 0
+    ctx.close()

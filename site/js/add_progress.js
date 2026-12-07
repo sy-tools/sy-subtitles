@@ -577,13 +577,17 @@ function progressPipelineStages(talk) {
 
 // The model's word on a stored auto-start: 'fire', 'drop', or null (wait).
 // It waits until the operator's stage is live (after the merge, roles read):
-// the stage still waiting, or a view without it, decides nothing. It fires on any
-// verdict, as asked. Anything but the offer of a start means a run exists or
-// has left its results (or the talk is gone): the choice is spent.
+// the stage still waiting, or a view without it, decides nothing, unless the
+// view has ended there (a PR that does not add the talk, another talk's PR, no
+// such PR): the talk will not reach main through it, and the choice is spent,
+// lest a PR merged one day anyway fire it unseen. It fires on any verdict, as
+// asked. Anything but the offer of a start means a run exists or has left its
+// results (or the talk is gone, or the PR was closed): the choice is spent.
 function autoStartAction(model, intent) {
   if (!intent || !model) return null;
   var stage = model.stages[model.stages.length - 1];
-  if (stage.key !== PIPELINE_STAGE || stage.state === 'waiting') return null;
+  if (stage.key !== PIPELINE_STAGE) return null;
+  if (stage.state === 'waiting') return model.terminal ? 'drop' : null;
   if (stage.state !== 'offer') return 'drop';
   return model.verdict ? 'fire' : null;
 }
@@ -658,7 +662,11 @@ function autoStartPayload(inputs, values, talkId) {
 // The steps, in the order the run's name gives them (run-name in subtitle-pipeline.yml).
 var AUTOSTART_STEPS = ['whisper', 'translate', 'review', 'build'];
 
-var PROBLEM_STAGE = { cancelled: 'skipped' };
+// A cancelled choice is said where the view ended: the pipeline stage skipped
+// with a PR closed unmerged, still waiting in a view that has ended when the
+// PR does not add the talk.
+var PROBLEM_STAGE = { cancelled: 'skipped', not_added: 'waiting' };
+var PROBLEM_ENDED = { not_added: true };
 
 function autoStartSummary(values) {
   return { model: String(values.model || ''),
@@ -721,7 +729,7 @@ var PROGRESS_STRING_KEYS = [].concat(
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
     'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart', 'note.autostart_stalled', 'stamp',
     'trail.title', 'step_of', 'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused',
-    'autostart.title', 'autostart.save', 'autostart.unsaved', 'autostart.cancelled']
+    'autostart.title', 'autostart.save', 'autostart.unsaved', 'autostart.cancelled', 'autostart.not_added']
     .map(function (k) { return 'add_progress.' + k; }),
   [START_LABEL_KEY]
 );
@@ -886,8 +894,8 @@ function renderProgress(model, view) {
   // A leading start is its stage's first link, and goes before the way home.
   var actions = startLeads ? own.slice(0, 1).concat(home, own.slice(1))
     : home.concat(pipelineAside ? actionsOf(pipelineAside) : [], own);
-  // The auto-start is chosen beside the early start, and only there: once the
-  // EN check has its verdict the start itself is the next step.
+  // Offered in the card of whichever stage the page is on, until the EN check
+  // has its verdict: the start itself is the next step then (autoStartOffered).
   var autoStartable = autoStartOffered(model);
   var autoStartOn = autoStartable && !!(v.autostart && v.autostart.values);
   var autoStart = '';
@@ -905,6 +913,7 @@ function renderProgress(model, view) {
   // it); a choice cancelled with the PR, while the stage is skipped.
   var problem = v.autostartProblem && pipelineStage
     && pipelineStage.state === (PROBLEM_STAGE[v.autostartProblem.key] || 'offer')
+    && (!PROBLEM_ENDED[v.autostartProblem.key] || model.terminal)
     ? '<p class="add-autostart__problem">' + say('add_progress.autostart.' + v.autostartProblem.key,
       { reason: v.autostartProblem.reason || '' }) + '</p>' : '';
   var focus = '<div class="add-focus add-focus--' + tone + '">'
