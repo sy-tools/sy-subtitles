@@ -8,6 +8,10 @@ var _scv = typeof module !== 'undefined' && module.exports
   : { sourceCheckState: sourceCheckState, renderSourceCheckMark: renderSourceCheckMark,
       sourceCheckReportUrl: sourceCheckReportUrl };
 
+var _sas = typeof module !== 'undefined' && module.exports
+  ? require('./source_accept_state')
+  : { canAccept: canAccept, canRevoke: canRevoke, sourceFindingKey: sourceFindingKey };
+
 // tools/source_check.py DECIDING; anything else a report lists is wording.
 var SOURCE_FINDING_DECIDING = ['not_in_video', 'not_in_transcript', 'order', 'not_in_subtitles'];
 var SOURCE_FINDING_WITNESS_KEYS = {
@@ -114,7 +118,12 @@ function _timeLabel(row, t) {
   return row.kind === 'not_in_video' ? t('src_findings.expected_at') + ' ' + at : at;
 }
 
-function _findingHtml(row, o) {
+function _acceptedByHtml(row, o) {
+  var login = row.acceptedBy && row.acceptedBy.login;
+  return login ? ' · ' + o.esc(o.t('src_accept.by').replace('{login}', login)) : '';
+}
+
+function _findingInnerHtml(row, o) {
   var t = o.t, esc = o.esc;
   var witnessKey = SOURCE_FINDING_WITNESS_KEYS[row.witness];
   var witness = witnessKey ? t(witnessKey) : String(row.witness || '');
@@ -125,11 +134,119 @@ function _findingHtml(row, o) {
     + '</span>'
     + '<span class="src-finding__quote">' + esc(row.text) + '</span>'
     + '<span class="src-finding__witness">' + esc(t('src_findings.witness').replace('{w}', witness))
-    + (row.accepted !== null ? ' · ' + esc(t('src_findings.declared_as').replace('{r}', row.accepted)) : '')
+    + (row.accepted !== null ? ' · ' + esc(t('src_findings.declared_as').replace('{r}', row.accepted)) + _acceptedByHtml(row, o) : '')
     + '</span>';
-  if (!row.seekable) return '<li><div class="src-finding">' + inner + '</div></li>';
-  return '<li><button type="button" class="src-finding src-finding--seek" data-seek-video="' + esc(row.video)
-    + '" data-seek-ms="' + row.atMs + '" title="' + esc(t('src_findings.seek_title')) + '">' + inner + '</button></li>';
+  if (!row.seekable) return '<div class="src-finding">' + inner + '</div>';
+  return '<button type="button" class="src-finding src-finding--seek" data-seek-video="' + esc(row.video)
+    + '" data-seek-ms="' + row.atMs + '" title="' + esc(t('src_findings.seek_title')) + '">' + inner + '</button>';
+}
+
+function _prLinkHtml(pr, o) {
+  if (!pr) return '';
+  var label = o.esc(o.t('src_accept.pr').replace('{n}', pr.number));
+  var href = o.safeHref(pr.html_url || '');
+  return href ? '<a href="' + href + '" target="_blank" rel="noopener">' + label + '</a>' : label;
+}
+
+// The offer a writer gets on a row: accept an open finding, revoke an
+// accepted one; null for a kind that cannot be declared away.
+function _offer(row) {
+  var s = _sas;
+  if (row.accepted !== null) return s.canRevoke(row) ? { action: 'revoke', ok: true, why: null } : null;
+  var can = s.canAccept(row);
+  return can.why === 'kind' ? null : { action: 'accept', ok: can.ok, why: can.why };
+}
+
+// The pick and the comment sit beside the seek button, never inside it: a
+// control inside a <button> is invalid HTML, and its clicks would seek.
+function _acceptItemHtml(row, o) {
+  var a = o.accept, t = o.t, esc = o.esc;
+  var inner = _findingInnerHtml(row, o);
+  var offer = _offer(row);
+  if (!offer) return '<li class="src-finding-item">' + inner + '</li>';
+  var key = _sas.sourceFindingKey(row);
+  var locked = a.lockedKeys.indexOf(key) !== -1;
+  var draft = a.drafts.get(key);
+  var checked = !locked && draft.selected && draft.action === offer.action;
+  var pick = '<label class="src-finding__pick"><input type="checkbox" data-accept-key="' + esc(key)
+    + '" data-accept-action="' + offer.action + '"' + (checked ? ' checked' : '') + (locked || !offer.ok ? ' disabled' : '')
+    + (offer.why ? ' title="' + esc(t('src_accept.why_' + offer.why)) + '"' : '') + '> <span>'
+    + esc(t('src_accept.pick_' + offer.action)) + '</span></label>';
+  var comment = checked && offer.action === 'accept'
+    ? '<textarea class="src-finding__comment" rows="2" data-comment-key="' + esc(key) + '" placeholder="'
+      + esc(t('src_accept.comment_placeholder')) + '">' + esc(draft.comment) + '</textarea>'
+    : '';
+  var inflight = locked && a.lock.pr
+    ? '<span class="src-finding__inflight">' + esc(t('src_accept.inflight').replace('{pr}', t('src_accept.pr').replace('{n}', a.lock.pr.number))) + '</span>'
+    : '';
+  return '<li class="src-finding-item' + (locked ? ' is-locked' : '') + '">' + pick + inner + comment + inflight + '</li>';
+}
+
+function _findingHtml(row, o) {
+  return o.accept ? _acceptItemHtml(row, o) : '<li>' + _findingInnerHtml(row, o) + '</li>';
+}
+
+var _LOCKING = ['open', 'merged_waiting'];
+
+function _lockHtml(a, o) {
+  var t = o.t, esc = o.esc, lock = a.lock || { state: 'free' };
+  var link = _prLinkHtml(lock.pr, o);
+  var body;
+  if (lock.state === 'open') {
+    body = esc(t('src_accept.lock_open')).replace('{pr}', link) + ' <button type="button" class="btn btn--ghost btn--sm" data-accept-cancel>'
+      + esc(t(a.cancelArmed ? 'src_accept.cancel_confirm' : 'src_accept.cancel')) + '</button>';
+  } else if (lock.state === 'merged_waiting') {
+    body = esc(t('src_accept.lock_merged')).replace('{pr}', link);
+  } else if (lock.state === 'check_fell') {
+    var run = lock.run && o.safeHref(lock.run.href || '');
+    body = esc(t('src_accept.lock_fell'))
+      + (run ? ' <a href="' + run + '" target="_blank" rel="noopener">' + esc(t('src_accept.lock_fell_run')) + '</a>' : '');
+  } else if (lock.state === 'closed' && a.showClosed) {
+    body = esc(t('src_accept.lock_closed')).replace('{pr}', link);
+  } else {
+    return '';
+  }
+  return '<div class="src-accept-lock src-accept-lock--' + esc(lock.state) + '" role="status">' + body + '</div>';
+}
+
+function _sendHtml(a, o) {
+  var cls = 'btn btn--primary btn--sm';
+  if (a.sending) {
+    return '<button type="button" class="' + cls + ' btn--busy" data-accept-send aria-disabled="true" aria-busy="true">'
+      + o.esc(o.t(a.sending)) + '</button>';
+  }
+  var pkg = a.pkg;
+  var blocked = !pkg.keys.length || pkg.missingComment.length || _LOCKING.indexOf((a.lock || {}).state) !== -1;
+  return '<button type="button" class="' + cls + '" data-accept-send' + (blocked ? ' disabled' : '') + '>'
+    + o.esc(o.t('src_accept.send').replace('{n}', pkg.keys.length)) + '</button>';
+}
+
+// The bar stands on its own so the page can repaint it alone: repainting the
+// list would take the caret out of the comment being typed.
+function renderSourceAcceptBar(view, o) {
+  var a = o.accept;
+  if (!a) return '';
+  var t = o.t, esc = o.esc, pkg = a.pkg;
+  var lock = _lockHtml(a, o);
+  var picked = pkg.keys.length + pkg.missingComment.length;
+  if (!picked && !lock) return '';
+  var html = '<div class="src-accept-bar">' + lock;
+  if (picked) {
+    html += '<div class="src-accept-bar__row">'
+      + '<input type="text" class="src-accept-bar__fill" data-accept-fill value="' + esc(a.fillText || '') + '" placeholder="'
+      + esc(t('src_accept.fill_placeholder')) + '">'
+      + '<button type="button" class="btn btn--ghost btn--sm" data-accept-fill-apply>' + esc(t('src_accept.fill_apply')) + '</button>'
+      + _sendHtml(a, o) + '</div>';
+    if (pkg.missingComment.length) {
+      html += '<p class="src-accept-bar__note">' + esc(t('src_accept.missing').replace('{n}', pkg.missingComment.length)) + '</p>';
+    }
+    if (pkg.reopens.length) {
+      html += '<div class="src-accept-bar__note">' + esc(t('src_accept.reopens')) + '<ul>'
+        + pkg.reopens.map(function (r) { return '<li>' + esc(_lineLabel(r, t)) + ' · ' + esc(r.text) + '</li>'; }).join('')
+        + '</ul></div>';
+    }
+  }
+  return html + '</div>';
 }
 
 function _listHtml(rows, o) {
@@ -186,7 +303,11 @@ function renderSourceFindings(view, o) {
     head += '<a class="src-findings__report" href="' + href + '" target="_blank" rel="noopener">'
       + o.esc(o.t('src_findings.report')) + '</a>';
   }
-  return '<div class="src-findings__head">' + head + '</div>' + _bodyHtml(view, o);
+  var body = _bodyHtml(view, o);
+  if (o.accept && (view.status === 'clean' || view.status === 'attention')) {
+    body += '<div class="src-accept-slot">' + renderSourceAcceptBar(view, o) + '</div>';
+  }
+  return '<div class="src-findings__head">' + head + '</div>' + body;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -196,5 +317,6 @@ if (typeof module !== 'undefined' && module.exports) {
     sourceFindingsView: sourceFindingsView,
     fetchSourceCheckReport: fetchSourceCheckReport,
     renderSourceFindings: renderSourceFindings,
+    renderSourceAcceptBar: renderSourceAcceptBar,
   };
 }
