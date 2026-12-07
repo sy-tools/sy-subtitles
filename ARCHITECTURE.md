@@ -299,7 +299,10 @@ video without an EN SRT is.
 
 **The player.** The SPA drives either provider's SDK through one adapter
 (`site/js/video_player.js`) with the interface the Vimeo SDK already had, so
-the preview, the sync player and fullscreen call one API. The chrome around
+the preview, the sync player and fullscreen call one API. Each SDK is loaded
+only when a video of its provider is opened: it is third-party script running
+where the signed-in user's token is readable, and a page view without that
+video has no reason to run it. The chrome around
 the player is still per provider — the control-bar heights fullscreen
 reserves, how close to the end playback is frozen to keep the provider's end
 screen away, how a failed load is handled — and the YouTube values there were

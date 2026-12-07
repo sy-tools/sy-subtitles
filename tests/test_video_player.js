@@ -151,8 +151,56 @@ describe('createVideoPlayer — Vimeo', () => {
     assert.strictEqual(await player.getAspect(), '1280 / 720');
   });
 
-  it('throws when the SDK is missing, as the call sites expect', () => {
-    assert.throws(() => createVideoPlayer({}, VIMEO_SOURCE, { Vimeo: undefined }));
+  // The page carries no Vimeo SDK: it is loaded when a Vimeo video is opened.
+  function lazyVimeoPlayer() {
+    const win = loadMock('mock_vimeo_player.js', {
+      document: { createElement: () => ({ style: {} }), body: { appendChild() {} } },
+    });
+    let release;
+    const sdk = new Promise((resolve) => { release = () => resolve(win.Vimeo); });
+    let loads = 0;
+    const player = createVideoPlayer({ getAttribute: () => 'src' }, VIMEO_SOURCE, {
+      loadVimeoApi: () => { loads += 1; return sdk; },
+    });
+    return { win, player, release, loads: () => loads };
+  }
+
+  it('loads the SDK when no page script gave it, and builds the player then', async () => {
+    const { win, player, release, loads } = lazyVimeoPlayer();
+    assert.strictEqual(player.provider, 'vimeo');
+    assert.strictEqual(loads(), 1);
+    assert.strictEqual(win._vimeoPlayer, undefined);
+    // Asked before the SDK is there: answered once it is.
+    const seen = [];
+    player.on('timeupdate', (d) => seen.push(d.seconds));
+    const seek = player.setCurrentTime(42);
+    const aspect = player.getAspect();
+    release();
+    await player.ready();
+    await seek;
+    assert.strictEqual(await player.getCurrentTime(), 42);
+    assert.strictEqual(await aspect, '1280 / 720');
+    win._vimeoPlayer._setTime(7);
+    assert.deepStrictEqual(seen, [7]);
+  });
+
+  it('builds no player when destroyed before the SDK arrives', async () => {
+    const { win, player, release } = lazyVimeoPlayer();
+    await player.destroy();
+    release();
+    await assert.rejects(player.ready());
+    assert.strictEqual(win._vimeoPlayer, undefined);
+  });
+
+  it('marks an SDK that fails to load, apart from a player that fails', async () => {
+    const player = createVideoPlayer({}, VIMEO_SOURCE, {
+      loadVimeoApi: () => Promise.reject(new Error('blocked')),
+    });
+    await assert.rejects(player.ready(), (e) => e.noPlayer === true);
+    await assert.rejects(player.getCurrentTime(), (e) => e.noPlayer === true);
+    const { player: built, win } = vimeoPlayer();
+    win._vimeoPlayer.ready = () => Promise.reject(new Error('privacy'));
+    await assert.rejects(built.ready(), (e) => !e.noPlayer);
   });
 });
 

@@ -41,6 +41,8 @@ def _open_review(pg, server):  # noqa: F811
 def _open_preview(pg, server, video="Test-Video"):  # noqa: F811
     pg.goto(f"{server}{SPA_URL}#/preview/{TALK}/{video}")
     pg.wait_for_function(f"window.previewState && previewState.videoSlug === {video!r} && previewState.player")
+    # The SDK is fetched when the video opens: the player is built after it.
+    pg.wait_for_function("window._vimeoPlayer")
 
 
 def _dock_review_player(pg, video_title):

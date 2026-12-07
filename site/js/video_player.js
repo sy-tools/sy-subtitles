@@ -104,14 +104,42 @@ function parseAspect(aspect) {
 }
 
 var ytApiPromise = null;
+var vimeoApiPromise = null;
 
-// The Vimeo SDK is a <script> in index.html's head, so it is either there or
-// failed to load. The YouTube API is injected on the first YouTube video
-// opened, once.
+// No player could be built — the provider API did not load, or refused —
+// told apart from a built player that failed: the sync player gives up on
+// the first, and leaves Vimeo's own error message on screen for the second.
+function noPlayer(err) {
+  var e = err instanceof Error ? err : new Error(String(err));
+  e.noPlayer = true;
+  return e;
+}
+
+// Each provider's API is a third-party script that runs with the signed-in
+// user's token in reach, so it is injected only when a video of that provider
+// is opened, once; a failed load is tried again on the next video.
 function loadProviderApi(provider) {
   var g = typeof window !== 'undefined' ? window : {};
   if (provider === 'vimeo') {
-    return g.Vimeo ? Promise.resolve(g.Vimeo) : Promise.reject(new Error('Vimeo SDK unavailable'));
+    if (g.Vimeo && g.Vimeo.Player) return Promise.resolve(g.Vimeo);
+    if (!vimeoApiPromise) {
+      vimeoApiPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = VIMEO_SDK_URL;
+        s.async = true;
+        s.onload = function () {
+          if (g.Vimeo && g.Vimeo.Player) { resolve(g.Vimeo); return; }
+          vimeoApiPromise = null;
+          reject(noPlayer(new Error('Vimeo SDK unavailable')));
+        };
+        s.onerror = function () {
+          vimeoApiPromise = null;
+          reject(noPlayer(new Error('Vimeo SDK unavailable')));
+        };
+        document.head.appendChild(s);
+      });
+    }
+    return vimeoApiPromise;
   }
   if (provider !== 'yt') return Promise.reject(new Error('no player for provider ' + provider));
   if (g.YT && g.YT.Player) return Promise.resolve(g.YT);
@@ -127,7 +155,7 @@ function loadProviderApi(provider) {
       s.async = true;
       s.onerror = function () {
         ytApiPromise = null;
-        reject(new Error('YouTube API unavailable'));
+        reject(noPlayer(new Error('YouTube API unavailable')));
       };
       document.head.appendChild(s);
     });
@@ -148,25 +176,56 @@ function createEmitter() {
 }
 
 function createVimeoPlayer(iframe, source, env) {
-  var Vimeo = 'Vimeo' in env ? env.Vimeo : (typeof window !== 'undefined' ? window.Vimeo : undefined);
-  if (!Vimeo) throw new Error('Vimeo SDK unavailable');
-  var p = new Vimeo.Player(iframe);
+  var given = 'Vimeo' in env ? env.Vimeo : (typeof window !== 'undefined' ? window.Vimeo : undefined);
+  var destroyed = false;
+  // Handlers given before the SDK arrives are attached to the player it builds.
+  var pending = [];
+  var p = null;
+  var built;
+  if (given && given.Player) {
+    // Already on the page: built now, and a refusal throws to the caller.
+    p = new given.Player(iframe);
+    pending = null;
+    built = Promise.resolve(p);
+  } else {
+    var sdk = env.loadVimeoApi ? env.loadVimeoApi() : loadProviderApi('vimeo');
+    built = sdk.then(function (Vimeo) {
+      if (destroyed) throw new Error('Vimeo player destroyed before it was built');
+      try { p = new Vimeo.Player(iframe); } catch (e) { throw noPlayer(e); }
+      pending.forEach(function (h) { p.on(h[0], h[1]); });
+      pending = null;
+      return p;
+    }, function (e) { throw noPlayer(e); });
+  }
+  // A rejection nobody asked about yet must not surface as unhandled.
+  built.catch(function () {});
+
+  function call(fn) { return built.then(fn); }
+
   return {
     provider: 'vimeo',
-    ready: function () { return p.ready(); },
-    getCurrentTime: function () { return p.getCurrentTime(); },
-    setCurrentTime: function (s) { return p.setCurrentTime(s); },
-    getDuration: function () { return p.getDuration(); },
-    getPaused: function () { return p.getPaused(); },
+    ready: function () { return call(function (v) { return v.ready(); }); },
+    getCurrentTime: function () { return call(function (v) { return v.getCurrentTime(); }); },
+    setCurrentTime: function (s) { return call(function (v) { return v.setCurrentTime(s); }); },
+    getDuration: function () { return call(function (v) { return v.getDuration(); }); },
+    getPaused: function () { return call(function (v) { return v.getPaused(); }); },
     getAspect: function () {
-      return Promise.all([p.getVideoWidth(), p.getVideoHeight()]).then(function (wh) {
+      return call(function (v) {
+        return Promise.all([v.getVideoWidth(), v.getVideoHeight()]);
+      }).then(function (wh) {
         return wh[0] > 0 && wh[1] > 0 ? wh[0] + ' / ' + wh[1] : null;
       });
     },
-    play: function () { return p.play(); },
-    pause: function () { return p.pause(); },
-    on: function (event, fn) { p.on(event, fn); },
-    destroy: function () { return p.destroy(); },
+    play: function () { return call(function (v) { return v.play(); }); },
+    pause: function () { return call(function (v) { return v.pause(); }); },
+    on: function (event, fn) {
+      if (p) p.on(event, fn);
+      else if (pending) pending.push([event, fn]);
+    },
+    destroy: function () {
+      destroyed = true;
+      return p ? p.destroy() : Promise.resolve();
+    },
   };
 }
 
@@ -384,10 +443,11 @@ function createYouTubePlayer(iframe, source, env) {
   };
 }
 
-// env (tests): {Vimeo, YT, loadYouTubeApi, fetch, now, setInterval,
-// clearInterval, setTimeout, clearTimeout}; the page's
+// env (tests): {Vimeo, loadVimeoApi, YT, loadYouTubeApi, fetch, now,
+// setInterval, clearInterval, setTimeout, clearTimeout}; the page's
 // globals otherwise. Throws for a source that has no player, and — as
-// `new Vimeo.Player` does — when the Vimeo SDK is missing or refuses.
+// `new Vimeo.Player` does — when the Vimeo SDK, already there, refuses. An
+// API that fails to load rejects ready() instead, marked noPlayer.
 function createVideoPlayer(iframe, source, env) {
   env = env || {};
   if (!isPlayableSource(source)) throw new Error('no player for this video');
