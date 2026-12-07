@@ -615,7 +615,15 @@ the page is on — during the setup too (<code>pipeline_autostart_setup</code>);
 reached) and shows in the talk card's colours: findings as <code>.add-thread__stop--verdict-attention</code> and
 <code>.add-trail__row--attention</code> (issue colours, alert mark — <code>attention</code>), a failed check as
 <code>--verdict-failed</code> and <code>--failed</code> (danger colours, cross — <code>en_failed</code>); where it
-ends the page, the focus card takes the same tone. Rendered by
+ends the page, the focus card takes the same tone. Under the thread, <code>.add-progress__route</code> keeps
+<code>.add-progress__totals</code> close to it: the time to add the talk, from the PR to the EN verdict (ticking
+until then), and, once an operator's run exists, that time with the run's own beside it (the wait for the start left
+out — <code>pipeline_running</code>, <code>pipeline_done</code>; a run begun before the verdict counts the wall
+clock — <code>pipeline_overlap</code>). <code>.add-thread__gap</code> says that wait over the connector into the
+pipeline stop (under the stop's time on a phone): ticking while the start is on offer
+(<code>pipeline_offer</code>), fixed once a start by hand came, and absent for one within a minute, the
+auto-start's (<code>pipeline_auto_fired</code>). A start chosen ahead draws that connector solid,
+<code>.add-thread__stop--planned</code> (<code>pipeline_autostart</code>). Rendered by
 <code>js/add_progress.js</code> from its own fixtures; the language follows the buttons below.</p>
 <div class="sg-row" style="gap:var(--space-3)">
   <button class="btn btn--sm" type="button" data-sg-progress-lang="uk" aria-pressed="true">UK</button>

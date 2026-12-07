@@ -477,7 +477,7 @@ function _enCheck(snap, st, now) {
     return _model(st, 'failed', true, extra);
   }
   if (state === null && !hold) {
-    _set(en, 'done', 'en.nothing', { links: runLink });
+    _set(en, 'done', 'en.nothing', { links: runLink, endedAt: run ? _ms(run.updated_at) : null });
     return _model(st, 'done', true, Object.assign({ verdict: 'nothing' }, extra));
   }
   if (state !== 'pending' && state !== null && !hold) {
@@ -727,7 +727,8 @@ var PROGRESS_STRING_KEYS = [].concat(
   ['setup', 'merge', 'en', 'whisper', 'pipeline'].map(function (k) { return 'add_progress.typ.' + k; }),
   ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'link.pr', 'link.setup_commit', 'link.run.setup',
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
-    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart', 'note.autostart_stalled', 'stamp',
+    'total.label', 'total.with_pipeline', 'gap', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart',
+    'note.autostart_stalled', 'stamp',
     'trail.title', 'step_of', 'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused',
     'autostart.title', 'autostart.save', 'autostart.unsaved', 'autostart.cancelled', 'autostart.not_added']
     .map(function (k) { return 'add_progress.' + k; }),
@@ -799,6 +800,47 @@ function _stageTime(stage, now) {
   return '';
 }
 
+// A start this soon after the verdict was the auto-start's, not a wait on anyone.
+var GAP_SHOWN_MS = 60 * 1000;
+
+// The clocks the page keeps beside the stages': the time to add the talk (the
+// PR's creation to the EN verdict), that time with the pipeline run's own (the
+// wait for the start left out), and that wait. Each is null, or { ms } once it
+// has ended, or { since } while it runs: the page ticks now − since, so a
+// running sum is a start shifted back by what it adds.
+function progressTimes(model) {
+  var start = model.stages[0].startedAt;
+  var times = { total: null, withPipeline: null, gap: null };
+  if (!start) return times;
+  var enEnd = model.verdict ? model.stages[3].endedAt : null;
+  // A view that ended without a verdict has no end to stop at.
+  if (enEnd) times.total = { ms: enEnd - start };
+  else if (!model.verdict && !model.terminal) times.total = { since: start };
+
+  var last = model.stages[model.stages.length - 1];
+  if (last.key !== PIPELINE_STAGE || !enEnd) return times;
+  var run = last.startedAt ? last : null;
+  if (!run) {
+    if (last.state === 'offer') times.gap = { since: enEnd };
+    return times;
+  }
+  // A run begun before the verdict overlaps the check: the wall clock from the
+  // PR counts every moment once.
+  var before = run.startedAt < enEnd;
+  var shift = before ? 0 : enEnd - start;
+  var from = before ? start : run.startedAt;
+  times.withPipeline = run.endedAt ? { ms: run.endedAt - from + shift } : { since: from - shift };
+  var gap = run.startedAt - enEnd;
+  if (gap >= GAP_SHOWN_MS) times.gap = { ms: gap };
+  return times;
+}
+
+function _clock(cls, time, now) {
+  var ticking = time.since != null;
+  return '<span class="' + cls + '"' + (ticking ? ' data-since="' + time.since + '"' : '') + '>'
+    + formatDuration(ticking ? now - time.since : time.ms) + '</span>';
+}
+
 // view: { t, esc, safeHref, title, date, location, prNumber, now, updatedAt, iconSrc,
 //   talkId, starting: a start of this talk's pipeline is asking GitHub }
 function renderProgress(model, view) {
@@ -833,20 +875,43 @@ function renderProgress(model, view) {
     return say('add_progress.btn.merge');
   }
 
+  var lastStage = model.stages[model.stages.length - 1];
+  var pipelineStage = lastStage.key === PIPELINE_STAGE ? lastStage : null;
+  // Offered in the card of whichever stage the page is on, until the EN check
+  // has its verdict: the start itself is the next step then (autoStartOffered).
+  var autoStartable = autoStartOffered(model);
+  var intended = !!(v.autostart && v.autostart.values);
+  var autoStartOn = autoStartable && intended;
+  // A choice still stored at the verdict is about to fire: the start is as
+  // planned, and no one is being waited on.
+  var firing = intended && !!pipelineStage && pipelineStage.state === 'offer' && !!model.verdict;
+  var planned = autoStartOn || firing;
+  var times = progressTimes(model);
+  var gap = times.gap && !firing
+    ? '<span class="add-thread__gap">' + say('add_progress.gap') + ' ' + _clock('add-thread__gap-time', times.gap, v.now) + '</span>'
+    : '';
+
   var stops = model.stages.map(function (stage, i) {
     var lit = i > 0 && model.stages[i - 1].state === 'done';
+    var isPipeline = stage === pipelineStage;
     var node = stage.state === 'running' ? '<span class="add-thread__pulse"></span>'
       : stage.tone ? _icon(VERDICT_ICON[stage.tone], 16)
         : stage.state === 'done' && stage.key === 'merge' ? _icon('merge', 16)
           : NODE_ICON[stage.state] ? _icon(NODE_ICON[stage.state], 16) : '';
     return '<li class="add-thread__stop add-thread__stop--' + stage.state
-      + (stage.tone ? ' add-thread__stop--verdict-' + stage.tone : '') + (lit ? ' add-thread__stop--lit' : '') + '"'
+      + (stage.tone ? ' add-thread__stop--verdict-' + stage.tone : '') + (lit ? ' add-thread__stop--lit' : '')
+      + (isPipeline && planned ? ' add-thread__stop--planned' : '') + '"'
       + (i === model.current && !finished ? ' aria-current="step"' : '') + '>'
       + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
       + '<span class="add-thread__name add-thread__name--full">' + say('add_progress.name.' + stage.key) + '</span>'
       + '<span class="add-thread__name add-thread__name--short">' + say('add_progress.short.' + stage.key) + '</span>'
-      + '<span class="add-thread__time"' + _since(stage) + '>' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
+      + '<span class="add-thread__time"' + _since(stage) + '>' + v.esc(_stageTime(stage, v.now)) + '</span>'
+      + (isPipeline ? gap : '') + '</li>';
   }).join('');
+  var totals = times.total ? '<p class="add-progress__totals"><span class="add-progress__total">'
+    + say('add_progress.total.label') + ' ' + _clock('add-progress__total-time', times.total, v.now) + '</span>'
+    + (times.withPipeline ? '<span class="add-progress__total">' + say('add_progress.total.with_pipeline') + ' '
+      + _clock('add-progress__total-time', times.withPipeline, v.now) + '</span>' : '') + '</p>' : '';
 
   var tone = focusStage.tone ? VERDICT_FOCUS[focusStage.tone] : FOCUS_TONE[model.overall];
   var mark = tone === 'running'
@@ -868,8 +933,6 @@ function renderProgress(model, view) {
   // what the page is about. Beside an EN check still going it is a second
   // action: the card stays the check's, and waiting for its verdict stays the
   // default. After a failed run it stands next to that run's log.
-  var lastStage = model.stages[model.stages.length - 1];
-  var pipelineStage = lastStage.key === PIPELINE_STAGE ? lastStage : null;
   var startLeads = onPipeline && focusStage.state === 'offer';
   var actionsOf = function (stage) {
     return stage.links.map(function (link) {
@@ -894,10 +957,6 @@ function renderProgress(model, view) {
   // A leading start is its stage's first link, and goes before the way home.
   var actions = startLeads ? own.slice(0, 1).concat(home, own.slice(1))
     : home.concat(pipelineAside ? actionsOf(pipelineAside) : [], own);
-  // Offered in the card of whichever stage the page is on, until the EN check
-  // has its verdict: the start itself is the next step then (autoStartOffered).
-  var autoStartable = autoStartOffered(model);
-  var autoStartOn = autoStartable && !!(v.autostart && v.autostart.values);
   var autoStart = '';
   if (autoStartable) {
     var chosen = autoStartOn ? autoStartSummary(v.autostart.values) : null;
@@ -937,12 +996,8 @@ function renderProgress(model, view) {
   var trail = rows ? '<div><p class="add-trail__title">' + say('add_progress.trail.title') + '</p>'
     + '<ul class="add-trail__list">' + rows + '</ul></div>' : '';
 
-  // The total is the time it took to add the talk; a pipeline started whenever
-  // the operator chose to is no part of it.
-  var first = model.stages[0].startedAt, last = focusStage.endedAt;
   var startAside = !!pipelineAside && pipelineAside.state === 'offer';
-  var note = model.terminal
-    ? (finished && !onPipeline && first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
+  var note = model.terminal ? ''
     : onPipeline ? say(focusStage.state === 'offer' ? 'add_progress.note.pipeline_offer' : 'add_progress.note.leave')
       : autoStartOn ? say(model.stages[3].textKey === 'add_progress.en.not_started'
         ? 'add_progress.note.autostart_stalled' : 'add_progress.note.autostart')
@@ -955,7 +1010,7 @@ function renderProgress(model, view) {
     + '<header><p class="add-progress__eyebrow">' + say('add_progress.eyebrow.' + (model.eyebrow || model.overall)) + '</p>'
     + '<h2 class="add-progress__title">' + v.esc(v.title || '') + '</h2>'
     + (meta ? '<p class="add-progress__meta">' + v.esc(meta) + '</p>' : '') + '</header>'
-    + '<ol class="add-thread">' + stops + '</ol>' + focus + trail
+    + '<div class="add-progress__route"><ol class="add-thread">' + stops + '</ol>' + totals + '</div>' + focus + trail
     + '<footer>' + (note ? '<p class="add-progress__note">' + note + '</p>' : '')
     + '<p class="add-progress__stamp">' + say('add_progress.stamp', { t: stamp }) + '</p></footer></section>';
 }
@@ -1201,6 +1256,10 @@ var PROGRESS_FIXTURES = {
     opts: { now: Date.parse('2026-12-06T11:02:00Z') }, view: _FX_VIEW },
   pipeline_done: { snapshot: _fxOperator({ updated_at: '2026-12-06T11:31:00Z' }),
     opts: { now: Date.parse('2026-12-06T11:32:00Z') }, view: _FX_VIEW },
+  pipeline_auto_fired: { snapshot: _fxOperator({ status: 'in_progress', conclusion: null, created_at: '2026-12-06T10:29:05Z' }),
+    opts: { now: Date.parse('2026-12-06T10:45:00Z') }, view: _FX_VIEW },
+  pipeline_overlap: { snapshot: _fxOperator({ created_at: '2026-12-06T10:20:00Z', updated_at: '2026-12-06T11:00:00Z' }),
+    opts: { now: Date.parse('2026-12-06T11:01:00Z') }, view: _FX_VIEW },
 };
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -1212,6 +1271,7 @@ if (typeof module !== 'undefined' && module.exports) {
     deriveStages: deriveStages,
     progressPipelineStages: progressPipelineStages,
     renderProgress: renderProgress,
+    progressTimes: progressTimes,
     formatDuration: formatDuration,
     progressPageTitle: progressPageTitle,
     progressAnnouncement: progressAnnouncement,
