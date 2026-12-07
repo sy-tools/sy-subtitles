@@ -1941,13 +1941,6 @@ function renderIndex(el) {
     var div = document.createElement('div');
     div.className = 'talk-item' + (isMine ? ' talk-item--mine' : '');
     var dateStr = tk.date || tk.id.substring(0, 10);
-    var badge = '';
-    if (st) {
-      var bc = st.status === 'approved' ? 'approved' : st.status === 'in-progress' ? 'in-review' : 'needs-review';
-      var bt = st.status === 'approved' ? t('badge.approved') : st.status === 'in-progress' ? t('badge.in_review') + (st.reviewer ? ' (' + esc(st.reviewer) + ')' : '') : t('badge.needs_review');
-      var href = safeHref(st.issue_number ? 'https://github.com/' + REPO + '/issues/' + st.issue_number : '#');
-      badge = '<a href="' + href + '" target="_blank" rel="noopener" class="review-badge ' + bc + '">' + bt + '</a>';
-    }
     // Which action links to show. View (preview) needs subtitles on a playable
     // video; Review needs any transcript or subtitles; "Take" needs EN+UK
     // transcripts. See js/talk_actions.js.
