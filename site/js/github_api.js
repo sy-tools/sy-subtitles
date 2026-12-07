@@ -543,12 +543,31 @@ function deleteRef(api, token, branchName, fetchImpl) {
 // opts.onStep is called with 'branch' | 'commit' | 'pr' as each phase BEGINS —
 // the busy button reads its label off it, so the name has to land before the
 // wait it describes.
+// A file content built from a read of the base (file.baseSha) would silently
+// undo whatever landed on the base since; refused before any branch exists.
+function _checkBaseShas(api, token, opts, fetchImpl) {
+  var chain = Promise.resolve();
+  opts.files.forEach(function (file) {
+    if (!file.baseSha) return;
+    chain = chain.then(function () {
+      return getFileSha(api, token, file.path, opts.base, freshFetch(fetchImpl));
+    }).then(function (sha) {
+      if (sha === file.baseSha) return;
+      var e = new Error(file.path + ' changed on ' + opts.base + ' since it was read');
+      e.code = 'stale_base';
+      throw e;
+    });
+  });
+  return chain;
+}
+
 function submitFilesPr(api, token, opts, fetchImpl) {
   var branchCreated = false;
   var step = opts.onStep || function () {};
   // Inside the chain, not before it: a throwing callback would otherwise escape
   // synchronously and break the always-returns-a-promise contract.
   return Promise.resolve()
+    .then(function () { return _checkBaseShas(api, token, opts, fetchImpl); })
     .then(function () {
       step('branch');
       return getBranchHeadSha(api, token, opts.base, fetchImpl);

@@ -1,0 +1,180 @@
+// A talk's accept/revoke package as a pull request: one branch per package,
+// named source-accept/{talk}--{login}--{time}, which is how a page that never
+// sent it still finds the package and locks the talk while it is on its way.
+
+var _sapNode = typeof module !== 'undefined' && module.exports;
+var _sapGh = _sapNode ? require('./github_api') : {
+  ghJson: ghJson, freshFetch: freshFetch, getFileContent: getFileContent, submitFilesPr: submitFilesPr,
+  closePull: closePull, deleteRef: deleteRef, makeBranchName: makeBranchName,
+};
+var _sapYaml = _sapNode ? require('./source_accept_yaml') : { applySourceAcceptPackage: applySourceAcceptPackage };
+var _sapState = _sapNode ? require('./source_accept_state')
+  : { sourceTokens: sourceTokens, sourceFindingKey: sourceFindingKey };
+var _sapJsyaml = _sapNode ? require('./vendor/js-yaml.min.js') : jsyaml;
+
+function _branchPrefix(talkId) {
+  return 'source-accept/' + talkId + '--';
+}
+
+function _metaPath(talkId) {
+  return 'talks/' + talkId + '/meta.yaml';
+}
+
+function _pr(r) {
+  return {
+    number: r.number, html_url: r.html_url, branch: r.head.ref, state: r.state,
+    merged: !!r.merged_at, mergeCommitSha: (r.merged_at && r.merge_commit_sha) || null,
+  };
+}
+
+// The newest packages only: one older than the last fifty PRs has long been
+// settled, and a settled package locks nothing.
+function findSourceAcceptPrs(api, token, talkId, fetchImpl) {
+  var prefix = _branchPrefix(talkId);
+  return _sapGh.ghJson(api + '/pulls?state=all&sort=created&direction=desc&per_page=50', token, null,
+    _sapGh.freshFetch(fetchImpl))
+    .then(function (list) {
+      var mine = (list || []).filter(function (r) { return r && r.head && String(r.head.ref).indexOf(prefix) === 0; })
+        .map(_pr);
+      var open = mine.filter(function (p) { return p.state === 'open'; })[0] || null;
+      return { openPr: open, lastPr: mine[0] || null };
+    });
+}
+
+function metaShaAt(api, token, talkId, ref, fetchImpl) {
+  return _sapGh.getFileContent(api, token, _metaPath(talkId), ref, fetchImpl)
+    .then(function (file) { return file ? file.sha : null; });
+}
+
+function _accepted(text) {
+  var doc;
+  try { doc = _sapJsyaml.load(text || ''); } catch (e) { return []; }
+  var list = doc && doc.source_check && doc.source_check.accept;
+  return Array.isArray(list) ? list.filter(function (e) { return e && typeof e === 'object'; }) : [];
+}
+
+function _declKey(d) {
+  return [d.kind, d.video || '', d.text].join('|');
+}
+
+// tools/source_check.py _Declaration.accepts: the declaration's words, in
+// order, among the finding's.
+function _accepts(decl, row) {
+  if (decl.kind !== row.kind || (decl.video && decl.video !== row.video)) return false;
+  var named = ' ' + _sapState.sourceTokens(decl.text).join(' ') + ' ';
+  var found = ' ' + _sapState.sourceTokens(row.text).join(' ') + ' ';
+  return named.trim() !== '' && found.indexOf(named) !== -1;
+}
+
+function _sides(api, token, talkId, pr, fetchImpl) {
+  if (!pr.merged) return Promise.resolve([pr.branch, 'main']);
+  return _sapGh.ghJson(api + '/commits/' + pr.mergeCommitSha, token, null, fetchImpl)
+    .then(function (c) { return [pr.mergeCommitSha, c.parents[0].sha]; });
+}
+
+// Which findings a package carries, read from the PR itself: another device,
+// or this one after its local record was lost, still marks them as on their way.
+function inflightKeysFromPr(api, token, talkId, pr, view, fetchImpl) {
+  return _sides(api, token, talkId, pr, fetchImpl)
+    .then(function (refs) {
+      return Promise.all(refs.map(function (ref) {
+        return _sapGh.getFileContent(api, token, _metaPath(talkId), ref, fetchImpl)
+          .then(function (file) { return file ? file.content : null; });
+      }));
+    })
+    .then(function (texts) {
+      if (texts[0] == null || texts[1] == null) return [];
+      var after = _accepted(texts[0]), before = _accepted(texts[1]);
+      var beforeKeys = before.map(_declKey), afterKeys = after.map(_declKey);
+      var added = after.filter(function (d) { return beforeKeys.indexOf(_declKey(d)) === -1; });
+      var removed = before.filter(function (d) { return afterKeys.indexOf(_declKey(d)) === -1; }).map(_declKey);
+      var keys = [];
+      (view.open || []).forEach(function (row) {
+        if (added.some(function (d) { return _accepts(d, row); })) keys.push(_sapState.sourceFindingKey(row));
+      });
+      (view.declared || []).forEach(function (row) {
+        var decls = row.acceptedDeclarations || [];
+        if (decls.some(function (d) { return removed.indexOf(_declKey(d)) !== -1; })) keys.push(_sapState.sourceFindingKey(row));
+      });
+      return keys;
+    })
+    .catch(function () { return []; });
+}
+
+function _refused(code, message) {
+  var e = new Error(message);
+  e.code = code;
+  return e;
+}
+
+function _withoutSourceCheck(doc) {
+  var out = Object.assign({}, doc || {});
+  delete out.source_check;
+  return out;
+}
+
+function _title(pkg, talkId) {
+  var parts = [];
+  if (pkg.accept.length) parts.push('accept ' + pkg.accept.length);
+  if (pkg.revoke.length) parts.push('revoke ' + pkg.revoke.length);
+  return 'Source check: ' + parts.join(', ') + ' in ' + talkId;
+}
+
+function _body(talkId, user, summary) {
+  function lines(action) {
+    return summary.filter(function (s) { return s.action === action; }).map(function (s) {
+      return '- line ' + (s.line == null ? '?' : s.line) + ' · ' + s.kind + ' · ' + JSON.stringify(s.text)
+        + (s.comment ? ' — ' + s.comment : '');
+    });
+  }
+  var accepted = lines('accept'), revoked = lines('revoke');
+  return 'EN source check findings of `' + talkId + '`, sent from the findings pane by @' + user.login + '.\n'
+    + (accepted.length ? '\nAccepted:\n' + accepted.join('\n') + '\n' : '')
+    + (revoked.length ? '\nRevoked:\n' + revoked.join('\n') + '\n' : '');
+}
+
+// The rewrite is checked against the file it came from before anything is
+// pushed: outside source_check the parsed document must not change at all.
+function sendSourceAcceptPackage(api, token, opts, fetchImpl) {
+  var path = _metaPath(opts.talkId);
+  var base = opts.base || 'main';
+  return _sapGh.getFileContent(api, token, path, base, fetchImpl).then(function (file) {
+    if (!file) throw _refused('source_accept_yaml', path + ' not found on ' + base);
+    var next = _sapYaml.applySourceAcceptPackage(file.content, opts.pkg);
+    if (next === file.content) throw _refused('source_accept_noop', 'the package changes nothing in ' + path);
+    var before, after;
+    try { before = _sapJsyaml.load(file.content); after = _sapJsyaml.load(next); } catch (e) {
+      throw _refused('source_accept_yaml', path + ' does not parse after the edit');
+    }
+    if (JSON.stringify(_withoutSourceCheck(before)) !== JSON.stringify(_withoutSourceCheck(after))) {
+      throw _refused('source_accept_yaml', 'the edit changed more of ' + path + ' than source_check');
+    }
+    var title = _title(opts.pkg, opts.talkId);
+    return _sapGh.submitFilesPr(api, token, {
+      branch: _sapGh.makeBranchName(_branchPrefix(opts.talkId).slice(0, -2), opts.user.login),
+      base: base,
+      files: [{ path: path, content: next, baseSha: file.sha }],
+      commitMessage: title,
+      prTitle: title,
+      prBody: _body(opts.talkId, opts.user, opts.summary || []),
+      autoMerge: 'SQUASH',
+      onStep: opts.onStep,
+    }, fetchImpl);
+  });
+}
+
+function cancelSourceAcceptPackage(api, token, pr, fetchImpl) {
+  return _sapGh.closePull(api, token, pr.number, fetchImpl)
+    .then(function () { return _sapGh.deleteRef(api, token, pr.branch, fetchImpl); })
+    .then(function () { return undefined; });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    findSourceAcceptPrs: findSourceAcceptPrs,
+    metaShaAt: metaShaAt,
+    inflightKeysFromPr: inflightKeysFromPr,
+    sendSourceAcceptPackage: sendSourceAcceptPackage,
+    cancelSourceAcceptPackage: cancelSourceAcceptPackage,
+  };
+}

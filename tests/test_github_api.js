@@ -763,6 +763,23 @@ describe('submitFilesPr', () => {
     assert.strictEqual(calls[3].body.sha, 'old1');
     assert.ok(!('sha' in calls[5].body));
   });
+  it('refuses before making a branch when a file moved on since it was read', async () => {
+    const calls = [];
+    const f = routerFetch(Object.values(routes()), calls);
+    await assert.rejects(submitFilesPr(API, 'gho_x', {
+      branch: 'review/b', base: 'main', files: [{ path: 'talks/t/transcript_uk.txt', content: 'x', baseSha: 'read-earlier' }],
+      commitMessage: 'edit', prTitle: 'T', prBody: 'B',
+    }, f), (e) => e.code === 'stale_base' && !e.branch);
+    assert.ok(!calls.some((c) => c.method === 'POST'));
+  });
+  it('goes ahead when a file is still the one that was read', async () => {
+    const f = routerFetch(Object.values(routes()), []);
+    const res = await submitFilesPr(API, 'gho_x', {
+      branch: 'review/b', base: 'main', files: [{ path: 'talks/t/transcript_uk.txt', content: 'x', baseSha: 'old1' }],
+      commitMessage: 'edit', prTitle: 'T', prBody: 'B',
+    }, f);
+    assert.strictEqual(res.number, 5);
+  });
   it('a failure after the branch exists rejects with .branch for the UI link', async () => {
     const f = routerFetch(Object.values(routes({
       put: { method: 'PUT', match: '/contents/', status: 409, payload: { message: 'Conflict' } },
