@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from tests.test_spa_auth_actions_e2e import MOCK_TREE, SPA_URL, _wire, server  # noqa: F401
+from tests.test_spa_auth_actions_e2e import MOCK_TREE, SPA_URL, _hold_runs, _wire, _wire_pipeline, server  # noqa: F401
 
 pytestmark = pytest.mark.e2e
 
@@ -378,6 +378,18 @@ def test_a_talk_without_artifacts_is_new_and_offers_run_pipeline(server, browser
     assert _chip(pg, "op-all") == "3"
     _card(pg, NEW_TALK).locator(".op-run-btn").wait_for(timeout=5000)
     assert _card(pg, QA_TALK).locator(".op-run-btn").count() == 0
+    ctx.close()
+
+
+def test_run_pipeline_on_a_card_is_busy_while_the_start_asks_github(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], OPERATOR)
+    _wire_pipeline(pg, [], runs=[])
+    pg.goto(f"{server}{SPA_URL}")
+    run = _card(pg, NEW_TALK).locator(".op-run-btn")
+    run.wait_for(timeout=10000)
+    _hold_runs(pg)
+    run.click()
+    _card(pg, NEW_TALK).locator(".op-run-btn[disabled][aria-busy='true']").wait_for(timeout=5000)
     ctx.close()
 
 

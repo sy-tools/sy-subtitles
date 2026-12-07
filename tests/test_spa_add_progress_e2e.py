@@ -451,8 +451,11 @@ def test_the_start_reads_the_runs_past_the_http_cache(server, browser):  # noqa:
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
     pg.click(".sy-modal-btn.primary")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=5000)
-    reads = [f for f in pg.evaluate("window.__fetches") if START_RUNS.search(f["url"])]
+    fetches = pg.evaluate("window.__fetches")
+    reads = [f for f in fetches if START_RUNS.search(f["url"])]
     assert [f["cache"] for f in reads] == ["no-store", "no-store"], reads
+    workflow = [f for f in fetches if "/contents/.github/workflows/subtitle-pipeline.yml" in f["url"]]
+    assert [f["cache"] for f in workflow] == ["no-store"], workflow
     ctx.close()
 
 

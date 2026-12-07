@@ -474,6 +474,33 @@ describe('createPipelineStarter', () => {
     assert.strictEqual(w.fetched.length, 6, 'read again');
   });
 
+  it('a button that throws as it turns busy is reported, and the talk is free again', async () => {
+    const w = world();
+    let first = true;
+    const opts = Object.assign({}, w.opts, { busy: (on) => { if (on && first) { first = false; throw new Error('paint'); } } });
+    assert.strictEqual(await w.start(TALK, opts), undefined);
+    assert.strictEqual(w.log.at(-1)[1].message, 'paint');
+    await w.start(TALK, w.opts);
+    assert.strictEqual(w.asked.length, 1);
+  });
+
+  it('a failure report that throws still frees the talk', async () => {
+    const w = world({ stall: true });
+    w.io.failed = () => { throw new Error('toast'); };
+    await assert.rejects(w.start(TALK, w.opts), /toast/);
+    assert.deepStrictEqual(w.busy, [true, false]);
+    assert.strictEqual(w.start.inFlight(TALK), false);
+  });
+
+  it('says which talk has a start under way, for a button drawn while it lasts', async () => {
+    const w = world();
+    const going = w.start(TALK, w.opts);
+    assert.strictEqual(w.start.inFlight(TALK), true);
+    assert.strictEqual(w.start.inFlight('2002-02-02_Y'), false);
+    await going;
+    assert.strictEqual(w.start.inFlight(TALK), false);
+  });
+
   it('a caller whose report throws still frees the talk', async () => {
     const w = world({ runs: [{ [TALK]: { id: 6, status: 'queued' } }] });
     w.io.refused = () => { throw new Error('paint'); };

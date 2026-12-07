@@ -1081,12 +1081,10 @@ describe('deriveStages: the pipeline stage', () => {
       const m = derive(reloaded({ record: { verdict: 'unheard-of', inputs: inputsOf(withWhisper) } }));
       assert.strictEqual(m.stages[3].state, 'running');
     });
-    it('a whisper the run heard again is the run\'s too: the verdict stands', () => {
-      const m = drifted(Object.assign({}, withWhisper, { _whisperSha: { A: 'wa2', B: 'wb' } }));
-      assert.strictEqual(m.verdict, 'attention');
-    });
     describe('a change no pipeline makes is the check\'s to judge again', () => {
       const cases = {
+        'a whisper heard again (a run skips a video that has one)': { _whisperSha: { A: 'wa2', B: 'wb' } },
+        'captions taken away': { _srcSrtSha: {} },
         'the EN transcript': { _transcriptSha: { en: 't2' } },
         'meta.yaml': { _metaBlobSha: 'm2' },
         'captions that were already there': { _srcSrtSha: { 'A/en': 'a1', 'B/en': 'b2' } },

@@ -2026,9 +2026,10 @@ function renderIndex(el) {
     // injected into HTML). stopPropagation keeps the card from expanding; the
     // anchor's default action still opens the pipeline workflow in a new tab.
     var expBtn = div.querySelector('.expert-btn');
+    if (expBtn && expBtn.classList.contains('pipe-run-btn')) markPipelineStart(expBtn, tk.id);
     if (expBtn) expBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      if (expBtn.classList.contains('pipe-run-btn')) { openPipelineDialog(tk.id, stages, expBtn); return; }
+      if (expBtn.classList.contains('pipe-run-btn')) { openPipelineDialog(tk.id, stages); return; }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tk.id);
     });
 
@@ -2129,7 +2130,6 @@ var pipelineRuns = {};
 var pipelineRunsTimer = null;
 var pipelineRunsLoading = false;
 var pipelineRunsFetchedAt = 0;
-var pipelineDispatching = {};
 // Runs this tab started that GitHub does not list yet (withDispatchedRuns).
 var pipelineDispatched = {};
 // A full pipeline run takes 10-40 minutes; a slower poll than a burn's is plenty.
@@ -2245,17 +2245,30 @@ var startPipeline = createPipelineStarter({
   failed: pipelineError,
 });
 
+function setPipelineStartBusy(button, on) {
+  button.disabled = on;
+  if (on) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
+}
+
+// A card's start buttons are found by talk, not kept: the index re-renders its
+// cards (a search keystroke, a status repaint) while a start is asking GitHub,
+// and a button drawn then is busy from the start.
+function markPipelineStart(button, talkId) {
+  button.dataset.pipeStart = talkId;
+  setPipelineStartBusy(button, startPipeline.inFlight(talkId));
+}
+
 // A talk card's start: its stages are the card's, and it is not wanted once
 // the page has moved to another view while GitHub was answering.
-function openPipelineDialog(talkId, stages, button) {
+function openPipelineDialog(talkId, stages) {
   var from = location.hash;
   return startPipeline(talkId, {
     stages: function() { return stages; },
     wanted: function() { return location.hash === from; },
     busy: function(on) {
-      if (!button) return;
-      button.disabled = on;
-      if (on) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
+      document.querySelectorAll('[data-pipe-start]').forEach(function(button) {
+        if (button.dataset.pipeStart === talkId) setPipelineStartBusy(button, on);
+      });
     },
   });
 }
@@ -6777,14 +6790,15 @@ function appendTakeQa(div, tk, issue) {
 
 // The pipeline's own guard decides who may spend tokens; the button is only
 // offered to whom roles.yaml would let through. Progress shows through the
-// artifacts and the run chip, so there is no waiting state here.
+// artifacts and the run chip; the button is busy only while a start asks GitHub.
 function appendRunPipeline(div, tk, stages) {
   var user = ghWriteUser();
   if (!user || !maySpendLlm(operatorRoles, user.id)) return;
   var row = document.createElement('div');
   row.className = 'op-actions';
   var run = opButton('op-run-btn', 'btn--primary', t('op.run_pipeline'));
-  run.addEventListener('click', function(e) { e.stopPropagation(); openPipelineDialog(tk.id, stages, run); });
+  markPipelineStart(run, tk.id);
+  run.addEventListener('click', function(e) { e.stopPropagation(); openPipelineDialog(tk.id, stages); });
   row.appendChild(run);
   div.appendChild(row);
 }

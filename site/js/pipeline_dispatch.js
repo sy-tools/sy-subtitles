@@ -228,7 +228,7 @@ function createPipelineStarter(io) {
     return gh.withDeadline(function (f) { return run(gh.freshFetch(f)); },
       { timeoutMs: io.timeoutMs, what: 'Pipeline start', fetchImpl: io.fetchImpl });
   };
-  return function start(talkId, opts) {
+  var start = function (talkId, opts) {
     if (starting[talkId]) return Promise.resolve();
     starting[talkId] = true;
     var busy = opts.busy || function () {};
@@ -238,9 +238,11 @@ function createPipelineStarter(io) {
       io.refused(talkId);
       return true;
     };
-    busy(true);
-    return within(function (f) {
-      return Promise.all([io.readRuns(f), io.readInputs(f), opts.stages ? opts.stages(f) : null]);
+    return Promise.resolve().then(function () {
+      busy(true);
+      return within(function (f) {
+        return Promise.all([io.readRuns(f), io.readInputs(f), opts.stages ? opts.stages(f) : null]);
+      });
     }).then(function (read) {
       if ((opts.wanted && !opts.wanted()) || going(read[0])) return null;
       return Promise.resolve().then(function () { return io.ask(talkId, read[1], read[2]); }).then(function (payload) {
@@ -258,6 +260,9 @@ function createPipelineStarter(io) {
     }).catch(function (e) { io.failed(e); })
       .then(function (sent) { release(); return sent; }, function (e) { release(); throw e; });
   };
+  // A button drawn while a start is under way (a card re-rendered) shows it.
+  start.inFlight = function (talkId) { return !!starting[talkId]; };
+  return start;
 }
 
 if (typeof module !== 'undefined' && module.exports) {

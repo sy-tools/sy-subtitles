@@ -408,16 +408,14 @@ function _whisperOf(jobs, talkId) {
     startedAt: started.length ? Math.min.apply(null, started) : null };
 }
 
-// A pipeline run lands files the EN check reads: captions it fetched (a new
-// source/en.srt; one already there is never replaced) and whisper, heard again.
-// Until the check republishes, its record names the files from before them, and
-// the verdict it holds is the check's last one on everything else the talk has.
-// That verdict stands while the only difference is such files. Any other is a
-// change no run makes (a corrected transcript, meta.yaml, an EN SRT), which the
-// check has yet to judge. Nor does a record computed before the talk had whisper
-// at all hold a verdict: the check itself never took one for it (see `landing`).
+// After a pipeline run, the source-check record can name the files from before
+// it until the check republishes. Its verdict, the check's last one, stands only
+// while the difference is captions the run fetched for a video that had none (a
+// new source/en.srt; one already there is never replaced). Not whisper: a run
+// never replaces a whisper.json (it skips every video that has one), and a record
+// from before the talk had whisper at all never held the check's verdict (see
+// `landing`). Any other difference is a change the check has yet to judge.
 var PIPELINE_ADDS = /\/source\/en\.srt$/;
-var PIPELINE_REPLACES = /\/source\/whisper\.json$/;
 
 function _verdictBeforePipeline(snap, talk) {
   var record = snap.record, verdict = _ap.sourceCheckVerdict(record);
@@ -425,9 +423,7 @@ function _verdictBeforePipeline(snap, talk) {
   var was = record.inputs, now = _ap.expectedInputs(talk);
   var keys = Object.keys(was).concat(Object.keys(now).filter(function (k) { return !(k in was); }));
   var byPipeline = keys.every(function (k) {
-    if (was[k] === now[k]) return true;
-    if (!(k in was)) return PIPELINE_ADDS.test(k);
-    return k in now && PIPELINE_REPLACES.test(k);
+    return was[k] === now[k] || (!(k in was) && PIPELINE_ADDS.test(k));
   });
   return byPipeline ? verdict : null;
 }
