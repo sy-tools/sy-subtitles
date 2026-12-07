@@ -98,6 +98,8 @@ def _github(pg, merged, patches=None):
         lambda r: _json(r, {"workflow_runs": [_run(13, "merge3", "in_progress", None)]}),
     )
     pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": jobs}))
+    landing = [{"commit": {"committer": {"date": "2026-12-06T10:20:00Z"}}}]
+    pg.route(re.compile(r"/commits\?sha=main&"), lambda r: _json(r, landing))
     pg.route("**/contents/source-check/*", lambda r: _json(r, {"message": "Not Found"}, 404))
     pg.route(
         "**/git/trees/main:talks/**", lambda r: _json(r, {"tree": [{"path": "meta.yaml", "sha": "m1", "type": "blob"}]})
@@ -899,8 +901,8 @@ def test_the_wait_for_the_pipeline_fits_a_phone(server, browser):  # noqa: F811
 
 
 def test_the_verdict_counts_from_the_record_a_later_check_run_wrote(server, browser):  # noqa: F811
-    """A talk that needed whisper has its verdict from the run after the whisper PR merged, not from the merge's
-    (whose own write, at 10:00:40, still lacked it)."""
+    """A talk that needed whisper has its verdict from the first write once its whisper was on main (10:20), not
+    from the merge's run (whose own write, at 10:00:40, still lacked it)."""
     asked = []
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
     _github(pg, merged=True)
@@ -916,6 +918,8 @@ def test_the_verdict_counts_from_the_record_a_later_check_run_wrote(server, brow
         for slug in ("A", "B")
     ]
     pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": jobs}))
+    landing = [{"commit": {"committer": {"date": "2026-12-06T10:20:00Z"}}}]
+    pg.route(re.compile(r"/commits\?sha=main&"), lambda r: _json(r, landing))
     pg.on("request", lambda req: asked.append(req.url) if RECORD_WRITES.search(req.url) else None)
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     pg.wait_for_selector("#add-progress .add-thread__stop:nth-child(4).add-thread__stop--done", timeout=10000)

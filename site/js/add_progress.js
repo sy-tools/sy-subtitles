@@ -113,7 +113,8 @@ function _snapshot(api, token, talkId, pr, d, f) {
   var snap = {
     talkId: talkId, pr: pr, pull: null, commits: [],
     setupRun: null, setupFailedStep: null, ciRun: null,
-    checkRun: null, checkJobs: null, record: null, recordWrites: null, talk: null, fetchedAt: Date.now(),
+    checkRun: null, checkJobs: null, record: null, recordWrites: null, whisperLanded: null, talk: null,
+    fetchedAt: Date.now(),
   };
   var prev = d.previous;
   if (prev && prev.pull && prev.pull.merged) {
@@ -168,7 +169,8 @@ function _snapshot(api, token, talkId, pr, d, f) {
     });
 }
 
-var EN_CHECK_KEYS = ['checkRun', 'checkJobs', 'record', 'recordWrites', 'recordWritesOwed', 'talk', 'talkMissing'];
+var EN_CHECK_KEYS = ['checkRun', 'checkJobs', 'record', 'recordWrites', 'whisperLanded', 'verdictTimesOwed', 'talk',
+  'talkMissing'];
 
 function _hasPipelineStage(d) {
   return !!(typeof d.pipeline === 'function' ? d.pipeline() : d.pipeline);
@@ -180,7 +182,7 @@ function _afterMerge(get, talkId, snap, d) {
   var enCheck;
   if (kept) {
     EN_CHECK_KEYS.forEach(function (k) { if (k in prev) snap[k] = prev[k]; });
-    enCheck = prev.recordWritesOwed ? _fetchRecordWrites(get, talkId, snap) : Promise.resolve();
+    enCheck = prev.verdictTimesOwed ? _fetchVerdictTimes(get, talkId, snap) : Promise.resolve();
   } else {
     enCheck = _fetchEnCheck(get, talkId, snap, d.parseYaml);
   }
@@ -247,35 +249,61 @@ function _fetchPipelineRun(get, talkId, snap) {
     });
 }
 
-var WRITES_PAGE = 100;
+var COMMITS_PAGE = 100;
+var COMMITS_PAGES = 10;
 
-// The record carries no time of its own, and the merge's check run is not
-// always the one that wrote the verdict: a talk that needed whisper gets it
-// from a later run, once the whisper PR has merged. Its commits on `state` say
-// when each version was written. Asked only for a verdict the merge's run has
-// finished with, so a poll while the check runs costs nothing more. GitHub
-// lists the newest first, and the oldest are the ones that tell: a full page
-// is read on from. A failure other than the session's leaves the time to the
-// check run's end until the next poll asks again (recordWritesOwed).
-function _fetchRecordWrites(get, talkId, snap) {
-  var run = snap.checkRun;
-  if (!_ap.sourceCheckVerdict(snap.record) || (run && run.status !== 'completed')) return null;
-  var path = '/commits?sha=state&per_page=' + WRITES_PAGE + '&path=' + encodeURIComponent('source-check/' + talkId + '.json')
-    + '&since=' + encodeURIComponent(snap.pull.merged_at) + '&page=';
-  var writes = [];
+// The dates of the commits a list names, newest first, read on past a full
+// page: GitHub lists the newest first, and the oldest are the ones that tell.
+// A list that is not there is empty; a page past the first that is not there
+// is a list that changed under the reading, and fails it.
+function _commitDates(get, path) {
+  var dates = [];
   var page = function (n) {
-    return _orNullOn404(get(path + n)).then(function (commits) {
-      (commits || []).forEach(function (c) { writes.push(c.commit.committer.date); });
-      return commits && commits.length === WRITES_PAGE ? page(n + 1) : null;
+    var asked = get(path + '&per_page=' + COMMITS_PAGE + '&page=' + n);
+    return (n === 1 ? _orNullOn404(asked) : asked).then(function (commits) {
+      (commits || []).forEach(function (c) { dates.push(c.commit.committer.date); });
+      return commits && commits.length === COMMITS_PAGE && n < COMMITS_PAGES ? page(n + 1) : dates;
     });
   };
-  return page(1).then(function () {
-    snap.recordWrites = writes;
-    snap.recordWritesOwed = false;
+  return page(1);
+}
+
+// The slugs of this talk's videos the merge's check run listened to.
+function _whisperSlugs(jobs, talkId) {
+  var own = 'whisper (' + talkId + ') / whisper (' + talkId + ', ';
+  return (jobs || []).filter(function (j) { return j.name.indexOf(own) === 0; })
+    .map(function (j) { return j.name.slice(own.length).replace(/\)$/, ''); });
+}
+
+// The record carries no time of its own, and the merge's check run is not
+// always the one that wrote the verdict. Its commits on `state` say when each
+// version was written; for a talk that needed whisper, main's commits say when
+// each video's whisper.json landed, which the verdict cannot precede (see
+// _verdictAt). Asked only for a verdict the merge's run has finished with, so a
+// poll while the check runs costs nothing more. A failure other than the
+// session's leaves the time to the check run's end; the view's next poll asks
+// again (verdictTimesOwed), if it polls on: one that has ended does not.
+function _fetchVerdictTimes(get, talkId, snap) {
+  var run = snap.checkRun;
+  if (!_ap.sourceCheckVerdict(snap.record) || (run && run.status !== 'completed')) return null;
+  var since = '&since=' + encodeURIComponent(snap.pull.merged_at);
+  var writes = _commitDates(get, '/commits?sha=state&path=' + encodeURIComponent('source-check/' + talkId + '.json') + since);
+  var landings = _whisperSlugs(snap.checkJobs, talkId).map(function (slug) {
+    return _commitDates(get, '/commits?sha=main&path='
+      + encodeURIComponent('talks/' + talkId + '/' + slug + '/source/whisper.json') + since);
+  });
+  return Promise.all([writes].concat(landings)).then(function (read) {
+    // Each video's first landing; the whisper is on main once the last of them is.
+    var firsts = read.slice(1).map(function (dates) { return dates.length ? dates[dates.length - 1] : null; });
+    snap.recordWrites = read[0];
+    snap.whisperLanded = firsts.length && firsts.every(Boolean)
+      ? firsts.reduce(function (a, b) { return _ms(b) > _ms(a) ? b : a; }) : null;
+    snap.verdictTimesOwed = false;
   }, function (e) {
     if (e && e.status === 401) throw e;
     snap.recordWrites = null;
-    snap.recordWritesOwed = true;
+    snap.whisperLanded = null;
+    snap.verdictTimesOwed = true;
   });
 }
 
@@ -296,7 +324,7 @@ function _fetchEnCheck(get, talkId, snap, parseYaml) {
     })
     .then(function (file) {
       snap.record = file && file.content ? JSON.parse(_ap.base64ToUtf8(file.content)) : null;
-      return _fetchRecordWrites(get, talkId, snap);
+      return _fetchVerdictTimes(get, talkId, snap);
     })
     .then(function () {
       return Promise.all([
@@ -488,20 +516,18 @@ var VERDICT_TONE = { attention: 'attention', failed: 'failed' };
 // Every publish of the check rewrites the record from main as it is then, so
 // any later edit to the talk's EN inputs (a delivery noted in meta.yaml, a
 // fixed transcript) is a write too: the verdict is the first write that had
-// it. After a whisper the merge's run landed, that is the first write after
-// the run, the one made once the whisper PR merged; with none after it, the
-// whisper was on main in time and the run's own last write had it. Without a
-// write known, the merge's check run's end.
+// it. For a talk that needed whisper, that is the first write once the
+// whisper was on main: with the bot token the merge's run waits for the
+// whisper PR and its last publish has it; without, a person merges the PR
+// later and the run that merge starts has it. Unknown, the check run's end.
 function _verdictAt(snap) {
-  var run = snap.checkRun;
-  var end = run ? _ms(run.updated_at) : null;
+  var end = snap.checkRun ? _ms(snap.checkRun.updated_at) : null;
   var writes = (snap.recordWrites || []).map(_ms).sort(function (a, b) { return a - b; });
   if (!writes.length) return end;
-  var whisper = _whisperOf(snap.checkJobs, snap.talkId);
-  if (!whisper) return writes[0];
-  var after = writes.filter(function (w) { return w > end; });
-  if (after.length) return after[0];
-  return writes[writes.length - 1];
+  if (!snap.checkRun || !_whisperOf(snap.checkJobs, snap.talkId)) return writes[0];
+  var landed = _ms(snap.whisperLanded);
+  var after = landed == null ? [] : writes.filter(function (w) { return w >= landed; });
+  return after.length ? after[0] : end;
 }
 
 function _enCheck(snap, st, now) {
