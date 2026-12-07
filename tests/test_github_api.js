@@ -524,7 +524,7 @@ describe('getFileContent', () => {
       payload: { content: utf8ToBase64('{"a":"Привіт"}') + '\n', sha: 'blob9' } }], calls);
     const res = await getFileContent(API, 'gho_x', '.review-sync/t.json', 'sync/u/t', f);
     assert.deepStrictEqual(res, { content: '{"a":"Привіт"}', sha: 'blob9' });
-    assert.strictEqual(calls[0].url, API + '/contents/.review-sync/t.json?ref=sync/u/t');
+    assert.strictEqual(calls[0].url, API + '/contents/.review-sync/t.json?ref=sync%2Fu%2Ft');
   });
   it('resolves null on 404 (no sync yet)', async () => {
     const f = routerFetch([{ method: 'GET', match: '/contents/', status: 404,
@@ -629,6 +629,53 @@ describe('deleteFile', () => {
       { path: '.review-sync/t.json', branch: 'sync/u/t', message: 'remove sync state', sha: 'blob9' }, f);
     assert.deepStrictEqual(calls[0].body,
       { message: 'remove sync state', branch: 'sync/u/t', sha: 'blob9' });
+  });
+});
+
+describe('contents paths', () => {
+  const okFetch = (calls) => async (url, init) => {
+    calls.push({ method: (init && init.method) || 'GET', url });
+    return new Response(JSON.stringify({ sha: 's', content: '' }), { status: 200 });
+  };
+  const everyCall = (path, ref, f) => [
+    getFileSha(API, 'gho_x', path, ref, f),
+    getFileContent(API, 'gho_x', path, ref, f),
+    putFile(API, 'gho_x', { path, branch: 'b', message: 'm', content: 'x' }, f),
+    deleteFile(API, 'gho_x', { path, branch: 'b', message: 'm', sha: 's' }, f),
+  ];
+
+  it('leaves the paths the repo really has as they are', async () => {
+    const calls = [];
+    const path = 'talks/_SAHAJ_TIMES_PODCAST_S.3_E.15/Talk-1/final/uk.srt';
+    await Promise.all(everyCall(path, 'main', okFetch(calls)));
+    calls.forEach((c) => assert.strictEqual(c.url.split('?')[0], API + '/contents/' + path));
+  });
+
+  it('encodes each segment, so a space, Cyrillic or "?" stays inside its file name', async () => {
+    const calls = [];
+    await Promise.all(everyCall('talks/t/for Amruta/Привіт?x=1#y.txt', 'main', okFetch(calls)));
+    calls.forEach((c) => assert.strictEqual(c.url.split('?ref=')[0],
+      API + '/contents/talks/t/for%20Amruta/%D0%9F%D1%80%D0%B8%D0%B2%D1%96%D1%82%3Fx%3D1%23y.txt'));
+  });
+
+  it('encodes the ref, so it cannot add a query parameter', async () => {
+    const calls = [];
+    await getFileSha(API, 'gho_x', 'a.txt', 'x&per_page=1', okFetch(calls));
+    await getFileContent(API, 'gho_x', 'a.txt', 'x&per_page=1', okFetch(calls));
+    calls.forEach((c) => assert.strictEqual(c.url, API + '/contents/a.txt?ref=x%26per_page%3D1'));
+  });
+
+  it('refuses a dot segment instead of sending it, so the request cannot climb out of /contents/', async () => {
+    for (const path of [
+      'talks/t/transcript_uk/../../pulls/1/merge?x=.txt',
+      'talks/t/./transcript_uk.txt',
+      '../pulls/1/merge',
+    ]) {
+      const calls = [];
+      const results = await Promise.allSettled(everyCall(path, 'main', okFetch(calls)));
+      results.forEach((r) => assert.strictEqual(r.status, 'rejected', path));
+      assert.deepStrictEqual(calls, [], path);
+    }
   });
 });
 

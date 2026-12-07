@@ -53,7 +53,7 @@ function srtSyncTarget(talkId, videoSlug, lang) {
 
 function editStore() {
   return typeof transcriptReviewKey === 'function'
-    ? { transcriptReviewKey: transcriptReviewKey, legacyTranscriptReviewKey: legacyTranscriptReviewKey,
+    ? { transcriptReviewKey: transcriptReviewKey, isReviewLang: isReviewLang, legacyTranscriptReviewKey: legacyTranscriptReviewKey,
       migrateLegacyTranscriptDraft: migrateLegacyTranscriptDraft, draftLanguage: draftLanguage }
     : require('./edit_store');
 }
@@ -75,8 +75,9 @@ function transcriptSyncTarget(talkId, lang) {
 }
 
 function isTranscriptReviewKey(key, talkId) {
-  var prefix = editStore().transcriptReviewKey(talkId, '');
-  return key.indexOf(prefix) === 0 && /^[a-z]{2,3}$/.test(key.slice(prefix.length));
+  var store = editStore();
+  var prefix = store.transcriptReviewKey(talkId, '');
+  return key.indexOf(prefix) === 0 && store.isReviewLang(key.slice(prefix.length));
 }
 
 // What `editsKey` already holds wins over the folded-in entry, item by item.

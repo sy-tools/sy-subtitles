@@ -96,6 +96,33 @@ describe('reviewColumnLangs', () => {
     assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: 'uk' }, []), { left: 'en', right: 'uk' });
     assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: 'uk' }, undefined), { left: 'en', right: 'uk' });
   });
+
+  it('keeps a language code the manifest cannot vouch for', () => {
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'hi', right: 'en' }, []), { left: 'hi', right: 'en' });
+  });
+
+  it('replaces anything that is not a language code with the default pair', () => {
+    const crafted = 'uk/../../pulls/1/merge?x=';
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: crafted }, []), { left: 'en', right: 'uk' });
+    assert.deepStrictEqual(reviewColumnLangs({ left: crafted, right: 'uk' }, undefined), { left: 'en', right: 'uk' });
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'EN', right: 'ukrainian' }, []), { left: 'en', right: 'uk' });
+    assert.deepStrictEqual(reviewColumnLangs({ left: 'en', right: crafted }, ['en', 'uk']), { left: 'en', right: 'uk' });
+  });
+
+  it('never lets a crafted language reach a GitHub request', async () => {
+    const { transcriptSyncTarget } = require('../site/js/edit_sync');
+    const gh = require('../site/js/github_api');
+    const urls = [];
+    const f = async (url) => { urls.push(url); return new Response('{"sha":"s"}', { status: 200 }); };
+    const langs = reviewColumnLangs({ left: 'en', right: 'uk/../../pulls/1/merge?x=' }, []);
+    const path = transcriptSyncTarget('1990-01-01_Talk', langs.right).filePath;
+    await gh.getFileSha('https://api.github.com/repos/o/r', 'gho_x', path, 'main', f);
+    await gh.putFile('https://api.github.com/repos/o/r', 'gho_x', { path, branch: 'b', message: 'm', content: 'x' }, f);
+    assert.deepStrictEqual(urls, [
+      'https://api.github.com/repos/o/r/contents/talks/1990-01-01_Talk/transcript_uk.txt?ref=main',
+      'https://api.github.com/repos/o/r/contents/talks/1990-01-01_Talk/transcript_uk.txt',
+    ]);
+  });
 });
 
 describe('subtitlesOnlyReviewVideo', () => {

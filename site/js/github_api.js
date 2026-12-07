@@ -381,8 +381,27 @@ function createRef(api, token, branchName, sha, fetchImpl) {
     { method: 'POST', body: { ref: 'refs/heads/' + branchName, sha: sha } }, fetchImpl);
 }
 
+// Every segment is encoded on its own, so a "?" or "#" stays part of a file
+// name; a dot segment is refused, not encoded, because %2e%2e may still be
+// resolved as "..". Either would let a path that carries outside input (the
+// review language from the URL) leave /contents/ with the user's token.
+function contentsUrl(api, path, ref) {
+  var segments = String(path).split('/');
+  segments.forEach(function (s) {
+    if (s === '.' || s === '..') throw new Error('Refusing a "' + s + '" segment in a repository path: ' + path);
+  });
+  return api + '/contents/' + segments.map(encodeURIComponent).join('/')
+    + (ref == null ? '' : '?ref=' + encodeURIComponent(ref));
+}
+
+function contentsJson(api, token, path, ref, opts, fetchImpl) {
+  var url;
+  try { url = contentsUrl(api, path, ref); } catch (e) { return Promise.reject(e); }
+  return ghJson(url, token, opts, fetchImpl);
+}
+
 function getFileSha(api, token, path, ref, fetchImpl) {
-  return ghJson(api + '/contents/' + path + '?ref=' + ref, token, null, fetchImpl)
+  return contentsJson(api, token, path, ref, null, fetchImpl)
     .then(function (r) { return r.sha; })
     .catch(function (e) {
       if (e.status === 404) return null;
@@ -397,13 +416,13 @@ function putFile(api, token, opts, fetchImpl) {
     content: utf8ToBase64(opts.content),
   };
   if (opts.sha) body.sha = opts.sha;
-  return ghJson(api + '/contents/' + opts.path, token,
+  return contentsJson(api, token, opts.path, null,
     { method: 'PUT', body: body, keepalive: opts.keepalive }, fetchImpl);
 }
 
 // null on 404: for the sync branch that means "no sync yet".
 function getFileContent(api, token, path, ref, fetchImpl) {
-  return ghJson(api + '/contents/' + path + '?ref=' + ref, token, BYPASS_HTTP_CACHE, fetchImpl)
+  return contentsJson(api, token, path, ref, BYPASS_HTTP_CACHE, fetchImpl)
     .then(function (r) { return { content: base64ToUtf8(r.content), sha: r.sha }; })
     .catch(function (e) {
       if (e.status === 404) return null;
@@ -412,7 +431,7 @@ function getFileContent(api, token, path, ref, fetchImpl) {
 }
 
 function deleteFile(api, token, opts, fetchImpl) {
-  return ghJson(api + '/contents/' + opts.path, token, {
+  return contentsJson(api, token, opts.path, null, {
     method: 'DELETE',
     body: { message: opts.message, branch: opts.branch, sha: opts.sha },
   }, fetchImpl);

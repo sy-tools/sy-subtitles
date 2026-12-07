@@ -289,6 +289,13 @@ function transcriptReviewKey(talkId, lang) {
   return 'review_transcript_' + talkId + '_' + lang;
 }
 
+// A language code as a transcript file and its draft key name it. The review
+// route takes the pair from its URL, and the code ends up in a file path sent
+// to GitHub with the reviewer's token, so nothing else may pass for one.
+function isReviewLang(lang) {
+  return typeof lang === 'string' && /^[a-z]{2,3}$/.test(lang);
+}
+
 // Shared by every language; its {marks, edits} names none.
 function legacyTranscriptReviewKey(talkId) {
   return 'review_' + talkId;
@@ -379,6 +386,7 @@ function migrateLegacyTranscriptDraft(talkId, storage) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     transcriptReviewKey: transcriptReviewKey,
+    isReviewLang: isReviewLang,
     legacyTranscriptReviewKey: legacyTranscriptReviewKey,
     draftLanguage: draftLanguage,
     migrateLegacyTranscriptDraft: migrateLegacyTranscriptDraft,
