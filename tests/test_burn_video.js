@@ -235,6 +235,11 @@ describe('parseBurnRunTitle', () => {
     assert.strictEqual(parseBurnRunTitle(runTitle({ req })).requestId, req);
   });
 
+  it('places a video slug as long as a talk slug may be', () => {
+    const slug = 'V' + 'x'.repeat(SLUG_MAX_LEN - 1);
+    assert.strictEqual(parseBurnRunTitle(runTitle({ slug })).videoSlug, slug);
+  });
+
   it('accepts the ends of the scale band, and an App as the author', () => {
     assert.strictEqual(parseBurnRunTitle(runTitle({ scale: '10%' })).scalePct, 10);
     assert.strictEqual(parseBurnRunTitle(runTitle({ scale: '1000%' })).scalePct, 1000);
@@ -246,7 +251,7 @@ describe('parseBurnRunTitle', () => {
     const bad = {
       talk: ['1993-09-19', '93-09-19_Talk', '1993-09-19_Ganesha Puja',
              '1993-09-19_' + 'x'.repeat(SLUG_MAX_LEN + 1)],
-      slug: ['.hidden', '-rf', 'a/b', 'x'.repeat(65), ''],
+      slug: ['.hidden', '-rf', 'a/b', 'x'.repeat(SLUG_MAX_LEN + 1), ''],
       actor: ['-lead', 'a_b', 'x'.repeat(40), 'bot[bot]x', ''],
       scale: ['9%', '1001%', '150', '0150%', '15.5%', '10000%'],
       clip: ['FULL', '1000-1000', '2000-1000', '01-2000', '0-0', '-1000', '1000-',

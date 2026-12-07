@@ -446,7 +446,11 @@ def test_a_closed_start_dialog_leaves_the_focus_in_a_dialog_still_open(server, b
     _keyboard_start_redrawn_under_its_dialog(pg, op)
     pg.evaluate("() => { SPA.confirm({ title: 'other', body: '<input id=\"other-input\">' }); }")
     pg.wait_for_selector("#other-input", timeout=5000)
-    pg.wait_for_timeout(100)
+    # SPA.confirm focuses its own button on a timer; focusing the input before it fires loses the focus to it.
+    pg.wait_for_function(
+        "document.activeElement && document.activeElement.closest('.sy-modal')"
+        " && document.activeElement.closest('.sy-modal').contains(document.getElementById('other-input'))"
+    )
     pg.focus("#other-input")
     pg.evaluate(
         "document.querySelector('.sy-modal .pipe-form').closest('.sy-modal').querySelector('.sy-modal-close').click()"
@@ -772,6 +776,8 @@ def test_a_pending_mark_links_nothing_when_the_newest_run_succeeded(server, brow
     pg.goto(f"{server}{SPA_URL}")
     _mark(pg, NEW_TALK).wait_for(timeout=10000)
     pg.wait_for_function("() => document.readyState === 'complete'")
+    while not asked:  # the route handler runs only while Playwright waits
+        pg.wait_for_timeout(50)
     pg.wait_for_timeout(500)
     assert asked, "the runs were never asked for"
     assert _mark(pg, NEW_TALK).get_attribute("href") is None

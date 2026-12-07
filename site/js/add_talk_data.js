@@ -193,6 +193,7 @@ function buildMetaYaml(fields) {
   if (videos.length) {
     yaml += "videos:\n";
     videos.forEach(function (v) {
+      if (!isValidVideoSlug(v.slug)) throw new Error('invalid video slug: ' + JSON.stringify(v.slug));
       yaml += "- slug: " + v.slug + "\n";
       yaml += "  title: " + yamlStr(v.title) + "\n";
       // meta.yaml never carries a plaintext video link. base64url is YAML-safe,
@@ -225,6 +226,12 @@ function buildMetaYaml(fields) {
   return yaml;
 }
 
+// The rule new-talk.yml checks the PR against: a slug it refuses would block
+// the PR only after it was opened.
+function isValidVideoSlug(slug) {
+  return typeof slug === 'string' && _talkSlug.VIDEO_SLUG_RE.test(slug);
+}
+
 function isSupportedVideoUrl(url) {
   try {
     _vimeoCodec.encodeVideoRef(url);
@@ -237,16 +244,19 @@ function isSupportedVideoUrl(url) {
 // Either the whole YAML or none. encodeVideoRef throws on an unknown or
 // half-typed link; an exception escaping the input handler would leave the
 // previous keystroke's YAML in the preview, and submit would commit it.
-// badVideos indexes fields.videos.
+// badVideos (a link that cannot be stored) and badSlugs (a slug the workflows
+// refuse) index fields.videos.
 function buildMetaYamlChecked(fields) {
   var videos = (fields && fields.videos) || [];
   var bad = [];
+  var badSlugs = [];
   videos.forEach(function (v, i) {
     var links = (v.url ? [v.url] : []).concat((v.url && v.mediaUrls) || []);
     if (!links.every(isSupportedVideoUrl)) bad.push(i);
+    if (!isValidVideoSlug(v.slug)) badSlugs.push(i);
   });
-  if (bad.length) return { ok: false, yaml: '', badVideos: bad };
-  return { ok: true, yaml: buildMetaYaml(fields), badVideos: [] };
+  if (bad.length || badSlugs.length) return { ok: false, yaml: '', badVideos: bad, badSlugs: badSlugs };
+  return { ok: true, yaml: buildMetaYaml(fields), badVideos: [], badSlugs: [] };
 }
 
 // The fenced talk_id gets GitHub's copy button. f=all because a talk with no
@@ -271,6 +281,7 @@ if (typeof module !== 'undefined' && module.exports) {
     videoFromPayload: videoFromPayload,
     rowMediaUrls: rowMediaUrls,
     isSupportedVideoUrl: isSupportedVideoUrl,
+    isValidVideoSlug: isValidVideoSlug,
     buildMetaYamlChecked: buildMetaYamlChecked,
     defaultSyncRoles: defaultSyncRoles,
     syncRolesForRows: syncRolesForRows,

@@ -1,8 +1,27 @@
-// The token is ONLY ever sent to api.github.com; the exchange Worker
-// (workers/oauth-exchange) receives the one-shot code, never the token.
+// The token is sent to api.github.com, and once more at sign-out to the
+// exchange Worker (workers/oauth-exchange), which revokes it: revoking needs
+// the App's client_secret, which only the Worker holds.
 
 function authHeaders(token) {
   return token ? { Authorization: 'Bearer ' + token } : {};
+}
+
+function revokeUrlFor(exchangeUrl) {
+  return exchangeUrl.replace(/\/exchange$/, '/revoke');
+}
+
+function revokeToken(revokeUrl, token, fetchImpl) {
+  var f = fetchImpl || fetch;
+  return f(revokeUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: token }),
+  }).then(function (r) {
+    if (r.status === 204) return;
+    var e = new Error('revoke failed: HTTP ' + r.status);
+    e.status = r.status;
+    throw e;
+  });
 }
 
 function exchangeCode(exchangeUrl, code, fetchImpl, codeVerifier) {
@@ -623,6 +642,8 @@ if (typeof module !== 'undefined' && module.exports) {
     authHeaders: authHeaders,
     ghJson: ghJson,
     exchangeCode: exchangeCode,
+    revokeToken: revokeToken,
+    revokeUrlFor: revokeUrlFor,
     getViewer: getViewer,
     listIssueComments: listIssueComments,
     passQa: passQa,

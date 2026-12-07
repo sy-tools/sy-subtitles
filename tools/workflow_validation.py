@@ -16,8 +16,10 @@ from tools.talk_slug import SLUG_MAX_LEN
 # this id back out of the run name with the same pattern, and a browser's \d is ASCII.
 TALK_ID_RE = re.compile(rf"^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}_[A-Za-z0-9_.-]{{1,{SLUG_MAX_LEN}}}$")
 # First char alphanumeric/underscore: rejects dot-only values (".", "..")
-# and option-like values ("-rf", "--help") that defeat path safety.
-VIDEO_SLUG_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$")
+# and option-like values ("-rf", "--help") that defeat path safety. A video is
+# named by the same slugify as a talk, so it shares the talk's length limit:
+# any slug slugify makes is a valid video slug.
+VIDEO_SLUG_RE = re.compile(rf"^[A-Za-z0-9_][A-Za-z0-9_.-]{{0,{SLUG_MAX_LEN - 1}}}$")
 VIMEO_URL_RE = re.compile(r"^https://(?:www\.)?(?:vimeo\.com|player\.vimeo\.com/video)/\d+(?:/[0-9a-f]+)?/?$")
 # Provider ids carried by an r2 video_ref (tools/vimeo_codec.py). ASCII classes,
 # so a decoded id is safe in a URL or on a command line as is. A YouTube id is

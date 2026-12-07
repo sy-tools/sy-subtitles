@@ -116,6 +116,8 @@ def _route_github(pg, auth_server):
             body=json.dumps({"token": "gho_e2e"}),
         ),
     )
+    # Sign-out revokes the token through the Worker.
+    pg.route(EXCHANGE_URL.rsplit("/", 1)[0] + "/revoke", lambda r: r.fulfill(status=204, body=""))
 
 
 @pytest.fixture
@@ -168,6 +170,41 @@ def test_avatar_menu_signs_out(auth_server, auth_page):
     page.click(".sy-modal-btn.primary")  # confirm sign-out
     page.wait_for_selector("#gh-login-btn", state="visible", timeout=5000)
     assert page.evaluate("localStorage.getItem('sy_gh_token')") is None
+
+
+REVOKE_URL = EXCHANGE_URL.rsplit("/", 1)[0] + "/revoke"
+
+
+def _sign_in_then_out(page, auth_server, revoke_status, toast_key):
+    revoked = []
+
+    def revoke(route):
+        revoked.append(json.loads(route.request.post_data or "{}"))
+        route.fulfill(status=revoke_status, body="" if revoke_status == 204 else "{}")
+
+    page.route(REVOKE_URL, revoke)
+    page.add_init_script("sessionStorage.setItem('sy_gh_state', 'st1');")
+    page.goto(f"{auth_server}/index.html?code=c1&state=st1")
+    page.wait_for_selector("#gh-avatar", state="visible", timeout=10000)
+    page.click("#gh-avatar")
+    page.click(".sy-modal-btn.primary")  # confirm sign-out
+    page.wait_for_selector("#gh-login-btn", state="visible", timeout=5000)
+    page.wait_for_function("(k) => document.getElementById('toast').textContent === t(k)", arg=toast_key, timeout=5000)
+    return revoked
+
+
+def test_sign_out_revokes_the_token_on_github(auth_server, auth_page):
+    """Clearing the browser alone leaves a token that never expires valid on
+    GitHub; sign-out hands it to the Worker to be revoked."""
+    revoked = _sign_in_then_out(auth_page, auth_server, 204, "auth.signed_out")
+    assert revoked == [{"token": "gho_e2e"}]
+    assert auth_page.evaluate("localStorage.getItem('sy_gh_token')") is None
+
+
+def test_a_failed_revoke_still_signs_out_and_says_the_token_lives_on(auth_server, auth_page):
+    revoked = _sign_in_then_out(auth_page, auth_server, 502, "auth.revoke_failed")
+    assert revoked == [{"token": "gho_e2e"}]
+    assert auth_page.evaluate("localStorage.getItem('sy_gh_token')") is None
 
 
 def test_invalid_state_does_not_sign_in(auth_server, auth_page):

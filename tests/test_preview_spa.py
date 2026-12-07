@@ -435,7 +435,15 @@ def focus_player_frame(page):
         frame.onload = () => { frame.contentDocument.querySelector('button').focus(); resolve(); };
         document.querySelector('#view-preview .video-wrap').appendChild(frame);
     })""")
-    page.wait_for_timeout(400)
+    page.wait_for_function("document.activeElement.tagName === 'IFRAME'")
+
+
+def keys_away_ringed(page):
+    # The ring is painted again a settling moment after the window's blur:
+    # Firefox blurs the window before the frame is the active element. A test
+    # with the page clock paused never gets that repaint, so only a test that
+    # needs the ring waits for it.
+    page.wait_for_selector("#fs-capture-dot[data-keys-away]", state="attached")
 
 
 # The touch-fullscreen tests have failed rarely, and only in WebKit on CI. A
@@ -481,6 +489,60 @@ def drawn_at(page, sec):
 def overlay_at(page, sec):
     drawn_at(page, sec)
     return page.evaluate("document.getElementById('subtitle-overlay').textContent")
+
+
+def subtitles_loaded(page):
+    """The SRT is fetched after the player is built: #mock-player can be on
+    screen before any cue is."""
+    page.wait_for_function("window.previewState && previewState.subtitles && previewState.subtitles.length > 0")
+
+
+def player_settled(page):
+    """ready() brings the video's shape and length later, and either can move
+    what a test set up before them."""
+    page.wait_for_function(
+        "previewState._duration !== undefined"
+        " && document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') !== ''"
+    )
+
+
+def overlay_pin_matches_text(page):
+    """The render loop re-pins the fullscreen band on the frame after its box
+    or its face changed."""
+    page.wait_for_function("""() => {
+        const ov = document.getElementById('subtitle-overlay');
+        const held = ov.style.getPropertyValue('height');
+        const priority = ov.style.getPropertyPriority('height');
+        ov.style.removeProperty('height');
+        const natural = ov.offsetHeight;
+        ov.style.setProperty('height', held, priority);
+        return Math.abs(parseFloat(held) - natural) <= 1;
+    }""")
+
+
+def overlay_transitions_done(page):
+    """The fullscreen band eases its height, and WebKit drawing no frame holds
+    that clock still for as long as it likes."""
+    page.evaluate("""async () => {
+        const ov = document.getElementById('subtitle-overlay');
+        let running;
+        while ((running = ov.getAnimations()).length) {
+            await Promise.all(running.map((a) => a.finished.catch(() => {})));
+        }
+    }""")
+
+
+def fs_band_settled(page):
+    """The cue's face can land after the cue, and the band then re-pins and eases again."""
+    page.evaluate("() => document.fonts.load('16px \"SY Subtitle Serif\"', 'Перший субтитр')")
+    overlay_pin_matches_text(page)
+    overlay_transitions_done(page)
+
+
+def review_loaded(page):
+    """switchReviewMode and switchSrtLang show the status line while they fetch
+    and hide it once the grid is drawn from what came back."""
+    page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
 
 
 def spa_confirm_accept(page):
@@ -554,7 +616,7 @@ class TestPreviewView:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(1000)  # Wait for SRT fetch
+        subtitles_loaded(page)
 
     @pytest.mark.mobile
     def test_loads(self, server, page):
@@ -643,7 +705,7 @@ class TestPreviewView:
         self._goto_preview(server, page)
         # Let the player's async ready() (resume, duration) settle first, or it
         # can move the time off the subtitle after we set it.
-        page.wait_for_timeout(1000)
+        player_settled(page)
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
@@ -681,14 +743,14 @@ class TestPreviewView:
         # sized from that box, so the pinned height must follow it too.
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
-        page.wait_for_timeout(1000)
+        player_settled(page)
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         page.evaluate("document.getElementById('view-preview').style.setProperty('--preview-aspect', '4 / 3')")
-        page.wait_for_timeout(300)
+        overlay_pin_matches_text(page)
         got = page.evaluate("""() => {
             const ov = document.getElementById('subtitle-overlay');
             const pinned = parseFloat(ov.style.getPropertyValue('height'));
@@ -706,7 +768,7 @@ class TestPreviewView:
         # hangs a line too tall until the next cue.
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
-        page.wait_for_timeout(1000)
+        player_settled(page)
         # A fallback half again as wide as the face, from the same file: two
         # lines where the face fits one, on any platform.
         page.evaluate("""async () => {
@@ -732,7 +794,7 @@ class TestPreviewView:
             document.fonts.add(face);
             await face.load();
         }""")
-        page.wait_for_timeout(300)
+        overlay_pin_matches_text(page)
         got = page.evaluate("""() => {
             const ov = document.getElementById('subtitle-overlay');
             const pinned = parseFloat(ov.style.getPropertyValue('height'));
@@ -770,13 +832,13 @@ class TestPreviewView:
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
-        page.wait_for_timeout(300)
+        fs_band_settled(page)
         h_text = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
             "document.getElementById('subtitle-overlay').textContent === ''",
         )
-        page.wait_for_timeout(300)
+        overlay_transitions_done(page)
         h_gap = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         assert h_text > 90, f"expected a multi-line subtitle, got {h_text}px"
         assert h_gap >= h_text - 5, f"fullscreen overlay collapsed in gap: {h_text} -> {h_gap}"
@@ -814,8 +876,7 @@ class TestPreviewView:
 
     def test_marker_add(self, server, page):
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         count = page.locator("#marker-count").text_content()
         assert count == "1"
@@ -889,7 +950,7 @@ class TestDirectNavigation:
         """Subtitles should work when navigating directly to preview URL."""
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(1000)  # Wait for SRT fetch
+        subtitles_loaded(page)
         text = overlay_at(page, 2)
         assert text == "Перший субтитр"
 
@@ -925,7 +986,7 @@ class TestPreviewSubtitles:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(1000)
+        subtitles_loaded(page)
 
     def test_subtitle_appears_at_correct_time(self, server, page):
         """Subtitle should appear when time is within its range."""
@@ -971,7 +1032,7 @@ class TestMarkers:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(1000)
+        subtitles_loaded(page)
         # Edit is the default mode now; these tests exercise markers, so opt in.
         page.click('.preview-mode-toggle [data-mode="marker"]')
         page.wait_for_timeout(100)
@@ -979,8 +1040,7 @@ class TestMarkers:
     def test_marker_persists_in_localStorage(self, server, page):
         """Markers should be saved to localStorage."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         markers = page.evaluate(
             "JSON.parse(localStorage.getItem('preview_2001-01-01_Test-Talk_Test-Video') || '{}').markers || null"
@@ -995,8 +1055,7 @@ class TestMarkers:
     def test_marker_count_increments(self, server, page):
         """Adding multiple markers updates the count."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         page.click("#btn-mark")
         count = page.locator("#marker-count").text_content()
@@ -1005,8 +1064,7 @@ class TestMarkers:
     def test_marker_remove(self, server, page):
         """Removing a marker updates count and list."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         assert page.locator("#marker-count").text_content() == "1"
         page.click(".marker-item .del")
@@ -1015,8 +1073,7 @@ class TestMarkers:
     def test_clear_markers_with_confirm(self, server, page):
         """Clear all markers after confirmation."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         page.click("#btn-mark")
         assert page.locator("#marker-count").text_content() == "2"
@@ -1028,8 +1085,7 @@ class TestMarkers:
     def test_clear_markers_cancel_keeps_markers(self, server, page):
         """Cancelling clear confirmation keeps markers."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         assert page.locator("#marker-count").text_content() == "1"
         page.click("#btn-clear-all")
@@ -1040,8 +1096,7 @@ class TestMarkers:
     def test_clear_markers_updates_localStorage(self, server, page):
         """Clear all removes markers from localStorage."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         data = page.evaluate(
             "JSON.parse(localStorage.getItem('preview_2001-01-01_Test-Talk_Test-Video') || '{}').markers || []"
@@ -1057,8 +1112,7 @@ class TestMarkers:
     def test_marker_comment_input(self, server, page):
         """Marker should have a comment input field."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         inputs = page.locator(".marker-item .comment")
         assert inputs.count() == 1
@@ -1066,8 +1120,7 @@ class TestMarkers:
     def test_marker_no_subtitle_text(self, server, page):
         """Marker added when no subtitle shows '(no subtitle)' text."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(0.5)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 0.5)
         page.click("#btn-mark")
         data = page.evaluate(
             "JSON.parse(localStorage.getItem('preview_2001-01-01_Test-Talk_Test-Video') || '{}').markers || []"
@@ -1077,8 +1130,7 @@ class TestMarkers:
     def test_comment_enter_blurs_input(self, server, page):
         """Pressing Enter in comment field should blur input so arrow keys work."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         comment_input = page.locator(".marker-item .comment").first
         comment_input.fill("test comment")
@@ -1090,8 +1142,7 @@ class TestMarkers:
     def test_arrow_right_seeks_forward(self, server, page):
         """Right arrow key should seek video forward 5 seconds."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(10)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 10)
         page.keyboard.press("ArrowRight")
         page.wait_for_timeout(200)
         time = page.evaluate("window._vimeoPlayer._currentTime")
@@ -1100,8 +1151,7 @@ class TestMarkers:
     def test_arrow_left_seeks_backward(self, server, page):
         """Left arrow key should seek video backward 5 seconds."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(10)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 10)
         page.keyboard.press("ArrowLeft")
         page.wait_for_timeout(200)
         time = page.evaluate("window._vimeoPlayer._currentTime")
@@ -1110,8 +1160,7 @@ class TestMarkers:
     def test_arrow_left_clamps_to_zero(self, server, page):
         """Left arrow at start should not go below 0."""
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.keyboard.press("ArrowLeft")
         page.wait_for_timeout(200)
         time = page.evaluate("window._vimeoPlayer._currentTime")
@@ -1124,7 +1173,7 @@ class TestMarkers:
         paused = page.evaluate("window._vimeoPlayer._paused")
         assert paused is not False
         page.keyboard.press("Space")
-        page.wait_for_timeout(200)
+        page.wait_for_function("window._vimeoPlayer._paused === false")
         paused = page.evaluate("window._vimeoPlayer._paused")
         assert paused is False
 
@@ -1162,8 +1211,8 @@ class TestPreviewMarkHotkeys:
         _goto_preview_video(page, server)
         page.click(f'.preview-mode-toggle [data-mode="{mode}"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        subtitles_loaded(page)
+        drawn_at(page, 2)
 
     def _enter_fs(self, page):
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
@@ -1291,12 +1340,12 @@ class TestPreviewMarkHotkeys:
         dot = page.locator("#fs-capture-dot")
         assert dot.get_attribute("data-keys-away") is None
         focus_player_frame(page)
-        assert dot.get_attribute("data-keys-away") is not None
+        keys_away_ringed(page)
         assert dot.is_visible()
         # Not by blurring the frame: WebKit leaves focus inside a frame whose
         # element is blurred.
         page.evaluate("window.focus()")
-        page.wait_for_timeout(100)
+        page.wait_for_function("!document.getElementById('fs-capture-dot').hasAttribute('data-keys-away')")
         assert dot.get_attribute("data-keys-away") is None
 
     def test_capture_dot_ring_leaves_with_fullscreen(self, server, page):
@@ -1324,7 +1373,7 @@ class TestFullscreenMode:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(1000)
+        subtitles_loaded(page)
 
     def _enter_fs(self, page):
         """Simulate entering fullscreen by adding .fs-mode class."""
@@ -1408,6 +1457,7 @@ class TestFullscreenMode:
         page.add_init_script("window.__mockVideoSize = [640, 480];")
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
+        player_settled(page)
         self._enter_fs(page)
         got = page.evaluate("""() => ({
             aspect: getComputedStyle(document.getElementById('view-preview'))
@@ -1436,6 +1486,7 @@ class TestFullscreenMode:
         """burnGeometry dispatches a video of unknown size as 16:9, so the
         preview must not keep drawing the previous video's shape instead."""
         self._goto_preview(server, page)
+        player_settled(page)
         left = page.evaluate(
             """async (kind) => {
             const players = {
@@ -1725,7 +1776,7 @@ class TestReviewModeToggle:
         """SRT mode should display timecodes in the grid cells."""
         self._goto_review_expert(server, page)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         # Grid should contain timecode text (HH:MM:SS format)
         html = page.locator("#review-grid").inner_html()
         assert "00:0" in html, "Grid should show timecodes in SRT mode"
@@ -1748,10 +1799,10 @@ class TestReviewModeToggle:
         """switchSrtLang should reload and re-render the SRT grid."""
         self._goto_review_expert(server, page)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         assert page.evaluate("reviewState.mode") == "srt"
         page.evaluate("SPA.switchSrtLang('right', 'uk')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         html = page.locator("#review-grid").inner_html()
         assert "00:0" in html, "Grid should still show timecodes after lang switch"
 
@@ -1805,7 +1856,7 @@ class TestReviewModeToggle:
         """Issue body should use timecodes instead of P-numbers in SRT mode."""
         self._goto_review_expert(server, page)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         # Mark first block
         page.evaluate("reviewState.marks[0] = 'test'; saveReview()")
         page.evaluate("window._openedUrl = null; window.open = function(u) { window._openedUrl = u; }")
@@ -1824,7 +1875,7 @@ class TestReviewModeToggle:
         """
         self._goto_review_expert(server, page)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         # First UK cell should show the UK block's real timecode (00:01 - 00:05)
         first_uk_label = page.evaluate("document.querySelector('.cell.uk .cell-label').textContent")
         assert "00:01" in first_uk_label, f"Expected UK block start, got: {first_uk_label}"
@@ -1880,7 +1931,7 @@ class TestReviewModeToggle:
         with only the edited block's text substituted."""
         self._goto_review_expert(server, page)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         page.evaluate("""
             window._clipText = '';
             navigator.clipboard.writeText = function(t) { window._clipText = t; return Promise.resolve(); };
@@ -1915,7 +1966,7 @@ class TestReviewModeToggle:
         section shows Before/After only for edited blocks."""
         self._goto_review_expert(server, page)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         page.evaluate("""
             for (var i = 0; i < reviewState.rightParas.length; i++) {
               if (reviewState.rightParas[i] === 'Перший субтитр') {
@@ -1942,9 +1993,9 @@ class TestReviewModeToggle:
         """Switching back to transcript mode should show paragraphs."""
         self._goto_review_expert(server, page)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(300)
+        review_loaded(page)
         page.evaluate("SPA.switchReviewMode('transcript')")
-        page.wait_for_timeout(500)
+        review_loaded(page)
         mode = page.evaluate("reviewState.mode")
         assert mode == "transcript"
         # Should show paragraph content
@@ -2093,11 +2144,11 @@ class TestSearchFilter:
         assert before >= 1
         # Search for something not matching
         page.fill("#search-input", "xyznonexistent")
-        page.wait_for_timeout(300)
+        page.wait_for_function("document.querySelectorAll('.talk-item').length === 0")
         assert page.locator(".talk-item").count() == 0
         # Search matching Test Talk
         page.fill("#search-input", "Test Talk")
-        page.wait_for_timeout(300)
+        page.wait_for_function("document.querySelectorAll('.talk-item').length >= 1")
         assert page.locator(".talk-item").count() >= 1
 
     def test_normal_all_shows_reviewable_only(self, server, page):
@@ -2161,7 +2212,7 @@ class TestSearchFilter:
         goto_spa(page, server)
         page.wait_for_selector(".talk-item", timeout=10000)
         page.fill("#search-input", "Test")
-        page.wait_for_timeout(300)
+        page.wait_for_function("document.querySelector(\".stat-card[data-filter='all']\").textContent.includes('/')")
         # All card shows filtered/total with slash when search is active
         all_card = page.locator(".stat-card[data-filter='all']")
         text = all_card.text_content()
@@ -2866,7 +2917,7 @@ class TestBranchSelector:
         pg2 = make_page(ctx)
         pg2.goto(f"{server}{SPA_URL}?branch=dev#/preview/2001-01-01_Test-Talk/Test-Video")
         pg2.wait_for_selector("#subtitle-overlay", timeout=10000)
-        pg2.wait_for_timeout(500)
+        pg2.wait_for_selector(".marker-item", state="attached")
         assert pg2.locator(".marker-item").count() == 1
         pg2.close()
         ctx.close()
@@ -3380,8 +3431,7 @@ class TestPreviewModeDefaults:
         _goto_preview_video(page, server)
         page.click('.preview-mode-toggle [data-mode="marker"]')
         page.wait_for_timeout(100)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         stored = page.evaluate(f"JSON.parse(localStorage.getItem('{PREVIEW_KEY}') || 'null')")
         assert stored is not None
@@ -3513,8 +3563,8 @@ class TestPreviewLayoutButtons:
 
     def test_clear_btn_shown_after_adding_marker(self, server, page):
         _goto_preview_video(page, server)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        subtitles_loaded(page)
+        drawn_at(page, 2)
         page.click("#btn-mark")
         visible = page.locator("#btn-clear-all").is_visible()
         assert visible is True
@@ -3542,8 +3592,7 @@ class TestPreviewEditMode:
     def test_add_edit_creates_item_and_pauses(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")  # same button, label now "Edit"
         count = page.locator(".edit-item").count()
         assert count == 1
@@ -3553,8 +3602,7 @@ class TestPreviewEditMode:
     def test_add_edit_initial_text_equals_original(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         text = page.locator(".edit-item .edited").first.inner_text().strip()
         assert text == "Перший субтитр"
@@ -3562,8 +3610,7 @@ class TestPreviewEditMode:
     def test_add_edit_focuses_contenteditable(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         focused = page.evaluate("document.activeElement.classList.contains('edited')")
@@ -3572,12 +3619,10 @@ class TestPreviewEditMode:
     def test_add_edit_existing_block_does_not_duplicate(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.keyboard.press("Escape")  # blur
-        page.evaluate("window._vimeoPlayer._setTime(3)")  # still inside block 0 (1000-5000)
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 3)  # still inside block 0 (1000-5000)
         page.click("#btn-mark")
         count = page.locator(".edit-item").count()
         assert count == 1
@@ -3585,8 +3630,7 @@ class TestPreviewEditMode:
     def test_add_edit_no_active_subtitle_does_nothing(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(5.5)")  # gap between blocks
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 5.5)  # gap between blocks
         page.click("#btn-mark")
         count = page.locator(".edit-item").count()
         assert count == 0
@@ -3594,8 +3638,7 @@ class TestPreviewEditMode:
     def test_edit_text_persists_to_storage(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         # Type new text into focused contenteditable.
@@ -3611,8 +3654,7 @@ class TestPreviewEditMode:
     def test_edit_equal_to_original_removes_entry(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -3632,8 +3674,7 @@ class TestPreviewEditMode:
     def test_edit_enter_resumes_video(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         assert page.evaluate("window._vimeoPlayer._paused") is True
@@ -3645,8 +3686,7 @@ class TestPreviewEditMode:
     def test_delete_edit_row_removes_from_storage(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -3679,8 +3719,7 @@ class TestPreviewEditMode:
     def test_create_issue_edit_mode_body_has_before_after(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3705,8 +3744,7 @@ class TestPreviewEditMode:
     def test_open_preview_editor_clipboards_rebuilt_srt(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3739,8 +3777,7 @@ class TestPreviewEditMode:
         the 'final/uk.srt in opened' substring check."""
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -3792,8 +3829,7 @@ class TestPreviewEditMode:
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
         # Edit block 0 ("Перший субтитр") via UI, block 1 ("Другий субтитр") via state.
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3828,8 +3864,7 @@ class TestPreviewEditMode:
         subtly normalizing the source file."""
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(7)")  # inside block 2 (6–10s)
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 7)  # inside block 2 (6–10s)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -3884,8 +3919,7 @@ class TestPreviewEditMode:
         """Edit block 0 to 'ПЕРШИЙ_НОВ' via the UI, trigger openPreviewEditor,
         return the captured clipboard text."""
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4044,8 +4078,7 @@ class TestPreviewEditMode:
         page.wait_for_function("previewState.srtLang === 'en'", timeout=5000)
 
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4088,8 +4121,7 @@ class TestPreviewEditMode:
         page.wait_for_function("previewState.srtLang === 'en'", timeout=5000)
 
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4126,8 +4158,7 @@ class TestPreviewEditMode:
 
         # Plant a UK edit through the real UI flow.
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.evaluate("""
@@ -4165,8 +4196,7 @@ class TestPreviewEditMode:
     def test_overlay_reflects_edited_text_during_playback(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         # Overwrite the edit text.
@@ -4177,16 +4207,14 @@ class TestPreviewEditMode:
         """)
         page.wait_for_timeout(50)
         # Drive the player timeupdate to re-render overlay.
-        page.evaluate("window._vimeoPlayer._setTime(3)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 3)
         overlay = page.evaluate("document.getElementById('subtitle-overlay').textContent")
         assert overlay == "Відредагований субтитр"
 
     def test_overlay_falls_back_to_original_when_edit_reverted(self, server, page):
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -4194,8 +4222,7 @@ class TestPreviewEditMode:
           el.dispatchEvent(new Event('input', { bubbles: true }));
         """)
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(3)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 3)
         overlay = page.evaluate("document.getElementById('subtitle-overlay').textContent")
         assert overlay == "Перший субтитр"
 
@@ -4231,8 +4258,7 @@ class TestPreviewEditMode:
         page.add_init_script(self.CLEAR_ALL_EVENT_LOG)
         _goto_preview_video(page, server)
         self._switch_to_edit(page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -4252,6 +4278,13 @@ class TestPreviewEditMode:
         assert count == 0
         canon = page.evaluate(f"JSON.parse(localStorage.getItem('{CANON_UK_KEY}') || 'null') || {{}}")
         assert canon == {}
+
+
+def _seek_with_srt(page, sec):
+    """Mark and Edit act on the loaded SRT and on the time the overlay loop
+    last read; both land after the player shows, later still on a loaded runner."""
+    page.wait_for_function("previewState.subtitles.length > 0")
+    drawn_at(page, sec)
 
 
 class TestIndexSingleLink:
@@ -4351,7 +4384,7 @@ class TestReviewSrtLangDropdowns:
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
         page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_timeout(500)
+        page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
 
     def test_manifest_has_src_srt_langs(self, server, page):
         """buildManifest should populate _srcSrtLangs from source/*.srt."""
@@ -4397,7 +4430,7 @@ class TestReviewSrtLangDropdowns:
         """switchSrtLang should save choice to localStorage."""
         self._goto_review_srt(server, page)
         page.evaluate("SPA.switchSrtLang('right', 'en')")
-        page.wait_for_timeout(500)
+        page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
         saved = page.evaluate("localStorage.getItem('sy_review_srt_right_2001-01-01_Test-Talk')")
         assert saved == "en"
 
@@ -4657,7 +4690,7 @@ class TestPreviewVideoSwitcher:
     def test_switcher_changes_route(self, server, page):
         _goto_preview_video(page, server)
         page.select_option("#preview-video-select", "Test-Video-2")
-        page.wait_for_timeout(500)
+        page.wait_for_url(re.compile("Test-Video-2"))
         assert "Test-Video-2" in page.url
 
 
@@ -4781,7 +4814,7 @@ class TestAddTalkForm:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
 
     def test_form_prefilled_from_bookmarklet_data(self, server, page):
         self._open_add_form(page, server)
@@ -4836,7 +4869,7 @@ class TestAddTalkForm:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
 
         yaml_text = page.locator("#add-preview").text_content()
         # The colon-bearing video title must be quoted in the rendered preview.
@@ -5104,7 +5137,7 @@ class TestBookmarkletExtraction:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
         meta = yaml.safe_load(page.locator("#add-preview").text_content())
         yt, vimeo = meta["videos"]
         assert yt["video_ref"].startswith("r2") and vimeo["video_ref"].startswith("r1"), meta["videos"]
@@ -5141,10 +5174,10 @@ class TestBookmarkletExtraction:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_timeout(200)  # let updateAddPreview run
+        page.wait_for_function("addTalkIndexPending === false")
         preview = page.locator("#add-preview")
         old_ref = yaml.safe_load(preview.text_content())["videos"][0]["video_ref"]
-        errors = page.locator("#add-videos .field-error")
+        errors = page.locator("#add-videos .add-video-url-error")
         assert errors.count() == 2 and not errors.nth(0).is_visible() and not errors.nth(1).is_visible()
         assert page.locator("#add-submit").is_enabled()
 
@@ -5178,6 +5211,66 @@ class TestBookmarkletExtraction:
         page.evaluate("SPA.submitAddTalk()")
         submitted = page.evaluate("window._submitted")
         assert len(submitted) == 1 and video["video_ref"] in submitted[0]["files"][0]["content"], submitted
+
+    def test_add_form_names_a_long_video_title_as_the_workflows_accept(self, server, page):
+        """The video slug of a long amruta title is written whole, not refused."""
+        title = "What happens if our human awareness moves to the left or to the right? Munich"
+        payload = {
+            "t": "What happens if our human awareness moves to the left or to the right?",
+            "d": "1986-07-12",
+            "u": "https://www.amruta.org/1986/07/12/long-title/",
+            "v": [{"id": "123456", "h": "abcd", "l": title}],
+            "tx": "Some transcript.",
+        }
+        sign_in_as_writer(page)
+        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.wait_for_selector("#add-form", state="visible", timeout=5000)
+        page.wait_for_timeout(200)  # let updateAddPreview run
+        meta = yaml.safe_load(page.locator("#add-preview").text_content())
+        slug = meta["videos"][0]["slug"]
+        assert slug == "What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich"
+        assert not page.locator("#add-videos .add-video-title-error").is_visible()
+        assert page.locator("#add-submit").is_enabled()
+
+    def test_add_form_blocks_submit_on_a_video_title_that_names_no_folder(self, server, page):
+        """A title with no Latin letter or digit slugifies to nothing, and an
+        empty video slug fails new-talk.yml: the row says so and submit is
+        refused before the PR exists."""
+        payload = {
+            "t": "Slugless Talk",
+            "d": "1982-07-12",
+            "u": "https://www.amruta.org/1982/07/12/slugless/",
+            "v": [{"id": "123456", "h": "abcd", "l": "Puja"}],
+            "tx": "Some transcript.",
+        }
+        sign_in_as_writer(page)
+        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.wait_for_selector("#add-form", state="visible", timeout=5000)
+        page.wait_for_timeout(200)  # let updateAddPreview run
+        title_error = page.locator("#add-videos .add-video-title-error")
+        assert not title_error.is_visible()
+        page.evaluate(
+            "() => { "
+            + CAPTURE_SUBMIT
+            + " window._alerts = []; window.alert = function(m) { window._alerts.push(m); }; }"
+        )
+
+        page.fill(".add-video-title", "Пуджа")
+
+        assert title_error.is_visible() and title_error.text_content().strip()
+        assert not page.locator("#add-videos .add-video-url-error").is_visible()
+        assert page.get_attribute(".add-video-title", "aria-invalid") == "true"
+        assert "slug" not in page.locator("#add-preview").text_content()
+        assert page.locator("#add-submit").is_disabled()
+        assert page.evaluate("SPA.submitAddTalk()") is False
+        assert page.evaluate("window._submitted") == []
+        assert page.evaluate("window._alerts") == [title_error.text_content().strip()]
+
+        page.fill(".add-video-title", "Пуджа Puja")
+        assert not title_error.is_visible()
+        assert page.get_attribute(".add-video-title", "aria-invalid") is None
+        assert yaml.safe_load(page.locator("#add-preview").text_content())["videos"][0]["slug"] == "Puja"
+        assert page.locator("#add-submit").is_enabled()
 
     def test_transcript_collapses_hardwrapped_paragraphs_and_nbsp(self, browser):
         """Older amruta posts hard-wrap paragraph text with literal newlines,
@@ -5395,7 +5488,7 @@ class TestStickyHeaders:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(500)
+        page.wait_for_function("previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
 
     def test_freshness_bar_is_sticky(self, server, page):
         self._goto_review(server, page)
@@ -5513,7 +5606,7 @@ class TestPreviewOnPhone:
         page.set_viewport_size({"width": width, "height": height})
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(500)
+        page.wait_for_function("previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
 
     def test_video_box_is_no_taller_than_the_width_allows(self, server, page):
         self._goto_preview(server, page, 390, 844)
@@ -6650,7 +6743,7 @@ class TestEndFreeze:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_timeout(1000)
+        page.wait_for_function("previewState._duration > 0")
 
     def _enter_fs(self, page):
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
@@ -6822,14 +6915,12 @@ class TestClearAllCount:
 
     def test_clear_all_btn_shows_count(self, server, page):
         self._goto_preview(server, page)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         btn = page.locator("#btn-clear-all")
         assert btn.is_visible()
         assert "(1)" in (btn.text_content() or "")
-        page.evaluate("window._vimeoPlayer._setTime(7)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 7)
         page.click("#btn-mark")
         assert "(2)" in (btn.text_content() or "")
 
@@ -6843,8 +6934,7 @@ class TestEditItemLayout:
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_selector(".edit-item")
 
@@ -6899,8 +6989,7 @@ class TestDestructiveButtonsInSync:
         the UI communicates 'destructive action' consistently."""
         self._goto_preview(server, page)
         # Make clear-all visible by adding a marker.
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         clear_bg = page.evaluate("getComputedStyle(document.getElementById('btn-clear-all')).backgroundColor")
         self._goto_review_with_edit(server, page)
@@ -7016,8 +7105,7 @@ class TestClipboardCopyDialog:
         _goto_preview_video(page, server)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -7106,8 +7194,7 @@ class TestClipboardCopyDialog:
         _goto_preview_video(page, server)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.evaluate("""
           var el = document.activeElement;
@@ -8218,8 +8305,7 @@ class TestEditFieldHygiene:
         _goto_preview_video(page, server)
         page.click('.preview-mode-toggle [data-mode="edit"]')
         page.wait_for_timeout(50)
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_timeout(200)
+        _seek_with_srt(page, 2)
         page.click("#btn-mark")
         page.wait_for_timeout(100)
         page.keyboard.type("Перший рядок")

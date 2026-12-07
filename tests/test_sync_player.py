@@ -25,6 +25,8 @@ from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
 pytestmark = pytest.mark.e2e
 
 RENDER_WAIT_MS = 20000
+# js/sync_player.js: how long a Follow auto-scroll holds its guard at most.
+SCROLL_GUARD_MS = 1000
 
 
 def _goto_review_srt(page, server):  # noqa: F811
@@ -68,6 +70,36 @@ def _drag_resize_handle(page, dy_px):  # noqa: F811
     # The drag applies its height in an animation frame; one asked for now
     # runs after it.
     page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => resolve()))")
+
+
+def _outlast_page_timer(page, ms):  # noqa: F811
+    """Return once a page timer of `ms`, set now, has fired.
+
+    HTML runs a timer only after every earlier one of the same or shorter
+    delay, so this is after an app timer of `ms` set before it, however late
+    the runner runs them; a wall-clock sleep of `ms` plus a margin is not."""
+    page.evaluate("(ms) => new Promise((resolve) => setTimeout(resolve, ms))", ms)
+
+
+def _wait_scroll_settled(page, frames=10):  # noqa: F811
+    """Wait until the window has not scrolled for `frames` animation frames.
+
+    Frames, not milliseconds: a smooth scroll advances only as the page draws,
+    and a runner that draws nothing for a while has not scrolled either, where
+    a sleep would measure the row mid-flight."""
+    page.evaluate(
+        """(frames) => new Promise((resolve) => {
+          var last = scrollY, still = 0;
+          (function tick() {
+            requestAnimationFrame(() => {
+              if (scrollY === last) still++;
+              else { still = 0; last = scrollY; }
+              if (still >= frames) resolve(); else tick();
+            });
+          })();
+        })""",
+        frames,
+    )
 
 
 SLOW_MANIFEST_JS = """
@@ -287,6 +319,7 @@ class TestClickToSeek:
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
 
         page.evaluate("document.querySelectorAll('#review-grid .cell-label')[0].click()")
+        page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 1.0) < 0.01")
         page.wait_for_timeout(200)  # past the mock's seek-started playback
         assert page.evaluate("window._vimeoPlayer._paused !== false")  # unset on the Vimeo mock until played
         assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 1.0) < 0.01
@@ -315,7 +348,7 @@ class TestFollowSmartPause:
         page.evaluate("""
           () => document.querySelector('#review-grid .cell-text').focus()
         """)
-        page.wait_for_timeout(50)
+        page.wait_for_function("window._vimeoPlayer._paused === true")
 
         paused = page.evaluate("window._vimeoPlayer._paused")
         btn_state = page.evaluate("SyncPlayer._isFollowPaused()")
@@ -346,11 +379,11 @@ class TestEnterAndShortcuts:
         page.evaluate("""
           () => document.querySelector('#review-grid .cell-text').focus()
         """)
-        page.wait_for_timeout(50)
+        page.wait_for_function("window._vimeoPlayer._paused === true")
         assert page.evaluate("window._vimeoPlayer._paused") is True
 
         page.keyboard.press("Enter")
-        page.wait_for_timeout(50)
+        page.wait_for_function("window._vimeoPlayer._paused === false")
 
         assert page.evaluate("document.activeElement.classList.contains('cell-text')") is False
         assert page.evaluate("window._vimeoPlayer._paused") is False
@@ -365,7 +398,7 @@ class TestEnterAndShortcuts:
 
         page.evaluate("document.body.focus()")
         page.keyboard.press(" ")
-        page.wait_for_timeout(100)
+        page.wait_for_function("window._vimeoPlayer._paused === true")
         assert page.evaluate("window._vimeoPlayer._paused") is True
 
     def test_escape_closes_player(self, server, page):  # noqa: F811
@@ -384,7 +417,7 @@ class TestEnterAndShortcuts:
         _set_time(page, 20)
         page.evaluate("document.body.focus()")
         page.keyboard.press("ArrowLeft")
-        page.wait_for_timeout(50)
+        page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 15) < 0.01")
         assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 15) < 0.01
 
 
@@ -394,7 +427,10 @@ class TestPersistence:
         page.click("#btn-sync-player")
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
         page.evaluate("window._vimeoPlayer._setTime(7)")
-        page.wait_for_timeout(1100)  # allow throttled persist (1s)
+        page.wait_for_function(
+            "() => { var s = JSON.parse(localStorage.getItem('sy.sync_player.2001-01-01_Test-Talk.Test-Video'));"
+            " return !!s && s.lastTime === 7000; }"
+        )
 
         page.reload()
         # After reload the SPA auto-detects saved SRT mode and calls
@@ -463,7 +499,7 @@ class TestFinalReviewFixes:
         assert page.evaluate("window._vimeoPlayer._paused") is False
 
         page.click("#btn-sync-player")
-        page.wait_for_timeout(50)
+        page.wait_for_function("window._vimeoPlayer._paused === true")
         assert page.evaluate("window._vimeoPlayer._paused") is True
 
     def test_focus_after_hide_does_not_touch_player(self, server, page):  # noqa: F811
@@ -487,7 +523,7 @@ class TestSmartPauseGuards:
 
         # Auto-scroll triggered by _setTime should NOT pause Follow.
         page.evaluate("window._vimeoPlayer._setTime(6)")
-        page.wait_for_timeout(1100)  # let isAutoScrolling guard (1000ms) clear
+        _outlast_page_timer(page, SCROLL_GUARD_MS)
         assert not page.evaluate("SyncPlayer._isFollowPaused()")
 
         # A subsequent user-initiated window scroll must pause Follow.
@@ -1296,7 +1332,8 @@ class TestResizeBar:
         page.evaluate("window.scrollTo(0, 600)")
         page.click("#btn-sync-player")
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
-        page.wait_for_timeout(100)
+        # show() reads a scroll as its own for two frames; one asked for now ends after them.
+        page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
         page.evaluate("window._vimeoPlayer.play()")
         assert page.evaluate("scrollY") > 0
         assert not page.evaluate("SyncPlayer._isFollowPaused()")
@@ -1497,7 +1534,7 @@ class TestFollowCenteringBelowBar:
         # Drive to row 10 (startMs = 20000). Far enough that scrolling is
         # required even at default bar height.
         page.evaluate("window._vimeoPlayer._setTime(20)")
-        page.wait_for_timeout(1100)
+        _wait_scroll_settled(page)
 
         d = self._dims(page)
         assert d is not None
@@ -1513,7 +1550,7 @@ class TestFollowCenteringBelowBar:
         _drag_resize_handle(page, 240)  # +30vh -> 55vh bar = 440px
 
         page.evaluate("window._vimeoPlayer._setTime(20)")  # row 10
-        page.wait_for_timeout(1100)
+        _wait_scroll_settled(page)
 
         d = self._dims(page)
         assert d is not None
@@ -1537,7 +1574,7 @@ class TestFollowCenteringBelowBar:
         _drag_resize_handle(page, 2000)  # clamp to 75vh = 600px
 
         page.evaluate("window._vimeoPlayer._setTime(40)")  # row 20
-        page.wait_for_timeout(1100)
+        _wait_scroll_settled(page)
 
         d = self._dims(page)
         assert d is not None
@@ -1554,7 +1591,10 @@ class TestFollowCenteringBelowBar:
 
         for t_sec in [6, 10, 14, 18, 22, 26, 30]:
             page.evaluate(f"window._vimeoPlayer._setTime({t_sec})")
-            page.wait_for_timeout(1100)
+            _wait_scroll_settled(page)
+            # This step's guard timer, left pending, would end the next step's
+            # guard mid-scroll, and that scroll would pause Follow.
+            _outlast_page_timer(page, SCROLL_GUARD_MS)
             d = self._dims(page)
             assert d is not None, f"no current at t={t_sec}"
             assert d["rowTop"] >= d["barBottom"] - 1, f"At t={t_sec}s: row hidden behind bar: {d!r}"
@@ -1570,7 +1610,7 @@ class TestFollowCenteringBelowBar:
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
 
         page.evaluate("window._vimeoPlayer._setTime(20)")
-        page.wait_for_timeout(1100)
+        _wait_scroll_settled(page)
 
         d = self._dims(page)
         assert d is not None

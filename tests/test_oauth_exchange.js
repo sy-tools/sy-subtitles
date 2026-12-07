@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { handleExchange } = require('../workers/oauth-exchange/exchange');
+const { handleExchange, handleRevoke, handleRequest } = require('../workers/oauth-exchange/exchange');
 
 const ENV = {
   GH_CLIENT_ID: 'Iv1.test',
@@ -101,5 +101,77 @@ describe('handleExchange', () => {
   it('maps a GitHub HTTP failure to 502', async () => {
     const r = await handleExchange(req({}), ENV, ghFetch(500, {}));
     assert.strictEqual(r.status, 502);
+  });
+});
+
+function revokeReq(opts) {
+  opts = opts || {};
+  return new Request('https://worker.example/revoke', {
+    method: opts.method || 'POST',
+    headers: { Origin: opts.origin || 'https://sy-tools.github.io' },
+    body: opts.method === 'OPTIONS' ? undefined
+      : JSON.stringify(opts.body !== undefined ? opts.body : { token: 'ghu_abc123' }),
+  });
+}
+
+function ghStatus(status, capture) {
+  return async (url, init) => {
+    if (capture) { capture.url = url; capture.init = init; }
+    return new Response(status === 204 ? null : '{}', { status });
+  };
+}
+
+describe('handleRevoke', () => {
+  it('asks GitHub to delete the token, as the App, and answers 204', async () => {
+    const capture = {};
+    const r = await handleRevoke(revokeReq({}), ENV, ghStatus(204, capture));
+    assert.strictEqual(r.status, 204);
+    assert.strictEqual(r.headers.get('Access-Control-Allow-Origin'), 'https://sy-tools.github.io');
+    assert.strictEqual(capture.url, 'https://api.github.com/applications/Iv1.test/token');
+    assert.strictEqual(capture.init.method, 'DELETE');
+    assert.strictEqual(capture.init.headers['Authorization'], 'Basic ' + btoa('Iv1.test:shhh'));
+    assert.ok(capture.init.headers['User-Agent']);
+    assert.deepStrictEqual(JSON.parse(capture.init.body), { access_token: 'ghu_abc123' });
+  });
+
+  it('counts a token GitHub no longer knows as revoked', async () => {
+    const r = await handleRevoke(revokeReq({}), ENV, ghStatus(404));
+    assert.strictEqual(r.status, 204);
+  });
+
+  it('maps any other GitHub answer to 502', async () => {
+    for (const status of [401, 422, 500]) {
+      const r = await handleRevoke(revokeReq({}), ENV, ghStatus(status));
+      assert.strictEqual(r.status, 502, String(status));
+    }
+  });
+
+  it('rejects a disallowed origin, and a missing or malformed token, without calling GitHub', async () => {
+    let called = false;
+    const f = async () => { called = true; return new Response(null, { status: 204 }); };
+    assert.strictEqual((await handleRevoke(revokeReq({ origin: 'https://evil.example' }), ENV, f)).status, 403);
+    for (const body of [{}, { token: '' }, { token: 42 }, { token: 'a b' }, { token: 'x'.repeat(256) }, null]) {
+      assert.strictEqual((await handleRevoke(revokeReq({ body }), ENV, f)).status, 400, JSON.stringify(body));
+    }
+    assert.strictEqual(called, false);
+  });
+
+  it('answers the preflight', async () => {
+    const r = await handleRevoke(revokeReq({ method: 'OPTIONS' }), ENV, ghStatus(204));
+    assert.strictEqual(r.status, 204);
+  });
+});
+
+describe('handleRequest', () => {
+  it('sends /revoke to the revoke handler and everything else to the exchange', async () => {
+    const seen = [];
+    const f = async (url) => {
+      seen.push(url);
+      const revoke = url.startsWith('https://api.github.com/');
+      return new Response(revoke ? null : JSON.stringify({ access_token: 'gho_x' }), { status: revoke ? 204 : 200 });
+    };
+    assert.strictEqual((await handleRequest(revokeReq({}), ENV, f)).status, 204);
+    assert.strictEqual((await handleRequest(req({}), ENV, f)).status, 200);
+    assert.deepStrictEqual(seen, ['https://api.github.com/applications/Iv1.test/token', 'https://github.com/login/oauth/access_token']);
   });
 });
