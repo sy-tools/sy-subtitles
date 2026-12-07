@@ -97,6 +97,17 @@ class TestPlan:
         with pytest.raises(local_whisper.PlanError, match="meta.yaml"):
             local_whisper.plan(tmp_path / "talks" / "nope")
 
+    def test_a_slug_that_leaves_the_talk_directory_is_refused(self, tmp_path):
+        talk = make_talk(tmp_path, [video("../escaped")])
+        with pytest.raises(local_whisper.PlanError, match="slug"):
+            local_whisper.plan(talk)
+        assert not (talk.parent / "escaped").exists()
+
+    def test_a_meta_that_fails_the_schema_is_refused(self, tmp_path):
+        talk = make_talk(tmp_path, [video("Main")], language="klingon")
+        with pytest.raises(local_whisper.PlanError, match="language"):
+            local_whisper.plan(talk)
+
 
 class TestLanguage:
     def test_talk_language(self):
