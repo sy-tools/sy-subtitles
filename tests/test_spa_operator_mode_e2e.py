@@ -420,14 +420,20 @@ def test_a_closed_start_dialog_gives_the_focus_back_to_the_button_pressed(server
     op = f".talk-item[data-talk-id='{NEW_TALK}'] .op-run-btn"
     pg.wait_for_selector(op, timeout=10000)
     assert _card(pg, NEW_TALK).locator(".pipe-run-btn").count() == 1, "the expert button comes first on the card"
-    pg.evaluate("window.scrollTo(0, 0)")
     _keyboard_start_redrawn_under_its_dialog(pg, op)
+    pg.evaluate(
+        "() => { const s = document.createElement('div'); s.style.height = '4000px'; document.body.appendChild(s);"
+        " window.scrollTo(0, document.body.scrollHeight); }"
+    )
+    y = pg.evaluate("window.scrollY")
+    assert y > 0
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
     pg.wait_for_function(
         f'document.activeElement && document.activeElement.matches("{op}") && document.activeElement.isConnected',
         timeout=5000,
     )
+    assert pg.evaluate("window.scrollY") == y, "the focus comes back without scrolling the page to the button"
     ctx.close()
 
 

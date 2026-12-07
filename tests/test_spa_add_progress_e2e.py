@@ -478,6 +478,7 @@ def test_a_start_waiting_on_github_is_busy_and_opens_one_dialog(server, browser)
     pg.on("request", lambda req: polls.append(req.url) if "/pulls/9" in req.url or "created=" in req.url else None)
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine = true")
     pg.click("#add-progress [data-progress-run]")
     busy = "#add-progress [data-progress-run].btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
     pg.wait_for_selector(busy, timeout=5000)
@@ -485,9 +486,16 @@ def test_a_start_waiting_on_github_is_busy_and_opens_one_dialog(server, browser)
     pg.locator(busy).dispatch_event("click")
     pg.wait_for_timeout(500)
     assert len(polls) == before, "a click on a busy start asks GitHub nothing"
+    stamp = pg.locator("#add-progress .add-progress__stamp").inner_text()
+    pg.wait_for_timeout(1100)
     pg.evaluate("addProgress.poller.repoll()")
-    pg.wait_for_timeout(500)
-    assert pg.locator(busy).count() == 1, "a poll that repaints the page keeps the start busy"
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-progress__stamp').textContent !== t", arg=stamp, timeout=5000
+    )
+    assert pg.locator(busy).count() == 1, "a poll keeps the start busy"
+    assert pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine === true"), (
+        "busy is painted in place: neither the start nor the poll after it draws the view again"
+    )
     _let_go(held, [])
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
     assert pg.locator(".sy-modal").count() == 1
@@ -610,6 +618,38 @@ def test_a_poll_that_changes_nothing_leaves_the_view_as_it_is(server, browser): 
     )
     assert pg.evaluate("document.querySelector('#add-progress [data-progress-run]').__mine === true")
     assert pg.evaluate("document.activeElement.matches('#add-progress [data-progress-run]')")
+    ctx.close()
+
+
+def test_a_poll_that_changes_nothing_while_a_clock_ticks_keeps_the_nodes(server, browser):  # noqa: F811
+    """The clocks change every second: what is compared is the view at a fixed time."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[_pipeline_run("in_progress")])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running", timeout=10000)
+    assert pg.locator("#add-progress [data-since]").count() > 0
+    link = "#add-progress .add-focus a[data-focus-key='pipeline:run']"
+    pg.focus(link)
+    pg.evaluate("l => document.querySelector(l).__mine = true", link)
+    stamp = pg.locator("#add-progress .add-progress__stamp").inner_text()
+    pg.wait_for_timeout(1100)
+    pg.evaluate("addProgress.poller.repoll()")
+    pg.wait_for_function(
+        "t => document.querySelector('#add-progress .add-progress__stamp').textContent !== t", arg=stamp, timeout=5000
+    )
+    assert pg.evaluate("l => document.querySelector(l).__mine === true", link), "redrawn though nothing changed"
+    ctx.close()
+
+
+def test_the_view_comes_back_over_the_loader_with_the_same_model(server, browser):  # noqa: F811
+    """What was last drawn is the view's own node's to remember: the sign-in prompt drawn over it is not the view."""
+    ctx, pg = _operator_view(browser, [], "clean", runs=[])
+    pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
+    pg.evaluate(
+        "talk => { stopAddProgress(); showAddProgressSignedOut({ talkId: talk, pr: 9 }); resumeAddProgressAfterSignIn(); }",
+        TALK,
+    )
+    pg.wait_for_selector("#add-progress .add-thread", timeout=5000)
     ctx.close()
 
 

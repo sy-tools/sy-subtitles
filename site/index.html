@@ -7888,7 +7888,8 @@ function stopAddProgress(keepView) {
 // Drawn again only when what the view shows has changed: a redraw moves the
 // focus and makes a screen reader say the control again. What changes every
 // poll is set in place instead: the clocks tick on their own ([data-since]),
-// and the stamp is written here. So the drawing is compared at a fixed time.
+// and the stamp is written here. So the drawing is compared at a fixed time,
+// and with no start under way: a start paints its button busy in place.
 // The node that keeps it is the view's own, so anything else drawn into the
 // element meanwhile (the loader, the sign-in prompt) is never taken for it.
 // A control that had the focus gets it back by its data-focus-key.
@@ -7898,7 +7899,7 @@ function paintAddProgress(shown) {
   var view = Object.assign({ t: t, esc: esc, safeHref: safeHref, iconSrc: 'icon.png', prNumber: shown.pr,
     talkId: shown.talkId, starting: !!shown.talkId && startPipeline.inFlight(shown.talkId) }, shown.info);
   var updatedAt = shown.updatedAt || Date.now();
-  var shape = renderProgress(shown.model, Object.assign({}, view, { now: 0, updatedAt: 0 }));
+  var shape = renderProgress(shown.model, Object.assign({}, view, { now: 0, updatedAt: 0, starting: false }));
   var drawn = el.firstElementChild;
   if (drawn && drawn.__shape === shape) {
     var stamp = el.querySelector('.add-progress__stamp');
