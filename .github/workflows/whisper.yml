@@ -25,8 +25,7 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 # One run per talk: the pipeline and the EN source check both call this, and
 # two runs at once open two bot PRs adding the same file, the second of which
@@ -44,6 +43,8 @@ jobs:
       has_jobs: ${{ steps.build.outputs.has_jobs }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       # The commit that started a run that waited in the queue predates the
       # whisper.json the run before it landed.
       - run: git pull --rebase
@@ -170,6 +171,8 @@ jobs:
       VIDEO_SLUG: ${{ matrix.video_slug }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Validate matrix values
         run: |
@@ -252,6 +255,10 @@ jobs:
     needs: [discover, whisper]
     if: needs.discover.outputs.has_jobs == 'true' && !cancelled()
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
     # The App key is a secret of the `main` environment, which admits only the
     # main branch, so a workflow pushed on another branch cannot read it.
     environment: main
