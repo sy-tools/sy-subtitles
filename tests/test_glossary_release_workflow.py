@@ -131,3 +131,14 @@ def test_first_release_lists_glossary_history(repo: Path, tmp_path: Path) -> Non
 
     assert outputs["tag"] == "glossary-v1"
     assert gh_args is not None and "initial glossary" in gh_args
+
+
+def test_a_tag_whose_number_is_not_a_number_stops_the_release(repo: Path, tmp_path: Path) -> None:
+    """Bash arithmetic evaluates a name as a variable: `glossary-vfoo` would
+    quietly become glossary-v1 again. The step must refuse it instead."""
+    _commit(repo, "glossary/terms_lookup.yaml", "released under a bad name")
+    _git(repo, "tag", "glossary-vfoo")
+    _commit(repo, "glossary/AGENTS.md", "new rule")
+
+    with pytest.raises(subprocess.CalledProcessError):
+        _run_release(repo, tmp_path)
