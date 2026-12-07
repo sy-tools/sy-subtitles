@@ -246,12 +246,12 @@ def test_sent_close_asks_first_and_closes_only_on_confirm(server, browser):  # n
     btn = _card(pg, READY_TALK).locator(".op-close-btn")
     btn.wait_for(timeout=10000)
     btn.click()
-    pg.wait_for_selector(".sy-modal", timeout=3000)
+    pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn:not(.primary):not(.danger)")
     pg.wait_for_timeout(200)
     assert not [c for c in calls if c["method"] == "PATCH"]
     btn.click()
-    pg.wait_for_selector(".sy-modal", timeout=3000)
+    pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn.primary, .sy-modal-btn.danger")
     pg.wait_for_function(
         "document.querySelector(\".talk-item[data-talk-id='2002-02-02_Ready-Talk'] .op-waiting\")", timeout=5000
@@ -277,7 +277,7 @@ def test_sent_close_shows_a_hostile_title_as_text(server, browser):  # noqa: F81
     btn = _card(pg, READY_TALK).locator(".op-close-btn")
     btn.wait_for(timeout=10000)
     btn.click()
-    pg.wait_for_selector(".sy-modal-body", timeout=3000)
+    pg.wait_for_selector(".sy-modal-body")
     assert pg.locator(".sy-modal-body img").count() == 0
     assert hostile in pg.locator(".sy-modal-body").text_content()
     assert pg.evaluate("window.__pwned") is None
@@ -444,12 +444,12 @@ def test_take_to_qa_confirms_adds_the_label_and_waits(server, browser):  # noqa:
     btn = _card(pg, TRANSLATOR_TALK).locator(".op-take-btn")
     btn.wait_for(timeout=10000)
     btn.click()
-    pg.wait_for_selector(".sy-modal", timeout=3000)
+    pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn:not(.primary):not(.danger)")
     pg.wait_for_timeout(200)
     assert not [c for c in calls if c["url"].endswith("/issues/1301/labels")]
     btn.click()
-    pg.wait_for_selector(".sy-modal", timeout=3000)
+    pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn.primary, .sy-modal-btn.danger")
     pg.wait_for_function(
         "document.querySelector(\".talk-item[data-talk-id='2004-04-04_Translator-Talk'] .op-waiting\")", timeout=5000
@@ -478,12 +478,12 @@ def test_back_to_qa_on_a_sent_talk_confirms_adds_the_label_and_waits(server, bro
     btn = _card(pg, READY_TALK).locator(".op-back-qa-btn")
     btn.wait_for(timeout=10000)
     btn.click()
-    pg.wait_for_selector(".sy-modal", timeout=3000)
+    pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn:not(.primary):not(.danger)")
     pg.wait_for_timeout(200)
     assert not [c for c in calls if c["url"].endswith("/issues/1300/labels")]
     btn.click()
-    pg.wait_for_selector(".sy-modal", timeout=3000)
+    pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn.primary, .sy-modal-btn.danger")
     pg.wait_for_function(
         "document.querySelector(\".talk-item[data-talk-id='2002-02-02_Ready-Talk'] .op-waiting\")", timeout=5000

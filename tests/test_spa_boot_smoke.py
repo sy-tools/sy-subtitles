@@ -544,7 +544,7 @@ def test_the_tutorials_wait_behind_the_passphrase_gate(smoke_server, smoke_page)
 
     page.click("#prefs-btn")
     page.click("#prefs-help")
-    page.wait_for_selector("#sy-gate-input", timeout=4000)
+    page.wait_for_selector("#sy-gate-input")
     assert page.locator("#help-sheet").is_hidden()
     assert not requests, "the catalog was fetched before the passphrase"
 

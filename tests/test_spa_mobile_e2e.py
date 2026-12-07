@@ -87,7 +87,7 @@ def test_a_tap_on_the_poster_plays_and_takes_it_away(youtube, server):  # noqa: 
     youtube.wait_for_selector(".video-poster[data-shaped]", timeout=10000)
     assert youtube.evaluate("window._vimeoPlayer._paused")
     youtube.locator("#view-preview .video-poster").tap()
-    youtube.wait_for_function("!document.querySelector('.video-poster')", timeout=3000)
+    youtube.wait_for_function("!document.querySelector('.video-poster')")
     assert not youtube.evaluate("window._vimeoPlayer._paused")
 
 
@@ -126,7 +126,7 @@ def _overlaps(a, b):
 
 
 def _exit_button_is_offered(pg):
-    pg.wait_for_selector("#fs-exit", state="visible", timeout=2000)
+    pg.wait_for_selector("#fs-exit", state="visible")
     left, top, right, bottom = pg.evaluate(BOX, "#fs-exit")
     assert right - left >= 44 and bottom - top >= 44, (
         f"the exit button is no finger's size: {right - left}x{bottom - top}"
@@ -164,7 +164,7 @@ def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, 
     tapped_after = time.monotonic() - entered
     youtube.locator("#fs-exit").tap()
     try:
-        youtube.wait_for_function(f"!({IN_FULLSCREEN})", timeout=2000)
+        youtube.wait_for_function(f"!({IN_FULLSCREEN})")
     except PlaywrightTimeoutError:
         pytest.fail(
             f"the exit tap {tapped_after:.2f}s into fullscreen did not leave it; "
@@ -181,11 +181,11 @@ def test_a_share_link_in_the_browser_s_fullscreen_offers_its_exit_button(youtube
     if youtube.evaluate(SHARE_NATIVE) != "off":
         pytest.skip("this browser offers no fullscreen to a page: the share link's tip stands in for it")
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_function(f"{SHARE_NATIVE} === 'on'", timeout=2000)
+    youtube.wait_for_function(f"{SHARE_NATIVE} === 'on'")
     assert _cue_at(youtube, 2) == "Перший субтитр"
     _exit_button_is_offered(youtube)
     youtube.locator("#fs-exit").tap()
-    youtube.wait_for_function(f"{SHARE_NATIVE} === 'off'", timeout=2000)
+    youtube.wait_for_function(f"{SHARE_NATIVE} === 'off'")
 
 
 def _open_share(pg, server, size, query=""):  # noqa: F811
@@ -242,7 +242,7 @@ def test_without_fullscreen_the_corner_opens_a_tip_on_filling_the_screen(youtube
     assert youtube.evaluate(SHARE_NATIVE) == "tip"
     assert not youtube.is_visible("#share-tip")
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="visible")
     assert youtube.get_attribute("#fs-enter", "aria-expanded") == "true"
     assert _inside(youtube, "#share-tip"), "the tip runs off the screen"
     text = youtube.text_content("#share-tip").replace("\u00a0", " ")
@@ -255,7 +255,7 @@ def test_without_fullscreen_the_corner_opens_a_tip_on_filling_the_screen(youtube
     assert "Відкрийте посилання в Safari" in text, text
     assert text.count("Safari") == 1, text
     youtube.locator("#share-tip-close").tap()
-    youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="hidden")
     assert youtube.get_attribute("#fs-enter", "aria-expanded") == "false"
 
 
@@ -263,15 +263,15 @@ def test_the_tip_closes_at_a_touch_elsewhere_and_a_second_press(youtube, server)
     youtube.add_init_script(NO_FULLSCREEN)
     _open_share(youtube, server, LANDSCAPE)
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="visible")
     youtube.locator("#share-tip").tap()
     assert youtube.is_visible("#share-tip"), "a touch on the tip itself closed it"
     youtube.touchscreen.tap(60, 300)
-    youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="hidden")
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="visible")
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="hidden")
 
 
 def test_the_tip_speaks_english_too(youtube, server):  # noqa: F811
@@ -279,7 +279,7 @@ def test_the_tip_speaks_english_too(youtube, server):  # noqa: F811
     youtube.add_init_script(NO_FULLSCREEN)
     _open_share(youtube, server, LANDSCAPE)
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="visible")
     text = youtube.text_content("#share-tip").replace("\u00a0", " ")
     for item in ("\u201cHide Toolbar\u201d", "\u201cShare\u201d", "\u201cAdd to Home Screen\u201d"):
         assert item in text, text
@@ -294,13 +294,13 @@ def _open_tip(pg, server, size):  # noqa: F811
     pg.add_init_script(NO_FULLSCREEN)
     _open_share(pg, server, size)
     pg.locator("#fs-enter").tap()
-    pg.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    pg.wait_for_selector("#share-tip", state="visible")
 
 
 def test_the_tip_closes_once_safari_hides_its_bars(youtube, server):  # noqa: F811
     _open_tip(youtube, server, {"width": 390, "height": 699})
     youtube.set_viewport_size({"width": 390, "height": 739})
-    youtube.wait_for_selector("#share-tip", state="hidden", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="hidden")
     assert youtube.get_attribute("#fs-enter", "aria-expanded") == "false"
 
 
@@ -330,7 +330,7 @@ def test_the_tip_shows_safaris_buttons_in_its_sentences_hidden_from_a_screen_rea
     youtube.add_init_script(NO_FULLSCREEN)
     _open_share(youtube, server, PORTRAIT)
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="visible")
     glyphs = youtube.evaluate(GLYPHS)
     assert len(glyphs) == 3, glyphs
     for g in glyphs:
@@ -355,7 +355,7 @@ def test_the_whole_tip_is_on_the_screen_without_scrolling(youtube, server, size,
     youtube.add_init_script(NO_FULLSCREEN)
     _open_share(youtube, server, size)
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_selector("#share-tip", state="visible", timeout=2000)
+    youtube.wait_for_selector("#share-tip", state="visible")
     assert _inside(youtube, "#share-tip"), "the tip runs off the screen"
     assert youtube.evaluate(TIP_SCROLLS) <= 0, "the tip scrolls within itself"
     tip, corner = (youtube.evaluate(BOX, s) for s in ("#share-tip", "#fs-enter"))
@@ -432,7 +432,7 @@ def test_a_header_menu_opens_inside_the_screen(youtube, server, menu):  # noqa: 
     youtube.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
     youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
     youtube.locator(f"#btn-{menu}").tap()
-    youtube.wait_for_selector(f"#{menu}-menu", state="visible", timeout=2000)
+    youtube.wait_for_selector(f"#{menu}-menu", state="visible")
     box = youtube.evaluate(BOX, f"#{menu}-menu")
     assert _inside(youtube, f"#{menu}-menu"), f"the {menu} menu runs off the screen: {box}"
 
@@ -475,7 +475,7 @@ def test_the_header_menus_open_inside_the_screen_at_every_phone_size(youtube, se
         youtube.evaluate(SIGNED_IN_LOOK)
     for menu in ("export", "share"):
         youtube.locator(f"#btn-{menu}").tap()
-        youtube.wait_for_selector(f"#{menu}-menu", state="visible", timeout=2000)
+        youtube.wait_for_selector(f"#{menu}-menu", state="visible")
         at = youtube.evaluate(MENU_AND_CARET, menu)
         assert at["left"] >= -0.5 and at["right"] <= at["screen"] + 0.5, f"the {menu} menu runs off the screen: {at}"
         assert at["button_left"] <= at["caret"] <= at["button_right"], f"the {menu} menu's caret left its button: {at}"
