@@ -9,8 +9,9 @@
 # unless apt has begun installing: once dpkg has run, the downloads are done,
 # and a dpkg killed mid-unpack is the worst state to leave. So the deadline
 # waits while dpkg runs, and while the apt-get that ran it lives on to run it
-# again. The last attempt has no deadline: the job's timeout bounds it, as it
-# bounded the install before the retries.
+# again; what follows the install then gets a deadline of its own. The last
+# attempt has no deadline: the job's timeout bounds it, as it bounded the
+# install before the retries.
 #
 # Between attempts:
 # - the abandoned attempt's whole process tree is killed: playwright starts
@@ -94,6 +95,13 @@ names() {
   printf '%s\n' "$1" | awk -v name="$2" '$2 == name { found = 1 } END { exit !found }'
 }
 
+# Whether ps could not read a name in the "pid name" lines in $1: macOS's then
+# prints the executable's in parentheses, which for dpkg run through a
+# symlink is not "dpkg".
+unread() {
+  printf '%s\n' "$1" | awk '$2 ~ /^\(.*\)$/ { found = 1 } END { exit !found }'
+}
+
 # The script runs one command at a time, so its job table holds that one:
 # unlike `kill -0 $pid`, it cannot mistake a recycled pid for the command.
 running() {
@@ -102,8 +110,13 @@ running() {
 
 # Runs "${@:2}" with a deadline of $1 seconds (empty: none). Sets
 # `abandoned` when it killed the command for running past it.
+#
+# Past the deadline it looks at the command's process tree every 0.2 s, and
+# acts only on what two looks in a row agree on: one look can catch ps
+# misnaming a process (macOS's names it after its interpreter now and then),
+# and apt-get runs dpkg for a moment to query it before it downloads anything.
 run_with_deadline() {
-  local limit=$1 pid start noted="" installing="" procs idle=0
+  local limit=$1 pid start procs idle=0 dpkg_looks=0 installing="" unread_looks=0
   shift
   abandoned=""
   "$@" &
@@ -113,27 +126,48 @@ run_with_deadline() {
     # SECONDS counts whole seconds: -gt never cuts an attempt short.
     if [ -n "$limit" ] && [ $((SECONDS - start)) -gt "$limit" ]; then
       procs=$(tree "$pid")
-      if names "$procs" dpkg; then
-        installing=1
+      if unread "$procs"; then
+        unread_looks=$((unread_looks + 1))
+      else
+        unread_looks=0
       fi
       if [ -z "$procs" ]; then
         # It has just exited; the next look at the job table sees that.
         idle=0
-      elif [ -n "$installing" ] && { names "$procs" dpkg || names "$procs" apt-get; }; then
+        dpkg_looks=0
+      elif names "$procs" dpkg; then
         idle=0
-        if [ -z "$noted" ]; then
+        dpkg_looks=$((dpkg_looks + 1))
+        if [ "$dpkg_looks" -ge 2 ] && [ -z "$installing" ]; then
+          installing=1
           echo "past the ${limit} s deadline, but dpkg is running: waiting for the install to finish"
-          noted=1
         fi
+      elif [ "$unread_looks" -ge 1 ] && [ "$unread_looks" -le 2 ]; then
+        # The next look decides; but not forever, for a tree that keeps
+        # forking and exiting always has a process ps could not read.
+        :
+      elif [ -n "$installing" ] && names "$procs" apt-get; then
+        # Between two of the dpkg runs of one install.
+        idle=0
+        dpkg_looks=0
       else
+        dpkg_looks=0
         idle=$((idle + 1))
       fi
-      # One look can catch ps misnaming a process (macOS's names it after its
-      # interpreter now and then), so it takes two in a row to give up on it.
-      if [ "$idle" -ge 2 ]; then
-        kill_tree "$pid"
-        # Reaps it here, so the shell does not report the kill on its own.
-        wait "$pid" 2>/dev/null
+      if [ "$idle" -ge 2 ] && [ -n "$installing" ]; then
+        # What follows the install (playwright's browser download, from its
+        # own CDN) did not spend the time the install did: a fresh deadline.
+        echo "apt has finished installing: the rest of the attempt gets its own ${limit} s"
+        installing=""
+        idle=0
+        start=$SECONDS
+      elif [ "$idle" -ge 2 ]; then
+        # The group's stderr swallows the shell's own report of the kill,
+        # whether it comes before the wait or from it.
+        {
+          kill_tree "$pid"
+          wait "$pid"
+        } 2>/dev/null
         abandoned=1
         return 1
       fi

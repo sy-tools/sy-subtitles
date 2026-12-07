@@ -29,11 +29,16 @@ LANES = ("test-e2e", "test-e2e-mobile")
 # the tests themselves. The slowest passing WebKit job took 1106 s of which the
 # install was 943 s, the median job 210 s.
 REST_OF_JOB_S = 6 * 60
-# `dpkg --configure -a` after an abandoned attempt has no deadline (a killed
-# dpkg is what leaves the system broken); it configures what was unpacked.
+# Not deadlines but measured times. `dpkg --configure -a` has no deadline (a
+# killed dpkg is what leaves the system broken); configuring the ~190 packages
+# of a WebKit install took 16 s on a runner, so 60 s is generous.
 REPAIR_S = 60
-# Four times the slowest normal install (70 s): room for a slow mirror's last try.
-LAST_ATTEMPT_AT_LEAST_S = 4 * 70
+# An attempt is not abandoned while dpkg installs, so it can run past its
+# deadline by that long: 15-20 s on runners, up to 45 s allowed for.
+DPKG_OVERRUN_S = 45
+# Over three times the slowest normal install (70 s): room for a slow mirror's
+# last try.
+LAST_ATTEMPT_AT_LEAST_S = 4 * 60
 LOCKS = (
     "var/lib/dpkg/lock-frontend",
     "var/lib/dpkg/lock",
@@ -74,7 +79,7 @@ def test_the_retries_leave_the_last_attempt_most_of_the_job():
     assert attempts == 3
     # Twice the slowest normal install (70 s), so a healthy mirror is never cut.
     assert deadline >= 2 * 70
-    spent_on_retries = (attempts - 1) * (deadline + REPAIR_S)
+    spent_on_retries = (attempts - 1) * (deadline + DPKG_OVERRUN_S + REPAIR_S)
     for lane in LANES:
         budget = _job(lane)["timeout-minutes"] * 60
         last = budget - REST_OF_JOB_S - spent_on_retries
@@ -114,8 +119,23 @@ case "$what" in
     exec "$NAMED/dpkg" -c 'sleep 4; :'
     ;;
   install)
-    # apt-get runs dpkg more than once, and between the runs runs none
-    exec "$NAMED/apt-get" -c '"$NAMED/dpkg" -c "sleep 3; :"; sleep 2; "$NAMED/dpkg" -c "sleep 1; :"; echo installed >> "$UNPACKED"'
+    # apt-get runs dpkg more than once, and between the runs runs none; the
+    # gap outlasts the fresh deadline a finished install would get
+    exec "$NAMED/apt-get" -c '"$NAMED/dpkg" -c "sleep 4; :"; sleep 5; "$NAMED/dpkg" -c "sleep 0.5; :"; echo installed >> "$UNPACKED"'
+    ;;
+  install-then-download)
+    # playwright downloads its browser once apt is done
+    "$NAMED/apt-get" -c '"$NAMED/dpkg" -c "sleep 5; :"; :'
+    sleep 2
+    echo downloaded >> "$UNPACKED"
+    exit 0
+    ;;
+  crawl)
+    # apt-get downloading at a crawl: no dpkg yet
+    "$NAMED/apt-get" -c 'echo $$ >> "$PIDS"; sleep 300 & echo $! >> "$PIDS"; wait'
+    ;;
+  dpkg-hang)
+    "$NAMED/dpkg" -c 'sleep 300 & echo $! >> "$PIDS"; wait'
     ;;
   unpack-then-hang)
     "$NAMED/dpkg" -c 'sleep 4; :'
@@ -127,6 +147,18 @@ case "$what" in
 esac
 """
 
+# The real ps, except that while dpkg is in its output and $PS_UNREADABLE
+# counts down, every name comes out as macOS's ps prints one it could not read.
+FAKE_PS = """#!/bin/sh
+out=$("$REAL_PS" "$@")
+left=$(cat "$PS_UNREADABLE" 2>/dev/null || echo 0)
+if [ "$left" -gt 0 ] && printf '%s\\n' "$out" | grep -Eq '(^|[ /])dpkg$'; then
+  echo $((left - 1)) > "$PS_UNREADABLE"
+  printf '%s\\n' "$out" | awk '{ $NF = "(bash)"; print }'
+else
+  printf '%s\\n' "$out"
+fi
+"""
 FAKE_SUDO = '#!/bin/sh\necho "$*" >> "$SUDO_LOG"\nexec "$@"\n'
 FAKE_DPKG = '#!/bin/sh\necho "dpkg $* frontend=${DEBIAN_FRONTEND:-}" >> "$REPAIRS"\n'
 # Reports one lock ($HELD_LOCK) as held by pid 4242; the others are free.
@@ -170,6 +202,8 @@ def run(tmp_path):
     _write_exe(fakebin / "sudo", FAKE_SUDO)
     _write_exe(fakebin / "dpkg", FAKE_DPKG)
     _write_exe(fakebin / "fuser", FAKE_FUSER)
+    _write_exe(fakebin / "ps", FAKE_PS)
+    real_ps = shutil.which("ps")
     # The script tells dpkg and apt-get by their process names: these are bash
     # under those names. A symlink names the process on Linux and macOS alike,
     # where a script is named after its interpreter on macOS and a symlink to a
@@ -185,10 +219,11 @@ def run(tmp_path):
         (tmp_path / name).write_text("")
     groups = []
 
-    def go(*plan, attempts=None, mirrors=None, locks=False, held_lock=None, deadline=None):
+    def go(*plan, attempts=None, mirrors=None, locks=False, held_lock=None, deadline=None, unreadable_looks=0):
         if deadline is None:
             deadline = 30 if set(plan) <= {"ok", "fail"} else 1
         (tmp_path / "plan").write_text("\n".join(plan) + "\n")
+        (tmp_path / "unreadable").write_text(f"{unreadable_looks}\n")
         if mirrors is not None:
             (apt_root / "etc" / "apt" / "apt-mirrors.txt").write_text(mirrors)
         if locks:
@@ -207,6 +242,8 @@ def run(tmp_path):
             "NAMED": str(named),
             "HELD_LOCK": str(apt_root / held_lock) if held_lock else "",
             "APT_ROOT": str(apt_root),
+            "REAL_PS": real_ps,
+            "PS_UNREADABLE": str(tmp_path / "unreadable"),
             "APT_RETRY_DEADLINE": str(deadline),
         }
         if attempts is not None:
@@ -266,7 +303,7 @@ def test_a_hung_attempt_is_killed_whole_and_retried(run):
 
 
 def test_the_repair_runs_dpkg_as_root_and_never_asks_a_question(run):
-    result = run("hang", "ok")
+    result = run("fail", "ok")
     assert result.returncode == 0, result.out + result.err
     assert "env DEBIAN_FRONTEND=noninteractive dpkg --configure -a" in result.sudo
     assert result.repairs == ["dpkg --configure -a frontend=noninteractive"]
@@ -281,7 +318,7 @@ def test_children_forked_while_the_tree_is_being_killed_die_with_it(run):
 
 def test_a_lock_still_held_after_the_kill_is_taken_from_its_holder(run):
     held = "var/lib/apt/lists/lock"
-    result = run("hang", "ok", locks=True, held_lock=held)
+    result = run("fail", "ok", locks=True, held_lock=held)
     assert result.returncode == 0, result.out + result.err
     killed = [line for line in result.sudo if line.startswith("fuser -k")]
     assert killed == [f"fuser -k -KILL {run.apt_root / held}"]
@@ -289,7 +326,7 @@ def test_a_lock_still_held_after_the_kill_is_taken_from_its_holder(run):
 
 
 def test_free_locks_are_left_alone(run):
-    result = run("hang", "ok", locks=True)
+    result = run("fail", "ok", locks=True)
     assert result.returncode == 0, result.out + result.err
     asked = [line for line in result.sudo if line.startswith("fuser ")]
     assert asked == [f"fuser {run.apt_root / lock}" for lock in LOCKS]
@@ -300,7 +337,7 @@ def test_free_locks_are_left_alone(run):
 def test_an_attempt_is_not_abandoned_while_dpkg_unpacks(run):
     """By the time dpkg runs the downloads are done, and a dpkg killed
     mid-unpack is the worst state to leave the system in."""
-    result = run("unpack", "ok", deadline=2)
+    result = run("unpack", "ok")
     assert result.returncode == 0, result.out + result.err
     assert len(result.calls) == 1, result.out
     assert "::warning::" not in result.out
@@ -308,14 +345,49 @@ def test_an_attempt_is_not_abandoned_while_dpkg_unpacks(run):
 
 
 def test_an_attempt_is_not_abandoned_between_two_dpkg_runs_of_one_install(run):
-    result = run("install", "ok", deadline=2)
+    result = run("install", "ok")
     assert result.returncode == 0, result.out + result.err
     assert len(result.calls) == 1, result.out
     assert result.unpacked == ["installed"]
 
 
+def test_a_look_on_which_ps_cannot_read_the_names_decides_nothing(run):
+    """macOS's ps now and then prints a process it could not read as its
+    executable's name in parentheses; that is not a look without dpkg."""
+    result = run("unpack", "ok", unreadable_looks=2)
+    assert result.returncode == 0, result.out + result.err
+    assert len(result.calls) == 1, result.out
+    assert "::warning::" not in result.out
+
+
+def test_names_ps_can_never_read_do_not_hold_an_attempt_forever(run):
+    result = run("dpkg-hang", "ok", unreadable_looks=1000)
+    assert result.returncode == 0, result.out + result.err
+    assert len(result.calls) == 2
+    assert _all_gone(result.pids)
+
+
+def test_what_follows_the_install_gets_a_deadline_of_its_own(run):
+    """Playwright downloads its browser from its own CDN once apt is done; an
+    install that ran past the deadline must not cost that download its time."""
+    result = run("install-then-download", "ok", deadline=2)
+    assert result.returncode == 0, result.out + result.err
+    assert len(result.calls) == 1, result.out
+    assert result.unpacked == ["downloaded"]
+    assert "::warning::" not in result.out
+
+
+def test_apt_get_crawling_through_its_downloads_is_abandoned(run):
+    result = run("crawl", "ok")
+    assert result.returncode == 0, result.out + result.err
+    assert len(result.calls) == 2
+    assert len(result.pids) == 4, "the fake, apt-get, its download, then the second attempt"
+    assert _all_gone(result.pids)
+    assert re.search(r"::warning::attempt 1 of 3 .*after 1 s", result.out), result.out
+
+
 def test_the_deadline_applies_again_once_dpkg_is_done(run):
-    result = run("unpack-then-hang", "ok", deadline=2)
+    result = run("unpack-then-hang", "ok")
     assert result.returncode == 0, result.out + result.err
     assert result.unpacked == ["unpacked"], "dpkg was killed before it finished"
     assert len(result.calls) == 2
@@ -345,6 +417,14 @@ def test_an_install_that_never_succeeds_fails_the_step(run):
     assert "::error::" in result.out
 
 
+@pytest.mark.parametrize("deadline", ["0", "-1", "x"])
+def test_a_bad_deadline_is_an_error(run, deadline):
+    result = run("ok", deadline=deadline)
+    assert result.returncode != 0
+    assert result.calls == []
+    assert "::error::" in result.out
+
+
 @pytest.mark.parametrize("attempts", ["0", "-1", "x"])
 def test_a_bad_attempt_count_is_an_error(run, attempts):
     result = run("ok", attempts=attempts)
@@ -359,14 +439,14 @@ def test_a_retry_keeps_what_the_abandoned_attempt_downloaded(run):
     (partial / "fonts-noto_1.0_all.deb").write_bytes(b"half")
     done = partial.parent / "libwebkit_1.0_amd64.deb"
     done.write_bytes(b"whole")
-    result = run("hang", "ok")
+    result = run("fail", "ok")
     assert result.returncode == 0, result.out + result.err
     assert (partial / "fonts-noto_1.0_all.deb").read_bytes() == b"half"
     assert done.read_bytes() == b"whole"
 
 
 def test_each_retry_asks_the_other_mirror_first(run):
-    result = run("hang", "hang", "ok", mirrors=MIRRORS)
+    result = run("fail", "fail", "ok", mirrors=MIRRORS)
     assert result.returncode == 0, result.out + result.err
     # Attempt 2 asked the second mirror first, attempt 3 the first one again.
     assert result.mirrors == MIRRORS
