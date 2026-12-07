@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-06T22:15:02.969848+00:00",
+  "updated_at": "2026-12-07T10:45:29.625801+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1459,6 +1459,15 @@
       "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2167
+    },
+    "1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-07T10:45:14Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2185
     }
   }
 }
