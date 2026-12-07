@@ -449,6 +449,7 @@ describe('renderSourceFindings — accepting and revoking', () => {
     assert.match(open, /src-accept-lock--open/);
     assert.match(open, /Package in progress: <a href="https:\/\/github.com\/x\/pull\/9"[^>]*>PR #9<\/a>/);
     assert.match(open, /<button[^>]*data-accept-cancel[^>]*>Withdraw package<\/button>/);
+    assert.match(open, /<span class="src-accept-lock__text">Package in progress: <a [^>]*>PR #9<\/a><\/span> <button/);
     assert.match(renderWith(accept({ lock: { state: 'open', pr }, cancelArmed: true })), /data-accept-cancel[^>]*>Really withdraw\?</);
     assert.match(renderWith(accept({ lock: { state: 'merged_waiting', pr } })), /src-accept-lock--merged_waiting[\s\S]*PR #9<\/a> merged, waiting for the check/);
     const fell = renderWith(accept({ lock: { state: 'check_fell', pr, run: { href: 'https://github.com/x/actions/runs/1', state: 'failed' } } }));

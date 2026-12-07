@@ -188,21 +188,27 @@ function _findingHtml(row, o) {
 
 var _LOCKING = ['open', 'merged_waiting'];
 
+// One flex item for the sentence: the bar's gap would otherwise open between
+// a link and the full stop after it.
+function _lockText(html) {
+  return '<span class="src-accept-lock__text">' + html + '</span>';
+}
+
 function _lockHtml(a, o) {
   var t = o.t, esc = o.esc, lock = a.lock || { state: 'free' };
   var link = _prLinkHtml(lock.pr, o);
   var body;
   if (lock.state === 'open') {
-    body = esc(t('src_accept.lock_open')).replace('{pr}', link) + ' <button type="button" class="btn btn--ghost btn--sm" data-accept-cancel>'
+    body = _lockText(esc(t('src_accept.lock_open')).replace('{pr}', link)) + ' <button type="button" class="btn btn--ghost btn--sm" data-accept-cancel>'
       + esc(t(a.cancelArmed ? 'src_accept.cancel_confirm' : 'src_accept.cancel')) + '</button>';
   } else if (lock.state === 'merged_waiting') {
-    body = esc(t('src_accept.lock_merged')).replace('{pr}', link);
+    body = _lockText(esc(t('src_accept.lock_merged')).replace('{pr}', link));
   } else if (lock.state === 'check_fell') {
     var run = lock.run && o.safeHref(lock.run.href || '');
-    body = esc(t('src_accept.lock_fell'))
-      + (run ? ' <a href="' + run + '" target="_blank" rel="noopener">' + esc(t('src_accept.lock_fell_run')) + '</a>' : '');
+    body = _lockText(esc(t('src_accept.lock_fell'))
+      + (run ? ' <a href="' + run + '" target="_blank" rel="noopener">' + esc(t('src_accept.lock_fell_run')) + '</a>' : ''));
   } else if (lock.state === 'closed' && a.showClosed) {
-    body = esc(t('src_accept.lock_closed')).replace('{pr}', link);
+    body = _lockText(esc(t('src_accept.lock_closed')).replace('{pr}', link));
   } else {
     return '';
   }
