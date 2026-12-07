@@ -415,11 +415,38 @@ function _closed(st) {
   return _model(st, 'failed', true);
 }
 
+// GitHub cuts the called workflow's part of a job name to 100 characters: 97 of
+// it, then "...". The caller's part is read the same way, as a talk id can be
+// long enough to reach 100 there too. No talk id or slug holds a "." or a " / ",
+// so a part ending "..." is a cut one. A cut that ends inside the talk id still
+// keeps 88 characters of it: two talks would have to share that long a
+// beginning to be taken for each other, and dated titles do not.
+var JOB_NAME_CUT = '...';
+
+function _cutPart(part) {
+  return part.slice(-JOB_NAME_CUT.length) === JOB_NAME_CUT ? part.slice(0, -JOB_NAME_CUT.length) : null;
+}
+
+function _jobNamePartIs(part, whole) {
+  var kept = _cutPart(part);
+  return kept === null ? part === whole : whole.indexOf(kept) === 0;
+}
+
+function _jobNamePartStarts(part, start) {
+  var kept = _cutPart(part);
+  return kept === null ? part.indexOf(start) === 0 : start.indexOf(kept) === 0 || kept.indexOf(start) === 0;
+}
+
+function _isWhisperJobOf(name, talkId) {
+  var parts = String(name || '').split(' / ');
+  return parts.length === 2 && _jobNamePartIs(parts[0], 'whisper (' + talkId + ')')
+    && _jobNamePartStarts(parts[1], 'whisper (' + talkId + ', ');
+}
+
 // A run publishes with --all, but whisper runs only for the talks it names;
 // jobs of other talks say nothing about this one.
 function _whisperOf(jobs, talkId) {
-  var own = 'whisper (' + talkId + ') / whisper (' + talkId + ', ';
-  var per = (jobs || []).filter(function (j) { return j.name.indexOf(own) === 0; });
+  var per = (jobs || []).filter(function (j) { return _isWhisperJobOf(j.name, talkId); });
   if (!per.length) return null;
   var finished = per.filter(function (j) { return j.status === 'completed' && j.conclusion === 'success'; });
   var started = per.map(function (j) { return _ms(j.started_at); }).filter(Boolean);
