@@ -425,6 +425,18 @@ describe('createPipelineStarter', () => {
     assert.deepStrictEqual(w.busy, [true, false]);
   });
 
+  it('a start that is refused or fails also tells the caller that began it, besides the page', async () => {
+    const refused = world({ runs: [{ [TALK]: { id: 6, status: 'in_progress' } }] });
+    const said = [];
+    await refused.start(TALK, Object.assign({}, refused.opts, { refused: () => said.push('refused') }));
+    assert.deepStrictEqual(said, ['refused']);
+    assert.ok(refused.log.includes('refused ' + TALK), 'the page is told as ever');
+    const stalled = world({ stall: true });
+    await stalled.start(TALK, Object.assign({}, stalled.opts, { failed: (e) => said.push(e.name) }));
+    assert.deepStrictEqual(said, ['refused', 'TimeoutError']);
+    assert.strictEqual(stalled.log.at(-1)[0], 'failed');
+  });
+
   it('a run started while the dialog was open refuses the dispatch', async () => {
     const w = world({ runs: [{ [TALK]: failedRun }, { [TALK]: { id: 6, status: 'queued' } }] });
     assert.strictEqual(await w.start(TALK, w.opts), undefined);

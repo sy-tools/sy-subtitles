@@ -545,6 +545,13 @@ var I18N = {
     'add_progress.link.run.pipeline': 'запуск пайплайна',
     'add_progress.note.pipeline_offer': 'Запускати не обовʼязково звідси: та сама кнопка є на картці промови, і запуск звідти теж буде видно тут.',
     'add_progress.note.pipeline_early': 'Пайплайн можна запустити, не чекаючи EN-перевірки, — але вона ще не звірила джерела, з яких він перекладає й таймить.',
+    'add_progress.note.autostart': 'Автозапуск увімкнено. Пайплайн запустить ця сторінка, щойно EN-перевірка матиме висновок, тож не закривайте її. Якщо закрити — він запуститься, коли ви знову відкриєте цю сторінку на цьому пристрої, якщо до того часу пайплайн ніхто не запустив.',
+    'add_progress.autostart.label': 'Автозапуск пайплайна після EN-перевірки',
+    'add_progress.autostart.chosen': 'Запуститься з {model} · {steps}, хоч би що знайшла перевірка.',
+    'add_progress.autostart.failed': 'Автозапуск не відбувся: {reason}. Запустіть пайплайн кнопкою.',
+    'add_progress.autostart.refused': 'Автозапуск не відбувся: для промови вже йшов запуск.',
+    'add_progress.autostart.title': 'Автозапуск пайплайна: {talk}',
+    'add_progress.autostart.save': 'Зберегти для автозапуску',
     'add_progress.poll_failed': 'Не вдалося отримати стан з GitHub — пробуємо ще раз.'
   },
   en: {
@@ -1088,6 +1095,13 @@ var I18N = {
     'add_progress.link.run.pipeline': 'pipeline run',
     'add_progress.note.pipeline_offer': 'It does not have to start from here: the talk’s card has the same button, and a run started there shows here too.',
     'add_progress.note.pipeline_early': 'The pipeline can be started without waiting for the EN check — but the check has not yet compared the sources it translates and times from.',
+    'add_progress.note.autostart': 'Auto-start is on. This page starts the pipeline as soon as the EN check has its verdict, so keep it open. Closed, it starts the next time you open this page on this device, unless someone has started the pipeline by then.',
+    'add_progress.autostart.label': 'Auto-start the pipeline after the EN check',
+    'add_progress.autostart.chosen': 'Starts with {model} · {steps}, whatever the check finds.',
+    'add_progress.autostart.failed': 'Auto-start did not run: {reason}. Start the pipeline with the button.',
+    'add_progress.autostart.refused': 'Auto-start did not run: the talk already had a run going.',
+    'add_progress.autostart.title': 'Auto-start the pipeline: {talk}',
+    'add_progress.autostart.save': 'Save for auto-start',
     'add_progress.poll_failed': 'Could not get the state from GitHub — trying again.'
   }
 };

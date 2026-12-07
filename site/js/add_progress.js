@@ -17,7 +17,7 @@ var _ap = typeof module !== 'undefined' && module.exports
       expectedInputs: sc.expectedInputs, sourceCheckVerdict: sc.sourceCheckVerdict,
       getPipelineStages: require('./pipeline_stages').getPipelineStages,
       PIPELINE_WORKFLOW: pd.PIPELINE_WORKFLOW, latestRunsByTalk: pd.latestRunsByTalk, runState: pd.runState,
-      withDispatchedRuns: pd.withDispatchedRuns,
+      withDispatchedRuns: pd.withDispatchedRuns, initialValues: pd.initialValues, buildPipelineInputs: pd.buildPipelineInputs,
     };
   })()
   : {
@@ -26,7 +26,7 @@ var _ap = typeof module !== 'undefined' && module.exports
     expectedInputs: expectedInputs, sourceCheckVerdict: sourceCheckVerdict,
     getPipelineStages: getPipelineStages,
     PIPELINE_WORKFLOW: PIPELINE_WORKFLOW, latestRunsByTalk: latestRunsByTalk, runState: runState,
-    withDispatchedRuns: withDispatchedRuns,
+    withDispatchedRuns: withDispatchedRuns, initialValues: initialValues, buildPipelineInputs: buildPipelineInputs,
   };
 
 // Mirrors TALK_ID_RE in tools/workflow_validation.py.
@@ -546,6 +546,83 @@ function progressPipelineStages(talk) {
   }), null);
 }
 
+// ── The operator's auto-start ───────────────────────────────────────────────
+//
+// A start chosen ahead, for when the EN check has its verdict. It is fired by
+// this page in the operator's own session (the pipeline's guard on who may
+// spend tokens sees the operator, as for any start), so it lives in this
+// browser: one per talk and PR, in localStorage.
+
+// The model's word on a stored auto-start: 'fire', 'drop', or null (wait).
+// It waits until the operator's stage is live (after the merge, roles read):
+// the stage still waiting, or a view without it, decides nothing. It fires on any
+// verdict, as asked. Anything but the offer of a start means a run exists or
+// has left its results (or the talk is gone): the choice is spent.
+function autoStartAction(model, intent) {
+  if (!intent || !model) return null;
+  var stage = model.stages[model.stages.length - 1];
+  if (stage.key !== PIPELINE_STAGE || stage.state === 'waiting') return null;
+  if (stage.state !== 'offer') return 'drop';
+  return model.verdict ? 'fire' : null;
+}
+
+function autoStartKey(talkId, pr) {
+  return 'sy_autostart__' + talkId + '__' + pr;
+}
+
+// Storage that is missing or throws (a private window, blocked site data)
+// holds no choice; the checkbox then simply does not stay checked.
+function readAutoStart(storage, talkId, pr) {
+  try {
+    var intent = JSON.parse(storage.getItem(autoStartKey(talkId, pr)));
+    return intent && intent.values && typeof intent.values === 'object' ? intent : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveAutoStart(storage, talkId, pr, values, now) {
+  try {
+    storage.setItem(autoStartKey(talkId, pr), JSON.stringify({ values: values, savedAt: now }));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function dropAutoStart(storage, talkId, pr) {
+  try { storage.removeItem(autoStartKey(talkId, pr)); } catch (e) { /* nothing was stored */ }
+}
+
+// Read and removed in one go, before anything is sent: localStorage is the same
+// for every tab of the site at once, so of two tabs open on the talk only the
+// first to take it fires.
+function takeAutoStart(storage, talkId, pr) {
+  var intent = readAutoStart(storage, talkId, pr);
+  if (intent) dropAutoStart(storage, talkId, pr);
+  return intent;
+}
+
+// The stored choice checked against the workflow as it is when it fires: it may
+// have changed since. A value it no longer takes is refused, never replaced by
+// another; an input added since gets the workflow's own default, as the dialog
+// would have shown it.
+function autoStartPayload(inputs, values, talkId) {
+  var names = inputs.map(function (input) { return input.name; });
+  var gone = Object.keys(values).filter(function (name) { return names.indexOf(name) === -1; });
+  if (gone.length) throw new Error(gone.join(', ') + ': not an input of the workflow any more');
+  if (values.talk_id !== talkId) throw new Error('talk_id: chosen for ' + values.talk_id);
+  return _ap.buildPipelineInputs(inputs, Object.assign(_ap.initialValues(inputs, talkId, null), values));
+}
+
+// The steps, in the order the run's name gives them (run-name in subtitle-pipeline.yml).
+var AUTOSTART_STEPS = ['whisper', 'translate', 'review', 'build'];
+
+function autoStartSummary(values) {
+  return { model: String(values.model || ''),
+    steps: AUTOSTART_STEPS.filter(function (step) { return values[step] === true; }) };
+}
+
 // ── How often to ask ────────────────────────────────────────────────────────
 
 var POLL_FAST_MS = 5000;
@@ -600,7 +677,8 @@ var PROGRESS_STRING_KEYS = [].concat(
   ['setup', 'merge', 'en', 'whisper', 'pipeline'].map(function (k) { return 'add_progress.typ.' + k; }),
   ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'link.pr', 'link.setup_commit', 'link.run.setup',
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
-    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'stamp', 'trail.title', 'step_of']
+    'note.total', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart', 'stamp', 'trail.title', 'step_of',
+    'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused', 'autostart.title', 'autostart.save']
     .map(function (k) { return 'add_progress.' + k; }),
   [START_LABEL_KEY]
 );
@@ -757,12 +835,28 @@ function renderProgress(model, view) {
   // A leading start is its stage's first link, and goes before the way home.
   var actions = startLeads ? own.slice(0, 1).concat(home, own.slice(1))
     : home.concat(pipelineAside ? actionsOf(pipelineAside) : [], own);
+  // The auto-start is chosen beside the early start, and only there: once the
+  // EN check has its verdict the start itself is the next step.
+  var autoStartable = !!pipelineStage && pipelineStage.state === 'offer' && !model.verdict;
+  var autoStartOn = autoStartable && !!(v.autostart && v.autostart.values);
+  var autoStart = '';
+  if (autoStartable) {
+    var chosen = autoStartOn ? autoStartSummary(v.autostart.values) : null;
+    autoStart = '<div class="add-autostart"><label class="add-autostart__toggle">'
+      + '<input type="checkbox" data-progress-autostart data-focus-key="pipeline:autostart"' + (autoStartOn ? ' checked' : '') + '>'
+      + '<span>' + say('add_progress.autostart.label') + '</span></label>'
+      + (chosen ? '<p class="add-autostart__chosen">' + say('add_progress.autostart.chosen',
+        { model: chosen.model, steps: chosen.steps.join(', ') || '—' }) + '</p>' : '') + '</div>';
+  }
+  var problem = v.autostartProblem
+    ? '<p class="add-autostart__problem">' + say('add_progress.autostart.' + v.autostartProblem.key,
+      { reason: v.autostartProblem.reason || '' }) + '</p>' : '';
   var focus = '<div class="add-focus add-focus--' + tone + '">'
     + '<span class="add-focus__mark" aria-hidden="true">' + mark + '</span><div>'
     + '<p class="add-focus__kicker">' + kicker + '</p>'
     + '<h3 class="add-focus__say">' + say(focusStage.textKey + '.head') + '</h3>'
-    + '<p class="add-focus__detail">' + say(focusStage.textKey, focusStage.params) + '</p>' + clock
-    + (actions.length ? '<div class="add-focus__actions">' + actions.join('') + '</div>' : '') + '</div></div>';
+    + '<p class="add-focus__detail">' + say(focusStage.textKey, focusStage.params) + '</p>' + clock + problem
+    + (actions.length ? '<div class="add-focus__actions">' + actions.join('') + '</div>' : '') + autoStart + '</div></div>';
 
   var rows = model.stages.filter(function (stage) {
     return stage.state === 'done' && (finished || stage !== focusStage);
@@ -785,7 +879,7 @@ function renderProgress(model, view) {
     ? (finished && !onPipeline && first && last ? say('add_progress.note.total', { t: formatDuration(last - first) }) : '')
     : onPipeline ? say(focusStage.state === 'offer' ? 'add_progress.note.pipeline_offer' : 'add_progress.note.leave')
       : say(startAside ? 'add_progress.note.pipeline_early' : model.homeHref ? 'add_progress.note.listed' : 'add_progress.note.not_yet')
-        + ' ' + say('add_progress.note.leave');
+        + ' ' + say(autoStartOn ? 'add_progress.note.autostart' : 'add_progress.note.leave');
   var stamp = new Date(v.updatedAt).toTimeString().slice(0, 8);
   var meta = [v.date, v.location].filter(Boolean).join(' · ');
 
@@ -1008,6 +1102,14 @@ var PROGRESS_FIXTURES = {
     checkJobs: _fxWhisperJobs(false), talk: Object.assign({}, _FX_TALK_FILES, { _whisperSha: {} }),
     pipeline: true, pipelineRun: null }), opts: { now: _FX_NOW }, view: _FX_VIEW },
   pipeline_offer: { snapshot: _fxOperator(null), opts: { now: _FX_NOW }, view: _FX_VIEW },
+  pipeline_autostart: { snapshot: _fxMerged({ checkRun: _fxRun(13, 'merge3', { status: 'in_progress', conclusion: null }),
+    checkJobs: _fxWhisperJobs(false), talk: Object.assign({}, _FX_TALK_FILES, { _whisperSha: {} }),
+    pipeline: true, pipelineRun: null }), opts: { now: _FX_NOW },
+  view: Object.assign({ autostart: { values: { talk_id: _FX_TALK, whisper: true, translate: true, review: false, build: true,
+    model: 'claude-fable-5-2' } } }, _FX_VIEW) },
+  pipeline_autostart_failed: { snapshot: _fxOperator(null), opts: { now: _FX_NOW },
+    view: Object.assign({ autostartProblem: { key: 'failed', reason: 'model: claude-retired-1 is not one of the workflow options' } },
+      _FX_VIEW) },
   pipeline_running: { snapshot: _fxOperator({ status: 'in_progress', conclusion: null }),
     opts: { now: Date.parse('2026-12-06T11:02:00Z') }, view: _FX_VIEW },
   pipeline_done: { snapshot: _fxOperator({ updated_at: '2026-12-06T11:31:00Z' }),
@@ -1029,6 +1131,14 @@ if (typeof module !== 'undefined' && module.exports) {
     nextPollMs: nextPollMs,
     createProgressPoller: createProgressPoller,
     fetchPipelineTalk: fetchPipelineTalk,
+    autoStartAction: autoStartAction,
+    autoStartKey: autoStartKey,
+    readAutoStart: readAutoStart,
+    saveAutoStart: saveAutoStart,
+    dropAutoStart: dropAutoStart,
+    takeAutoStart: takeAutoStart,
+    autoStartPayload: autoStartPayload,
+    autoStartSummary: autoStartSummary,
     PROGRESS_FIXTURES: PROGRESS_FIXTURES,
     PROGRESS_STRING_KEYS: PROGRESS_STRING_KEYS,
   };
