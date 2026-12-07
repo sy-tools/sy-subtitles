@@ -366,6 +366,8 @@ class FakeGitHub:
             return _json(route, 200, {})
         if method == "DELETE" and "/git/refs/heads/" in path:
             return route.fulfill(status=204, body="")
+        if method == "GET" and "/commits/" in path:
+            return _json(route, 200, {"parents": [{"sha": "parent-sha"}]})
         if "/actions/workflows/" in path:
             return _json(route, 200, {"workflow_runs": []})
         return _json(route, 200, TREE)
@@ -439,8 +441,15 @@ def test_comment_survives_repaint(server, page):  # noqa: F811
     _open_findings(page, server)
     _pick(page, 12).locator("input[type=checkbox]").check()
     _pick(page, 12).locator("textarea").fill("kept")
+    page.evaluate(
+        "() => { const ta = document.querySelector('#review-findings textarea'); ta.focus(); ta.setSelectionRange(1, 3); }"
+    )
     page.evaluate("() => paintSourceFindings()")
     assert _pick(page, 12).locator("textarea").input_value() == "kept"
+    assert page.evaluate(
+        "() => { const el = document.activeElement;"
+        " return [el.tagName, el.value, el.selectionStart, el.selectionEnd]; }"
+    ) == ["TEXTAREA", "kept", 1, 3]
     page.reload()
     page.wait_for_selector("#review-findings textarea", timeout=WAIT_MS)
     assert _pick(page, 12).locator("textarea").input_value() == "kept"
@@ -512,3 +521,48 @@ def test_send_rechecks_github_and_refuses_when_another_package_opened(server, pa
     page.wait_for_selector(".src-accept-lock--open", timeout=WAIT_MS)
     assert "PR #9" in page.inner_text(".src-accept-lock--open")
     assert [(m, p) for m, p, _ in github.writes if m == "PUT" or p.endswith("/pulls")] == []
+
+
+def test_a_merged_package_waits_for_the_check_then_shows_as_accepted(server, page):  # noqa: F811
+    text = "A passage no video carries"
+    branch = f"source-accept/{TALK}--other--101010"
+    merged_meta = META + f'source_check:\n  accept:\n  - kind: "not_in_video"\n    text: "{text}"\n    reason: "r"\n'
+    pr = {
+        "number": 7,
+        "html_url": "https://github.com/sy-tools/sy-subtitles/pull/7",
+        "state": "closed",
+        "merged_at": "2026-12-07T00:00:00Z",
+        "merge_commit_sha": "merge-sha",
+        "head": {"ref": branch, "repo": {"full_name": REPO_NAME}},
+        "base": {"repo": {"full_name": REPO_NAME}},
+    }
+    github = FakeGitHub(
+        pulls=[pr],
+        metas={
+            "main": (merged_meta, "new-meta"),
+            "merge-sha": (merged_meta, "new-meta"),
+            "parent-sha": (META, META_SHA),
+        },
+    )
+    done = json.loads(json.dumps(REPORT))
+    done["inputs"][f"talks/{TALK}/meta.yaml"] = "new-meta"
+    for finding in done["findings"]:
+        if finding["text"] == text:
+            finding.update(
+                accepted="r",
+                accepted_by={"login": "other", "id": 7},
+                accepted_declarations=[{"kind": "not_in_video", "video": None, "text": text}],
+            )
+    served = {"report": REPORT}
+    _wire_writer(page, github)
+    page.route(
+        f"**/raw.githubusercontent.com/**/state/source-check/{TALK}.json", lambda r: _json(r, 200, served["report"])
+    )
+    _open_findings(page, server)
+    page.wait_for_selector(".src-accept-lock--merged_waiting", timeout=WAIT_MS)
+    assert "PR #7" in page.inner_text(".src-accept-lock--merged_waiting")
+    served["report"] = done
+    page.evaluate("() => reloadSourceFindingsReport()")
+    page.wait_for_selector("#review-findings .src-finding-item input[data-accept-action='revoke']", timeout=WAIT_MS)
+    assert page.locator(".src-accept-lock").count() == 0
+    assert "accepted by @other" in page.inner_text("#review-findings")
