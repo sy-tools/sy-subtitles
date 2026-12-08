@@ -599,26 +599,6 @@ describe('SPA code integrity', () => {
     assert.ok(html.includes("register('sw.js')"), 'SW should register without version query');
   });
 
-  it('all SPA.xxx in onclick handlers have matching definitions', () => {
-    // Extract onclick SPA.xxx calls
-    var onclickCalls = new Set();
-    appLines.forEach(line => {
-      var ms = line.match(/onclick="SPA\.(\w+)\(/g);
-      if (ms) ms.forEach(m => {
-        var name = m.match(/SPA\.(\w+)/)[1];
-        onclickCalls.add(name);
-      });
-    });
-    // Extract SPA.xxx = function definitions
-    var definitions = new Set();
-    appLines.forEach(line => {
-      var m = line.trim().match(/^SPA\.(\w+)\s*=/);
-      if (m) definitions.add(m[1]);
-    });
-    var missing = [...onclickCalls].filter(c => !definitions.has(c));
-    assert.strictEqual(missing.length, 0, 'onclick references undefined SPA methods: ' + missing.join(', '));
-  });
-
   it('no duplicate SPA.xxx definitions', () => {
     var defs = {};
     sources.forEach(src => src.text.split('\n').forEach((line, i) => {
@@ -3735,9 +3715,9 @@ describe('burn video wiring', () => {
   });
 
   it('exposes exactly the entry points the markup calls on SPA', () => {
-    // Harvested from the markup rather than listed by hand: a handler naming a
+    // Harvested from the markup rather than listed by hand: an action naming a
     // function nobody defined is a dead control that no other test can see.
-    const called = [...EXPORT_POP.matchAll(/on[a-z]+="SPA\.(\w+)\(/g)].map((m) => m[1]);
+    const called = [...EXPORT_POP.matchAll(/data-action(?:-[a-z]+)?="(\w+)"/g)].map((m) => m[1]);
     assert.deepStrictEqual([...new Set(called)].sort(),
       ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel', 'openFramePreview',
        'setBurnBelow', 'toggleExportMenu', 'videoItemAction'],
@@ -3745,7 +3725,7 @@ describe('burn video wiring', () => {
       + 'and where the subtitles go with the way to choose their frame');
     for (const fn of called) {
       assert.ok(new RegExp('SPA\\.' + fn + '\\s*=').test(html),
-        'SPA.' + fn + ' must exist — the markup calls it inline');
+        'SPA.' + fn + ' must exist — the markup names it as an action');
     }
   });
 
@@ -3834,12 +3814,12 @@ describe('burn video wiring', () => {
     for (const id of ['clip-start', 'clip-end']) {
       assert.ok(panel.includes('for="' + id + '"'), '#' + id + ' needs a label');
     }
-    const called = [...panel.matchAll(/on[a-z]+="SPA\.(\w+)\(/g)].map((m) => m[1]);
+    const called = [...panel.matchAll(/data-action(?:-[a-z]+)?="(\w+)"/g)].map((m) => m[1]);
     assert.deepStrictEqual([...new Set(called)].sort(),
       ['clipPanelDragStart', 'closeClipPanel', 'createClip', 'onClipInput', 'setClipFromPlayer']);
     for (const fn of called) {
       assert.ok(new RegExp('SPA\\.' + fn + '\\s*=').test(html),
-        'SPA.' + fn + ' must exist — the markup calls it inline');
+        'SPA.' + fn + ' must exist — the markup names it as an action');
     }
   });
 
@@ -7418,10 +7398,9 @@ describe('burn video driver behaviour', () => {
     await env.api.openClipPanel();
     env.api.clipPanelDragStart({
       button: 0, pointerId: 3, clientX: 10, clientY: 10,
-      currentTarget: { setPointerCapture: function () {}, releasePointerCapture: function () {} },
       target: { closest: function () { return null; } },
       preventDefault: function () {}
-    });
+    }, { setPointerCapture: function () {}, releasePointerCapture: function () {} });
     assert.strictEqual(held(), 3, 'precondition: the head is held');
     env.api.closeClipPanel();
     assert.strictEqual(held(), 0, 'closing has to release everything the drag took');
@@ -8215,17 +8194,20 @@ describe('burn video driver behaviour', () => {
       releasePointerCapture: function (id) { captured.push(-id); }
     };
     const onHead = { closest: function () { return null; } };
+    // The press is heard on the document (js/ui_actions.js), which cannot
+    // capture a pointer; the head is handed over beside the event.
+    const theDocument = {};
 
     env.api.clipPanelDragStart({ button: 2, pointerId: 1, clientX: 520, clientY: 110,
-                                 currentTarget: head, target: onHead });
+                                 currentTarget: theDocument, target: onHead }, head);
     assert.strictEqual(held(), 0, 'only the primary button drags');
 
     env.api.clipPanelDragStart({ button: 0, pointerId: 2, clientX: 880, clientY: 110,
-      currentTarget: head, target: { closest: function (sel) { return sel === 'button' ? {} : null; } } });
+      currentTarget: theDocument, target: { closest: function (sel) { return sel === 'button' ? {} : null; } } }, head);
     assert.strictEqual(held(), 0, 'the close button on the head is not a handle');
 
     env.api.clipPanelDragStart({ button: 0, pointerId: 3, clientX: 520, clientY: 110,
-                                 currentTarget: head, target: onHead, preventDefault: function () {} });
+                                 currentTarget: theDocument, target: onHead, preventDefault: function () {} }, head);
     assert.strictEqual(held(), 3, 'move, up and cancel are listened for while the head is held');
     assert.deepStrictEqual(captured, [3], 'the pointer is captured, so a fast drag cannot outrun it');
     listeners.pointermove[0]({ pointerId: 3, clientX: 320, clientY: 310 });

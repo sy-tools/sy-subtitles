@@ -11,6 +11,7 @@
      page is served. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';
   script-src 'self' 'unsafe-inline' https://www.youtube.com https://player.vimeo.com;
+  script-src-attr 'none';
   style-src 'self' 'unsafe-inline';
   img-src 'self' data: https://avatars.githubusercontent.com https://i.ytimg.com;
   media-src 'self' https://sy-tools.github.io;
@@ -28,6 +29,7 @@
 <link rel="preload" as="style" href="css/tokens.css">
 <link rel="preload" as="style" href="css/components.css">
 <link rel="preload" as="script" href="js/vendor/js-yaml.min.js">
+<link rel="preload" as="script" href="js/ui_actions.js">
 <link rel="preload" as="script" href="js/preferences.js">
 <link rel="preload" as="script" href="js/i18n_strings.js">
 <link rel="preload" as="script" href="js/typo_hints.js">
@@ -111,6 +113,7 @@
 <script src="js/vendor/js-yaml.min.js"></script>
 <!-- Classic (non-deferred) scripts, so their globals are defined before the
      inline app script below runs. -->
+<script src="js/ui_actions.js"></script>
 <script src="js/preferences.js"></script>
 <script src="js/i18n_strings.js"></script>
 <script src="js/typo_hints.js"></script>
@@ -210,16 +213,16 @@
 <!-- === FRESHNESS BAR (global, all views) === -->
 <div id="freshness-bar" style="background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--fg6);position:sticky;top:0;z-index:30;">
   <div class="freshness-bar__side">
-    <span id="gh-avatar-wrap" class="gh-avatar-wrap"><img id="gh-avatar" src="" alt="" onclick="SPA.ghAccountMenu()" style="display:none;width:20px;height:20px;border-radius:50%;cursor:pointer;border:1px solid var(--border2);vertical-align:middle;"><svg id="gh-avatar-badge" class="gh-avatar-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M13.5 7.5 11 10"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></span>
-    <button id="gh-login-btn" onclick="SPA.ghLogin()" data-i18n="auth.login" data-i18n-title="auth.login_title" style="display:none;background:none;color:var(--fg5);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;">GitHub</button>
+    <span id="gh-avatar-wrap" class="gh-avatar-wrap"><img id="gh-avatar" src="" alt="" data-action="ghAccountMenu" style="display:none;width:20px;height:20px;border-radius:50%;cursor:pointer;border:1px solid var(--border2);vertical-align:middle;"><svg id="gh-avatar-badge" class="gh-avatar-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M13.5 7.5 11 10"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></span>
+    <button id="gh-login-btn" data-action="ghLogin" data-i18n="auth.login" data-i18n-title="auth.login_title" style="display:none;background:none;color:var(--fg5);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;">GitHub</button>
     <div class="branch-selector">
-      <button class="branch-btn" id="branch-btn" onclick="SPA.toggleBranches()">main &#x25BE;</button>
+      <button class="branch-btn" id="branch-btn" data-action="toggleBranches">main &#x25BE;</button>
       <div class="branch-dropdown" id="branch-dropdown"></div>
     </div>
     <!-- Edit auto-sync status (signed-in only): link to the draft PR, or a
          dropdown with recovery actions when the sync is failing. -->
     <div class="branch-selector" id="sync-chip" style="display:none">
-      <button class="branch-btn" id="sync-chip-btn" onclick="SPA.syncChipClick()" data-i18n-title="sync.chip_title" style="display:inline-flex;align-items:center;gap:5px;">
+      <button class="branch-btn" id="sync-chip-btn" data-action="syncChipClick" data-i18n-title="sync.chip_title" style="display:inline-flex;align-items:center;gap:5px;">
         <span id="sync-chip-icon" class="sync-cloud" style="pointer-events:none"></span><span id="sync-chip-text" class="sr-only" style="pointer-events:none"></span>
       </button>
       <div class="branch-dropdown" id="sync-chip-dropdown"></div>
@@ -227,7 +230,7 @@
     <!-- Marker auto-sync chip: shown in preview marker mode when signed in;
          links to the markers issue the marker_sync engine keeps up to date. -->
     <div class="branch-selector" id="marker-chip" style="display:none">
-      <button class="branch-btn" id="marker-chip-btn" onclick="SPA.markerChipClick()" data-i18n-title="marker.chip_title" style="display:inline-flex;align-items:center;gap:5px;">
+      <button class="branch-btn" id="marker-chip-btn" data-action="markerChipClick" data-i18n-title="marker.chip_title" style="display:inline-flex;align-items:center;gap:5px;">
         <span id="marker-chip-icon" class="sync-cloud" style="pointer-events:none"></span><span id="marker-chip-text" class="sr-only" style="pointer-events:none"></span>
       </button>
       <div class="branch-dropdown" id="marker-chip-dropdown"></div>
@@ -238,17 +241,17 @@
        are full already; shown on those two routes only (renderScreenNav). -->
   <nav id="talk-nav" class="talk-nav" aria-label="Preview or review the talk" data-i18n-aria-label="switch.label" hidden>
     <span id="talk-nav-switch" class="talk-nav__switch" hidden>
-      <a class="talk-nav__item" data-screen="preview" onclick="SPA.switchScreen(event, 'preview')" data-i18n="switch.preview">Preview</a><a class="talk-nav__item" data-screen="review" onclick="SPA.switchScreen(event, 'review')" data-i18n="switch.review">Review</a>
+      <a class="talk-nav__item" data-screen="preview" data-action="switchScreen" data-arg="preview" data-i18n="switch.preview">Preview</a><a class="talk-nav__item" data-screen="review" data-action="switchScreen" data-arg="review" data-i18n="switch.review">Review</a>
     </span>
     <a id="talk-nav-amruta" class="talk-nav__amruta" target="_blank" rel="noopener" title="Open on amruta.org" data-i18n-title="link.amruta" hidden><span class="talk-nav__date"></span> &#x2197;</a>
   </nav>
   <div class="freshness-bar__side">
     <span id="stale-indicator" style="display:none;align-items:center;gap:6px;background:var(--bg4);color:var(--fg3);border:1px solid var(--border3);border-radius:10px;padding:1px 4px 1px 8px;font-size:11px;">
       <span class="stale-text"></span>
-      <button class="stale-x" onclick="SPA.dismissStale()" data-i18n-title="stale.dismiss" style="background:none;border:none;color:var(--fg5);cursor:pointer;font-size:13px;line-height:1;padding:0 2px;">&#x00D7;</button>
+      <button class="stale-x" data-action="dismissStale" data-i18n-title="stale.dismiss" style="background:none;border:none;color:var(--fg5);cursor:pointer;font-size:13px;line-height:1;padding:0 2px;">&#x00D7;</button>
     </span>
     <span id="last-updated"></span>
-    <button id="refresh-btn" onclick="SPA.refreshManifest()" style="background:none;color:var(--fg5);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;display:none;" data-i18n-title="title.refresh">&#x21bb;</button>
+    <button id="refresh-btn" data-action="refreshManifest" style="background:none;color:var(--fg5);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;display:none;" data-i18n-title="title.refresh">&#x21bb;</button>
     <!-- Expert mode changes what the index shows, so it says so beside the
          control that switches it off: the gear looks the same in both states and
          would leave no cue why the screen differs. -->
@@ -260,7 +263,7 @@
          would announce "menu button" and promise arrow-key navigation, but this
          panel is Tab-navigated controls. -->
     <div class="prefs">
-      <button id="prefs-btn" class="prefs-trigger" onclick="SPA.togglePrefsMenu()"
+      <button id="prefs-btn" class="prefs-trigger" data-action="togglePrefsMenu"
               aria-expanded="false" aria-controls="prefs-menu"
               data-i18n-title="prefs.title" data-i18n-aria-label="prefs.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></button>
       <div id="prefs-menu" class="prefs-menu" role="group" data-i18n-aria-label="prefs.title">
@@ -274,18 +277,18 @@
         </div>
         <label class="prefs-row">
           <span class="prefs-row__label" data-i18n="prefs.typo">Highlight typos</span>
-          <span class="prefs-switch"><input type="checkbox" id="prefs-typo" onchange="SPA.toggleTypoHints()"></span>
+          <span class="prefs-switch"><input type="checkbox" id="prefs-typo" data-action-change="toggleTypoHints"></span>
         </label>
         <label class="prefs-row">
           <span class="prefs-row__label" data-i18n="prefs.expert">Expert mode</span>
-          <span class="prefs-switch"><input type="checkbox" id="prefs-expert" onchange="SPA.toggleExpert()"></span>
+          <span class="prefs-switch"><input type="checkbox" id="prefs-expert" data-action-change="toggleExpert"></span>
         </label>
         <!-- Rendered for everyone, shown only to an operator (roles.yaml). -->
         <label class="prefs-row" id="prefs-operator-row" hidden>
           <span class="prefs-row__label" data-i18n="prefs.operator">Operator mode</span>
-          <span class="prefs-switch"><input type="checkbox" id="prefs-operator" onchange="SPA.toggleOperator()"></span>
+          <span class="prefs-switch"><input type="checkbox" id="prefs-operator" data-action-change="toggleOperator"></span>
         </label>
-        <button type="button" id="prefs-help" class="prefs-row prefs-action" onclick="SPA.openHelp()" aria-haspopup="dialog" aria-controls="help-sheet">
+        <button type="button" id="prefs-help" class="prefs-row prefs-action" data-action="openHelp" aria-haspopup="dialog" aria-controls="help-sheet">
           <span class="prefs-row__label" data-i18n="prefs.help">Video tutorials</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg>
         </button>
@@ -320,7 +323,7 @@
       <img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96">
     </span>
     <p id="index-status-text" class="app-loader__caption" data-i18n="index.loading">Loading...</p>
-    <button type="button" class="btn btn--sm app-loader__retry" onclick="SPA.retryIndex()" data-i18n="index.retry">Try again</button>
+    <button type="button" class="btn btn--sm app-loader__retry" data-action="retryIndex" data-i18n="index.retry">Try again</button>
   </div>
   <div id="index-content" style="padding: 0 20px;"></div>
 </div>
@@ -336,23 +339,23 @@
     <div id="fs-frame-chips" class="fs-frame-chips" role="group" aria-labelledby="fs-frame-title"></div>
     <span id="fs-frame-size" class="fs-frame-bar__size"></span>
     <span class="fs-frame-bar__actions">
-      <button id="fs-frame-cancel" type="button" class="btn btn--ghost btn--sm" onclick="SPA.closeFramePreview(false)" data-i18n="modal.cancel">Cancel</button>
-      <button id="fs-frame-done" type="button" class="btn btn--primary btn--sm" onclick="SPA.closeFramePreview(true)" data-i18n="frame.done">Done</button>
+      <button id="fs-frame-cancel" type="button" class="btn btn--ghost btn--sm" data-action="closeFramePreview" data-arg="false" data-i18n="modal.cancel">Cancel</button>
+      <button id="fs-frame-done" type="button" class="btn btn--primary btn--sm" data-action="closeFramePreview" data-arg="true" data-i18n="frame.done">Done</button>
     </span>
   </div>
 </div>
 <div id="view-preview" class="view">
   <div class="header view-header view-header--switch">
     <h1 class="view-header__title"><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name"><span id="p-title"></span><span id="p-title-video" class="view-header__picked"></span></span>
-      <select id="preview-video-select" class="select-chip view-header__pick" style="display:none" onchange="SPA.switchPreviewVideo(this.value)"></select>
+      <select id="preview-video-select" class="select-chip view-header__pick" style="display:none" data-action-change="switchPreviewVideo"></select>
     </h1>
     <div class="view-header__mode preview-mode-toggle" role="group">
-      <button type="button" data-mode="edit" class="chip active" onclick="SPA.setPreviewMode('edit')" data-i18n="preview.mode_edit">&#x270E; Edit</button><button type="button" data-mode="marker" class="chip" onclick="SPA.setPreviewMode('marker')" data-i18n="preview.mode_marker">&#x1F4CC; Marker</button>
+      <button type="button" data-mode="edit" class="chip active" data-action="setPreviewMode" data-arg="edit" data-i18n="preview.mode_edit">&#x270E; Edit</button><button type="button" data-mode="marker" class="chip" data-action="setPreviewMode" data-arg="marker" data-i18n="preview.mode_marker">&#x1F4CC; Marker</button>
     </div>
     <div class="header-actions">
-      <button id="btn-copy-all" class="btn" onclick="SPA.copyMarkers()" data-gh-hide data-i18n="btn.copy_all">Copy all</button>
-      <button id="btn-preview-issue" class="btn btn--issue" data-gh-hide onclick="SPA.createPreviewIssue()" data-i18n="btn.create_issue">Create issue</button>
-      <button id="btn-preview-editor" class="btn btn--primary" style="display:none" onclick="SPA.openPreviewEditor()" data-i18n="btn.open_editor">Open in GitHub Editor</button>
+      <button id="btn-copy-all" class="btn" data-action="copyMarkers" data-gh-hide data-i18n="btn.copy_all">Copy all</button>
+      <button id="btn-preview-issue" class="btn btn--issue" data-gh-hide data-action="createPreviewIssue" data-i18n="btn.create_issue">Create issue</button>
+      <button id="btn-preview-editor" class="btn btn--primary" style="display:none" data-action="openPreviewEditor" data-i18n="btn.open_editor">Open in GitHub Editor</button>
       <!-- Everything a reviewer takes away from this video: the subtitle file,
            and the video with those subtitles burned into it. One control,
            because it is one errand. Both read the SAME ref — main, or the
@@ -361,11 +364,11 @@
            screen and either download would hand over the wrong text.
            The menu floats over the page from the button; nothing reflows. -->
       <span class="export-pop">
-        <button id="btn-export" class="btn btn--icon" onclick="SPA.toggleExportMenu()"
+        <button id="btn-export" class="btn btn--icon" data-action="toggleExportMenu"
                 aria-haspopup="true" aria-expanded="false" aria-controls="export-menu"
                 data-i18n-title="export.title" data-i18n-aria-label="export.title"></button>
         <div id="export-menu" class="export-menu" hidden>
-          <button class="export-item" onclick="SPA.downloadSrt()">
+          <button class="export-item" data-action="downloadSrt">
             <span class="export-item__label" data-i18n="export.srt">Subtitle file (.srt)</span>
           </button>
           <!-- The video item is not a button beside a progress panel: while a run
@@ -379,18 +382,18 @@
                  a click, a tap or Enter pins them open, so touch and keyboard
                  reach the same two items. -->
             <div id="burn-make" class="export-sub"
-                 onpointerenter="SPA.burnMakeHover(event, true)"
-                 onpointerleave="SPA.burnMakeHover(event, false)">
-              <button id="btn-burn-video" class="export-item" onclick="SPA.videoItemAction(event)"
+                 data-action-pointerenter="burnMakeHover"
+                 data-action-pointerleave="burnMakeHover">
+              <button id="btn-burn-video" class="export-item" data-action="videoItemAction"
                       aria-haspopup="menu" aria-expanded="false" aria-controls="burn-make-menu">
                 <span id="burn-item-label" class="export-item__label"></span>
                 <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polyline points="15 6 9 12 15 18"/></svg></span>
               </button>
               <div id="burn-make-menu" class="export-submenu" role="menu" hidden>
-                <button id="btn-burn-full" class="export-item" role="menuitem" onclick="SPA.burnFullVideo()">
+                <button id="btn-burn-full" class="export-item" role="menuitem" data-action="burnFullVideo">
                   <span class="export-item__label" data-i18n="export.video_full">Create the full video</span>
                 </button>
-                <button id="btn-burn-clip" class="export-item" role="menuitem" onclick="SPA.openClipPanel()">
+                <button id="btn-burn-clip" class="export-item" role="menuitem" data-action="openClipPanel">
                   <span class="export-item__label" data-i18n="export.video_clip">Create a fragment</span>
                 </button>
               </div>
@@ -423,12 +426,12 @@
                  video is made. -->
             <div class="export-option">
               <label class="export-option__check">
-                <input type="checkbox" id="burn-below" onchange="SPA.setBurnBelow(this.checked)">
+                <input type="checkbox" id="burn-below" data-action-change="setBurnBelow">
                 <span class="export-item__label" data-i18n="export.below">Subtitles below the video</span>
               </label>
               <!-- The line that says what a render would get is also the way
                    to change it: it opens the frame preview. -->
-              <button id="btn-burn-frame" type="button" class="export-option__detail" onclick="SPA.openFramePreview()"
+              <button id="btn-burn-frame" type="button" class="export-option__detail" data-action="openFramePreview"
                       data-i18n-title="export.below_change">
                 <span id="burn-below-detail"></span>
                 <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polyline points="9 6 15 12 9 18"/></svg></span>
@@ -458,7 +461,7 @@
            this size, from this moment if asked (js/share_link.js). Two rows,
            one per fullscreen layout, because the link opens in that one alone. -->
       <span id="share-pop" class="export-pop">
-        <button id="btn-share" class="btn btn--icon" onclick="SPA.toggleShareMenu()"
+        <button id="btn-share" class="btn btn--icon" data-action="toggleShareMenu"
                 aria-haspopup="true" aria-expanded="false" aria-controls="share-menu"
                 data-i18n-title="share.title" data-i18n-aria-label="share.title"></button>
         <div id="share-menu" class="export-menu" hidden>
@@ -468,15 +471,15 @@
               <span id="share-time-label" class="export-item__label"></span>
             </label>
           </div>
-          <button id="share-over" class="export-item" onclick="SPA.copyShareLink('overlay')">
+          <button id="share-over" class="export-item" data-action="copyShareLink" data-arg="overlay">
             <span class="export-item__label" data-i18n="share.over">Copy the link: subtitles over the video</span>
           </button>
-          <button id="share-below" class="export-item" onclick="SPA.copyShareLink('below')">
+          <button id="share-below" class="export-item" data-action="copyShareLink" data-arg="below">
             <span class="export-item__label" data-i18n="share.below">Copy the link: subtitles below the video</span>
           </button>
         </div>
       </span>
-      <button id="btn-clear-all" class="btn btn--danger" style="display:none" onclick="SPA.clearAll()" data-i18n="btn.clear_all">Clear all</button>
+      <button id="btn-clear-all" class="btn btn--danger" style="display:none" data-action="clearAll" data-i18n="btn.clear_all">Clear all</button>
     </div>
   </div>
   <!-- Floating and deliberately NOT modal: the reviewer finds the fragment's
@@ -494,9 +497,9 @@
     </div>
   </div>
   <section id="clip-panel" class="float-panel" role="dialog" aria-labelledby="clip-panel-title" hidden>
-    <div class="float-panel__head" onpointerdown="SPA.clipPanelDragStart(event)">
+    <div class="float-panel__head" data-action-pointerdown="clipPanelDragStart">
       <h2 id="clip-panel-title" class="float-panel__title" data-i18n="clip.title">Create a video fragment with subtitles</h2>
-      <button type="button" class="float-panel__close" onclick="SPA.closeClipPanel()"
+      <button type="button" class="float-panel__close" data-action="closeClipPanel"
               aria-label="Close" data-i18n-aria-label="modal.close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     </div>
     <div class="float-panel__body">
@@ -504,21 +507,21 @@
         <div class="clip-field">
           <label class="clip-field__label" for="clip-start" data-i18n="clip.start">Start time</label>
           <input id="clip-start" class="input clip-field__input" type="text"
-                 autocomplete="off" spellcheck="false" oninput="SPA.onClipInput()">
-          <button type="button" class="btn btn--ghost btn--sm" onclick="SPA.setClipFromPlayer('start')"
+                 autocomplete="off" spellcheck="false" data-action-input="onClipInput">
+          <button type="button" class="btn btn--ghost btn--sm" data-action="setClipFromPlayer" data-arg="start"
                   data-i18n="clip.from_player">Set the player&rsquo;s current time</button>
         </div>
         <div class="clip-field">
           <label class="clip-field__label" for="clip-end" data-i18n="clip.end">End time</label>
           <input id="clip-end" class="input clip-field__input" type="text"
-                 autocomplete="off" spellcheck="false" oninput="SPA.onClipInput()">
-          <button type="button" class="btn btn--ghost btn--sm" onclick="SPA.setClipFromPlayer('end')"
+                 autocomplete="off" spellcheck="false" data-action-input="onClipInput">
+          <button type="button" class="btn btn--ghost btn--sm" data-action="setClipFromPlayer" data-arg="end"
                   data-i18n="clip.from_player">Set the player&rsquo;s current time</button>
         </div>
       </div>
       <!-- Polite, not an alert: it is rewritten on every keystroke. -->
       <p id="clip-problem" class="clip-panel__problem" aria-live="polite" hidden></p>
-      <button id="btn-clip-create" type="button" class="btn btn--primary" onclick="SPA.createClip()"
+      <button id="btn-clip-create" type="button" class="btn btn--primary" data-action="createClip"
               data-i18n="clip.create">Create the video fragment with subtitles</button>
     </div>
   </section>
@@ -532,13 +535,13 @@
     <!-- A share link opens in the page's own fullscreen; the browser's needs a
          press, so this offers it (share mode only). Where the browser has none
          (an iPhone), it opens #share-tip instead. -->
-    <button id="fs-enter" type="button" class="fs-enter" onclick="SPA.toggleFullscreen()"
+    <button id="fs-enter" type="button" class="fs-enter" data-action="toggleFullscreen"
             data-i18n-title="share.fs_enter" data-i18n-aria-label="share.fs_enter"
             aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
     <section id="share-tip" class="share-tip" aria-labelledby="share-tip-title" hidden>
       <div class="share-tip__head">
         <p id="share-tip-title" class="share-tip__title" data-i18n="share.tip_title">How to fill the screen</p>
-        <button id="share-tip-close" type="button" class="share-tip__close" onclick="SPA.closeShareTip()"
+        <button id="share-tip-close" type="button" class="share-tip__close" data-action="closeShareTip"
                 data-i18n-title="share.tip_close" data-i18n-aria-label="share.tip_close"
                 aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
       </div>
@@ -555,9 +558,9 @@
     <div class="controls">
       <span id="time-display">00:00:00</span>
       <select id="srt-lang-select" class="select-chip" style="display:none" data-i18n-title="title.srt_lang"></select>
-      <button id="btn-mark" onclick="SPA.addMarkOrEdit()" data-i18n-title="btn.mark_title" data-i18n="btn.mark">&#x1F4CC; Mark</button>
-      <button id="btn-fullscreen" onclick="SPA.toggleFullscreen()" title="F = fullscreen" style="padding:4px 10px;font-size:16px;">&#x2922;</button>
-      <button id="btn-fullscreen-below" type="button" class="fs-below-btn" onclick="SPA.toggleFullscreen('below')"
+      <button id="btn-mark" data-action="addMarkOrEdit" data-i18n-title="btn.mark_title" data-i18n="btn.mark">&#x1F4CC; Mark</button>
+      <button id="btn-fullscreen" data-action="toggleFullscreen" title="F = fullscreen" style="padding:4px 10px;font-size:16px;">&#x2922;</button>
+      <button id="btn-fullscreen-below" type="button" class="fs-below-btn" data-action="toggleFullscreen" data-arg="below"
               data-i18n-title="preview.fs_below" data-i18n-aria-label="preview.fs_below"
               aria-label="Fullscreen, subtitles below the video (Shift+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1"/><line x1="6" y1="19" x2="18" y2="19"/><line x1="8" y1="22" x2="16" y2="22"/></svg></button>
     </div>
@@ -575,20 +578,20 @@
 <div id="view-review" class="view">
   <div class="header view-header">
     <h1 class="view-header__title"><a href="#/" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label" data-i18n="nav.home">Home</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name"><span id="r-title"></span></span>
-      <select id="review-mode-select" class="review-mode-toggle select-chip view-header__pick" style="display:none" onchange="SPA.switchReviewMode(this.value, this.options[this.selectedIndex].dataset.video)">
+      <select id="review-mode-select" class="review-mode-toggle select-chip view-header__pick" style="display:none" data-action-change="switchReviewMode">
       </select>
     </h1>
     <div class="header-actions">
       <span class="video-picker">
         <button id="btn-sync-player" class="btn" style="display:none"
-                onclick="SPA.onSyncBtnClick()"
+                data-action="onSyncBtnClick"
                 data-i18n-title="title.show_video"
                 data-i18n="btn.show_video">&#x25B6; Show video</button>
         <div id="video-picker-dropdown" class="video-dropdown" role="listbox"></div>
       </span>
-      <button id="btn-create-review-issue" class="btn btn--issue" data-gh-hide onclick="SPA.createReviewIssue()" data-i18n="btn.create_review_issue">Create Issue</button>
-      <button id="btn-review-editor" class="btn btn--primary" data-gh-hide onclick="SPA.openEditor()" data-i18n="btn.open_editor">Open in GitHub Editor</button>
-      <button onclick="SPA.revertAllEdits()" id="btn-revert-all" class="btn btn--danger" style="display:none" data-i18n="btn.revert_all">Revert all</button>
+      <button id="btn-create-review-issue" class="btn btn--issue" data-gh-hide data-action="createReviewIssue" data-i18n="btn.create_review_issue">Create Issue</button>
+      <button id="btn-review-editor" class="btn btn--primary" data-gh-hide data-action="openEditor" data-i18n="btn.open_editor">Open in GitHub Editor</button>
+      <button data-action="revertAllEdits" id="btn-revert-all" class="btn btn--danger" style="display:none" data-i18n="btn.revert_all">Revert all</button>
     </div>
   </div>
   <div id="sync-player-bar" class="sync-player-bar" hidden>
@@ -600,11 +603,11 @@
   <div id="review-status" class="status" data-i18n="review.loading">Loading transcripts...</div>
   <div class="grid" id="review-grid">
     <div class="col-header en" id="col-header-left" role="button" tabindex="0" aria-haspopup="listbox"
-         onclick="SPA.toggleTranscriptDropdown('left')"
-         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SPA.toggleTranscriptDropdown('left');}">English &#x25BE;<div class="transcript-dropdown" id="transcript-dropdown-left" role="listbox"></div></div>
+         data-action="toggleTranscriptDropdown"
+         data-action-keydown="toggleTranscriptDropdown" data-arg="left">English &#x25BE;<div class="transcript-dropdown" id="transcript-dropdown-left" role="listbox"></div></div>
     <div class="col-header uk" id="col-header-right" role="button" tabindex="0" aria-haspopup="listbox"
-         onclick="SPA.toggleTranscriptDropdown('right')"
-         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SPA.toggleTranscriptDropdown('right');}">Ukrainian &#x25BE;<div class="transcript-dropdown" id="transcript-dropdown-right" role="listbox"></div></div>
+         data-action="toggleTranscriptDropdown"
+         data-action-keydown="toggleTranscriptDropdown" data-arg="right">Ukrainian &#x25BE;<div class="transcript-dropdown" id="transcript-dropdown-right" role="listbox"></div></div>
   </div>
   <div id="review-findings" class="src-findings" hidden></div>
 </div>
@@ -626,7 +629,7 @@
     <div id="add-state-access" style="display:none;text-align:center;padding:40px 20px;">
       <p style="font-size:18px;color:var(--fg2);margin-bottom:16px;" data-i18n="add.access_title">Only members with write access can add talks</p>
       <p id="add-access-hint" style="color:var(--fg4);margin-bottom:24px;line-height:1.6;" data-i18n="add.access_hint_signed_out">Sign in with GitHub to add a talk.</p>
-      <button id="add-access-sign-in" type="button" class="btn btn--primary" onclick="SPA.ghLogin()" data-i18n="auth.login">Sign in</button>
+      <button id="add-access-sign-in" type="button" class="btn btn--primary" data-action="ghLogin" data-i18n="auth.login">Sign in</button>
     </div>
     <!-- State 3a: Wrong site error -->
     <div id="add-state-error" style="display:none;text-align:center;padding:40px 20px;">
@@ -646,7 +649,7 @@
     <div id="add-progress" hidden></div>
     <p id="add-progress-live" class="sr-only" role="status" aria-live="polite"></p>
     <!-- State 2: Form (data from bookmarklet) -->
-    <form id="add-form" style="display:none;" onsubmit="return SPA.submitAddTalk()">
+    <form id="add-form" style="display:none;" data-action-submit="submitAddTalk">
       <label style="display:block;margin-bottom:12px;">
         <span style="color:var(--fg4);font-size:13px;">amruta.org URL</span>
         <input id="add-url" type="url" class="input compact" style="margin-top:4px" placeholder="https://www.amruta.org/1979/09/27/...">
@@ -700,7 +703,7 @@
 
 <!-- Video tutorials, over whatever view is open. Built on first open: thirteen
      players asking for their metadata at boot would cost every visit. -->
-<div id="help-sheet" class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-sheet-title" hidden onclick="if (event.target === this) SPA.helpBesideSheet()">
+<div id="help-sheet" class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-sheet-title" hidden data-action="helpBesideSheet">
   <div class="help-sheet__panel">
     <span class="help-mini__edge help-mini__edge--left" data-edge="left"></span>
     <span class="help-mini__edge help-mini__edge--right" data-edge="right"></span>
@@ -709,13 +712,13 @@
     <div id="help-mini-bar" class="help-mini__bar">
       <span id="help-mini-resize" class="help-mini__resize" data-edge="top-left" data-i18n-title="help.mini.resize"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="11" x2="11" y2="5"/><line x1="5" y1="15" x2="15" y2="5"/></svg></span>
       <span id="help-mini-title" class="help-mini__title" role="button" tabindex="0" data-i18n-title="help.mini.expand"></span>
-      <button type="button" id="help-mini-expand" class="btn btn--ghost btn--sm btn--icon" onclick="SPA.unfoldHelp()" data-i18n-aria-label="help.mini.expand" data-i18n-title="help.mini.expand"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
-      <button type="button" id="help-mini-close" class="btn btn--ghost btn--sm btn--icon" onclick="SPA.closeHelp()" data-i18n-aria-label="help.close" data-i18n-title="help.close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+      <button type="button" id="help-mini-expand" class="btn btn--ghost btn--sm btn--icon" data-action="unfoldHelp" data-i18n-aria-label="help.mini.expand" data-i18n-title="help.mini.expand"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+      <button type="button" id="help-mini-close" class="btn btn--ghost btn--sm btn--icon" data-action="closeHelp" data-i18n-aria-label="help.close" data-i18n-title="help.close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     </div>
     <div class="help-sheet__head">
       <h2 id="help-sheet-title" class="help-sheet__title" data-i18n="help.title">Video tutorials</h2>
-      <button type="button" id="help-sheet-edit" class="btn btn--ghost btn--sm help-sheet__edit" onclick="SPA.toggleHelpAdmin()" aria-pressed="false" hidden data-i18n="help.admin.edit">Edit</button>
-      <button type="button" id="help-sheet-close" class="btn btn--ghost btn--sm btn--icon" onclick="SPA.closeHelp()" data-i18n-aria-label="help.close" data-i18n-title="help.close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+      <button type="button" id="help-sheet-edit" class="btn btn--ghost btn--sm help-sheet__edit" data-action="toggleHelpAdmin" aria-pressed="false" hidden data-i18n="help.admin.edit">Edit</button>
+      <button type="button" id="help-sheet-close" class="btn btn--ghost btn--sm btn--icon" data-action="closeHelp" data-i18n-aria-label="help.close" data-i18n-title="help.close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     </div>
     <div id="help-sheet-body" class="help-sheet__body"></div>
   </div>
@@ -1622,7 +1625,7 @@ function renderStats() {
     var active = activeFilter === c.filter ? ' active' : '';
     var num = hasSearch ? c.f + '<span style="font-size:12px;color:var(--fg5)">/' + c.t + '</span>' : '' + c.t;
     bar.innerHTML += '<button type="button" class="stat-card ' + c.cls + active + '" data-filter="' + c.filter + '"' +
-      ' aria-pressed="' + (activeFilter === c.filter) + '" onclick="SPA.filterTalks(\'' + c.filter + '\')">' +
+      ' aria-pressed="' + (activeFilter === c.filter) + '" data-action="filterTalks" data-arg="' + esc(c.filter) + '">' +
       '<span class="num">' + num + '</span><span class="label">' + c.label + '</span></button>';
   });
   bar.style.display = 'flex';
@@ -5015,9 +5018,10 @@ window.addEventListener('resize', function() {
   if (panel && !panel.hidden) placeClipPanel();
 });
 document.addEventListener('keydown', onBurnKeydown);
-// Bubble phase, so the download button's own onclick has already run: by the
-// time this sees the click the toggle has settled the menu's state, and the
-// anchor test then finds nothing to do instead of undoing it.
+// Added after js/ui_actions.js put its listener on the document, so the
+// download button's own action has already run: by the time this sees the
+// click the toggle has settled the menu's state, and the anchor test then finds
+// nothing to do instead of undoing it.
 document.addEventListener('click', onBurnDocumentClick);
 
 document.addEventListener('keydown', function(e) {
@@ -8065,7 +8069,7 @@ function addVideoRowWithUrl(videoUrl, videoTitle, mediaUrls) {
     + '<input class="add-video-url input compact" type="url" value="' + esc(videoUrl || '') + '" style="margin-top:4px"></label>'
     + '<label><span style="color:var(--fg4);font-size:13px;">' + t('add.sync_role') + '</span>'
     + '<select class="add-video-sync input compact" style="margin-top:4px">' + opts + '</select></label>'
-    + '<button type="button" onclick="this.parentElement.remove();applyDefaultSyncRoles();updateAddPreview()" style="padding:8px;background:var(--danger-bg);color:var(--danger-fg);border:1px solid var(--danger-border);border-radius:4px;cursor:pointer;">&times;</button>'
+    + '<button type="button" class="add-video-remove" style="padding:8px;background:var(--danger-bg);color:var(--danger-fg);border:1px solid var(--danger-border);border-radius:4px;cursor:pointer;">&times;</button>'
     // Shown by updateAddPreview while this row's link cannot be stored, or its
     // title names no video slug the workflows accept.
     + '<div class="field-error add-video-url-error" role="alert" style="grid-column:1/-1">' + t('add.video_url_unsupported') + '</div>'
@@ -8078,6 +8082,11 @@ function addVideoRowWithUrl(videoUrl, videoTitle, mediaUrls) {
   container.appendChild(div);
   div.querySelectorAll('input').forEach(function(inp) {
     inp.addEventListener('input', function() { applyDefaultSyncRoles(); updateAddPreview(); });
+  });
+  div.querySelector('.add-video-remove').addEventListener('click', function() {
+    div.remove();
+    applyDefaultSyncRoles();
+    updateAddPreview();
   });
   div.querySelector('.add-video-sync').addEventListener('change', function() {
     this.dataset.touched = '1';
