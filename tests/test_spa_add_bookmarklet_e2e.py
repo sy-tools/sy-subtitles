@@ -15,6 +15,8 @@ import pytest
 
 from tests.test_preview_spa import server, spa_path  # noqa: F401 — fixtures
 
+pytestmark = pytest.mark.e2e
+
 APP = "https://sy-tools.github.io/sy-subtitles/"
 TALK_URL = "https://www.amruta.org/2020/05/05/my-test-talk/"
 OTHER_URL = "https://example.org/some/page/"
