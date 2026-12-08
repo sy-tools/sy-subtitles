@@ -67,6 +67,7 @@ var SHELL_ASSETS = [
   'js/add_talk_data.js',
   'js/pipeline_stages.js',
   'js/shell_version.js',
+  'js/update_check.js',
   'js/boot_loader.js',
   'js/talk_actions.js',
   'js/review_issue.js',

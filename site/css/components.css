@@ -843,6 +843,12 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
 #freshness-bar .branch-btn { font-size: 11px; }
 .freshness-bar__side { display: flex; align-items: center; gap: 8px; }
 #last-updated { font-style: italic; font-family: var(--f-serif); letter-spacing: 0; }
+.refresh-btn {
+  background: none; color: var(--fg5); border: 1px solid var(--border2);
+  border-radius: var(--radius-md); padding: 2px var(--space-2); font-size: var(--text-xs); cursor: pointer;
+}
+/* Something newer is there to fetch: the click would bring it (js/update_check.js). */
+.refresh-btn--fresh { color: var(--primary-fg); background: var(--primary-bg); border-color: var(--primary-border); }
 
 /* A talk's preview and review screens carry .talk-nav in the middle of the
    bar. The two side groups then split the rest evenly, so the nav sits at the
