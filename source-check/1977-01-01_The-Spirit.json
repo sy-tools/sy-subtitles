@@ -18,7 +18,9 @@
    "at_ms": 488780,
    "text": "Tamo guna, -> tamoguna,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -28,7 +30,9 @@
    "at_ms": 556880,
    "text": "parabola -> parabolic",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +42,9 @@
    "at_ms": 841186,
    "text": "Self-realisation, -> Self-realization,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -48,7 +54,9 @@
    "at_ms": 950636,
    "text": "Realisation, -> realization,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -58,7 +66,9 @@
    "at_ms": 1065140,
    "text": "Self-realisation -> Self-realization,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -68,7 +78,9 @@
    "at_ms": 1090367,
    "text": "and -> away,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

@@ -23,7 +23,9 @@
    "at_ms": 151740,
    "text": "Please sit down. All right. Sahaja Yogi: Because today we are saying farewell to our Mother for some time and also to our respected brother from Australia, Dr Waren, who has worked tirelessly while…",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -33,7 +35,9 @@
    "at_ms": 308865,
    "text": "today: -> to him:",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -43,7 +47,9 @@
    "at_ms": 313513,
    "text": "play, -> plays,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -53,7 +59,9 @@
    "at_ms": 2334871,
    "text": "your -> you",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -63,7 +71,9 @@
    "at_ms": 1608095,
    "text": "today: -> to him:",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

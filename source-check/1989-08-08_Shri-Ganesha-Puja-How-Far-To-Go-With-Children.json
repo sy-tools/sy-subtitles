@@ -23,7 +23,9 @@
    "at_ms": 1342141,
    "text": "especially -> specially",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -33,7 +35,9 @@
    "at_ms": 1527097,
    "text": "you’ll -> you",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -43,7 +47,9 @@
    "at_ms": 1762136,
    "text": "I have -> I’ve",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -53,7 +59,9 @@
    "at_ms": 1787879,
    "text": "she was -> she’s",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -63,7 +71,9 @@
    "at_ms": 1844796,
    "text": "other -> other’s",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -73,7 +83,9 @@
    "at_ms": 2800154,
    "text": "the -> a",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -83,7 +95,9 @@
    "at_ms": 2924737,
    "text": "Realisation -> realization",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -93,7 +107,9 @@
    "at_ms": 826880,
    "text": "have fragrance, -> are fragrant,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -103,7 +119,9 @@
    "at_ms": 957005,
    "text": "especially -> specially",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -113,7 +131,9 @@
    "at_ms": 1141961,
    "text": "you’ll -> you",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -123,7 +143,9 @@
    "at_ms": 1377000,
    "text": "I have -> I’ve",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -133,7 +155,9 @@
    "at_ms": 1402743,
    "text": "she was -> she’s",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -143,7 +167,9 @@
    "at_ms": 2415018,
    "text": "the -> a",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -153,7 +179,9 @@
    "at_ms": 2539601,
    "text": "Realisation -> realization",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

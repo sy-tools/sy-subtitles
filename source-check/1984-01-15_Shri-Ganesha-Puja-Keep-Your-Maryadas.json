@@ -18,7 +18,9 @@
    "at_ms": 250834,
    "text": "practice -> practices,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -28,7 +30,9 @@
    "at_ms": 493591,
    "text": "back side. -> backside.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +42,9 @@
    "at_ms": 1117357,
    "text": "Om -> Aum",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

@@ -23,7 +23,9 @@
    "at_ms": 2864730,
    "text": "So, I said, “Why do you call it Mumbai?” They said,",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -33,7 +35,9 @@
    "at_ms": 3037780,
    "text": "So, I said, “Why do you call it Mumbai?” They said,",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -43,7 +47,9 @@
    "at_ms": 3453370,
    "text": "End of Video Now, what we can do is to have some… we have musicians luckily. You helped me so much in… I must say I’m very thankful to you for helping me in Spain. They all got Realisation because…",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -53,7 +59,9 @@
    "at_ms": 888046,
    "text": "an -> a",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -63,7 +71,9 @@
    "at_ms": 1341088,
    "text": "Sahasrara, -> Sahastrara,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -73,7 +83,9 @@
    "at_ms": 1877004,
    "text": "around -> round",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -83,7 +95,9 @@
    "at_ms": 2099962,
    "text": "Christ -> Socrates",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -93,7 +107,9 @@
    "at_ms": 1061025,
    "text": "an -> a",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -103,7 +119,9 @@
    "at_ms": 1514067,
    "text": "Sahasrara, -> Sahastrara,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -113,7 +131,9 @@
    "at_ms": 2049983,
    "text": "around -> round",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -123,7 +143,9 @@
    "at_ms": 2272941,
    "text": "Christ -> Socrates",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

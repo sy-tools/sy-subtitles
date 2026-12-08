@@ -18,7 +18,9 @@
    "at_ms": 803529,
    "text": "that in the Old Testament it is written that...",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -28,7 +30,9 @@
    "at_ms": 1880869,
    "text": "[to] -> on",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

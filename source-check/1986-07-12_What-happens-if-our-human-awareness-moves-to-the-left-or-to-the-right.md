@@ -9,7 +9,7 @@
 
 ## Declared (1)
 
-**Line 6** · looked for in `What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich` at 22:05 · witness: srt+whisper · not in video · declared: Це просто заголовок, в транскрипті допустимо
+**Line 6** · looked for in `What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich` at 22:05 · witness: srt+whisper · not in video · declared: Це просто заголовок, в транскрипті допустимо (by SlavaSubotskiy)
 
 > Public Porgram, day 2, Munich, Germany, 12-07-1986
 

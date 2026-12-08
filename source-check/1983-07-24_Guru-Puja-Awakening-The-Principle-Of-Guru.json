@@ -23,7 +23,9 @@
    "at_ms": 3967040,
    "text": "You are the future and beyond the future. You are in all forms.",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -33,7 +35,9 @@
    "at_ms": 3822960,
    "text": "Ganesha, -> Ganesh,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

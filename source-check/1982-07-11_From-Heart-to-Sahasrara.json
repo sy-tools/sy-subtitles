@@ -18,7 +18,9 @@
    "at_ms": 2333070,
    "text": "spoken after lines 49-51, written again at lines 52-61: Who is doing that job? How many seeds are sprouting at this moment, just now? Who is doing all that? How many children are born at this…",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -28,7 +30,9 @@
    "at_ms": 5568120,
    "text": "In Hind, hat to do.Where to go and cry.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +42,9 @@
    "at_ms": 1201020,
    "text": "colour -> color",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -48,7 +54,9 @@
    "at_ms": 2103160,
    "text": "centers -> centres",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -58,7 +66,9 @@
    "at_ms": 3625100,
    "text": "center -> centre",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -68,7 +78,9 @@
    "at_ms": 3629140,
    "text": "center -> centre",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -78,7 +90,9 @@
    "at_ms": 5188040,
    "text": "center -> centre",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

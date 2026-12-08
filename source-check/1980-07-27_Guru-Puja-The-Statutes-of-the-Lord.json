@@ -18,7 +18,9 @@
    "at_ms": 4015166,
    "text": "Now for people who have come for the first time, they should know that puja is a thing not meant for everyone. Actually we do not get people here really…",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -28,7 +30,9 @@
    "at_ms": 2431827,
    "text": "Who is there? Let them come. Alright, let them go, let them go. Let them go. Put your attention here and we will work out.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

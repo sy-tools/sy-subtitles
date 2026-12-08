@@ -23,7 +23,9 @@
    "at_ms": 2343592,
    "text": "Forgive Me. I had to speak in English. Many people have come from outside for the puja to Shivaji. This has never happened before. You people know a lot about Shiva, and you also know lots of…",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -33,7 +35,9 @@
    "at_ms": 619067,
    "text": "there is -> there’s",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -43,7 +47,9 @@
    "at_ms": 1492649,
    "text": "it’s -> is",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -53,7 +59,9 @@
    "at_ms": 327628,
    "text": "there is -> there’s",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -63,7 +71,9 @@
    "at_ms": 1201210,
    "text": "it’s -> is",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -73,7 +83,9 @@
    "at_ms": 1612545,
    "text": "spot. -> sport.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

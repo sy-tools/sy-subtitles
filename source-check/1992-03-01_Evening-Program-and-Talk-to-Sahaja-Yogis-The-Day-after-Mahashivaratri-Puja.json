@@ -23,7 +23,9 @@
    "at_ms": 1896749,
    "text": "came -> come",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

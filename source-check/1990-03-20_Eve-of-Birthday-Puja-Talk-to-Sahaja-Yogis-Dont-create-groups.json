@@ -18,7 +18,9 @@
    "at_ms": 2870060,
    "text": "And I don’t think Canberra is here either.",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -28,7 +30,9 @@
    "at_ms": 2879240,
    "text": "Who have we left out? Adelaide. Shri Mataji: Adelaide. Stephen Taylor: Where is he? Max?",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -38,7 +42,9 @@
    "at_ms": 2907930,
    "text": "We have given you four macadamia nut trees, they are outside in a box",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -48,7 +54,9 @@
    "at_ms": 2925941,
    "text": "I thought they would be sent on to your house. Shri Mataji: Yes,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -58,7 +66,9 @@
    "at_ms": 2971253,
    "text": "She’s still on the road Shri Mataji. Shri Mataji: Alright. Lynn, is she here? Stephen Taylor: Lynn. From Brisbane? Shri Mataji: Lynn from Brisbane. Stephen Taylor: She’s still coming. Cheryl? Yogi:…",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -68,7 +78,9 @@
    "at_ms": 3097395,
    "text": "All the same size. Shri Mataji: Alright, may God bless you. Yogi: Brisbane? Shri Mataji: On behalf, alright? Stephen Taylor: Wollongong. Is Brian here? Newcastle? Sydney? Ah. Sydney. Eight…",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -78,7 +90,9 @@
    "at_ms": 3336093,
    "text": "Then Canberra? Stephen Taylor: Have I forgotten anybody? Canberra. He’s not here. Shri Mataji: Alright, take it off. Stephen Taylor: There’s no one here from Canberra? Amazing! Yogi: Auckland?…",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -88,7 +102,9 @@
    "at_ms": 3546603,
    "text": "My father is here. Which one? Shridhara: I can’t find him. Shri Mataji: Yes, just find him! Shridhara: He’s in deep, deep, deep, deep sleep. Shri Mataji: He’s in deep, deep,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -98,7 +114,9 @@
    "at_ms": 3619763,
    "text": "I think I can ride horses because I have these thick shoes on. Hats, hats. Yogini: Hats for riding horses.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -108,7 +126,9 @@
    "at_ms": 3626563,
    "text": "Where do you get a hat for my head? That hat doesn’t fit me now!",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -118,7 +138,9 @@
    "at_ms": 3659263,
    "text": "How about Mataji? Yogis: Bolo Jaganmata shri Nirmala Devi ki jay! Shridhara: Bye bye.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -128,7 +150,9 @@
    "at_ms": 388770,
    "text": "alright, -> all right,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -138,7 +162,9 @@
    "at_ms": 671929,
    "text": "alright. -> all right;",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -148,7 +174,9 @@
    "at_ms": 766000,
    "text": "centres -> centers",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -158,7 +186,9 @@
    "at_ms": 960770,
    "text": "your -> a",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -168,7 +198,9 @@
    "at_ms": 1088089,
    "text": "to go. -> it,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -178,7 +210,9 @@
    "at_ms": 1164409,
    "text": "I have -> I’ve",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -188,7 +222,9 @@
    "at_ms": 1307810,
    "text": "nobody’s -> nobody",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -198,7 +234,9 @@
    "at_ms": 1424110,
    "text": "“Alright, -> “All right,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -208,7 +246,9 @@
    "at_ms": 1602440,
    "text": "Self-realised, -> self-realized,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -218,7 +258,9 @@
    "at_ms": 1668860,
    "text": "realised -> realized",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -228,7 +270,9 @@
    "at_ms": 2571400,
    "text": "alright. -> all right.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -238,7 +282,9 @@
    "at_ms": 2669880,
    "text": "Sahaj Yog, -> Sahaja Yoga,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

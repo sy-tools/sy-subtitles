@@ -23,7 +23,9 @@
    "at_ms": 619480,
    "text": "I’ve been speaking every day…. [Shri Mataji is speaking in Hindi] I have to speak about Shri Krishna, otherwise He thinks I’m just talking about Mahakali",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -33,7 +35,9 @@
    "at_ms": 1191310,
    "text": "I’ve been speaking every day…. [Shri Mataji is speaking in Hindi] I have to speak about Shri Krishna, otherwise He thinks I’m just talking about Mahakali",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -43,7 +47,9 @@
    "at_ms": 3698816,
    "text": "Now I will speak a little Marathi. A shortcoming of the English language is that if I speak something against them ( the westerners), you understand it. But an advantage of Marathi is that if I tell…",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -53,7 +59,9 @@
    "at_ms": 1986650,
    "text": "turned -> turn",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -63,7 +71,9 @@
    "at_ms": 2361611,
    "text": "are -> have",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -73,7 +83,9 @@
    "at_ms": 2600986,
    "text": "scheduled -> schedule",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

@@ -23,7 +23,9 @@
    "at_ms": 1978970,
    "text": "So today we’ll have a Lakshmi pujan, because of the Sea, and I think that will help everyone.",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -33,7 +35,9 @@
    "at_ms": 1853580,
    "text": "So today we’ll have a Lakshmi pujan, because of the Sea, and I think that will help everyone.",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -43,7 +47,9 @@
    "at_ms": 887298,
    "text": "To this Chalmaal village we have come many times, Mumbaikar also came many times, and many people from all over the world have come here many times. I’m glad to hear that the people stopped drinking…",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

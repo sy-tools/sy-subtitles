@@ -23,7 +23,9 @@
    "at_ms": 3894160,
    "text": "The Puja is quite short, it’s not so big, and this thing, you see, first we’ll do the Puja of Ganesha, has to be worshipped in any case. Then the Devi, little bit. And then only the 108 names of…",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -33,7 +35,9 @@
    "at_ms": 3732810,
    "text": "The Puja is quite short, it’s not so big, and this thing, you see, first we’ll do the Puja of Ganesha, has to be worshipped in any case. Then the Devi, little bit. And then only the 108 names of…",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -43,7 +47,9 @@
    "at_ms": 1652708,
    "text": "Alright -> \"All right,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -53,7 +59,9 @@
    "at_ms": 1945583,
    "text": "time -> times",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -63,7 +71,9 @@
    "at_ms": 2773042,
    "text": "alright -> all right",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -73,7 +83,9 @@
    "at_ms": 282652,
    "text": "it’s -> is",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -83,7 +95,9 @@
    "at_ms": 1784527,
    "text": "time -> times",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

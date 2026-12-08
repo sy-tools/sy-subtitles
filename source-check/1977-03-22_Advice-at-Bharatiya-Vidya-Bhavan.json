@@ -18,7 +18,9 @@
    "at_ms": 4144170,
    "text": "And you see with your vibrations if you have to take a decision,",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -28,7 +30,9 @@
    "at_ms": 139336,
    "text": "You all achieve depth in Sahaj Yoga & not to be just on shallowness – Mother speaks in Hindi",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -38,7 +42,9 @@
    "at_ms": 2639,
    "text": "This is a recording of the advice given by her Holiness Mataji Nirmala Devi, on 22nd March 1977, at Bhakti Vidya Bhavana, in the form of questions and answers.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -48,7 +54,9 @@
    "at_ms": 882310,
    "text": "itsel,f -> itself,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -58,7 +66,9 @@
    "at_ms": 3724600,
    "text": "alcoholic, -> alcoholics,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

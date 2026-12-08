@@ -18,7 +18,9 @@
    "at_ms": 25895,
    "text": "Talk in ashram, Bonfire Night with Mother at Diwali. Surbiton (UK), 5 November 1983.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -28,7 +30,9 @@
    "at_ms": 4183101,
    "text": "So, I am told you are going to give Me some music program today. So why not go downstairs, it’s a bigger room. Have you cleared it out that bigger room? Downstairs. People also can sit on the…",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -38,7 +42,9 @@
    "at_ms": 551807,
    "text": "I hope you have not talked about, have you? All right.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -48,7 +54,9 @@
    "at_ms": 1939328,
    "text": "What is our job? Is to give realizations to others, spread Sahaja Yoga, keep ourselves pure,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -58,7 +66,9 @@
    "at_ms": 479495,
    "text": "all right, -> alright,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -68,7 +78,9 @@
    "at_ms": 779597,
    "text": "were -> are",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -78,7 +90,9 @@
    "at_ms": 825156,
    "text": "O’ -> said,\"Oh",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -88,7 +102,9 @@
    "at_ms": 3064447,
    "text": "there -> down,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

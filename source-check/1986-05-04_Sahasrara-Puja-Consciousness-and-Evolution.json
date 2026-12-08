@@ -23,7 +23,9 @@
    "at_ms": 1277020,
    "text": "down.Gregoire: This, I have not understood, Shri Mataji.Shri Mataji: No, no, no.",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -33,7 +35,9 @@
    "at_ms": 3665580,
    "text": "right.Gregoire: But only when we are there.Shri Mataji:",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -43,7 +47,9 @@
    "at_ms": 954210,
    "text": "down.Gregoire: This, I have not understood, Shri Mataji.Shri Mataji: No, no, no.",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_subtitles",
@@ -53,7 +59,9 @@
    "at_ms": 3342890,
    "text": "right.Gregoire: But only when we are there.Shri Mataji:",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -63,7 +71,9 @@
    "at_ms": 1208939,
    "text": "there is a conceptual, artificial understanding. For example you see the sex, which is such a natural, normal thing. There is nothing so great about it.",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -73,7 +83,9 @@
    "at_ms": 3461498,
    "text": "granted.Gregoire: How do you say ‘take it for granted’ in French? [Gregoire goes on translating]Shri Mataji:",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -83,7 +95,9 @@
    "at_ms": 5210901,
    "text": "According to certain calendars, I should have come two thousand years later",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -93,7 +107,9 @@
    "at_ms": 3400890,
    "text": "somebody`s -> somebody's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -103,7 +119,9 @@
    "at_ms": 3734243,
    "text": "I’ve -> I",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -113,7 +131,9 @@
    "at_ms": 3077834,
    "text": "somebody`s -> somebody's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

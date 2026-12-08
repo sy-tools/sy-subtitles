@@ -28,7 +28,9 @@
    "at_ms": 2415700,
    "text": "it: -> me.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +40,9 @@
    "at_ms": 2417710,
    "text": "it’s -> is",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -48,7 +52,9 @@
    "at_ms": 2416890,
    "text": "it: -> me.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

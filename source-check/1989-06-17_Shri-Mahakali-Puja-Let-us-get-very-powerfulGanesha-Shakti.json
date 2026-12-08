@@ -23,7 +23,9 @@
    "at_ms": 377600,
    "text": "Ganesha; -> Ganesh.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

@@ -28,7 +28,9 @@
    "at_ms": 897202,
    "text": "styles -> style",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +40,9 @@
    "at_ms": 793158,
    "text": "have -> had",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -48,7 +52,9 @@
    "at_ms": 1272522,
    "text": "styles -> style",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -58,7 +64,9 @@
    "at_ms": 506768,
    "text": "have -> had",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -68,7 +76,9 @@
    "at_ms": 986132,
    "text": "styles -> style",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -78,7 +88,9 @@
    "at_ms": 2103032,
    "text": "Sahaja -> Sahaj",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

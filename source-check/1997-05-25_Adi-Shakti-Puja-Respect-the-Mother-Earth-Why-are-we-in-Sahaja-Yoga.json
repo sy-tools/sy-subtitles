@@ -23,7 +23,9 @@
    "at_ms": 2686496,
    "text": "Hindi 63. Yogi: Hindi song number 67. “Vishwa Vandita”. (Then Aarti is performed. Then Mahamantras follow.) (After collective Namaskar) Shri Mataji: May God bless you all. May God bless you all.",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -33,7 +35,9 @@
    "at_ms": 358147,
    "text": "when -> where",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -43,7 +47,9 @@
    "at_ms": 2344604,
    "text": "Y,ogi, -> Yogi,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

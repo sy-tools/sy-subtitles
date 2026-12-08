@@ -18,7 +18,9 @@
    "at_ms": 1744557,
    "text": "There is -> There's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -28,7 +30,9 @@
    "at_ms": 1833857,
    "text": "is -> It's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

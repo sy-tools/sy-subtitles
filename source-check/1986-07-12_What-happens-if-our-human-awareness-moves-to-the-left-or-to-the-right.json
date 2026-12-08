@@ -18,7 +18,18 @@
    "at_ms": 1325300,
    "text": "Public Porgram, day 2, Munich, Germany, 12-07-1986",
    "witness": "srt+whisper",
-   "accepted": "Це просто заголовок, в транскрипті допустимо"
+   "accepted": "Це просто заголовок, в транскрипті допустимо",
+   "accepted_by": {
+    "login": "SlavaSubotskiy",
+    "id": 11644864
+   },
+   "accepted_declarations": [
+    {
+     "kind": "not_in_video",
+     "video": null,
+     "text": "Public Porgram, day 2, Munich, Germany, 12-07-1986"
+    }
+   ]
   },
   {
    "kind": "wording",
@@ -28,7 +39,9 @@
    "at_ms": 3073060,
    "text": "Swadishthana -> Swadhisthana",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +51,9 @@
    "at_ms": 4472940,
    "text": "Sahasrara, -> Sahastrara,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

@@ -18,7 +18,9 @@
    "at_ms": 3422650,
    "text": "Is there any question? Kuli, can I have… Are you realized? Not yet. No, those who are not realized should not ask questions, because, as I said, today is a day of realized people. Those who are not…",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -28,7 +30,9 @@
    "at_ms": 2697132,
    "text": "and they may see Me as something else.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +42,9 @@
    "at_ms": 49652,
    "text": "an’ -> and",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -48,7 +54,9 @@
    "at_ms": 627692,
    "text": "pick -> make",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -58,7 +66,9 @@
    "at_ms": 887972,
    "text": "some time -> sometime",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -68,7 +78,9 @@
    "at_ms": 978652,
    "text": "thus, -> the…",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -78,7 +90,9 @@
    "at_ms": 2682612,
    "text": "LCD -> LSD",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

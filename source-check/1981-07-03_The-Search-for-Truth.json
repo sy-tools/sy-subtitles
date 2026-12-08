@@ -1,0 +1,146 @@
+{
+ "talk_id": "1981-07-03_The-Search-for-Truth",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 48,
+   "line_end": 49,
+   "at_ms": 2416600,
+   "text": "all. Thank you. Seeker: What is the meaning of nirvana, which is the essential point of Buddhist thought. Is it a kind of more a Buddhist mortal- I mean Indian [MORTALITY/MODALITY], as a Mohammed…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 59,
+   "line_end": 65,
+   "at_ms": 2595470,
+   "text": "(Can you come forward please, Shri Mataji: Yes please. Man: You mentioned the path Mohammed and Christ and Buddha and so forth, is the lineage of prophets [UNCLEAR: write in stone], but most of…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 66,
+   "line_end": 70,
+   "at_ms": 2655040,
+   "text": "absolute. Man: I mean what contribution have You got to make- Shri Mataji: -For that… Man: …to that when it comes along. How does what You teach fit in? Shri Mataji: I will tell you, please be seated.",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 2785980,
+   "text": "Am I right in thinking, if I may just finalize what I have in mind, that Mohammed of course, looked upon Christ as the major Prophet and Islamic religion looks",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 73,
+   "line_end": 77,
+   "at_ms": 2823660,
+   "text": "as being the major prophet of the lineage, indeed the final prophet. Shri Mataji: No it is not so. Man: He’s not a final prophet? Shri Mataji: If it was, why is He, why is the second coming needed?…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 96,
+   "line_end": 99,
+   "at_ms": 3338450,
+   "text": "Mother, we read about [UNCLEAR: You with an ???] Have You made [INDISTINGUISHABLE.] Is there any relationship between the ability to transform the easy yoga with which You are [fittex?] and our…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 100,
+   "line_end": 104,
+   "at_ms": 3425290,
+   "text": "But isn’t human being an animal too. Shri Mataji: Ah? Man: Is an human being an animal, as well though? Shri Mataji: What is it he said? Man2: Is not a human being also an animal?",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 114,
+   "line_end": 116,
+   "at_ms": 3770850,
+   "text": "Mother, would You please, would… that is, this yoga is an actual revolution and it typically says, I think, that’s that one has to, to actually jump. I think You said something like that Shri…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 117,
+   "line_end": 128,
+   "at_ms": 3819200,
+   "text": "you. It just happens to you, you just get it. All right? You don’t have to do anything. Lady: I’m probably going to [UNCLEAR] Shri Mataji: What is it, in particular? Lady: …try the meditation. Other…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "The-Search-For-Truth-Cambridge-NITL-HD",
+   "line": 158,
+   "line_end": 161,
+   "at_ms": 4403690,
+   "text": "Man at first inaudibly, then: How does Sahaj Yoga influence a man’s, or a woman’s, personal destiny, how would man or a woman who’s got a question in his mind, sort-of, as he goes through life, you…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
+ "inputs": {
+  "talks/1981-07-03_The-Search-for-Truth/meta.yaml": "cd837f2a30ef9800e45a054646d38884491b2927",
+  "talks/1981-07-03_The-Search-for-Truth/transcript_en.txt": "035609fe3e140638be5aa6dc3f906d92a68c0cc4",
+  "talks/1981-07-03_The-Search-for-Truth/The-Search-For-Truth-Cambridge-NITL-HD/source/whisper.json": "d2288e85834dcd4c6bcc902757d1daca63847d05"
+ },
+ "counts": {
+  "not_in_video": 10,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

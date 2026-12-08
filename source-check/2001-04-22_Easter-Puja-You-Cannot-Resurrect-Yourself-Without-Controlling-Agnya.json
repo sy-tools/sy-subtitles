@@ -23,7 +23,9 @@
    "at_ms": 2140281,
    "text": "Who is the child crying so much? Why is he crying? Must be something wrong. Normally children keep very quiet in my lecture.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -33,7 +35,9 @@
    "at_ms": 1828467,
    "text": "Who is the child crying so much? Why is he crying? Must be something wrong. Normally children keep very quiet in my lecture.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -43,7 +47,9 @@
    "at_ms": 2797519,
    "text": "is a -> the",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -53,7 +59,9 @@
    "at_ms": 2485767,
    "text": "is a -> the",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

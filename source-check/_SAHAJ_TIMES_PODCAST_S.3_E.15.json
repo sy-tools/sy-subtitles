@@ -18,7 +18,9 @@
    "at_ms": 538800,
    "text": "Sahaja Yoga, -> sajoga",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -28,7 +30,9 @@
    "at_ms": 843519,
    "text": "Sahaja Yoga -> Sajoga",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

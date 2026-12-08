@@ -18,7 +18,9 @@
    "at_ms": 1879008,
    "text": "more letters than anybody, anyone of you can write, and despite the fact that I’m so busy. You know how busy I keep. Despite that, I write letters. But I have seen that English Sahaja Yogis have no…",
    "witness": "srt",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -28,7 +30,9 @@
    "at_ms": 460106,
    "text": "super-ego -> superego",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -38,7 +42,9 @@
    "at_ms": 550018,
    "text": "You will -> You'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -48,7 +54,9 @@
    "at_ms": 1101092,
    "text": "non-sensical -> nonsensical",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {

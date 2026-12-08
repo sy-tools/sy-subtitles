@@ -333,6 +333,25 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1981-07-03_The-Search-for-Truth": {
+   "computed_at": "2026-12-08T08:05:56Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 10,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1981-07-03_The-Search-for-Truth/The-Search-For-Truth-Cambridge-NITL-HD/source/whisper.json": "d2288e85834dcd4c6bcc902757d1daca63847d05",
+    "talks/1981-07-03_The-Search-for-Truth/meta.yaml": "cd837f2a30ef9800e45a054646d38884491b2927",
+    "talks/1981-07-03_The-Search-for-Truth/transcript_en.txt": "035609fe3e140638be5aa6dc3f906d92a68c0cc4"
+   },
+   "no_srt": [
+    "The-Search-For-Truth-Cambridge-NITL-HD"
+   ],
+   "verdict": "attention"
+  },
   "1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi": {
    "computed_at": "2026-11-29T07:50:15Z",
    "counts": {
@@ -3245,5 +3264,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-07T21:27:16Z"
+ "updated_at": "2026-12-08T08:05:56Z"
 }

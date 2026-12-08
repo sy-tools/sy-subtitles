@@ -33,7 +33,9 @@
    "at_ms": 2125140,
    "text": "you should just say: “I do not want to do it”.",
    "witness": "whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_video",
@@ -43,7 +45,9 @@
    "at_ms": 3602209,
    "text": "1, 2, 3, 4, 5, 6, 7, 8",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -53,7 +57,9 @@
    "at_ms": 3461849,
    "text": "Should just say, \"I don't want to do it.\"",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -63,7 +69,9 @@
    "at_ms": 3605169,
    "text": "one, two, three, four, five, six, seven, eight",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -73,7 +81,9 @@
    "at_ms": 3753873,
    "text": "Should just say, \"I don't want to do it.\"",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -83,7 +93,9 @@
    "at_ms": 3897193,
    "text": "one, two, three, four, five, six, seven, eight",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -93,7 +105,9 @@
    "at_ms": 4137690,
    "text": "Should just say, \"I don't want to do it.\"",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -103,7 +117,9 @@
    "at_ms": 4281010,
    "text": "one, two, three, four, five, six, seven, eight",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -113,7 +129,9 @@
    "at_ms": 2124780,
    "text": "Should just say, \"I don't want to do it.\"",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "not_in_transcript",
@@ -123,7 +141,9 @@
    "at_ms": 2268100,
    "text": "one, two, three, four, five, six, seven, eight",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -133,7 +153,9 @@
    "at_ms": 1402244,
    "text": "saviours -> saviors",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -143,7 +165,9 @@
    "at_ms": 1441484,
    "text": "colours, -> colors,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -153,7 +177,9 @@
    "at_ms": 1639884,
    "text": "blessing -> blessings",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -163,7 +189,9 @@
    "at_ms": 1714524,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -173,7 +201,9 @@
    "at_ms": 1810124,
    "text": "it’ is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -183,7 +213,9 @@
    "at_ms": 1814364,
    "text": "these -> the",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -193,7 +225,9 @@
    "at_ms": 1833564,
    "text": "to -> on",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -203,7 +237,9 @@
    "at_ms": 1837804,
    "text": "and other -> another",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -213,7 +249,9 @@
    "at_ms": 1976844,
    "text": "jeweller. -> jeweler.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -223,7 +261,9 @@
    "at_ms": 2034044,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -233,7 +273,9 @@
    "at_ms": 2082804,
    "text": "programmes, -> programs,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -243,7 +285,9 @@
    "at_ms": 2194884,
    "text": "Sahaja-dharma -> Sahaj",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -253,7 +297,9 @@
    "at_ms": 2242004,
    "text": "Realization -> realizations",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -263,7 +309,9 @@
    "at_ms": 2264324,
    "text": "push -> pushed",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -273,7 +321,9 @@
    "at_ms": 2326924,
    "text": "cheque!” -> check.\"",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -283,7 +333,9 @@
    "at_ms": 2374644,
    "text": "did not -> didn't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -293,7 +345,9 @@
    "at_ms": 2455484,
    "text": "allowed -> along",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -303,7 +357,9 @@
    "at_ms": 2557644,
    "text": "may be -> maybe",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -313,7 +369,9 @@
    "at_ms": 2634884,
    "text": "is -> you are",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -323,7 +381,9 @@
    "at_ms": 2642364,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -333,7 +393,9 @@
    "at_ms": 2677604,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -343,7 +405,9 @@
    "at_ms": 2687924,
    "text": "behaviour -> behavior",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -353,7 +417,9 @@
    "at_ms": 2694204,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -363,7 +429,9 @@
    "at_ms": 2700324,
    "text": "behaviour -> behavior",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -373,7 +441,9 @@
    "at_ms": 2804129,
    "text": "you will -> you'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -383,7 +453,9 @@
    "at_ms": 2812689,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -393,7 +465,9 @@
    "at_ms": 2867649,
    "text": "will -> We'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -403,7 +477,9 @@
    "at_ms": 2924889,
    "text": "every one -> everyone",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -413,7 +489,9 @@
    "at_ms": 3066729,
    "text": "yogis, -> yogi,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -423,7 +501,9 @@
    "at_ms": 3153649,
    "text": "three-pieces -> three-piece",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -433,7 +513,9 @@
    "at_ms": 3203209,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -443,7 +525,9 @@
    "at_ms": 3264809,
    "text": "I have -> I've",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -453,7 +537,9 @@
    "at_ms": 3300089,
    "text": "data -> datas",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -463,7 +549,9 @@
    "at_ms": 3317609,
    "text": "I have -> I've",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -473,7 +561,9 @@
    "at_ms": 3325169,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -483,7 +573,9 @@
    "at_ms": 3413689,
    "text": "discussions, -> discussion,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -493,7 +585,9 @@
    "at_ms": 3428249,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -503,7 +597,9 @@
    "at_ms": 3563809,
    "text": "it. -> Me.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -513,7 +609,9 @@
    "at_ms": 3641129,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -523,7 +621,9 @@
    "at_ms": 3717209,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -533,7 +633,9 @@
    "at_ms": 3742529,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -543,7 +645,9 @@
    "at_ms": 3773569,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -553,7 +657,9 @@
    "at_ms": 3807689,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -563,7 +669,9 @@
    "at_ms": 1687713,
    "text": "saviours -> saviors",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -573,7 +681,9 @@
    "at_ms": 1726953,
    "text": "colours, -> colors,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -583,7 +693,9 @@
    "at_ms": 1925353,
    "text": "blessing -> blessings",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -593,7 +705,9 @@
    "at_ms": 2095593,
    "text": "it’ is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -603,7 +717,9 @@
    "at_ms": 2099833,
    "text": "these -> the",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -613,7 +729,9 @@
    "at_ms": 2119033,
    "text": "to -> on",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -623,7 +741,9 @@
    "at_ms": 2123273,
    "text": "and other -> another",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -633,7 +753,9 @@
    "at_ms": 2262313,
    "text": "jeweller. -> jeweler.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -643,7 +765,9 @@
    "at_ms": 2276873,
    "text": "he is -> he's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -653,7 +777,9 @@
    "at_ms": 2276873,
    "text": "jeweller. -> jeweler,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -663,7 +789,9 @@
    "at_ms": 2319513,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -673,7 +801,9 @@
    "at_ms": 2368273,
    "text": "programmes, -> programs,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -683,7 +813,9 @@
    "at_ms": 2439753,
    "text": "brahmin -> Brahmins",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -693,7 +825,9 @@
    "at_ms": 2480353,
    "text": "Sahaja-dharma -> Sahaj",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -703,7 +837,9 @@
    "at_ms": 2527473,
    "text": "Realization -> realizations",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -713,7 +849,9 @@
    "at_ms": 2549793,
    "text": "push -> pushed",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -723,7 +861,9 @@
    "at_ms": 2579233,
    "text": "have -> are",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -733,7 +873,9 @@
    "at_ms": 2610273,
    "text": "do not -> don't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -743,7 +885,9 @@
    "at_ms": 2612393,
    "text": "do not -> don't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -753,7 +897,9 @@
    "at_ms": 2612393,
    "text": "cheque!” -> check.\"",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -763,7 +909,9 @@
    "at_ms": 2660113,
    "text": "did not -> didn't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -773,7 +921,9 @@
    "at_ms": 2927833,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -783,7 +933,9 @@
    "at_ms": 2963073,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -793,7 +945,9 @@
    "at_ms": 2973393,
    "text": "behaviour -> behavior",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -803,7 +957,9 @@
    "at_ms": 2979673,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -813,7 +969,9 @@
    "at_ms": 2985793,
    "text": "behaviour -> behavior",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -823,7 +981,9 @@
    "at_ms": 2989633,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -833,7 +993,9 @@
    "at_ms": 3104713,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -843,7 +1005,9 @@
    "at_ms": 3121513,
    "text": "didn’t -> don't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -853,7 +1017,9 @@
    "at_ms": 3159673,
    "text": "will -> We'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -863,7 +1029,9 @@
    "at_ms": 3216913,
    "text": "every one -> everyone",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -873,7 +1041,9 @@
    "at_ms": 3269393,
    "text": "That is -> That's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -883,7 +1053,9 @@
    "at_ms": 3445673,
    "text": "three-pieces -> three-piece",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -893,7 +1065,9 @@
    "at_ms": 3495233,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -903,7 +1077,9 @@
    "at_ms": 3556833,
    "text": "I have -> I've",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -913,7 +1089,9 @@
    "at_ms": 3609633,
    "text": "I have -> I've",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -923,7 +1101,9 @@
    "at_ms": 3617193,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -933,7 +1113,9 @@
    "at_ms": 3637193,
    "text": "footsoaking, -> foot soaking",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -943,7 +1125,9 @@
    "at_ms": 3705713,
    "text": "discussions, -> discussion,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -953,7 +1137,9 @@
    "at_ms": 3720273,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -963,7 +1149,9 @@
    "at_ms": 3933153,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -973,7 +1161,9 @@
    "at_ms": 4009233,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -983,7 +1173,9 @@
    "at_ms": 4081393,
    "text": "creations. It -> creation.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -993,7 +1185,9 @@
    "at_ms": 2309170,
    "text": "blessing -> blessings",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1003,7 +1197,9 @@
    "at_ms": 2392170,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1013,7 +1209,9 @@
    "at_ms": 2479410,
    "text": "it’ is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1023,7 +1221,9 @@
    "at_ms": 2483650,
    "text": "these -> the",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1033,7 +1233,9 @@
    "at_ms": 2502850,
    "text": "to -> on",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1043,7 +1245,9 @@
    "at_ms": 2507090,
    "text": "and other -> another",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1053,7 +1257,9 @@
    "at_ms": 2646130,
    "text": "jeweller. -> jeweler.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1063,7 +1269,9 @@
    "at_ms": 2660690,
    "text": "he is -> he's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1073,7 +1281,9 @@
    "at_ms": 2660690,
    "text": "jeweller. -> jeweler,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1083,7 +1293,9 @@
    "at_ms": 2703330,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1093,7 +1305,9 @@
    "at_ms": 2752090,
    "text": "programmes, -> programs,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1103,7 +1317,9 @@
    "at_ms": 2785490,
    "text": "maid servant -> maidservant.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1113,7 +1329,9 @@
    "at_ms": 2823570,
    "text": "brahmin -> Brahmins",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1123,7 +1341,9 @@
    "at_ms": 2864170,
    "text": "Sahaja-dharma -> Sahaj",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1133,7 +1353,9 @@
    "at_ms": 2897450,
    "text": "they were -> they're",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1143,7 +1365,9 @@
    "at_ms": 2907450,
    "text": "they were -> they're",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1153,7 +1377,9 @@
    "at_ms": 2911290,
    "text": "Realization -> realizations",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1163,7 +1389,9 @@
    "at_ms": 3124770,
    "text": "allowed -> along",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1173,7 +1401,9 @@
    "at_ms": 3226930,
    "text": "pandal -> pendal",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1183,7 +1413,9 @@
    "at_ms": 3226930,
    "text": "may be -> maybe",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1193,7 +1425,9 @@
    "at_ms": 3244890,
    "text": "we will -> we'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1203,7 +1437,9 @@
    "at_ms": 3343730,
    "text": "are -> is",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1213,7 +1449,9 @@
    "at_ms": 3346890,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1223,7 +1461,9 @@
    "at_ms": 3357210,
    "text": "behaviour -> behavior",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1233,7 +1473,9 @@
    "at_ms": 3363490,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1243,7 +1485,9 @@
    "at_ms": 3518170,
    "text": "I will -> I'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1253,7 +1497,9 @@
    "at_ms": 3600730,
    "text": "every one -> everyone",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1263,7 +1509,9 @@
    "at_ms": 3653210,
    "text": "That is -> That's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1273,7 +1521,9 @@
    "at_ms": 3742570,
    "text": "yogis, -> yogi,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1283,7 +1533,9 @@
    "at_ms": 3829490,
    "text": "three-pieces -> three-piece",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1293,7 +1545,9 @@
    "at_ms": 3879050,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1303,7 +1557,9 @@
    "at_ms": 3940650,
    "text": "I have -> I've",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1313,7 +1569,9 @@
    "at_ms": 3993450,
    "text": "I have -> I've",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1323,7 +1581,9 @@
    "at_ms": 4089530,
    "text": "discussions, -> discussion,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1333,7 +1593,9 @@
    "at_ms": 4104090,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1343,7 +1605,9 @@
    "at_ms": 4239650,
    "text": "it. -> Me.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1353,7 +1617,9 @@
    "at_ms": 4316970,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1363,7 +1629,9 @@
    "at_ms": 4320850,
    "text": "we will -> we'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1373,7 +1641,9 @@
    "at_ms": 4354290,
    "text": "It does not -> Doesn't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1383,7 +1653,9 @@
    "at_ms": 4393050,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1393,7 +1665,9 @@
    "at_ms": 4449410,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1403,7 +1677,9 @@
    "at_ms": 4483530,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1413,7 +1689,9 @@
    "at_ms": 97860,
    "text": "colours, -> colors,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1423,7 +1701,9 @@
    "at_ms": 296260,
    "text": "blessing -> blessings",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1433,7 +1713,9 @@
    "at_ms": 370900,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1443,7 +1725,9 @@
    "at_ms": 466500,
    "text": "it’ is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1453,7 +1737,9 @@
    "at_ms": 470740,
    "text": "these -> the",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1463,7 +1749,9 @@
    "at_ms": 489940,
    "text": "to -> on",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1473,7 +1761,9 @@
    "at_ms": 633220,
    "text": "jeweller. -> jeweler.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1483,7 +1773,9 @@
    "at_ms": 647780,
    "text": "he is -> he's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1493,7 +1785,9 @@
    "at_ms": 647780,
    "text": "jeweller. -> jeweler,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1503,7 +1797,9 @@
    "at_ms": 690420,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1513,7 +1809,9 @@
    "at_ms": 739180,
    "text": "programmes, -> programs,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1523,7 +1821,9 @@
    "at_ms": 772580,
    "text": "maid servant -> maidservant.",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1533,7 +1833,9 @@
    "at_ms": 810660,
    "text": "brahmin -> Brahmins",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1543,7 +1845,9 @@
    "at_ms": 884540,
    "text": "they were -> they're",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1553,7 +1857,9 @@
    "at_ms": 898380,
    "text": "Realization -> realizations",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1563,7 +1869,9 @@
    "at_ms": 950140,
    "text": "have -> are",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1573,7 +1881,9 @@
    "at_ms": 981180,
    "text": "do not -> don't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1583,7 +1893,9 @@
    "at_ms": 983300,
    "text": "do not -> don't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1593,7 +1905,9 @@
    "at_ms": 983300,
    "text": "cheque!” -> check.\"",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1603,7 +1917,9 @@
    "at_ms": 1214020,
    "text": "pandal -> pendal",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1613,7 +1929,9 @@
    "at_ms": 1214020,
    "text": "may be -> maybe",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1623,7 +1941,9 @@
    "at_ms": 1298740,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1633,7 +1953,9 @@
    "at_ms": 1344300,
    "text": "behaviour -> behavior",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1643,7 +1965,9 @@
    "at_ms": 1350580,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1653,7 +1977,9 @@
    "at_ms": 1356700,
    "text": "behaviour -> behavior",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1663,7 +1989,9 @@
    "at_ms": 1360540,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1673,7 +2001,9 @@
    "at_ms": 1475620,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1683,7 +2013,9 @@
    "at_ms": 1492420,
    "text": "didn’t -> don't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1693,7 +2025,9 @@
    "at_ms": 1587820,
    "text": "every one -> everyone",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1703,7 +2037,9 @@
    "at_ms": 1640300,
    "text": "That is -> That's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1713,7 +2049,9 @@
    "at_ms": 1640300,
    "text": "you will -> you'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1723,7 +2061,9 @@
    "at_ms": 1729660,
    "text": "yogis, -> yogi,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1733,7 +2073,9 @@
    "at_ms": 1816580,
    "text": "three-pieces -> three-piece",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1743,7 +2085,9 @@
    "at_ms": 1866140,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1753,7 +2097,9 @@
    "at_ms": 1880380,
    "text": "it is -> it's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1763,7 +2109,9 @@
    "at_ms": 1963020,
    "text": "data -> datas",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1773,7 +2121,9 @@
    "at_ms": 1980540,
    "text": "I have -> I've",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1783,7 +2133,9 @@
    "at_ms": 2076620,
    "text": "discussions, -> discussion,",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1793,7 +2145,9 @@
    "at_ms": 2091180,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1803,7 +2157,9 @@
    "at_ms": 2186620,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1813,7 +2169,9 @@
    "at_ms": 2304060,
    "text": "there is -> there's",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1823,7 +2181,9 @@
    "at_ms": 2307940,
    "text": "we will -> we'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1833,7 +2193,9 @@
    "at_ms": 2341380,
    "text": "It does not -> Doesn't",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1843,7 +2205,9 @@
    "at_ms": 2398260,
    "text": "you will -> we'll",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1853,7 +2217,9 @@
    "at_ms": 2436500,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1863,7 +2229,9 @@
    "at_ms": 2439900,
    "text": "we’d -> we would",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   },
   {
    "kind": "wording",
@@ -1873,7 +2241,9 @@
    "at_ms": 2470620,
    "text": "I am -> I'm",
    "witness": "srt+whisper",
-   "accepted": null
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
