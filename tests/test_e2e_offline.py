@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from tests.e2e_offline import GUARD, Guard
+from tests.e2e_offline import GUARD, Guard, OfflineBrowser
 
 pytestmark = pytest.mark.e2e
 
@@ -71,3 +73,46 @@ def test_a_pages_own_route_still_wins_over_the_guard(browser):
         assert body == "ok"
     finally:
         page.close()
+
+
+class _Browser:
+    def __init__(self):
+        self.asked = []
+
+    def _context(self):
+        ignore = lambda *a, **k: None  # noqa: E731
+        return type(
+            "Context", (), {"route": ignore, "add_init_script": ignore, "expose_binding": ignore, "on": ignore}
+        )()
+
+    def new_context(self, **kwargs):
+        self.asked.append(kwargs)
+        return self._context()
+
+    def new_page(self, **kwargs):
+        self.asked.append(kwargs)
+        return type("Page", (), {"context": self._context()})()
+
+
+def test_every_context_and_page_starts_without_a_service_worker():
+    real = _Browser()
+    browser = OfflineBrowser(real, guard=Guard())
+    browser.new_context()
+    browser.new_page()
+    assert [asked["service_workers"] for asked in real.asked] == ["block", "block"]
+
+
+def test_a_test_of_the_worker_itself_can_allow_it():
+    real = _Browser()
+    OfflineBrowser(real, guard=Guard()).new_context(service_workers="allow")
+    assert real.asked == [{"service_workers": "allow"}]
+
+
+def test_only_the_service_worker_tests_allow_a_worker():
+    here = Path(__file__).resolve().parent
+    allowing = sorted(
+        path.name
+        for path in here.glob("test_*.py")
+        if path.name != Path(__file__).name and 'service_workers="allow"' in path.read_text(encoding="utf-8")
+    )
+    assert allowing == ["test_service_worker.py"]

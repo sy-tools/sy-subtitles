@@ -44,11 +44,7 @@ def _serve_app(route):
 
 @pytest.fixture
 def context(browser):
-    # Under its real origin the app registers its service worker, and only
-    # Chromium routes what a worker requests. Firefox installs it from the
-    # deployed site, past the offline guard, and the worker then takes the
-    # page: no route answers its requests any more, the permission one included.
-    ctx = browser.new_context(service_workers="block")
+    ctx = browser.new_context()
     ctx.route(f"{APP}**", _serve_app)
     ctx.add_init_script(
         "if (location.origin === 'https://sy-tools.github.io') {"

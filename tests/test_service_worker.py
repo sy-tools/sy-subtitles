@@ -7,7 +7,8 @@ each engine, covering the caching strategy (cache-first for immutable assets,
 network-first for navigation — the branch where isApiOrRaw/isNavigation live)
 and the activate-time purge of stale version caches.
 
-Reuses the server/page fixtures from test_preview_spa.
+Reuses the server fixtures from test_preview_spa; its pages allow a worker,
+which every other e2e context blocks (tests/e2e_offline.py).
 """
 
 from __future__ import annotations
@@ -23,7 +24,6 @@ from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     SpaServer,
     mock_player_js,
     mock_youtube_js,
-    page,
     server,
     spa_path,
     wire_spa_mocks,
@@ -50,6 +50,15 @@ ANSWER_MARGIN_MS = 3000
 BOOT_BUDGET_MS = 2 * ANSWER_TIMEOUT_MS + 2 * ANSWER_MARGIN_MS
 
 CACHED = "async ([cache, path]) => !!(await (await caches.open(cache)).match(location.origin + path))"
+
+
+@pytest.fixture
+def page(server, mock_player_js, mock_youtube_js, browser):  # noqa: F811
+    ctx = browser.new_context(service_workers="allow")
+    pg = ctx.new_page()
+    wire_spa_mocks(pg, SAMPLE_META, mock_player_js, mock_youtube_js)
+    yield pg
+    ctx.close()
 
 
 def _register_sw(page, server):  # noqa: F811
@@ -227,7 +236,9 @@ class _OwnOrigin:
     def page(self, origin, browser, mock_player_js, mock_youtube_js):  # noqa: F811
         self._origin = origin
         # Port 9 (discard) is closed: a request through it fails at once.
-        ctx = browser.new_context(proxy={"server": "http://127.0.0.1:9", "bypass": "127.0.0.1"})
+        ctx = browser.new_context(
+            proxy={"server": "http://127.0.0.1:9", "bypass": "127.0.0.1"}, service_workers="allow"
+        )
         pg = ctx.new_page()
         wire_spa_mocks(pg, SAMPLE_META, mock_player_js, mock_youtube_js)
         yield pg
