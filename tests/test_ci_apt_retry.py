@@ -36,9 +36,11 @@ REPAIR_S = 60
 # An attempt is not abandoned while dpkg installs, so it can run past its
 # deadline by that long: 15-20 s on runners, up to 45 s allowed for.
 DPKG_OVERRUN_S = 45
-# Over three times the slowest normal install (70 s): room for a slow mirror's
-# last try.
-LAST_ATTEMPT_AT_LEAST_S = 4 * 60
+# Playwright's browser download from its CDN, once apt is done: 3-10 s.
+CDN_DOWNLOAD_MAX_S = 10
+# Over twice the slowest normal install (70 s): room for a slow mirror's last
+# try, which resumes what the earlier attempts downloaded.
+LAST_ATTEMPT_AT_LEAST_S = 3 * 60
 LOCKS = (
     "var/lib/dpkg/lock-frontend",
     "var/lib/dpkg/lock",
@@ -79,7 +81,12 @@ def test_the_retries_leave_the_last_attempt_most_of_the_job():
     assert attempts == 3
     # Twice the slowest normal install (70 s), so a healthy mirror is never cut.
     assert deadline >= 2 * 70
-    spent_on_retries = (attempts - 1) * (deadline + DPKG_OVERRUN_S + REPAIR_S)
+    after_install = _default("APT_RETRY_AFTER_INSTALL")
+    # The window after an install that ran past the deadline is for the CDN
+    # download alone: a fraction of a deadline, yet a few times what it takes.
+    assert 3 * CDN_DOWNLOAD_MAX_S <= after_install < deadline
+    # The longest a non-final attempt runs, and its repair after.
+    spent_on_retries = (attempts - 1) * (deadline + DPKG_OVERRUN_S + after_install + REPAIR_S)
     for lane in LANES:
         budget = _job(lane)["timeout-minutes"] * 60
         last = budget - REST_OF_JOB_S - spent_on_retries
@@ -125,8 +132,8 @@ case "$what" in
     ;;
   install-then-download)
     # playwright downloads its browser once apt is done
-    "$NAMED/apt-get" -c '"$NAMED/dpkg" -c "sleep 5; :"; :'
-    sleep 2
+    "$NAMED/apt-get" -c '"$NAMED/dpkg" -c "sleep 4; :"; :'
+    sleep 3
     echo downloaded >> "$UNPACKED"
     exit 0
     ;;
@@ -147,14 +154,24 @@ case "$what" in
 esac
 """
 
-# The real ps, except that while dpkg is in its output and $PS_UNREADABLE
-# counts down, every name comes out as macOS's ps prints one it could not read.
+# The real ps, except:
+# - while dpkg is in its output and $PS_UNREADABLE counts down, every name
+#   comes out as macOS's ps prints one it could not read;
+# - while $PS_BRIEF_DPKG counts down, a dpkg (under a pid no system hands
+#   out) shows up in the attempt's tree, as apt-get's moment of querying dpkg
+#   before it downloads would on one look. Under the attempt's first process,
+#   not apt-get, whose own name ps may not read on that look.
 FAKE_PS = """#!/bin/sh
 out=$("$REAL_PS" "$@")
 left=$(cat "$PS_UNREADABLE" 2>/dev/null || echo 0)
+brief=$(cat "$PS_BRIEF_DPKG" 2>/dev/null || echo 0)
 if [ "$left" -gt 0 ] && printf '%s\\n' "$out" | grep -Eq '(^|[ /])dpkg$'; then
   echo $((left - 1)) > "$PS_UNREADABLE"
   printf '%s\\n' "$out" | awk '{ $NF = "(bash)"; print }'
+elif [ "$brief" -gt 0 ]; then
+  echo $((brief - 1)) > "$PS_BRIEF_DPKG"
+  printf '%s\\n' "$out"
+  echo "9999999 $(head -n 1 "$PIDS") S dpkg"
 else
   printf '%s\\n' "$out"
 fi
@@ -219,11 +236,22 @@ def run(tmp_path):
         (tmp_path / name).write_text("")
     groups = []
 
-    def go(*plan, attempts=None, mirrors=None, locks=False, held_lock=None, deadline=None, unreadable_looks=0):
+    def go(
+        *plan,
+        attempts=None,
+        mirrors=None,
+        locks=False,
+        held_lock=None,
+        deadline=None,
+        after_install="1",
+        unreadable_looks=0,
+        brief_dpkg_looks=0,
+    ):
         if deadline is None:
             deadline = 30 if set(plan) <= {"ok", "fail"} else 1
         (tmp_path / "plan").write_text("\n".join(plan) + "\n")
         (tmp_path / "unreadable").write_text(f"{unreadable_looks}\n")
+        (tmp_path / "brief-dpkg").write_text(f"{brief_dpkg_looks}\n")
         if mirrors is not None:
             (apt_root / "etc" / "apt" / "apt-mirrors.txt").write_text(mirrors)
         if locks:
@@ -244,7 +272,9 @@ def run(tmp_path):
             "APT_ROOT": str(apt_root),
             "REAL_PS": real_ps,
             "PS_UNREADABLE": str(tmp_path / "unreadable"),
+            "PS_BRIEF_DPKG": str(tmp_path / "brief-dpkg"),
             "APT_RETRY_DEADLINE": str(deadline),
+            "APT_RETRY_AFTER_INSTALL": after_install,
         }
         if attempts is not None:
             env["APT_RETRY_ATTEMPTS"] = attempts
@@ -297,7 +327,7 @@ def test_a_hung_attempt_is_killed_whole_and_retried(run):
     assert len(result.calls) == 2
     assert len(result.pids) == 4, "the hung fake, its child and grandchild, then the second attempt"
     assert _all_gone(result.pids), "an abandoned attempt left processes behind, and with them apt's locks"
-    assert re.search(r"::warning::attempt 1 of 3 .*after 1 s", result.out), result.out
+    assert re.search(r"::warning::attempt 1 of 3 .*after \d+ s", result.out), result.out
     # The shell's own job report would say "Killed" without saying why.
     assert "Killed" not in result.err
 
@@ -367,10 +397,10 @@ def test_names_ps_can_never_read_do_not_hold_an_attempt_forever(run):
     assert _all_gone(result.pids)
 
 
-def test_what_follows_the_install_gets_a_deadline_of_its_own(run):
+def test_what_follows_the_install_gets_a_window_of_its_own(run):
     """Playwright downloads its browser from its own CDN once apt is done; an
     install that ran past the deadline must not cost that download its time."""
-    result = run("install-then-download", "ok", deadline=2)
+    result = run("install-then-download", "ok", deadline=1, after_install="6")
     assert result.returncode == 0, result.out + result.err
     assert len(result.calls) == 1, result.out
     assert result.unpacked == ["downloaded"]
@@ -383,7 +413,17 @@ def test_apt_get_crawling_through_its_downloads_is_abandoned(run):
     assert len(result.calls) == 2
     assert len(result.pids) == 4, "the fake, apt-get, its download, then the second attempt"
     assert _all_gone(result.pids)
-    assert re.search(r"::warning::attempt 1 of 3 .*after 1 s", result.out), result.out
+    assert re.search(r"::warning::attempt 1 of 3 .*after \d+ s", result.out), result.out
+
+
+def test_apt_get_querying_dpkg_for_a_moment_is_not_an_install(run):
+    """apt-get runs dpkg for a moment before it downloads: dpkg on one look
+    must not let a crawling attempt wait as if it were installing."""
+    result = run("crawl", "ok", brief_dpkg_looks=1)
+    assert result.returncode == 0, result.out + result.err
+    assert len(result.calls) == 2
+    assert _all_gone(result.pids)
+    assert "dpkg is running" not in result.out
 
 
 def test_the_deadline_applies_again_once_dpkg_is_done(run):
@@ -392,6 +432,9 @@ def test_the_deadline_applies_again_once_dpkg_is_done(run):
     assert result.unpacked == ["unpacked"], "dpkg was killed before it finished"
     assert len(result.calls) == 2
     assert _all_gone(result.pids)
+    # What the attempt took, not what its deadline was: dpkg alone ran 4 s.
+    took = re.search(r"::warning::attempt 1 of 3 abandoned: still running after (\d+) s", result.out)
+    assert took and int(took.group(1)) >= 4, result.out
 
 
 def test_the_last_attempt_has_no_deadline_of_its_own(run):
@@ -420,6 +463,14 @@ def test_an_install_that_never_succeeds_fails_the_step(run):
 @pytest.mark.parametrize("deadline", ["0", "-1", "x"])
 def test_a_bad_deadline_is_an_error(run, deadline):
     result = run("ok", deadline=deadline)
+    assert result.returncode != 0
+    assert result.calls == []
+    assert "::error::" in result.out
+
+
+@pytest.mark.parametrize("after_install", ["0", "-1", "x"])
+def test_a_bad_window_after_the_install_is_an_error(run, after_install):
+    result = run("ok", after_install=after_install)
     assert result.returncode != 0
     assert result.calls == []
     assert "::error::" in result.out

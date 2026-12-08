@@ -9,7 +9,8 @@
 # unless apt has begun installing: once dpkg has run, the downloads are done,
 # and a dpkg killed mid-unpack is the worst state to leave. So the deadline
 # waits while dpkg runs, and while the apt-get that ran it lives on to run it
-# again; what follows the install then gets a deadline of its own. The last
+# again; what follows the install (playwright's browser download, from its
+# own CDN) then gets APT_RETRY_AFTER_INSTALL seconds of its own. The last
 # attempt has no deadline: the job's timeout bounds it, as it bounded the
 # install before the retries.
 #
@@ -27,6 +28,7 @@ set -u
 
 attempts="${APT_RETRY_ATTEMPTS:-3}"
 deadline="${APT_RETRY_DEADLINE:-180}"
+after_install="${APT_RETRY_AFTER_INSTALL:-30}"
 apt_root="${APT_ROOT:-}"
 mirrors="$apt_root/etc/apt/apt-mirrors.txt"
 locks=(
@@ -46,6 +48,10 @@ if ! [[ "$attempts" =~ ^[1-9][0-9]*$ ]]; then
 fi
 if ! [[ "$deadline" =~ ^[1-9][0-9]*$ ]]; then
   echo "::error::APT_RETRY_DEADLINE must be a whole number of seconds from 1, got '$deadline'"
+  exit 2
+fi
+if ! [[ "$after_install" =~ ^[1-9][0-9]*$ ]]; then
+  echo "::error::APT_RETRY_AFTER_INSTALL must be a whole number of seconds from 1, got '$after_install'"
   exit 2
 fi
 
@@ -95,9 +101,10 @@ names() {
   printf '%s\n' "$1" | awk -v name="$2" '$2 == name { found = 1 } END { exit !found }'
 }
 
-# Whether ps could not read a name in the "pid name" lines in $1: macOS's then
-# prints the executable's in parentheses, which for dpkg run through a
-# symlink is not "dpkg".
+# Whether ps could not read a name in the "pid name" lines in $1. A quirk of
+# macOS's ps, where the tests run: it then prints the executable's name in
+# parentheses, which for dpkg run through a symlink is not "dpkg". Linux's ps
+# reads names from the kernel, so on a runner this never matches.
 unread() {
   printf '%s\n' "$1" | awk '$2 ~ /^\(.*\)$/ { found = 1 } END { exit !found }'
 }
@@ -149,17 +156,17 @@ run_with_deadline() {
       elif [ -n "$installing" ] && names "$procs" apt-get; then
         # Between two of the dpkg runs of one install.
         idle=0
-        dpkg_looks=0
       else
         dpkg_looks=0
         idle=$((idle + 1))
       fi
       if [ "$idle" -ge 2 ] && [ -n "$installing" ]; then
         # What follows the install (playwright's browser download, from its
-        # own CDN) did not spend the time the install did: a fresh deadline.
-        echo "apt has finished installing: the rest of the attempt gets its own ${limit} s"
+        # own CDN) did not spend the time the install did: a window of its own.
+        echo "apt has finished installing: the rest of the attempt gets ${after_install} s"
         installing=""
         idle=0
+        limit=$after_install
         start=$SECONDS
       elif [ "$idle" -ge 2 ]; then
         # The group's stderr swallows the shell's own report of the kill,
@@ -222,13 +229,14 @@ for attempt in $(seq 1 "$attempts"); do
     limit=""
     echo "::group::attempt $attempt of $attempts, no deadline but the job's: $*"
   fi
+  attempt_start=$SECONDS
   run_with_deadline "$limit" "$@"
   status=$?
   echo "::endgroup::"
   [ "$status" -eq 0 ] && exit 0
 
   if [ -n "$abandoned" ]; then
-    why="still running after $deadline s (a slow mirror?)"
+    why="still running after $((SECONDS - attempt_start)) s (a slow mirror?)"
   else
     why="exit status $status"
   fi
