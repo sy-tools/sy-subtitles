@@ -167,6 +167,13 @@ Playwright's default and the per-test deadline bound it instead.
 `tests/test_e2e_wait_deadlines.py` refuses a literal under 5 s; a deadline
 that is the behaviour under test is a named constant (`BOOT_BUDGET_MS`).
 
+A route is answered in one step, from a body or a file, never from a response
+the handler fetched (`route.fetch()`). Closing a context first drops what was
+fetched through it, so a request still in flight when a test ends fails in its
+handler — and Playwright raises a handler's error in the next call on the
+connection, which with one browser per worker is another test.
+`tests/test_e2e_route_fetch_guard.py` refuses it.
+
 ## Dry-run snapshots
 
 `tests/test_dryrun_matrix.py` replays the full pipeline against canned LLM
