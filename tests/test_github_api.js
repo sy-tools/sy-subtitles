@@ -1336,7 +1336,7 @@ describe('freshFetch — a read that guards a create must not come from the HTTP
     assert.strictEqual(init.cache, undefined, 'the caller init is not mutated');
   });
   it('the review-claim issue list goes through freshFetch', () => {
-    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'index.html'), 'utf8');
+    const html = require('./spa_sources').pageWithOwnCode();
     assert.match(html, /listIssuesByLabel\(API, token, REVIEW_ISSUE_LABEL, freshFetch\(f\)\)/);
   });
 });

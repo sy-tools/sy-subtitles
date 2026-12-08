@@ -34,14 +34,16 @@ jobs:
         uses: actions/configure-pages@v6
 
       - name: Stamp build info
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           DEPLOY_DATE=$(date -u +%Y-%m-%d)
           # Before the sed below, so the stamp is not part of the hashed input.
           SHELL_VERSION=$(bash tools/compute_shell_version.sh)
-          sed -i "s/var APP_DEPLOY_DATE = '';/var APP_DEPLOY_DATE = '${DEPLOY_DATE}';/" site/index.html
-          sed -i "s/var APP_DEPLOY_COMMIT = '';/var APP_DEPLOY_COMMIT = '${GITHUB_SHA}';/" site/index.html
-          sed -i "s/var APP_SHELL_VERSION = '';/var APP_SHELL_VERSION = '${SHELL_VERSION}';/" site/index.html
-          python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION"
+          sed -i "s/<meta name=\"sy-deploy-date\" content=\"\">/<meta name=\"sy-deploy-date\" content=\"${DEPLOY_DATE}\">/" site/index.html
+          sed -i "s/<meta name=\"sy-deploy-commit\" content=\"\">/<meta name=\"sy-deploy-commit\" content=\"${GITHUB_SHA}\">/" site/index.html
+          sed -i "s/<meta name=\"sy-shell-version\" content=\"\">/<meta name=\"sy-shell-version\" content=\"${SHELL_VERSION}\">/" site/index.html
+          python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION" --pages-url "$PAGES_BASE_URL"
           echo "Deploy: date=$DEPLOY_DATE commit=$GITHUB_SHA shell=$SHELL_VERSION"
 
       - name: Inject passphrase-gate hash
@@ -61,9 +63,9 @@ jobs:
             exit 1
           fi
           HASH=$(python3 -m tools.passphrase_gate hash --salt "$SALT" --iterations "$ITERS" "$GATE_PASSPHRASE")
-          sed -i "s/var APP_GATE_HASH = '';/var APP_GATE_HASH = '${HASH}';/" site/index.html
+          sed -i "s/<meta name=\"sy-gate-hash\" content=\"\">/<meta name=\"sy-gate-hash\" content=\"${HASH}\">/" site/index.html
           # Assert the injection landed — never silently ship an empty (disabled) gate.
-          grep -q "var APP_GATE_HASH = '${HASH}';" site/index.html || {
+          grep -q "<meta name=\"sy-gate-hash\" content=\"${HASH}\">" site/index.html || {
             echo "::error::gate hash injection failed (placeholder not found?)"
             exit 1
           }

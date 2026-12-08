@@ -11,7 +11,7 @@ const {
   applyMetaText,
   hydrateTalkMeta,
 } = require('../site/js/meta_batch');
-const { sourcesMentioning } = require('./spa_sources');
+const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
 
 const SHA = 'a'.repeat(40);
 
@@ -497,7 +497,7 @@ describe('hydrateTalkMeta', () => {
 });
 
 describe('meta batch wiring', () => {
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
   const sw = fs.readFileSync('site/sw.js', 'utf8');
 
   function fnBody(name) {

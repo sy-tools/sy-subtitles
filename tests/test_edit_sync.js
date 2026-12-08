@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const { pageWithOwnCode } = require('./spa_sources');
 const {
   syncFilePath, syncBaseKey, collectSyncEntries, applySyncEntries,
   mergeSyncDocs, makeSyncDoc, flattenDoc, unflattenDoc,
@@ -3108,7 +3109,7 @@ describe('engine: rebuilt file hygiene', () => {
 describe('index.html wiring', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
+  const html = pageWithOwnCode();
 
   it('tells the sync engine which file its target commits', () => {
     assert.match(html, /filePath:\s*tgt\.filePath/);

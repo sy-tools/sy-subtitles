@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { indexHtml, sourcesMentioning } = require('./spa_sources');
+const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
 
 // The sticky stack's two measured heights (js/sticky_offsets.js). Everything
 // pinned under the app bar or under a view's header reads them, so they have
@@ -111,6 +111,6 @@ describe('sticky offsets: one writer', () => {
   }
 
   it('is started by the page', () => {
-    assert.match(indexHtml(), /createStickyOffsets\(\{[^}]*\}\)\.start\(\)/);
+    assert.match(pageWithOwnCode(), /createStickyOffsets\(\{[^}]*\}\)\.start\(\)/);
   });
 });

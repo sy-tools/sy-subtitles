@@ -135,7 +135,7 @@ describe('shared global scope', () => {
   it('declares no top-level name another classic script also declares', () => {
     const sources = spaSources();
     const declaredBy = new Map(sources.map((s) => [s.name, new Set(topLevelNames(s.text))]));
-    assert.ok(declaredBy.get('index.html').size > 300, 'parsed index.html');
+    assert.ok(declaredBy.get('js/app.js').size > 300, 'parsed js/app.js');
     const mine = declaredBy.get('js/review_status_live.js');
     assert.ok(mine.has('holdClaims') && mine.has('GATE_LABEL'), 'parsed the module');
     assert.ok(sources.length > 10, 'parsed the script tags');

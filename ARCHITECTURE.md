@@ -579,6 +579,12 @@ closed before the next one opens. An unchanged list opens nothing.
 ### deploy-pages.yml
 Deploys `site/` to GitHub Pages on changes under `site/`, and on the talk
 files a share link's page is written from (see "Share links").
+What changes per deploy (date, commit, shell version, gate hash) is written
+into `index.html`'s `<meta name="sy-*">` tags, never into a script: a script
+is cached under the shell version, which a deploy that touches no `site/` file
+keeps, while the page is fetched afresh. The page's `script-src 'self'` is
+narrowed there to the site's own path (`tools/stamp_shell_assets.py`): every
+Pages site of the owner shares the `<owner>.github.io` origin.
 
 ### glossary-release.yml
 Tags and packages glossary releases.

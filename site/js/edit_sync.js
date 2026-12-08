@@ -1296,7 +1296,7 @@ function createSyncEngine(opts) {
     });
   }
 
-  // Resolves once any in-flight flush settles — the app's finalize (index.html)
+  // Resolves once any in-flight flush settles — the app's finalize (js/app.js)
   // awaits it so a PUT in the air cannot race its read-then-delete of the
   // state file.
   function destroy() {

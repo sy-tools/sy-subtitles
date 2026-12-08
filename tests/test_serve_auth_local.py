@@ -69,16 +69,35 @@ def test_every_asset_is_served_no_store(stand, path):
     )
 
 
-def test_index_still_carries_the_injected_hooks(stand):
-    """The no-store change must not disturb what this server is for."""
-    with closing(http.client.HTTPConnection("127.0.0.1", stand, timeout=5)) as conn:
-        conn.request("GET", "/index.html")
+def _get(port: int, path: str):
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as conn:
+        conn.request("GET", path)
         resp = conn.getresponse()
-        body = resp.read().decode("utf-8")
-    assert "__SY_GH_EXCHANGE_URL" in body
-    assert body.index("__SY_GH_EXCHANGE_URL") < body.index("<script src="), (
+        return resp, resp.read().decode("utf-8")
+
+
+def test_index_loads_the_hooks_before_any_app_code(stand):
+    _, body = _get(stand, "/index.html")
+    assert body.index(serve_auth_local.HOOKS_TAG) < body.index('<script src="js/'), (
         "the hooks must run before any app code, or the OAuth callback is consumed before they exist"
     )
+
+
+def test_the_hooks_are_served_as_a_script_file(stand):
+    resp, body = _get(stand, serve_auth_local.HOOKS_PATH)
+    assert resp.status == 200
+    assert resp.getheader("Content-Type").startswith("text/javascript")
+    assert "no-store" in resp.getheader("Cache-Control")
+    assert body == serve_auth_local.injection("http://x/exchange", "", "")
+    assert "window.__SY_GH_EXCHANGE_URL='http://x/exchange';" in body
+
+
+def test_the_served_page_runs_no_inline_script(stand):
+    from tests.test_spa_csp import _Head
+
+    head = _Head()
+    head.feed(_get(stand, "/index.html")[1])
+    assert head.inline_scripts == []
 
 
 def _shipped_policy():

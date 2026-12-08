@@ -31,9 +31,12 @@ class _Head(HTMLParser):
         self.preloads = []
         self.preloads_after_a_script = []
         self.own_files = []
+        self.inline_scripts = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "script" and not attrs.get("src"):
+            self.inline_scripts.append(self.getpos()[0])
         if tag == "meta" and (attrs.get("http-equiv") or "").lower() == "content-security-policy":
             self.policies.append(attrs.get("content") or "")
         elif tag in ("script", "link", "style", "img", "iframe") and not self.policies:
@@ -88,6 +91,13 @@ def test_every_script_and_stylesheet_is_fetched_from_the_start():
     assert head.preloads_after_a_script == []
 
 
+def test_no_script_runs_inline():
+    # 'unsafe-inline' leaves script-src once no inline <script> is left to need
+    # it; an inline block added back would then be refused in every browser,
+    # and only the e2e lanes would notice.
+    assert _head().inline_scripts == [], "inline <script> on these lines: move it into a site/js file"
+
+
 def test_nothing_falls_back_to_anything_but_the_apps_own_origin(policy):
     assert policy["default-src"] == ["'self'"]
 
@@ -140,7 +150,7 @@ def _origin(url):
 
 
 def test_the_sign_in_worker_is_reachable(policy):
-    worker = _js_constant(INDEX, "APP_GH_EXCHANGE_URL")
+    worker = _js_constant(SITE / "js" / "app.js", "APP_GH_EXCHANGE_URL")
     assert _origin(worker) in policy["connect-src"]
 
 

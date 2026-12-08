@@ -4,6 +4,7 @@
 // SPA, require'd here).
 const { test } = require('node:test');
 const assert = require('node:assert');
+const { pageWithOwnCode } = require('./spa_sources');
 const fs = require('fs');
 const path = require('path');
 
@@ -487,7 +488,7 @@ test('an unknown aspect falls back to 16:9, as the fullscreen CSS does', () => {
 });
 
 test('index.html loads cursor_idle.js and builds the controller', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../site/index.html'), 'utf8');
+  const html = pageWithOwnCode();
   assert.ok(html.includes('<script src="js/cursor_idle.js"></script>'),
     'index.html must load js/cursor_idle.js');
   assert.ok(html.includes('createCursorIdle('),

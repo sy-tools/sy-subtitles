@@ -445,7 +445,7 @@ describe('shellStampsIn — the stamps a deployed page carries, by file', () => 
     const page = path.join(dir, 'index.html');
     try {
       fs.copyFileSync('site/index.html', page);
-      execFileSync(process.env.PYTHON || 'python3', ['-m', 'tools.stamp_shell_assets', page, V]);
+      execFileSync(process.env.PYTHON || 'python3', ['-m', 'tools.stamp_shell_assets', page, V, '--pages-url', 'https://sy-tools.github.io/sy-subtitles']);
       const html = fs.readFileSync(page, 'utf8');
       const stamps = shellStampsIn(html);
       // A file is named twice, by its tag and by its preload link: counted once.

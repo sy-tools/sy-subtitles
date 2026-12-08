@@ -674,7 +674,7 @@ function dropAutoStart(storage, talkId, pr) {
 // Read and removed before anything is sent: localStorage is the same for every
 // tab of the site, so of two tabs open on the talk only the first to take it
 // fires. The page takes it under a Web Lock held until the run is sent
-// (fireAutoStart in index.html): the two steps alone are not one across tabs.
+// (fireAutoStart in js/app.js): the two steps alone are not one across tabs.
 function takeAutoStart(storage, talkId, pr, userId) {
   var intent = readAutoStart(storage, talkId, pr, userId);
   if (intent) dropAutoStart(storage, talkId, pr);

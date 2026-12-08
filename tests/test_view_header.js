@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { indexHtml, sourcesMentioning } = require('./spa_sources');
+const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
 
 // A view header's pick (js/view_header.js): the select in its title, shown
 // only while there is something to pick. Some of its options spell the name
@@ -70,25 +70,25 @@ describe('view header pick', () => {
 describe('the preview pick', () => {
   it('is shown and hidden only through setHeaderPick', () => {
     assert.deepStrictEqual(sourcesMentioning(/videoSel\.style\.display/), []);
-    assert.deepStrictEqual(sourcesMentioning(/setHeaderPick\(videoSel,/), ['index.html']);
+    assert.deepStrictEqual(sourcesMentioning(/setHeaderPick\(videoSel,/), ['js/app.js']);
   });
 });
 
 describe('the review pick', () => {
   it('is shown and hidden only through setHeaderPick', () => {
     assert.deepStrictEqual(sourcesMentioning(/modeSel\.style\.display/), []);
-    assert.deepStrictEqual(sourcesMentioning(/setHeaderPick\(modeSel,/), ['index.html']);
+    assert.deepStrictEqual(sourcesMentioning(/setHeaderPick\(modeSel,/), ['js/app.js']);
   });
 
   it('says which of its options spell the talk title out', () => {
-    const html = indexHtml();
+    const html = pageWithOwnCode();
     assert.match(html, /'<option value="transcript" data-repeats-name>' \+ esc\(talk\.title/);
     assert.match(html, /'<option value="findings" data-repeats-name'[^\n]*\n[^\n]*esc\(talk\.title/);
     assert.doesNotMatch(html, /<option value="srt"[^>]*data-repeats-name/);
   });
 
   it('marks its title again wherever the chosen option is set', () => {
-    const html = indexHtml();
+    const html = pageWithOwnCode();
     const body = html.slice(html.indexOf('function selectReviewModeOption('));
     assert.match(body.slice(0, body.indexOf('\n}\n')), /markHeaderPick\(sel\)/);
   });

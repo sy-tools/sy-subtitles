@@ -3,6 +3,7 @@
 // Single source: site/js/end_freeze.js (loaded by the SPA, require'd here).
 const { test } = require('node:test');
 const assert = require('node:assert');
+const { pageWithOwnCode } = require('./spa_sources');
 const fs = require('fs');
 const path = require('path');
 
@@ -61,7 +62,7 @@ test('inert on a missing or malformed state', () => {
 
 // Wiring guards: the module must actually be loaded and used by the SPA.
 test('index.html loads end_freeze.js and calls endFreezeAction', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../site/index.html'), 'utf8');
+  const html = pageWithOwnCode();
   assert.ok(html.includes('<script src="js/end_freeze.js"></script>'),
     'index.html must load js/end_freeze.js');
   assert.ok(html.includes('endFreezeAction('),

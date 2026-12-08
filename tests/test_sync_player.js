@@ -3,18 +3,20 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { indexHtml, loadedScripts, sourcesMentioning } = require('./spa_sources');
+const { indexHtml, loadedScripts, loadedScriptPaths, sourcesMentioning } = require('./spa_sources');
 
 // The review screen's docked player (js/sync_player.js). The module defines
-// createSyncPlayer(deps); index.html makes the one instance, the global
-// SyncPlayer, in an inline script right after the module tag. Every caller
-// reaches SyncPlayer from an event handler (hashchange, a review mode switch, a
-// button), so a page that stops making the instance throws only there — into
-// the console, never at boot, and no boot check sees it.
+// createSyncPlayer(deps); js/sync_player_init.js, loaded right after it, makes
+// the one instance, the global SyncPlayer. Every caller reaches SyncPlayer from
+// an event handler (hashchange, a review mode switch, a button), so a page that
+// stops making the instance throws only there — into the console, never at
+// boot, and no boot check sees it.
 
 const MODULE = 'js/sync_player.js';
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'site', MODULE), 'utf8');
 const TAG = '<script src="js/sync_player.js"></script>';
+const INSTANCE = 'js/sync_player_init.js';
+const APP = 'js/app.js';
 const { createSyncPlayer } = require('../site/js/sync_player');
 
 const API = ['init', 'destroy', 'toggle', 'show', 'hide', 'seek', 'invalidateHighlight',
@@ -317,13 +319,10 @@ describe('sync player: wiring', () => {
     assert.ok(indexHtml().includes(TAG), 'a defer/async tag would change when SyncPlayer is defined');
   });
 
-  it('is loaded before the inline script, whose handlers call it', () => {
-    const html = indexHtml();
-    const appScript = html.lastIndexOf('\n<script>\n', html.indexOf('\nvar SPA = {};\n'));
-    assert.ok(appScript > -1, 'found the inline script that creates SPA');
-    assert.ok(html.indexOf(TAG) < appScript,
-      'the inline script registers handlers that call SyncPlayer');
-    assert.ok(html.indexOf('createSyncPlayer({') < appScript, 'and so is the instance');
+  it('is loaded before the app script, whose handlers call it', () => {
+    const order = loadedScriptPaths(indexHtml());
+    assert.ok(order.indexOf(MODULE) < order.indexOf(APP), 'js/app.js registers handlers that call SyncPlayer');
+    assert.ok(order.indexOf(INSTANCE) < order.indexOf(APP), 'and so is the instance');
   });
 
   it('the module exports the factory and touches no page global itself', () => {
@@ -335,34 +334,20 @@ describe('sync player: wiring', () => {
     assert.doesNotMatch(code, /^var SyncPlayer\b/m);
   });
 
-  it('index.html is the one source that declares SyncPlayer', () => {
-    assert.deepStrictEqual(sourcesMentioning(/^var SyncPlayer\b/m), ['index.html']);
+  it(INSTANCE + ' is the one source that declares SyncPlayer', () => {
+    assert.deepStrictEqual(sourcesMentioning(/^var SyncPlayer\b/m), [INSTANCE]);
   });
 
-  it('index.html makes the one instance right after loading the module', () => {
-    const html = indexHtml();
-    assert.deepStrictEqual(sourcesMentioning(/createSyncPlayer\(\{/), ['index.html']);
-    assert.strictEqual(html.match(/createSyncPlayer\(\{/g).length, 1);
-    const tag = html.indexOf(TAG);
-    const make = html.indexOf('createSyncPlayer({');
-    const between = html.slice(tag, make);
-    assert.ok(tag !== -1 && make > tag, 'the instance is made after the module tag');
-    assert.strictEqual((between.match(/<script\b/g) || []).length, 2,
-      'in the inline script that follows the module tag, so it runs where the IIFE did');
+  it(INSTANCE + ' makes the one instance, loaded right after the module', () => {
+    assert.deepStrictEqual(sourcesMentioning(/createSyncPlayer\(\{/), [INSTANCE]);
+    assert.strictEqual(instanceScript().match(/createSyncPlayer\(\{/g).length, 1);
+    const order = loadedScriptPaths(indexHtml());
+    assert.strictEqual(order[order.indexOf(MODULE) + 1], INSTANCE, 'so it runs where the IIFE did');
   });
 });
 
-function inlineScriptAfterModuleTag() {
-  const html = indexHtml();
-  const after = html.slice(html.indexOf(TAG) + TAG.length);
-  // Cut by markers rather than an HTML regex (CodeQL js/bad-tag-filter).
-  const open = '<script>';
-  const rest = after.trimStart();
-  assert.ok(rest.startsWith(open), 'an inline <script> follows the module tag');
-  const body = rest.slice(open.length);
-  const end = body.indexOf('</' + 'script>');
-  assert.ok(end !== -1, 'the inline script is closed');
-  return body.slice(0, end);
+function instanceScript() {
+  return fs.readFileSync(path.join(__dirname, '..', 'site', INSTANCE), 'utf8');
 }
 
 // No reviewState, manifest, t or showToast: the page defines them further down.
@@ -370,7 +355,7 @@ function loadWhereThePageDoes(win = {}) {
   const ctx = { window: win, document: {}, console };
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
-  vm.runInContext(inlineScriptAfterModuleTag(), ctx);
+  vm.runInContext(instanceScript(), ctx);
   return ctx;
 }
 

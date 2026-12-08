@@ -3,10 +3,10 @@
 // completions (the render gates), the list of created videos and their
 // download, and the fragment panel.
 //
-// index.html makes the one instance right after this script's tag, before the
-// inline script that defines most of what the driver reads — hence the getters
-// in `deps`, called only once a handler runs. The SPA.* exposure and the
-// document listeners stay in that inline script, where SPA is created.
+// js/burn_driver_init.js makes the one instance right after this script, before
+// js/app.js, which defines most of what the driver reads — hence the getters in
+// `deps`, called only once a handler runs. The SPA.* exposure and the document
+// listeners stay in js/app.js, where SPA is created.
 
 // Sibling modules: require()d in Node, globals in the browser. Outside the
 // factory on purpose: inside it, its locals of the same names would shadow the

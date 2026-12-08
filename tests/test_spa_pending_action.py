@@ -22,10 +22,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.spa_sources import sources_mentioning
+from tests.spa_sources import page_with_own_code, sources_mentioning
 
 SITE = Path(__file__).parent.parent / "site"
-INDEX = (SITE / "index.html").read_text(encoding="utf-8")
+INDEX = page_with_own_code()
 I18N_STRINGS = (SITE / "js" / "i18n_strings.js").read_text(encoding="utf-8")
 COMPONENTS = (SITE / "css" / "components.css").read_text(encoding="utf-8")
 STYLEGUIDE = (SITE / "styleguide.html").read_text(encoding="utf-8")
