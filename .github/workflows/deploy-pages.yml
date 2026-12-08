@@ -78,7 +78,7 @@ jobs:
           PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           set -euo pipefail
-          pip install 'pyyaml>=6.0.3'
+          pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt
           python -m tools.share_pages --talks talks --site site --pages-base "$PAGES_BASE_URL/"
 
       - name: Upload artifact

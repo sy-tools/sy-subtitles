@@ -339,7 +339,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       - name: Verify Claude token selection
         # No fallback to the default token: it would silently burn the
@@ -930,7 +930,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       # Same reason as in prepare-build: validation reads the transcript, and
       # it must be the one the blocks were cut from.
@@ -1475,7 +1475,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       # Committed whether or not the build succeeded: a source file, good for
       # the next run too.

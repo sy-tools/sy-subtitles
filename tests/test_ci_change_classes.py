@@ -73,6 +73,7 @@ CODE_CHANGES = [
     "site/js/preview_state.js",
     "site/dict/uk_UA.dic",
     "requirements.txt",
+    "requirements-secret-jobs.in",
     "ruff.toml",
     ".pre-commit-config.yaml",
     ".github/workflows/ci.yml",

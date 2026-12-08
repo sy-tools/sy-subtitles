@@ -354,9 +354,9 @@ def test_reviewer_has_its_spellchecker_without_the_network():
     steps = _jobs()["translate-and-review"]["steps"]
     review = next(i for i, s in enumerate(steps) if s.get("id") == "review")
     setup = [i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/setup-python@")]
-    install = [i for i, s in enumerate(steps) if s.get("run", "").strip() == "pip install -r requirements.txt"]
+    install = [i for i, s in enumerate(steps) if "-r requirements-secret-jobs.txt" in s.get("run", "")]
     assert setup and install and setup[0] < install[0] < review
-    assert "spylls" in (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "spylls==" in (ROOT / "requirements-secret-jobs.txt").read_text(encoding="utf-8")
     assert "no network" in (ROOT / "templates" / "review_prompt.md").read_text(encoding="utf-8")
 
 
