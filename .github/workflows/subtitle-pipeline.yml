@@ -341,26 +341,6 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2
-
-      - name: Cache Claude Code
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.claude-code
-            ~/.local/share/claude-code
-          key: claude-code-${{ runner.os }}
-
-      - name: Install Claude Code
-        run: bun install -g @anthropic-ai/claude-code@latest
-
-      - name: Resolve executable paths
-        id: tools
-        run: |
-          echo "bun=$(which bun)" >> "$GITHUB_OUTPUT"
-          echo "claude=$(which claude)" >> "$GITHUB_OUTPUT"
-
       - name: Verify Claude token selection
         # No fallback to the default token: it would silently burn the
         # primary account's limits.
@@ -434,12 +414,11 @@ jobs:
         if: inputs.translate != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df  # v1.0.294
         env:
+          DISABLE_AUTOUPDATER: "1"
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           github_token: ${{ github.token }}
-          path_to_bun_executable: ${{ steps.tools.outputs.bun }}
-          path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: ${{ steps.translate_prompt.outputs.prompt }}
@@ -578,12 +557,11 @@ jobs:
         if: inputs.review != false && inputs.dry_run != true
         uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df  # v1.0.294
         env:
+          DISABLE_AUTOUPDATER: "1"
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           github_token: ${{ github.token }}
-          path_to_bun_executable: ${{ steps.tools.outputs.bun }}
-          path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 60 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
           prompt: ${{ steps.review_prompt.outputs.prompt }}
@@ -1013,23 +991,6 @@ jobs:
         run: |
           python -m tools.build_map prepare-timing             --talk-dir "talks/${TALK_ID}"             --video-slug "${VIDEO_SLUG}"             --timing-source "${TIMING_SOURCE}"
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2
-      - name: Cache Claude Code
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.claude-code
-            ~/.local/share/claude-code
-          key: claude-code-${{ runner.os }}
-      - name: Install Claude Code
-        run: bun install -g @anthropic-ai/claude-code@latest
-      - name: Resolve executable paths
-        id: tools
-        run: |
-          echo "bun=$(which bun)" >> "$GITHUB_OUTPUT"
-          echo "claude=$(which claude)" >> "$GITHUB_OUTPUT"
-
       - name: Verify Claude token selection
         if: inputs.dry_run != true
         env:
@@ -1104,13 +1065,12 @@ jobs:
         if: inputs.dry_run != true
         uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df  # v1.0.294
         env:
+          DISABLE_AUTOUPDATER: "1"
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: "128000"
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
           github_token: ${{ github.token }}
-          path_to_bun_executable: ${{ steps.tools.outputs.bun }}
-          path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
           claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort high --model ${{ env.MODEL_BUILD }}"
           show_full_output: true
           prompt: ${{ steps.build_prompt.outputs.prompt }}
