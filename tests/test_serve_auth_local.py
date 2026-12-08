@@ -14,6 +14,7 @@ is tested.
 from __future__ import annotations
 
 import http.client
+import re
 import threading
 from contextlib import closing
 
@@ -28,6 +29,7 @@ def stand():
     import functools
 
     serve_auth_local.Handler.script = serve_auth_local.injection("http://x/exchange", "", "")
+    serve_auth_local.Handler.csp_sources = serve_auth_local.local_csp_sources("http://x:8787/exchange", "")
     handler = functools.partial(serve_auth_local.Handler, directory=serve_auth_local.SITE_DIR)
     with serve_auth_local.SpaHTTPServer(("127.0.0.1", 0), handler) as httpd:
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -77,6 +79,54 @@ def test_index_still_carries_the_injected_hooks(stand):
     assert body.index("__SY_GH_EXCHANGE_URL") < body.index("<script src="), (
         "the hooks must run before any app code, or the OAuth callback is consumed before they exist"
     )
+
+
+def _shipped_policy():
+    from tests.test_spa_csp import INDEX, parse_policy
+
+    match = re.search(
+        r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"', INDEX.read_text(encoding="utf-8")
+    )
+    return parse_policy(match.group(1))
+
+
+def _served_policy(port):
+    from tests.test_spa_csp import parse_policy
+
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as conn:
+        conn.request("GET", "/index.html")
+        body = conn.getresponse().read().decode("utf-8")
+    match = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"', body)
+    assert match, "the served page lost its Content-Security-Policy"
+    return parse_policy(match.group(1))
+
+
+def test_the_served_page_lets_the_local_worker_through(stand):
+    policy = _served_policy(stand)
+    shipped = _shipped_policy()
+    assert policy["connect-src"] == shipped["connect-src"] + ["http://x:8787"]
+    assert policy["script-src"] == shipped["script-src"]
+
+
+def test_the_local_policy_reaches_another_owners_help_site():
+    sources = serve_auth_local.local_csp_sources("http://localhost:8787/exchange", "acme/help")
+    assert sources == {
+        "connect-src": ["http://localhost:8787", "https://acme.github.io"],
+        "media-src": ["https://acme.github.io"],
+    }
+
+
+def test_widening_adds_only_what_the_policy_lacks():
+    html = "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; connect-src 'self' https://a\"></head>"
+    widened = serve_auth_local.widen_csp(html, {"connect-src": ["https://a", "http://b"], "media-src": ["https://c"]})
+    assert (
+        "content=\"default-src 'self'; connect-src 'self' https://a http://b; media-src 'self' https://c\"" in widened
+    )
+
+
+def test_widening_a_page_without_a_policy_is_refused():
+    with pytest.raises(SystemExit):
+        serve_auth_local.widen_csp("<head></head>", {"connect-src": ["http://b"]})
 
 
 def test_the_injection_points_the_help_sheet_at_another_help_repo():

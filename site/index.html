@@ -2,6 +2,103 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
+<!-- A <meta>, as Pages sets no headers: it governs only what loads after it, and
+     names no report endpoint, so a blocked load is silent here and heard only by
+     the browser tests (tests/e2e_csp.py). *.blob.core.windows.net is where the
+     Actions API redirects a burned video's download; www.youtube.com is
+     connected to for a video's shape (oEmbed); sy-tools.github.io is 'self' on
+     Pages, named for the help tutorials, which are read from there wherever the
+     page is served. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';
+  script-src 'self' 'unsafe-inline' https://www.youtube.com https://player.vimeo.com;
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: https://avatars.githubusercontent.com https://i.ytimg.com;
+  media-src 'self' https://sy-tools.github.io;
+  connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://sy-subtitles-oauth.sy-tools.workers.dev https://*.blob.core.windows.net https://www.youtube.com https://sy-tools.github.io;
+  frame-src https://www.youtube.com https://player.vimeo.com;
+  font-src 'self';
+  worker-src 'self';
+  manifest-src 'self';
+  object-src 'none';
+  base-uri 'none';
+  form-action 'none'">
+<!-- Chromium preloads nothing a page with a policy <meta> names (its preload
+     scanner stops at one), so each script would be fetched only once the one
+     before it has run. These links start them all at once, as the scanner would. -->
+<link rel="preload" as="style" href="css/tokens.css">
+<link rel="preload" as="style" href="css/components.css">
+<link rel="preload" as="script" href="js/vendor/js-yaml.min.js">
+<link rel="preload" as="script" href="js/preferences.js">
+<link rel="preload" as="script" href="js/i18n_strings.js">
+<link rel="preload" as="script" href="js/typo_hints.js">
+<link rel="preload" as="script" href="js/preview_srt_parser.js">
+<link rel="preload" as="script" href="js/paragraph_timing.js">
+<link rel="preload" as="script" href="js/srt_align.js">
+<link rel="preload" as="script" href="js/preview_state.js">
+<link rel="preload" as="script" href="js/text_sanitize.js">
+<link rel="preload" as="script" href="js/transcript_text.js">
+<link rel="preload" as="script" href="js/html_escape.js">
+<link rel="preload" as="script" href="js/edit_store.js">
+<link rel="preload" as="script" href="js/load_token.js">
+<link rel="preload" as="script" href="js/review_source_srt.js">
+<link rel="preload" as="script" href="js/index_url_state.js">
+<link rel="preload" as="script" href="js/manifest_fetch.js">
+<link rel="preload" as="script" href="js/review_status_source.js">
+<link rel="preload" as="script" href="js/offline_fallback.js">
+<link rel="preload" as="script" href="js/talk_slug.js">
+<link rel="preload" as="script" href="js/vimeo_codec.js">
+<link rel="preload" as="script" href="js/video_player.js">
+<link rel="preload" as="script" href="js/end_freeze.js">
+<link rel="preload" as="script" href="js/cursor_idle.js">
+<link rel="preload" as="script" href="js/preview_keys.js">
+<link rel="preload" as="script" href="js/touch_fs_chrome.js">
+<link rel="preload" as="script" href="js/add_talk_data.js">
+<link rel="preload" as="script" href="js/pipeline_stages.js">
+<link rel="preload" as="script" href="js/source_check_view.js">
+<link rel="preload" as="script" href="js/source_accept_yaml.js">
+<link rel="preload" as="script" href="js/source_accept_state.js">
+<link rel="preload" as="script" href="js/source_check_findings.js">
+<link rel="preload" as="script" href="js/pipeline_view.js">
+<link rel="preload" as="script" href="js/shell_version.js">
+<link rel="preload" as="script" href="js/boot_loader.js">
+<link rel="preload" as="script" href="js/talk_actions.js">
+<link rel="preload" as="script" href="js/review_issue.js">
+<link rel="preload" as="script" href="js/passphrase_gate.js">
+<link rel="preload" as="script" href="js/github_auth.js">
+<link rel="preload" as="script" href="js/github_api.js">
+<link rel="preload" as="script" href="js/source_accept_pr.js">
+<link rel="preload" as="script" href="js/pipeline_dispatch.js">
+<link rel="preload" as="script" href="js/add_progress.js">
+<link rel="preload" as="script" href="js/help_videos.js">
+<link rel="preload" as="script" href="js/help_sheet.js">
+<link rel="preload" as="script" href="js/help_admin.js">
+<link rel="preload" as="script" href="js/help_admin_view.js">
+<link rel="preload" as="script" href="js/review_status_live.js">
+<link rel="preload" as="script" href="js/meta_batch.js">
+<link rel="preload" as="script" href="js/edit_sync.js">
+<link rel="preload" as="script" href="js/marker_sync.js">
+<link rel="preload" as="script" href="js/sync_status_view.js">
+<link rel="preload" as="script" href="js/my_work.js">
+<link rel="preload" as="script" href="js/operator.js">
+<link rel="preload" as="script" href="js/manifest_build.js">
+<link rel="preload" as="script" href="js/burn_geometry.js">
+<link rel="preload" as="script" href="js/burn_below.js">
+<link rel="preload" as="script" href="js/burn_video.js">
+<link rel="preload" as="script" href="js/burn_artifact.js">
+<link rel="preload" as="script" href="js/export_menu.js">
+<link rel="preload" as="script" href="js/clip_time.js">
+<link rel="preload" as="script" href="js/float_panel.js">
+<link rel="preload" as="script" href="js/help_mini.js">
+<link rel="preload" as="script" href="js/fs_subs_scale.js">
+<link rel="preload" as="script" href="js/fs_below_layout.js">
+<link rel="preload" as="script" href="js/yt_watch.js">
+<link rel="preload" as="script" href="js/share_link.js">
+<link rel="preload" as="script" href="js/pending_action.js">
+<link rel="preload" as="script" href="js/sticky_offsets.js">
+<link rel="preload" as="script" href="js/view_header.js">
+<link rel="preload" as="script" href="js/preview_resizers.js">
+<link rel="preload" as="script" href="js/sync_player.js">
+<link rel="preload" as="script" href="js/burn_driver.js">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">

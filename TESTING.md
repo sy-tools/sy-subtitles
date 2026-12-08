@@ -146,7 +146,13 @@ and both players: `tests/fixtures/mock_vimeo_player.js`,
 `browser` fixture enforces it (`tests/e2e_offline.py`): a request that leaves
 the machine is cut unless the test routed it, and one to a host outside the
 app's services fails the test. `real_network` (the suite above) lets requests
-through; `third_party_page` tolerates a captured foreign page's own. The two
+through; `third_party_page` tolerates a captured foreign page's own. A
+browser test also fails when the app's page breaks its Content-Security-Policy
+(`tests/e2e_csp.py`) — production cannot report one, so this is where it is
+heard. A host the app really uses goes into the policy in `site/index.html`; a
+test never stands a made-up host in for it. The policy refuses `eval`, so a
+`wait_for_function` predicate is written as a function (`"() => …"`): a bare
+expression Playwright evaluates by `eval()` on every poll. The two
 mocks share one test handle (`window._vimeoPlayer`, `_setTime`, `_fire`, …),
 so a player suite runs over both providers by parametrizing its `page`
 fixture: `@pytest.mark.parametrize("page", PROVIDERS, indirect=True)`

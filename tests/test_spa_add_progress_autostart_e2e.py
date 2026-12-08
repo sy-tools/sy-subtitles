@@ -82,7 +82,7 @@ def _repolled(pg, times=2):
 def _open_choice(pg):
     pg.click(BOX)
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
-    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.wait_for_function("() => document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
 
 
 def _choose(pg):
@@ -216,7 +216,9 @@ def test_a_choice_the_workflow_refuses_at_save_is_not_stored(server, browser):  
     pg.wait_for_selector(BOX, timeout=10000)
     _open_choice(pg)
     pg.click(".sy-modal-btn.primary")
-    pg.wait_for_function("document.getElementById('toast').textContent.includes('reviewer is required')", timeout=5000)
+    pg.wait_for_function(
+        "() => document.getElementById('toast').textContent.includes('reviewer is required')", timeout=5000
+    )
     assert not pg.is_checked(BOX)
     assert _kept(pg) is None
     ctx.close()
@@ -232,7 +234,7 @@ def test_a_browser_that_refuses_to_keep_the_choice_says_so(server, browser):  # 
     _open_choice(pg)
     pg.click(".sy-modal-btn.primary")
     pg.wait_for_function(
-        "['Автозапуск не збережено', 'Auto-start was not saved']"
+        "() => ['Автозапуск не збережено', 'Auto-start was not saved']"
         ".some(t => document.getElementById('toast').textContent.includes(t))",
         timeout=5000,
     )
@@ -294,7 +296,7 @@ def test_a_run_that_already_exists_spends_the_choice_without_a_start(server, bro
     pg.add_init_script(_stored_once())
     pg.goto(f"{server}{SPA_URL}{PROGRESS}")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--failed", timeout=10000)
-    pg.wait_for_function(f"localStorage.getItem({json.dumps(KEY)}) === null", timeout=5000)
+    pg.wait_for_function(f"() => localStorage.getItem({json.dumps(KEY)}) === null", timeout=5000)
     _repolled(pg)
     assert not _dispatches(calls)
     ctx.close()
@@ -422,10 +424,12 @@ def test_a_choice_saved_from_the_keyboard_leaves_the_focus_on_the_checkbox(serve
     pg.focus(BOX)
     pg.keyboard.press("Space")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
-    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.wait_for_function("() => document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     pg.keyboard.press("Enter")
     pg.wait_for_selector(BOX + ":checked", timeout=5000)
-    pg.wait_for_function(f"document.activeElement && document.activeElement.matches({json.dumps(BOX)})", timeout=5000)
+    pg.wait_for_function(
+        f"() => document.activeElement && document.activeElement.matches({json.dumps(BOX)})", timeout=5000
+    )
     ctx.close()
 
 
@@ -434,7 +438,7 @@ def test_the_checkbox_gets_the_focus_back_though_a_poll_redrew_it_under_the_dial
     pg.focus(BOX)
     pg.keyboard.press("Space")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
-    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.wait_for_function("() => document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     pg.evaluate("document.querySelector('#add-progress .add-progress').__old = true")
     whisper = "whisper (" + TALK + ") / whisper (" + TALK + ", {})"
     both_heard = [
@@ -454,10 +458,12 @@ def test_the_checkbox_gets_the_focus_back_though_a_poll_redrew_it_under_the_dial
     ]
     pg.route("**/actions/runs/13/jobs*", lambda r: _json(r, {"jobs": both_heard}))
     pg.evaluate("addProgress.poller.repoll()")
-    pg.wait_for_function("!document.querySelector('#add-progress .add-progress').__old", timeout=5000)
+    pg.wait_for_function("() => !document.querySelector('#add-progress .add-progress').__old", timeout=5000)
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
-    pg.wait_for_function(f"document.activeElement && document.activeElement.matches({json.dumps(BOX)})", timeout=5000)
+    pg.wait_for_function(
+        f"() => document.activeElement && document.activeElement.matches({json.dumps(BOX)})", timeout=5000
+    )
     ctx.close()
 
 
@@ -572,7 +578,7 @@ def test_the_choice_is_taken_and_dispatched_inside_one_held_lock(server, browser
     pg.add_init_script(_stored_once())
     pg.add_init_script(LOCK_SPY)
     pg.goto(f"{server}{SPA_URL}{PROGRESS}")
-    pg.wait_for_function("window.__lock.log.includes('out')", timeout=10000)
+    pg.wait_for_function("() => window.__lock.log.includes('out')", timeout=10000)
     assert pg.evaluate("window.__lock.log") == ["in", "dispatch held=1", "out"]
     assert pg.evaluate("window.__lock.held") == 0
     ctx.close()
@@ -642,9 +648,9 @@ def test_a_view_left_while_the_lock_was_awaited_takes_and_sends_nothing(server, 
     )
     pg.goto(f"{server}{SPA_URL}{PROGRESS}")
     pg.wait_for_selector(STOP_5 + ".add-thread__stop--offer", timeout=10000)
-    pg.wait_for_function("window.__granted.length > 0", timeout=5000)
+    pg.wait_for_function("() => window.__granted.length > 0", timeout=5000)
     pg.evaluate("location.hash = '#/add/progress/2002-02-03_Another-Talk/10'")
-    pg.wait_for_function("addProgress && addProgress.talkId === '2002-02-03_Another-Talk'", timeout=5000)
+    pg.wait_for_function("() => addProgress && addProgress.talkId === '2002-02-03_Another-Talk'", timeout=5000)
     pg.evaluate("window.__granted.splice(0).forEach((grant) => grant())")
     pg.wait_for_timeout(800)
     assert not _dispatches(calls)
@@ -759,7 +765,7 @@ def test_a_settings_read_refused_says_what_could_not_be_read(server, browser):  
     pg.goto(f"{server}{SPA_URL}{PROGRESS}")
     pg.wait_for_selector(BOX, timeout=10000)
     pg.click(BOX)
-    pg.wait_for_function(f"{TOAST}.includes('Resource not accessible')", timeout=5000)
+    pg.wait_for_function(f"() => {TOAST}.includes('Resource not accessible')", timeout=5000)
     toast = pg.evaluate(TOAST)
     assert "файли промови" in toast or "talk’s files" in toast, toast
     assert "Actions" not in toast and "pipeline" not in toast.lower(), "nothing was being started: " + toast
@@ -775,7 +781,7 @@ def test_a_settings_read_with_an_expired_session_signs_out_as_everywhere(server,
     pg.wait_for_selector(BOX, timeout=10000)
     pg.click(BOX)
     pg.wait_for_function(
-        f"['Сесія GitHub недійсна', 'GitHub session invalid'].some((t) => {TOAST}.includes(t))", timeout=5000
+        f"() => ['Сесія GitHub недійсна', 'GitHub session invalid'].some((t) => {TOAST}.includes(t))", timeout=5000
     )
     pg.wait_for_selector('#add-progress a[href="https://github.com/sy-tools/sy-subtitles/pull/9"]', timeout=5000)
     assert pg.evaluate("localStorage.getItem('sy_gh_token')") is None

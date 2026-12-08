@@ -76,7 +76,10 @@ class _Browser:
 
     def new_context(self, **kwargs):
         self.asked.append(kwargs)
-        return type("Context", (), {"route": lambda *a: None, "add_init_script": lambda *a: None})()
+        ignore = lambda *a: None  # noqa: E731
+        return type(
+            "Context", (), {"route": ignore, "add_init_script": ignore, "expose_binding": ignore, "on": ignore}
+        )()
 
 
 def test_every_context_starts_as_the_phone_and_a_test_s_own_choice_wins():

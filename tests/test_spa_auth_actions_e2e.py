@@ -102,7 +102,7 @@ def server():
             "<head>",
             "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';"
             "window.__SY_GH_CLIENT_ID='Iv1.test';"
-            "window.__SY_GH_EXCHANGE_URL='https://oauth-exchange.test/exchange';</script>",
+            "window.__SY_GH_EXCHANGE_URL='https://sy-subtitles-oauth.sy-tools.workers.dev/exchange';</script>",
             1,
         )
         .encode("utf-8")
@@ -288,7 +288,7 @@ def test_take_for_review_assigns_existing_issue(server, browser):
     # Optimistic update: the talk moves out of the default needs-review filter
     # and into the 'mine' chip; following the chip shows the highlighted card.
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -311,7 +311,7 @@ def test_take_for_review_creates_issue_when_none_exists(server, browser):
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -360,7 +360,7 @@ def test_take_for_review_reattaches_to_an_issue_missing_from_the_cache(server, b
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -412,7 +412,7 @@ def test_take_for_review_picks_the_freshest_of_duplicate_issues(server, browser)
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -450,13 +450,13 @@ def test_review_issue_posted_via_api_when_signed_in(server, browser):
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
     pg.goto(f"{server}{SPA_URL}#/review/2001-01-01_Test-Talk")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
     # Edit-sync v2: the "Create Issue" button is data-gh-hide, so it is hidden
     # while signed in (auto-sync replaces the manual flows). The signed-in issue
     # API path still exists — invoke it directly rather than clicking the button.
     assert not pg.locator("#view-review .btn--issue").is_visible()
     pg.evaluate("SPA.createReviewIssue()")
-    pg.wait_for_function("window.__opened.length > 0", timeout=10000)
+    pg.wait_for_function("() => window.__opened.length > 0", timeout=10000)
     posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/issues")]
     assert posts and posts[0]["body"]["title"].startswith("Translation review:")
     assert posts[0]["body"]["labels"] == ["review:pending"]
@@ -473,7 +473,7 @@ def test_signed_out_shows_none_of_the_new_ui(server, browser):
     assert pg.locator(".take-review-btn").count() == 0
     assert pg.locator(".stat-card[data-filter='mine']").count() == 0
     pg.goto(f"{server}{SPA_URL}#/review/2001-01-01_Test-Talk")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
     # The one-button Create-PR control was removed entirely (edit-sync v2).
     assert pg.locator("#btn-create-pr").count() == 0
     # The classic editor flow stays: signed-out users see the editor button.
@@ -499,10 +499,10 @@ def test_take_for_review_failure_recovers_the_button(server, browser):
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
-    pg.wait_for_function("document.getElementById('toast').classList.contains('show')", timeout=5000)
+    pg.wait_for_function("() => document.getElementById('toast').classList.contains('show')", timeout=5000)
     assert "GitHub App" in pg.locator("#toast").text_content()
     pg.wait_for_function(
-        "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
+        "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
         timeout=5000,
     )
     ctx.close()
@@ -522,11 +522,11 @@ def test_take_for_review_ignored_by_github_is_not_reported_as_taken(server, brow
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
-    pg.wait_for_function("document.getElementById('toast').classList.contains('show')", timeout=5000)
+    pg.wait_for_function("() => document.getElementById('toast').classList.contains('show')", timeout=5000)
     assert pg.locator("#toast").text_content() == pg.evaluate("t('review.take_ignored')")
     assert pg.evaluate("reviewStatus.talks['2001-01-01_Test-Talk'].reviewer") is None
     pg.wait_for_function(
-        "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
+        "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
         timeout=5000,
     )
     ctx.close()
@@ -534,14 +534,14 @@ def test_take_for_review_ignored_by_github_is_not_reported_as_taken(server, brow
 
 SHORT_CLAIM_DEADLINE = "window.__SY_CLAIM_TIMEOUT_MS = 400;"
 TAKE_BUTTON_IS_FREE = (
-    "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled"
+    "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled"
 )
 REVIEW_ISSUES_LIST = "**/api.github.com/repos/**/issues?labels=talk-review*"
 
 
 def _wait_for_timeout_toast(pg):
     pg.wait_for_function(
-        "document.getElementById('toast').classList.contains('show')"
+        "() => document.getElementById('toast').classList.contains('show')"
         " && document.getElementById('toast').textContent === t('review.take_timeout')",
         timeout=5000,
     )
@@ -638,7 +638,7 @@ def test_a_retry_after_a_create_that_timed_out_claims_the_issue_github_did_creat
 
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "reviewStatus.talks['2001-01-01_Test-Talk'] && reviewStatus.talks['2001-01-01_Test-Talk'].reviewer === 'tester'",
+        "() => reviewStatus.talks['2001-01-01_Test-Talk'] && reviewStatus.talks['2001-01-01_Test-Talk'].reviewer === 'tester'",
         timeout=5000,
     )
     assert [p["url"].rsplit("/repos/sy-tools/sy-subtitles", 1)[1] for p in posts] == [
@@ -655,7 +655,7 @@ def test_signed_in_review_hides_editor_and_has_no_create_pr(server, browser):
     there is no Create-PR button at all."""
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
     pg.goto(f"{server}{SPA_URL}#/review/2001-01-01_Test-Talk")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
     assert pg.locator("#btn-create-pr").count() == 0
     assert pg.locator("#btn-review-editor").count() == 1
     assert not pg.locator("#btn-review-editor").is_visible()
@@ -712,7 +712,7 @@ def test_add_talk_creates_pr_when_signed_in(server, browser):
     pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
     pg.click("#add-form button[type='submit']")
-    pg.wait_for_function("location.hash === '#/add/progress/2002-02-02_Brand-New-Talk/9'", timeout=10000)
+    pg.wait_for_function("() => location.hash === '#/add/progress/2002-02-02_Brand-New-Talk/9'", timeout=10000)
 
     put = next(c for c in calls if c["method"] == "PUT")
     assert put["url"].split("?")[0].endswith("/contents/talks/2002-02-02_Brand-New-Talk/meta.yaml")
@@ -764,12 +764,12 @@ def test_add_talk_waits_for_the_index_before_it_can_submit(server, browser, inde
     payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/2002/02/02/new/"})
     pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
-    pg.wait_for_function("document.getElementById('add-preview').textContent.includes('Brand New Talk')")
+    pg.wait_for_function("() => document.getElementById('add-preview').textContent.includes('Brand New Talk')")
 
     assert pg.locator("#add-submit").is_disabled()
     assert held, "the add form must ask for the index"
     held[0].fulfill(status=index_answer, content_type="application/json", body=json.dumps(MOCK_TREE))
-    pg.wait_for_function("!document.getElementById('add-submit').disabled", timeout=10000)
+    pg.wait_for_function("() => !document.getElementById('add-submit').disabled", timeout=10000)
     ctx.close()
 
 
@@ -833,7 +833,7 @@ def test_mine_filter_groups_started_work_with_separator(server, browser):
     pg.goto(f"{server}{SPA_URL}")
     # The creator query resolves async after first render — wait for the union count.
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '2'",
         timeout=10000,
     )
@@ -895,7 +895,7 @@ def test_expert_mode_shows_badges_and_counts_closed_items(server, browser):
     assert _mine_chip_num(pg) == "0"
     pg.evaluate("SPA.toggleExpert()")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
         timeout=5000,
     )
     # Badges show on any filter in expert mode — visible before entering 'mine'.
@@ -940,7 +940,7 @@ def test_mine_excludes_approved_talks_in_normal_mode(server, browser):
     assert _mine_chip_num(pg) == "0"
     pg.evaluate("SPA.toggleExpert()")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
         timeout=5000,
     )
     ctx.close()
@@ -984,7 +984,7 @@ def test_my_work_fetch_failure_falls_back_to_assigned_only(server, browser):
     )
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
         timeout=10000,
     )
@@ -1219,7 +1219,9 @@ def test_a_card_start_stays_busy_through_a_re_render_and_opens_one_dialog(server
     pg.wait_for_selector(busy, timeout=5000)
     pg.evaluate("document.querySelector('.pipe-run-btn').__old = true")
     pg.fill("#search-input", "Test")
-    pg.wait_for_function("!!document.querySelector('.pipe-run-btn') && !document.querySelector('.pipe-run-btn').__old")
+    pg.wait_for_function(
+        "() => !!document.querySelector('.pipe-run-btn') && !document.querySelector('.pipe-run-btn').__old"
+    )
     assert pg.locator(".pipe-run-btn").count() == 1
     assert pg.locator(busy).count() == 1, "the card drawn by the keystroke shows the start under way"
     _answer_runs(held, [])
@@ -1295,7 +1297,7 @@ def test_a_start_that_ends_leaves_the_focus_in_another_open_dialog(server, brows
     pg.wait_for_selector("#other-input", timeout=5000)
     # SPA.confirm focuses its own button on a timer; focusing the input before it fires loses the focus to it.
     pg.wait_for_function(
-        "document.activeElement && document.activeElement.closest('.sy-modal')"
+        "() => document.activeElement && document.activeElement.closest('.sy-modal')"
         " && document.activeElement.closest('.sy-modal').contains(document.getElementById('other-input'))"
     )
     pg.focus("#other-input")

@@ -435,7 +435,7 @@ def focus_player_frame(page):
         frame.onload = () => { frame.contentDocument.querySelector('button').focus(); resolve(); };
         document.querySelector('#view-preview .video-wrap').appendChild(frame);
     })""")
-    page.wait_for_function("document.activeElement.tagName === 'IFRAME'")
+    page.wait_for_function("() => document.activeElement.tagName === 'IFRAME'")
 
 
 def keys_away_ringed(page):
@@ -494,14 +494,14 @@ def overlay_at(page, sec):
 def subtitles_loaded(page):
     """The SRT is fetched after the player is built: #mock-player can be on
     screen before any cue is."""
-    page.wait_for_function("window.previewState && previewState.subtitles && previewState.subtitles.length > 0")
+    page.wait_for_function("() => window.previewState && previewState.subtitles && previewState.subtitles.length > 0")
 
 
 def player_settled(page):
     """ready() brings the video's shape and length later, and either can move
     what a test set up before them."""
     page.wait_for_function(
-        "previewState._duration !== undefined"
+        "() => previewState._duration !== undefined"
         " && document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') !== ''"
     )
 
@@ -542,7 +542,7 @@ def fs_band_settled(page):
 def review_loaded(page):
     """switchReviewMode and switchSrtLang show the status line while they fetch
     and hide it once the grid is drawn from what came back."""
-    page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
+    page.wait_for_function("() => document.getElementById('review-status').style.display === 'none'")
 
 
 def spa_confirm_accept(page):
@@ -647,12 +647,12 @@ class TestPreviewView:
         # real transition, not the empty overlay the page starts with.
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         # Move the playhead into the gap without emitting a timeupdate.
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === ''",
+            "() => document.getElementById('subtitle-overlay').textContent === ''",
         )
 
     def test_overlay_height_held_through_gap(self, server, page):
@@ -666,14 +666,14 @@ class TestPreviewView:
         page.evaluate("document.getElementById('subtitle-overlay').style.maxWidth = '70px'")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         page.wait_for_timeout(300)  # let the height settle
         h_text = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         # Into the gap (no timeupdate) — overlay blanks but must keep its height.
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === ''",
+            "() => document.getElementById('subtitle-overlay').textContent === ''",
         )
         page.wait_for_timeout(300)  # past any height transition
         h_gap = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
@@ -689,7 +689,7 @@ class TestPreviewView:
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         h = page.evaluate("document.getElementById('subtitle-overlay').style.getPropertyValue('height')")
         assert h.endswith("px"), f"fullscreen should pin an explicit px height, got {h!r}"
@@ -709,7 +709,7 @@ class TestPreviewView:
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         page.set_viewport_size({"width": 390, "height": 844})
         # Not a fixed sleep: the repin waits for the next animation frame, and
@@ -747,7 +747,7 @@ class TestPreviewView:
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         page.evaluate("document.getElementById('view-preview').style.setProperty('--preview-aspect', '4 / 3')")
         overlay_pin_matches_text(page)
@@ -785,7 +785,7 @@ class TestPreviewView:
         }""")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         page.wait_for_timeout(300)
         in_fallback = page.evaluate("parseFloat(document.getElementById('subtitle-overlay').style.height)")
@@ -811,7 +811,7 @@ class TestPreviewView:
         self._goto_preview(server, page)
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         h = page.evaluate("document.getElementById('subtitle-overlay').style.getPropertyValue('height')")
         assert h == "", f"embedded should not pin a height, got {h!r}"
@@ -830,13 +830,13 @@ class TestPreviewView:
         page.evaluate("document.getElementById('subtitle-overlay').style.maxWidth = '70px'")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         fs_band_settled(page)
         h_text = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === ''",
+            "() => document.getElementById('subtitle-overlay').textContent === ''",
         )
         overlay_transitions_done(page)
         h_gap = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
@@ -851,11 +851,11 @@ class TestPreviewView:
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').style.getPropertyValue('height').endsWith('px')",
+            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height').endsWith('px')",
         )
         page.evaluate("document.getElementById('view-preview').classList.remove('fs-mode')")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').style.getPropertyValue('height') === ''",
+            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') === ''",
         )
 
     @pytest.mark.mobile
@@ -865,12 +865,12 @@ class TestPreviewView:
         self._goto_preview(server, page)
         page.evaluate("window._vimeoPlayer._setTime(2)")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         # Scrub into block 2 (6..10s) by setting the raw field — no event fired.
         page.evaluate("window._vimeoPlayer._currentTime = 7")
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').textContent !== 'Перший субтитр'"
+            "() => document.getElementById('subtitle-overlay').textContent !== 'Перший субтитр'"
             " && document.getElementById('subtitle-overlay').textContent !== ''",
         )
 
@@ -900,7 +900,7 @@ class TestPreviewView:
 class TestReviewView:
     def _goto_review(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.en').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
 
     def test_loads(self, server, page):
         self._goto_review(server, page)
@@ -957,21 +957,21 @@ class TestDirectNavigation:
     def test_direct_review_loads_manifest(self, server, page):
         """Navigating directly to review URL should load manifest automatically."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.en').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
         cache = page.evaluate("localStorage.getItem('sy_tree_cache__main')")
         assert cache is not None
 
     def test_direct_review_shows_title(self, server, page):
         """Direct review navigation should show talk title."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.en').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
         title = page.locator("#r-title").text_content()
         assert "Test Talk" in title
 
     def test_direct_review_shows_content(self, server, page):
         """Direct review navigation should display transcript paragraphs."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.en').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
         en = page.locator(".cell.en").count()
         uk = page.locator(".cell.uk").count()
         assert en == 2
@@ -1173,7 +1173,7 @@ class TestMarkers:
         paused = page.evaluate("window._vimeoPlayer._paused")
         assert paused is not False
         page.keyboard.press("Space")
-        page.wait_for_function("window._vimeoPlayer._paused === false")
+        page.wait_for_function("() => window._vimeoPlayer._paused === false")
         paused = page.evaluate("window._vimeoPlayer._paused")
         assert paused is False
 
@@ -1345,7 +1345,7 @@ class TestPreviewMarkHotkeys:
         # Not by blurring the frame: WebKit leaves focus inside a frame whose
         # element is blurred.
         page.evaluate("window.focus()")
-        page.wait_for_function("!document.getElementById('fs-capture-dot').hasAttribute('data-keys-away')")
+        page.wait_for_function("() => !document.getElementById('fs-capture-dot').hasAttribute('data-keys-away')")
         assert dot.get_attribute("data-keys-away") is None
 
     def test_capture_dot_ring_leaves_with_fullscreen(self, server, page):
@@ -1514,14 +1514,14 @@ class TestFullscreenMode:
             "document.getElementById('mock-player').replaceWith(Object.assign(document.createElement('iframe'), {id: 'vimeo-player'}))"
         )
         page.evaluate(f"location.hash = '#/preview/2001-01-01_Test-Talk/{slug}'")
-        page.wait_for_function(f"window.previewState && previewState.videoSlug === {slug!r}", timeout=10000)
+        page.wait_for_function(f"() => window.previewState && previewState.videoSlug === {slug!r}", timeout=10000)
 
     def _aspect(self, page):
         return page.evaluate("document.getElementById('view-preview').style.getPropertyValue('--preview-aspect')")
 
     def _wait_aspect(self, page, want):
         page.wait_for_function(
-            f"document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === {want!r}",
+            f"() => document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === {want!r}",
             timeout=5000,
         )
 
@@ -1564,7 +1564,7 @@ class TestFullscreenMode:
         self._goto_preview(server, page)
         self._switch_video(page, "Test-Video-2")
         self._switch_video(page, "Test-Video")
-        page.wait_for_function("window.__mockPlayers.length === 3 && window.__mockPlayers[2]._settle")
+        page.wait_for_function("() => window.__mockPlayers.length === 3 && window.__mockPlayers[2]._settle")
         page.evaluate("window.__mockPlayers[2]._settle.resolve()")
         self._wait_aspect(page, "640 / 480")
 
@@ -1577,7 +1577,7 @@ class TestFullscreenMode:
         """Loaded when the preview opens, not when fullscreen first lays a cue
         out in it — else that cue is drawn in the fallback first."""
         self._goto_preview(server, page)
-        page.wait_for_function("document.fonts.check('16px \"SY Subtitle Serif\"')", timeout=5000)
+        page.wait_for_function("() => document.fonts.check('16px \"SY Subtitle Serif\"')", timeout=5000)
 
     @pytest.mark.mobile
     def test_fs_mode_subtitle_still_syncs(self, server, page):
@@ -1674,7 +1674,7 @@ class TestFullscreenMode:
                 function bgFor(theme) {
                     document.documentElement.setAttribute('data-theme', theme);
                     var probe = document.createElement('iframe');
-                    probe.src = 'x';  // non-empty: avoid the transparent override
+                    probe.src = 'https://player.vimeo.com/video/1';  // non-empty: avoid the transparent override
                     wrap.appendChild(probe);
                     var bg = getComputedStyle(probe).backgroundColor;
                     probe.remove();
@@ -1695,7 +1695,7 @@ class TestReviewModeToggle:
         goto_spa(page, server)
         page.evaluate("localStorage.setItem('sy_expert_mode', '1'); expertMode = true; applyExpertMode();")
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell').length > 0", timeout=10000)
 
     def test_switch_review_mode_function_exists(self, server, page):
         """SPA.switchReviewMode should be defined."""
@@ -1738,7 +1738,7 @@ class TestReviewModeToggle:
         page.evaluate("localStorage.removeItem('sy_expert_mode')")
         page.goto(f"{server}{SPA_URL}#/review/2001-01-01_Test-Talk")
         page.wait_for_function(
-            "reviewState && reviewState.rightParas && reviewState.rightParas.length > 0",
+            "() => reviewState && reviewState.rightParas && reviewState.rightParas.length > 0",
             timeout=10000,
         )
         visible = page.evaluate("""() => {
@@ -2018,7 +2018,7 @@ class TestReviewCellStructure:
 
     def _goto_review(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
 
     def test_label_is_outside_editable_area(self, server, page):
         """Cell label (P1, timecode) should not be inside contentEditable element."""
@@ -2073,7 +2073,7 @@ class TestReviewEditing:
 
     def _goto_review(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
 
     def test_edit_marks_cell(self, server, page):
         """Editing a UK cell should add 'edited' class."""
@@ -2144,11 +2144,11 @@ class TestSearchFilter:
         assert before >= 1
         # Search for something not matching
         page.fill("#search-input", "xyznonexistent")
-        page.wait_for_function("document.querySelectorAll('.talk-item').length === 0")
+        page.wait_for_function("() => document.querySelectorAll('.talk-item').length === 0")
         assert page.locator(".talk-item").count() == 0
         # Search matching Test Talk
         page.fill("#search-input", "Test Talk")
-        page.wait_for_function("document.querySelectorAll('.talk-item').length >= 1")
+        page.wait_for_function("() => document.querySelectorAll('.talk-item').length >= 1")
         assert page.locator(".talk-item").count() >= 1
 
     def test_normal_all_shows_reviewable_only(self, server, page):
@@ -2212,7 +2212,9 @@ class TestSearchFilter:
         goto_spa(page, server)
         page.wait_for_selector(".talk-item", timeout=10000)
         page.fill("#search-input", "Test")
-        page.wait_for_function("document.querySelector(\".stat-card[data-filter='all']\").textContent.includes('/')")
+        page.wait_for_function(
+            "() => document.querySelector(\".stat-card[data-filter='all']\").textContent.includes('/')"
+        )
         # All card shows filtered/total with slash when search is active
         all_card = page.locator(".stat-card[data-filter='all']")
         text = all_card.text_content()
@@ -2250,13 +2252,13 @@ class TestHashNavigation:
         goto_spa(page, server)
         page.wait_for_selector(".talk-item", timeout=10000)
         page.click("a.review-link")
-        page.wait_for_function("document.querySelectorAll('.cell.en').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
         assert "active" in (page.locator("#view-review").get_attribute("class") or "")
 
     def test_back_link_from_review(self, server, page):
         """Back link from review should return to index."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.en').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
         page.click("#view-review a[href='#/']")
         page.wait_for_selector(".talk-item", timeout=10000)
         assert "active" in (page.locator("#view-index").get_attribute("class") or "")
@@ -2270,7 +2272,7 @@ class TestHashNavigation:
     def test_page_title_updates_review(self, server, page):
         """Page title should update for review view."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.en').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
         assert "Review" in page.title()
 
     def test_page_title_index(self, server, page):
@@ -3066,7 +3068,7 @@ class TestTranscriptSelector:
         page.wait_for_selector("#transcript-dropdown-left.open", timeout=5000)
         page.locator("#transcript-dropdown-left div", has_text="Hindi").click()
         page.wait_for_function(
-            "document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
+            "() => document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
             timeout=10000,
         )
         left_text = page.locator(".cell.en").first.text_content()
@@ -3076,7 +3078,7 @@ class TestTranscriptSelector:
         """?left=hi&right=uk in hash sets correct languages."""
         goto_spa(page, server, hash="#/review/2001-01-01_Test-Talk?left=hi&right=uk")
         page.wait_for_function(
-            "document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
+            "() => document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
             timeout=10000,
         )
         assert page.evaluate("reviewState.leftLang") == "hi"
@@ -3089,7 +3091,7 @@ class TestTranscriptSelector:
         page.wait_for_selector("#transcript-dropdown-left.open", timeout=5000)
         page.locator("#transcript-dropdown-left div", has_text="Hindi").click()
         page.wait_for_function(
-            "document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
+            "() => document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
             timeout=10000,
         )
         assert "left=hi" in page.url
@@ -3106,7 +3108,7 @@ class TestTranscriptSelector:
         page.wait_for_selector("#transcript-dropdown-left.open", timeout=5000)
         page.locator("#transcript-dropdown-left div", has_text="Hindi").click()
         page.wait_for_function(
-            "document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
+            "() => document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
             timeout=10000,
         )
         assert page.locator(".sy-modal").count() == 0
@@ -3119,7 +3121,7 @@ class TestTranscriptSelector:
         page.wait_for_selector("#transcript-dropdown-left.open", timeout=5000)
         page.locator("#transcript-dropdown-left div", has_text="Hindi").click()
         page.wait_for_function(
-            "document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
+            "() => document.querySelector('.cell.en') && document.querySelector('.cell.en').textContent.indexOf('पहला') !== -1",
             timeout=10000,
         )
         # No SPA modal should have appeared during the switch.
@@ -3157,7 +3159,7 @@ class TestTranscriptSelector:
         page.set_viewport_size({"width": 375, "height": 800})
         goto_spa(page, server)
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell').length > 0", timeout=10000)
         # Both .cell.en and .cell.uk should be visible (non-zero box)
         en_visible = page.evaluate("""() => {
             var el = document.querySelector('.cell.en');
@@ -3191,7 +3193,7 @@ class TestTranscriptSelector:
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
         # Wait for real transcripts (not skeleton cells).
         page.wait_for_function(
-            "reviewState && reviewState.rightParas && reviewState.rightParas.length > 0",
+            "() => reviewState && reviewState.rightParas && reviewState.rightParas.length > 0",
             timeout=10000,
         )
         orig = page.evaluate("reviewState.rightParas[0]")
@@ -3212,7 +3214,7 @@ class TestTranscriptSelector:
         P1/P2/timecode + 'editable' together."""
         goto_spa(page, server)
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         info = page.evaluate("""() => {
             var text = document.querySelector('.cell-text');
             if (!text) return null;
@@ -3234,7 +3236,7 @@ class TestTranscriptSelector:
         keyboard: tabindex=0, role=button, and Enter/Space should toggle."""
         goto_spa(page, server)
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell').length > 0", timeout=10000)
         # Both headers should have role=button and tabindex=0
         attrs = page.evaluate("""() => {
             var lh = document.getElementById('col-header-left');
@@ -3309,7 +3311,7 @@ class TestRealTranscriptRoundTrip:
         goto_spa(page, server)
         page.evaluate("localStorage.setItem('sy_expert_mode', '1'); expertMode = true; applyExpertMode();")
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
 
     @pytest.mark.parametrize("fixture", REAL_TRANSCRIPT_FIXTURES)
     def test_no_edits_clipboard_byte_identical(self, server, page, fixture):
@@ -3431,7 +3433,7 @@ def _goto_preview_video(page, server, video_slug="Test-Video"):
     page.goto(f"{server}{SPA_URL}?_r={video_slug}#/preview/2001-01-01_Test-Talk/{video_slug}")
     page.wait_for_selector("#mock-player", state="visible", timeout=10000)
     page.wait_for_function(
-        f"window.previewState && window.previewState.videoSlug === {video_slug!r}",
+        f"() => window.previewState && window.previewState.videoSlug === {video_slug!r}",
         timeout=10000,
     )
     page.wait_for_timeout(300)
@@ -3728,7 +3730,7 @@ class TestPreviewEditMode:
         _goto_preview_video(page, server)
         # Wait until the SRT-dependent re-render finishes.
         page.wait_for_function(
-            "document.querySelectorAll('.edit-item').length > 0",
+            "() => document.querySelectorAll('.edit-item').length > 0",
             timeout=5000,
         )
         rows = page.locator(".edit-item").count()
@@ -4095,7 +4097,7 @@ class TestPreviewEditMode:
         self._install_multi_lang_tree(page)
         _goto_preview_video(page, server)
         page.evaluate("SPA.switchSubLang('en')")
-        page.wait_for_function("previewState.srtLang === 'en'", timeout=5000)
+        page.wait_for_function("() => previewState.srtLang === 'en'", timeout=5000)
 
         self._switch_to_edit(page)
         _seek_with_srt(page, 2)
@@ -4138,7 +4140,7 @@ class TestPreviewEditMode:
         self._install_multi_lang_tree(page, en_body=en_with_bom)
         _goto_preview_video(page, server)
         page.evaluate("SPA.switchSubLang('en')")
-        page.wait_for_function("previewState.srtLang === 'en'", timeout=5000)
+        page.wait_for_function("() => previewState.srtLang === 'en'", timeout=5000)
 
         self._switch_to_edit(page)
         _seek_with_srt(page, 2)
@@ -4191,7 +4193,7 @@ class TestPreviewEditMode:
 
         # Switch to EN — edits for EN should be empty.
         page.evaluate("SPA.switchSubLang('en')")
-        page.wait_for_function("previewState.srtLang === 'en'", timeout=5000)
+        page.wait_for_function("() => previewState.srtLang === 'en'", timeout=5000)
 
         page.evaluate(
             "window._clipText = null;"
@@ -4303,7 +4305,7 @@ class TestPreviewEditMode:
 def _seek_with_srt(page, sec):
     """Mark and Edit act on the loaded SRT and on the time the overlay loop
     last read; both land after the player shows, later still on a loaded runner."""
-    page.wait_for_function("previewState.subtitles.length > 0")
+    page.wait_for_function("() => previewState.subtitles.length > 0")
     drawn_at(page, sec)
 
 
@@ -4332,7 +4334,7 @@ class TestSubtitleLangPerTalk:
         page.goto(f"{server}/index.html?_=1#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.wait_for_function(
-            "window.previewState && window.previewState.videoSlug === 'Test-Video'",
+            "() => window.previewState && window.previewState.videoSlug === 'Test-Video'",
             timeout=10000,
         )
         page.evaluate("localStorage.setItem('sy_srt_lang_2001-01-01_Test-Talk', 'uk')")
@@ -4341,7 +4343,7 @@ class TestSubtitleLangPerTalk:
         page.goto(f"{server}/index.html?_=2#/preview/2001-01-01_Test-Talk/Test-Video-2")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.wait_for_function(
-            "window.previewState && window.previewState.videoSlug === 'Test-Video-2'",
+            "() => window.previewState && window.previewState.videoSlug === 'Test-Video-2'",
             timeout=10000,
         )
         lang = page.evaluate("window.previewState && window.previewState.srtLang")
@@ -4355,7 +4357,7 @@ class TestSubtitleLangPerTalk:
         page.goto(f"{server}/index.html?_=3#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         page.wait_for_function(
-            "window.previewState && window.previewState.videoSlug === 'Test-Video'",
+            "() => window.previewState && window.previewState.videoSlug === 'Test-Video'",
             timeout=10000,
         )
         lang = page.evaluate("window.previewState && window.previewState.srtLang")
@@ -4402,16 +4404,16 @@ class TestReviewSrtLangDropdowns:
         goto_spa(page, server)
         page.evaluate("localStorage.setItem('sy_expert_mode', '1'); expertMode = true; applyExpertMode();")
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell').length > 0", timeout=10000)
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-        page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
+        page.wait_for_function("() => document.getElementById('review-status').style.display === 'none'")
 
     def test_manifest_has_src_srt_langs(self, server, page):
         """buildManifest should populate _srcSrtLangs from source/*.srt."""
         self._install_tree(page)
         goto_spa(page, server)
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell').length > 0", timeout=10000)
         src_langs = page.evaluate(
             "manifest.talks.find(t => t.id === '2001-01-01_Test-Talk')._srcSrtLangs['Test-Video']"
         )
@@ -4422,7 +4424,7 @@ class TestReviewSrtLangDropdowns:
         self._install_tree(page)
         goto_spa(page, server)
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell').length > 0", timeout=10000)
         final_langs = page.evaluate("manifest.talks.find(t => t.id === '2001-01-01_Test-Talk')._srtLangs['Test-Video']")
         assert sorted(final_langs) == ["en", "uk"]
 
@@ -4450,7 +4452,7 @@ class TestReviewSrtLangDropdowns:
         """switchSrtLang should save choice to localStorage."""
         self._goto_review_srt(server, page)
         page.evaluate("SPA.switchSrtLang('right', 'en')")
-        page.wait_for_function("document.getElementById('review-status').style.display === 'none'")
+        page.wait_for_function("() => document.getElementById('review-status').style.display === 'none'")
         saved = page.evaluate("localStorage.getItem('sy_review_srt_right_2001-01-01_Test-Talk')")
         assert saved == "en"
 
@@ -4550,10 +4552,10 @@ class TestReviewSrtLeftColumnPrefersFinal:
         goto_spa(page, server)
         page.evaluate("localStorage.setItem('sy_expert_mode', '1'); expertMode = true; applyExpertMode();")
         page.evaluate(f"location.hash = '#/review/{self.TALK}'")
-        page.wait_for_function("document.querySelectorAll('.cell').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell').length > 0", timeout=10000)
         page.evaluate(f"SPA.switchReviewMode('srt', '{video}')")
         page.wait_for_function(
-            "reviewState.mode === 'srt' && reviewState.alignedRows && reviewState.alignedRows.length > 0",
+            "() => reviewState.mode === 'srt' && reviewState.alignedRows && reviewState.alignedRows.length > 0",
             timeout=10000,
         )
         return en_requests
@@ -4580,10 +4582,10 @@ class TestReviewSrtLeftColumnPrefersFinal:
         self._open_srt_review(server, page, self.HINDI_FINAL_ENGLISH_SOURCE)
         assert self._left_header(page) == "English (source) \u25be"
         page.evaluate("SPA.switchSrtLang('left', 'hi')")
-        page.wait_for_function("reviewState.srtLeftLang === 'hi'", timeout=10000)
+        page.wait_for_function("() => reviewState.srtLeftLang === 'hi'", timeout=10000)
         assert self._left_header(page) == "Hindi (final) \u25be"
         page.evaluate("SPA.switchSrtLang('left', 'en')")
-        page.wait_for_function("reviewState.srtLeftLang === 'en'", timeout=10000)
+        page.wait_for_function("() => reviewState.srtLeftLang === 'en'", timeout=10000)
         assert self._left_header(page) == "English (source) \u25be"
 
     def test_corrected_file_is_shown_instead_of_the_download(self, server, page):
@@ -4609,7 +4611,7 @@ class TestReviewSrtLeftColumnPrefersFinal:
         requests = self._open_srt_review(server, page, self.BOTH)
         del requests[:]
         page.evaluate("SPA.switchSrtLang('left', 'en')")
-        page.wait_for_function("document.getElementById('review-status').style.display === 'none'", timeout=10000)
+        page.wait_for_function("() => document.getElementById('review-status').style.display === 'none'", timeout=10000)
         assert len(requests) == 1 and f"/{self.BOTH}/final/en.srt?v={self.FINAL_EN_SHA}" in requests[0]
         assert "Corrected English block" in self._left_text(page)
 
@@ -4834,7 +4836,7 @@ class TestAddTalkForm:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_function("addTalkIndexPending === false")
+        page.wait_for_function("() => addTalkIndexPending === false")
 
     def test_form_prefilled_from_bookmarklet_data(self, server, page):
         self._open_add_form(page, server)
@@ -4889,7 +4891,7 @@ class TestAddTalkForm:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_function("addTalkIndexPending === false")
+        page.wait_for_function("() => addTalkIndexPending === false")
 
         yaml_text = page.locator("#add-preview").text_content()
         # The colon-bearing video title must be quoted in the rendered preview.
@@ -4929,7 +4931,7 @@ class TestAddTalkForm:
         self._open_add_form(page, server)
         page.evaluate(CAPTURE_SUBMIT_JS)
         page.click('#add-form button[type="submit"]')
-        page.wait_for_function("window._submitted.length === 1")
+        page.wait_for_function("() => window._submitted.length === 1")
         assert page.evaluate("window._submitted[0].files[0].path") == "talks/2020-05-05_My-Test-Talk/meta.yaml"
 
 
@@ -5157,7 +5159,7 @@ class TestBookmarkletExtraction:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_function("addTalkIndexPending === false")
+        page.wait_for_function("() => addTalkIndexPending === false")
         meta = yaml.safe_load(page.locator("#add-preview").text_content())
         yt, vimeo = meta["videos"]
         assert yt["video_ref"].startswith("r2") and vimeo["video_ref"].startswith("r1"), meta["videos"]
@@ -5194,7 +5196,7 @@ class TestBookmarkletExtraction:
         sign_in_as_writer(page)
         page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
-        page.wait_for_function("addTalkIndexPending === false")
+        page.wait_for_function("() => addTalkIndexPending === false")
         preview = page.locator("#add-preview")
         old_ref = yaml.safe_load(preview.text_content())["videos"][0]["video_ref"]
         errors = page.locator("#add-videos .add-video-url-error")
@@ -5382,7 +5384,7 @@ class TestTranscriptVideoSync:
     def _goto_review(self, server, page):
         self._patch_matching_fixtures(page)
         goto_spa(page, server, f"#/review/{self.TALK_ID}")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
 
     def test_show_video_btn_visible_in_transcript_mode(self, server, page):
         self._goto_review(server, page)
@@ -5410,7 +5412,7 @@ class TestTranscriptVideoSync:
         page.click("#btn-sync-player")
         page.wait_for_timeout(100)
         page.click('#video-picker-dropdown div[data-slug="Test-Video"]')
-        page.wait_for_function("document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
+        page.wait_for_function("() => document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
         # First paragraph maps to SRT block 1 → 1000ms start.
         first_uk_ms = page.locator(".cell.uk[data-ms-start]").first.get_attribute("data-ms-start")
         assert first_uk_ms == "1000"
@@ -5420,7 +5422,7 @@ class TestTranscriptVideoSync:
         page.click("#btn-sync-player")
         page.wait_for_timeout(100)
         page.click('#video-picker-dropdown div[data-slug="Test-Video-2"]')
-        page.wait_for_function("document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
+        page.wait_for_function("() => document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
         stored = page.evaluate(f"localStorage.getItem('sy_review_transcript_video_{self.TALK_ID}')")
         assert stored == "Test-Video-2"
 
@@ -5455,7 +5457,7 @@ class TestTranscriptVideoSync:
         page.click("#btn-sync-player")
         page.wait_for_timeout(100)
         page.click('#video-picker-dropdown div[data-slug="Test-Video"]')
-        page.wait_for_function("document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
+        page.wait_for_function("() => document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
         first_label = page.locator(".cell.uk .cell-label").first.text_content()
         # Label should include the paragraph id AND a timecode derived from SRT.
         assert "P1" in first_label
@@ -5486,7 +5488,7 @@ class TestTranscriptVideoSync:
         goto_spa(page, server, f"#/review/{self.TALK_ID}")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         # And paragraph cells carry data-ms-start → mapping actually ran.
-        page.wait_for_function("document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
+        page.wait_for_function("() => document.querySelector('.cell.uk[data-ms-start]') !== null", timeout=5000)
 
     def test_label_resets_to_plain_after_render_without_video(self, server, page):
         """Before any video is picked, labels stay plain P1/P2/... (no times)."""
@@ -5503,12 +5505,12 @@ class TestStickyHeaders:
 
     def _goto_review(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
 
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_function("previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
+        page.wait_for_function("() => previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
 
     def test_freshness_bar_is_sticky(self, server, page):
         self._goto_review(server, page)
@@ -5626,7 +5628,7 @@ class TestPreviewOnPhone:
         page.set_viewport_size({"width": width, "height": height})
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_function("previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
+        page.wait_for_function("() => previewState.subtitles.length > 0 && typeof previewState.lastSec === 'number'")
 
     def test_video_box_is_no_taller_than_the_width_allows(self, server, page):
         self._goto_preview(server, page, 390, 844)
@@ -5682,7 +5684,7 @@ class TestStickyHeaderWithSyncPlayer:
 
     def _goto_review(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
 
     def test_view_header_visible_when_sync_player_open(self, server, page):
         self._goto_review(server, page)
@@ -5768,7 +5770,7 @@ class TestUkrainianPlurals:
     def test_confirm_revert_all_uses_correct_form(self, server, page):
         """Single edit → confirm mentions 'редагування' (not 'редагувань')."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         self._force_lang(page, "uk")
         cell = page.locator(".cell.uk .cell-text").first
         cell.click()
@@ -5927,7 +5929,7 @@ class TestFullscreenCursorIdle:
         page.set_viewport_size({"width": width, "height": height})
         self._goto_preview(server, page)
         page.wait_for_function(
-            "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
         )
         self._set_fs(page, True)
 
@@ -5976,7 +5978,7 @@ class TestFullscreenCursorIdle:
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
         page.wait_for_function(
-            "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
         )
         self._set_fs(page, True)
         r = page.evaluate(
@@ -6000,7 +6002,7 @@ class TestFullscreenCursorIdle:
         page.set_viewport_size({"width": 800, "height": 900})
         self._goto_preview(server, page)
         page.wait_for_function(
-            "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
         )
         self._set_fs(page, True)
         r = page.evaluate(
@@ -6143,7 +6145,7 @@ class TestFullscreenCursorIdle:
     def test_blind_click_toggles_playback_and_shows_the_cursor(self, server, page):
         self._playing_hidden(server, page)
         page.mouse.click(301, 300)
-        page.wait_for_function("window._vimeoPlayer._paused === true")
+        page.wait_for_function("() => window._vimeoPlayer._paused === true")
         assert self._state(page) == "visible"
 
     def test_double_click_leaves_fullscreen_and_keeps_playing(self, server, page):
@@ -6346,7 +6348,7 @@ class TestFullscreenCursorIdle:
     def test_press_after_the_shield_came_back_by_an_event_is_an_ordinary_click(self, server, page):
         self._back_with_player_focused(server, page, "event")
         page.mouse.click(300, 300)
-        page.wait_for_function("window._vimeoPlayer._paused === true")
+        page.wait_for_function("() => window._vimeoPlayer._paused === true")
         assert page.evaluate("document.activeElement.id") != "focus-probe"
 
     def test_first_press_after_the_shield_came_back_by_timeout_only_closes_menus(self, server, page):
@@ -6395,9 +6397,9 @@ class TestFullscreenCursorIdle:
         page.evaluate("SPA.toggleFullscreen()")
         assert self._state(page) == "visible"
         # Toggling back before requestFullscreen settles races syncFsMode.
-        page.wait_for_function("!!document.fullscreenElement")
+        page.wait_for_function("() => !!document.fullscreenElement")
         page.evaluate("SPA.toggleFullscreen()")
-        page.wait_for_function("!document.fullscreenElement")
+        page.wait_for_function("() => !document.fullscreenElement")
         assert self._state(page) == "off"
 
     _HOVER_STUB = """
@@ -6437,7 +6439,7 @@ class TestFullscreenCursorIdle:
     def _grip_fades(self, page):
         # A CSS transition, which the page's clock does not drive.
         page.wait_for_function(
-            "getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'",
+            "() => getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'",
             polling=50,
         )
 
@@ -6502,7 +6504,7 @@ class TestFullscreenCursorIdle:
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
         page.wait_for_function(
-            "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '640 / 480'",
         )
         self._set_fs(page, True)
         self._dismiss_poster(page)
@@ -6572,7 +6574,7 @@ class TestTouchFullscreenChrome:
         )
         try:
             page.wait_for_function(
-                f"getComputedStyle(document.querySelector('{selector}'), {pseudo}).opacity === '{value}'",
+                f"() => getComputedStyle(document.querySelector('{selector}'), {pseudo}).opacity === '{value}'",
             )
         except PlaywrightTimeoutError:
             pytest.fail(f"{selector} {pseudo} opacity never reached {value}: {touch_fs_snapshot(page)}")
@@ -6763,7 +6765,7 @@ class TestEndFreeze:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_function("previewState._duration > 0")
+        page.wait_for_function("() => previewState._duration > 0")
 
     def _enter_fs(self, page):
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
@@ -6775,7 +6777,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
+        page.wait_for_function("() => window._vimeoPlayer._paused === true", timeout=5000)
 
     @pytest.mark.parametrize("page", PROVIDERS, indirect=True)
     def test_freezes_on_last_frame_embedded(self, server, page):
@@ -6783,7 +6785,7 @@ class TestEndFreeze:
         self._goto_preview(server, page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
+        page.wait_for_function("() => window._vimeoPlayer._paused === true", timeout=5000)
 
     @pytest.mark.parametrize("page", PROVIDERS, indirect=True)
     def test_frozen_latch_lets_viewer_play_the_tail(self, server, page):
@@ -6791,7 +6793,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
+        page.wait_for_function("() => window._vimeoPlayer._paused === true", timeout=5000)
         # A viewer who presses play at the freeze point must be able to watch
         # the tail — the frozen latch must not re-pause.
         page.evaluate("window._vimeoPlayer.play()")
@@ -6807,9 +6809,9 @@ class TestEndFreeze:
         # The freeze and its release come from the per-frame position poll,
         # which a busy runner can delay past any fixed wait.
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_function("previewState._frozen === true", timeout=5000)
+        page.wait_for_function("() => previewState._frozen === true", timeout=5000)
         page.evaluate("window._vimeoPlayer._setTime(1500)")
-        page.wait_for_function("previewState._frozen === false", timeout=5000)
+        page.wait_for_function("() => previewState._frozen === false", timeout=5000)
         page.evaluate("flushPreviewPos()")
         pos = page.evaluate("localStorage.getItem('sy.preview_pos.2001-01-01_Test-Talk.Test-Video')")
         assert pos == "1500", f"the position rewound to must be saved, got {pos}"
@@ -6820,7 +6822,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.END_SEC})")
-        page.wait_for_function("previewState._frozen === true")
+        page.wait_for_function("() => previewState._frozen === true")
         # The position write is throttled; flushing it now is what would land
         # the end position if the freeze had not cancelled it.
         page.evaluate("flushPreviewPos()")
@@ -6842,7 +6844,7 @@ class TestEndFreeze:
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.INSIDE_MEDIA_WINDOW_SEC})")
-        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
+        page.wait_for_function("() => window._vimeoPlayer._paused === true", timeout=5000)
 
     def test_late_metadata_length_does_not_override_the_media_length(self, server, page):
         # The media length can land before getDuration() answers; the rounded
@@ -6850,17 +6852,17 @@ class TestEndFreeze:
         page.add_init_script("window.__mockDurationHeld = true")
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_function(
-            "window._vimeoPlayer && window._vimeoPlayer._callbacks.durationchange && typeof window.__releaseMockDuration === 'function'",
+            "() => window._vimeoPlayer && window._vimeoPlayer._callbacks.durationchange && typeof window.__releaseMockDuration === 'function'",
             timeout=10000,
         )
         page.evaluate(f"window._vimeoPlayer._setMediaDuration({self.MEDIA_END_SEC})")
         assert page.evaluate("!window.__mockDurationAnswered"), "the metadata must land second"
         page.evaluate("window.__releaseMockDuration()")
-        page.wait_for_function("window.__mockDurationAnswered === true", timeout=10000)
+        page.wait_for_function("() => window.__mockDurationAnswered === true", timeout=10000)
         self._enter_fs(page)
         page.evaluate("window._vimeoPlayer.play()")
         page.evaluate(f"window._vimeoPlayer._setTime({self.INSIDE_MEDIA_WINDOW_SEC})")
-        page.wait_for_function("window._vimeoPlayer._paused === true", timeout=5000)
+        page.wait_for_function("() => window._vimeoPlayer._paused === true", timeout=5000)
 
 
 @pytest.mark.parametrize("page", ["youtube"], indirect=True)
@@ -6871,7 +6873,7 @@ class TestYouTubePreview:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
-        page.wait_for_function("!!(window.YT && window._vimeoPlayer && window._vimeoPlayer._events.onReady)")
+        page.wait_for_function("() => !!(window.YT && window._vimeoPlayer && window._vimeoPlayer._events.onReady)")
 
     def test_embeds_the_youtube_player_with_its_api_on_and_captions_off(self, server, page):
         self._goto_preview(server, page)
@@ -6889,7 +6891,7 @@ class TestYouTubePreview:
     def test_takes_the_shape_from_oembed(self, server, page):
         self._goto_preview(server, page)
         page.wait_for_function(
-            "document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '1280 / 720'",
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-aspect') === '1280 / 720'",
             timeout=5000,
         )
 
@@ -6906,14 +6908,14 @@ class TestYouTubePreview:
         page.evaluate("window._vimeoPlayer.pause()")
         page.click("#btn-fullscreen-below")
         page.keyboard.press(" ")
-        page.wait_for_function("window._vimeoPlayer._paused === false", timeout=5000)
+        page.wait_for_function("() => window._vimeoPlayer._paused === false", timeout=5000)
         page.wait_for_timeout(100)
         assert page.evaluate("window._vimeoPlayer._captionsOn") is False
 
     def test_resumes_where_the_viewer_left_off(self, server, page):
         page.add_init_script("localStorage.setItem('sy.preview_pos.2001-01-01_Test-Talk.Test-Video', '1500')")
         self._goto_preview(server, page)
-        page.wait_for_function("window._vimeoPlayer._currentTime === 1500", timeout=5000)
+        page.wait_for_function("() => window._vimeoPlayer._currentTime === 1500", timeout=5000)
 
     def test_ending_clears_the_saved_position(self, server, page):
         self._goto_preview(server, page)
@@ -6928,7 +6930,7 @@ class TestYouTubePreview:
             "document.getElementById('mock-player').replaceWith(Object.assign(document.createElement('iframe'), {id: 'vimeo-player'}))"
         )
         page.evaluate("location.hash = '#/preview/2001-01-01_Test-Talk/Test-Video-2'")
-        page.wait_for_function("window.__mockPlayers.length === 2", timeout=5000)
+        page.wait_for_function("() => window.__mockPlayers.length === 2", timeout=5000)
         assert page.evaluate("window._vimeoPlayer._src").startswith("https://www.youtube.com/embed/ZyXwVuTsRqP?")
 
 
@@ -6997,7 +6999,7 @@ class TestDestructiveButtonsInSync:
 
     def _goto_review_with_edit(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         cell = page.locator(".cell.uk .cell-text").first
         cell.click()
         caret_to_end(page)
@@ -7040,7 +7042,7 @@ class TestRevertAllConfirmation:
 
     def _goto_review_with_edit(self, server, page):
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         cell = page.locator(".cell.uk .cell-text").first
         cell.click()
         caret_to_end(page)
@@ -7159,7 +7161,7 @@ class TestClipboardCopyDialog:
     def test_open_editor_transcript_mode_blocks_on_dialog_before_open(self, server, page):
         """Review-page openEditor (transcript mode) with edits → dialog before open."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         page.evaluate("reviewState.edits[0] = 'REGRESSION_DIALOG'; saveReview()")
         page.evaluate(self._STUBS)
         page.evaluate("SPA.openEditor()")
@@ -7169,7 +7171,7 @@ class TestClipboardCopyDialog:
         """createReviewIssue with an oversize body must copy to clipboard
         AND show the dialog before opening GitHub (URL > 8000 chars)."""
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         # Inflate the body over the 8000-char threshold: one big edit is
         # enough since edits are URL-encoded into the body.
         page.evaluate("reviewState.edits[0] = 'X'.repeat(9000); saveReview();")
@@ -7411,7 +7413,7 @@ class TestSubtitleOverlaySize:
 
         with contextlib.suppress(PlaywrightTimeoutError):
             page.wait_for_function(
-                "document.fullscreenElement === document.getElementById('view-preview')",
+                "() => document.fullscreenElement === document.getElementById('view-preview')",
                 timeout=2000,
             )
 
@@ -7435,7 +7437,7 @@ class TestSubtitleOverlaySize:
 
         page.evaluate("SPA.toggleFullscreen()")
         with contextlib.suppress(PlaywrightTimeoutError):
-            page.wait_for_function("document.fullscreenElement === null", timeout=2000)
+            page.wait_for_function("() => document.fullscreenElement === null", timeout=2000)
 
     def _read_fs_font_px_via_toggle(self, page, drag_to_h=None):
         """Enter real fullscreen (optionally after dragging the embedded handle,
@@ -7627,7 +7629,7 @@ class TestSubtitleOverlaySize:
         release, before anything is stored, and untune the box mid-drag."""
         self._goto_preview(server, page)
         page.wait_for_function(
-            "document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
+            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
             timeout=10000,
         )
         result = page.evaluate(
@@ -7791,12 +7793,12 @@ class TestLocalEditsSurviveReload:
         goto_spa(page, server)
         page.evaluate("localStorage.setItem('sy_expert_mode','1'); expertMode=true; applyExpertMode();")
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         page.evaluate("reviewState.edits[0] = 'PERSIST_ME'; reviewState.marks[1] = 'note'; saveReview()")
         raw = page.evaluate("localStorage.getItem('review_transcript_2001-01-01_Test-Talk_uk')")
         assert raw and "PERSIST_ME" in raw, f"edit not written to localStorage: {raw!r}"
         page.reload()
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
         state = page.evaluate("({edits: reviewState.edits, marks: reviewState.marks})")
         assert state["edits"].get("0") == "PERSIST_ME", f"review edit lost after reload: {state}"
         assert state["marks"].get("1") == "note", f"review mark lost after reload: {state}"
@@ -7844,12 +7846,12 @@ class TestSrtReviewEditsPersist:
         goto_spa(page, server)
         page.evaluate("localStorage.setItem('sy_expert_mode','1'); expertMode=true; applyExpertMode();")
         page.evaluate("location.hash = '#/review/2001-01-01_Test-Talk'")
-        page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+        page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
 
     def _enter_srt(self, page):
         page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
         page.wait_for_function(
-            "typeof reviewState !== 'undefined' && reviewState.mode === 'srt'"
+            "() => typeof reviewState !== 'undefined' && reviewState.mode === 'srt'"
             " && document.querySelectorAll('.cell.uk').length > 0",
             timeout=10000,
         )
@@ -7860,7 +7862,7 @@ class TestSrtReviewEditsPersist:
         page.evaluate("reviewState.edits[0] = 'SRT_PERSIST'; reviewState.marks[1] = 'm'; saveReview()")
         page.reload()
         page.wait_for_function(
-            "typeof reviewState !== 'undefined' && reviewState.mode === 'srt'"
+            "() => typeof reviewState !== 'undefined' && reviewState.mode === 'srt'"
             " && document.querySelectorAll('.cell.uk').length > 0",
             timeout=10000,
         )
@@ -7878,7 +7880,7 @@ class TestSrtReviewEditsPersist:
         # SRT → transcript: transcript edits/marks must come back
         page.evaluate("SPA.switchReviewMode('transcript')")
         page.wait_for_function(
-            "reviewState.mode === 'transcript' && document.querySelectorAll('.cell.uk').length > 0",
+            "() => reviewState.mode === 'transcript' && document.querySelectorAll('.cell.uk').length > 0",
             timeout=10000,
         )
         tr = page.evaluate("({edits: reviewState.edits, marks: reviewState.marks})")
@@ -7920,7 +7922,7 @@ class TestSrtReviewEditsPersist:
         page.evaluate("reviewState.edits[0] = 'SRT_EDIT'; saveReview()")
         page.evaluate("SPA.switchReviewMode('transcript')")
         page.wait_for_function(
-            "reviewState.mode === 'transcript' && document.querySelectorAll('.cell.uk').length > 0",
+            "() => reviewState.mode === 'transcript' && document.querySelectorAll('.cell.uk').length > 0",
             timeout=10000,
         )
         assert page.evaluate("reviewState.edits['0']") == "TRANSCRIPT_EDIT", "transcript edit clobbered by SRT edit"
@@ -9217,7 +9219,7 @@ class TestVideoPoster:
     def _goto_preview(self, server, page):
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="attached", timeout=10000)
-        page.wait_for_function("!!window._vimeoPlayer", timeout=5000)
+        page.wait_for_function("() => !!window._vimeoPlayer", timeout=5000)
 
     @pytest.mark.parametrize("page", ["youtube"], indirect=True)
     @pytest.mark.mobile
@@ -9228,7 +9230,7 @@ class TestVideoPoster:
         # The still and its button show once the box has the video's shape.
         page.wait_for_selector(".video-poster[data-shaped]")
         page.wait_for_function(
-            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
+            "() => getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
         )
         assert poster.get_attribute("aria-label")
         play = page.evaluate(
@@ -9239,7 +9241,7 @@ class TestVideoPoster:
         assert play[0] < 40 and play[1] < 40 and play[2], "a small button at the bottom-left corner"
         assert page.evaluate("window._vimeoPlayer._paused")
         poster.click()
-        page.wait_for_function("!document.querySelector('.video-poster')")
+        page.wait_for_function("() => !document.querySelector('.video-poster')")
         assert not page.evaluate("window._vimeoPlayer._paused")
 
     @pytest.mark.parametrize("page", ["vimeo"], indirect=True)
@@ -9304,7 +9306,7 @@ class TestVideoPosterStillArrivesWhole:
         # The mark fades in (.2s) once the poster is shaped, on animation frames
         # that Linux WebKit as an iPhone has held back for most of a second.
         page.wait_for_function(
-            "getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
+            "() => getComputedStyle(document.querySelector('.video-poster__play')).opacity === '1'", timeout=5000
         )
         assert held, "the still was asked for"
         assert self._still_opacity(page) == "0", "the still shows before it has arrived"
@@ -9325,7 +9327,7 @@ class TestVideoPosterStillArrivesWhole:
         self._goto(server, page)
         page.wait_for_selector(".video-poster[data-still]", timeout=5000)
         page.wait_for_function(
-            "getComputedStyle(document.querySelector('.video-poster img')).opacity === '1'", timeout=5000
+            "() => getComputedStyle(document.querySelector('.video-poster img')).opacity === '1'", timeout=5000
         )
         assert len(asked) == 2
         assert asked[1] == asked[0] + "?retry=1"

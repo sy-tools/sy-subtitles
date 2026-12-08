@@ -123,10 +123,12 @@ def test_submit_turns_the_form_into_progress(server, browser):  # noqa: F811
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
     pg.click("#add-form button[type='submit']")
     view = _progress(pg)
-    pg.wait_for_function(f"location.hash === '#/add/progress/{TALK}/9'", timeout=10000)
+    pg.wait_for_function(f"() => location.hash === '#/add/progress/{TALK}/9'", timeout=10000)
     assert not pg.locator("#add-form").is_visible()
     assert view.is_visible()
-    pg.wait_for_function("document.querySelector('#add-progress .add-thread__stop--running') !== null", timeout=10000)
+    pg.wait_for_function(
+        "() => document.querySelector('#add-progress .add-thread__stop--running') !== null", timeout=10000
+    )
     assert view.locator(".add-thread__stop--running .add-thread__name--full").inner_text().strip() != ""
     while not patches:  # the route handler runs only while Playwright waits
         pg.wait_for_timeout(50)
@@ -140,7 +142,7 @@ def test_progress_address_rebuilds_from_github(server, browser):  # noqa: F811
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     view = _progress(pg)
     pg.wait_for_function(
-        "document.querySelector('#add-progress .add-thread__stop:nth-child(4).add-thread__stop--running') !== null",
+        "() => document.querySelector('#add-progress .add-thread__stop:nth-child(4).add-thread__stop--running') !== null",
         timeout=10000,
     )
     text = view.inner_text()
@@ -167,7 +169,7 @@ def test_tab_title_follows_the_state(server, browser):  # noqa: F811
     _github(pg, merged=True)
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     _progress(pg)
-    pg.wait_for_function("document.title.startsWith('… Brand New Talk')", timeout=10000)
+    pg.wait_for_function("() => document.title.startsWith('… Brand New Talk')", timeout=10000)
     ctx.close()
 
 
@@ -181,7 +183,7 @@ def test_leaving_the_view_stops_asking_github(server, browser):  # noqa: F811
     pg.evaluate("window.__poller = addProgress.poller")
     pg.evaluate("location.hash = '#/'")
     # A poll already under way may still ask for the PR's commits after the route left.
-    pg.wait_for_function("__poller.stopped && !__poller.polling")
+    pg.wait_for_function("() => __poller.stopped && !__poller.polling")
     before = len(asked)
     pg.wait_for_timeout(6000)
     assert len(asked) == before, "the progress view kept polling after the route left it"
@@ -239,7 +241,7 @@ def test_a_failing_first_poll_says_it_is_retrying(server, browser):  # noqa: F81
     pg.route("**/repos/sy-tools/sy-subtitles/pulls/9", lambda r: _json(r, {"message": "boom"}, 502))
     pg.goto(f"{server}{SPA_URL}#/add/progress/{TALK}/9")
     pg.wait_for_function(
-        "document.querySelector('#add-progress .app-loader__caption')"
+        "() => document.querySelector('#add-progress .app-loader__caption')"
         " && /GitHub/.test(document.querySelector('#add-progress .app-loader__caption').textContent)",
         timeout=10000,
     )
@@ -519,7 +521,7 @@ def test_a_start_answered_after_the_view_was_left_opens_no_dialog(server, browse
         pg.wait_for_timeout(50)
     assert held, "the start is asking GitHub"
     pg.evaluate("location.hash = '#/'")
-    pg.wait_for_function("addProgress === null")
+    pg.wait_for_function("() => addProgress === null")
     _let_go(held, [])
     pg.wait_for_timeout(1000)
     assert pg.locator(".sy-modal").count() == 0
@@ -577,14 +579,14 @@ def test_a_start_opened_from_the_keyboard_gives_the_focus_back_when_the_dialog_c
     pg.focus("#add-progress [data-progress-run]")
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
-    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.wait_for_function("() => document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     pg.evaluate("addProgress.poller.repoll()")
-    pg.wait_for_function("!addProgress.poller.polling && !addProgress.poller.owed")
+    pg.wait_for_function("() => !addProgress.poller.polling && !addProgress.poller.owed")
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
     pg.wait_for_selector("#add-progress [data-progress-run]" + IDLE, timeout=5000)
     pg.wait_for_function(
-        "document.activeElement && document.activeElement.matches('[data-progress-run]')", timeout=5000
+        "() => document.activeElement && document.activeElement.matches('[data-progress-run]')", timeout=5000
     )
     ctx.close()
 
@@ -603,7 +605,7 @@ def _redrawn(pg, run):
     pg.evaluate("document.querySelector('#add-progress .add-progress').__old = true")
     run["updated_at"] = "2026-12-06T10:52:00Z"
     pg.evaluate("addProgress.poller.repoll()")
-    pg.wait_for_function("!document.querySelector('#add-progress .add-progress').__old", timeout=5000)
+    pg.wait_for_function("() => !document.querySelector('#add-progress .add-progress').__old", timeout=5000)
 
 
 def test_a_poll_that_changes_nothing_leaves_the_view_as_it_is(server, browser):  # noqa: F811
@@ -671,12 +673,13 @@ def test_a_start_dialog_gives_the_focus_back_to_a_start_drawn_anew_under_it(serv
     pg.focus("#add-progress [data-progress-run]")
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
-    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.wait_for_function("() => document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     _redrawn(pg, run)
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
     pg.wait_for_function(
-        "document.activeElement && document.activeElement.matches('#add-progress [data-progress-run]')", timeout=5000
+        "() => document.activeElement && document.activeElement.matches('#add-progress [data-progress-run]')",
+        timeout=5000,
     )
     ctx.close()
 

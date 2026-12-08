@@ -117,7 +117,7 @@ def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page
     # 1. JS actually BOOTED and rendered the index view: the router sets the
     #    per-view title. A halted boot (the blank-page failure) never reaches
     #    this, so the wait times out and the test fails loudly.
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
 
     # 2. The stylesheet loaded AND applied (catches a missing/unlinked/404 sheet,
     #    which renders a functional-but-unstyled page no string grep would catch).
@@ -172,7 +172,7 @@ def test_the_boot_loader_gives_way_to_the_index(smoke_server, smoke_page):
     page = smoke_page
     release_github = _hold_github(page)
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     assert not page.evaluate("!!document.getElementById('index-toolbar').offsetParent"), (
         "the index is on screen without its data"
     )
@@ -182,7 +182,7 @@ def test_the_boot_loader_gives_way_to_the_index(smoke_server, smoke_page):
     # landed and the loader has let go; offsetParent is null while an ancestor
     # stays display:none.
     try:
-        page.wait_for_function("!!document.getElementById('index-toolbar').offsetParent", timeout=10000)
+        page.wait_for_function("() => !!document.getElementById('index-toolbar').offsetParent", timeout=10000)
     except PlaywrightTimeoutError:
         pytest.fail("the data landed but the index never rendered")
     assert page.evaluate("document.getElementById('index-status').hidden"), (
@@ -274,7 +274,7 @@ def index_page(smoke_server, smoke_page):
     # The titles below are Ukrainian; the browser's own language would pick English.
     smoke_page.add_init_script("localStorage.setItem('sy_lang', 'uk')")
     smoke_page.goto(f"{smoke_server}/index.html")
-    smoke_page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    smoke_page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     return smoke_page
 
 
@@ -342,7 +342,7 @@ def test_a_shared_link_opens_the_sheet_on_that_video(smoke_server, smoke_page):
     assert linked.get_attribute("data-file") == "security"
     # Scrolled into view below the sheet's sticky head, not under it.
     page.wait_for_function(
-        "document.querySelector('#help-sheet .help-video--linked').getBoundingClientRect().top"
+        "() => document.querySelector('#help-sheet .help-video--linked').getBoundingClientRect().top"
         " >= document.querySelector('#help-sheet .help-sheet__head').getBoundingClientRect().bottom"
     )
     # Dropped at once, so closing the sheet leaves a clean index.
@@ -367,7 +367,7 @@ def test_each_video_copies_its_own_link(index_page):
     _open_help(page)
     assert page.locator("#help-sheet .help-video .help-video__link").count() == HELP_VIDEO_COUNT
     page.click("#help-sheet .help-video[data-file='security'] .help-video__link")
-    page.wait_for_function("window.__copied.length === 1")
+    page.wait_for_function("() => window.__copied.length === 1")
     copied = page.evaluate("window.__copied[0]")
     assert copied == "https://sy-tools.github.io/sy-help/s/security/?f=needs-review", copied
     assert page.locator("#toast.show").is_visible()
@@ -386,13 +386,13 @@ def test_a_copied_link_carries_the_index_search_and_filter(smoke_server, smoke_p
     # No ?f= in the address: the filter on screen is the reader's saved default,
     # which the one who opens the link may not share.
     page.goto(f"{smoke_server}/index.html?q=puja")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     page.evaluate(
         "() => { window.__copied = []; navigator.clipboard.writeText = (t) => { window.__copied.push(t); return Promise.resolve(); }; }"
     )
     _open_help(page)
     page.click("#help-sheet .help-video[data-file='security'] .help-video__link")
-    page.wait_for_function("window.__copied.length === 1")
+    page.wait_for_function("() => window.__copied.length === 1")
     copied = page.evaluate("window.__copied[0]")
     assert copied == "https://sy-tools.github.io/sy-help/s/security/?q=puja&f=needs-review", copied
 
@@ -433,7 +433,7 @@ def test_a_catalog_that_does_not_load_says_so_and_is_tried_again(smoke_server, s
     page = smoke_page
     page.route("**/sy-tools.github.io/sy-help/**", lambda r: r.fulfill(status=503, body="down"))
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     page.click("#prefs-btn")
     page.click("#prefs-help")
     page.wait_for_selector("#help-sheet .help-sheet__error")
@@ -509,7 +509,7 @@ def test_help_videos_carry_subtitles_shown_only_for_an_english_interface(smoke_s
     _serve_help(page)
     page.add_init_script(f"localStorage.setItem('sy_lang', '{lang}')")
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.length > 0", timeout=10000)
+    page.wait_for_function("() => document.title.length > 0", timeout=10000)
 
     _open_help_holding_track_selection(page)
 
@@ -540,7 +540,7 @@ def test_the_tutorials_wait_behind_the_passphrase_gate(smoke_server, smoke_page)
     _serve_help(page, requests)
     page.add_init_script(f"window.__SY_GATE_HASH = '{GATE_TEST_HASH}';")
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
 
     page.click("#prefs-btn")
     page.click("#prefs-help")
@@ -616,7 +616,7 @@ def _admin_page(smoke_server, page, push=True, put_status=200):
         "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'owner', id: 1}));"
     )
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     _open_help(page)
     return calls
 

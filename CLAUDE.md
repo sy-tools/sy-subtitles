@@ -102,6 +102,13 @@ app and asserts it boots, renders, and is styled. Off GitHub Pages the app needs
 `?repo=owner/name` (e.g. `localhost:8000/?repo=sy-tools/sy-subtitles`) or it shows a
 deliberate blank page.
 
+**The SPA carries a Content-Security-Policy**, a `<meta>` in `site/index.html`
+(Pages sets no headers). A host the page newly loads from or connects to goes
+into it in the same change: production cannot report a violation, so a browser
+test failing on one (`tests/e2e_csp.py`) is the only place it is heard. A new
+script or stylesheet also gets its `<link rel="preload">` there, because a
+policy `<meta>` switches Chromium's preload scanner off.
+
 **To open it, use `python -m tools.serve_auth_local`**, not a bare
 `http.server` — the latter serves the files but injects none of the runtime
 hooks, so nothing behind sign-in can be exercised. Its `--burn-ref` points a

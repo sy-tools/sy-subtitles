@@ -58,7 +58,7 @@ def _in_review_count(pg):
 
 def _wait_in_review(pg, count):
     pg.wait_for_function(
-        f'document.querySelector("{IN_REVIEW_COUNT}")'
+        f'() => document.querySelector("{IN_REVIEW_COUNT}")'
         f' && document.querySelector("{IN_REVIEW_COUNT}").textContent.trim() === "{count}"',
         timeout=10000,
     )
@@ -109,7 +109,7 @@ def test_a_revoked_token_signs_out_and_keeps_the_file_statuses(server, browser):
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
     _serve_issues(pg, seen, CLAIMED_ON_GITHUB, status=401)
     pg.goto(f"{server}{SPA_URL}")
-    pg.wait_for_function("localStorage.getItem('sy_gh_token') === null", timeout=10000)
+    pg.wait_for_function("() => localStorage.getItem('sy_gh_token') === null", timeout=10000)
     assert _in_review_count(pg) == "0"
     ctx.close()
 
@@ -292,7 +292,7 @@ def test_a_primary_rate_limit_stops_live_requests_until_its_reset(server, browse
     pg.route(ISSUES_BY_LABEL, rate_limited)
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
-    pg.wait_for_function("liveStatusBlockedUntil > 0", timeout=10000)
+    pg.wait_for_function("() => liveStatusBlockedUntil > 0", timeout=10000)
     assert pg.evaluate("liveStatusBlockedUntil") == reset_s * 1000
     _wait_for_requests(pg, seen, 2)
     del seen[:]
@@ -382,7 +382,7 @@ def test_a_failed_claim_frees_the_take_button_a_live_repaint_rebuilt(server, bro
 
     held[0].fulfill(status=403, content_type="application/json", body=json.dumps({"message": "nope"}))
     pg.wait_for_function(
-        "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
+        "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
         timeout=5000,
     )
     assert pg.evaluate("Object.keys(claimsInFlight)") == []

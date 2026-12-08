@@ -16,7 +16,10 @@ Usage:
 ALLOWED_ORIGINS (workers/oauth-exchange/.dev.vars). See docs/github-app-setup.md.
 
 Local development only — the injected hooks never ship; the deployed app uses
-the constants in site/index.html.
+the constants in site/index.html. Its Content-Security-Policy is widened the
+same way: the served page also lets the local Worker (and the Pages site of a
+--help-repo under another owner) through, which the shipped policy names
+neither of.
 """
 
 import argparse
@@ -26,10 +29,13 @@ import http.server
 import os
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 SITE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
 
 DEFAULT_EXCHANGE_URL = "http://localhost:8787/exchange"
+
+_CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"')
 
 
 class SpaHTTPServer(http.server.ThreadingHTTPServer):
@@ -119,6 +125,43 @@ def _js_string(value):
     return "'" + escaped + "'"
 
 
+def _origin(url):
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def local_csp_sources(exchange_url, help_repo=""):
+    """What the served page's policy must allow on top of the shipped one:
+    {directive: [source, ...]}."""
+    sources = {"connect-src": [_origin(exchange_url)]}
+    if help_repo:
+        pages = "https://" + help_repo.split("/", 1)[0].lower() + ".github.io"
+        sources["connect-src"].append(pages)
+        sources["media-src"] = [pages]
+    return sources
+
+
+def widen_csp(html, sources):
+    """`html` with its Content-Security-Policy <meta> also allowing `sources`.
+
+    Widened in place rather than by a second policy: the browser enforces
+    every policy a page carries, so another <meta> could only narrow it.
+    A directive the policy lacks starts from 'self', as default-src does.
+    """
+    match = _CSP_META.search(html)
+    if not match:
+        raise SystemExit("site/index.html has no Content-Security-Policy <meta> to widen")
+    directives = [part.split() for part in match.group(1).split(";") if part.split()]
+    for name, extra in sources.items():
+        directive = next((d for d in directives if d[0] == name), None)
+        if directive is None:
+            directive = [name, "'self'"]
+            directives.append(directive)
+        directive.extend([s for s in extra if s not in directive])
+    policy = "; ".join(" ".join(d) for d in directives)
+    return html[: match.start(1)] + policy + html[match.end(1) :]
+
+
 def inject_into_head(html, script):
     """Put `script` first inside <head> so it runs before any app code."""
     marker = "<head>"
@@ -133,6 +176,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     """Serves site/ verbatim, except index.html, which gets the hooks."""
 
     script = ""
+    csp_sources = {}
 
     def end_headers(self):
         # NOTHING here may be cached, css/ and js/ included: otherwise Chrome
@@ -155,7 +199,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _send_injected_index(self):
         with open(os.path.join(SITE_DIR, "index.html"), encoding="utf-8") as f:
-            body = inject_into_head(f.read(), self.script).encode("utf-8")
+            html = f.read()
+            if self.csp_sources:
+                html = widen_csp(html, self.csp_sources)
+            body = inject_into_head(html, self.script).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -201,6 +248,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     Handler.script = injection(args.exchange_url, args.client_id, args.burn_ref, args.help_repo, args.gate_phrase)
+    Handler.csp_sources = local_csp_sources(args.exchange_url, args.help_repo)
     handler = functools.partial(Handler, directory=SITE_DIR)
     with SpaHTTPServer(("127.0.0.1", args.port), handler) as httpd:
         print(f"SPA        http://localhost:{args.port}/?repo=sy-tools/sy-subtitles")

@@ -39,7 +39,7 @@ def _handover(base, pg, vid=VID, data=None):
     # seeks it to the hand-over's moment, winding back a clock a test set
     # before that.
     pg.wait_for_function(
-        "window._vimeoPlayer && document.querySelector('#view-preview.active[data-watch]')"
+        "() => window._vimeoPlayer && document.querySelector('#view-preview.active[data-watch]')"
         " && typeof previewState.lastSec === 'number'"
     )
 
@@ -77,7 +77,7 @@ def test_a_playing_video_leaves_only_the_track_line_above_it(server, page):  # n
 
 def test_a_video_whose_track_is_not_kept_says_where_to_get_it(server, page):  # noqa: F811
     page.goto(f"{server}/index.html#/watch/{VID}")
-    page.wait_for_function("window._vimeoPlayer")
+    page.wait_for_function("() => window._vimeoPlayer")
     assert f"/embed/{VID}" in page.evaluate("window._vimeoPlayer._src")
     assert page.locator("#watch-note").get_attribute("data-state") == "none"
     assert page.locator("#watch-youtube").get_attribute("href") == f"https://www.youtube.com/watch?v={VID}"
@@ -131,18 +131,18 @@ def test_the_same_video_later_plays_with_the_kept_track(server, page):  # noqa: 
     # route clears the hash: run late, it cleared the watch page's address
     # and the reload opened the index (30% of CI runs).
     page.goto(f"{server}/index.html#/")
-    page.wait_for_function("document.querySelector('#view-index.active') && location.hash === ''")
+    page.wait_for_function("() => document.querySelector('#view-index.active') && location.hash === ''")
     page.goto(f"{server}/index.html#/watch/{VID}")
-    page.wait_for_function("document.querySelector('#view-preview.active[data-watch]')")
+    page.wait_for_function("() => document.querySelector('#view-preview.active[data-watch]')")
     page.reload()
-    page.wait_for_function("window._vimeoPlayer")
+    page.wait_for_function("() => window._vimeoPlayer")
     assert overlay_at(page, 6) == "і тому"
 
 
 def test_both_fullscreen_layouts_work_on_the_watch_page(server, page):  # noqa: F811
     _handover(server, page)
     page.click("#btn-fullscreen-below")
-    page.wait_for_function("document.getElementById('view-preview').classList.contains('fs-mode')")
+    page.wait_for_function("() => document.getElementById('view-preview').classList.contains('fs-mode')")
     assert page.evaluate("document.getElementById('view-preview').getAttribute('data-fs-layout')") == "below"
     assert overlay_at(page, 6) == "і тому"
     assert not _shown(page, "#watch-intro")
@@ -164,7 +164,7 @@ def test_the_capture_dot_never_shows_on_the_watch_page(server, page):  # noqa: F
     # lost has nothing to warn about.
     _handover(server, page)
     page.click("#btn-fullscreen")
-    page.wait_for_function("document.getElementById('view-preview').classList.contains('fs-mode')")
+    page.wait_for_function("() => document.getElementById('view-preview').classList.contains('fs-mode')")
     focus_player_frame(page)
     dot = page.locator("#fs-capture-dot")
     keys_away_ringed(page)
@@ -200,14 +200,16 @@ def test_a_translation_that_came_says_nothing_about_refusal(server, page):  # no
 
 def test_the_video_opens_where_the_viewer_was_on_youtube(server, page):  # noqa: F811
     _handover(server, page, data={**DATA, "t": 125.4})
-    page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
+    page.wait_for_function("() => Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
 
 
 def test_a_reload_resumes_where_it_was_left_not_where_youtube_was(server, page):  # noqa: F811
     _handover(server, page, data={**DATA, "t": 125.4})
-    page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
+    page.wait_for_function("() => Math.abs(window._vimeoPlayer._currentTime - 125.4) < 0.01")
     page.evaluate("window._vimeoPlayer._setTime(300)")
-    page.wait_for_function("localStorage.getItem(previewPosKey(previewState.talkId, previewState.videoSlug)) === '300'")
+    page.wait_for_function(
+        "() => localStorage.getItem(previewPosKey(previewState.talkId, previewState.videoSlug)) === '300'"
+    )
     page.reload()
-    page.wait_for_function("window._vimeoPlayer && window._vimeoPlayer._currentTime > 0")
+    page.wait_for_function("() => window._vimeoPlayer && window._vimeoPlayer._currentTime > 0")
     assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 300) < 1

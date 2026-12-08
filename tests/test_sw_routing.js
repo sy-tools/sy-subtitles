@@ -448,7 +448,9 @@ describe('shellStampsIn — the stamps a deployed page carries, by file', () => 
       execFileSync(process.env.PYTHON || 'python3', ['-m', 'tools.stamp_shell_assets', page, V]);
       const html = fs.readFileSync(page, 'utf8');
       const stamps = shellStampsIn(html);
-      assert.strictEqual(Object.keys(stamps).length, html.split('?shell=' + V + '"').length - 1);
+      // A file is named twice, by its tag and by its preload link: counted once.
+      const stamped = new Set([...html.matchAll(new RegExp('"([^"]+)\\?shell=' + V + '"', 'g'))].map((m) => m[1]));
+      assert.strictEqual(Object.keys(stamps).length, stamped.size);
       const sw = fs.readFileSync('site/sw.js', 'utf8');
       for (const file of Object.keys(stamps)) {
         assert.strictEqual(stamps[file], V);

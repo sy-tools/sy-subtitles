@@ -61,7 +61,7 @@ def test_a_share_link_shows_its_subtitles_when_the_first_srt_request_is_dropped(
     )
     page.goto(f"{server}/index.html#/s/{TOKEN}")
     page.wait_for_function(
-        "!!(window.previewState && previewState.subtitles && previewState.subtitles.length)", timeout=15000
+        "() => !!(window.previewState && previewState.subtitles && previewState.subtitles.length)", timeout=15000
     )
     assert len(asked) == 2
 
@@ -74,7 +74,7 @@ def test_the_review_opens_when_the_first_transcript_request_is_dropped(server, p
         lambda route: route.fulfill(status=200, content_type="text/plain", body=uk),
     )
     goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-    page.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=15000)
+    page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=15000)
     assert len(asked) == 2
 
 
@@ -87,7 +87,7 @@ def test_a_share_link_opens_when_the_first_tree_request_is_dropped(server, page)
     )
     page.goto(f"{server}/index.html#/s/{TOKEN}")
     page.wait_for_function(
-        "!!(window.previewState && previewState.subtitles && previewState.subtitles.length)", timeout=15000
+        "() => !!(window.previewState && previewState.subtitles && previewState.subtitles.length)", timeout=15000
     )
     assert len(asked) == 2
 

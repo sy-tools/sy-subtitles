@@ -15,7 +15,7 @@ from tools.serve_auth_local import SpaHTTPServer
 pytestmark = [pytest.mark.e2e]
 
 SITE = Path(__file__).parent.parent / "site"
-EXCHANGE_URL = "https://oauth-exchange.test/exchange"
+EXCHANGE_URL = "https://sy-subtitles-oauth.sy-tools.workers.dev/exchange"
 
 
 def _serve(index_html: bytes):
@@ -223,7 +223,7 @@ def test_signed_out_default_shows_login_button(plain_server, browser):
     pg = ctx.new_page()
     _route_github(pg, plain_server)
     pg.goto(f"{plain_server}/index.html")
-    pg.wait_for_function("document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     assert pg.evaluate("getComputedStyle(document.getElementById('gh-login-btn')).display") != "none"
     assert pg.evaluate("getComputedStyle(document.getElementById('gh-avatar')).display") == "none"
     ctx.close()
@@ -434,7 +434,7 @@ def test_readonly_user_gets_signed_out_ui_with_badge(auth_server, auth_page):
     _route_repo_permissions(page, False)
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
     # Avatar stays (still signed in), marked grayscale + badge.
     assert page.evaluate("getComputedStyle(document.getElementById('gh-avatar')).display") != "none"
     assert page.evaluate("document.getElementById('gh-avatar-wrap').classList.contains('gh-avatar--readonly')")
@@ -455,7 +455,7 @@ def test_write_access_return_clears_flag_and_restores_ui(auth_server, auth_page)
     _seed_session(page)
     page.add_init_script("localStorage.setItem('sy_gh_no_write', '1');")
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === null", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === null", timeout=10000)
     assert not page.evaluate("document.getElementById('gh-avatar-wrap').classList.contains('gh-avatar--readonly')")
     # With write access the signed-out fallback (data-gh-hide) is hidden again —
     # auto-sync takes over (v3 removed the standalone Create-PR button).
@@ -471,10 +471,10 @@ def test_integration_403_blames_missing_repo_access_not_the_app(auth_server, aut
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
     # Let the boot probe finish first so the toast assertion is race-free.
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
     page.evaluate("ghWriteError({status: 403, message: 'Resource not accessible by integration'})")
     page.wait_for_function(
-        "document.getElementById('toast').textContent === t('gh.no_repo_access')",
+        "() => document.getElementById('toast').textContent === t('gh.no_repo_access')",
         timeout=5000,
     )
     assert page.evaluate("localStorage.getItem('sy_gh_no_write')") == "1"
@@ -491,7 +491,7 @@ def test_signed_in_write_gets_enlightenment_marks(auth_server, auth_page):
     page = auth_page  # fixture default: push=true
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("document.body.classList.contains('gh-write')", timeout=10000)
+    page.wait_for_function("() => document.body.classList.contains('gh-write')", timeout=10000)
     assert page.evaluate("getComputedStyle(document.body, '::after').height") == "2px"
     assert page.evaluate("getComputedStyle(document.body, '::after').position") == "fixed"
     assert page.evaluate("getComputedStyle(document.body, '::after').pointerEvents") == "none"
@@ -504,7 +504,7 @@ def test_fullscreen_hides_the_dawn_thread(auth_server, auth_page):
     page = auth_page
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("document.body.classList.contains('gh-write')", timeout=10000)
+    page.wait_for_function("() => document.body.classList.contains('gh-write')", timeout=10000)
     page.evaluate("document.body.classList.add('sy-fs-active')")
     assert page.evaluate("getComputedStyle(document.body, '::after').content") == "none"
 
@@ -514,7 +514,7 @@ def test_signed_out_has_no_enlightenment_marks(plain_server, browser):
     pg = ctx.new_page()
     _route_github(pg, plain_server)
     pg.goto(f"{plain_server}/index.html")
-    pg.wait_for_function("document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     assert not pg.evaluate("document.body.classList.contains('gh-write')")
     assert pg.evaluate("getComputedStyle(document.body, '::after').content") == "none"
     ctx.close()
@@ -525,7 +525,7 @@ def test_readonly_session_has_no_enlightenment_marks(auth_server, auth_page):
     _route_repo_permissions(page, False)
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
     assert not page.evaluate("document.body.classList.contains('gh-write')")
     assert page.evaluate("getComputedStyle(document.getElementById('gh-avatar')).boxShadow") == "none"
 
@@ -550,7 +550,7 @@ def test_collaborator_deep_link_skips_passphrase(auth_server, auth_page):
     _seed_session(page)
     _enable_gate(page)
     page.goto(f"{auth_server}/index.html{GATED_HASH}")
-    page.wait_for_function(f"location.hash === '{GATED_HASH}'", timeout=10000)
+    page.wait_for_function(f"() => location.hash === '{GATED_HASH}'", timeout=10000)
     page.wait_for_selector("#view-review.active", timeout=10000)
     assert page.locator("#sy-gate-input").count() == 0
     # Access is session-bound: it must not be written down as a phrase unlock.

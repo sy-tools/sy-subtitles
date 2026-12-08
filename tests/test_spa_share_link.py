@@ -32,14 +32,14 @@ TREE_EN = dict(MOCK_TREE, tree=MOCK_TREE["tree"] + [{"path": f"talks/{TALK}/{VID
 
 def _open(pg, base, query="", wait_subs=True):
     pg.goto(f"{base}/index.html#/s/{TOKEN}" + (f"?{query}" if query else ""))
-    pg.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
+    pg.wait_for_function("() => window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
     if wait_subs:
-        pg.wait_for_function("!!(window.previewState && previewState.subtitles && previewState.subtitles.length)")
+        pg.wait_for_function("() => !!(window.previewState && previewState.subtitles && previewState.subtitles.length)")
 
 
 def _app_frame(pg):
     pg.wait_for_selector("iframe")
-    pg.wait_for_function("document.querySelector('iframe').contentWindow.location.hash.startsWith('#/s/')")
+    pg.wait_for_function("() => document.querySelector('iframe').contentWindow.location.hash.startsWith('#/s/')")
     return next(f for f in pg.frames if f != pg.main_frame and "#/s/" in f.url)
 
 
@@ -123,7 +123,7 @@ def test_the_language_the_link_names(server, page):  # noqa: F811
 @pytest.mark.mobile
 def test_the_link_starts_at_its_moment(server, page):  # noqa: F811
     _open(page, server, "t=7")
-    page.wait_for_function("window._vimeoPlayer._currentTime === 7")
+    page.wait_for_function("() => window._vimeoPlayer._currentTime === 7")
 
 
 @YT
@@ -276,7 +276,7 @@ def test_the_static_page_shows_the_app_with_its_choices_at_its_own_address(serve
     )
     page.goto(f"{server}/s/{TOKEN}/?l=en&u=1")
     app = _app_frame(page)
-    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_function("() => document.querySelector('#view-preview.active[data-share]')")
     assert app.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?l=en&u=1"
     # The address stays the one with a card, so passing it on from the
     # browser passes the card on too.
@@ -294,11 +294,11 @@ def test_the_app_inside_the_static_page_can_still_go_fullscreen(server, page):  
     )
     page.goto(f"{server}/s/{TOKEN}/")
     app = _app_frame(page)
-    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_function("() => document.querySelector('#view-preview.active[data-share]')")
     assert app.evaluate("document.fullscreenEnabled")
     assert app.evaluate("document.getElementById('view-preview').dataset.shareNative") == "off"
     app.evaluate("document.getElementById('fs-enter').click()")
-    app.wait_for_function("document.getElementById('view-preview').dataset.shareNative === 'on'")
+    app.wait_for_function("() => document.getElementById('view-preview').dataset.shareNative === 'on'")
 
 
 def _serve_static_page(pg, base):
@@ -315,11 +315,11 @@ def test_keys_reach_the_app_inside_the_static_page(server, page):  # noqa: F811
     _serve_static_page(page, server)
     page.goto(f"{server}/s/{TOKEN}/")
     app = _app_frame(page)
-    app.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_function("() => window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
     # A seek steps from the time the overlay loop last read, which it reads only once the player is ready.
-    app.wait_for_function("previewState.player && typeof previewState.lastSec === 'number'")
+    app.wait_for_function("() => previewState.player && typeof previewState.lastSec === 'number'")
     page.keyboard.press("ArrowRight")
-    app.wait_for_function("_vimeoPlayer.getCurrentTime() >= 5")
+    app.wait_for_function("() => _vimeoPlayer.getCurrentTime() >= 5")
 
 
 # The bands a phone leaves around the page (the notch, in landscape) are the
@@ -344,11 +344,11 @@ def test_the_static_page_s_background_is_the_player_surface_of_the_link_s_theme(
     page.emulate_media(color_scheme=scheme)
     _serve_static_page(page, server)
     page.goto(f"{server}/s/{TOKEN}/{query}")
-    page.wait_for_function("getComputedStyle(document.documentElement).backgroundColor !== 'rgba(0, 0, 0, 0)'")
+    page.wait_for_function("() => getComputedStyle(document.documentElement).backgroundColor !== 'rgba(0, 0, 0, 0)'")
     assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == expected
     if query:
         want = "dark" if query == "?c=d" else "light"
-        _app_frame(page).wait_for_function(f"document.documentElement.getAttribute('data-theme') === '{want}'")
+        _app_frame(page).wait_for_function(f"() => document.documentElement.getAttribute('data-theme') === '{want}'")
 
 
 @YT
@@ -362,7 +362,7 @@ def test_the_not_found_page_s_frame_is_named_and_painted(server, page):  # noqa:
     page.goto(f"{server}/s/{TOKEN}/?c=d")
     _app_frame(page)
     assert page.evaluate("document.querySelector('iframe').title")
-    page.wait_for_function("getComputedStyle(document.documentElement).backgroundColor === 'rgb(30, 26, 20)'")
+    page.wait_for_function("() => getComputedStyle(document.documentElement).backgroundColor === 'rgb(30, 26, 20)'")
 
 
 @YT
@@ -374,7 +374,7 @@ def test_the_not_found_page_shows_a_link_with_no_static_page(server, page):  # n
     )
     page.goto(f"{server}/s/{TOKEN}/?t=7")
     app = _app_frame(page)
-    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_function("() => document.querySelector('#view-preview.active[data-share]')")
     assert app.evaluate("location.pathname + location.hash") == f"/#/s/{TOKEN}?t=7"
     assert page.evaluate("location.pathname + location.search") == f"/s/{TOKEN}/?t=7"
     assert _fills_the_window(page)
@@ -431,7 +431,7 @@ def _open_preview(pg, base):
     )
     pg.goto(f"{base}/index.html#/preview/{TALK}/{VIDEO}")
     pg.wait_for_function(
-        "window._vimeoPlayer && window.previewState && previewState.subtitles && previewState.subtitles.length"
+        "() => window._vimeoPlayer && window.previewState && previewState.subtitles && previewState.subtitles.length"
     )
 
 
@@ -452,7 +452,7 @@ def test_copying_the_link_with_subtitles_over_the_video(server, page):  # noqa: 
     _open_preview(page, server)
     page.click("#btn-share")
     page.click("#share-over")
-    page.wait_for_function("!!window._clipText")
+    page.wait_for_function("() => !!window._clipText")
     assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/"
 
 
@@ -461,12 +461,12 @@ def test_copying_the_link_with_subtitles_over_the_video(server, page):  # noqa: 
 def test_copying_the_link_with_subtitles_below_from_the_moment_shown(server, page):  # noqa: F811
     _open_preview(page, server)
     page.evaluate("window._vimeoPlayer._setTime(125.6)")
-    page.wait_for_function("previewState.currentTime === 125.6")
+    page.wait_for_function("() => previewState.currentTime === 125.6")
     page.click("#btn-share")
     assert "00:02:05" in page.text_content("#share-time-label")
     page.check("#share-time")
     page.click("#share-below")
-    page.wait_for_function("!!window._clipText")
+    page.wait_for_function("() => !!window._clipText")
     assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/?t=125&u=1"
 
 
@@ -477,10 +477,10 @@ def test_the_link_carries_the_language_and_size_on_screen(server, page):  # noqa
     _route_trees(page, {"main": TREE_EN})
     _open_preview(page, server)
     page.select_option("#srt-lang-select", "en")
-    page.wait_for_function("previewState.subtitles[0].text === 'First subtitle block'")
+    page.wait_for_function("() => previewState.subtitles[0].text === 'First subtitle block'")
     page.click("#btn-share")
     page.click("#share-over")
-    page.wait_for_function("!!window._clipText")
+    page.wait_for_function("() => !!window._clipText")
     assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/?l=en&z=1.5"
 
 
@@ -550,7 +550,7 @@ def test_opening_the_share_menu_closes_the_download_one(server, page):  # noqa: 
 def test_the_link_is_written_within_the_click(server, page):  # noqa: F811
     _open_preview(page, server)
     page.click("#btn-share")
-    page.wait_for_function("shareTokenCache.token !== ''")
+    page.wait_for_function("() => shareTokenCache.token !== ''")
     written = page.evaluate(
         """() => { window._clipText = null; document.getElementById('share-over').click(); return window._clipText; }"""
     )
@@ -563,7 +563,7 @@ def test_edits_on_this_device_only_are_named_when_the_link_is_copied(server, pag
     _open_preview(page, server)
     page.click("#btn-share")
     page.click("#share-over")
-    page.wait_for_function("!!window._clipText")
+    page.wait_for_function("() => !!window._clipText")
     toast = page.text_content("#toast")
     assert toast == page.evaluate("t('share.copied_without_edits')")
 
@@ -573,7 +573,7 @@ def test_leaving_the_preview_closes_the_share_menu(server, page):  # noqa: F811
     _open_preview(page, server)
     page.click("#btn-share")
     page.evaluate("location.hash = '#/'")
-    page.wait_for_function("!document.getElementById('view-preview').classList.contains('active')")
+    page.wait_for_function("() => !document.getElementById('view-preview').classList.contains('active')")
     assert page.evaluate("document.getElementById('share-menu').hidden")
 
 
@@ -588,7 +588,7 @@ def test_the_link_shows_the_sender_s_theme_and_keeps_the_viewer_s(server, page):
     assert _theme(page) == "dark"
     assert page.evaluate("localStorage.getItem('sy_theme')") == "light"
     page.evaluate("location.hash = '#/'")
-    page.wait_for_function("document.documentElement.getAttribute('data-theme') === 'light'")
+    page.wait_for_function("() => document.documentElement.getAttribute('data-theme') === 'light'")
 
 
 @YT
@@ -604,5 +604,5 @@ def test_the_copied_link_carries_the_portal_theme(server, page):  # noqa: F811
     _open_preview(page, server)
     page.click("#btn-share")
     page.click("#share-over")
-    page.wait_for_function("!!window._clipText")
+    page.wait_for_function("() => !!window._clipText")
     assert page.evaluate("window._clipText") == f"{server}/s/{TOKEN}/?c=l"

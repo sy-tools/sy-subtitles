@@ -214,7 +214,7 @@ def _goto_review_srt_real(page, server):  # noqa: F811
 
 def _wait_vimeo_sdk(page):
     """The SDK is fetched when the player mounts, so it lands after the iframe."""
-    page.wait_for_function("typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'", timeout=15000)
+    page.wait_for_function("() => typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'", timeout=15000)
 
 
 # These run live in CI (Vimeo is a stable platform). reruns absorbs a rare
@@ -334,7 +334,7 @@ class TestRealVimeoIntegration:
 class TestRealYouTubeIntegration:
     def _open_preview(self, server, page):  # noqa: F811
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
-        page.wait_for_function("!!(previewState && previewState.player)", timeout=15000)
+        page.wait_for_function("() => !!(previewState && previewState.player)", timeout=15000)
         # Bounded: page.evaluate has no timeout of its own.
         ready = page.evaluate("""async () => Promise.race([
             previewState.player.ready().then(() => true, (e) => String(e)),
@@ -353,7 +353,7 @@ class TestRealYouTubeIntegration:
         self._open_preview(server, page)
         page.evaluate("previewState.player.setCurrentTime(5)")
         page.wait_for_function(
-            "previewState && Math.abs(previewState.currentTime - 5) < 1",
+            "() => previewState && Math.abs(previewState.currentTime - 5) < 1",
             timeout=15000,
         )
 
@@ -362,7 +362,7 @@ class TestRealYouTubeIntegration:
         self._open_preview(server, page)
         assert page.evaluate("previewState.player.getDuration()") > 0
         page.wait_for_function(
-            "!!document.getElementById('view-preview').style.getPropertyValue('--preview-aspect')",
+            "() => !!document.getElementById('view-preview').style.getPropertyValue('--preview-aspect')",
             timeout=15000,
         )
 

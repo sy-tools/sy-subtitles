@@ -28,11 +28,15 @@ function pageJs() {
 // <link rel="stylesheet" href="css/x.css"> and <link href="css/x.css" rel=…> both
 // match — a sheet on the page but missing from the precache would leave offline
 // boot unstyled, exactly the failure the js lockstep below guards against.
+// Only a stylesheet link counts: the page also preloads each sheet, by name.
 function extractPageCss(html) {
   const out = [];
-  const re = /<link\b[^>]*\bhref="(css\/[^"]+\.css)"/g;
+  const re = /<link\b[^>]*>/g;
   let m;
-  while ((m = re.exec(html)) !== null) out.push(m[1]);
+  while ((m = re.exec(html)) !== null) {
+    const href = /\bhref="(css\/[^"]+\.css)"/.exec(m[0]);
+    if (href && /\brel="stylesheet"/.test(m[0])) out.push(href[1]);
+  }
   return out;
 }
 
@@ -116,6 +120,7 @@ describe('SW shell precache', () => {
     const html = [
       '<link rel="stylesheet" href="css/tokens.css">',
       '<link href="css/components.css" rel="stylesheet">',
+      '<link rel="preload" as="style" href="css/tokens.css">',
     ].join('\n');
     assert.deepStrictEqual(extractPageCss(html).sort(), ['css/components.css', 'css/tokens.css']);
   });

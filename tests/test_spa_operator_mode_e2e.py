@@ -217,7 +217,7 @@ def test_qa_passed_adds_the_label_and_waits_for_the_bot(server, browser):  # noq
     btn.wait_for(timeout=10000)
     btn.click()
     pg.wait_for_function(
-        "document.querySelector(\".talk-item[data-talk-id='2001-01-01_Test-Talk'] .op-waiting\")", timeout=5000
+        "() => document.querySelector(\".talk-item[data-talk-id='2001-01-01_Test-Talk'] .op-waiting\")", timeout=5000
     )
     posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/issues/1279/labels")]
     assert posts and posts[0]["body"] == {"labels": ["op:qa-passed"]}
@@ -262,7 +262,7 @@ def test_sent_close_asks_first_and_closes_only_on_confirm(server, browser):  # n
     pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn.primary, .sy-modal-btn.danger")
     pg.wait_for_function(
-        "document.querySelector(\".talk-item[data-talk-id='2002-02-02_Ready-Talk'] .op-waiting\")", timeout=5000
+        "() => document.querySelector(\".talk-item[data-talk-id='2002-02-02_Ready-Talk'] .op-waiting\")", timeout=5000
     )
     patches = [c for c in calls if c["method"] == "PATCH"]
     assert len(patches) == 1 and patches[0]["url"].endswith("/issues/1300")
@@ -295,9 +295,9 @@ def test_sent_close_shows_a_hostile_title_as_text(server, browser):  # noqa: F81
 def test_operator_mode_is_there_when_the_index_is_reached_from_another_view(server, browser):  # noqa: F811
     ctx, pg = _page(browser, [], OPERATOR)
     pg.goto(f"{server}{SPA_URL}#/review/{QA_TALK}")
-    pg.wait_for_function("typeof manifest !== 'undefined' && !!manifest", timeout=10000)
+    pg.wait_for_function("() => typeof manifest !== 'undefined' && !!manifest", timeout=10000)
     pg.evaluate("loadReviewStatus()")
-    pg.wait_for_function("!!reviewStatus", timeout=5000)
+    pg.wait_for_function("() => !!reviewStatus", timeout=5000)
     pg.evaluate("location.hash = ''")
     pg.wait_for_selector(".stat-card[data-filter='op-all']", timeout=10000)
     ctx.close()
@@ -407,7 +407,7 @@ def _keyboard_start_redrawn_under_its_dialog(pg, button):
     pg.focus(button)
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
-    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.wait_for_function("() => document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     pg.evaluate("renderIndex(document.getElementById('index-content'))")
 
 
@@ -430,7 +430,7 @@ def test_a_closed_start_dialog_gives_the_focus_back_to_the_button_pressed(server
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
     pg.wait_for_function(
-        f'document.activeElement && document.activeElement.matches("{op}") && document.activeElement.isConnected',
+        f'() => document.activeElement && document.activeElement.matches("{op}") && document.activeElement.isConnected',
         timeout=5000,
     )
     assert pg.evaluate("window.scrollY") == y, "the focus comes back without scrolling the page to the button"
@@ -448,7 +448,7 @@ def test_a_closed_start_dialog_leaves_the_focus_in_a_dialog_still_open(server, b
     pg.wait_for_selector("#other-input", timeout=5000)
     # SPA.confirm focuses its own button on a timer; focusing the input before it fires loses the focus to it.
     pg.wait_for_function(
-        "document.activeElement && document.activeElement.closest('.sy-modal')"
+        "() => document.activeElement && document.activeElement.closest('.sy-modal')"
         " && document.activeElement.closest('.sy-modal').contains(document.getElementById('other-input'))"
     )
     pg.focus("#other-input")
@@ -469,7 +469,7 @@ def test_a_closed_start_dialog_moves_no_focus_the_start_did_not_take(server, bro
     pg.wait_for_selector(op, timeout=10000)
     pg.locator(op).dispatch_event("click")
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
-    pg.wait_for_function("document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
+    pg.wait_for_function("() => document.activeElement.matches('.sy-modal-btn.primary')", timeout=5000)
     pg.evaluate("renderIndex(document.getElementById('index-content'))")
     pg.evaluate("document.querySelector('.sy-modal-close').click()")
     pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
@@ -548,7 +548,8 @@ def test_take_to_qa_confirms_adds_the_label_and_waits(server, browser):  # noqa:
     pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn.primary, .sy-modal-btn.danger")
     pg.wait_for_function(
-        "document.querySelector(\".talk-item[data-talk-id='2004-04-04_Translator-Talk'] .op-waiting\")", timeout=5000
+        "() => document.querySelector(\".talk-item[data-talk-id='2004-04-04_Translator-Talk'] .op-waiting\")",
+        timeout=5000,
     )
     posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/issues/1301/labels")]
     assert posts and posts[0]["body"] == {"labels": ["op:take"]}
@@ -582,7 +583,7 @@ def test_back_to_qa_on_a_sent_talk_confirms_adds_the_label_and_waits(server, bro
     pg.wait_for_selector(".sy-modal")
     pg.click(".sy-modal-btn.primary, .sy-modal-btn.danger")
     pg.wait_for_function(
-        "document.querySelector(\".talk-item[data-talk-id='2002-02-02_Ready-Talk'] .op-waiting\")", timeout=5000
+        "() => document.querySelector(\".talk-item[data-talk-id='2002-02-02_Ready-Talk'] .op-waiting\")", timeout=5000
     )
     posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/issues/1300/labels")]
     assert posts and posts[0]["body"] == {"labels": ["op:back-to-qa"]}

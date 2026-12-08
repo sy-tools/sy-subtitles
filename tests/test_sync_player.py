@@ -238,7 +238,7 @@ class TestHighlight:
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
 
         _set_time(page, 6)
-        page.wait_for_function("document.querySelector('.cell.uk.current[data-ms-start=\"6000\"]')", timeout=5000)
+        page.wait_for_function("() => document.querySelector('.cell.uk.current[data-ms-start=\"6000\"]')", timeout=5000)
 
         highlighted = page.evaluate("""
           () => Array.from(
@@ -320,7 +320,7 @@ class TestClickToSeek:
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
 
         page.evaluate("document.querySelectorAll('#review-grid .cell-label')[0].click()")
-        page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 1.0) < 0.01")
+        page.wait_for_function("() => Math.abs(window._vimeoPlayer._currentTime - 1.0) < 0.01")
         page.wait_for_timeout(200)  # past the mock's seek-started playback
         assert page.evaluate("window._vimeoPlayer._paused !== false")  # unset on the Vimeo mock until played
         assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 1.0) < 0.01
@@ -349,7 +349,7 @@ class TestFollowSmartPause:
         page.evaluate("""
           () => document.querySelector('#review-grid .cell-text').focus()
         """)
-        page.wait_for_function("window._vimeoPlayer._paused === true")
+        page.wait_for_function("() => window._vimeoPlayer._paused === true")
 
         paused = page.evaluate("window._vimeoPlayer._paused")
         btn_state = page.evaluate("SyncPlayer._isFollowPaused()")
@@ -380,11 +380,11 @@ class TestEnterAndShortcuts:
         page.evaluate("""
           () => document.querySelector('#review-grid .cell-text').focus()
         """)
-        page.wait_for_function("window._vimeoPlayer._paused === true")
+        page.wait_for_function("() => window._vimeoPlayer._paused === true")
         assert page.evaluate("window._vimeoPlayer._paused") is True
 
         page.keyboard.press("Enter")
-        page.wait_for_function("window._vimeoPlayer._paused === false")
+        page.wait_for_function("() => window._vimeoPlayer._paused === false")
 
         assert page.evaluate("document.activeElement.classList.contains('cell-text')") is False
         assert page.evaluate("window._vimeoPlayer._paused") is False
@@ -399,7 +399,7 @@ class TestEnterAndShortcuts:
 
         page.evaluate("document.body.focus()")
         page.keyboard.press(" ")
-        page.wait_for_function("window._vimeoPlayer._paused === true")
+        page.wait_for_function("() => window._vimeoPlayer._paused === true")
         assert page.evaluate("window._vimeoPlayer._paused") is True
 
     def test_escape_closes_player(self, server, page):  # noqa: F811
@@ -418,7 +418,7 @@ class TestEnterAndShortcuts:
         _set_time(page, 20)
         page.evaluate("document.body.focus()")
         page.keyboard.press("ArrowLeft")
-        page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 15) < 0.01")
+        page.wait_for_function("() => Math.abs(window._vimeoPlayer._currentTime - 15) < 0.01")
         assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 15) < 0.01
 
 
@@ -500,7 +500,7 @@ class TestFinalReviewFixes:
         assert page.evaluate("window._vimeoPlayer._paused") is False
 
         page.click("#btn-sync-player")
-        page.wait_for_function("window._vimeoPlayer._paused === true")
+        page.wait_for_function("() => window._vimeoPlayer._paused === true")
         assert page.evaluate("window._vimeoPlayer._paused") is True
 
     def test_focus_after_hide_does_not_touch_player(self, server, page):  # noqa: F811
@@ -570,7 +570,9 @@ class TestFailOpen:
         page.route("**/player.vimeo.com/api/player.js", lambda route: route.abort())
         _goto_review_srt(page, server)
         page.click("#btn-sync-player")
-        page.wait_for_function("document.getElementById('toast').classList.contains('show')", timeout=RENDER_WAIT_MS)
+        page.wait_for_function(
+            "() => document.getElementById('toast').classList.contains('show')", timeout=RENDER_WAIT_MS
+        )
         # Bar stays hidden.
         assert page.locator("#sync-player-bar").get_attribute("hidden") is not None
         # Toast is visible with the localized message.
@@ -603,7 +605,9 @@ class TestFailOpen:
         page.route("**/www.youtube.com/iframe_api", lambda route: route.abort())
         _goto_review_srt(page, server)
         page.click("#btn-sync-player")
-        page.wait_for_function("document.getElementById('toast').classList.contains('show')", timeout=RENDER_WAIT_MS)
+        page.wait_for_function(
+            "() => document.getElementById('toast').classList.contains('show')", timeout=RENDER_WAIT_MS
+        )
         assert page.locator("#sync-player-bar").get_attribute("hidden") is not None
         assert page.locator("#toast").text_content() == page.evaluate("t('toast.player_unavailable')")
         assert page.locator("#btn-sync-player").text_content() == page.evaluate("t('btn.show_video')")
@@ -1059,11 +1063,11 @@ class TestRevertAllEditsHighlightRecovery:
 def _revert_all_and_rebuild(page):  # noqa: F811
     """Revert all asks first; only an accepted dialog rebuilds the grid, and
     the rebuilt grid has no row marked current until a timeupdate marks one."""
-    page.wait_for_function("Object.keys(reviewState.edits).length > 0")
+    page.wait_for_function("() => Object.keys(reviewState.edits).length > 0")
     page.click("#btn-revert-all")
     spa_confirm_accept(page)
     page.wait_for_function(
-        "Object.keys(reviewState.edits).length === 0"
+        "() => Object.keys(reviewState.edits).length === 0"
         " && document.querySelectorAll('#review-grid .cell.current').length === 0"
     )
 
@@ -1340,7 +1344,9 @@ class TestResizeBar:
         _goto_review_srt(page, server)
         # The long SRT can still be rendering: a scroll asked for before the
         # page is tall enough lands short, at 0.
-        page.wait_for_function("document.documentElement.scrollHeight > innerHeight + 600", timeout=RENDER_WAIT_MS)
+        page.wait_for_function(
+            "() => document.documentElement.scrollHeight > innerHeight + 600", timeout=RENDER_WAIT_MS
+        )
         page.evaluate("window.scrollTo(0, 600)")
         page.click("#btn-sync-player")
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
@@ -1368,7 +1374,9 @@ class TestOpenBar:
         TestFollowCenteringBelowBar._install_long_srt(page)
         page.set_viewport_size({"width": 1280, "height": 800})
         _goto_review_srt(page, server)
-        page.wait_for_function("document.documentElement.scrollHeight > innerHeight + 600", timeout=RENDER_WAIT_MS)
+        page.wait_for_function(
+            "() => document.documentElement.scrollHeight > innerHeight + 600", timeout=RENDER_WAIT_MS
+        )
         page.evaluate("window.scrollTo(0, 600)")
         assert page.evaluate("scrollY") == 600
         page.click("#btn-sync-player")
