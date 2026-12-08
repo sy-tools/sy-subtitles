@@ -7068,10 +7068,10 @@ SPA.refreshManifest = function() {
   var el = document.getElementById('last-updated');
   var oldEtag = manifest ? manifest.etag : null;
   if (el) { el.textContent = t('freshness.refreshing'); el.style.color = 'var(--link)'; }
-  // Clear ETag to force fresh manifest fetch
-  var cache = null;
-  try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch(e) {}
-  if (cache) { delete cache.etag; localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }
+  // The ETag stays on the request. Without If-None-Match, Chromium and Firefox
+  // answer from their HTTP cache for api.github.com's max-age=60, and the
+  // refresh would call a minute-old tree up to date; with it they always ask.
+  // A 304 also carries no body, where a full answer is the whole recursive tree.
   // Apart from the data, which a reload reads afresh anyway, and whose failure
   // must not keep a newer app from loading.
   deployedShellVersion(function(url, init) {
