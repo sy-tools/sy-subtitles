@@ -9152,63 +9152,63 @@ class TestUpdatedLabelIsTheCommitDate:
 
 
 class TestShellUpdateDetection:
-    """Refresh (↻) compares the stamped shell version with a fingerprint of the
-    live tree and reloads once when they differ."""
+    """Refresh (↻) compares the stamped shell version with the one the site
+    serves now (version.json, written at deploy) and reloads once when they differ."""
 
-    SHELL_TREE = {
-        **MOCK_TREE,
-        "tree": MOCK_TREE["tree"]
-        + [
-            {"path": "site/index.html", "type": "blob", "sha": "a" * 40},
-            {"path": "site/js/x.js", "type": "blob", "sha": "b" * 40},
-            {"path": "site/css/tokens.css", "type": "blob", "sha": "c" * 40},
-        ],
-    }
+    OLD = "aaaaaaaaaaaa"
+    NEW = "bbbbbbbbbbbb"
 
-    def _serve_shell_tree(self, page):
+    def _serve_deployed(self, page, version):
         page.route(
-            "**/api.github.com/**/git/trees/**",
+            "**/version.json*",
             lambda route: route.fulfill(
-                status=200,
-                content_type="application/json",
-                headers={"ETag": '"shell-etag"'},
-                body=json.dumps(self.SHELL_TREE),
+                status=200, content_type="application/json", body=json.dumps({"shell": version})
             ),
         )
 
-    def _expected_version(self):
-        import hashlib
+    def _boot_running(self, server, page, running):
+        goto_spa(page, server)
+        page.wait_for_selector(".talk-item", timeout=10000)
+        page.evaluate("v => { APP_SHELL_VERSION = v; }", running)
 
-        lines = "".join(
-            f"{e['path']} {e['sha']}\n"
-            for e in sorted(self.SHELL_TREE["tree"], key=lambda e: e["path"])
-            if e["path"] in ("site/index.html", "site/js/x.js", "site/css/tokens.css")
-        )
-        return hashlib.sha256(lines.encode()).hexdigest()[:12]
+    def _refresh_without_reload(self, page):
+        page.evaluate("() => { window.__sameDocument = true; }")
+        page.evaluate("() => SPA.refreshManifest()")
+        page.wait_for_function("() => /^✓/.test(document.getElementById('last-updated').textContent)", timeout=5000)
+        assert page.evaluate("() => window.__sameDocument === true")
+        assert page.evaluate("() => sessionStorage.getItem('sy_reload_target')") is None
 
-    def _refresh_and_wait_for_reload(self, page):
+    def test_a_newer_deploy_reloads_toward_it(self, server, page):
+        self._serve_deployed(page, self.NEW)
+        self._boot_running(server, page, self.OLD)
         with page.expect_navigation(wait_until="load", timeout=10000):
             page.evaluate("() => SPA.refreshManifest()")
-        return page.evaluate("() => sessionStorage.getItem('sy_reload_target')")
+        assert page.evaluate("() => sessionStorage.getItem('sy_reload_target')") == self.NEW
 
-    def test_stale_shell_reloads_toward_the_tree_fingerprint(self, server, page):
-        self._serve_shell_tree(page)
-        goto_spa(page, server)
-        page.wait_for_selector(".talk-item", timeout=10000)
-        page.evaluate("() => { APP_SHELL_VERSION = 'oldoldoldold'; }")
-        assert self._refresh_and_wait_for_reload(page) == self._expected_version()
+    def test_the_running_deploy_does_not_reload(self, server, page):
+        self._serve_deployed(page, self.OLD)
+        self._boot_running(server, page, self.OLD)
+        self._refresh_without_reload(page)
 
-    def test_current_shell_does_not_reload(self, server, page):
-        self._serve_shell_tree(page)
-        goto_spa(page, server)
-        page.wait_for_selector(".talk-item", timeout=10000)
-        page.evaluate("v => { APP_SHELL_VERSION = v; }", self._expected_version())
-        page.evaluate("() => SPA.refreshManifest()")
-        page.wait_for_function(
-            "() => document.getElementById('last-updated').textContent !== t('freshness.refreshing')", timeout=5000
+    def test_a_repo_tree_ahead_of_the_deploy_does_not_reload(self, server, page):
+        tree = {
+            **MOCK_TREE,
+            "tree": MOCK_TREE["tree"] + [{"path": "site/js/app.js", "type": "blob", "sha": "f" * 40}],
+        }
+        page.route(
+            "**/api.github.com/**/git/trees/**",
+            lambda route: route.fulfill(
+                status=200, content_type="application/json", headers={"ETag": '"ahead"'}, body=json.dumps(tree)
+            ),
         )
-        page.wait_for_timeout(500)
-        assert page.evaluate("() => sessionStorage.getItem('sy_reload_target')") is None
+        self._serve_deployed(page, self.OLD)
+        self._boot_running(server, page, self.OLD)
+        self._refresh_without_reload(page)
+
+    def test_no_deployed_version_does_not_reload(self, server, page):
+        page.route("**/version.json*", lambda route: route.fulfill(status=404, body="not found"))
+        self._boot_running(server, page, self.OLD)
+        self._refresh_without_reload(page)
 
 
 class TestVideoPoster:

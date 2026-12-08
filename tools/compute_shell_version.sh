@@ -4,10 +4,9 @@
 # sorted by path; the version is the first 12 hex chars of the SHA-256 of that
 # text.
 #
-# Stamped into APP_SHELL_VERSION by .github/workflows/deploy-pages.yml and used
-# by the SPA's auto-reload check. MUST stay byte-identical to
-# computeShellVersion() in site/js/shell_version.js — asserted by
-# tests/test_shell_version.js.
+# Stamped into the page and published as version.json by
+# .github/workflows/deploy-pages.yml; the SPA's reload check compares the two
+# (site/js/shell_version.js). Also the ?shell= stamp on css/ and js/.
 #
 # Reads the committed tree at HEAD (the same blob SHAs the GitHub Trees API
 # returns to the running SPA), so it is independent of any deploy-time edits to

@@ -582,7 +582,11 @@ files a share link's page is written from (see "Share links").
 What changes per deploy (date, commit, shell version, gate hash) is written
 into `index.html`'s `<meta name="sy-*">` tags, never into a script: a script
 is cached under the shell version, which a deploy that touches no `site/` file
-keeps, while the page is fetched afresh. The page's `script-src 'self'` is
+keeps, while the page is fetched afresh. The shell version is also published
+beside the page as `version.json`, and an open tab's refresh reloads when that
+differs from its own stamp. It is compared with what the site serves, not
+with the repo tree: the tree moves at the merge, minutes before Pages serves
+it, and a reload in between lands on the old page. The page's `script-src 'self'` is
 narrowed there to the site's own path (`tools/stamp_shell_assets.py`): every
 Pages site of the owner shares the `<owner>.github.io` origin.
 

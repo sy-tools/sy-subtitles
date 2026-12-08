@@ -2635,6 +2635,13 @@ describe('Deploy stamps in HTML', () => {
     );
   });
 
+  it('deploy-pages.yml publishes the version it stamps as version.json beside the page', () => {
+    var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
+    var line = wf.split('\n').find(function(l) { return l.includes('site/version.json'); });
+    assert.ok(line, 'site/version.json is not written at deploy');
+    assert.ok(line.includes('"shell":"%s"') && line.includes('"$SHELL_VERSION"'), 'version.json does not carry $SHELL_VERSION: ' + line);
+  });
+
   it('no APP_VERSION references remain', () => {
     assert.deepStrictEqual(sourcesMentioning('APP_VERSION'), [], 'APP_VERSION should be fully removed');
   });

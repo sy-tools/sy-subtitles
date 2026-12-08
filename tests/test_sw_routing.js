@@ -121,6 +121,11 @@ describe('pickStrategy — the routing the fetch handler applies', () => {
   it('the Trees API is network-only (never cached, so offline is detectable)', () => {
     assert.strictEqual(pickStrategy('https://api.github.com/git/trees/main?recursive=1'), 'network-only');
   });
+  it('the deployed version is network-only: a cached copy would name a deploy the page may have outlived', () => {
+    assert.strictEqual(pickStrategy('https://sy-tools.github.io/sy-subtitles/version.json?t=1'), 'network-only');
+    assert.strictEqual(pickStrategy('http://localhost:8000/version.json?t=1'), 'network-only');
+    assert.strictEqual(pickStrategy('https://raw.githubusercontent.com/o/r/main/version.json'), 'network-first');
+  });
   it('navigation and unversioned raw are network-first', () => {
     assert.strictEqual(pickStrategy('https://sy-tools.github.io/sy-subtitles/'), 'network-first');
     assert.strictEqual(pickStrategy('https://sy-tools.github.io/sy-subtitles/index.html'), 'network-first');

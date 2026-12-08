@@ -44,6 +44,8 @@ jobs:
           sed -i "s/<meta name=\"sy-deploy-commit\" content=\"\">/<meta name=\"sy-deploy-commit\" content=\"${GITHUB_SHA}\">/" site/index.html
           sed -i "s/<meta name=\"sy-shell-version\" content=\"\">/<meta name=\"sy-shell-version\" content=\"${SHELL_VERSION}\">/" site/index.html
           python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION" --pages-url "$PAGES_BASE_URL"
+          # What an open tab compares its own stamp with (js/shell_version.js).
+          printf '{"shell":"%s"}\n' "$SHELL_VERSION" > site/version.json
           echo "Deploy: date=$DEPLOY_DATE commit=$GITHUB_SHA shell=$SHELL_VERSION"
 
       - name: Inject passphrase-gate hash

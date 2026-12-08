@@ -1,40 +1,30 @@
-// Canonical "app shell" version, used for SPA update detection: the version
-// stamped into the running page at deploy vs the one computed live from the
-// GitHub Trees API.
-//
-// Algorithm (MUST stay identical to tools/compute_shell_version.sh, which the
-// deploy workflow runs — asserted by tests/test_shell_version.js):
-//   one "<path> <blob sha>\n" line per shell file, sorted by path; the version
-//   is the first 12 hex chars of the SHA-256 of that text.
-//
-// `entries` is the GitHub tree array: objects with { path, sha }.
-function shellVersionInput(entries) {
-  return (entries || [])
-    .filter(function (e) {
-      return e && (e.path === 'site/index.html'
-        || /^site\/js\/[^/]+\.js$/.test(e.path)
-        || /^site\/css\/[^/]+\.css$/.test(e.path));
-    })
-    .sort(function (a, b) {
-      return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
-    })
-    .map(function (e) { return e.path + ' ' + (e.sha || '') + '\n'; })
-    .join('');
+// The app-shell version is computed once, at deploy (tools/compute_shell_version.sh),
+// stamped into the page and published beside it as version.json. A running page
+// compares its stamp with what the site serves NOW, never with the repo tree:
+// the tree changes at the merge, minutes before Pages serves it, and a reload
+// toward a version not yet served lands on the old page.
+
+var DEPLOYED_SHELL = /^[0-9a-f]{12}$/;
+
+// '' when there is nothing to compare (no file off a deploy, offline, garbage).
+// The query gives every read a URL no CDN copy can answer; no-store keeps the
+// browser's own cache out of it.
+function deployedShellVersion(fetchFn, now) {
+  return Promise.resolve()
+    .then(function () { return fetchFn('version.json?t=' + now, { cache: 'no-store' }); })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (v) { return v && DEPLOYED_SHELL.test(v.shell) ? v.shell : ''; })
+    .catch(function () { return ''; });
 }
 
-// `subtle` is the page's crypto.subtle. Browsers expose it only in a secure
-// context (https, localhost); without it there is nothing to compare, and an
-// empty version makes the caller skip the reload check.
-function computeShellVersion(entries, subtle) {
-  var input = shellVersionInput(entries);
-  if (!input || !subtle) return Promise.resolve('');
-  return subtle.digest('SHA-256', new TextEncoder().encode(input)).then(function (buf) {
-    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-      return (b < 16 ? '0' : '') + b.toString(16);
-    }).join('').slice(0, 12);
-  });
+// `attempted` is the version a reload this session already went for. A page
+// cache can keep answering the reload with the old page; going for the same
+// version again would loop, so each version is gone for once.
+function shellReloadDecision(running, deployed, attempted) {
+  if (!running || !deployed || running === deployed) return 'current';
+  return attempted === deployed ? 'attempted' : 'reload';
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { shellVersionInput: shellVersionInput, computeShellVersion: computeShellVersion };
+  module.exports = { deployedShellVersion: deployedShellVersion, shellReloadDecision: shellReloadDecision };
 }
