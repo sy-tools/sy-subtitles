@@ -303,7 +303,8 @@ def test_a_primary_rate_limit_stops_live_requests_until_its_reset(server, browse
 
     pg.clock.fast_forward(601_000)
     pg.evaluate("refreshLiveReviewStatus()")
-    assert len(seen) == 2, "asked again once the reset has passed"
+    # The first 403 settles the refresh, whether or not the other label's request has reached its handler.
+    _wait_for_requests(pg, seen, 2)
     ctx.close()
 
 
