@@ -86,7 +86,9 @@ def test_every_context_starts_as_the_phone_and_a_test_s_own_choice_wins():
     real = _Browser()
     phone = {"viewport": {"width": 412, "height": 839}, "is_mobile": True, "has_touch": True}
     OfflineBrowser(real, guard=Guard(), context_defaults=phone).new_context(viewport={"width": 844, "height": 390})
-    assert real.asked == [{"viewport": {"width": 844, "height": 390}, "is_mobile": True, "has_touch": True}]
+    assert real.asked == [
+        {"service_workers": "block", "viewport": {"width": 844, "height": 390}, "is_mobile": True, "has_touch": True}
+    ]
 
 
 def test_each_profile_is_named_after_the_engine_its_phone_runs():

@@ -61,7 +61,11 @@ class OfflineBrowser:
         self._init_scripts = tuple(init_scripts)
         # A device profile (conftest.E2E_DEVICE): every context starts as that
         # phone, and what a test asks for itself (a viewport, a locale) wins.
-        self._context_defaults = dict(context_defaults or {})
+        # No service worker unless a test of the worker asks for one: only
+        # Chromium routes what a worker requests, so elsewhere its requests pass
+        # both the guard and the test's own routes (#2238 installed the deployed
+        # worker that way).
+        self._context_defaults = {"service_workers": "block", **(context_defaults or {})}
 
     def _prepare(self, context):
         self._guard.attach(context)
