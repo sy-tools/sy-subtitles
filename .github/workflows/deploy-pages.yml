@@ -38,12 +38,16 @@ jobs:
           PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           DEPLOY_DATE=$(date -u +%Y-%m-%d)
+          DEPLOY_AT=$(date -u +%s)
           # Before the sed below, so the stamp is not part of the hashed input.
           SHELL_VERSION=$(bash tools/compute_shell_version.sh)
           sed -i "s/<meta name=\"sy-deploy-date\" content=\"\">/<meta name=\"sy-deploy-date\" content=\"${DEPLOY_DATE}\">/" site/index.html
+          sed -i "s/<meta name=\"sy-deploy-at\" content=\"\">/<meta name=\"sy-deploy-at\" content=\"${DEPLOY_AT}\">/" site/index.html
           sed -i "s/<meta name=\"sy-deploy-commit\" content=\"\">/<meta name=\"sy-deploy-commit\" content=\"${GITHUB_SHA}\">/" site/index.html
           sed -i "s/<meta name=\"sy-shell-version\" content=\"\">/<meta name=\"sy-shell-version\" content=\"${SHELL_VERSION}\">/" site/index.html
           python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION" --pages-url "$PAGES_BASE_URL"
+          # What an open tab compares its own stamp with (js/shell_version.js).
+          printf '{"shell":"%s","at":%s}\n' "$SHELL_VERSION" "$DEPLOY_AT" > site/version.json
           echo "Deploy: date=$DEPLOY_DATE commit=$GITHUB_SHA shell=$SHELL_VERSION"
 
       - name: Inject passphrase-gate hash

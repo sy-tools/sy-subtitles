@@ -1,40 +1,64 @@
-// Canonical "app shell" version, used for SPA update detection: the version
-// stamped into the running page at deploy vs the one computed live from the
-// GitHub Trees API.
+// The app-shell version is computed once, at deploy (tools/compute_shell_version.sh),
+// stamped into the page with the deploy's time and published beside it as
+// version.json. A running page compares its stamp with what the site serves
+// NOW, never with the repo tree: the tree changes at the merge, minutes before
+// Pages serves it, and a reload toward a version not yet served lands on the
+// old page.
 //
-// Algorithm (MUST stay identical to tools/compute_shell_version.sh, which the
-// deploy workflow runs — asserted by tests/test_shell_version.js):
-//   one "<path> <blob sha>\n" line per shell file, sorted by path; the version
-//   is the first 12 hex chars of the SHA-256 of that text.
-//
-// `entries` is the GitHub tree array: objects with { path, sha }.
-function shellVersionInput(entries) {
-  return (entries || [])
-    .filter(function (e) {
-      return e && (e.path === 'site/index.html'
-        || /^site\/js\/[^/]+\.js$/.test(e.path)
-        || /^site\/css\/[^/]+\.css$/.test(e.path));
+// Pages' CDN keeps each file for max-age=600 per cache node and ignores the
+// query string, so for those ten minutes after a deploy version.json and the
+// page can each be answered old or new, independently. Hence the deploy time:
+// a page only ever reloads toward a NEWER deploy, never back to an older one.
+
+var DEPLOYED_SHELL = /^[0-9a-f]{12}$/;
+
+// The longest a cached copy of the old page can outlive a deploy (max-age=600).
+var RELOAD_RETRY_MS = 10 * 60 * 1000;
+
+// { shell, at } or null when there is nothing to compare (no file off a deploy,
+// offline, garbage). no-store keeps the browser's own cache out of it.
+function deployedShellVersion(fetchFn) {
+  return Promise.resolve()
+    .then(function () { return fetchFn('version.json', { cache: 'no-store' }); })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (v) {
+      if (!v || !DEPLOYED_SHELL.test(v.shell) || typeof v.at !== 'number') return null;
+      return { shell: v.shell, at: v.at };
     })
-    .sort(function (a, b) {
-      return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
-    })
-    .map(function (e) { return e.path + ' ' + (e.sha || '') + '\n'; })
-    .join('');
+    .catch(function () { return null; });
 }
 
-// `subtle` is the page's crypto.subtle. Browsers expose it only in a secure
-// context (https, localhost); without it there is nothing to compare, and an
-// empty version makes the caller skip the reload check.
-function computeShellVersion(entries, subtle) {
-  var input = shellVersionInput(entries);
-  if (!input || !subtle) return Promise.resolve('');
-  return subtle.digest('SHA-256', new TextEncoder().encode(input)).then(function (buf) {
-    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-      return (b < 16 ? '0' : '') + b.toString(16);
-    }).join('').slice(0, 12);
-  });
+// running: { shell, at } of this page; deployed: deployedShellVersion's answer;
+// attempted: the reload this session last went for, { shell, when }. A reload
+// can land on a cached copy of the old page; going for the same deploy again
+// at once would loop, and never again would keep the tab old for the session,
+// so it is tried again once every such copy has expired.
+function shellReloadDecision(running, deployed, attempted, now) {
+  if (!running.shell || !deployed || running.shell === deployed.shell) return 'current';
+  if (deployed.at <= running.at) return 'current';
+  if (attempted && attempted.shell === deployed.shell && now - attempted.when < RELOAD_RETRY_MS) return 'attempted';
+  return 'reload';
+}
+
+function storedReloadAttempt(shell, when) {
+  return JSON.stringify({ shell: shell, when: when });
+}
+
+function reloadAttempt(stored) {
+  try {
+    var a = JSON.parse(stored);
+    return a && typeof a.shell === 'string' && typeof a.when === 'number' ? a : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { shellVersionInput: shellVersionInput, computeShellVersion: computeShellVersion };
+  module.exports = {
+    RELOAD_RETRY_MS: RELOAD_RETRY_MS,
+    deployedShellVersion: deployedShellVersion,
+    shellReloadDecision: shellReloadDecision,
+    storedReloadAttempt: storedReloadAttempt,
+    reloadAttempt: reloadAttempt,
+  };
 }

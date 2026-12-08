@@ -44,6 +44,17 @@ function isApiHost(url) {
   }
 }
 
+// The deploy's version.json (js/shell_version.js) is never cached: offline it
+// has nothing to say, and a cached copy could name an older deploy than the
+// page that asks, which would then reload toward it.
+function isDeployedVersion(url) {
+  try {
+    return /\/version\.json$/.test(new URL(url).pathname) && !isApiOrRaw(url);
+  } catch (e) {
+    return false;
+  }
+}
+
 // The YouTube player: the IFrame API is a loader for a versioned player
 // script it names itself, so a cached copy pins an old player — and offline
 // there is no video to play anyway. Never cached.
@@ -214,7 +225,7 @@ function shellStampsIn(html) {
 function pickStrategy(url) {
   // MUST stay ahead of the isApiOrRaw branch below, which matches
   // api.github.com too and would route the API network-first (see isApiHost).
-  if (isApiHost(url) || isYouTubeHost(url)) return 'network-only';
+  if (isApiHost(url) || isYouTubeHost(url) || isDeployedVersion(url)) return 'network-only';
   if (hasImmutableVersion(url) && (!isApiOrRaw(url) || isCommitPinnedRaw(url))) return 'cache-first';
   if (isNavigation(url) || isApiOrRaw(url)) return 'network-first';
   if (isImmutable(url)) return 'cache-first';
@@ -276,6 +287,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isApiOrRaw: isApiOrRaw,
     isApiHost: isApiHost,
     isYouTubeHost: isYouTubeHost,
+    isDeployedVersion: isDeployedVersion,
     isNavigation: isNavigation,
     hasImmutableVersion: hasImmutableVersion,
     isCommitPinnedRaw: isCommitPinnedRaw,

@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 27;
+var CACHE_VERSION = 28;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this

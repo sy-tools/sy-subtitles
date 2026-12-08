@@ -69,9 +69,10 @@ function deployStamp(name) {
   var meta = document.querySelector('meta[name="' + name + '"]');
   return meta ? meta.content : '';
 }
-var APP_SHELL_VERSION = deployStamp('sy-shell-version'); // app-shell fingerprint at deploy (js/shell_version.js)
+var APP_SHELL_VERSION = deployStamp('sy-shell-version'); // app-shell fingerprint at deploy (tools/compute_shell_version.sh)
 var APP_DEPLOY_COMMIT = deployStamp('sy-deploy-commit'); // full SHA of the commit this deploy was built from
 var APP_DEPLOY_DATE = deployStamp('sy-deploy-date'); // deploy date YYYY-MM-DD
+var APP_DEPLOY_AT = deployStamp('sy-deploy-at'); // deploy time, epoch seconds (js/shell_version.js)
 var APP_GATE_HASH = deployStamp('sy-gate-hash'); // passphrase-gate PBKDF2 hash, injected at deploy from the GATE_PASSPHRASE secret (empty => gate disabled / fail-open)
 var APP_GH_CLIENT_ID = 'Iv23liUDzvKwr32aTyMc'; // GitHub App client id (public). Empty => GitHub sign-in hidden.
 var APP_GH_EXCHANGE_URL = 'https://sy-subtitles-oauth.sy-tools.workers.dev/exchange'; // code->token exchange Worker (workers/oauth-exchange)
@@ -661,9 +662,7 @@ function loadManifest() {
         m.treeSha = m.commitSha.substring(0, 7);
         m.timestamp = Date.now();
         m._schema = CACHE_SCHEMA;
-        return computeShellVersion(data.tree, window.crypto && window.crypto.subtle)
-          .then(function(v) { m._shellVersion = v; }, function() { m._shellVersion = ''; })
-          .then(function() { return fetchCommitDate(m.commitSha, headers); })
+        return fetchCommitDate(m.commitSha, headers)
           .then(function(date) { m.commitDate = date; })
           .then(function() {
             localStorage.setItem(CACHE_KEY, JSON.stringify(m));
@@ -7046,6 +7045,25 @@ SPA.dismissStale = function() {
   updateStaleIndicator();
 };
 
+function runningShell() {
+  return { shell: APP_SHELL_VERSION, at: Number(APP_DEPLOY_AT) || 0 };
+}
+
+function attemptedReload() {
+  try { return reloadAttempt(sessionStorage.getItem('sy_reload_target')); } catch(e) { return null; }
+}
+
+function reloadTowardShell(deployed) {
+  var decision = shellReloadDecision(runningShell(), deployed, attemptedReload(), Date.now());
+  if (decision === 'attempted') {
+    console.warn('SPA update to ' + deployed.shell + ' reloaded for a moment ago; not again until the old page has left the caches.');
+  }
+  if (decision !== 'reload') return;
+  try { sessionStorage.setItem('sy_reload_target', storedReloadAttempt(deployed.shell, Date.now())); } catch(e) {}
+  console.log('SPA update detected: ' + APP_SHELL_VERSION + ' → ' + deployed.shell);
+  location.reload();
+}
+
 SPA.refreshManifest = function() {
   var el = document.getElementById('last-updated');
   var oldEtag = manifest ? manifest.etag : null;
@@ -7054,29 +7072,17 @@ SPA.refreshManifest = function() {
   var cache = null;
   try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch(e) {}
   if (cache) { delete cache.etag; localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }
+  // Apart from the data, which a reload reads afresh anyway, and whose failure
+  // must not keep a newer app from loading.
+  deployedShellVersion(function(url, init) {
+    return fetchAnsweredWithin(function(u, i) { return fetch(u, i); }, url, init, FETCH_ANSWER_TIMEOUT_MS);
+  }).then(reloadTowardShell);
   // Statuses only after the new tree: the live overlay keys them by its talks,
   // and a talk added since the previous tree would get no live status.
   return loadManifest().then(function(m) {
     manifest = m;
     return loadReviewStatus().then(refreshLiveReviewStatus).then(loadSourceCheck).then(loadSourceCheckRun).then(function() { return m; });
   }).then(function(m) {
-    // Auto-reload if the app shell (index.html or any js/*.js) changed in repo.
-    // Guard against a reload loop: if APP_SHELL_VERSION is still stale after a
-    // reload (e.g. un-propagated Pages CDN), reload at most once per target
-    // version per session. A later, different target reloads again.
-    var target = m._shellVersion;
-    if (target && APP_SHELL_VERSION && target !== APP_SHELL_VERSION) {
-      var already = null;
-      try { already = sessionStorage.getItem('sy_reload_target'); } catch(e) {}
-      if (already !== target) {
-        try { sessionStorage.setItem('sy_reload_target', target); } catch(e) {}
-        console.log('SPA update detected: ' + APP_SHELL_VERSION + ' → ' + target);
-        location.reload();
-        return;
-      }
-      console.warn('SPA update to ' + target + ' detected but reload already '
-        + 'attempted this session; skipping to avoid a loop.');
-    }
     // A manual refresh is an explicit retry: if it came back stale (offline /
     // rate-limited) give feedback on EVERY click, not just the first. Re-arm the
     // one-time toast + un-dismiss the pill BEFORE route() (which runs the guarded
