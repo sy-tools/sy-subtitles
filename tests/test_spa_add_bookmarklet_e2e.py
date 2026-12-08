@@ -35,9 +35,6 @@ def _serve_page(context, url, html):
 
 
 def _serve_app(route):
-    # Under its real origin the app registers its service worker, which is still
-    # precaching the shell when a test ends: each answer is one step, straight
-    # from the file (tests/test_e2e_route_fetch_guard.py says why).
     file = SITE / (urlparse(route.request.url).path.removeprefix("/sy-subtitles/") or "index.html")
     if file.is_file():
         route.fulfill(path=file)
@@ -47,7 +44,11 @@ def _serve_app(route):
 
 @pytest.fixture
 def context(browser):
-    ctx = browser.new_context()
+    # Under its real origin the app registers its service worker, and only
+    # Chromium routes what a worker requests. Firefox installs it from the
+    # deployed site, past the offline guard, and the worker then takes the
+    # page: no route answers its requests any more, the permission one included.
+    ctx = browser.new_context(service_workers="block")
     ctx.route(f"{APP}**", _serve_app)
     ctx.add_init_script(
         "if (location.origin === 'https://sy-tools.github.io') {"
@@ -98,3 +99,9 @@ def test_the_bookmark_elsewhere_opens_the_app_saying_it_is_the_wrong_site(contex
     app = _press_bookmark_on(context, OTHER_URL)
     app.wait_for_selector("#add-state-error", state="visible")
     assert not app.locator("#add-form").is_visible()
+
+
+def test_the_app_under_its_real_origin_gets_no_service_worker(context):
+    app = context.new_page()
+    app.goto(f"{APP}index.html#/add")
+    assert app.evaluate("() => navigator.serviceWorker.getRegistration().then(found => !!found)") is False
