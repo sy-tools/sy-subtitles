@@ -92,10 +92,14 @@ def test_every_script_and_stylesheet_is_fetched_from_the_start():
 
 
 def test_no_script_runs_inline():
-    # 'unsafe-inline' leaves script-src once no inline <script> is left to need
-    # it; an inline block added back would then be refused in every browser,
-    # and only the e2e lanes would notice.
+    # script-src allows no inline code, so an inline block added back would be
+    # refused in every browser, and only the e2e lanes would notice.
     assert _head().inline_scripts == [], "inline <script> on these lines: move it into a site/js file"
+
+
+def test_inline_script_is_refused(policy):
+    assert "'unsafe-inline'" not in policy["script-src"]
+    assert not any(s.startswith(("'nonce-", "'sha")) for s in policy["script-src"])
 
 
 def test_nothing_falls_back_to_anything_but_the_apps_own_origin(policy):
