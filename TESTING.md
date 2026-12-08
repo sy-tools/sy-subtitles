@@ -174,6 +174,12 @@ handler — and Playwright raises a handler's error in the next call on the
 connection, which with one browser per worker is another test.
 `tests/test_e2e_route_fetch_guard.py` refuses it.
 
+Only Chromium routes what a service worker requests. The app registers its
+worker everywhere but on localhost, so a test that serves the app under a real
+origin makes its context with `service_workers="block"`: in Firefox the worker
+would otherwise come from the deployed site, past the offline guard, and
+answer for the page instead of the test's routes.
+
 ## Dry-run snapshots
 
 `tests/test_dryrun_matrix.py` replays the full pipeline against canned LLM
