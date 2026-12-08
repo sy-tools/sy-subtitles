@@ -43,9 +43,9 @@
 <body>
 <div class="sg-toolbar">
   <strong style="font-family:var(--f-serif);font-size:var(--text-lg)">Theme</strong>
-  <button class="btn btn--sm" onclick="setTheme('auto')">Auto</button>
-  <button class="btn btn--sm" onclick="setTheme('light')">Light</button>
-  <button class="btn btn--sm" onclick="setTheme('dark')">Dark</button>
+  <button class="btn btn--sm" data-sg-theme="auto">Auto</button>
+  <button class="btn btn--sm" data-sg-theme="light">Light</button>
+  <button class="btn btn--sm" data-sg-theme="dark">Dark</button>
   <span id="sg-theme" style="font-family:var(--f-mono);font-size:var(--text-xs);color:var(--fg5)"></span>
 </div>
 
@@ -705,7 +705,7 @@ gutters, so a row breaks here where it breaks in the app.</p>
 (<code>body.gh-write::after</code>, tokens <code>--aura</code>/<code>--aura-core</code>) and a warm
 <em>aura</em> around the header avatar. Read-only and signed-out sessions carry neither.
 Toggle it live on this page:</p>
-<button class="btn btn--sm" onclick="document.body.classList.toggle('gh-write');this.textContent=document.body.classList.contains('gh-write')?'Signed-in (write) — ON':'Signed-in (write) — OFF'">Signed-in (write) — OFF</button>
+<button id="sg-gh-write" class="btn btn--sm">Signed-in (write) — OFF</button>
 <div class="gh-avatar-wrap" style="display:inline-block;position:relative;margin-left:var(--space-4);vertical-align:middle;">
   <img id="gh-avatar" alt="demo avatar" src="icon.png" style="width:26px;height:26px;border-radius:50%;">
 </div>
@@ -1550,6 +1550,13 @@ click on the video gives the keys back.</p>
     caption.insertAdjacentElement('afterend', frame);
   });
 
+  document.querySelectorAll('[data-sg-theme]').forEach(function (b) {
+    b.addEventListener('click', function () { setTheme(b.dataset.sgTheme); });
+  });
+  document.getElementById('sg-gh-write').addEventListener('click', function () {
+    var on = document.body.classList.toggle('gh-write');
+    this.textContent = 'Signed-in (write) — ' + (on ? 'ON' : 'OFF');
+  });
   setTheme('auto');
 </script>
 </body>

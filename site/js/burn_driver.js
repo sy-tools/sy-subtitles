@@ -1786,14 +1786,14 @@ function createBurnDriver(deps) {
 
   // The head is the handle. Pointer capture keeps the drag alive when the pointer
   // outruns the panel; the close button on the head is not a handle.
-  function clipPanelDragStart(e) {
+  function clipPanelDragStart(e, handle) {
     if (!e || e.button !== 0) return;
     if (e.target && e.target.closest && e.target.closest('button')) return;
     var panel = doc.getElementById('clip-panel');
     if (!panel || panel.hidden || !panel.getBoundingClientRect) return;
     var rect = panel.getBoundingClientRect();
     clipDrag = { pointerId: e.pointerId, dx: e.clientX - rect.left, dy: e.clientY - rect.top,
-                 handle: e.currentTarget || null };
+                 handle: handle || null };
     try { if (clipDrag.handle) clipDrag.handle.setPointerCapture(e.pointerId); } catch (_) {}
     if (e.preventDefault) e.preventDefault();
     win.addEventListener('pointermove', onClipPanelDrag);

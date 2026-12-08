@@ -185,3 +185,9 @@ def test_every_wait_for_function_predicate_is_a_function():
                 if predicate is not None and not FUNCTION_PREDICATE.match(predicate):
                     offenders.append(f"{path.name}:{node.lineno}")
     assert offenders == []
+
+
+def test_no_inline_handler_attribute_may_run(policy):
+    # Inline <script> blocks run under script-src; an on*= attribute answers to
+    # this alone.
+    assert policy["script-src-attr"] == ["'none'"]
