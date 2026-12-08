@@ -50,6 +50,22 @@ function sourcesMentioning(needle, except = []) {
   return spaSources().filter((s) => !except.includes(s.name) && found(s.text)).map((s) => s.name);
 }
 
+// A loaded script no test can require (it has no module.exports) is the page's
+// own code: the app body, and the lines that build a module's one instance from
+// the page's globals.
+function ownScriptPaths(html = indexHtml(), read = readScript) {
+  return loadedScriptPaths(html).filter((name) => !read(name).includes('module.exports'));
+}
+
+// index.html with the page's own code written out after the tag that loads it:
+// the markup and the code that drives it as one text, in the order the browser
+// meets them, for a guard that reads the two together.
+function pageWithOwnCode(html = indexHtml(), read = readScript) {
+  const own = new Set(ownScriptPaths(html, read));
+  return html.replace(/<script\b[^>]*\bsrc="(js\/[^"]+\.js)"[^>]*><\/script>/g,
+    (tag, name) => (own.has(name) ? tag + '\n' + read(name) : tag));
+}
+
 // Every line in the order the browser runs it: index.html top to bottom, with
 // each loaded script's lines right after the line that carries its tag. A
 // `defer`, `async` or module script waits for the page to be parsed, so its
@@ -76,6 +92,8 @@ module.exports = {
   indexHtml,
   loadedScriptPaths,
   loadedScripts,
+  ownScriptPaths,
+  pageWithOwnCode,
   spaSources,
   sourcesMentioning,
   linesInLoadOrder,

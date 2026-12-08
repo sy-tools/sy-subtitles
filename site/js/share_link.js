@@ -1,6 +1,6 @@
 // A share link: one video of a talk, its subtitles in one language from one
 // branch, at a size and optionally a moment — opened by anyone who has the
-// link, fullscreen and nothing else (index.html showShare).
+// link, fullscreen and nothing else (js/app.js showShare).
 //
 // The link is the static page tools/share_pages.py writes for the video,
 // s/<token>/, because a messenger's crawler reads Open Graph tags from the

@@ -3,17 +3,18 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { loadedScripts, sourcesMentioning } = require('./spa_sources');
+const { loadedScripts, loadedScriptPaths, sourcesMentioning } = require('./spa_sources');
 const { fsScaleBand, fsBandLines, fsScaleForDrag } = require('../site/js/fs_subs_scale');
 const BURN_GEOMETRY = require('../site/js/burn_geometry');
 
 // The preview's resize handles (js/preview_resizers.js). The module defines
-// createPreviewResizers(deps); index.html makes the one instance at the top of
-// <body> and exposes its maybeInstallResize, which showPreview() reaches only
-// through `if (window.maybeInstallResize)` — so a page that stops making the
-// instance loses every handle without an error.
+// createPreviewResizers(deps); js/preview_resizers_init.js makes the one
+// instance at the top of <body> and exposes its maybeInstallResize, which
+// showPreview() reaches only through `if (window.maybeInstallResize)` — so a
+// page that stops making the instance loses every handle without an error.
 
 const MODULE = 'js/preview_resizers.js';
+const INSTANCE = 'js/preview_resizers_init.js';
 const SITE = path.join(__dirname, '..', 'site');
 const SRC = fs.readFileSync(path.join(SITE, MODULE), 'utf8');
 const HTML = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
@@ -227,33 +228,20 @@ describe('preview resizers: wiring', () => {
     assert.doesNotMatch(SRC, /window\.maybeInstallResize/);
   });
 
-  it('index.html is the one source that defines window.maybeInstallResize', () => {
-    assert.deepStrictEqual(sourcesMentioning(/window\.maybeInstallResize\s*=(?!=)/), ['index.html']);
+  it(INSTANCE + ' is the one source that defines window.maybeInstallResize', () => {
+    assert.deepStrictEqual(sourcesMentioning(/window\.maybeInstallResize\s*=(?!=)/), [INSTANCE]);
   });
 
-  it('index.html makes the one instance right after loading the module', () => {
-    assert.deepStrictEqual(sourcesMentioning(/createPreviewResizers\(\{/), ['index.html']);
-    assert.strictEqual(HTML.match(/createPreviewResizers\(\{/g).length, 1);
-    const tag = HTML.indexOf('<script src="js/preview_resizers.js"></script>');
-    const make = HTML.indexOf('createPreviewResizers({');
-    const between = HTML.slice(tag, make);
-    assert.ok(tag !== -1 && make > tag, 'the instance is made after the module tag');
-    assert.strictEqual((between.match(/<script\b/g) || []).length, 2,
-      'in the inline script that follows the module tag, so it runs where the IIFE did');
+  it(INSTANCE + ' makes the one instance, loaded right after the module', () => {
+    assert.deepStrictEqual(sourcesMentioning(/createPreviewResizers\(\{/), [INSTANCE]);
+    assert.strictEqual(instanceScript().match(/createPreviewResizers\(\{/g).length, 1);
+    const order = loadedScriptPaths(HTML);
+    assert.strictEqual(order[order.indexOf(MODULE) + 1], INSTANCE, 'so it runs where the IIFE did');
   });
 });
 
-function inlineScriptAfterModuleTag() {
-  const tag = '<script src="js/preview_resizers.js"></script>';
-  const after = HTML.slice(HTML.indexOf(tag) + tag.length);
-  // Cut by markers rather than an HTML regex (CodeQL js/bad-tag-filter).
-  const open = '<script>';
-  const rest = after.trimStart();
-  assert.ok(rest.startsWith(open), 'an inline <script> follows the module tag');
-  const body = rest.slice(open.length);
-  const end = body.indexOf('</' + 'script>');
-  assert.ok(end !== -1, 'the inline script is closed');
-  return body.slice(0, end);
+function instanceScript() {
+  return fs.readFileSync(path.join(SITE, INSTANCE), 'utf8');
 }
 
 function loadAtTopOfBody(readyState = 'loading') {
@@ -282,7 +270,7 @@ function loadAtTopOfBody(readyState = 'loading') {
   Object.defineProperty(win, 'localStorage', { get: () => storage });
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
-  vm.runInContext(inlineScriptAfterModuleTag(), ctx);
+  vm.runInContext(instanceScript(), ctx);
   return { win, listeners, timers };
 }
 
@@ -315,7 +303,7 @@ describe('preview resizers: what the top of <body> does', () => {
     ctx.location = { hash: '' };
     vm.createContext(ctx);
     vm.runInContext(SRC, ctx);
-    assert.doesNotThrow(() => vm.runInContext(inlineScriptAfterModuleTag(), ctx));
+    assert.doesNotThrow(() => vm.runInContext(instanceScript(), ctx));
     assert.strictEqual(typeof ctx.window.maybeInstallResize, 'function');
   });
 });

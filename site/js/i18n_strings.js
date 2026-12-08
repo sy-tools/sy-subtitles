@@ -1,4 +1,4 @@
-// The interface strings: I18N[lang][key], read through t() in site/index.html,
+// The interface strings: I18N[lang][key], read through t() in site/js/app.js,
 // and the plural word forms: PLURALS[lang][key], read through pluralFor().
 
 var I18N = {

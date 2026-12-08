@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
-const { indexHtml, loadedScripts, spaSources, sourcesMentioning } = require(path.join(ROOT, 'tests', 'spa_sources'));
+const { indexHtml, loadedScripts, loadedScriptPaths, spaSources, sourcesMentioning } = require(path.join(ROOT, 'tests', 'spa_sources'));
 const { createBurnDriver } = require(path.join(ROOT, 'site', 'js', 'burn_driver.js'));
 const BURN_VIDEO = require(path.join(ROOT, 'site', 'js', 'burn_video.js'));
 const ZIP_READER = require(path.join(ROOT, 'site', 'js', 'burn_artifact.js'));
@@ -35,13 +35,9 @@ const SUITE_STEPS = [
   'moveClipPanel', 'onBurnFinished', 'openExportMenu', 'renderBurnProgress',
   'saveMp4', 'showBurnError', 'startBurn'];
 
-function appScriptAt(html) {
-  return html.lastIndexOf('\n<script>\n', html.indexOf('\nvar SPA = {};\n'));
-}
-function instanceScript(html) {
-  const start = html.indexOf(TAG) + TAG.length;
-  return html.slice(start, html.indexOf('</script>', start));
-}
+const INSTANCE = 'js/burn_driver_init.js';
+const APP = 'js/app.js';
+const siteFile = (name) => fs.readFileSync(path.join(ROOT, 'site', name), 'utf8');
 
 function withoutComments(text) {
   const [head, ...rest] = text.split('<!--');
@@ -310,15 +306,13 @@ describe('burn driver: wiring', () => {
     assert.ok(indexHtml().includes(TAG), 'a defer/async tag would change when the driver is defined');
   });
 
-  it('makes the one instance right after the module, before the inline script whose handlers call it', () => {
-    const html = indexHtml();
-    const appScript = appScriptAt(html);
-    assert.ok(appScript > -1, 'found the inline script that creates SPA');
-    const made = html.indexOf('createBurnDriver(');
-    assert.ok(html.indexOf(TAG) < made && made < appScript,
-      'the instance has to exist before the inline script registers handlers that call it');
-    assert.strictEqual(html.indexOf('createBurnDriver(', made + 1), -1, 'one instance, not two');
-    assert.ok(instanceScript(html).includes('createBurnDriver('), 'the instance is made in the script right after the tag');
+  it('makes the one instance right after the module, before the app script whose handlers call it', () => {
+    const order = loadedScriptPaths(indexHtml());
+    assert.strictEqual(order[order.indexOf(MODULE) + 1], INSTANCE, 'the instance is made in the script right after the module');
+    assert.ok(order.indexOf(INSTANCE) < order.indexOf(APP),
+      'the instance has to exist before js/app.js registers handlers that call it');
+    assert.deepStrictEqual(sourcesMentioning('createBurnDriver(', [MODULE]), [INSTANCE]);
+    assert.strictEqual(siteFile(INSTANCE).split('createBurnDriver(').length, 2, 'one instance, not two');
   });
 
   it('is the one source that declares the driver', () => {
@@ -327,30 +321,28 @@ describe('burn driver: wiring', () => {
     assert.deepStrictEqual(sourcesMentioning(/\bvar burnWatch\b/), [MODULE]);
   });
 
-  it('leaves SPA.* and the document listeners to the inline script, which creates SPA', () => {
-    const html = indexHtml();
-    const spaAt = html.indexOf('\nvar SPA = {};\n');
-    assert.ok(spaAt > -1, 'the inline script creates SPA');
-    assert.ok(html.indexOf('\nSPA.toggleExportMenu = toggleExportMenu;\n') > spaAt,
+  it('leaves SPA.* and the document listeners to the app script, which creates SPA', () => {
+    const app = siteFile(APP);
+    const spaAt = app.indexOf('\nvar SPA = {};\n');
+    assert.ok(spaAt > -1, 'js/app.js creates SPA');
+    assert.ok(app.indexOf('\nSPA.toggleExportMenu = toggleExportMenu;\n') > spaAt,
       'an entry point set before SPA exists is wiped by `var SPA = {}`');
-    assert.ok(html.includes("\ndocument.addEventListener('keydown', onBurnKeydown);\n"));
-    assert.ok(html.includes("\ndocument.addEventListener('click', onBurnDocumentClick);\n"));
+    assert.ok(app.includes("\ndocument.addEventListener('keydown', onBurnKeydown);\n"));
+    assert.ok(app.includes("\ndocument.addEventListener('click', onBurnDocumentClick);\n"));
     assert.ok(!/\bSPA\./.test(withoutComments(SRC)) && !/^\s*(window|document)\.addEventListener/m.test(SRC),
       'the module only declares, and reads the house dialog through deps.confirm');
   });
 
   it('asks the house dialog for confirmation, through SPA.confirm', () => {
-    assert.ok(instanceScript(indexHtml()).includes('confirm: function(opts) { return SPA.confirm(opts); }'));
+    assert.ok(siteFile(INSTANCE).includes('confirm: function(opts) { return SPA.confirm(opts); }'));
   });
 
   it('gives the page, as globals, exactly the entry points the rest of the app calls', () => {
-    const html = indexHtml();
-    const block = instanceScript(html);
-    const aliased = [...block.matchAll(/^var (\w+) = burnDriver\.(\w+);$/gm)]
+    const aliased = [...siteFile(INSTANCE).matchAll(/^var (\w+) = burnDriver\.(\w+);$/gm)]
       .map((m) => { assert.strictEqual(m[1], m[2], 'an alias keeps its name'); return m[1]; }).sort();
     assert.deepStrictEqual(aliased, PAGE_ENTRY_POINTS);
-    const others = spaSources().filter((s) => s.name !== MODULE)
-      .map((s) => withoutComments(s.name === 'index.html' ? s.text.replace(block, '') : s.text)).join('\n');
+    const others = spaSources().filter((s) => s.name !== MODULE && s.name !== INSTANCE)
+      .map((s) => withoutComments(s.text)).join('\n');
     const exposed = Object.keys(createBurnDriver(fakePage().deps));
     const called = exposed.filter((n) => new RegExp('\\b' + n + '\\b').test(others)).sort();
     assert.deepStrictEqual(called, PAGE_ENTRY_POINTS);

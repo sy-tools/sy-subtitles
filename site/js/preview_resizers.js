@@ -1,7 +1,7 @@
 // The preview screen's resize handles: player height, embedded subtitle height,
 // and the top edge of the fullscreen subtitle band.
 //
-// index.html makes the one instance at the top of <body>, before the markup it
+// js/preview_resizers_init.js makes the one instance at the top of <body>, before the markup it
 // measures exists — hence start()'s DOMContentLoaded wait, and
 // maybeInstallResize for showPreview() to call once the view is rendered.
 

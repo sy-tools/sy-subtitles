@@ -37,6 +37,11 @@ DEFAULT_EXCHANGE_URL = "http://localhost:8787/exchange"
 
 _CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"')
 
+# A file rather than an inline <script>, which a script-src without
+# 'unsafe-inline' would refuse; outside site/, so no app file can shadow it.
+HOOKS_PATH = "/__local_hooks.js"
+HOOKS_TAG = f'<script src="{HOOKS_PATH}"></script>'
+
 
 class SpaHTTPServer(http.server.ThreadingHTTPServer):
     """The server the SPA is served from here and in the browser tests.
@@ -82,7 +87,7 @@ def _keeping_connections(handler):
 
 
 def injection(exchange_url, client_id, burn_ref="", help_repo="", gate_phrase=""):
-    """The <script> that overrides the shipped auth constants.
+    """The script that overrides the shipped auth constants, served at HOOKS_PATH.
 
     Only the exchange URL is required: the client id in index.html is public
     and correct for this App, so it is overridden only when explicitly given
@@ -97,7 +102,7 @@ def injection(exchange_url, client_id, burn_ref="", help_repo="", gate_phrase=""
         lines.append(f"window.__SY_HELP_REPO={_js_string(help_repo)};")
     if gate_phrase:
         lines.append(f"window.__SY_GATE_HASH={_js_string(_gate_hash(gate_phrase))};")
-    return "<script>" + "".join(lines) + "</script>"
+    return "".join(lines)
 
 
 def _gate_hash(phrase):
@@ -112,12 +117,11 @@ def _gate_hash(phrase):
 
 
 def _js_string(value):
-    """Quote a value for embedding in a <script> block.
+    """Quote a value as a one-line JavaScript string literal.
 
-    `</script>` inside a JS string literal would still close the element, so
-    the slash is escaped. These values come from a developer's own command
-    line rather than a network peer, but a server that mangles its own page on
-    an odd argument is a bad way to spend an afternoon.
+    These values come from a developer's own command line rather than a
+    network peer, but a server that breaks its own script on an odd argument
+    is a bad way to spend an afternoon.
     """
     escaped = (
         str(value).replace("\\", "\\\\").replace("'", "\\'").replace("<", "\\x3c").replace("\n", "").replace("\r", "")
@@ -162,18 +166,18 @@ def widen_csp(html, sources):
     return html[: match.start(1)] + policy + html[match.end(1) :]
 
 
-def inject_into_head(html, script):
-    """Put `script` first inside <head> so it runs before any app code."""
+def inject_into_head(html, tag):
+    """Put `tag` first inside <head> so it runs before any app code."""
     marker = "<head>"
     at = html.find(marker)
     if at < 0:
         raise SystemExit("site/index.html has no <head> to inject into")
     at += len(marker)
-    return html[:at] + script + html[at:]
+    return html[:at] + tag + html[at:]
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    """Serves site/ verbatim, except index.html, which gets the hooks."""
+    """Serves site/ verbatim, except index.html, which loads the hooks, and the hooks."""
 
     script = ""
     csp_sources = {}
@@ -190,6 +194,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path in ("/", "/index.html"):
             self._send_injected_index()
             return
+        if path == HOOKS_PATH:
+            self._send(self.script.encode("utf-8"), "text/javascript; charset=utf-8")
+            return
         # SimpleHTTPRequestHandler answers 304 straight from If-Modified-Since,
         # which would hand the browser its cached copy back despite the header
         # above. Drop the condition so every request is answered in full.
@@ -202,13 +209,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             html = f.read()
             if self.csp_sources:
                 html = widen_csp(html, self.csp_sources)
-            body = inject_into_head(html, self.script).encode("utf-8")
+            body = inject_into_head(html, HOOKS_TAG).encode("utf-8")
+        self._send(body, "text/html; charset=utf-8")
+
+    def _send(self, body, content_type):
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         # Cache-Control: no-store comes from end_headers(), which puts it on
-        # every response — a stale index would silently send a later session to
-        # the deployed Worker, which rejects localhost.
+        # every response — a stale index or hooks file would silently send a
+        # later session to the deployed Worker, which rejects localhost.
         self.end_headers()
         self.wfile.write(body)
 

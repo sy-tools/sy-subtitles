@@ -212,7 +212,7 @@ def test_the_router_guard_reads_a_branch_by_prefix_or_by_exact_match():
 
 
 def test_every_router_branch_has_a_phone_route():
-    html = (SITE / "index.html").read_text(encoding="utf-8")
+    html = (SITE / "js" / "app.js").read_text(encoding="utf-8")
     body = html[html.index("\nfunction route() {") :]
     body = body[: body.index("\n}\n")]
     branches = _router_branches(body)

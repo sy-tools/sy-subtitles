@@ -110,7 +110,11 @@ var SHELL_ASSETS = [
   'js/preview_resizers.js',
   'js/sync_player.js',
   'js/burn_driver.js',
-  'js/ui_actions.js'
+  'js/ui_actions.js',
+  'js/preview_resizers_init.js',
+  'js/sync_player_init.js',
+  'js/burn_driver_init.js',
+  'js/app.js'
 ];
 
 // Scripts that load inside the typo-hints Worker rather than through a <script>

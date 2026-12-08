@@ -1,7 +1,7 @@
 // The user's global preferences, one localStorage key each. The keys and
 // stored values must keep matching what users already have saved, or a saved
 // choice is silently lost on upgrade.
-// `fallback: null` on language is deliberate: index.html detects from
+// `fallback: null` on language is deliberate: js/app.js detects from
 // navigator.language when the user has never chosen, so the module must
 // report "unset" rather than invent a language.
 var PREFS = {
@@ -9,7 +9,7 @@ var PREFS = {
   theme: { key: 'sy_theme', values: ['auto', 'dark', 'light'], fallback: 'auto' },
   expert: { key: 'sy_expert_mode', bool: true, fallback: false },
   typoHints: { key: 'sy_typo_hints', bool: true, fallback: false },
-  // On by default for operators (index.html shows it only to them), so turning
+  // On by default for operators (js/app.js shows it only to them), so turning
   // it off has to be stored as an explicit "0".
   operator: { key: 'sy_operator_mode', bool: true, fallback: true },
 };
@@ -28,7 +28,7 @@ function readPref(storage, name) {
 
 // Store a chosen value, or clear the key when the choice IS the fallback.
 // Absence is how every one of these preferences spells "no explicit choice":
-// index.html only follows prefers-color-scheme while no data-theme attribute is
+// js/app.js only follows prefers-color-scheme while no data-theme attribute is
 // set, and it sets that attribute from the stored key.
 function writePref(storage, name, value) {
   var spec = PREFS[name];

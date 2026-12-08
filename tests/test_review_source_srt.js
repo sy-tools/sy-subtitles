@@ -9,7 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { sourcesMentioning } = require('./spa_sources');
+const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
 
 const {
   REVIEW_TARGET_LANG,
@@ -125,7 +125,7 @@ test('the manifest arrays are not handed out (the dropdown sorts what it is give
 });
 
 
-const INDEX = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
+const INDEX = pageWithOwnCode();
 
 test('index.html loads the module and no longer hard-codes source/ for the left column', () => {
   assert.ok(INDEX.includes('<script src="js/review_source_srt.js"></script>'));

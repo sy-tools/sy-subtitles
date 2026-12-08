@@ -88,7 +88,7 @@ function reuseHydratedMeta(talks, cachedTalks, shaIndex, commitPinned) {
 
 // deps: { parseYaml, decodeVideoSource, warn }.
 // Changing the mapping (a new field, a new meaning for an old one) requires
-// bumping CACHE_SCHEMA in site/index.html: a talk whose meta.yaml did not
+// bumping CACHE_SCHEMA in site/js/app.js: a talk whose meta.yaml did not
 // change is never read again, so it would keep the old shape.
 function applyMetaText(talk, text, deps) {
   if (!text) return false;

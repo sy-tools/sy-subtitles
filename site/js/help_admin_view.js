@@ -1,5 +1,5 @@
 // The help sheet in edit mode: the catalog as a form. It holds no state of its
-// own: index.html keeps the catalog being edited and passes `actions`, and
+// own: js/app.js keeps the catalog being edited and passes `actions`, and
 // this draws it again after every change that moves things around. A typed
 // text goes straight to actions.edit without a redraw, so the caret stays.
 //

@@ -2,9 +2,9 @@
 // splitter (#sync-player-resize), Follow, keyboard control and the per-video
 // state it keeps in storage.
 //
-// index.html makes the one instance, the global SyncPlayer, right after the
-// module tag. Making it reads nothing: every dep is reached only once a caller
-// has run init(), by when the app further down the page has defined it.
+// js/sync_player_init.js makes the one instance, the global SyncPlayer, right
+// after this module. Making it reads nothing: every dep is reached only once a
+// caller has run init(), by when js/app.js, loaded later, has defined it.
 
 // deps:
 //   document, window — the page; the window gives innerWidth/innerHeight,

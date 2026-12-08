@@ -1,6 +1,6 @@
 const { describe, it, beforeEach, mock } = require('node:test');
 const assert = require('node:assert');
-const { spaSources, loadedScripts, sourcesMentioning, linesInLoadOrder } = require('./spa_sources');
+const { spaSources, loadedScripts, sourcesMentioning, linesInLoadOrder, pageWithOwnCode } = require('./spa_sources');
 const { I18N } = require('../site/js/i18n_strings');
 const I18N_MODULE = 'js/i18n_strings.js';
 
@@ -553,7 +553,7 @@ describe('subtitle language selector logic', () => {
 // ============================================================
 describe('SPA code integrity', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   var lines = html.split('\n');
   // A handler or a definition counts wherever it lives: index.html or a
   // script it loads.
@@ -591,10 +591,6 @@ describe('SPA code integrity', () => {
     assert.ok(parseInt(m[1]) >= 1, 'CACHE_SCHEMA should be >= 1');
   });
 
-  it('APP_SHELL_VERSION placeholder exists', () => {
-    assert.ok(html.includes("var APP_SHELL_VERSION = ''"), 'APP_SHELL_VERSION placeholder not found');
-  });
-
   it('SW registration without version query', () => {
     assert.ok(html.includes("register('sw.js')"), 'SW should register without version query');
   });
@@ -620,7 +616,7 @@ describe('SPA code integrity', () => {
 // ============================================================
 describe('Fullscreen mode', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('btn-fullscreen exists in HTML', () => {
     assert.ok(html.includes('id="btn-fullscreen"'), 'btn-fullscreen element not found');
@@ -671,7 +667,7 @@ describe('Fullscreen mode', () => {
 // ============================================================
 describe('Review mode toggle', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('SPA.switchReviewMode is defined', () => {
     assert.ok(html.match(/SPA\.switchReviewMode\s*=/), 'SPA.switchReviewMode function should exist');
@@ -750,7 +746,7 @@ describe('Theme: toggle logic', () => {
 
 describe('Theme: CSS variable completeness', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   // Palette/token rules live in tokens.css; component rules in components.css.
   // The layered cool-grey + HSL palettes were consolidated away (PR-2); these
   // assert the single canonical warm-paper/walnut palette. The authoritative
@@ -819,7 +815,7 @@ describe('Theme: CSS variable completeness', () => {
 describe('refresh: covers all data sources', () => {
   it('refreshManifest calls loadReviewStatus (not just manifest)', () => {
     var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
+    var html = pageWithOwnCode();
     var fnBody = html.match(/SPA\.refreshManifest\s*=\s*function[\s\S]*?^};/m);
     assert.ok(fnBody, 'refreshManifest not found');
     assert.ok(fnBody[0].includes('loadReviewStatus'), 'refreshManifest should call loadReviewStatus()');
@@ -831,7 +827,7 @@ describe('refresh: covers all data sources', () => {
   it('loadReviewStatus reads the data branch', () => {
     // The behaviour is exercised in test_spa_review_status_state_branch_e2e.py.
     var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
+    var html = pageWithOwnCode();
     var fnBody = html.match(/function loadReviewStatus[\s\S]*?^}/m);
     assert.ok(fnBody, 'loadReviewStatus not found');
     assert.ok(fnBody[0].includes('stateUrl: stateStatusUrl(RAW_ROOT)'), 'loadReviewStatus should read the data branch');
@@ -849,7 +845,7 @@ describe('refresh: covers all data sources', () => {
 describe('refresh: no hardcoded colors in status messages', () => {
   it('refreshManifest uses CSS variables for colors', () => {
     var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
+    var html = pageWithOwnCode();
     var fnBody = html.match(/SPA\.refreshManifest\s*=\s*function[\s\S]*?^};/m);
     assert.ok(fnBody, 'refreshManifest not found');
     var fn = fnBody[0];
@@ -1433,7 +1429,7 @@ describe('Add Talk: SPA form populates location from bookmarklet', () => {
 
 describe('Add Talk: i18n for dynamic video row labels', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('Video title label uses i18n t() in JS', () => {
     // addVideoRowWithUrl should use t('add.video_title') not hardcoded 'Video title'
@@ -1500,7 +1496,7 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
 
 describe('Preview: cleanup on navigation', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('subtitle overlay cleared when entering showPreview', () => {
     // showPreview should clear subtitle-overlay textContent before loading new SRT
@@ -1546,7 +1542,7 @@ describe('Preview: cleanup on navigation', () => {
 
 describe('Add Talk: SPA code integrity', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('view-add exists in HTML', () => {
     assert.ok(html.includes('id="view-add"'));
@@ -2186,7 +2182,7 @@ describe('i18n: toggle cycle', () => {
 
 describe('i18n: data-i18n coverage in HTML', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   // Markup carries a key whether it is written in the page or built by a
   // script the page loads.
   var app = spaSources().map(s => s.text).join('\n');
@@ -2283,11 +2279,6 @@ describe('i18n: data-i18n coverage in HTML', () => {
 
   it('translatePage function exists', () => {
     assert.ok(html.includes('function translatePage()'), 'translatePage not found');
-  });
-
-  it('APP_SHELL_VERSION and APP_DEPLOY_DATE placeholders', () => {
-    assert.ok(html.includes("var APP_SHELL_VERSION = ''"), 'APP_SHELL_VERSION placeholder');
-    assert.ok(html.includes("var APP_DEPLOY_DATE = ''"), 'APP_DEPLOY_DATE placeholder');
   });
 });
 
@@ -2403,7 +2394,7 @@ describe('Cache: schema migration', () => {
 // ============================================================
 describe('Expert mode: pipeline button', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('expert-only elements hidden by default (display:none in HTML)', () => {
     assert.ok(html.includes('class="expert-only expert-btn" style="display:none;"'));
@@ -2569,7 +2560,7 @@ describe('filterTalks toggle logic', () => {
 // ============================================================
 describe('Expert mode: filter reset on toggle', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('toggleExpert resets activeFilter', () => {
     // activeFilter is reset via loadSavedFilter which defaults to
@@ -2594,14 +2585,29 @@ describe('Expert mode: filter reset on toggle', () => {
 
 describe('Deploy stamps in HTML', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
-  it('APP_SHELL_VERSION placeholder for sed', () => {
-    assert.ok(html.includes("var APP_SHELL_VERSION = '';"));
+  // The stamps live in the page, not in a script: a script is cached under the
+  // shell version, which a deploy that changes no site/ file keeps (a talk
+  // added, the gate phrase rotated), while the page is fetched afresh.
+  var STAMPS = {
+    APP_SHELL_VERSION: 'sy-shell-version',
+    APP_DEPLOY_COMMIT: 'sy-deploy-commit',
+    APP_DEPLOY_DATE: 'sy-deploy-date',
+    APP_GATE_HASH: 'sy-gate-hash',
+  };
+
+  it('the page carries an empty <meta> for each stamp', () => {
+    for (const name of Object.values(STAMPS)) {
+      assert.ok(html.includes('<meta name="' + name + '" content="">'), name + ' placeholder not found');
+    }
   });
 
-  it('APP_DEPLOY_COMMIT placeholder for sed', () => {
-    assert.ok(html.includes("var APP_DEPLOY_COMMIT = '';"));
+  it('the app reads each stamp from its <meta>, and nowhere sets one', () => {
+    for (const [global, name] of Object.entries(STAMPS)) {
+      assert.deepStrictEqual(sourcesMentioning('var ' + global + " = deployStamp('" + name + "');"), ['js/app.js'], global);
+      assert.deepStrictEqual(sourcesMentioning(new RegExp('var ' + global + " = '")), [], global + ' is written into a script');
+    }
   });
 
   it('the old concatenated APP_DEPLOY_SHA stamp is gone', () => {
@@ -2610,26 +2616,23 @@ describe('Deploy stamps in HTML', () => {
 
   it('deploy-pages.yml stamps every placeholder it is given', () => {
     var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
-    assert.ok(wf.includes("s/var APP_SHELL_VERSION = '';/"), 'shell version not stamped');
-    assert.ok(wf.includes("s/var APP_DEPLOY_COMMIT = '';/"), 'deploy commit not stamped');
-    assert.ok(wf.includes("s/var APP_DEPLOY_DATE = '';/"), 'deploy date not stamped');
+    for (const name of Object.values(STAMPS)) {
+      assert.ok(wf.includes('s/<meta name=\\"' + name + '\\" content=\\"\\">/'), name + ' not stamped');
+    }
+    assert.ok(!wf.includes('var APP_'), 'a stamp still aimed at a script');
     assert.ok(!wf.includes('APP_DEPLOY_SHA'), 'stale APP_DEPLOY_SHA stamp left in the workflow');
   });
 
   it('deploy-pages.yml stamps the shell assets with the version it stamps the page with', () => {
     var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
     assert.ok(
-      wf.includes('python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION"'),
+      wf.includes('python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION" '),
       'css/ and js/ are not stamped with ?shell=<version> at deploy',
     );
     assert.ok(
       wf.indexOf('SHELL_VERSION=$(bash tools/compute_shell_version.sh)') < wf.indexOf('tools.stamp_shell_assets'),
       'the assets are stamped before the version is computed',
     );
-  });
-
-  it('APP_DEPLOY_DATE placeholder for sed', () => {
-    assert.ok(html.includes("var APP_DEPLOY_DATE = '';"));
   });
 
   it('no APP_VERSION references remain', () => {
@@ -2882,7 +2885,7 @@ describe('Pipeline: countDoneStages', () => {
 
 describe('Pipeline: manifest tracking', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('expert inline DAG detail', () => {
     assert.ok(html.includes('pipe-detail'));
@@ -2911,12 +2914,8 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
   var body = bodyMatch ? bodyMatch[1] : '';
   var bodyNoScript = body.replace(/<script[\s\S]*?<\/script>/g, '');
 
-  // The app's JS: index.html's inline script and every script the page loads.
-  // Case-insensitive (i) so CodeQL's bad-tag-filter query is satisfied; our
-  // index.html uses a lowercase <script>, so matching is unchanged in practice.
   function appScripts() {
-    var inline = html.match(/<script>([\s\S]*)<\/script>/i);
-    return [{ name: 'index.html', text: inline ? inline[1] : '' }].concat(loadedScripts());
+    return loadedScripts();
   }
   function appScript() {
     return appScripts().map(s => s.text).join('\n');
@@ -3095,7 +3094,7 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
 // ============================================================
 describe('burn video wiring', () => {
   const fs = require('fs');
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
   const DRIVER = fs.readFileSync('site/js/burn_driver.js', 'utf8');
   const sw = fs.readFileSync('site/sw.js', 'utf8');
   const css = fs.readFileSync('site/css/components.css', 'utf8');
@@ -3870,7 +3869,7 @@ describe('burn video wiring', () => {
 // ============================================================
 describe('burn video driver behaviour', () => {
   const fs = require('fs');
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
   const DRIVER = fs.readFileSync('site/js/burn_driver.js', 'utf8');
 
   function makeEl(id, doc) {
@@ -8223,7 +8222,7 @@ describe('burn video driver behaviour', () => {
 
 describe('video player adapter wiring', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   var sw = fs.readFileSync('site/sw.js', 'utf8');
   var css = fs.readFileSync('site/css/components.css', 'utf8');
   // The one module that talks to a provider's SDK; every other source goes
@@ -8242,8 +8241,9 @@ describe('video player adapter wiring', () => {
     assert.deepStrictEqual(sourcesMentioning(/new Vimeo\.Player/, ADAPTER), [], 'a call site still builds a Vimeo.Player');
     assert.deepStrictEqual(sourcesMentioning(/getVideoWidth|getVideoHeight/, ADAPTER), [],
       'aspect comes from player.getAspect()');
-    assert.deepStrictEqual(sourcesMentioning(/createVideoPlayer\(/, ADAPTER), ['index.html', 'js/sync_player.js'],
-      'the preview (index.html) and the sync player build through the adapter');
+    assert.deepStrictEqual(sourcesMentioning(/createVideoPlayer\(/, ADAPTER),
+      ['js/sync_player.js', 'js/sync_player_init.js', 'js/app.js'],
+      'the preview (js/app.js) and the sync player build through the adapter');
   });
 
   it('gates on the typed source, not a vimeo_url', () => {

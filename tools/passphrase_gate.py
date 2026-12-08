@@ -1,7 +1,7 @@
 """Passphrase-gate hash — Python twin of site/js/passphrase_gate.js.
 
 Used by .github/workflows/deploy-pages.yml to turn the GATE_PASSPHRASE secret
-into the PBKDF2 hash injected into the SPA (var APP_GATE_HASH). The literal
+into the PBKDF2 hash injected into the SPA (<meta name="sy-gate-hash">). The literal
 passphrase is NEVER printed or committed; only the hash is emitted.
 
 This is a SOFT gate, NOT encryption: the hash ships publicly in the deployed
