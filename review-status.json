@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-07T15:39:33.633974+00:00",
+  "updated_at": "2026-12-08T07:24:20.559716+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1477,6 +1477,15 @@
       "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2200
+    },
+    "1981-07-03_The-Search-for-Truth": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-08T07:24:00Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2225
     }
   }
 }
