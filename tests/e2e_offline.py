@@ -13,6 +13,8 @@ host means the page grew a third-party dependency, and fails the test.
 import re
 from urllib.parse import urlparse
 
+from tests.e2e_csp import CSP
+
 REMOTE = re.compile(r"^https?://(?!(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?/)")
 
 APP_SERVICES = frozenset(
@@ -52,9 +54,10 @@ GUARD = Guard()
 
 
 class OfflineBrowser:
-    def __init__(self, browser, guard=GUARD, init_scripts=(), context_defaults=None):
+    def __init__(self, browser, guard=GUARD, init_scripts=(), context_defaults=None, csp=CSP):
         self._browser = browser
         self._guard = guard
+        self._csp = csp
         self._init_scripts = tuple(init_scripts)
         # A device profile (conftest.E2E_DEVICE): every context starts as that
         # phone, and what a test asks for itself (a viewport, a locale) wins.
@@ -62,6 +65,7 @@ class OfflineBrowser:
 
     def _prepare(self, context):
         self._guard.attach(context)
+        self._csp.attach(context)
         for script in self._init_scripts:
             context.add_init_script(script)
 

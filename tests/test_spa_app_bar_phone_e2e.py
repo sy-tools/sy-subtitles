@@ -24,9 +24,9 @@ META = SAMPLE_META + "amruta_url: 'https://www.amruta.org/2001/01/01/test-talk/'
 WIDTHS = [320, 360, 390]
 LOCALES = ["uk-UA", "en-US"]
 SCREENS = {
-    "index": ("", "document.querySelectorAll('#index-content .talk-item').length > 0"),
-    "preview": (f"#/preview/{TALK}/Test-Video", "!!document.getElementById('mock-player')"),
-    "review": (f"#/review/{TALK}", "document.querySelectorAll('#review-grid .cell.uk').length > 0"),
+    "index": ("", "() => document.querySelectorAll('#index-content .talk-item').length > 0"),
+    "preview": (f"#/preview/{TALK}/Test-Video", "() => !!document.getElementById('mock-player')"),
+    "review": (f"#/review/{TALK}", "() => document.querySelectorAll('#review-grid .cell.uk').length > 0"),
 }
 # The avatar is an inline pixel so nothing is fetched.
 SIGNED_IN = (

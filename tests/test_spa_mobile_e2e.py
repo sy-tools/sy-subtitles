@@ -79,7 +79,7 @@ def test_a_tap_on_the_index_opens_the_talk(vimeo, server, screen, link):  # noqa
     assert vimeo.evaluate(SIDEWAYS) <= 0, "the index scrolls sideways"
     assert _inside(vimeo, ".talk-item"), "the first talk is not on the screen"
     vimeo.locator(f".talk-item {link}").first.tap()
-    vimeo.wait_for_function(f"location.hash.startsWith('#/{screen}/{TALK}')", timeout=10000)
+    vimeo.wait_for_function(f"() => location.hash.startsWith('#/{screen}/{TALK}')", timeout=10000)
     vimeo.wait_for_selector(f"#view-{screen}.active", timeout=10000)
 
 
@@ -88,16 +88,16 @@ def test_a_tap_on_the_poster_plays_and_takes_it_away(youtube, server):  # noqa: 
     youtube.wait_for_selector(".video-poster[data-shaped]", timeout=10000)
     assert youtube.evaluate("window._vimeoPlayer._paused")
     youtube.locator("#view-preview .video-poster").tap()
-    youtube.wait_for_function("!document.querySelector('.video-poster')")
+    youtube.wait_for_function("() => !document.querySelector('.video-poster')")
     assert not youtube.evaluate("window._vimeoPlayer._paused")
 
 
 def test_fullscreen_shows_no_capture_dot_where_there_is_no_keyboard(vimeo, server):  # noqa: F811
     vimeo.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
-    vimeo.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    vimeo.wait_for_function("() => window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
     assert _cue_at(vimeo, 2) == "Перший субтитр"
     vimeo.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
-    vimeo.wait_for_function("document.getElementById('view-preview').dataset.touchFs === 'visible'")
+    vimeo.wait_for_function("() => document.getElementById('view-preview').dataset.touchFs === 'visible'")
     dot = vimeo.locator("#fs-capture-dot")
     vimeo.keyboard.press("m")
     assert dot.get_attribute("data-flash") is not None
@@ -145,14 +145,14 @@ def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, 
         youtube.add_init_script(PHONE_SAYING_IT_HOVERS)
     youtube.set_viewport_size(LANDSCAPE)
     youtube.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
-    youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    youtube.wait_for_function("() => window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
     # The exit button fades after three idle seconds, and a tap on a faded one
     # only brings it back. Real time is not the test's to spend: WebKit has
     # taken over two seconds to deliver a single tap, so the clock is paused.
     youtube.clock.install()
     youtube.clock.pause_at(youtube.evaluate("Date.now()"))
     youtube.locator(layout).tap()
-    youtube.wait_for_function(IN_FULLSCREEN)
+    youtube.wait_for_function(f"() => {IN_FULLSCREEN}")
     entered = time.monotonic()
     assert _cue_at(youtube, 2, paused_clock=True) == "Перший субтитр"
     _exit_button_is_offered(youtube)
@@ -165,7 +165,7 @@ def test_a_touch_fullscreen_offers_its_exit_button_and_no_keyboard_dot(youtube, 
     tapped_after = time.monotonic() - entered
     youtube.locator("#fs-exit").tap()
     try:
-        youtube.wait_for_function(f"!({IN_FULLSCREEN})")
+        youtube.wait_for_function(f"() => !({IN_FULLSCREEN})")
     except PlaywrightTimeoutError:
         pytest.fail(
             f"the exit tap {tapped_after:.2f}s into fullscreen did not leave it; "
@@ -182,18 +182,18 @@ def test_a_share_link_in_the_browser_s_fullscreen_offers_its_exit_button(youtube
     if youtube.evaluate(SHARE_NATIVE) != "off":
         pytest.skip("this browser offers no fullscreen to a page: the share link's tip stands in for it")
     youtube.locator("#fs-enter").tap()
-    youtube.wait_for_function(f"{SHARE_NATIVE} === 'on'")
+    youtube.wait_for_function(f"() => {SHARE_NATIVE} === 'on'")
     assert _cue_at(youtube, 2) == "Перший субтитр"
     _exit_button_is_offered(youtube)
     youtube.locator("#fs-exit").tap()
-    youtube.wait_for_function(f"{SHARE_NATIVE} === 'off'")
+    youtube.wait_for_function(f"() => {SHARE_NATIVE} === 'off'")
 
 
 def _open_share(pg, server, size, query=""):  # noqa: F811
     pg.set_viewport_size(size)
     pg.goto(f"{server}{SPA_URL}#/s/{TOKEN}" + (f"?{query}" if query else ""))
-    pg.wait_for_function("window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
-    pg.wait_for_function("!!(window.previewState && previewState.subtitles && previewState.subtitles.length)")
+    pg.wait_for_function("() => window._vimeoPlayer && document.querySelector('#view-preview.active[data-share]')")
+    pg.wait_for_function("() => !!(window.previewState && previewState.subtitles && previewState.subtitles.length)")
 
 
 @pytest.mark.parametrize("size", ORIENTATIONS)
@@ -401,7 +401,7 @@ def test_the_share_page_lets_a_swipe_scroll_the_browser_s_bars_away(youtube, ser
     youtube.set_viewport_size(size)
     youtube.goto(f"{server}/s/{TOKEN}/")
     app = _app_frame(youtube)
-    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_function("() => document.querySelector('#view-preview.active[data-share]')")
     _page_lets_the_bars_go(youtube)
     _frame_keeps_no_scroll_of_its_own(app)
 
@@ -415,7 +415,7 @@ def test_the_not_found_page_lets_a_swipe_scroll_the_browser_s_bars_away(youtube,
     youtube.set_viewport_size(LANDSCAPE)
     youtube.goto(f"{server}/s/{TOKEN}/")
     app = _app_frame(youtube)
-    app.wait_for_function("document.querySelector('#view-preview.active[data-share]')")
+    app.wait_for_function("() => document.querySelector('#view-preview.active[data-share]')")
     _page_lets_the_bars_go(youtube)
     _frame_keeps_no_scroll_of_its_own(app)
 
@@ -431,7 +431,7 @@ def test_the_app_opened_at_its_share_route_lets_a_swipe_scroll_the_bars_away(you
 @pytest.mark.parametrize("menu", ["export", "share"])
 def test_a_header_menu_opens_inside_the_screen(youtube, server, menu):  # noqa: F811
     youtube.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
-    youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    youtube.wait_for_function("() => window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
     youtube.locator(f"#btn-{menu}").tap()
     youtube.wait_for_selector(f"#{menu}-menu", state="visible")
     box = youtube.evaluate(BOX, f"#{menu}-menu")
@@ -471,7 +471,7 @@ def test_the_header_menus_open_inside_the_screen_at_every_phone_size(youtube, se
     youtube.add_init_script(f"localStorage.setItem('sy_lang', '{lang}')")
     youtube.set_viewport_size(size)
     youtube.goto(f"{server}{SPA_URL}#/preview/{TALK}/Test-Video")
-    youtube.wait_for_function("window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
+    youtube.wait_for_function("() => window._vimeoPlayer && previewState.subtitles && previewState.subtitles.length")
     if signed_in:
         youtube.evaluate(SIGNED_IN_LOOK)
     for menu in ("export", "share"):

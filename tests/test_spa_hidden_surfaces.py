@@ -142,7 +142,7 @@ def booted_page(served_site, browser):
     pg.goto(f"{served_site}/index.html")
     # The app has to have booted and applied its stylesheet, or every element
     # would measure as "correctly hidden" for the wrong reason.
-    pg.wait_for_function("document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function("() => document.title.includes('Index')", timeout=10000)
     yield pg
     ctx.close()
 

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.e2e_csp import CSP
 from tests.e2e_offline import GUARD, OfflineBrowser
 from tools.config import OptimizeConfig
 from tools.srt_utils import parse_srt
@@ -255,3 +256,13 @@ def _offline(request):
     strangers, GUARD.strangers = GUARD.strangers, []
     if strangers and not request.node.get_closest_marker("third_party_page"):
         pytest.fail("the page requested hosts outside the app's services:\n" + "\n".join(sorted(set(strangers))))
+
+
+@pytest.fixture(autouse=True)
+def _csp(request):
+    """Fail a test whose app page broke its Content-Security-Policy. See tests/e2e_csp.py."""
+    CSP.violations.clear()
+    yield
+    violations, CSP.violations = CSP.violations, []
+    if violations:
+        pytest.fail("the page violated its Content-Security-Policy:\n" + "\n".join(violations))

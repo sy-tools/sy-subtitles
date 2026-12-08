@@ -38,17 +38,22 @@ INDEX_ROUTE = "/"
 
 ROUTES = {
     INDEX_ROUTE: Route(
-        "", "view-index", "document.querySelectorAll('#index-content .talk-item').length > 0", Rows(1, 1)
+        "", "view-index", "() => document.querySelectorAll('#index-content .talk-item').length > 0", Rows(1, 1)
     ),
-    "/add": Route("#/add", "view-add", "document.getElementById('view-add').classList.contains('active')", Rows(1, 1)),
+    "/add": Route(
+        "#/add", "view-add", "() => document.getElementById('view-add').classList.contains('active')", Rows(1, 1)
+    ),
     "/review/": Route(
-        f"#/review/{TALK}", "view-review", "document.querySelectorAll('#review-grid .cell.uk').length > 0", Rows(3, 2)
+        f"#/review/{TALK}",
+        "view-review",
+        "() => document.querySelectorAll('#review-grid .cell.uk').length > 0",
+        Rows(3, 2),
     ),
     "/preview/": Route(
-        f"#/preview/{TALK}/Test-Video", "view-preview", "!!document.getElementById('mock-player')", Rows(3, 2)
+        f"#/preview/{TALK}/Test-Video", "view-preview", "() => !!document.getElementById('mock-player')", Rows(3, 2)
     ),
     "/watch": Route(
-        "#/watch", "view-preview", "document.getElementById('view-preview').dataset.watch === 'empty'", Rows(1, 1)
+        "#/watch", "view-preview", "() => document.getElementById('view-preview').dataset.watch === 'empty'", Rows(1, 1)
     ),
 }
 

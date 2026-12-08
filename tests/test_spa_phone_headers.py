@@ -67,7 +67,7 @@ PAGES = {
     WATCH_VIDEO: Route(
         "#/watch/AbCdEfGhIjK&s=" + quote(json.dumps(HANDED_OVER), safe=""),
         ROUTES[WATCH].view,
-        "document.getElementById('view-preview').dataset.watch === 'video' && !!window._vimeoPlayer",
+        "() => document.getElementById('view-preview').dataset.watch === 'video' && !!window._vimeoPlayer",
         ROUTES[WATCH].phone_rows,
     ),
 }
@@ -410,7 +410,7 @@ def test_an_unknown_talk_does_not_keep_the_last_review_pick(opened):
     pg = opened("phone", REVIEW)
     known = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
     pg.evaluate("(id) => { location.hash = '#/review/' + id; }", unknown)
-    pg.wait_for_function(f"document.getElementById('r-title').textContent === '{unknown}'", timeout=10000)
+    pg.wait_for_function(f"() => document.getElementById('r-title').textContent === '{unknown}'", timeout=10000)
     header = pg.evaluate(MEASURE, [REACH, list(TOUCH_EXCEPTIONS)])
     assert known["pick_width"] > 0, f"the fixture talk should open with a pick: {known}"
     assert header["pick_width"] == 0, f"the pick of the talk before is still offered: {header}"
@@ -506,7 +506,9 @@ def test_preview_of_a_talk_with_one_video_puts_away_the_pick_left_showing(
         wire_spa_mocks(pg, ONE_VIDEO_META, mock_player_js, mock_youtube_js)
         pg.route("**/api.github.com/**", talk_list)
         pg.goto(f"{server}{SPA_URL}{PAGES[PREVIEW].hash}")
-        pg.wait_for_function("typeof setHeaderPick === 'function' && !!document.getElementById('preview-video-select')")
+        pg.wait_for_function(
+            "() => typeof setHeaderPick === 'function' && !!document.getElementById('preview-video-select')"
+        )
         pg.evaluate(PICK_LEFT_SHOWING)
         left_showing = pg.evaluate("getComputedStyle(document.getElementById('preview-video-select')).display")
         listing["released"] = True
@@ -626,7 +628,7 @@ def test_sticky_offset_follows_navigation_inside_the_page(opened):
     for prefix in ("/review/", "/preview/", "/watch", "/add", INDEX_ROUTE):
         route = PAGES[prefix]
         pg.evaluate("(hash) => { location.hash = hash || '#/'; }", route.hash)
-        pg.wait_for_function(f"document.querySelector('.view.active').id === '{route.view}'", timeout=10000)
+        pg.wait_for_function(f"() => document.querySelector('.view.active').id === '{route.view}'", timeout=10000)
         pg.wait_for_function(route.drawn_js, timeout=10000)
         seen.append(pg.evaluate(SHOWING))
     assert [s["view"] for s in seen] == ["view-review", "view-preview", "view-preview", "view-add", "view-index"]

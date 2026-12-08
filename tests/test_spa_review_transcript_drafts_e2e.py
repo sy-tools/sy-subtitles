@@ -32,7 +32,7 @@ def _open(pg, server, query=""):  # noqa: F811
 
 def _wait_cells(pg):
     pg.wait_for_selector("#view-review.active .cell.uk .cell-text", timeout=10000)
-    pg.wait_for_function("document.getElementById('review-status').style.display === 'none'", timeout=10000)
+    pg.wait_for_function("() => document.getElementById('review-status').style.display === 'none'", timeout=10000)
 
 
 def _right_texts(pg):

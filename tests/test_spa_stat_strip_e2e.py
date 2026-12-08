@@ -255,7 +255,7 @@ def test_a_stat_chip_is_reached_and_pressed_from_the_keyboard(browser, server, k
         active_before = pg.evaluate("document.querySelector('.stat-card.active').dataset.filter")
         _tab_to(pg, ".stat-card[data-filter='in-review']")
         pg.keyboard.press(key)
-        pg.wait_for_function("document.querySelector('.stat-card.active').dataset.filter === 'in-review'")
+        pg.wait_for_function("() => document.querySelector('.stat-card.active').dataset.filter === 'in-review'")
         after = pg.evaluate(PRESSED)
         focused = pg.evaluate("document.activeElement.dataset.filter")
     finally:

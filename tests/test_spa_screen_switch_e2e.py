@@ -35,24 +35,24 @@ def _with_amruta(pg):
 def _open_review(pg, server):  # noqa: F811
     pg.goto(f"{server}{SPA_URL}#/review/{TALK}")
     pg.wait_for_selector("#view-review.active .cell.uk .cell-text", timeout=10000)
-    pg.wait_for_function("document.getElementById('review-status').style.display === 'none'", timeout=10000)
+    pg.wait_for_function("() => document.getElementById('review-status').style.display === 'none'", timeout=10000)
 
 
 def _open_preview(pg, server, video="Test-Video"):  # noqa: F811
     pg.goto(f"{server}{SPA_URL}#/preview/{TALK}/{video}")
-    pg.wait_for_function(f"window.previewState && previewState.videoSlug === {video!r} && previewState.player")
+    pg.wait_for_function(f"() => window.previewState && previewState.videoSlug === {video!r} && previewState.player")
     # The SDK is fetched when the video opens: the player is built after it.
-    pg.wait_for_function("window._vimeoPlayer")
+    pg.wait_for_function("() => window._vimeoPlayer")
 
 
 def _dock_review_player(pg, video_title):
     pg.click("#btn-sync-player")
     pg.locator("#video-picker-dropdown [role=option]", has_text=video_title).click()
-    pg.wait_for_function("SyncPlayer.isOpen() && window._vimeoPlayer")
+    pg.wait_for_function("() => SyncPlayer.isOpen() && window._vimeoPlayer")
 
 
 def _switch(pg, screen, to):
-    pg.wait_for_function(f"document.querySelector('#talk-nav [aria-current]').dataset.screen === {screen!r}")
+    pg.wait_for_function(f"() => document.querySelector('#talk-nav [aria-current]').dataset.screen === {screen!r}")
     pg.click(f"#talk-nav [data-screen='{to}']")
 
 
@@ -63,9 +63,9 @@ def test_review_opens_the_preview_of_its_docked_video_at_the_players_time(server
 
     _switch(page, "review", "preview")
 
-    page.wait_for_function(f"location.hash === '#/preview/{TALK}/Test-Video-2'")
-    page.wait_for_function("window.previewState && previewState.videoSlug === 'Test-Video-2'")
-    page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 42) < 0.5")
+    page.wait_for_function(f"() => location.hash === '#/preview/{TALK}/Test-Video-2'")
+    page.wait_for_function("() => window.previewState && previewState.videoSlug === 'Test-Video-2'")
+    page.wait_for_function("() => Math.abs(window._vimeoPlayer._currentTime - 42) < 0.5")
 
 
 @pytest.mark.parametrize("page", ["youtube"], indirect=True)
@@ -77,7 +77,7 @@ def test_leaving_a_docked_youtube_player_for_the_preview_raises_no_page_error(se
 
     _switch(page, "review", "preview")
 
-    page.wait_for_function("window.previewState && previewState.player")
+    page.wait_for_function("() => window.previewState && previewState.player")
     page.wait_for_timeout(300)
     assert errors == []
 
@@ -87,19 +87,19 @@ def test_review_without_a_player_opens_the_talks_default_preview(server, page): 
 
     _switch(page, "review", "preview")
 
-    page.wait_for_function(f"location.hash === '#/preview/{TALK}/Test-Video'")
+    page.wait_for_function(f"() => location.hash === '#/preview/{TALK}/Test-Video'")
 
 
 def test_preview_opens_the_review_player_at_the_previews_time(server, page):  # noqa: F811
     _open_preview(page, server, "Test-Video-2")
     page.evaluate("window._vimeoPlayer._setTime(30)")
-    page.wait_for_function("Math.abs(previewState.currentTime - 30) < 0.5")
+    page.wait_for_function("() => Math.abs(previewState.currentTime - 30) < 0.5")
 
     _switch(page, "preview", "review")
 
-    page.wait_for_function(f"location.hash === '#/review/{TALK}'")
-    page.wait_for_function("SyncPlayer.isOpen() && SyncPlayer.currentVideoSlug() === 'Test-Video-2'")
-    page.wait_for_function("Math.abs(window._vimeoPlayer._currentTime - 30) < 0.5")
+    page.wait_for_function(f"() => location.hash === '#/review/{TALK}'")
+    page.wait_for_function("() => SyncPlayer.isOpen() && SyncPlayer.currentVideoSlug() === 'Test-Video-2'")
+    page.wait_for_function("() => Math.abs(window._vimeoPlayer._currentTime - 30) < 0.5")
     assert page.evaluate("SyncPlayer.currentTimeMs()") == 30000
 
 
@@ -110,14 +110,14 @@ def test_a_round_trip_brings_the_review_players_time_back_to_the_live_preview(se
     page.evaluate("document.getElementById('mock-player').id = 'vimeo-player'")
     preview_player = "window.__mockPlayers[0]"
     page.evaluate(f"{preview_player}._setTime(20)")
-    page.wait_for_function("Math.abs(previewState.currentTime - 20) < 0.5")
+    page.wait_for_function("() => Math.abs(previewState.currentTime - 20) < 0.5")
     _switch(page, "preview", "review")
-    page.wait_for_function("SyncPlayer.isOpen() && window.__mockPlayers.length === 2")
+    page.wait_for_function("() => SyncPlayer.isOpen() && window.__mockPlayers.length === 2")
     page.evaluate("window.__mockPlayers[1]._setTime(55)")
 
     _switch(page, "review", "preview")
 
-    page.wait_for_function(f"Math.abs({preview_player}._currentTime - 55) < 0.5")
+    page.wait_for_function(f"() => Math.abs({preview_player}._currentTime - 55) < 0.5")
     assert page.evaluate("window.__mockPlayers.length") == 2, "the preview keeps its live player"
 
 
@@ -128,11 +128,13 @@ def test_a_review_draft_survives_a_round_trip_through_the_preview(server, page):
     )
 
     _switch(page, "review", "preview")
-    page.wait_for_function("window.previewState && previewState.player")
+    page.wait_for_function("() => window.previewState && previewState.player")
     _switch(page, "preview", "review")
 
     page.wait_for_selector("#view-review.active .cell.uk .cell-text", timeout=10000)
-    page.wait_for_function("document.querySelector('.cell.uk .cell-text').textContent === 'Перший абзац, виправлений.'")
+    page.wait_for_function(
+        "() => document.querySelector('.cell.uk .cell-text').textContent === 'Перший абзац, виправлений.'"
+    )
 
 
 def test_the_preview_is_marked_current_and_links_the_review(server, page):  # noqa: F811
