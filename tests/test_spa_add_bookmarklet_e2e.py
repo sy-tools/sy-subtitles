@@ -9,14 +9,14 @@ between two real sites, and a loopback app is refused by Chromium outright.
 """
 
 import json
+from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import pytest
 
-from tests.test_preview_spa import server, spa_path  # noqa: F401 — fixtures
-
 pytestmark = pytest.mark.e2e
 
+SITE = Path(__file__).parent.parent / "site"
 APP = "https://sy-tools.github.io/sy-subtitles/"
 TALK_URL = "https://www.amruta.org/2020/05/05/my-test-talk/"
 OTHER_URL = "https://example.org/some/page/"
@@ -34,15 +34,21 @@ def _serve_page(context, url, html):
     context.route(url, lambda route: route.fulfill(status=200, content_type="text/html", body=html))
 
 
+def _serve_app(route):
+    # Under its real origin the app registers its service worker, which is still
+    # precaching the shell when a test ends: each answer is one step, straight
+    # from the file (tests/test_e2e_route_fetch_guard.py says why).
+    file = SITE / (urlparse(route.request.url).path.removeprefix("/sy-subtitles/") or "index.html")
+    if file.is_file():
+        route.fulfill(path=file)
+    else:
+        route.fulfill(status=404)
+
+
 @pytest.fixture
-def context(browser, server):  # noqa: F811
+def context(browser):
     ctx = browser.new_context()
-    ctx.route(
-        f"{APP}**",
-        lambda route: route.fulfill(
-            response=route.fetch(url=server + "/" + urlparse(route.request.url).path.removeprefix("/sy-subtitles/"))
-        ),
-    )
+    ctx.route(f"{APP}**", _serve_app)
     ctx.add_init_script(
         "if (location.origin === 'https://sy-tools.github.io') {"
         " localStorage.setItem('sy_gh_token', 'gho_e2e');"
