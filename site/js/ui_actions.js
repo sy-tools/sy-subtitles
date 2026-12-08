@@ -99,6 +99,12 @@ var UiActions = (function () {
     actions.submitAddTalk = function (el, e) {
       if (spa().submitAddTalk() === false) e.preventDefault();
     };
+    // A bookmarklet runs from the bookmarks bar on another site; pressed here
+    // its javascript: href would be refused by the policy, silently.
+    actions.bookmarkletOnPage = function (el, e) {
+      e.preventDefault();
+      spa().bookmarkletOnPage(el.getAttribute('data-arg'));
+    };
     // Only a press on the backdrop itself, not on the sheet it holds.
     actions.helpBesideSheet = function (el, e) {
       if (e.target === el) spa().helpBesideSheet();

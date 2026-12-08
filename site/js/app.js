@@ -8304,6 +8304,10 @@ function placeHelpMini(rect) {
   panel.style.width = rect.width + 'px';
 }
 
+SPA.bookmarkletOnPage = function(hintKey) {
+  showToast(t(hintKey), 6000);
+};
+
 SPA.helpBesideSheet = function() {
   var card = helpActiveCard();
   if (!card || helpAdmin.on) return SPA.closeHelp();

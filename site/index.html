@@ -10,7 +10,7 @@
      Pages, named for the help tutorials, which are read from there wherever the
      page is served. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';
-  script-src 'self' 'unsafe-inline' https://www.youtube.com https://player.vimeo.com;
+  script-src 'self' https://www.youtube.com https://player.vimeo.com;
   script-src-attr 'none';
   style-src 'self' 'unsafe-inline';
   img-src 'self' data: https://avatars.githubusercontent.com https://i.ytimg.com;
@@ -482,7 +482,7 @@
     <div id="watch-setup" class="watch-intro__setup">
       <p class="watch-intro__title" data-i18n="watch.setup_title">How to watch a YouTube video with subtitles</p>
       <p class="watch-intro__hint" data-i18n="watch.how">Drag this button to your bookmarks bar. Then open a video on YouTube, pick the subtitle language there if you like, and click the bookmark:</p>
-      <a id="watch-bookmarklet" class="watch-intro__bookmark" href="#" data-i18n="watch.bookmark">&#x25B6;&#xFE0E; SY YouTube</a>
+      <a id="watch-bookmarklet" class="watch-intro__bookmark" href="#" data-action="bookmarkletOnPage" data-arg="watch.bookmarklet_on_page" data-i18n="watch.bookmark">&#x25B6;&#xFE0E; SY YouTube</a>
     </div>
   </div>
   <section id="clip-panel" class="float-panel" role="dialog" aria-labelledby="clip-panel-title" hidden>
@@ -612,7 +612,7 @@
     <div id="add-state-setup" style="display:none;text-align:center;padding:40px 20px;">
       <p style="font-size:18px;color:var(--fg2);margin-bottom:16px;" data-i18n="add.setup_title">How to add a talk</p>
       <p style="color:var(--fg4);margin-bottom:24px;line-height:1.6;" data-i18n="add.bookmarklet_hint">Drag this button to your bookmarks bar, then click it on any amruta.org talk page:</p>
-      <a id="bookmarklet-link" href="#" style="display:inline-block;padding:12px 24px;background:var(--primary-bg);color:var(--primary-fg);border:1px solid var(--primary-border);border-radius:8px;font-size:16px;cursor:grab;text-decoration:none;">&#x2795; SY Subtitles</a>
+      <a id="bookmarklet-link" href="#" data-action="bookmarkletOnPage" data-arg="add.bookmarklet_on_page" style="display:inline-block;padding:12px 24px;background:var(--primary-bg);color:var(--primary-fg);border:1px solid var(--primary-border);border-radius:8px;font-size:16px;cursor:grab;text-decoration:none;">&#x2795; SY Subtitles</a>
     </div>
     <!-- Without write access: a fork's PR cannot be set up (its token cannot push back), so no form -->
     <div id="add-state-access" style="display:none;text-align:center;padding:40px 20px;">
