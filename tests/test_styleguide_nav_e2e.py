@@ -27,6 +27,14 @@ OPEN = "[...document.querySelectorAll('.sg-section[open]')].map((s) => s.id)"
 SHOWN = "[...document.querySelectorAll('.sg-section:not([hidden])')].map((s) => s.id)"
 LISTED = "[...document.querySelectorAll('#sg-toc li:not([hidden]) a')].map((a) => a.hash.slice(1))"
 SHEET_OPEN = "document.getElementById('sg-nav').matches(':popover-open')"
+# The outermost boxes that reach past the screen's right edge, each with its section.
+PAST_THE_EDGE = """(() => {
+  const edge = document.documentElement.clientWidth + 0.5;
+  const past = (e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > edge;
+  return [...document.querySelectorAll('.sg-main *')].filter((e) => past(e) && !past(e.parentElement)).map((e) =>
+    ((e.closest('.sg-section') || {}).id || '-') + ' ' + e.tagName.toLowerCase() + '.' + e.className
+      + ' to ' + Math.round(e.getBoundingClientRect().right) + ' of ' + Math.round(edge));
+})()"""
 
 # The section's heading sits just under the sticky toolbar, where a link to it
 # should leave it: the toolbar's height plus the section's scroll margin.
@@ -197,13 +205,16 @@ def test_on_a_phone_the_contents_wait_behind_a_button_and_nothing_scrolls_sidewa
     with _catalog(phone, server) as pg:
         pg.wait_for_selector("iframe.sg-phone", state="attached")
         seen = pg.evaluate(
-            """({
+            f"""({{
               sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              past_the_edge: {PAST_THE_EDGE},
               nav: getComputedStyle(document.getElementById('sg-nav')).display,
               button: getComputedStyle(document.querySelector('.sg-nav-open')).display,
-            })"""
+            }})"""
         )
-    assert seen["sideways"] == 0, f"the catalog scrolls sideways by {seen['sideways']}px on a phone"
+    assert seen["sideways"] == 0, (
+        f"the catalog scrolls sideways by {seen['sideways']}px on a phone; past its right edge: {seen['past_the_edge']}"
+    )
     assert seen["nav"] == "none" and seen["button"] != "none", f"the contents are not behind their button: {seen}"
 
 
