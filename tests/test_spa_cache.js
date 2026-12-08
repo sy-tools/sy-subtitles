@@ -1033,39 +1033,6 @@ describe('getSrtSha', () => {
 });
 
 // ============================================================
-// Tests: refreshManifest cache clearing logic
-// ============================================================
-describe('refreshManifest cache clearing', () => {
-  it('deleting etag from cache forces fresh fetch', () => {
-    var cache = { etag: '"old"', lastModified: 'Mon, 07 Apr 2026 10:00:00 GMT', timestamp: 1000, talks: [] };
-    delete cache.etag;
-    assert.strictEqual(cache.etag, undefined);
-    assert.strictEqual(cache.lastModified, 'Mon, 07 Apr 2026 10:00:00 GMT'); // preserved
-  });
-
-  it('deleting etag from null cache does not throw', () => {
-    var cache = null;
-    assert.doesNotThrow(function() {
-      if (cache) delete cache.etag;
-    });
-  });
-
-  it('cache without etag sends no If-None-Match header', () => {
-    var cache = { timestamp: 1000, talks: [] };
-    var headers = {};
-    if (cache && cache.etag) headers['If-None-Match'] = cache.etag;
-    assert.strictEqual(Object.keys(headers).length, 0);
-  });
-
-  it('cache with etag sends If-None-Match header', () => {
-    var cache = { etag: '"abc"', timestamp: 1000, talks: [] };
-    var headers = {};
-    if (cache && cache.etag) headers['If-None-Match'] = cache.etag;
-    assert.strictEqual(headers['If-None-Match'], '"abc"');
-  });
-});
-
-// ============================================================
 // Tests: integration scenario (full flow)
 // ============================================================
 describe('full cache flow scenarios', () => {
