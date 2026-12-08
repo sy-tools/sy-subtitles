@@ -297,7 +297,9 @@ jobs:
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
         # Chromium headless needs only its headless shell (about half the download).
-      - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+        # A runner's mirror sometimes serves the .debs at a crawl; the script
+        # gives up on such an attempt and retries (tests/test_ci_apt_retry.py).
+      - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
         # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
         # WebKit draws through Mesa's software GL, which compiles a shader the
@@ -375,7 +377,8 @@ jobs:
       - if: steps.venv.outputs.cache-hit != 'true'
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-      - run: playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+        # Retried on a slow mirror, as in test-e2e.
+      - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
         # WebKit draws through Mesa's software GL, which compiles a shader the
         # first time a runner needs it, and the page gets no frame until it is
         # done. A fresh runner has compiled none, so the first test to draw
