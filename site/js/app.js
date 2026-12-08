@@ -466,7 +466,7 @@ function loadSubtitleLang(lang) {
       // and overlay would silently mix the new srtLang with stale blocks.
       s.subtitles = parseSRT(text);
       s.srtLang = lang;
-      console.log('[SPA] SRT loaded (' + lang + '):', s.subtitles.length, 'blocks');
+      console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
       return true;
     })
