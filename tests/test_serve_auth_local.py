@@ -81,6 +81,15 @@ def test_index_still_carries_the_injected_hooks(stand):
     )
 
 
+def _shipped_policy():
+    from tests.test_spa_csp import INDEX, parse_policy
+
+    match = re.search(
+        r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"', INDEX.read_text(encoding="utf-8")
+    )
+    return parse_policy(match.group(1))
+
+
 def _served_policy(port):
     from tests.test_spa_csp import parse_policy
 
@@ -94,9 +103,9 @@ def _served_policy(port):
 
 def test_the_served_page_lets_the_local_worker_through(stand):
     policy = _served_policy(stand)
-    assert "http://x:8787" in policy["connect-src"]
-    assert "https://api.github.com" in policy["connect-src"], "widening must keep what the page allows"
-    assert "http://x:8787" not in policy["script-src"]
+    shipped = _shipped_policy()
+    assert policy["connect-src"] == shipped["connect-src"] + ["http://x:8787"]
+    assert policy["script-src"] == shipped["script-src"]
 
 
 def test_the_local_policy_reaches_another_owners_help_site():
