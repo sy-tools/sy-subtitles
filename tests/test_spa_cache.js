@@ -2061,7 +2061,7 @@ describe('i18n: where the table lives', () => {
     // script, or given `defer`, leaves it reading a table that is not there yet.
     var lines = linesInLoadOrder();
     var declared = lines.findIndex(l => l.source === I18N_MODULE && /^var I18N = \{/.test(l.line));
-    var read = lines.findIndex(l => l.source !== I18N_MODULE && /\bI18N\[/.test(l.line));
+    var read = lines.findIndex(l => l.source !== I18N_MODULE && /\bI18N\b/.test(l.line) && !/^\s*\/\//.test(l.line));
     assert.ok(declared !== -1, 'the declaration was not found in ' + I18N_MODULE);
     assert.ok(read !== -1, 'no line reading the table was found');
     assert.ok(declared < read, lines[read].source + ' line ' + lines[read].n + ' reads I18N before it is declared');
@@ -2157,7 +2157,7 @@ describe('i18n: data-i18n coverage in HTML', () => {
 
   it('all data-i18n keys exist in I18N', () => {
     var keys = [];
-    var re = /data-i18n="([^"]+)"/g;
+    var re = /data-i18n="([\w.-]+)"/g;
     var m;
     while ((m = re.exec(app)) !== null) keys.push(m[1]);
     var missing = keys.filter(k => !i18n.en.hasOwnProperty(k));
@@ -3148,14 +3148,18 @@ describe('burn video wiring', () => {
       'no bare confirm() may survive in the burn driver');
   });
 
-  it("re-composes the video item's tooltip on a language toggle", () => {
-    // The tooltip substitutes the previewed language into its sentence, so no
-    // data-i18n-title can carry it; translatePage() has to re-run the composer,
-    // exactly as it already does for the item's composed status line.
+  it("redraws the video item's tooltip on a language toggle by its key, with no composer run again", () => {
+    // The tooltip names the previewed language. It is painted as a message
+    // with that language as a value, so translatePage() redraws it where it
+    // stands (the driver suite below switches the language under it).
     const start = html.indexOf('function translatePage()');
     const fn = html.slice(start, html.indexOf('\n}\n', start));
-    assert.ok(fn.includes('updateExportUi()'),
+    assert.ok(fn.includes('i18n.repaint(document)'),
       'without this the tooltip sticks in the language it was written in');
+    assert.ok(!fn.includes('updateExportUi()'),
+      'a painter called from translatePage() is one more entry on a list someone has to keep');
+    assert.ok(DRIVER.includes("putAttr(item, 'title', s.reasonKey === 'burn.wrong_lang' ? burnWrongLang() : null)"),
+      'the tooltip must be painted with its key, or the repaint cannot find it');
   });
 
   it('refreshes the export control when the subtitle language changes', () => {
@@ -3318,14 +3322,19 @@ describe('burn video wiring', () => {
       'an ungated .burn-seg--active::after would tint the unearned remainder');
   });
 
-  it('repaints the video item when the interface language changes', () => {
-    // The status line carries composed strings ("done in 21 min"), which no
-    // data-i18n attribute can repaint — so translatePage has to redraw it.
+  it('leaves the video item to the message layer when the interface language changes', () => {
+    // The status line carries composed text ("Step 3 of 4 — …"): each line is
+    // painted as a message with its values, so translatePage() redraws it in
+    // place, and the driver has no entry point for a switch at all.
     const idx = html.indexOf('function translatePage()');
     assert.ok(idx > -1, 'translatePage() not found');
     const chunk = html.slice(idx, html.indexOf('\nfunction ', idx + 1));
-    assert.ok(chunk.includes('retranslateBurnPanel()'),
-      'translatePage() must redraw the video item from its last payload');
+    assert.ok(chunk.includes('i18n.repaint(document)'),
+      'translatePage() must redraw every node that carries a key');
+    assert.deepStrictEqual(sourcesMentioning('retranslateBurnPanel'), [],
+      'a painter that only re-translates would be a second mechanism beside the repaint');
+    assert.ok(!/\.textContent\s*=\s*(?!'')/.test(DRIVER.replace(/el\.textContent = text \|\| '';/, '')),
+      'a line the driver writes past put() carries no key, and a switch leaves it behind');
   });
 
   it('holds the segment animation still under prefers-reduced-motion', () => {
@@ -3846,6 +3855,17 @@ describe('burn video driver behaviour', () => {
   const fs = require('fs');
   const html = pageWithOwnCode();
   const DRIVER = fs.readFileSync('site/js/burn_driver.js', 'utf8');
+  // The driver gets the real message layer, strict: a message it used as a
+  // string would throw here. T(key, args) is what that message reads as in
+  // English; said(), what a toast, a dialog or an error shows.
+  const I18N_MSG = require('../site/js/i18n_msg');
+  const PLURALS = require('../site/js/i18n_strings').PLURALS;
+  const newI18n = function (lang) {
+    return I18N_MSG.create({ dict: I18N, plurals: PLURALS, lang: lang || 'en', strict: true });
+  };
+  const WORDS = newI18n('en');
+  const T = function (key, args) { return WORDS.t(key, args).plainText(); };
+  const said = function (m) { return I18N_MSG.isMsg(m) ? m.plainText() : m; };
 
   function makeEl(id, doc) {
     const el = {
@@ -3856,6 +3876,7 @@ describe('burn video driver behaviour', () => {
       byCss: {},
       setAttribute: function (k, v) { this.attrs[k] = String(v); },
       getAttribute: function (k) { return k in this.attrs ? this.attrs[k] : null; },
+      removeAttribute: function (k) { delete this.attrs[k]; },
       appendChild: function (c) { this.children.push(c); return c; },
       querySelector: function (sel) { return this.byCss[sel] || null; },
       clicks: 0,
@@ -3994,6 +4015,8 @@ describe('burn video driver behaviour', () => {
       timers: [],
       dispatched: 0,
       toasts: [],
+      // The key of each toast that was a message, beside what it said.
+      toastKeys: [],
       // Every element document.createElement() handed out, newest last: the
       // subtitle download builds its anchor that way, and the name it saves
       // under is only observable there.
@@ -4016,8 +4039,9 @@ describe('burn video driver behaviour', () => {
       },
       previewState: { talkId: 't', videoSlug: 'v', player: null, subtitles: [],
                       srtLang: 'uk', edits: {} },
-      t: function (k) { return 'T:' + k; },
-      pluralFor: function (n, key) { return key; },
+      i18n: newI18n('en'),
+      // For the pieces of js/app.js some tests run beside the driver.
+      t: function (key, args) { return env.i18n.t(key, args); },
       SPA: {
         confirm: function (opts) {
           env.confirms.push(opts);
@@ -4063,7 +4087,8 @@ describe('burn video driver behaviour', () => {
       exportSrtName: MENU_MODEL.exportSrtName,
       burnedVideoName: MENU_MODEL.burnedVideoName,
       historyRowState: MENU_MODEL.historyRowState,
-      historyWhen: MENU_MODEL.historyWhen,
+      historyWhenOptions: MENU_MODEL.historyWhenOptions,
+      HISTORY_WHEN_LOCALES: MENU_MODEL.HISTORY_WHEN_LOCALES,
       keepMenuOnScreen: MENU_MODEL.keepMenuOnScreen,
       // Discovery is stubbed at the network edge only: parsing, filtering and
       // ordering are the REAL burnHistoryEntries(), so a list the driver draws
@@ -4084,11 +4109,10 @@ describe('burn video driver behaviour', () => {
       panelClearOf: PANEL.panelClearOf,
       parseAspect: require('../site/js/video_player.js').parseAspect,
       belowBurnRatios: PHASE_MODEL.belowBurnRatios,
-      currentLang: 'en',
       burnStateKey: function (a, b) { return 'burn:' + a + ':' + b; },
       listRunArtifacts: function () { return Promise.resolve([]); },
       ghWriteUser: function () { return true; },
-      showToast: function (m) { env.toasts.push(m); },
+      showToast: function (m) { env.toasts.push(said(m)); env.toastKeys.push(I18N_MSG.isMsg(m) ? m.key : null); },
       // The ZIP reader is pure and tested directly in tests/test_burn_artifact.js,
       // so the driver gets the REAL functions over the REAL fixture: a stub could
       // not tell a view apart from a copy, which is the whole point below.
@@ -4120,7 +4144,7 @@ describe('burn video driver behaviour', () => {
       'exportIconSvg', 'exportSrtPath', 'exportSrtName',
       'findEocd', 'readCentralDirectory', 'pickMp4Entry', 'localDataOffset',
       'burnHistorySince', 'burnHistoryEntries', 'burnClipProblem',
-      'historyRowState', 'historyWhen', 'keepMenuOnScreen', 'burnedVideoName', 'formatClipTime',
+      'historyRowState', 'historyWhenOptions', 'HISTORY_WHEN_LOCALES', 'keepMenuOnScreen', 'burnedVideoName', 'formatClipTime',
       'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect',
       'belowBurnRatios'].concat(BELOW_NAMES);
     Object.assign(env, BELOW_LIB);
@@ -4136,9 +4160,9 @@ describe('burn video driver behaviour', () => {
       previewState: function () { return env.previewState; },
       editSync: function () { return env.editSync; },
       manifest: function () { return env.manifest; },
-      currentLang: function () { return env.currentLang; },
-      t: env.t,
-      pluralFor: env.pluralFor,
+      t: function (key, args) { return env.i18n.t(key, args); },
+      plural: function (n, key) { return env.i18n.plural(n, key); },
+      date: function (ms, options) { return env.i18n.date(ms, options); },
       showToast: env.showToast,
       confirm: function (opts) { return env.SPA.confirm(opts); },
       ghWriteUser: env.ghWriteUser,
@@ -4155,6 +4179,32 @@ describe('burn video driver behaviour', () => {
     });
     return env;
   }
+
+  // What a node carries beside its text: the key and the values a language
+  // switch redraws it from.
+  function stampOf(el, attr) {
+    const name = attr ? 'data-i18n-' + attr : 'data-i18n';
+    return { key: el.attrs[name], args: el.attrs[name + '-args'] ? JSON.parse(el.attrs[name + '-args']) : null };
+  }
+
+  // A language switch as the page makes one: the layer redraws every node that
+  // carries a key, and nothing of the driver runs.
+  function switchLanguage(env, lang) {
+    const nodes = [];
+    (function walk(el) {
+      if (!el || typeof el !== 'object' || nodes.indexOf(el) > -1) return;
+      if (el.attrs) nodes.push(el);
+      (el.children || []).forEach(walk);
+    })({ children: Object.keys(env.els).map(function (id) { return env.els[id]; }).concat([env.meta], env.created) });
+    env.i18n.setLang(lang);
+    env.i18n.repaint({ querySelectorAll: function (sel) {
+      const name = sel.replace(/^\[|\]$/g, '');
+      return nodes.filter(function (el) { return name in el.attrs; });
+    } });
+  }
+
+  // The byte counter under a row: megabytes moved, of megabytes in all.
+  const BYTE_COUNTER = /^\d+ MB of \d+ MB$/;
 
   // Drain the microtask queue (the driver chains several .then()s per step).
   function settle() {
@@ -4285,7 +4335,7 @@ describe('burn video driver behaviour', () => {
     env.api.openExportMenu();
     await settle();
     assert.strictEqual(env.els['export-menu'].hidden, false, 'the menu is back');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'),
       'the item picks the run back up rather than offering a second one');
     assert.strictEqual(armedTimers(env), 1, 'and the poll is following again');
   });
@@ -4320,7 +4370,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(armedTimers(env), 0, 'a finished run must not be polled again');
     assert.strictEqual(env.api.getWatch(), null, 'the watch went with the run');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'the item offers the next render, whole or a fragment');
   });
 
@@ -4412,11 +4462,11 @@ describe('burn video driver behaviour', () => {
     const env = makeHarness();
     env.api.openExportMenu();
     await env.api.startBurn('t', 'v');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'),
       'precondition: the item was the progress readout');
     const looks = env.historyCalls.length;
     env.api.onBurnFinished();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-item-label'].getAttribute('data-i18n'), 'export.video_make',
       'the key travels with the text, or a language toggle reverts the face');
     assert.strictEqual(env.els['btn-burn-video'].disabled, false);
@@ -4427,7 +4477,7 @@ describe('burn video driver behaviour', () => {
   it('offers a render when nothing has been started', () => {
     const env = makeHarness();
     env.api.updateExportUi();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['btn-burn-video'].disabled, false);
     // A run's progress parts belong to a run: an item merely offering to start
     // one must not carry an empty track or a stale time under it.
@@ -4576,7 +4626,7 @@ describe('burn video driver behaviour', () => {
     });
     env.api.updateExportUi();
     assert.strictEqual(env.els['btn-export'].disabled, true);
-    assert.strictEqual(env.els['btn-export'].title, 'T:burn.wait_for_sync',
+    assert.strictEqual(env.els['btn-export'].attrs.title, T('burn.wait_for_sync'),
       'a dead control with no reason is indistinguishable from a bug');
   });
 
@@ -4732,7 +4782,7 @@ describe('burn video driver behaviour', () => {
 
     env.api.onBurnFinished();
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-track'].hidden, true,
       'the track belongs to the render the item no longer follows');
     assert.strictEqual(env.meta.hidden, true, 'and so do its times');
@@ -4766,7 +4816,7 @@ describe('burn video driver behaviour', () => {
     env.previewState.edits.uk = { 3: 'edited' };
     env.api.updateExportUi();
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-track'].hidden, true, 'no track under an offer');
     assert.strictEqual(env.els['burn-run-link'].hidden, true, 'no run link either');
   });
@@ -4783,7 +4833,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['burn-run-link'].hidden, false, 'precondition: linked');
     env.api.showBurnError('the render failed');
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-error'].hidden, false, 'the reason stays');
     // The link is the only way to see what the gate actually said, so the
     // disown sweep must not take it — the error line is not a disowned result.
@@ -4803,13 +4853,15 @@ describe('burn video driver behaviour', () => {
   });
 
   it('says why the render is unavailable rather than leaving a dead item', () => {
-    const env = makeHarness(Object.assign(previewing({ srtLang: 'en' }), {
-      t: function (k) { return k === 'burn.wrong_lang' ? 'UK only, not {lang}' : k; }
-    }));
+    const env = makeHarness(previewing({ srtLang: 'en' }));
     env.api.updateExportUi();
     assert.strictEqual(env.els['btn-burn-video'].disabled, true);
-    assert.strictEqual(env.els['btn-burn-video'].title, 'UK only, not EN',
+    assert.strictEqual(env.els['btn-burn-video'].attrs.title, T('burn.wrong_lang', { lang: 'EN' }),
       'a disabled control with no explanation is indistinguishable from a bug');
+    assert.deepStrictEqual(stampOf(env.els['btn-burn-video'], 'title'), { key: 'burn.wrong_lang', args: { lang: 'EN' } });
+    switchLanguage(env, 'uk');
+    assert.strictEqual(env.els['btn-burn-video'].attrs.title, I18N.uk['burn.wrong_lang'].replace('{lang}', 'EN'),
+      'the reason follows a language switch, the previewed language still in it');
   });
 
   it('takes the explanation back off once Ukrainian is previewed again', () => {
@@ -4818,19 +4870,20 @@ describe('burn video driver behaviour', () => {
     env.previewState.srtLang = 'uk';
     env.api.updateExportUi();
     assert.strictEqual(env.els['btn-burn-video'].disabled, false);
-    assert.strictEqual(env.els['btn-burn-video'].title, '',
+    assert.strictEqual(env.els['btn-burn-video'].attrs.title, undefined,
       'a stale reason on a working button is worse than none');
+    assert.strictEqual(stampOf(env.els['btn-burn-video'], 'title').key, undefined,
+      'and with its key left on the button, a language switch would write it back');
   });
 
   it('asks before rendering without the pending edits, naming their count', async () => {
-    const env = makeHarness(Object.assign(previewing({ edits: { uk: { 3: 'a', 7: 'b' } } }), {
-      t: function (k) { return k === 'burn.pending_title' ? '{n} {word} pending' : k; }
-    }));
+    const env = makeHarness(previewing({ edits: { uk: { 3: 'a', 7: 'b' } } }));
     env.api.startBurn();
     await settle();
     assert.strictEqual(env.confirms.length, 1,
       'the house dialog must carry the warning — never native confirm()');
-    assert.strictEqual(env.confirms[0].title, '2 edits pending');
+    assert.match(said(env.confirms[0].title), /^2 edits /);
+    assert.strictEqual(env.confirms[0].title.key, 'burn.pending_title');
     assert.strictEqual(env.dispatched, 1, 'an affirmative answer still renders');
   });
 
@@ -4844,7 +4897,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.api.getWatch(), null);
     assert.strictEqual(env.els['burn-track'].hidden, true,
       'no progress track for a render that never started');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'the item goes back to offering the render it did not start');
     assert.strictEqual(env.els['btn-burn-video'].disabled, false,
       'declining must leave the item usable — the user may edit and retry');
@@ -4885,7 +4938,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['btn-burn-video'].disabled, true,
       'there is nothing to click while the run it is reporting on runs');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
   });
 
   it('lets the item be pressed again when the run finishes, fails or the menu closes', async () => {
@@ -4909,7 +4962,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['btn-burn-video'].disabled, true,
       'a resumed in-flight run must keep the item on its working face');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
   });
 
   it('enables the item when there is nothing to resume', async () => {
@@ -4919,7 +4972,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['btn-burn-video'].disabled, false,
       'no recorded run means the item must offer to start one');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
   });
 
   it('drops the previous watch before dispatching a new one', async () => {
@@ -4961,7 +5014,7 @@ describe('burn video driver behaviour', () => {
     // computeProgress(null) legitimately returns label:'' — the item must not
     // go blank at 0% for the whole discovery window.
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS));
-    assert.strictEqual(env.els['burn-step'].textContent, 'T:burn.queued');
+    assert.strictEqual(env.els['burn-step'].textContent, T('burn.queued'));
   });
 
   it('does not print "Starting…" over a finished run', () => {
@@ -5029,7 +5082,7 @@ describe('burn video driver behaviour', () => {
     const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS));
     assert.match(classes(env)[0], /burn-seg--active/);
-    assert.strictEqual(env.els['burn-step'].textContent, 'T:burn.queued');
+    assert.strictEqual(env.els['burn-step'].textContent, T('burn.queued'));
   });
 
   it('breathes nothing on a terminal state', () => {
@@ -5073,13 +5126,14 @@ describe('burn video driver behaviour', () => {
   });
 
   it('names the phase, never the English workflow step', () => {
-    const env = makeHarness({
-      t: function (k) { return k === 'burn.step_of' ? '{n} of {total} — {step}' : k; }
-    });
+    const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
       { fraction: 0.3, label: 'Render 20%' }));
-    assert.strictEqual(env.els['burn-step'].textContent, '3 of 4 — burn.step.render',
+    assert.deepStrictEqual(stampOf(env.els['burn-step']),
+      { key: 'burn.step_of', args: { n: 3, total: 4, step: { $t: 'burn.step.render' } } },
       'a Ukrainian interface must not show the raw Actions step name');
+    assert.strictEqual(env.els['burn-step'].textContent,
+      T('burn.step_of', { n: 3, total: 4, step: WORDS.t('burn.step.render') }));
   });
 
   it('leaves the elapsed line empty below one full minute', () => {
@@ -5091,13 +5145,11 @@ describe('burn video driver behaviour', () => {
   });
 
   it('floors the elapsed minutes so the counter can never overstate', () => {
-    const env = makeHarness({
-      t: function (k) { return k === 'burn.elapsed' ? '{min}m' : k; }
-    });
+    const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
       { fraction: 0.05, label: 'Download video',
         startedMs: Date.now() - (7 * MIN_MS + 59000) }));
-    assert.strictEqual(env.els['burn-elapsed'].textContent, '7m');
+    assert.deepStrictEqual(stampOf(env.els['burn-elapsed']), { key: 'burn.elapsed', args: { min: 7 } });
   });
 
   it('writes the live status line only when it changes', () => {
@@ -5118,12 +5170,12 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['burn-item-label'].getAttribute('data-i18n'),
       'export.video_working');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
 
     env.api.onBurnFinished();
     assert.strictEqual(env.els['burn-item-label'].getAttribute('data-i18n'),
       'export.video_make');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
   });
 
   it('stops claiming a render is in flight when no job step ever ran', () => {
@@ -5136,7 +5188,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['burn-error'].textContent, 'boom');
     assert.strictEqual(env.els['burn-error'].hidden, false,
       'the error line is the only thing that says what happened');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'a failure is not a result: the item goes back to offering the render');
     assert.strictEqual(env.els['burn-track'].hidden, true,
       'and a track frozen at 0% under an error still reads as "working"');
@@ -5157,24 +5209,49 @@ describe('burn video driver behaviour', () => {
   });
 
   // ---- a UI-language switch must reach the composed status line ----
+  //
+  // The driver is told nothing of a switch: every line it writes carries its
+  // key and values, and the layer redraws them where they stand.
+
+  it('follows a language switch on the composed status line, with nothing drawn again', () => {
+    const env = makeHarness();
+    env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
+      { fraction: 0.3, label: 'Render 20%', startedMs: Date.now() - 8 * MIN_MS }));
+    const built = env.els['burn-track'].htmlWrites;
+    switchLanguage(env, 'uk');
+    assert.strictEqual(env.els['burn-step'].textContent, 'Крок 3 з 4 — Вшиваємо субтитри');
+    assert.strictEqual(env.els['burn-elapsed'].textContent, 'минуло 8 хв');
+    assert.strictEqual(env.els['burn-item-label'].textContent, I18N.uk['export.video_make']);
+    assert.strictEqual(env.els['burn-track'].htmlWrites, built,
+      'a rebuilt track would restart the fill\'s transition');
+  });
 
   it('does not turn an error report back into a progress report', () => {
-    // Repainting a non-terminal payload would resurrect the phase line that
-    // showBurnError deliberately took down.
+    // A key left on the phase line showBurnError took down would have the
+    // switch draw the phase back under the error.
     const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
       { fraction: 0.3, label: 'Render 20%', startedMs: Date.now() - 8 * MIN_MS }));
     env.api.showBurnError('boom');
-    env.api.retranslateBurnPanel();
+    switchLanguage(env, 'uk');
     assert.strictEqual(env.els['burn-step'].textContent, '');
     assert.strictEqual(env.els['burn-elapsed'].textContent, '');
+    assert.strictEqual(env.els['burn-error'].textContent, 'boom', 'an API\'s own words stay as they came');
+  });
+
+  it('redraws a failure of the page\'s own in the new language', () => {
+    const env = makeHarness();
+    env.api.showBurnError(env.t('burn.failed'));
+    switchLanguage(env, 'uk');
+    assert.strictEqual(env.els['burn-error'].textContent, I18N.uk['burn.failed']);
   });
 
   it('does not touch an item that was never drawn', () => {
     const env = makeHarness();
-    env.api.retranslateBurnPanel();
+    switchLanguage(env, 'uk');
     assert.strictEqual(env.els['burn-track'].children.length, 0,
       'no payload yet means nothing to redraw');
+    assert.strictEqual(env.els['burn-step'].textContent, '');
   });
 
   // ---- the failure message speaks in phases too ----
@@ -5193,13 +5270,12 @@ describe('burn video driver behaviour', () => {
     // 'Failed at step "Render 40%"' was the last place an English step name
     // leaked into the Ukrainian UI — the whole reason burn.step.* exists. The
     // View-run link carries the gate-level detail for anyone who wants it.
-    const env = failingHarness('Render 40%', {
-      t: function (k) { return k === 'burn.failed_step' ? 'failed at [{step}]' : k; }
-    });
+    const env = failingHarness('Render 40%');
     env.api.startBurn();
     await settle();
-    assert.strictEqual(env.els['burn-error'].textContent,
-      'failed at [burn.step.render]');
+    assert.deepStrictEqual(stampOf(env.els['burn-error']),
+      { key: 'burn.failed_step', args: { step: { $t: 'burn.step.render' } } });
+    assert.ok(!/Render 40%/.test(env.els['burn-error'].textContent), env.els['burn-error'].textContent);
   });
 
   it('names the phase when the run was rejected in Validate inputs', async () => {
@@ -5208,13 +5284,11 @@ describe('burn video driver behaviour', () => {
     // burnPhaseKey returned null and the message fell through to the generic
     // "the render failed". The real phase model is wired into this harness, so
     // this exercises the alias rather than a stub.
-    const env = failingHarness('Validate inputs', {
-      t: function (k) { return k === 'burn.failed_step' ? 'failed at [{step}]' : k; }
-    });
+    const env = failingHarness('Validate inputs');
     env.api.startBurn();
     await settle();
-    assert.strictEqual(env.els['burn-error'].textContent,
-      'failed at [burn.step.prepare]');
+    assert.deepStrictEqual(stampOf(env.els['burn-error']),
+      { key: 'burn.failed_step', args: { step: { $t: 'burn.step.prepare' } } });
   });
 
   it('falls back to the generic failure when the step maps to no phase', async () => {
@@ -5222,7 +5296,7 @@ describe('burn video driver behaviour', () => {
     const env = failingHarness('Post Run actions/checkout');
     env.api.startBurn();
     await settle();
-    assert.strictEqual(env.els['burn-error'].textContent, 'T:burn.failed');
+    assert.strictEqual(env.els['burn-error'].textContent, T('burn.failed'));
   });
 
   it('marks only the phase that failed', () => {
@@ -5314,13 +5388,13 @@ describe('burn video driver behaviour', () => {
     const env = historyHarness([burnRun(7)], {
       listRunArtifacts: function () {
         return Promise.resolve([{ id: 9, size_in_bytes: 2469606195 }]);
-      },
-      t: function (k) { return k === 'burn.too_large' ? 'too big: {size} GB' : 'T:' + k; }
+      }
     });
     await listed(env);
     await env.api.downloadBurned(7);
-    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'too big: 2.3 GB',
+    assert.deepStrictEqual(stampOf(rowPart(env, 7, 'burn-panel__error')), { key: 'burn.too_large', args: { size: '2.3' } },
       'say the size honestly rather than attempting an allocation that will fail');
+    assert.match(rowPart(env, 7, 'burn-panel__error').textContent, /2\.3 GB/);
     assert.strictEqual(env.fetches, 0,
       'the point is to not start a download that cannot finish');
   });
@@ -5594,12 +5668,12 @@ describe('burn video driver behaviour', () => {
     assert.ok(seen.length, 'the transfer must have written something to watch');
     assert.strictEqual(seen[0].disabled, true,
       'a second click on the row must not start a second transfer');
-    assert.strictEqual(seen[0].meta, 'T:burn.downloaded',
+    assert.match(seen[0].meta, BYTE_COUNTER,
       'the byte counter under the row is the only sign of movement');
     // Not straight back to a plain row: that reads as if nothing happened. The
     // landed file gets said out loud.
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'the row must say the file has landed');
+      T('export.video_downloaded'), 'the row must say the file has landed');
     assert.strictEqual(rowPart(env, 7, 'export-history__item').disabled, false,
       'the landed claim is a note beside a live row — the video can be had again');
   });
@@ -5610,7 +5684,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'precondition: the row says the file has landed');
+      T('export.video_downloaded'), 'precondition: the row says the file has landed');
     env.api.closeExportMenu();
     await listed(env);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').hidden, true,
@@ -5659,7 +5733,7 @@ describe('burn video driver behaviour', () => {
     await pressRow(env, 7);
     assert.strictEqual(sinks.length, 1, 'precondition: the first press saved a file');
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'precondition: the row says the file landed');
+      T('export.video_downloaded'), 'precondition: the row says the file landed');
 
     await pressRow(env, 7);
     assert.strictEqual(sinks.length, 2,
@@ -5677,20 +5751,22 @@ describe('burn video driver behaviour', () => {
     const zip = skewedZip(Buffer.alloc(20000, 7), 11);
     const env = savingHarness(zip.bytes);
     await settle();
-    assert.strictEqual(rowPart(env, 7, 'export-history__item').title,
-      'T:history.download', 'a fresh row says what a press will do');
+    assert.strictEqual(rowPart(env, 7, 'export-history__item').attrs.title,
+      T('history.download'), 'a fresh row says what a press will do');
     const seen = [];
     const write = env.sink.stream.write;
     env.sink.stream.write = function (c) {
-      seen.push(rowPart(env, 7, 'export-history__item').title);
+      seen.push(Object.assign({}, rowPart(env, 7, 'export-history__item').attrs));
       return write.call(env.sink.stream, c);
     };
     await env.api.downloadBurned(7);
     assert.ok(seen.length, 'the transfer must have written something to watch');
-    assert.strictEqual(seen[0], '',
+    assert.strictEqual(seen[0].title, undefined,
       'no tooltip over a row whose press would be refused');
-    assert.strictEqual(rowPart(env, 7, 'export-history__item').title,
-      'T:history.download', 'and it comes back with the offer');
+    assert.strictEqual(seen[0]['data-i18n-title'], undefined,
+      'nor its key, or a language switch during the transfer would write the tooltip back');
+    assert.strictEqual(rowPart(env, 7, 'export-history__item').attrs.title,
+      T('history.download'), 'and it comes back with the offer');
   });
 
   it('marks the row the pointer must not light up while it transfers', async () => {
@@ -5836,7 +5912,7 @@ describe('burn video driver behaviour', () => {
       'the transfer must not fail');
     assert.ok(seen.length,
       'the body must be read chunk by chunk — a silent arrayBuffer() gulp shows nothing');
-    assert.strictEqual(seen[0].meta, 'T:burn.downloaded',
+    assert.match(seen[0].meta, BYTE_COUNTER,
       'the byte counter is the only sign of movement Firefox gets');
     assert.ok(Number(seen[0].value) >= 40 && Number(seen[0].value) <= 60,
       'and it must stand at the first chunk, got: ' + seen[0].value);
@@ -5973,7 +6049,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(started, 1,
       'a second transfer must not be started over the first');
-    assert.ok(env.toasts.indexOf('T:burn.one_at_a_time') > -1, 'and the reviewer is told why');
+    assert.ok(env.toasts.indexOf(T('burn.one_at_a_time')) > -1, 'and the reviewer is told why');
   });
 
   it('does not re-follow a run that already failed', async () => {
@@ -5991,7 +6067,7 @@ describe('burn video driver behaviour', () => {
 
     assert.strictEqual(env.timers.filter(Boolean).length, 0,
       'a failed run must not be polled again');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'and the item must not claim to be building');
     assert.strictEqual(env.fetches, before);
   });
@@ -6065,7 +6141,7 @@ describe('burn video driver behaviour', () => {
     env.api.downloadBurned(7);          // deliberately not awaited: still running
     await settle();
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloading', 'the transfer must be showing on its own row');
+      T('export.video_downloading'), 'the transfer must be showing on its own row');
 
     // Navigate to another video of the same talk, exactly as showPreview does.
     env.previewState.videoSlug = 'Other';
@@ -6096,7 +6172,7 @@ describe('burn video driver behaviour', () => {
     env.api.resumeBurnWatch(TALK, SLUG);
     await listed(env);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloading');
+      T('export.video_downloading'));
     assert.strictEqual(rowPart(env, 7, 'export-history__item').disabled, true);
   });
 
@@ -6120,7 +6196,7 @@ describe('burn video driver behaviour', () => {
     });
     await listed(env);
     await env.api.downloadBurned(7);
-    assert.deepStrictEqual(seen, [{ meta: 'T:export.video_downloading', track: true }],
+    assert.deepStrictEqual(seen, [{ meta: T('export.video_downloading'), track: true }],
       'the line under the row reports the transfer, and no bar is drawn for it');
     assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'stop here',
       'and what came back is the stub\'s own failure, not a swallowed assertion');
@@ -6141,8 +6217,8 @@ describe('burn video driver behaviour', () => {
     };
     await env.api.saveMp4(new Uint8Array([1, 2, 3]), 'x.mp4');
     assert.ok(closed, 'the file must actually be written');
-    assert.ok(env.toasts.some(function (m) { return m.indexOf('T:burn.saved') === 0; }),
-      'got ' + JSON.stringify(env.toasts));
+    assert.deepStrictEqual(env.toastKeys, ['burn.saved'], 'got ' + JSON.stringify(env.toasts));
+    assert.match(env.toasts[0], /x\.mp4$/, 'and names the file');
   });
 
   it('shows the bar the moment the length becomes known, not a percent later', async () => {
@@ -6157,11 +6233,11 @@ describe('burn video driver behaviour', () => {
     env.api.downloadBurned(7);                 // slot is {loaded: 0, total: 0}
     await settle();
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloading', 'setup: no counter while the length is unknown');
+      T('export.video_downloading'), 'setup: no counter while the length is unknown');
 
     env.api.advanceBurnDownload(100, 1000000);   // 0.01% — under any percent
 
-    assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent, 'T:burn.downloaded',
+    assert.match(rowPart(env, 7, 'export-item__meta').textContent, BYTE_COUNTER,
       'the first chunk carries the length — the counter must appear on it');
     assert.strictEqual(rowPart(env, 7, 'burn-track').hidden, false, 'and the bar with it');
   });
@@ -6298,7 +6374,7 @@ describe('burn video driver behaviour', () => {
       'the row must not go on reporting a failure the retry undid');
     assert.strictEqual(rowPart(env, 7, 'burn-panel__error').hidden, true);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'and it says the file landed the second time');
+      T('export.video_downloaded'), 'and it says the file landed the second time');
   });
 
   it('records the landed file on the no-picker path too', async () => {
@@ -6312,7 +6388,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'the row must record the file it just saved');
+      T('export.video_downloaded'), 'the row must record the file it just saved');
   });
 
   it('says the video was saved, since nothing else will', async () => {
@@ -6327,7 +6403,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
 
-    assert.ok(env.toasts.some(function (m) { return m.indexOf('T:burn.saved') === 0; }),
+    assert.ok(env.toastKeys.indexOf('burn.saved') > -1,
       'a finished stream must announce itself: got ' + JSON.stringify(env.toasts));
   });
 
@@ -6346,7 +6422,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
 
-    assert.ok(!env.toasts.some(function (m) { return m.indexOf('T:burn.saved') === 0; }),
+    assert.ok(env.toastKeys.indexOf('burn.saved') === -1,
       'a cancelled save must not claim a file was written');
   });
 
@@ -6504,7 +6580,7 @@ describe('burn video driver behaviour', () => {
     await env.api.downloadBurned(7);
     assert.strictEqual(whole.cancels, 1,
       'the whole-artifact body must be cancelled, not left transferring');
-    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'T:burn.range_ignored',
+    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, T('burn.range_ignored'),
       'the error must describe the ignored range, not report "(HTTP 200)"');
     assert.strictEqual(env.sink.chunks.length, 0,
       'nothing may reach the file when the response is not the slice');
@@ -6636,7 +6712,7 @@ describe('burn video driver behaviour', () => {
     sync.onSyncStatus('synced', engine.getInfo());
     assert.strictEqual(env.els['btn-export'].disabled, false,
       'the sync finished — no later event will re-enable the control for the user');
-    assert.strictEqual(env.els['btn-export'].title, 'T:export.title',
+    assert.strictEqual(env.els['btn-export'].attrs.title, T('export.title'),
       'and the wait-for-sync reason must come off with the disablement');
   });
 
@@ -6660,7 +6736,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['export-menu'].hidden, true,
       'the menu must not stay open over downloads of text nobody is looking at');
     assert.strictEqual(env.els['btn-export'].disabled, true);
-    assert.strictEqual(env.els['btn-export'].title, 'T:burn.wait_for_sync');
+    assert.strictEqual(env.els['btn-export'].attrs.title, T('burn.wait_for_sync'));
   });
 
   it('re-enables the control when the engine is torn down mid-sync', () => {
@@ -6853,7 +6929,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['burn-history-list'].hidden, true,
       'A\'s answer must not fill the list of the video now on screen');
     assert.strictEqual(rows(env).length, 0);
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-track'].hidden, true, 'nor may A\'s track show');
     assert.strictEqual(env.els['burn-run-link'].hidden, true, 'nor a link to A\'s run');
   });
@@ -6899,7 +6975,7 @@ describe('burn video driver behaviour', () => {
       burnRun(5, { ageMs: 5 * 3600000 }),
       burnRun(9, { actor: 'reviewer-2', ageMs: 3600000, scale: 150, clip: '600000-930500' }),
       burnRun(6, { slug: 'Other' })
-    ], { t: function (k) { return k === 'history.scale' ? '{n}%' : 'T:' + k; } });
+    ]);
     await listed(env);
     assert.deepStrictEqual(rows(env).map(function (li) { return li.attrs['data-run']; }),
       ['9', '5'], 'this video only, newest first');
@@ -6910,21 +6986,21 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(rowPart(env, 9, 'export-history__detail').textContent,
       '150% · 10:00–15:30.500', 'the size it was made at, and the span of a fragment');
     assert.strictEqual(rowPart(env, 5, 'export-history__detail').textContent,
-      '100% · T:history.full', 'a whole video says so');
+      '100% · ' + T('history.full'), 'a whole video says so');
   });
 
   it('says so when nothing has been created yet', async () => {
     const env = historyHarness([]);
     await listed(env);
     assert.strictEqual(env.els['burn-history-note'].hidden, false);
-    assert.strictEqual(env.els['burn-history-note'].textContent, 'T:history.empty');
+    assert.strictEqual(env.els['burn-history-note'].textContent, T('history.empty'));
     assert.strictEqual(env.els['burn-history-list'].hidden, true);
   });
 
   it('says the list could not be loaded, naming a missing permission', async () => {
     const denied = Object.assign(new Error('nope'), { status: 403 });
-    for (const [error, said] of [[denied, 'T:burn.no_actions_permission'],
-                                 [new Error('offline'), 'T:history.failed']]) {
+    for (const [error, said] of [[denied, T('burn.no_actions_permission')],
+                                 [new Error('offline'), T('history.failed')]]) {
       const env = historyHarness([], {
         listBurnRuns: function () { return Promise.reject(error); }
       });
@@ -6989,7 +7065,7 @@ describe('burn video driver behaviour', () => {
     await listed(env);
     await env.api.burnFullVideo();
     await settle();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
     assert.ok(env.localStorage.getItem('burn:' + TALK + ':' + SLUG), 'precondition: recorded');
 
     done = true;
@@ -6997,7 +7073,7 @@ describe('burn video driver behaviour', () => {
     env.timers.filter(Boolean).pop()();   // the next poll tick
     await settle();
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'the item offers the next render');
     assert.strictEqual(rowPart(env, 11, 'export-history__new').hidden, false,
       'the video it just made is marked where the reviewer will look for it');
@@ -7023,7 +7099,7 @@ describe('burn video driver behaviour', () => {
     });
     await listed(env);
     await env.api.downloadBurned(7);
-    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'T:burn.expired');
+    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, T('burn.expired'));
     assert.strictEqual(rowPart(env, 7, 'export-history__item').disabled, false);
     assert.strictEqual(env.els['burn-error'].hidden, true,
       'the render readout reports renders, not downloads');
@@ -7039,7 +7115,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.dispatched, 1);
     assert.strictEqual(env.dispatchedInputs.clip, '', 'the whole video carries no clip');
     assert.strictEqual(env.els['burn-make-menu'].hidden, true, 'the choices close behind it');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
   });
 
   it('records the subtitle size set in the preview with the run', async () => {
@@ -7211,7 +7287,7 @@ describe('burn video driver behaviour', () => {
     const env = makeHarness();
     await env.api.openClipPanel();
     await env.api.setClipFromPlayer('start');
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.no_player');
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.no_player'));
   });
 
   it('refuses a fragment it cannot build, and says why', async () => {
@@ -7219,10 +7295,10 @@ describe('burn video driver behaviour', () => {
     env.previewState.player = fakePlayer(60);
     await env.api.openClipPanel();
     const cases = [
-      ['00:30', '00:10', 'T:clip.order'],
-      ['00:10', '00:10.500', 'T:clip.too_short'],
-      ['00:10', '01:30', 'T:clip.past_end'],
-      ['ten', '00:20', 'T:clip.bad_start']
+      ['00:30', '00:10', T('clip.order')],
+      ['00:10', '00:10.500', T('clip.too_short')],
+      ['00:10', '01:30', T('clip.past_end', { duration: '01:00' })],
+      ['ten', '00:20', T('clip.bad_start')]
     ];
     for (const [start, end, said] of cases) {
       env.els['clip-start'].value = start;
@@ -7260,7 +7336,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['clip-panel'].hidden, true);
     assert.strictEqual(env.els['export-menu'].hidden, false,
       'the render reports itself in the menu, so the menu opens on it');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.clip_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.clip_working'),
       'and it says a fragment is being built, not the whole video');
   });
 
@@ -7271,7 +7347,7 @@ describe('burn video driver behaviour', () => {
       talkId: 't', videoSlug: 'v', clip: { startMs: 0, endMs: 5000 } }));
     env.api.resumeBurnWatch('t', 'v');
     await settle();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.clip_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.clip_working'));
   });
 
   it('refuses a second render from the panel while one is followed', async () => {
@@ -7283,7 +7359,7 @@ describe('burn video driver behaviour', () => {
     env.els['clip-start'].value = '00:10';
     env.els['clip-end'].value = '00:40';
     env.api.onClipInput();
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.busy');
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.busy'));
     assert.strictEqual(env.els['btn-clip-create'].disabled, true);
     await env.api.createClip();
     assert.strictEqual(env.dispatched, 1, 'still only the render already in flight');
@@ -7298,7 +7374,7 @@ describe('burn video driver behaviour', () => {
     await env.api.createClip();
     await settle();
     assert.strictEqual(env.confirms.length, 1);
-    assert.strictEqual(env.confirms[0].confirmLabel, 'T:clip.create');
+    assert.strictEqual(env.confirms[0].confirmLabel.key, 'clip.create');
     assert.strictEqual(env.dispatchedInputs.clip, '10000-40000');
   });
 
@@ -7397,18 +7473,18 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(await problemWith({
       previewState: { talkId: 't', videoSlug: 'v', srtLang: 'uk', edits: { uk: { 3: 'a' } } },
       editSync: { talkId: 't', getInfo: function () { return { status: 'pending', branch: 'b' }; } }
-    }), 'T:burn.wait_for_sync',
+    }), T('burn.wait_for_sync'),
     'edits that have reached no branch would be burned as the published text');
 
     assert.strictEqual(await problemWith({
       previewState: { talkId: 't', videoSlug: 'v', srtLang: 'en', edits: {} }
-    }), 'T:burn.wrong_lang',
+    }), T('burn.wrong_lang', { lang: 'EN' }),
     'the workflow burns final/uk.srt whatever language is on screen');
 
     assert.strictEqual(await problemWith({
       previewState: { talkId: 't', videoSlug: 'v', srtLang: 'uk', edits: { uk: { 3: 'a' } } },
       SPA: { confirm: function () { return new Promise(function () {}); } }
-    }, function (env) { env.api.startBurn(); }), 'T:clip.busy',
+    }, function (env) { env.api.startBurn(); }), T('clip.busy'),
     'a pending-edits dialog still open is a render already under way');
   });
 
@@ -7579,7 +7655,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(armedTimers(env), 1,
       'write is back and the menu is still open — the run must be followed again');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'),
       'and the item must not offer a second render over the run it is following');
   });
 
@@ -7723,7 +7799,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(seen[0].listHidden, false);
     assert.strictEqual(seen[0].metaHidden, false,
       'and it keeps its byte counter: a transfer with no readout reads as a dead click');
-    assert.strictEqual(seen[0].note, 'T:history.failed',
+    assert.strictEqual(seen[0].note, T('history.failed'),
       'the look that failed still says so, above the rows it could not refresh');
   });
 
@@ -7758,7 +7834,7 @@ describe('burn video driver behaviour', () => {
     assert.ok(fired < 20, 'the looks must come to an end');
     assert.ok(looks <= 7, 'a handful of looks, not a loop: ' + looks);
     assert.strictEqual(env.els['burn-history-spinner'].hidden, true, 'the wait ends');
-    assert.strictEqual(env.els['burn-history-note'].textContent, 'T:history.empty',
+    assert.strictEqual(env.els['burn-history-note'].textContent, T('history.empty'),
       'and the list says what it found');
   });
 
@@ -7871,7 +7947,7 @@ describe('burn video driver behaviour', () => {
     env.els['clip-start'].value = '00:10';
     env.els['clip-end'].value = '00:40';
     env.api.onClipInput();
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.busy');
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.busy'));
     assert.strictEqual(env.els['btn-clip-create'].disabled, true);
     const before = env.dispatched;
     await env.api.createClip();
@@ -7902,7 +7978,7 @@ describe('burn video driver behaviour', () => {
     env.els['clip-start'].value = '00:10';
     env.els['clip-end'].value = '00:40';
     env.api.onClipInput();
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.busy',
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.busy'),
       'precondition: the render in flight is what the panel is waiting on');
     assert.strictEqual(armedTimers(env), 1,
       'the panel still shows the run, so the run must still be polled');

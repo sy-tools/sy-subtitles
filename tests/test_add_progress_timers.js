@@ -8,7 +8,11 @@ const fx = (name) => PROGRESS_FIXTURES[name];
 const at = (iso) => Date.parse('2026-12-06T' + iso + 'Z');
 const model = (name, snapshot, opts) => deriveStages(snapshot || fx(name).snapshot, Object.assign({}, fx(name).opts, opts));
 const times = (name, snapshot, opts) => progressTimes(model(name, snapshot, opts));
-const t = (lang) => (k) => (I18N[lang][k] !== undefined ? I18N[lang][k] : k);
+const { create: createI18n } = require('../site/js/i18n_msg');
+const { PLURALS } = require('../site/js/i18n_strings');
+// The real message layer, strict: a message used as a string throws.
+const realT = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'uk', strict: true }).t;
+const t = realT;
 const render = (name, over, lang) => renderProgress(model(name), Object.assign({ t: t(lang || 'uk'), esc, safeHref,
   now: fx(name).opts.now, updatedAt: fx(name).opts.now, iconSrc: 'icon.png', talkId: fx(name).snapshot.talkId },
 fx(name).view, over));

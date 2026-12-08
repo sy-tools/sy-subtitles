@@ -52,13 +52,19 @@
     return { state: 'download', disabled: false };
   }
 
-  // No year: nothing outlives the seven-day artifact retention. No `timeZone`
-  // from the page means the viewer's own.
-  function historyWhen(ms, locale, timeZone) {
-    return new Intl.DateTimeFormat(locale, {
-      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
-      timeZone: timeZone
-    }).format(new Date(ms));
+  // How the list writes when a video was made: the Intl options the i18n
+  // layer formats a date with, in the interface language's locale. No year:
+  // nothing outlives the seven-day artifact retention. A 24-hour clock in
+  // every locale: the row has no room for a day period. No `timeZone` from
+  // the page means the viewer's own.
+  // Day before month in English as in Ukrainian: the list read that way before
+  // it was drawn by the i18n layer, whose English default is en-US.
+  var HISTORY_WHEN_LOCALES = { uk: 'uk-UA', en: 'en-GB' };
+
+  function historyWhenOptions(timeZone) {
+    var options = { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    if (timeZone) options.timeZone = timeZone;
+    return options;
   }
 
   // null when the response carried no length: an invented bar would read as a
@@ -140,7 +146,8 @@
     exportIconSvg: exportIconSvg,
     videoItemState: videoItemState,
     historyRowState: historyRowState,
-    historyWhen: historyWhen,
+    historyWhenOptions: historyWhenOptions,
+    HISTORY_WHEN_LOCALES: HISTORY_WHEN_LOCALES,
     downloadFraction: downloadFraction,
     megabytes: megabytes,
     exportSrtPath: exportSrtPath,

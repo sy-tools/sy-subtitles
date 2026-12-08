@@ -386,10 +386,17 @@ describe('deriveStages', () => {
 const { renderProgress, PROGRESS_FIXTURES, PROGRESS_STRING_KEYS } = require('../site/js/add_progress');
 const { I18N } = require('../site/js/i18n_strings');
 const { esc, safeHref } = require('../site/js/html_escape');
+const { create: createI18n } = require('../site/js/i18n_msg');
+const { PLURALS } = require('../site/js/i18n_strings');
+// The real message layer, strict: a message used as a string throws.
+const realT = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'uk', strict: true }).t;
+// What the reader sees: the markup without its tags. A key the dictionary
+// lacks is shown as the key itself, so that is where a missing one surfaces.
+const shown = (markup) => markup.replace(/<[^>]*>/g, '');
 
 function view(fixture, lang) {
   return Object.assign({
-    t: (k) => (I18N[lang || 'uk'][k] !== undefined ? I18N[lang || 'uk'][k] : k),
+    t: realT(lang),
     esc, safeHref, updatedAt: fixture.opts.now, iconSrc: 'icon.png',
   }, fixture.view);
 }
@@ -444,13 +451,40 @@ describe('renderProgress', () => {
     for (const a of h.match(/<a [^>]*href="https:[^>]*>/g)) assert.ok(a.includes('target="_blank"') && a.includes('rel="noopener"'), a);
   });
 
+  it('the words of a link start a sentence when they stand on a button, in both languages', () => {
+    for (const k of ['setup_commit', 'run.setup', 'run.merge', 'run.en', 'run.pipeline']) {
+      for (const lang of ['uk', 'en']) {
+        const inline = I18N[lang]['add_progress.link.' + k];
+        assert.strictEqual(I18N[lang]['add_progress.btn.' + k], inline.charAt(0).toUpperCase() + inline.slice(1), lang + ' ' + k);
+      }
+    }
+    const h = html('whisper');
+    assert.match(h, /<a class="btn [^>]*><span data-i18n="add_progress\.btn\.run\.en">Запуск EN-перевірки<\/span>/);
+  });
+
+  it('every text of the view carries its key, so a language switch redraws it without a new render', () => {
+    const l = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true });
+    const fx = PROGRESS_FIXTURES.whisper;
+    const h = renderProgress(deriveStages(fx.snapshot, fx.opts),
+      Object.assign(view(fx), { t: l.t, now: fx.opts.now }));
+    l.setLang('en');
+    const redrawn = [...h.matchAll(/ data-i18n="([^"]+)"(?: data-i18n-args="([^"]*)")?/g)]
+      .map((m) => l.fromStamp(m[1], m[2] ? m[2].replace(/&quot;/g, '"') : null).plainText());
+    for (const key of ['add_progress.eyebrow.running', 'add_progress.name.en', 'add_progress.en.whisper.head',
+      'add_progress.trail.title', 'add_progress.note.leave']) {
+      assert.ok(redrawn.includes(I18N.en[key]), key + ': ' + redrawn.join(' | '));
+    }
+    assert.ok(redrawn.includes('Step 4/4 · ' + I18N.en['add_progress.name.en']), redrawn.join(' | '));
+    assert.ok(redrawn.includes(I18N.en['add_progress.en.whisper'].replace('{done}', '1').replace('{total}', '2')), redrawn.join(' | '));
+  });
+
   it('every string it asks for exists in both languages', () => {
     for (const k of PROGRESS_STRING_KEYS) {
       assert.ok(I18N.uk[k] !== undefined, 'uk ' + k);
       assert.ok(I18N.en[k] !== undefined, 'en ' + k);
     }
     for (const name of Object.keys(PROGRESS_FIXTURES)) {
-      for (const lang of ['uk', 'en']) assert.ok(!/add_progress\./.test(html(name, lang)), name + ' ' + lang + ' shows a raw key');
+      for (const lang of ['uk', 'en']) assert.ok(!/add_progress\./.test(shown(html(name, lang))), name + ' ' + lang + ' shows a raw key');
     }
   });
 });
@@ -505,8 +539,16 @@ describe('progressPageTitle / progressAnnouncement', () => {
     assert.strictEqual(progressPageTitle(null, 'T'), '… T');
   });
   it('the live region says the focus sentence with its numbers', () => {
-    assert.strictEqual(progressAnnouncement(model('whisper'), uk),
+    assert.strictEqual(progressAnnouncement(model('whisper'), realT('uk')).plainText(),
       uk('add_progress.en.whisper.head') + '. ' + uk('add_progress.en.whisper').replace('{done}', '1').replace('{total}', '2'));
+  });
+  it('the live region gets one message, which reads in the language it is resolved in', () => {
+    const l = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true });
+    const said = progressAnnouncement(model('whisper'), l.t);
+    assert.strictEqual(said.key, 'add_progress.announce');
+    l.setLang('en');
+    assert.strictEqual(said.plainText(), I18N.en['add_progress.en.whisper.head'] + '. '
+      + I18N.en['add_progress.en.whisper'].replace('{done}', '1').replace('{total}', '2'));
   });
 });
 
@@ -1276,7 +1318,7 @@ describe('renderProgress: the pipeline stage', () => {
     const h = html('pipeline_offer');
     assert.strictEqual(stops(h), 5);
     assert.ok(h.includes('Крок 5/5'), h);
-    assert.match(h, /<button type="button" class="btn btn--primary" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress">(<svg.*?<\/svg>)?Запустити пайплайн<\/button>/);
+    assert.match(h, /<button type="button" class="btn btn--primary" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress">(<svg.*?<\/svg>)?<span data-i18n="op\.run_pipeline">Запустити пайплайн<\/span><\/button>/);
     assert.ok(h.includes(uk('add_progress.pipeline.offer.head')));
     assert.ok(h.includes(uk('add_progress.note.pipeline_offer')));
     assert.ok(h.includes(uk('add_progress.eyebrow.done')), 'the talk is added whatever the operator does next');
@@ -1334,7 +1376,7 @@ describe('renderProgress: the pipeline stage', () => {
   it('the finished pipeline says where the results go, and adds up no total', () => {
     const h = html('pipeline_done');
     assert.ok(h.includes(uk('add_progress.pipeline.done.head')));
-    assert.ok(h.includes('<p class="add-focus__kicker">' + uk('add_progress.name.pipeline') + '</p>'));
+    assert.ok(h.includes('<p data-i18n="add_progress.name.pipeline" class="add-focus__kicker">' + uk('add_progress.name.pipeline') + '</p>'));
     assert.ok(!h.includes('add-progress__note'), h);
     assert.ok(!h.includes('aria-current'));
   });
@@ -1342,7 +1384,7 @@ describe('renderProgress: the pipeline stage', () => {
   it('a failed run offers another start next to its log', () => {
     const s = fx('pipeline_running').snapshot;
     const h = render(Object.assign({}, s, { pipelineRun: Object.assign({}, s.pipelineRun, { status: 'completed', conclusion: 'failure' }) }));
-    assert.match(h, /<button type="button" class="btn btn--ghost" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress">Запустити ще раз<\/button>/);
+    assert.match(h, /<button type="button" class="btn btn--ghost" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress"><span data-i18n="add_progress\.btn\.run_again">Запустити ще раз<\/span><\/button>/);
     assert.ok(h.includes(uk('add_progress.pipeline.failed.head')));
     assert.ok(h.includes('add-thread__stop--failed'));
   });
@@ -1359,7 +1401,7 @@ describe('renderProgress: the pipeline stage', () => {
   });
 
   describe('while the EN check is still the page\'s subject', () => {
-    const START = /<button type="button" class="btn btn--ghost" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress">(<svg.*?<\/svg>)Запустити пайплайн<\/button>/;
+    const START = /<button type="button" class="btn btn--ghost" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress">(<svg.*?<\/svg>)<span data-i18n="op\.run_pipeline">Запустити пайплайн<\/span><\/button>/;
 
     it('the start is a second action in its card: the way home stays the one primary', () => {
       const h = html('pipeline_early');
@@ -1393,7 +1435,7 @@ describe('renderProgress: the pipeline stage', () => {
       const s = fx('pipeline_early').snapshot;
       const h = render(Object.assign({}, s, { pipelineRun: pipeRun({ status: 'completed', conclusion: 'failure' }) }));
       assert.ok(h.includes('href="' + pipeRun().html_url + '"'));
-      assert.match(h, /class="btn btn--ghost" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress">Запустити ще раз<\/button>/);
+      assert.match(h, /class="btn btn--ghost" data-progress-run data-focus-key="[^"]*" data-pipe-start="[^"]*" data-pipe-kind="progress"><span data-i18n="add_progress\.btn\.run_again">Запустити ще раз<\/span><\/button>/);
     });
 
     it('everyone else sees the same card without it', () => {
@@ -1405,9 +1447,9 @@ describe('renderProgress: the pipeline stage', () => {
 
   it('the live region and the tab follow the pipeline', () => {
     const model = (name) => deriveStages(fx(name).snapshot, fx(name).opts);
-    assert.strictEqual(progressAnnouncement(model('pipeline_done'), uk),
+    assert.strictEqual(progressAnnouncement(model('pipeline_done'), realT('uk')).plainText(),
       uk('add_progress.pipeline.done.head') + '. ' + uk('add_progress.pipeline.done'));
-    assert.strictEqual(progressAnnouncement(model('pipeline_offer'), uk),
+    assert.strictEqual(progressAnnouncement(model('pipeline_offer'), realT('uk')).plainText(),
       uk('add_progress.pipeline.offer.head') + '. ' + uk('add_progress.pipeline.offer'));
     assert.strictEqual(progressPageTitle(model('pipeline_running'), 'T'), '… T');
     assert.strictEqual(progressPageTitle(model('pipeline_done'), 'T'), '✓ T');
@@ -1429,7 +1471,7 @@ describe('renderProgress: the pipeline stage', () => {
     for (const over of variants) {
       for (const lang of ['uk', 'en']) {
         const h = render(Object.assign({}, s, over), {}, lang);
-        assert.ok(!/add_progress\.|op\.run_pipeline/.test(h), lang + ' shows a raw key: ' + (h.match(/(add_progress|op)\.[a-z_.]+/) || [])[0]);
+        assert.ok(!/add_progress\.|op\.run_pipeline/.test(shown(h)), lang + ' shows a raw key: ' + (shown(h).match(/(add_progress|op)\.[a-z_.]+/) || [])[0]);
       }
     }
   });

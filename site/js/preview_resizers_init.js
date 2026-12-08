@@ -8,7 +8,7 @@
     window: window,
     storage: storage,
     talkKey: function() { return previewTalkKey(location.hash); },
-    t: function(key) { return t(key); },
+    t: function(key, args) { return t(key, args); },
   });
   resizers.start();
   window.maybeInstallResize = resizers.maybeInstallResize;

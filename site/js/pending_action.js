@@ -66,13 +66,17 @@
   // withBusyButton(btn, key, fn): fn is handed a `step` function it calls to
   // name the current phase. A null btn is allowed — the lock and the narration
   // still apply, which is what a hidden trigger needs.
+  //
+  // deps: lock; t(key, args), the i18n message; announce(message), which
+  // paints the phase into the page's live region and empties it on null.
   function createBusyRunner(deps) {
     var lock = deps.lock;
-    var translate = deps.t || function (k) { return k; };
+    var translate = deps.t;
     var announce = deps.announce || function () {};
 
     return function withBusyButton(btn, key, fn) {
       var restKey = btn ? btn.getAttribute('data-i18n') : null;
+      var restArgs = btn ? btn.getAttribute('data-i18n-args') : null;
       var restText = btn ? btn.textContent : '';
       var restAria = btn ? btn.getAttribute('aria-disabled') : null;
       var settled = false;
@@ -81,10 +85,10 @@
         // A step reported after the action ended would repaint the busy state
         // with no restore left to run — a button stuck forever.
         if (settled) return;
-        var text = translate(stepKey);
+        var label = translate(stepKey);
         // aria-busy on a button announces nothing, so the phase has to reach
         // assistive tech through a live region or it is invisible.
-        announce(text);
+        announce(label);
         if (!btn) return;
         btn.classList.add('btn--busy');
         // aria-disabled, NOT the disabled property: disabling the element the
@@ -93,18 +97,14 @@
         // click, so the button loses nothing by staying focusable.
         btn.setAttribute('aria-disabled', 'true');
         btn.setAttribute('aria-busy', 'true');
-        // The key travels with the text: translatePage() only rewrites
-        // [data-i18n] elements, so without this the label would stick in the
-        // old language if the UI language is toggled mid-flight.
-        btn.setAttribute('data-i18n', stepKey);
-        btn.textContent = text;
+        label.paint(btn);
       }
 
       function restore() {
         settled = true;
         // Leave nothing in the live region: role="status" text lingers for the
         // rest of the session, and some screen readers re-announce it later.
-        announce('');
+        announce(null);
         if (!btn) return;
         btn.classList.remove('btn--busy');
         btn.removeAttribute('aria-busy');
@@ -112,11 +112,17 @@
         // its own reasons must not come back enabled.
         if (restAria === null) btn.removeAttribute('aria-disabled');
         else btn.setAttribute('aria-disabled', restAria);
+        // From its key, not from the text it had: the language may have been
+        // switched while the action ran.
         if (restKey) {
-          btn.setAttribute('data-i18n', restKey);
-          btn.textContent = translate(restKey);
+          var args = null;
+          // Values that cannot be read cost the label its numbers, never the
+          // button its way back to rest.
+          try { args = restArgs ? JSON.parse(restArgs) : null; } catch (e) { args = null; }
+          translate(restKey, args).paint(btn);
         } else {
           btn.removeAttribute('data-i18n');
+          btn.removeAttribute('data-i18n-args');
           btn.textContent = restText;
         }
       }

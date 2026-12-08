@@ -10,7 +10,7 @@ var SyncPlayer = (function() {
     reviewTalk: function() { return typeof reviewState !== 'undefined' && reviewState ? reviewState.talk : null; },
     alignedRows: function() { return reviewState ? reviewState.alignedRows : null; },
     manifestTalks: function() { return typeof manifest !== 'undefined' && manifest ? manifest.talks : null; },
-    t: function(key) { return t(key); },
+    t: function(key, args) { return t(key, args); },
     showToast: function(message) { showToast(message); },
     createVideoPlayer: function(iframe, source) { return createVideoPlayer(iframe, source); },
     attachPoster: function(container, player, source, env) { return attachPoster(container, player, source, env); },

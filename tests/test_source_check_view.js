@@ -338,26 +338,42 @@ describe('fetchSourceCheckIndex', () => {
   });
 });
 
+const { create: createI18n } = require('../site/js/i18n_msg');
+const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const newI18n = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'en', strict: true });
+const key = newI18n().t;
+// What the reader sees: the markup without its tags.
+const shown = (html) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
+const attr = (html, name) => (html.match(new RegExp(' ' + name + '="([^"]*)"')) || [])[1];
+
 describe('sourceCheckLabelLines', () => {
-  const key = (k) => k;
+  const keys = (lines) => lines.map((m) => m.key);
 
   it('the label split at its colon and its note, the same words sourceCheckLabel joins', () => {
-    assert.deepStrictEqual(sourceCheckLabelLines('attention', ['A'], key),
+    assert.deepStrictEqual(keys(sourceCheckLabelLines('attention', ['A'], key)),
       ['pipe.src_check', 'src_check.attention', 'src_check.no_srt']);
-    assert.deepStrictEqual(sourceCheckLabelLines('clean', [], key), ['pipe.src_check', 'src_check.clean']);
-    assert.strictEqual(sourceCheckLabel('attention', ['A'], key), 'pipe.src_check: src_check.attention · src_check.no_srt');
+    assert.deepStrictEqual(keys(sourceCheckLabelLines('clean', [], key)), ['pipe.src_check', 'src_check.clean']);
+    assert.strictEqual(sourceCheckLabel('attention', ['A'], key).plainText(), 'EN check: attention · no EN subtitles');
+    assert.strictEqual(sourceCheckLabelLines('attention', ['A'], key).map((m) => m.plainText()).join(' '),
+      'EN check attention no EN subtitles');
   });
 
   it('a pending check whose run fell is named by that, not as being computed', () => {
-    assert.deepStrictEqual(sourceCheckLabelLines('pending', [], key, 'failed'), ['pipe.src_check', 'src_check.run_failed']);
-    assert.strictEqual(sourceCheckLabel('pending', [], key, 'cancelled'), 'pipe.src_check: src_check.run_cancelled');
-    assert.strictEqual(sourceCheckLabel('pending', [], key, 'running'), 'pipe.src_check: src_check.pending');
-    assert.strictEqual(sourceCheckLabel('attention', [], key, 'failed'), 'pipe.src_check: src_check.attention');
+    assert.deepStrictEqual(keys(sourceCheckLabelLines('pending', [], key, 'failed')), ['pipe.src_check', 'src_check.run_failed']);
+    assert.strictEqual(sourceCheckLabel('pending', [], key, 'cancelled').plainText(), 'EN check: run cancelled');
+    assert.strictEqual(sourceCheckLabel('pending', [], key, 'running').plainText(), 'EN check: pending');
+    assert.strictEqual(sourceCheckLabel('attention', [], key, 'failed').plainText(), 'EN check: attention');
+  });
+
+  it('the label is one message, read in whatever language the interface has when it is drawn', () => {
+    const l = newI18n('en');
+    const label = sourceCheckLabel('attention', ['A'], l.t);
+    l.setLang('uk');
+    assert.strictEqual(label.plainText(), 'EN-перевірка: потребує уваги · без EN-субтитрів');
   });
 });
 
 describe('renderSourceCheckMark', () => {
-  const key = (k) => k;
   const REPO = 'sy-tools/sy-subtitles';
   const FINDINGS = '#/review/' + ID + '/findings';
   const mark = (state, noSrt, linked) => renderSourceCheckMark(ID, state, noSrt || [], key, esc, safeHref, linked !== false);
@@ -369,15 +385,16 @@ describe('renderSourceCheckMark', () => {
       assert.ok(!html.includes('target='), html);
       assert.ok(html.includes('class="src-check src-check--' + state + '"'), html);
       assert.ok(html.includes('data-src-check="' + state + '"'), html);
-      assert.ok(html.includes('>pipe.src_check: src_check.' + state + '<'), html);
-      assert.ok(html.includes('title="src_check.findings_title"'), html);
+      assert.strictEqual(shown(html), 'EN check: ' + I18N.en['src_check.' + state]);
+      assert.strictEqual(attr(html, 'data-i18n-title'), 'src_check.findings_title');
+      assert.strictEqual(attr(html, 'title'), I18N.en['src_check.findings_title']);
     });
   });
 
   it('pending without a record is plain text with its own tooltip', () => {
     const html = mark('pending', [], false);
     assert.ok(html.startsWith('<span class="src-check src-check--pending"'), html);
-    assert.ok(html.includes('title="src_check.pending_title"'), html);
+    assert.strictEqual(attr(html, 'data-i18n-title'), 'src_check.pending_title');
     assert.ok(!html.includes('href'), html);
   });
 
@@ -386,8 +403,8 @@ describe('renderSourceCheckMark', () => {
       const html = renderSourceCheckMark(ID, 'pending', [], key, esc, safeHref, linked, GOING);
       assert.ok(html.startsWith('<a href="' + RUN + '" target="_blank" rel="noopener" '), html);
       assert.ok(html.includes('class="src-check src-check--pending"'), html);
-      assert.ok(html.includes('title="src_check.run_running_title"'), html);
-      assert.ok(html.includes('>pipe.src_check: src_check.pending<'), html);
+      assert.strictEqual(attr(html, 'data-i18n-title'), 'src_check.run_running_title');
+      assert.strictEqual(shown(html), 'EN check: pending');
     });
   });
 
@@ -396,8 +413,8 @@ describe('renderSourceCheckMark', () => {
       const html = renderSourceCheckMark(ID, 'pending', [], key, esc, safeHref, true, run);
       assert.ok(html.startsWith('<a href="' + RUN + '" target="_blank" rel="noopener" '), html);
       assert.ok(html.includes('data-src-check="pending"'), html);
-      assert.ok(html.includes('title="src_check.run_' + word + '_title"'), html);
-      assert.ok(html.includes('>pipe.src_check: src_check.run_' + word + '<'), html);
+      assert.strictEqual(attr(html, 'data-i18n-title'), 'src_check.run_' + word + '_title');
+      assert.strictEqual(shown(html), 'EN check: run ' + word);
     });
   });
 
@@ -405,7 +422,7 @@ describe('renderSourceCheckMark', () => {
     const html = renderSourceCheckMark(ID, 'attention', [], key, esc, safeHref, true, FELL);
     assert.ok(html.startsWith('<a href="' + FINDINGS + '" '), html);
     assert.deepStrictEqual([...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]), [FINDINGS]);
-    assert.ok(!html.includes('target=') && !html.includes('run_failed'), html);
+    assert.ok(!html.includes('target=') && !html.includes('run_failed') && !html.includes('run failed'), html);
   });
 
   it('a verdict that is not linked is plain text without a tooltip', () => {
@@ -415,17 +432,22 @@ describe('renderSourceCheckMark', () => {
   });
 
   it('says no EN subtitles, so a partial check never reads as a full one', () => {
-    const parts = mark('clean', ['A']).match(/<span class="src-check__part">([^<]*)<\/span>/g);
-    const text = parts.map((p) => p.slice(p.indexOf('>') + 1, p.lastIndexOf('<'))).join(' ');
-    assert.strictEqual(text, 'pipe.src_check: src_check.clean · src_check.no_srt');
+    assert.strictEqual(shown(mark('clean', ['A'])), 'EN check: clean · no EN subtitles');
   });
 
   it('can break between the verdict and the note, never inside either', () => {
-    const parts = mark('clean', ['A']).match(/<span class="src-check__part">[^<]*<\/span>/g);
-    assert.deepStrictEqual(parts, [
-      '<span class="src-check__part">pipe.src_check: src_check.clean</span>',
-      '<span class="src-check__part">· src_check.no_srt</span>',
+    const parts = mark('clean', ['A']).match(/<span [^>]*class="src-check__part">[^<]*<\/span>/g);
+    assert.deepStrictEqual(parts.map((p) => [attr(p, 'data-i18n'), shown(p)]), [
+      ['src_check.label', 'EN check: clean'],
+      ['src_check.note_part', '· no EN subtitles'],
     ]);
+  });
+
+  it('every word of the mark carries its key, down to the verdict inside the label', () => {
+    const html = mark('attention', ['A']);
+    const label = html.match(/<span data-i18n="src_check\.label"[^>]*>/)[0];
+    const args = JSON.parse(attr(label, 'data-i18n-args').replace(/&quot;/g, '"'));
+    assert.deepStrictEqual(args, { name: { $t: 'pipe.src_check' }, state: { $t: 'src_check.attention' } });
   });
 
   it('nothing for a talk the check does not apply to', () => {

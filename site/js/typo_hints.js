@@ -74,19 +74,22 @@ function isKnownWith(ownWords, check) {
   };
 }
 
-// The sentence shown for a mixed-script word. The wording arrives from the
-// caller because it is translated; what belongs here is the shape of the answer
-// — every offending letter, in the order it appears, and no invented
-// replacement for one that has no Cyrillic twin.
+// The sentence shown for a mixed-script word, as one i18n message: every
+// offending letter, in the order it appears, and no invented replacement for
+// one that has no Cyrillic twin. `t` is the page's translator.
 //
-// `phrases` is { title, instead: '… {lat} … {cyr} …', stray: '… {lat} …' }.
-function mixedScriptMessage(latin, phrases) {
+// A message has a fixed set of values and the letters are a list of any
+// length, so the list is a chain: each link is a clause and the rest of the list.
+function mixedScriptMessage(latin, t) {
   var clauses = latin.map(function (l) {
     return l.cyrillic
-      ? phrases.instead.replace('{lat}', l.char).replace('{cyr}', l.cyrillic)
-      : phrases.stray.replace('{lat}', l.char);
+      ? t('typo.mixed.instead', { lat: l.char, cyr: l.cyrillic })
+      : t('typo.mixed.stray', { lat: l.char });
   });
-  return phrases.title + ': ' + clauses.join(', ');
+  var list = clauses.reduceRight(function (tail, clause) {
+    return tail === null ? clause : t('typo.mixed.list', { head: clause, tail: tail });
+  }, null);
+  return t('typo.mixed.message', { title: t('typo.mixed.title'), clauses: list });
 }
 
 // Spans of the words `isKnown` rejects, as offsets into `text`.

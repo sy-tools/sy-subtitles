@@ -99,6 +99,14 @@ describe('a message is a value, not a string', () => {
       'оновлено ' + new Date(at).toLocaleString('uk-UA', opts));
   });
 
+  it('formats a date in the locale the caller names for the language', () => {
+    const l = i18n('en');
+    const at = Date.UTC(2026, 8, 6, 14, 5, 0);
+    const opts = { day: '2-digit', month: '2-digit', timeZone: 'UTC' };
+    const shown = l.t('a.when', { time: l.date(at, opts, { en: 'en-GB' }) }).plainText();
+    assert.strictEqual(shown, 'updated ' + new Date(at).toLocaleString('en-GB', opts));
+  });
+
   it('takes the plural rule of the language it resolves in', () => {
     const l = i18n('en');
     assert.strictEqual(l.t('a.count', { n: 1, word: l.plural(1, 'talk') }).plainText(), 'Found 1 talk');

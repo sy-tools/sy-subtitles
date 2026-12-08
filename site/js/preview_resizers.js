@@ -18,7 +18,7 @@ function previewTalkKey(hash) {
 //   storage — a localStorage, or null where the browser refuses one: every
 //     read and write is guarded, and a refusal leaves the defaults.
 //   talkKey() — the current talk key, previewTalkKey() of the hash.
-//   t(key) — the UI string for an i18n key.
+//   t(key) — the i18n message for a key.
 function createPreviewResizers(deps) {
   const doc = deps.document;
   const win = deps.window;
@@ -96,12 +96,8 @@ function createPreviewResizers(deps) {
     h.className = className;
     h.setAttribute('role','separator');
     h.setAttribute('aria-orientation','horizontal');
-    // Carry the i18n keys so translatePage() re-translates the tooltip/label on
-    // a UI-language toggle — the handle is built imperatively, not from markup.
-    h.setAttribute('data-i18n-title', titleKey);
-    h.setAttribute('data-i18n-aria-label', titleKey);
-    h.setAttribute('aria-label', t(titleKey));
-    h.title = t(titleKey);
+    t(titleKey).paintAttr(h, 'aria-label');
+    t(titleKey).paintAttr(h, 'title');
     h.tabIndex = 0;
     let pid = null, startY = 0, startVal = 0, cur = 0, moved = false;
     h.addEventListener('pointerdown', e => {

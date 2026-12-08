@@ -179,18 +179,23 @@ function _stateWord(state, runState, t) {
   return t(fell ? 'src_check.run_' + runState : 'src_check.' + state);
 }
 
+// The label as the mark shows it: the verdict, then the note, each a message.
 function _labelParts(state, noSrt, t, runState) {
-  var parts = [t('pipe.src_check') + ': ' + _stateWord(state, runState, t)];
-  if (noSrt && noSrt.length) parts.push('· ' + t('src_check.no_srt'));
+  var parts = [t('src_check.label', { name: t('pipe.src_check'), state: _stateWord(state, runState, t) })];
+  if (noSrt && noSrt.length) parts.push(t('src_check.note_part', { note: t('src_check.no_srt') }));
   return parts;
 }
 
+// The whole label as one message, for a tooltip.
 function sourceCheckLabel(state, noSrt, t, runState) {
-  return _labelParts(state, noSrt, t, runState).join(' ');
+  var args = { name: t('pipe.src_check'), state: _stateWord(state, runState, t) };
+  if (!noSrt || !noSrt.length) return t('src_check.label', args);
+  args.note = t('src_check.no_srt');
+  return t('src_check.label_no_srt', args);
 }
 
-// The words of sourceCheckLabel without its ": " and " · ", one per line of a
-// node that stacks them (the pipeline row, js/pipeline_view.js).
+// The words of sourceCheckLabel without its ": " and " · ", one message per
+// line of a node that stacks them (the pipeline row, js/pipeline_view.js).
 function sourceCheckLabelLines(state, noSrt, t, runState) {
   var lines = [t('pipe.src_check'), _stateWord(state, runState, t)];
   if (noSrt && noSrt.length) lines.push(t('src_check.no_srt'));
@@ -206,17 +211,17 @@ function renderSourceCheckMark(talkId, state, noSrt, t, esc, safeHref, linked, r
   if (!state) return '';
   var runState = state === 'pending' && run ? run.state : '';
   var label = _labelParts(state, noSrt, t, runState).map(function (part) {
-    return '<span class="src-check__part">' + esc(part) + '</span>';
+    return part.html('span', { class: 'src-check__part' });
   }).join(' ');
   var cls = 'class="src-check src-check--' + state + '" data-src-check="' + esc(state) + '"';
   var runHref = runState ? safeHref(run.href || '') : '';
   if (runHref) {
     return '<a href="' + runHref + '" target="_blank" rel="noopener" ' + cls
-      + ' title="' + esc(t('src_check.run_' + runState + '_title')) + '">' + label + '</a>';
+      + t('src_check.run_' + runState + '_title').attr('title') + '>' + label + '</a>';
   }
   var href = linked ? safeHref(sourceCheckFindingsHref(talkId)) : '';
-  if (href) return '<a href="' + href + '" ' + cls + ' title="' + esc(t('src_check.findings_title')) + '">' + label + '</a>';
-  var title = state === 'pending' ? ' title="' + esc(t('src_check.pending_title')) + '"' : '';
+  if (href) return '<a href="' + href + '" ' + cls + t('src_check.findings_title').attr('title') + '>' + label + '</a>';
+  var title = state === 'pending' ? t('src_check.pending_title').attr('title') : '';
   return '<span ' + cls + title + '>' + label + '</span>';
 }
 

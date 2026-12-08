@@ -49,46 +49,16 @@ function report(tk, over) {
   }, over || {});
 }
 
-const LABELS = {
-  'pipe.src_check': 'EN check',
-  'src_check.clean': 'clean',
-  'src_check.attention': 'attention',
-  'src_check.failed': 'failed',
-  'src_check.pending': 'pending',
-  'src_check.no_srt': 'no EN subtitles',
-  'src_check.pending_title': 'being computed',
-  'src_findings.report': 'Full report',
-  'src_findings.loading': 'Loading the check',
-  'src_findings.load_error': 'The report could not be loaded',
-  'src_findings.pending': 'Being recomputed',
-  'src_check.run_failed': 'run failed',
-  'src_findings.run_failed': 'The run that was to recompute it failed',
-  'src_findings.run_cancelled': 'The run that was to recompute it was cancelled',
-  'src_findings.failed': 'The check could not be made:',
-  'src_findings.clean': 'Nothing to look at',
-  'src_findings.open': '{n} to look at',
-  'src_findings.notes': 'Notes',
-  'src_findings.declared': 'Declared ({n})',
-  'src_findings.declared_as': 'declared: {r}',
-  'src_findings.wording': 'Wording ({n})',
-  'src_findings.line': 'Line {n}',
-  'src_findings.lines': 'Lines {a}–{b}',
-  'src_findings.near_line': 'Near line {n}',
-  'src_findings.line_unknown': 'Line unknown',
-  'src_findings.expected_at': 'expected at',
-  'src_findings.no_time': 'no time',
-  'src_findings.seek_title': 'Play from here',
-  'src_findings.witness': 'witness: {w}',
-  'src_findings.witness_srt_whisper': 'subtitles + whisper',
-  'src_findings.witness_srt': 'subtitles',
-  'src_findings.witness_whisper': 'whisper only',
-  'src_findings.kind_not_in_video': 'Not in video',
-  'src_findings.kind_not_in_transcript': 'Not in transcript',
-  'src_findings.kind_order': 'Order',
-  'src_findings.kind_not_in_subtitles': 'Not in subtitles',
-  'src_findings.kind_wording': 'Wording',
-};
-const t = (k) => (k in LABELS ? LABELS[k] : k);
+const { create: createI18n } = require('../site/js/i18n_msg');
+const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const newI18n = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'en', strict: true });
+const t = newI18n().t;
+
+// What the reader sees: the markup without its tags.
+const shown = (html) => html.replace(/<[^>]*>/g, '')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+// The keys the markup carries, in the order they are written.
+const keys = (html) => [...html.matchAll(/ data-i18n="([^"]+)"/g)].map((m) => m[1]);
 
 function render(view, run) {
   return renderSourceFindings(view, { t, esc, safeHref, repo: REPO, talkId: ID, run: run });
@@ -237,15 +207,15 @@ describe('renderSourceFindings', () => {
   const MD = 'https://github.com/' + REPO + '/blob/state/source-check/' + ID + '.md';
 
   it('says so while the report is loading, and when it could not be loaded', () => {
-    assert.match(render({ status: 'loading' }), /Loading the check/);
+    assert.deepStrictEqual(keys(render({ status: 'loading' })), ['src_findings.loading']);
     const html = render({ status: 'error' });
-    assert.match(html, /The report could not be loaded/);
+    assert.match(shown(html), /The check report could not be loaded/);
     assert.ok(html.includes('href="' + MD + '"'), 'the Markdown report is still worth a try');
   });
 
   it('shows a stale check as being recomputed, without a verdict link or any finding', () => {
     const html = render({ status: 'pending' });
-    assert.match(html, /Being recomputed/);
+    assert.ok(keys(html).includes('src_findings.pending'), html);
     assert.match(html, /data-src-check="pending"/);
     assert.ok(!html.includes(MD));
   });
@@ -254,30 +224,31 @@ describe('renderSourceFindings', () => {
     const RUN = 'https://github.com/' + REPO + '/actions/runs/42';
     const html = render({ status: 'pending' }, { href: RUN, state: 'running' });
     assert.ok(html.includes('<a href="' + RUN + '" target="_blank" rel="noopener" class="src-check src-check--pending"'), html);
-    assert.match(html, /Being recomputed/);
+    assert.ok(keys(html).includes('src_findings.pending'), html);
   });
 
   it('says a stale check is not being recomputed when its run fell, and links that run', () => {
     const RUN = 'https://github.com/' + REPO + '/actions/runs/41';
     const html = render({ status: 'pending' }, { href: RUN, state: 'failed' });
     assert.ok(html.includes('<a href="' + RUN + '" target="_blank" rel="noopener" class="src-check src-check--pending"'), html);
-    assert.match(html, /run failed/);
-    assert.match(html, /The run that was to recompute it failed/);
-    assert.doesNotMatch(html, /Being recomputed/);
-    assert.match(render({ status: 'pending' }, { href: RUN, state: 'cancelled' }), /The run that was to recompute it was cancelled/);
+    assert.match(shown(html), /EN check: run failed/);
+    assert.ok(keys(html).includes('src_findings.run_failed'), html);
+    assert.ok(!keys(html).includes('src_findings.pending'), html);
+    assert.ok(keys(render({ status: 'pending' }, { href: RUN, state: 'cancelled' })).includes('src_findings.run_cancelled'));
   });
 
   it('shows why a failed check could not be made', () => {
     const html = render({ status: 'failed', reasons: ['A: whisper has <0> words'], noSrt: [] });
     assert.match(html, /data-src-check="failed"/);
-    assert.match(html, /The check could not be made:/);
+    assert.ok(keys(html).includes('src_findings.failed'), html);
     assert.ok(html.includes('A: whisper has &lt;0&gt; words'));
   });
 
   it('links the Markdown report from the header', () => {
     const html = render(sourceFindingsView(report(talk(), { verdict: 'clean' }), talk()));
-    assert.ok(html.includes('<a class="src-findings__report" href="' + MD + '" target="_blank" rel="noopener"'));
-    assert.match(html, /Nothing to look at/);
+    assert.ok(html.includes('<a data-i18n="src_findings.report" class="src-findings__report" href="' + MD
+      + '" target="_blank" rel="noopener">Full report on GitHub</a>'), html);
+    assert.ok(keys(html).includes('src_findings.clean'), html);
   });
 
   it('shows the verdict mark in the header without linking the pane to itself', () => {
@@ -289,13 +260,43 @@ describe('renderSourceFindings', () => {
   it('renders a row with a time as a button that carries the video and the time', () => {
     const tk = talk();
     const html = render(sourceFindingsView(report(tk, { findings: [finding({ line: 12, at_ms: 139336 })] }), tk));
-    assert.match(html, /1 to look at/);
-    assert.match(html, /<button type="button" class="src-finding src-finding--seek" data-seek-video="A" data-seek-ms="139336"/);
-    assert.match(html, /Not in video/);
-    assert.match(html, /Line 12/);
-    assert.match(html, /expected at A · 2:19/);
-    assert.match(html, /A passage no video carries/);
-    assert.match(html, /witness: subtitles \+ whisper/);
+    assert.match(shown(html), /Findings that need attention: 1/);
+    const button = html.match(/<button type="button" class="src-finding src-finding--seek" data-seek-video="A" data-seek-ms="139336"[^>]*>/);
+    assert.ok(button, html);
+    assert.ok(button[0].includes(' title="Play from here" data-i18n-title="src_findings.seek_title"'), button[0]);
+    const text = shown(html);
+    assert.match(text, /Not in video/);
+    assert.match(text, /Line 12/);
+    assert.match(text, /expected in A · 2:19/);
+    assert.match(text, /A passage no video carries/);
+    assert.match(text, /Witness: subtitles and whisper/);
+  });
+
+  it('writes each part of a row in its own element, the words with their key', () => {
+    const tk = talk();
+    const html = render(sourceFindingsView(report(tk, { findings: [finding({ line: 12, at_ms: 139336 })] }), tk));
+    assert.ok(html.includes('<span data-i18n="src_findings.kind_not_in_video" class="src-finding__kind src-finding__kind--not_in_video">Not in video</span>'), html);
+    assert.match(html, /<span data-i18n="src_findings\.line" data-i18n-args="[^"]*" class="src-finding__line">Line 12<\/span>/);
+    assert.match(html, /<span data-i18n="src_findings\.expected_at" data-i18n-args="[^"]*" class="src-finding__time">expected in A · 2:19<\/span>/);
+    const wording = render(sourceFindingsView(report(tk, { verdict: 'clean', findings: [
+      finding({ kind: 'wording', line: 23, text: 'x -> y' })] }), tk));
+    assert.ok(wording.includes('<span class="src-finding__time">A · 2:19</span>'), 'a time on its own has no words to translate');
+  });
+
+  it('reads in the other language once the keys it carries are resolved there', () => {
+    const l = newI18n('en');
+    const tk = talk();
+    const html = renderSourceFindings(sourceFindingsView(report(tk, { findings: [finding({ line: 12 })] }), tk),
+      { t: l.t, esc, safeHref, repo: REPO, talkId: ID });
+    l.setLang('uk');
+    const stamps = [...html.matchAll(/ data-i18n="([^"]+)"(?: data-i18n-args="([^"]*)")?/g)]
+      .map((m) => l.fromStamp(m[1], m[2] ? m[2].replace(/&quot;/g, '"') : null).plainText());
+    assert.ok(stamps.includes('Потребують уваги: 1'), stamps.join(' | '));
+    assert.ok(stamps.includes('Немає у відео'), stamps.join(' | '));
+    assert.ok(stamps.includes('Рядок 12'), stamps.join(' | '));
+    assert.ok(stamps.includes('мало б бути в A · 2:19'), stamps.join(' | '));
+    assert.ok(stamps.includes('Свідчать: субтитри і whisper'), stamps.join(' | '));
+    assert.ok(stamps.includes('EN-перевірка: потребує уваги'), stamps.join(' | '));
   });
 
   it('renders a row without a time as plain text, not a control', () => {
@@ -305,8 +306,8 @@ describe('renderSourceFindings', () => {
     ] }), tk));
     assert.ok(!html.includes('<button'));
     assert.match(html, /<div class="src-finding">/);
-    assert.match(html, /Near line 9/);
-    assert.match(html, /no time/);
+    assert.match(shown(html), /Near line 9/);
+    assert.match(shown(html), /no time in a video/);
   });
 
   it('names a range of lines, and an unknown line', () => {
@@ -324,9 +325,9 @@ describe('renderSourceFindings', () => {
       finding({ line: 5, accepted: 'end of side one' }),
       finding({ kind: 'wording', line: 23, text: 'itsel,f -> itself,' }),
     ] }), tk));
-    assert.match(html, /Declared \(1\)/);
-    assert.match(html, /declared: end of side one/);
-    assert.match(html, /<details class="src-findings__wording"><summary>Wording \(1\)<\/summary>/);
+    assert.match(shown(html), /Declared differences \(1\)/);
+    assert.match(shown(html), /declared: end of side one/);
+    assert.match(html, /<details class="src-findings__wording"><summary data-i18n="src_findings\.wording" data-i18n-args="[^"]*">Wording \(1\)[^<]*<\/summary>/);
     assert.ok(html.includes('itsel,f -&gt; itself,'));
   });
 
@@ -344,27 +345,6 @@ describe('renderSourceFindings — accepting and revoking', () => {
   const { renderSourceAcceptBar } = require('../site/js/source_check_findings');
   const { createAcceptDrafts, sourceFindingKey, buildAcceptPackage } = require('../site/js/source_accept_state');
   const USER = { login: 'tester', id: 42 };
-  Object.assign(LABELS, {
-    'src_accept.pick_accept': 'Accept',
-    'src_accept.pick_revoke': 'Revoke',
-    'src_accept.why_short': 'Too few words',
-    'src_accept.comment_placeholder': 'Why this is not an error',
-    'src_accept.fill_placeholder': 'One comment for all selected',
-    'src_accept.fill_apply': 'Fill empty ones',
-    'src_accept.send': 'Send ({n})',
-    'src_accept.missing': 'Missing a comment: {n}',
-    'src_accept.reopens': 'Revoking also reopens:',
-    'src_accept.lock_open': 'Package in progress: {pr}',
-    'src_accept.cancel': 'Withdraw package',
-    'src_accept.cancel_confirm': 'Really withdraw?',
-    'src_accept.lock_merged': '{pr} merged, waiting for the check',
-    'src_accept.lock_fell': 'The check did not recompute',
-    'src_accept.lock_fell_run': 'run',
-    'src_accept.lock_closed': '{pr} closed without merging',
-    'src_accept.inflight': 'on its way · {pr}',
-    'src_accept.by': 'accepted by @{login}',
-    'src_accept.pr': 'PR #{n}',
-  });
 
   function memoryStorage() {
     const data = {};
@@ -400,13 +380,13 @@ describe('renderSourceFindings — accepting and revoking', () => {
   });
 
   it('accepted_row_names_its_author_for_everyone', () => {
-    assert.match(render(view), /declared: tape note · accepted by @tester/);
+    assert.match(shown(render(view)), /declared: tape note · accepted by @tester/);
   });
 
   it('writer_sees_a_checkbox_per_eligible_row_and_none_for_order', () => {
     const html = renderWith(accept());
     assert.ok(html.includes('data-accept-key="' + esc(sourceFindingKey(open5)) + '" data-accept-action="accept"'));
-    assert.match(html, /<input type="checkbox"[^>]*data-accept-action="accept"[^>]*disabled[^>]*title="Too few words"/);
+    assert.match(html, /<input type="checkbox"[^>]*data-accept-action="accept"[^>]*disabled[^>]*title="Too few words[^"]*" data-i18n-title="src_accept\.why_short"/);
     assert.ok(!html.includes(esc(sourceFindingKey(order7)) + '" data-accept-action'));
     assert.ok(html.includes('data-accept-key="' + esc(sourceFindingKey(declared3)) + '" data-accept-action="revoke"'));
   });
@@ -414,6 +394,7 @@ describe('renderSourceFindings — accepting and revoking', () => {
   it('selected_row_shows_its_comment_field_with_the_draft', () => {
     const html = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: 'a <heading>' }]] }));
     assert.match(html, /<textarea class="src-finding__comment"[^>]*data-comment-key="[^"]+"[^>]*>a &lt;heading&gt;<\/textarea>/);
+    assert.match(html, /<textarea [^>]* placeholder="Why this is not an error[^"]*" data-i18n-placeholder="src_accept\.comment_placeholder">/);
     assert.match(html, /<input type="checkbox"[^>]*checked/);
   });
 
@@ -430,7 +411,7 @@ describe('renderSourceFindings — accepting and revoking', () => {
     assert.ok(!/data-accept-send[^>]*disabled/.test(ready));
     const missing = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: '' }]] }));
     assert.match(missing, /data-accept-send[^>]*disabled/);
-    assert.match(missing, /Missing a comment: 1/);
+    assert.match(shown(missing), /Missing a comment: 1/);
   });
 
   it('no_bar_without_a_selection_or_a_package_on_its_way', () => {
@@ -444,15 +425,14 @@ describe('renderSourceFindings — accepting and revoking', () => {
   });
 
   it('package_status_stands_above_the_list_with_its_steps', () => {
-    Object.assign(LABELS, { 'src_accept.step_pr': 'PR opened', 'src_accept.step_merge': 'CI checks and merge',
-      'src_accept.step_check': 'EN check recomputed', 'src_accept.affects': 'Changes the talk meta.yaml',
-      'src_accept.sending_title': 'Sending the package' });
     const pr = { number: 9, html_url: 'https://github.com/x/pull/9' };
     const html = renderWith(accept({ lock: { state: 'open', pr } }));
     assert.ok(html.indexOf('src-accept-lock--open') < html.indexOf('src-findings__list'), 'status first');
     assert.match(html, /src-accept-lock--open[^"]*is-busy/);
-    assert.match(html, /<li class="src-accept-step is-done">PR opened<\/li><li class="src-accept-step is-running">CI checks and merge<\/li><li class="src-accept-step">EN check recomputed<\/li>/);
-    assert.match(html, /Changes the talk meta.yaml/);
+    assert.ok(html.includes('<li data-i18n="src_accept.step_pr" class="src-accept-step is-done">PR opened</li>'
+      + '<li data-i18n="src_accept.step_merge" class="src-accept-step is-running">CI checks and merge</li>'
+      + '<li data-i18n="src_accept.step_check" class="src-accept-step">EN check recomputed</li>'), html);
+    assert.ok(html.includes('<p data-i18n="src_accept.affects" class="src-accept-lock__note">'), html);
     const merged = renderWith(accept({ lock: { state: 'merged_waiting', pr } }));
     assert.match(merged, /is-done">PR opened[\s\S]*is-done">CI checks and merge[\s\S]*is-running">EN check recomputed/);
     const fell = renderWith(accept({ lock: { state: 'check_fell', pr, run: { href: 'https://github.com/x/r/1', state: 'failed' } } }));
@@ -463,7 +443,7 @@ describe('renderSourceFindings — accepting and revoking', () => {
   it('a_package_being_sent_shows_its_status_card', () => {
     const html = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: 'x' }]], sending: 'pending.commit' }));
     assert.match(html, /src-accept-lock--sending[^"]*is-busy[\s\S]*Sending the package/);
-    assert.match(html, /<li class="src-accept-step is-running">PR opened<\/li>/);
+    assert.ok(html.includes('<li data-i18n="src_accept.step_pr" class="src-accept-step is-running">PR opened</li>'), html);
   });
 
   it('send_is_off_until_the_package_state_is_known', () => {
@@ -476,21 +456,42 @@ describe('renderSourceFindings — accepting and revoking', () => {
     const pr = { number: 9, html_url: 'https://github.com/x/pull/9' };
     const open = renderWith(accept({ lock: { state: 'open', pr } }));
     assert.match(open, /src-accept-lock--open/);
-    assert.match(open, /Package in progress: <a href="https:\/\/github.com\/x\/pull\/9"[^>]*>PR #9<\/a>/);
+    assert.match(open, /Package in progress: <span><a href="https:\/\/github.com\/x\/pull\/9" target="_blank" rel="noopener">PR #9<\/a><\/span>\./);
     assert.match(open, /<button[^>]*data-accept-cancel[^>]*>Withdraw package<\/button>/);
-    assert.match(open, /<span class="src-accept-lock__text">Package in progress: <a [^>]*>PR #9<\/a><\/span> <button/);
+    assert.match(open, /<span data-i18n="src_accept\.lock_open"[^>]* class="src-accept-lock__text">Package in progress: <span><a [^>]*>PR #9<\/a><\/span>\.<\/span> <button/);
     assert.match(renderWith(accept({ lock: { state: 'open', pr }, cancelArmed: true })), /data-accept-cancel[^>]*>Really withdraw\?</);
-    assert.match(renderWith(accept({ lock: { state: 'merged_waiting', pr } })), /src-accept-lock--merged_waiting[\s\S]*PR #9<\/a> merged, waiting for the check/);
+    assert.match(renderWith(accept({ lock: { state: 'merged_waiting', pr } })), /src-accept-lock--merged_waiting[\s\S]*PR #9<\/a><\/span> merged, waiting for the check/);
     const fell = renderWith(accept({ lock: { state: 'check_fell', pr, run: { href: 'https://github.com/x/actions/runs/1', state: 'failed' } } }));
     assert.match(fell, /The check did not recompute[\s\S]*href="https:\/\/github.com\/x\/actions\/runs\/1"/);
+    assert.match(fell, /<span class="src-accept-lock__text"><span data-i18n="src_accept\.lock_fell">[^<]*<\/span> <a data-i18n="src_accept\.lock_fell_run" href="[^"]*" target="_blank" rel="noopener">Run<\/a><\/span>/);
     assert.ok(!renderWith(accept({ lock: { state: 'closed', pr } })).includes('src-accept-lock'));
-    assert.match(renderWith(accept({ lock: { state: 'closed', pr }, showClosed: true })), /PR #9<\/a> closed without merging/);
+    assert.match(renderWith(accept({ lock: { state: 'closed', pr }, showClosed: true })), /PR #9<\/a><\/span> closed without merging/);
+  });
+
+  it('the_lock_sentence_keeps_its_link_when_it_is_redrawn_in_the_other_language', () => {
+    const l = newI18n('en');
+    const pr = { number: 9, html_url: 'https://github.com/x/pull/9?a=1&b=2' };
+    const html = renderSourceFindings(view, { t: l.t, esc, safeHref, repo: REPO, talkId: ID,
+      accept: accept({ lock: { state: 'merged_waiting', pr } }) });
+    const stamp = html.match(/<span data-i18n="src_accept\.lock_merged" data-i18n-args="([^"]*)"/);
+    const unescaped = stamp[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    l.setLang('uk');
+    assert.strictEqual(l.fromStamp('src_accept.lock_merged', unescaped).inner(),
+      '<span><a href="https://github.com/x/pull/9?a=1&amp;b=2" target="_blank" rel="noopener">PR #9</a></span>'
+      + ' змерджено, чекаємо перерахунку перевірки.');
+  });
+
+  it('a_package_whose_address_is_no_link_is_named_by_its_number_alone', () => {
+    const pr = { number: 9, html_url: 'javascript:alert(1)' };
+    const html = renderWith(accept({ lock: { state: 'open', pr } }));
+    assert.match(html, /Package in progress: <span>PR #9<\/span>\./);
+    assert.ok(!html.includes('javascript:'), html);
   });
 
   it('inflight_rows_are_disabled_and_marked', () => {
     const pr = { number: 9, html_url: 'https://github.com/x/pull/9' };
     const html = renderWith(accept({ lock: { state: 'open', pr }, lockedKeys: [sourceFindingKey(open5)] }));
-    assert.match(html, /<li class="src-finding-item is-locked"[\s\S]*?disabled[\s\S]*?on its way · PR #9/);
+    assert.match(html, /<li class="src-finding-item is-locked"[\s\S]*?disabled[\s\S]*?<span data-i18n="src_accept\.inflight"[^>]* class="src-finding__inflight">on its way · PR #9<\/span>/);
   });
 
   it('reopen_warning_lists_other_findings', () => {
@@ -500,12 +501,18 @@ describe('renderSourceFindings — accepting and revoking', () => {
     const drafts = createAcceptDrafts(memoryStorage(), ID);
     drafts.set(sourceFindingKey(declared3), { selected: true, action: 'revoke' });
     const html = renderSourceAcceptBar(v, { t, esc, safeHref, accept: { drafts, lock: { state: 'free' }, lockedKeys: [], pkg: buildAcceptPackage(v, drafts, USER, []) } });
-    assert.match(html, /Revoking also reopens:[\s\S]*Line 4[\s\S]*the end of side one again/);
+    assert.match(shown(html), /Revoking also reopens these findings:Line 4 · the end of side one again/);
   });
 
   it('an_error_is_shown_in_the_bar', () => {
     const html = renderWith(accept({ error: 'meta.yaml just changed' }));
     assert.match(html, /<p class="src-accept-bar__note src-accept-bar__error" role="alert">meta.yaml just changed<\/p>/);
+  });
+
+  it('an_error_of_the_pages_own_is_a_message_and_carries_its_key', () => {
+    const html = renderWith(accept({ error: t('src_accept.error_stale') }));
+    assert.ok(html.includes('<p data-i18n="src_accept.error_stale" class="src-accept-bar__note src-accept-bar__error" role="alert">'
+      + 'meta.yaml just changed on main. Send again.</p>'), html);
   });
 
   it('a_check_being_recomputed_still_shows_the_lock_banner', () => {
@@ -518,6 +525,6 @@ describe('renderSourceFindings — accepting and revoking', () => {
 
   it('a_sending_bar_names_the_step_and_refuses_a_second_click', () => {
     const html = renderWith(accept({ picks: [[open5, { selected: true, action: 'accept', comment: 'x' }]], sending: 'pending.commit' }));
-    assert.match(html, /<button[^>]*data-accept-send[^>]*aria-disabled="true"[^>]*>pending.commit<\/button>/);
+    assert.match(html, /<button data-i18n="pending\.commit"[^>]*data-accept-send[^>]*aria-disabled="true"[^>]*>Committing the file…<\/button>/);
   });
 });

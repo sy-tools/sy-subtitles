@@ -675,6 +675,9 @@ describe('createVideoPlayer — unplayable', () => {
 // place of YouTube's own title bar and centred button.
 describe('video poster', () => {
   const { attachPoster, posterImageUrl, POSTER_FALLBACK_MS } = require('../site/js/video_player.js');
+  const { create: createI18n } = require('../site/js/i18n_msg');
+  const { I18N, PLURALS } = require('../site/js/i18n_strings');
+  const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
 
   function fakeDocument() {
     function el(tag) {
@@ -683,6 +686,7 @@ describe('video poster', () => {
         className: '', src: '', alt: null, type: '', innerHTML: '',
         setAttribute(k, v) { this.attrs[k] = String(v); },
         getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+        removeAttribute(k) { delete this.attrs[k]; },
         appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
         removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; },
         addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
@@ -719,7 +723,7 @@ describe('video poster', () => {
     const timers = [];
     const env = {
       document: doc,
-      label: 'Play video',
+      label: i18n.t('preview.play_video'),
       setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length; },
       clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].live = false; },
     };
@@ -753,6 +757,8 @@ describe('video poster', () => {
     assert.strictEqual(poster.el.type, 'button');
     assert.strictEqual(poster.el.className, 'video-poster');
     assert.strictEqual(poster.el.getAttribute('aria-label'), 'Play video');
+    assert.strictEqual(poster.el.getAttribute('data-i18n-aria-label'), 'preview.play_video',
+      'the name carries its key, so a language switch redraws it');
     const img = poster.el.children.find((c) => c.tagName === 'IMG');
     assert.strictEqual(img.src, 'https://i.ytimg.com/vi/AbCdEfGhIjK/hqdefault.jpg');
     assert.strictEqual(img.alt, '');

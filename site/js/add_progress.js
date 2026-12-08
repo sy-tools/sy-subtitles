@@ -759,11 +759,12 @@ var PROGRESS_STRING_KEYS = [].concat(
   FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k; }),
   FOCUS_TEXT_KEYS.map(function (k) { return 'add_progress.' + k + '.head'; }),
   ['setup', 'merge', 'en', 'whisper', 'pipeline'].map(function (k) { return 'add_progress.typ.' + k; }),
-  ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'link.pr', 'link.setup_commit', 'link.run.setup',
+  ['btn.home', 'btn.pr', 'btn.merge', 'btn.findings', 'btn.run_again', 'btn.setup_commit', 'btn.run.setup',
+    'btn.run.merge', 'btn.run.en', 'btn.run.pipeline', 'link.pr', 'link.setup_commit', 'link.run.setup',
     'link.run.merge', 'link.run.en', 'link.run.pipeline', 'link.findings', 'note.not_yet', 'note.listed', 'note.leave',
     'total.label', 'total.with_pipeline', 'gap', 'note.pipeline_offer', 'note.pipeline_early', 'note.autostart',
     'note.autostart_stalled', 'stamp',
-    'trail.title', 'step_of', 'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused',
+    'trail.title', 'step_of', 'kicker', 'announce', 'autostart.label', 'autostart.chosen', 'autostart.failed', 'autostart.refused',
     'autostart.title', 'autostart.save', 'autostart.unsaved', 'autostart.cancelled', 'autostart.not_added']
     .map(function (k) { return 'add_progress.' + k; }),
   [START_LABEL_KEY]
@@ -883,13 +884,12 @@ function _clock(cls, time, now) {
 
 // view: { t, esc, safeHref, title, date, location, prNumber, now, updatedAt, iconSrc,
 //   talkId, starting: a start of this talk's pipeline is asking GitHub }
+// t(key, args) gives the i18n message: every text of the view is written with
+// its key, so a language switch redraws the words where they stand and the
+// view is not drawn again.
 function renderProgress(model, view) {
   var v = view;
-  var say = function (key, params) {
-    var text = v.t(key);
-    Object.keys(params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(params[k])); });
-    return v.esc(text);
-  };
+  var say = function (key, params) { return v.t(key, params).html(); };
   var finished = _finished(model);
   var focusStage = _focusStage(model);
   var onPipeline = focusStage.key === PIPELINE_STAGE;
@@ -905,13 +905,14 @@ function renderProgress(model, view) {
       + (external ? ' target="_blank" rel="noopener"' : '') + '>'
       + (lead ? _icon(lead, 16) : '') + label + (external ? _icon('ext', 14) : '') + '</a>';
   }
-  // Inline link labels are lower case; the same words on a button start a sentence.
-  var capital = function (text, asButton) { return asButton ? text.charAt(0).toUpperCase() + text.slice(1) : text; };
+  // Inline link labels are lower case; the same words on a button start a
+  // sentence, so each has a key of its own for the button.
   function linkLabel(link, stageKey, asButton) {
-    if (link.kind === 'pr') return say(asButton ? 'add_progress.btn.pr' : 'add_progress.link.pr', { n: v.prNumber });
-    if (link.kind === 'run') return capital(say('add_progress.link.run.' + stageKey), asButton);
-    if (link.kind === 'setup_commit') return capital(say('add_progress.link.setup_commit'), asButton);
-    if (link.kind === 'findings') return say(asButton ? 'add_progress.btn.findings' : 'add_progress.link.findings');
+    var form = asButton ? 'add_progress.btn.' : 'add_progress.link.';
+    if (link.kind === 'pr') return say(form + 'pr', { n: v.prNumber });
+    if (link.kind === 'run') return say(form + 'run.' + stageKey);
+    if (link.kind === 'setup_commit') return say(form + 'setup_commit');
+    if (link.kind === 'findings') return say(form + 'findings');
     return say('add_progress.btn.merge');
   }
 
@@ -942,8 +943,8 @@ function renderProgress(model, view) {
       + (isPipeline && planned ? ' add-thread__stop--planned' : '') + '"'
       + (i === model.current && !finished ? ' aria-current="step"' : '') + '>'
       + '<span class="add-thread__node" aria-hidden="true">' + node + '</span>'
-      + '<span class="add-thread__name add-thread__name--full">' + say('add_progress.name.' + stage.key) + '</span>'
-      + '<span class="add-thread__name add-thread__name--short">' + say('add_progress.short.' + stage.key) + '</span>'
+      + v.t('add_progress.name.' + stage.key).html('span', { class: 'add-thread__name add-thread__name--full' })
+      + v.t('add_progress.short.' + stage.key).html('span', { class: 'add-thread__name add-thread__name--short' })
       + '<span class="add-thread__time"' + _since(stage) + '>' + v.esc(_stageTime(stage, v.now)) + '</span>'
       + (isPipeline ? gap : '') + '</li>';
   }).join('');
@@ -957,15 +958,16 @@ function renderProgress(model, view) {
     ? '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
       + '<img class="app-loader__yantra" src="' + v.esc(v.iconSrc) + '" alt="">'
     : _icon(FOCUS_ICON[tone], 28);
-  var kicker = finished ? say('add_progress.name.' + focusStage.key)
-    : say('add_progress.step_of', { n: model.current + 1, total: model.stages.length })
-      + ' · ' + say('add_progress.name.' + focusStage.key);
+  var kicker = finished ? v.t('add_progress.name.' + focusStage.key)
+    : v.t('add_progress.kicker', {
+      step: v.t('add_progress.step_of', { n: model.current + 1, total: model.stages.length }),
+      name: v.t('add_progress.name.' + focusStage.key) });
   var clock = '';
   if (tone === 'running' && focusStage.startedAt) {
     var typ = focusStage.key === 'en' ? (model.whisper ? 'whisper' : 'en') : focusStage.key;
     clock = '<p class="add-focus__clock"><span class="add-focus__elapsed" data-since="' + focusStage.startedAt + '">'
       + v.esc(formatDuration(v.now - focusStage.startedAt))
-      + '</span>' + (focusStage.key === 'pr' ? '' : '<span class="add-focus__typ">' + say('add_progress.typ.' + typ) + '</span>') + '</p>';
+      + '</span>' + (focusStage.key === 'pr' ? '' : v.t('add_progress.typ.' + typ).html('span', { class: 'add-focus__typ' })) + '</p>';
   }
   // The start opens a dialog on this page, so it is a button the page listens
   // for, not a link. It is the one primary action only once the pipeline is
@@ -1001,9 +1003,9 @@ function renderProgress(model, view) {
     var chosen = autoStartOn ? autoStartSummary(v.autostart.values) : null;
     autoStart = '<div class="add-autostart"><label class="add-autostart__toggle">'
       + '<input type="checkbox" data-progress-autostart data-focus-key="pipeline:autostart"' + (autoStartOn ? ' checked' : '') + '>'
-      + '<span>' + say('add_progress.autostart.label') + '</span></label>'
-      + (chosen ? '<p class="add-autostart__chosen">' + say('add_progress.autostart.chosen',
-        { model: chosen.model, steps: chosen.steps.join(', ') || '—' }) + '</p>' : '') + '</div>';
+      + say('add_progress.autostart.label') + '</label>'
+      + (chosen ? v.t('add_progress.autostart.chosen', { model: chosen.model, steps: chosen.steps.join(', ') || '—' })
+        .html('p', { class: 'add-autostart__chosen' }) : '') + '</div>';
   }
   // Said only while the stage is as the problem found it: a start that could
   // not run, while the start is still on offer (a run that came after all, a
@@ -1012,13 +1014,13 @@ function renderProgress(model, view) {
   var problem = v.autostartProblem && pipelineStage
     && pipelineStage.state === (PROBLEM_STAGE[v.autostartProblem.key] || 'offer')
     && (!PROBLEM_ENDED[v.autostartProblem.key] || model.terminal)
-    ? '<p class="add-autostart__problem">' + say('add_progress.autostart.' + v.autostartProblem.key,
-      { reason: v.autostartProblem.reason || '' }) + '</p>' : '';
+    ? v.t('add_progress.autostart.' + v.autostartProblem.key, { reason: v.autostartProblem.reason || '' })
+      .html('p', { class: 'add-autostart__problem' }) : '';
   var focus = '<div class="add-focus add-focus--' + tone + '">'
     + '<span class="add-focus__mark" aria-hidden="true">' + mark + '</span><div>'
-    + '<p class="add-focus__kicker">' + kicker + '</p>'
-    + '<h3 class="add-focus__say">' + say(focusStage.textKey + '.head') + '</h3>'
-    + '<p class="add-focus__detail">' + say(focusStage.textKey, focusStage.params) + '</p>' + clock + problem
+    + kicker.html('p', { class: 'add-focus__kicker' })
+    + v.t(focusStage.textKey + '.head').html('h3', { class: 'add-focus__say' })
+    + v.t(focusStage.textKey, focusStage.params).html('p', { class: 'add-focus__detail' }) + clock + problem
     + (actions.length ? '<div class="add-focus__actions">' + actions.join('') + '</div>' : '') + autoStart + '</div></div>';
 
   var rows = model.stages.filter(function (stage) {
@@ -1027,12 +1029,12 @@ function renderProgress(model, view) {
     var link = stage.links[0];
     return '<li class="add-trail__row' + (stage.tone ? ' add-trail__row--' + stage.tone : '') + '">'
       + '<span class="add-trail__mark">' + _icon(stage.tone ? VERDICT_ICON[stage.tone] : 'check', 16) + '</span>'
-      + '<span>' + say('add_progress.name.' + stage.key) + '</span>'
+      + say('add_progress.name.' + stage.key)
       + (link ? anchor('add-trail__link', link.href, linkLabel(link, stage.key, false), null, 'trail:' + stage.key)
         : '<span></span>')
       + '<span class="add-trail__time">' + v.esc(_stageTime(stage, v.now)) + '</span></li>';
   }).join('');
-  var trail = rows ? '<div><p class="add-trail__title">' + say('add_progress.trail.title') + '</p>'
+  var trail = rows ? '<div>' + v.t('add_progress.trail.title').html('p', { class: 'add-trail__title' })
     + '<ul class="add-trail__list">' + rows + '</ul></div>' : '';
 
   var startAside = !!pipelineAside && pipelineAside.state === 'offer';
@@ -1046,12 +1048,12 @@ function renderProgress(model, view) {
   var meta = [v.date, v.location].filter(Boolean).join(' · ');
 
   return '<section class="add-progress add-progress--' + model.overall + '">'
-    + '<header><p class="add-progress__eyebrow">' + say('add_progress.eyebrow.' + (model.eyebrow || model.overall)) + '</p>'
+    + '<header>' + v.t('add_progress.eyebrow.' + (model.eyebrow || model.overall)).html('p', { class: 'add-progress__eyebrow' })
     + '<h2 class="add-progress__title">' + v.esc(v.title || '') + '</h2>'
     + (meta ? '<p class="add-progress__meta">' + v.esc(meta) + '</p>' : '') + '</header>'
     + '<div class="add-progress__route"><ol class="add-thread">' + stops + '</ol>' + totals + '</div>' + focus + trail
     + '<footer>' + (note ? '<p class="add-progress__note">' + note + '</p>' : '')
-    + '<p class="add-progress__stamp">' + say('add_progress.stamp', { t: stamp }) + '</p></footer></section>';
+    + v.t('add_progress.stamp', { t: stamp }).html('p', { class: 'add-progress__stamp' }) + '</footer></section>';
 }
 
 var TITLE_MARK = { running: '… ', done: '✓ ', attention: '✓ ', offer: '✓ ', action: '! ', failed: '! ', mismatch: '! ' };
@@ -1061,13 +1063,11 @@ function progressPageTitle(model, talkTitle) {
   return (_focusStage(model).tone ? '! ' : TITLE_MARK[model.overall]) + talkTitle;
 }
 
-// What the page's live region says: only the focus sentence, so a poll that
-// changes nothing announces nothing.
+// What the page's live region says, as one i18n message: only the focus
+// sentence, so a poll that changes nothing announces nothing.
 function progressAnnouncement(model, t) {
   var stage = _focusStage(model);
-  var text = t(stage.textKey);
-  Object.keys(stage.params || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(stage.params[k])); });
-  return t(stage.textKey + '.head') + '. ' + text;
+  return t('add_progress.announce', { head: t(stage.textKey + '.head'), text: t(stage.textKey, stage.params) });
 }
 
 // ── The view between polls ──────────────────────────────────────────────────

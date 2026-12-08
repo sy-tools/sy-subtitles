@@ -71,7 +71,7 @@ var I18nMsg = (function () {
         var forms = (plurals[lang] && plurals[lang][v.$p]) || (plurals.en && plurals.en[v.$p]) || { one: v.$p, many: v.$p };
         s = pluralWord(lang, v.n, forms);
       } else if (v && typeof v === 'object' && v.$d !== undefined) {
-        s = new Date(v.$d).toLocaleString(LOCALES[lang] || lang, v.o || undefined);
+        s = new Date(v.$d).toLocaleString((v.l && v.l[lang]) || LOCALES[lang] || lang, v.o || undefined);
       } else {
         s = v === null || v === undefined ? '' : String(v);
       }
@@ -181,8 +181,12 @@ var I18nMsg = (function () {
     return {
       t: function (key, args) { return new Msg(key, args); },
       plural: function (n, key) { return { $p: key, n: n }; },
-      date: function (value, options) {
-        return { $d: value instanceof Date ? value.getTime() : value, o: options || null };
+      // `locales` names a locale per language where the default one reads
+      // wrong for that spot ({ en: 'en-GB' } for a day-first date).
+      date: function (value, options, locales) {
+        var arg = { $d: value instanceof Date ? value.getTime() : value, o: options || null };
+        if (locales) arg.l = locales;
+        return arg;
       },
       lang: function () { return lang; },
       locale: function () { return LOCALES[lang] || lang; },
