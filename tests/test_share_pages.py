@@ -91,12 +91,16 @@ def test_a_talk_of_several_videos_names_the_video_too(tmp_path):
     assert '<meta property="og:title" content="Seminar — Day 2">' in html
 
 
-def test_without_a_frame_the_page_shows_the_app_icon(tmp_path):
+def test_without_a_frame_the_page_shows_the_app_icon_from_under_s(tmp_path):
     _talk(tmp_path, "2001-01-01_T", _meta("T", [("main", "Talk", VIMEO_REF)]), ["main/final/uk.srt"])
-    [page] = share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_none)
-    d = tmp_path / "site" / "s" / page.token
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "icon.png").write_bytes(b"\x89PNG icon")
+    [page] = share_pages.build(tmp_path / "talks", site, BASE, fetch=_fetch_none)
+    d = site / "s" / page.token
     html = (d / "index.html").read_text()
-    assert f'<meta property="og:image" content="{BASE}icon.png">' in html
+    assert f'<meta property="og:image" content="{BASE}s/icon.png">' in html
+    assert (site / "s" / "icon.png").read_bytes() == b"\x89PNG icon"
     assert '<meta name="twitter:card" content="summary">' in html
     assert not (d / "frame.jpg").exists()
 
