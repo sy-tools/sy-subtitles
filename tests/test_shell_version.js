@@ -5,7 +5,13 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { deployedShellVersion, shellReloadDecision } = require('../site/js/shell_version');
+const {
+  deployedShellVersion,
+  shellReloadDecision,
+  RELOAD_RETRY_MS,
+  reloadAttempt,
+  storedReloadAttempt,
+} = require('../site/js/shell_version');
 
 const SCRIPT = path.join(__dirname, '..', 'tools', 'compute_shell_version.sh');
 
@@ -60,46 +66,78 @@ function answer(status, body) {
   });
 }
 
-describe('deployedShellVersion — the shell the site serves now', () => {
-  it('reads version.json beside the page, past every cache', async () => {
+describe('deployedShellVersion — the deploy the site serves now', () => {
+  it('reads version.json beside the page, past the browser cache', async () => {
     const calls = [];
     const v = await deployedShellVersion((url, init) => {
       calls.push([url, init]);
-      return answer(200, { shell: '0123456789ab' });
-    }, 1234);
-    assert.strictEqual(v, '0123456789ab');
-    assert.deepStrictEqual(calls, [['version.json?t=1234', { cache: 'no-store' }]]);
+      return answer(200, { shell: '0123456789ab', at: 1700000000 });
+    });
+    assert.deepStrictEqual(v, { shell: '0123456789ab', at: 1700000000 });
+    assert.deepStrictEqual(calls, [['version.json', { cache: 'no-store' }]]);
   });
 
-  it('is empty when there is nothing to compare: no file, a bad one, or no network', async () => {
-    assert.strictEqual(await deployedShellVersion(() => answer(404, {}), 1), '');
-    assert.strictEqual(await deployedShellVersion(() => answer(200, 'not json'), 1), '');
-    assert.strictEqual(await deployedShellVersion(() => answer(200, { shell: 'not-a-version' }), 1), '');
-    assert.strictEqual(await deployedShellVersion(() => answer(200, null), 1), '');
-    assert.strictEqual(await deployedShellVersion(() => Promise.reject(new TypeError('offline')), 1), '');
-    assert.strictEqual(await deployedShellVersion(() => { throw new TypeError('sync throw'); }, 1), '');
+  it('is null when there is nothing to compare: no file, a bad one, or no network', async () => {
+    assert.strictEqual(await deployedShellVersion(() => answer(404, {})), null);
+    assert.strictEqual(await deployedShellVersion(() => answer(200, 'not json')), null);
+    assert.strictEqual(await deployedShellVersion(() => answer(200, { shell: 'not-a-version', at: 1 })), null);
+    assert.strictEqual(await deployedShellVersion(() => answer(200, { shell: '0123456789ab' })), null);
+    assert.strictEqual(await deployedShellVersion(() => answer(200, { shell: '0123456789ab', at: 'x' })), null);
+    assert.strictEqual(await deployedShellVersion(() => answer(200, null)), null);
+    assert.strictEqual(await deployedShellVersion(() => Promise.reject(new TypeError('offline'))), null);
+    assert.strictEqual(await deployedShellVersion(() => { throw new TypeError('sync throw'); }), null);
   });
 });
 
 describe('shellReloadDecision — what a refresh does about the shell', () => {
-  const OLD = 'aaaaaaaaaaaa';
-  const NEW = 'bbbbbbbbbbbb';
+  const RUNNING = { shell: 'aaaaaaaaaaaa', at: 100 };
+  const NEWER = { shell: 'bbbbbbbbbbbb', at: 200 };
+  const NOW = 1_000_000_000;
 
-  it('reloads toward a deployed version the page is not running', () => {
-    assert.strictEqual(shellReloadDecision(OLD, NEW, null), 'reload');
+  it('reloads toward a newer deploy than the page runs', () => {
+    assert.strictEqual(shellReloadDecision(RUNNING, NEWER, null, NOW), 'reload');
   });
 
-  it('a reload this session that went for an EARLIER version does not hold this one back', () => {
-    assert.strictEqual(shellReloadDecision(OLD, NEW, 'cccccccccccc'), 'reload');
+  it('never reloads toward an older deploy (a CDN copy of version.json older than the page)', () => {
+    assert.strictEqual(shellReloadDecision(RUNNING, { shell: 'cccccccccccc', at: 50 }, null, NOW), 'current');
   });
 
-  it('does not reload twice toward the same version (a page cache still serving the old one)', () => {
-    assert.strictEqual(shellReloadDecision(OLD, NEW, NEW), 'attempted');
+  it('a page stamped before deploys carried a time is older than any that does', () => {
+    assert.strictEqual(shellReloadDecision({ shell: 'aaaaaaaaaaaa', at: 0 }, NEWER, null, NOW), 'reload');
+  });
+
+  it('does not go for the same deploy again while a page cache may still serve the old page', () => {
+    const attempted = { shell: NEWER.shell, when: NOW - RELOAD_RETRY_MS + 1 };
+    assert.strictEqual(shellReloadDecision(RUNNING, NEWER, attempted, NOW), 'attempted');
+  });
+
+  it('goes for it again once every cached copy of the old page has expired', () => {
+    assert.strictEqual(RELOAD_RETRY_MS, 10 * 60 * 1000);
+    const attempted = { shell: NEWER.shell, when: NOW - RELOAD_RETRY_MS };
+    assert.strictEqual(shellReloadDecision(RUNNING, NEWER, attempted, NOW), 'reload');
+  });
+
+  it('a reload that went for an earlier deploy does not hold this one back', () => {
+    const attempted = { shell: 'cccccccccccc', when: NOW };
+    assert.strictEqual(shellReloadDecision(RUNNING, NEWER, attempted, NOW), 'reload');
   });
 
   it('nothing to do when current, or when either side is unknown', () => {
-    assert.strictEqual(shellReloadDecision(NEW, NEW, null), 'current');
-    assert.strictEqual(shellReloadDecision('', NEW, null), 'current');
-    assert.strictEqual(shellReloadDecision(OLD, '', null), 'current');
+    assert.strictEqual(shellReloadDecision(NEWER, NEWER, null, NOW), 'current');
+    assert.strictEqual(shellReloadDecision({ shell: '', at: 0 }, NEWER, null, NOW), 'current');
+    assert.strictEqual(shellReloadDecision(RUNNING, null, null, NOW), 'current');
+  });
+});
+
+describe('reloadAttempt — the stored attempt, read back', () => {
+  it('round-trips through its stored form', () => {
+    assert.deepStrictEqual(reloadAttempt(storedReloadAttempt('bbbbbbbbbbbb', 42)), { shell: 'bbbbbbbbbbbb', when: 42 });
+  });
+
+  it('anything else is no attempt at all', () => {
+    assert.strictEqual(reloadAttempt(null), null);
+    assert.strictEqual(reloadAttempt('bbbbbbbbbbbb'), null);
+    assert.strictEqual(reloadAttempt('{"shell":1}'), null);
+    assert.strictEqual(reloadAttempt('{'), null);
   });
 });

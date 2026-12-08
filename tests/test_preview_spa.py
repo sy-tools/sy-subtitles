@@ -9152,41 +9152,49 @@ class TestUpdatedLabelIsTheCommitDate:
 
 
 class TestShellUpdateDetection:
-    """Refresh (↻) compares the stamped shell version with the one the site
-    serves now (version.json, written at deploy) and reloads once when they differ."""
+    """Refresh (↻) compares the page's stamped shell with the deploy the site
+    serves now (version.json) and reloads toward a newer one."""
 
-    OLD = "aaaaaaaaaaaa"
-    NEW = "bbbbbbbbbbbb"
+    OLD = {"shell": "aaaaaaaaaaaa", "at": 100}
+    NEW = {"shell": "bbbbbbbbbbbb", "at": 200}
 
-    def _serve_deployed(self, page, version):
+    def _serve_deployed(self, page, deployed):
         page.route(
             "**/version.json*",
-            lambda route: route.fulfill(
-                status=200, content_type="application/json", body=json.dumps({"shell": version})
-            ),
+            lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(deployed)),
         )
 
     def _boot_running(self, server, page, running):
         goto_spa(page, server)
         page.wait_for_selector(".talk-item", timeout=10000)
-        page.evaluate("v => { APP_SHELL_VERSION = v; }", running)
+        page.evaluate("r => { APP_SHELL_VERSION = r.shell; APP_DEPLOY_AT = String(r.at); }", running)
+
+    def _refresh_reloads(self, page):
+        with page.expect_navigation(wait_until="load", timeout=10000):
+            page.evaluate("() => { SPA.refreshManifest(); }")
 
     def _refresh_without_reload(self, page):
         page.evaluate("() => { window.__sameDocument = true; }")
         page.evaluate("() => SPA.refreshManifest()")
         page.wait_for_function("() => /^✓/.test(document.getElementById('last-updated').textContent)", timeout=5000)
+        page.wait_for_timeout(300)
         assert page.evaluate("() => window.__sameDocument === true")
-        assert page.evaluate("() => sessionStorage.getItem('sy_reload_target')") is None
 
     def test_a_newer_deploy_reloads_toward_it(self, server, page):
         self._serve_deployed(page, self.NEW)
         self._boot_running(server, page, self.OLD)
-        with page.expect_navigation(wait_until="load", timeout=10000):
-            page.evaluate("() => SPA.refreshManifest()")
-        assert page.evaluate("() => sessionStorage.getItem('sy_reload_target')") == self.NEW
+        self._refresh_reloads(page)
+        assert (
+            json.loads(page.evaluate("() => sessionStorage.getItem('sy_reload_target')"))["shell"] == self.NEW["shell"]
+        )
 
     def test_the_running_deploy_does_not_reload(self, server, page):
         self._serve_deployed(page, self.OLD)
+        self._boot_running(server, page, self.OLD)
+        self._refresh_without_reload(page)
+
+    def test_an_older_deploy_does_not_reload(self, server, page):
+        self._serve_deployed(page, {"shell": "cccccccccccc", "at": 50})
         self._boot_running(server, page, self.OLD)
         self._refresh_without_reload(page)
 
@@ -9209,6 +9217,30 @@ class TestShellUpdateDetection:
         page.route("**/version.json*", lambda route: route.fulfill(status=404, body="not found"))
         self._boot_running(server, page, self.OLD)
         self._refresh_without_reload(page)
+
+    def test_a_reload_that_landed_on_the_old_page_is_not_repeated_at_once(self, server, page):
+        self._serve_deployed(page, self.NEW)
+        self._boot_running(server, page, self.OLD)
+        self._refresh_reloads(page)
+        page.wait_for_selector(".talk-item", timeout=10000)
+        page.evaluate("r => { APP_SHELL_VERSION = r.shell; APP_DEPLOY_AT = String(r.at); }", self.OLD)
+        self._refresh_without_reload(page)
+
+    def test_the_reload_is_tried_again_once_the_old_page_has_left_the_caches(self, server, page):
+        self._serve_deployed(page, self.NEW)
+        self._boot_running(server, page, self.OLD)
+        page.evaluate(
+            "s => sessionStorage.setItem('sy_reload_target', JSON.stringify({ shell: s, when: Date.now() - 600000 }))",
+            self.NEW["shell"],
+        )
+        self._refresh_reloads(page)
+
+    def test_a_newer_deploy_reloads_even_when_the_data_cannot_be_read(self, server, page):
+        self._serve_deployed(page, self.NEW)
+        self._boot_running(server, page, self.OLD)
+        page.route("**/api.github.com/**/git/trees/**", lambda route: route.fulfill(status=500, body="{}"))
+        page.evaluate("() => localStorage.clear()")
+        self._refresh_reloads(page)
 
 
 class TestVideoPoster:

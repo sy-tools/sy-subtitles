@@ -8,9 +8,8 @@
 # .github/workflows/deploy-pages.yml; the SPA's reload check compares the two
 # (site/js/shell_version.js). Also the ?shell= stamp on css/ and js/.
 #
-# Reads the committed tree at HEAD (the same blob SHAs the GitHub Trees API
-# returns to the running SPA), so it is independent of any deploy-time edits to
-# the working tree.
+# Reads the committed tree at HEAD, so it is independent of any deploy-time
+# edits to the working tree.
 set -euo pipefail
 if command -v sha256sum >/dev/null; then sha256() { sha256sum; }; else sha256() { shasum -a 256; }; fi
 git ls-tree -r HEAD -- site/index.html site/js site/css \

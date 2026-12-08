@@ -2594,6 +2594,7 @@ describe('Deploy stamps in HTML', () => {
     APP_SHELL_VERSION: 'sy-shell-version',
     APP_DEPLOY_COMMIT: 'sy-deploy-commit',
     APP_DEPLOY_DATE: 'sy-deploy-date',
+    APP_DEPLOY_AT: 'sy-deploy-at',
     APP_GATE_HASH: 'sy-gate-hash',
   };
 
@@ -2639,7 +2640,7 @@ describe('Deploy stamps in HTML', () => {
     var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
     var line = wf.split('\n').find(function(l) { return l.includes('site/version.json'); });
     assert.ok(line, 'site/version.json is not written at deploy');
-    assert.ok(line.includes('"shell":"%s"') && line.includes('"$SHELL_VERSION"'), 'version.json does not carry $SHELL_VERSION: ' + line);
+    assert.ok(line.includes('"shell":"%s","at":%s') && line.includes('"$SHELL_VERSION" "$DEPLOY_AT"'), 'version.json does not carry the stamped version and time: ' + line);
   });
 
   it('no APP_VERSION references remain', () => {
