@@ -2500,7 +2500,10 @@ html.help-sheet-open { overflow: hidden; }
 .help-section__title { margin: 0 0 var(--space-5); padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border); font-family: var(--f-serif); font-weight: 400;
   font-size: var(--text-2xl); color: var(--fg2); }
-.help-section__list { display: grid; gap: var(--space-6); }
+/* A card is as wide as the list, whatever a control inside it would like: an
+   auto track grows to its content's least width, and a native control's
+   differs by platform (Linux WebKit pushed the admin card 19px past a phone). */
+.help-section__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 .help-video { padding: var(--space-4); background: var(--bg2); border: 1px solid var(--border);
   border-radius: var(--radius-lg); }
 .help-video__head { display: flex; align-items: baseline; justify-content: space-between;
