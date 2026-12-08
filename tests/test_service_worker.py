@@ -426,9 +426,7 @@ class TestServiceWorkerOffline(_OwnOrigin):
             # I18N is defined by a precached module and currentLang by index.html's
             # inline script — the two together prove the precached shell
             # (html + js) booted with no network.
-            page.wait_for_function(
-                "() => typeof I18N !== 'undefined' && typeof currentLang !== 'undefined'", timeout=10000
-            )
+            page.wait_for_function("() => typeof I18N !== 'undefined' && typeof i18n !== 'undefined'", timeout=10000)
             assert page.evaluate("() => typeof t === 'function'") is True
             assert page.evaluate("() => typeof showIndex === 'function'") is True
         finally:
@@ -528,7 +526,7 @@ class TestServiceWorkerLieFi(_OwnOrigin):
         # The document, then the scripts it names, each wait out the timer once.
         page.reload(wait_until="domcontentloaded", timeout=BOOT_BUDGET_MS)
         page.wait_for_function(
-            "() => typeof I18N !== 'undefined' && typeof currentLang !== 'undefined'",
+            "() => typeof I18N !== 'undefined' && typeof i18n !== 'undefined'",
             timeout=max(1, BOOT_BUDGET_MS - int((time.monotonic() - started) * 1000)),
         )
         assert page.evaluate("() => typeof showIndex === 'function'") is True
@@ -541,7 +539,7 @@ _MARKED_SOURCE = (Path(__file__).resolve().parent.parent / "site" / MARKED.lstri
 # A file every deploy here publishes with the same bytes.
 UNMARKED = "/js/i18n_strings.js"
 DEPLOY_RUN = "() => window.__deployOfPreferences"
-BOOTED = "() => typeof I18N !== 'undefined' && typeof currentLang !== 'undefined'"
+BOOTED = "() => typeof I18N !== 'undefined' && typeof i18n !== 'undefined'"
 
 
 class TestServiceWorkerShellVersions(_OwnOrigin):

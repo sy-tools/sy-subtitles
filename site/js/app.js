@@ -102,7 +102,7 @@ var CACHE_KEY = 'sy_tree_cache__' + BRANCH;
   localStorage.removeItem('sy_app_version');
 })();
 
-// === Internationalization (i18n) ===
+// === Internationalization (i18n): js/i18n_msg.js ===
 
 // Language is the one preference with no default to fall back TO: readPref
 // reports "unset" and the browser decides, so a Ukrainian browser opens in
@@ -114,57 +114,30 @@ function detectLang() {
   return nav.startsWith('uk') ? 'uk' : 'en';
 }
 
-var currentLang = detectLang();
+// A leak (a message used as a string) is reported to the browser tests through
+// a binding they expose (tests/e2e_i18n.py); production has none and reads on.
+var i18n = I18nMsg.create({
+  dict: I18N,
+  plurals: PLURALS,
+  lang: detectLang(),
+  onLeak: function(key, use) {
+    if (typeof window.__syI18nLeak === 'function') {
+      window.__syI18nLeak({ key: key, use: use, stack: String(new Error().stack || '') });
+    }
+  },
+});
 
-function t(key) {
-  var dict = I18N[currentLang] || I18N['en'];
-  return dict[key] !== undefined ? dict[key] : (I18N['en'][key] !== undefined ? I18N['en'][key] : key);
-}
-
-// Pick the grammatically correct plural form for n. `forms` is
-// { one, few, many } — `few` is optional (English uses just two forms).
-// Ukrainian rule: one = n%10==1 && n%100!=11; few = n%10 in 2..4 & n%100 not in 12..14; many otherwise.
-function pluralWord(n, forms) {
-  if (currentLang === 'uk') {
-    var mod10 = n % 10, mod100 = n % 100;
-    if (mod10 === 1 && mod100 !== 11) return forms.one;
-    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return (forms.few || forms.many);
-    return forms.many;
-  }
-  return n === 1 ? forms.one : (forms.many || forms.one);
-}
-
-function pluralFor(n, key) {
-  var forms = (PLURALS[currentLang] && PLURALS[currentLang][key]) || PLURALS.en[key] || { one: key, many: key };
-  return pluralWord(n, forms);
-}
+function t(key, args) { return i18n.t(key, args); }
+function plural(n, key) { return i18n.plural(n, key); }
 
 function translatePage() {
-  document.querySelectorAll('[data-i18n]').forEach(function(el) {
-    var key = el.getAttribute('data-i18n');
-    el.textContent = t(key);
-  });
+  i18n.repaint(document);
   // A sentence with Safari's buttons drawn in it: textContent would drop them.
   document.querySelectorAll('[data-i18n-glyphs]').forEach(function(el) {
-    ShareLink.paintGlyphs(el, t(el.getAttribute('data-i18n-glyphs')));
+    // i18n-plain: paintGlyphs draws the buttons into the text itself; the node keeps its key in data-i18n-glyphs.
+    ShareLink.paintGlyphs(el, t(el.getAttribute('data-i18n-glyphs')).plainText());
   });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
-    el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
-  });
-  document.querySelectorAll('[data-i18n-title]').forEach(function(el) {
-    el.title = t(el.getAttribute('data-i18n-title'));
-  });
-  document.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
-    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label')));
-  });
-  document.documentElement.lang = currentLang;
-  // The burn panel's status line is composed at render time ("done in 21 min"),
-  // so no data-i18n attribute above can reach it — it has to be drawn again.
-  retranslateBurnPanel();
-  // Same reason for the render button's tooltip: it names the previewed
-  // subtitle language, so it is composed text, not a fixed key.
-  updateExportUi();
-  updateShareUi();
+  document.documentElement.lang = i18n.lang();
 }
 
 // === SPA Router ===
@@ -8468,23 +8441,14 @@ document.addEventListener('keydown', function(e) {
 });
 
 // === Language toggle: uk ↔ en ===
+// Every message on the page carries its key (js/i18n_msg.js), so the switch
+// redraws text in place and re-runs no view.
 SPA.toggleLang = function() {
-  currentLang = currentLang === 'uk' ? 'en' : 'uk';
-  writePref(localStorage, 'lang', currentLang);
+  i18n.setLang(i18n.lang() === 'uk' ? 'en' : 'uk');
+  writePref(localStorage, 'lang', i18n.lang());
   translatePage();
-  // The avatar tooltip is set imperatively (translated "signed in as" prefix +
-  // the login), so translatePage() — which only touches data-i18n* elements —
-  // can't refresh it. updateAuthUI() re-applies it in the current language.
-  updateAuthUI();
-  if (manifest) {
-    updateLastModifiedUI();
-    renderStats();
-    renderIndex(document.getElementById('index-content'));
-  }
-  // The menu's own rows are composed text (option labels), not data-i18n
-  // elements, so translatePage() above cannot reach them.
+  // The pressed option is state, not text: the repaint above does not move it.
   renderPrefsMenu();
-  if (reviewState.mode === 'findings') paintSourceFindings();
 };
 
 // Initial i18n setup. The menu's rows are composed text, so they are painted
