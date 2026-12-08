@@ -7045,6 +7045,10 @@ SPA.dismissStale = function() {
   updateStaleIndicator();
 };
 
+function fetchAnswered(url, init) {
+  return fetchAnsweredWithin(function(u, i) { return fetch(u, i); }, url, init, FETCH_ANSWER_TIMEOUT_MS);
+}
+
 function runningShell() {
   return { shell: APP_SHELL_VERSION, at: Number(APP_DEPLOY_AT) || 0 };
 }
@@ -7074,9 +7078,7 @@ SPA.refreshManifest = function() {
   if (cache) { delete cache.etag; localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }
   // Apart from the data, which a reload reads afresh anyway, and whose failure
   // must not keep a newer app from loading.
-  deployedShellVersion(function(url, init) {
-    return fetchAnsweredWithin(function(u, i) { return fetch(u, i); }, url, init, FETCH_ANSWER_TIMEOUT_MS);
-  }).then(reloadTowardShell);
+  deployedShellVersion(fetchAnswered).then(reloadTowardShell);
   // Statuses only after the new tree: the live overlay keys them by its talks,
   // and a talk added since the previous tree would get no live status.
   return loadManifest().then(function(m) {
@@ -7091,6 +7093,7 @@ SPA.refreshManifest = function() {
     liveStatusJustRefreshed = true;
     try { route(); } finally { liveStatusJustRefreshed = false; }
     updateFooter();
+    if (!m._stale) { setRefreshFresh(false); lastUpdateCheckAt = Date.now(); }
     if (el) {
       if (m && m._stale) {
         // loadManifest resolved with a stale cache, not fresh data — don't claim
@@ -7111,6 +7114,46 @@ SPA.refreshManifest = function() {
     console.warn('Refresh failed:', err);
   });
 };
+
+// === Update hint on ↻ ===
+// The refresh stays the user's to make; the check only says whether it would
+// bring anything, on the button itself.
+var lastUpdateCheckAt = Date.now();
+
+function setRefreshFresh(fresh) {
+  var btn = document.getElementById('refresh-btn');
+  if (!btn) return;
+  var title = fresh ? 'title.refresh_fresh' : 'title.refresh';
+  // The name stays the action; the news rides along with it.
+  var name = fresh ? 'aria.refresh_fresh' : 'title.refresh';
+  btn.classList.toggle('refresh-btn--fresh', fresh);
+  btn.setAttribute('data-i18n-title', title);
+  btn.setAttribute('data-i18n-aria-label', name);
+  btn.title = t(title);
+  btn.setAttribute('aria-label', t(name));
+}
+
+SPA.checkForUpdate = function() {
+  lastUpdateCheckAt = Date.now();
+  if (!manifest || manifest._stale) return Promise.resolve();
+  var treeCommit = manifest.commitSha;
+  return Promise.all([
+    deployedShellVersion(fetchAnswered),
+    headCommitSha(fetchAnswered, API, ShareLink.branchPath(BRANCH), getAuthToken()),
+  ]).then(function(found) {
+    // A refresh that landed meanwhile already holds what this check found.
+    if (!manifest || manifest.commitSha !== treeCommit) return;
+    var news = updateAvailable({
+      running: runningShell(), deployed: found[0], attempted: attemptedReload(), now: Date.now(),
+      treeCommit: treeCommit, headCommit: found[1],
+    });
+    if (news !== null) setRefreshFresh(news);
+  });
+};
+
+setInterval(function() {
+  if (updateCheckDue(lastUpdateCheckAt, Date.now(), document.visibilityState === 'visible')) SPA.checkForUpdate();
+}, 60 * 1000);
 
 SPA.toggleBranches = function() {
   var dd = document.getElementById('branch-dropdown');

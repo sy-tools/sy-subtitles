@@ -62,6 +62,7 @@
 <link rel="preload" as="script" href="js/source_check_findings.js">
 <link rel="preload" as="script" href="js/pipeline_view.js">
 <link rel="preload" as="script" href="js/shell_version.js">
+<link rel="preload" as="script" href="js/update_check.js">
 <link rel="preload" as="script" href="js/boot_loader.js">
 <link rel="preload" as="script" href="js/talk_actions.js">
 <link rel="preload" as="script" href="js/review_issue.js">
@@ -156,6 +157,7 @@
 <script src="js/source_check_findings.js"></script>
 <script src="js/pipeline_view.js"></script>
 <script src="js/shell_version.js"></script>
+<script src="js/update_check.js"></script>
 <script src="js/boot_loader.js"></script>
 <script src="js/talk_actions.js"></script>
 <script src="js/review_issue.js"></script>
@@ -241,7 +243,7 @@
       <button class="stale-x" data-action="dismissStale" data-i18n-title="stale.dismiss" style="background:none;border:none;color:var(--fg5);cursor:pointer;font-size:13px;line-height:1;padding:0 2px;">&#x00D7;</button>
     </span>
     <span id="last-updated"></span>
-    <button id="refresh-btn" data-action="refreshManifest" style="background:none;color:var(--fg5);border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;display:none;" data-i18n-title="title.refresh">&#x21bb;</button>
+    <button id="refresh-btn" class="refresh-btn" data-action="refreshManifest" style="display:none;" data-i18n-title="title.refresh" data-i18n-aria-label="title.refresh">&#x21bb;</button>
     <!-- Expert mode changes what the index shows, so it says so beside the
          control that switches it off: the gear looks the same in both states and
          would leave no cue why the screen differs. -->

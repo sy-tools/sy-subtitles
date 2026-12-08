@@ -206,6 +206,19 @@ tighter spacing between the controls, so the bar stays one row down to 320px. Ea
   <div class="freshness-bar__side" style="flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
 </div>
 
+<h2>Refresh in the app bar (<code>.refresh-btn</code>)</h2>
+<p>The ↻ beside "Updated" fetches the tree and the statuses again, and reloads the page
+when a newer app has been deployed. The refresh stays the user's to make: every 15 minutes,
+while the page is in view, the app only asks whether a click would bring anything (a newer
+commit on the branch, or a deploy newer than the page) and then marks the button
+<code>.refresh-btn--fresh</code>, with "A fresh update is available" as its title; the
+accessible name stays the action and carries the news after it. A check that cannot reach
+GitHub or the site leaves the mark as it was. A click takes the mark away.</p>
+<div class="sg-row" style="font-size:11px;font-family:var(--f-mono)">
+  <button class="refresh-btn" title="Check for updates" aria-label="Check for updates">&#x21bb;</button>
+  <button class="refresh-btn refresh-btn--fresh" title="A fresh update is available" aria-label="Check for updates — a fresh update is available">&#x21bb;</button>
+</div>
+
 <h2>View header (<code>.view-header</code>)</h2>
 <p>The bar every view opens with, sticky under the app bar: <code>&lt;div class="header view-header"&gt;</code>,
 built from four slots and nothing else. <code>h1.view-header__title</code> holds the way home
