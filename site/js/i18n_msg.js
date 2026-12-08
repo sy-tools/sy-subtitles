@@ -22,6 +22,8 @@ var I18nMsg = (function () {
     'startsWith', 'endsWith', 'toLowerCase', 'toUpperCase', 'charAt', 'concat', 'match', 'padStart',
     'padEnd', 'localeCompare', 'repeat'];
   var BRAND = '__i18nMsg';
+  var ARG = '__i18nArg';
+  var SAFE_HREF = /^(https?:\/\/|#|mailto:|\/(?!\/))/i;
 
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -49,10 +51,20 @@ var I18nMsg = (function () {
     var doc = opts.document || (typeof document !== 'undefined' ? document : null);
     var titleMsg = null;
 
-    function template(key) {
+    // Only the dictionary is markup: a key it lacks (one built from data,
+    // say) reads as text, never as a template.
+    function lookup(key) {
       var d = dict[lang] || dict.en;
-      if (d[key] !== undefined) return d[key];
-      return dict.en[key] !== undefined ? dict.en[key] : key;
+      if (Object.prototype.hasOwnProperty.call(d, key)) return d[key];
+      return Object.prototype.hasOwnProperty.call(dict.en, key) ? dict.en[key] : null;
+    }
+    function template(key) { var v = lookup(key); return v === null ? key : v; }
+
+    // Plurals and dates are marked by the layer that made them; an object
+    // from data that merely looks like one is text.
+    function made(obj) {
+      Object.defineProperty(obj, ARG, { value: true });
+      return obj;
     }
 
     function leak(key, use) {
@@ -65,12 +77,12 @@ var I18nMsg = (function () {
 
     function resolve(v, asHtml) {
       if (isMsg(v)) return asHtml ? v.inner() : v.plainText();
-      if (v && typeof v === 'object' && v.$t !== undefined) return resolve(new Msg(v.$t, revive(v.$a)), asHtml);
       var s;
-      if (v && typeof v === 'object' && v.$p !== undefined) {
+      var ours = !!(v && typeof v === 'object' && v[ARG]);
+      if (ours && v.$p !== undefined) {
         var forms = (plurals[lang] && plurals[lang][v.$p]) || (plurals.en && plurals.en[v.$p]) || { one: v.$p, many: v.$p };
         s = pluralWord(lang, v.n, forms);
-      } else if (v && typeof v === 'object' && v.$d !== undefined) {
+      } else if (ours && v.$d !== undefined) {
         s = new Date(v.$d).toLocaleString((v.l && v.l[lang]) || LOCALES[lang] || lang, v.o || undefined);
       } else {
         s = v === null || v === undefined ? '' : String(v);
@@ -80,7 +92,9 @@ var I18nMsg = (function () {
 
     function fill(tpl, args, asHtml) {
       return tpl.replace(/\{(\w+)\}/g, function (whole, name) {
-        return args && Object.prototype.hasOwnProperty.call(args, name) ? resolve(args[name], asHtml) : whole;
+        if (!args || !Object.prototype.hasOwnProperty.call(args, name)) return whole;
+        var out = resolve(args[name], asHtml);
+        return asHtml && name === 'href' && !SAFE_HREF.test(resolve(args[name], false)) ? '' : out;
       });
     }
 
@@ -89,7 +103,9 @@ var I18nMsg = (function () {
       var out = {};
       Object.keys(args).forEach(function (k) {
         var v = args[k];
-        out[k] = v && typeof v === 'object' && v.$t !== undefined ? new Msg(v.$t, revive(v.$a)) : v;
+        if (v && typeof v === 'object' && v.$t !== undefined) out[k] = new Msg(v.$t, revive(v.$a));
+        else if (v && typeof v === 'object' && (v.$p !== undefined || v.$d !== undefined)) out[k] = made(v);
+        else out[k] = v;
       });
       return out;
     }
@@ -109,7 +125,7 @@ var I18nMsg = (function () {
       Object.freeze(this);
     }
     Msg.prototype[BRAND] = true;
-    Msg.prototype.isHtml = function () { return HTML_TAG.test(template(this.key)); };
+    Msg.prototype.isHtml = function () { var v = lookup(this.key); return v !== null && HTML_TAG.test(v); };
     Msg.prototype.plainText = function () {
       var s = fill(template(this.key), this.args, false);
       return this.isHtml() ? s.replace(new RegExp(HTML_TAG.source, 'gi'), '') : s;
@@ -180,13 +196,13 @@ var I18nMsg = (function () {
 
     return {
       t: function (key, args) { return new Msg(key, args); },
-      plural: function (n, key) { return { $p: key, n: n }; },
+      plural: function (n, key) { return made({ $p: key, n: n }); },
       // `locales` names a locale per language where the default one reads
       // wrong for that spot ({ en: 'en-GB' } for a day-first date).
       date: function (value, options, locales) {
         var arg = { $d: value instanceof Date ? value.getTime() : value, o: options || null };
         if (locales) arg.l = locales;
-        return arg;
+        return made(arg);
       },
       lang: function () { return lang; },
       locale: function () { return LOCALES[lang] || lang; },

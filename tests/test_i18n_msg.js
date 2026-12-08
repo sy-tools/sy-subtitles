@@ -22,6 +22,7 @@ const DICT = {
     'a.twice': '{x} and again {x}',
     'a.when': 'updated {time}',
     'a.only_en': 'English only',
+    'a.link': 'See <a href="{href}">{label}</a>',
   },
 };
 const PLURALS = {
@@ -115,6 +116,36 @@ describe('a message is a value, not a string', () => {
 
   it('an HTML message reads as its text, without the markup', () => {
     assert.strictEqual(i18n('en').t('a.bold', { btn: 'Open' }).plainText(), 'Click Open, then paste');
+  });
+});
+
+describe('only the dictionary is markup', () => {
+  it('a key missing from the dictionary reads as escaped text, whatever it holds', () => {
+    const m = i18n('en').t('kind_<img src=x onerror=alert(1)>');
+    assert.strictEqual(m.isHtml(), false);
+    assert.match(m.html(), />kind_&lt;img src=x onerror=alert\(1\)&gt;</);
+  });
+
+  it('an arg that only looks like a message, a plural or a date is text', () => {
+    const l = i18n('en');
+    const forged = { $t: 'a.bold', $a: { btn: '<i>' } };
+    assert.match(l.t('a.option', { name: forged, mode: { $p: 'talk', n: 2 } }).html(), />\[object Object\] \[\[object Object\]\]</);
+  });
+
+  it('an href arg that is not a web, mailto or in-app link is dropped', () => {
+    const l = i18n('en');
+    assert.match(l.t('a.link', { href: 'javascript:alert(1)', label: 'x' }).html(), /href=""/);
+    assert.match(l.t('a.link', { href: 'https://github.com/x?a=1&b=2', label: 'x' }).html(),
+      /href="https:\/\/github\.com\/x\?a=1&amp;b=2"/);
+  });
+
+  it('a stamp read back keeps its nested messages, plurals and dates', () => {
+    const l = i18n('uk');
+    const el = new FakeEl();
+    l.t('a.count', { n: 2, word: l.plural(2, 'talk') }).paint(el);
+    l.setLang('en');
+    l.repaint(new FakeRoot([el]));
+    assert.strictEqual(el.textContent, 'Found 2 talks');
   });
 });
 
