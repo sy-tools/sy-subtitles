@@ -40,6 +40,10 @@ YT_FRAMES = (("maxresdefault.jpg", 1280, 720), ("hqdefault.jpg", 480, 360))
 # A frame is an extra, so a slow host costs the deploy little.
 FETCH_TIMEOUT_S = 10
 FETCH_WORKERS = 16
+# A card without a frame shows the app's icon from a copy under s/: the
+# origin's robots.txt (repo sy-tools.github.io) opens /sy-subtitles/s/ and
+# closes the rest of this site, and WhatsApp obeys it for the image too.
+CARD_ICON = "s/icon.png"
 
 
 class Frame(NamedTuple):
@@ -209,7 +213,7 @@ def page_html(page: SharePage, pages_base: str) -> str:
     if page.frame:
         image, width, height, card = url + "frame.jpg", page.frame.width, page.frame.height, "summary_large_image"
     else:
-        image, width, height, card = pages_base + "icon.png", 180, 180, "summary"
+        image, width, height, card = pages_base + CARD_ICON, 180, 180, "summary"
     tags = [
         ("property", "og:type", "video.other"),
         ("property", "og:site_name", SITE_NAME),
@@ -270,6 +274,8 @@ def build(talks: Path, site: Path, pages_base: str, fetch=_fetch) -> list[ShareP
         if page.frame:
             (out / "frame.jpg").write_bytes(page.frame.data)
         (out / "index.html").write_text(page_html(page, base), encoding="utf-8")
+    if not all(page.frame for page in pages):
+        (Path(site) / CARD_ICON).write_bytes((Path(site) / "icon.png").read_bytes())
     return pages
 
 
