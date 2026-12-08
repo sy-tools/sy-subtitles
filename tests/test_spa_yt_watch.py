@@ -69,6 +69,16 @@ def test_the_bare_page_offers_the_bookmark_and_shows_no_player(server, page):  #
     assert not _shown(page, "#watch-note")
 
 
+def test_the_bookmark_pressed_here_says_how_to_use_it_and_runs_nothing(server, page):  # noqa: F811
+    page.goto(f"{server}/index.html#/watch")
+    page.wait_for_selector("#watch-bookmarklet", state="visible")
+    url = page.url
+    page.click("#watch-bookmarklet")
+    page.wait_for_selector("#toast.show", state="visible")
+    assert page.locator("#toast").text_content() == page.evaluate("() => t('watch.bookmarklet_on_page')")
+    assert page.url == url
+
+
 def test_a_playing_video_leaves_only_the_track_line_above_it(server, page):  # noqa: F811
     _handover(server, page)
     assert _shown(page, "#watch-note")

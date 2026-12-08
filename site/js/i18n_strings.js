@@ -118,6 +118,7 @@ var I18N = {
     'watch.setup_title': 'Як дивитися відео з YouTube із субтитрами',
     'watch.how': 'Перетягніть цю кнопку на панель закладок. Потім відкрийте відео на YouTube, за потреби виберіть там мову субтитрів і натисніть закладку:',
     'watch.bookmark': '▶\uFE0E SY YouTube',
+    'watch.bookmarklet_on_page': 'Ця кнопка — закладка: перетягніть її на панель закладок, а потім натисніть на неї, коли на YouTube відкрито відео.',
     'watch.none': 'Субтитрів із YouTube для цього відео ще немає.',
     'watch.open_youtube': 'Відкрити на YouTube',
     'watch.track': 'Субтитри YouTube: {label}.',
@@ -199,6 +200,7 @@ var I18N = {
 
     'add.title': 'Додати промову',
     'add.bookmarklet_hint': 'Перетягніть цю кнопку на панель закладок, потім натисніть на неї перебуваючи на сторінці промови на amruta.org:',
+    'add.bookmarklet_on_page': 'Ця кнопка — закладка: перетягніть її на панель закладок, а потім натисніть на неї на сторінці промови на amruta.org.',
     'add.field_title': 'Назва',
     'add.field_date': 'Дата',
     'add.field_location': 'Місце',
@@ -709,6 +711,7 @@ var I18N = {
     'watch.setup_title': 'How to watch a YouTube video with subtitles',
     'watch.how': 'Drag this button to your bookmarks bar. Then open a video on YouTube, pick the subtitle language there if you like, and click the bookmark:',
     'watch.bookmark': '▶\uFE0E SY YouTube',
+    'watch.bookmarklet_on_page': 'This button is a bookmark: drag it to your bookmarks bar, then click it while a video is open on YouTube.',
     'watch.none': 'No YouTube subtitles for this video yet.',
     'watch.open_youtube': 'Open it on YouTube',
     'watch.track': 'YouTube subtitles: {label}.',
@@ -788,6 +791,7 @@ var I18N = {
 
     'add.title': 'Add Talk',
     'add.bookmarklet_hint': 'Drag this button to your bookmarks bar, then click it while on a talk page at amruta.org:',
+    'add.bookmarklet_on_page': 'This button is a bookmark: drag it to your bookmarks bar, then click it while on a talk page at amruta.org.',
     'add.field_title': 'Title',
     'add.field_date': 'Date',
     'add.field_location': 'Location',

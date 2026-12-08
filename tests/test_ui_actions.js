@@ -212,6 +212,15 @@ describe('ui_actions: what each action of the app calls', () => {
     assert.strictEqual(letThrough.defaultPrevented, false);
   });
 
+  it('a bookmarklet pressed on the app\'s own page explains itself instead of following its javascript: href', () => {
+    const s = spy();
+    const link = element({ 'data-arg': 'add.bookmarklet_on_page' });
+    const click = eventOn('click', link);
+    UiActions.appActions(s.spa).bookmarkletOnPage(link, click);
+    assert.strictEqual(click.defaultPrevented, true);
+    assert.deepStrictEqual(s.calls, [['bookmarkletOnPage', 'add.bookmarklet_on_page']]);
+  });
+
   it('the help sheet folds beside the page only for a press on its backdrop', () => {
     const s = spy();
     const actions = UiActions.appActions(s.spa);
