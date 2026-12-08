@@ -107,15 +107,23 @@ class FakeMessage:
 
 # As Chromium, WebKit and Firefox log them (Playwright 1.65).
 ENGINE_LINES = [
-    "Loading the image 'http://127.0.0.1:8000/pixel.png' violates the following Content Security Policy "
-    "directive: \"img-src 'none'\". The action has been blocked.",
-    "Fetch API cannot load https://cdn.example.org/x. Refused to connect because it violates the "
-    "document's Content Security Policy.",
-    "Refused to connect to https://cdn.example.org/x because it does not appear in the connect-src "
-    "directive of the Content Security Policy.",
-    '[JavaScript Error: "Content-Security-Policy: The page\u2019s settings blocked the loading of a resource '
-    "(connect-src) at https://cdn.example.org/x because it violates the following directive: "
-    "\u201cconnect-src 'self'\u201d\"]",
+    (
+        "Loading the image 'http://127.0.0.1:8000/pixel.png' violates the following Content Security Policy "
+        "directive: \"img-src 'none'\". The action has been blocked."
+    ),
+    (
+        "Fetch API cannot load https://cdn.example.org/x. Refused to connect because it violates the "
+        "document's Content Security Policy."
+    ),
+    (
+        "Refused to connect to https://cdn.example.org/x because it does not appear in the connect-src "
+        "directive of the Content Security Policy."
+    ),
+    (
+        '[JavaScript Error: "Content-Security-Policy: The page\u2019s settings blocked the loading of a resource '
+        "(connect-src) at https://cdn.example.org/x because it violates the following directive: "
+        "\u201cconnect-src 'self'\u201d\"]"
+    ),
 ]
 
 
