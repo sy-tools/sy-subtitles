@@ -6,7 +6,8 @@ const {
   autoStartPayload, autoStartSummary,
 } = require('../site/js/add_progress');
 const { buildPipelineInputs, dispatchInputsFromDoc } = require('../site/js/pipeline_dispatch');
-const { I18N } = require('../site/js/i18n_strings');
+const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const { create: createI18n } = require('../site/js/i18n_msg');
 const { esc, safeHref } = require('../site/js/html_escape');
 const yaml = require('../site/js/vendor/js-yaml.min.js');
 const fs = require('node:fs');
@@ -169,7 +170,7 @@ describe('autoStartSummary: the stored choice in a line', () => {
 });
 
 describe('renderProgress: the auto-start', () => {
-  const t = (k) => (I18N.uk[k] !== undefined ? I18N.uk[k] : k);
+  const t = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true }).t;
   const render = (name, over) => {
     const f = fx(name);
     return renderProgress(deriveStages(f.snapshot, f.opts), Object.assign({ t, esc, safeHref, now: f.opts.now,
@@ -197,8 +198,8 @@ describe('renderProgress: the auto-start', () => {
 
   it('checked, the footer says only what the label does not', () => {
     const h = render('pipeline_autostart');
-    const note = /<p class="add-progress__note">([^<]*)<\/p>/.exec(h)[1];
-    assert.strictEqual(note, esc(I18N.uk['add_progress.note.autostart']));
+    const note = /<p class="add-progress__note">(.*?)<\/p>/.exec(h)[1];
+    assert.strictEqual(note, '<span data-i18n="add_progress.note.autostart">' + esc(I18N.uk['add_progress.note.autostart']) + '</span>');
   });
 
   it('checked while the EN check never started, the footer says it cannot fire yet', () => {

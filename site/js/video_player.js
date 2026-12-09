@@ -487,7 +487,9 @@ function posterImageUrl(source) {
 }
 
 // env: {document, label, setTimeout, clearTimeout}; the page's globals
-// otherwise. Returns {el, remove} or null (no poster for this source).
+// otherwise. `label` is the button's name: an i18n message, painted with its
+// key so a language switch redraws it, or plain text. Returns {el, remove} or
+// null (no poster for this source).
 function attachPoster(container, player, source, env) {
   env = env || {};
   var still = posterImageUrl(source);
@@ -499,7 +501,8 @@ function attachPoster(container, player, source, env) {
   var el = doc.createElement('button');
   el.type = 'button';
   el.className = 'video-poster';
-  el.setAttribute('aria-label', env.label || 'Play video');
+  if (env.label && typeof env.label.paintAttr === 'function') env.label.paintAttr(el, 'aria-label');
+  else el.setAttribute('aria-label', env.label || 'Play video');
   var img = doc.createElement('img');
   img.alt = '';
   el.appendChild(img);

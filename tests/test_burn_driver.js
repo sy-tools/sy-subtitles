@@ -9,11 +9,21 @@ const { indexHtml, loadedScripts, loadedScriptPaths, spaSources, sourcesMentioni
 const { createBurnDriver } = require(path.join(ROOT, 'site', 'js', 'burn_driver.js'));
 const BURN_VIDEO = require(path.join(ROOT, 'site', 'js', 'burn_video.js'));
 const ZIP_READER = require(path.join(ROOT, 'site', 'js', 'burn_artifact.js'));
+const { create: createI18n, isMsg } = require(path.join(ROOT, 'site', 'js', 'i18n_msg.js'));
+const { I18N, PLURALS } = require(path.join(ROOT, 'site', 'js', 'i18n_strings.js'));
 
-// The page reaches the driver from handlers (a click, a key, a route change)
-// and from translatePage(), so a page that stops making the instance throws
-// only there: the export control goes dead with an error in the console, and
-// no boot check sees it.
+// The driver gets the real message layer, strict: a message it used as a
+// string would throw here. `en` is what a message reads as in English;
+// `said`, what a toast, a dialog or an error shows.
+const newI18n = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'en', strict: true });
+const WORDS = newI18n('en');
+const en = (key, args) => WORDS.t(key, args).plainText();
+const said = (m) => (isMsg(m) ? m.plainText() : m);
+
+// The page reaches the driver from handlers only (a click, a key, a route
+// change), so a page that stops making the instance throws only there: the
+// export control goes dead with an error in the console, and no boot check
+// sees it.
 
 const MODULE = 'js/burn_driver.js';
 const SRC = fs.readFileSync(path.join(ROOT, 'site', MODULE), 'utf8');
@@ -24,7 +34,7 @@ const PAGE_ENTRY_POINTS = [
   'clipPanelDragStart', 'closeClipPanel',
   'createClip', 'downloadSrt', 'keepBurnBelow', 'onBurnDocumentClick', 'onBurnKeydown',
   'onClipInput', 'openClipPanel', 'placeClipPanel', 'refreshBurnHistory',
-  'resumeBurnWatch', 'retranslateBurnPanel', 'setBurnBelow', 'setBurnFollowing',
+  'resumeBurnWatch', 'setBurnBelow', 'setBurnFollowing',
   'setClipFromPlayer', 'stopBurnTimer', 'syncBurnFollowing', 'toggleExportMenu',
   'updateExportUi', 'videoItemAction'];
 
@@ -48,22 +58,6 @@ function withoutComments(text) {
   return uncommented.split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n');
 }
 
-const TEXT = {
-  'burn.elapsed': '{min} min elapsed',
-  'burn.estimate_soft': 'about {min} min to go',
-  'burn.step_of': 'Step {n} of {total}: {step}',
-  'burn.step.prepare': 'Preparing',
-  'burn.step.fetch': 'Fetching',
-  'burn.step.render': 'Burning',
-  'burn.step.upload': 'Uploading',
-  'burn.failed_step': 'Stopped while {step}',
-  'burn.wrong_lang': 'Previewing {lang}',
-  'burn.pending_title': '{n} {word}',
-  'export.srt_failed': 'No subtitle file ({status})',
-  'burn.download_failed': 'Download failed ({status})',
-  'burn.saved': 'Saved {name}',
-};
-
 const IDS = ['btn-export', 'export-menu', 'export-video', 'btn-burn-video',
   'burn-item-label', 'burn-track', 'burn-step', 'burn-elapsed', 'burn-eta',
   'burn-run-link', 'burn-error', 'view-preview', 'burn-make', 'burn-make-menu',
@@ -85,6 +79,7 @@ function fakeElement(page, id) {
     clicks: 0, offsetWidth: 0, offsetHeight: 0, byCss: {}, owns: [],
     setAttribute(k, v) { this.attrs[k] = String(v); },
     getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    removeAttribute(k) { delete this.attrs[k]; },
     appendChild(c) { this.children.push(c); return c; },
     querySelector(sel) { return this.byCss[sel] || null; },
     click() { this.clicks++; },
@@ -110,7 +105,7 @@ function fakePage() {
     preview: { talkId: 't', videoSlug: 'v', player: null, srtLang: 'uk', edits: {} },
     editSync: null,
     manifest: { talks: [{ id: 't', title: 'Ganesha Puja', videos: [{ slug: 'v', title: 'Talk, Cabella' }] }] },
-    lang: 'en',
+    i18n: newI18n('en'),
     user: { login: 'me' },
     token: 'tok',
     api: 'https://api.example/repos/o/r',
@@ -170,10 +165,10 @@ function fakePage() {
     previewState: () => read('previewState', page.preview),
     editSync: () => read('editSync', page.editSync),
     manifest: () => read('manifest', page.manifest),
-    currentLang: () => read('currentLang', page.lang),
-    t: (k) => read('t', k in TEXT ? TEXT[k] : 'T:' + k),
-    pluralFor: (n, key) => read('pluralFor', key + '/' + n),
-    showToast: (m) => { read('showToast'); page.toasts.push(m); },
+    t: (k, args) => read('t', page.i18n.t(k, args)),
+    plural: (n, key) => read('plural', page.i18n.plural(n, key)),
+    date: (ms, options) => read('date', page.i18n.date(ms, options)),
+    showToast: (m) => { read('showToast'); page.toasts.push(said(m)); },
     confirm: (o) => { read('confirm'); page.confirms.push(o); return Promise.resolve(page.confirmAnswer); },
     ghWriteUser: () => read('ghWriteUser', page.user),
     getAuthToken: () => read('getAuthToken', page.token),
@@ -380,7 +375,7 @@ describe('burn driver factory: the instance', () => {
     const driver = driverOn(page);
     assert.strictEqual(driver.getWatch(), null);
     driver.updateExportUi();
-    assert.strictEqual(page.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(page.els['burn-item-label'].textContent, en('export.video_make'));
     assert.strictEqual(page.els['btn-burn-video'].disabled, false);
     assert.strictEqual(page.els['burn-history-list'].hidden, true);
   });
@@ -508,12 +503,17 @@ describe('burn driver factory: dispatch', () => {
     page.confirmAnswer = false;
     driverOn(page);
     await page.driver.startBurn();
-    assert.deepStrictEqual(page.confirms, [{ title: '2 edits/2', body: 'T:burn.pending_body',
-      confirmLabel: 'T:export.video_make', cancelLabel: 'T:modal.cancel' }]);
+    assert.strictEqual(page.confirms.length, 1);
+    const asked = page.confirms[0];
+    assert.deepStrictEqual(Object.keys(asked).map((k) => [k, asked[k].key]), [['title', 'burn.pending_title'],
+      ['body', 'burn.pending_body'], ['confirmLabel', 'export.video_make'], ['cancelLabel', 'modal.cancel']]);
+    assert.strictEqual(said(asked.title), '2 edits not yet on main. Render the video anyway?');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(asked.title.args)), { n: 2, word: { $p: 'edits', n: 2 } },
+      'the word is picked by the layer, in whatever language the dialog is read in');
     assert.strictEqual(page.calls.dispatch.length, 0);
     page.confirmAnswer = true;
     await page.driver.startBurn({ clip: { startMs: 0, endMs: 2000 } });
-    assert.strictEqual(page.confirms[1].confirmLabel, 'T:clip.create');
+    assert.strictEqual(page.confirms[1].confirmLabel.key, 'clip.create');
     assert.strictEqual(page.calls.dispatch.length, 1, 'accepted, it renders');
   });
 
@@ -532,9 +532,10 @@ describe('burn driver factory: dispatch', () => {
     driverOn(page);
     await page.driver.startBurn();
     assert.strictEqual(page.calls.dispatch.length, 0);
-    assert.deepStrictEqual(page.toasts, ['T:burn.wait_for_sync']);
+    assert.deepStrictEqual(page.toasts, [en('burn.wait_for_sync')]);
     assert.strictEqual(page.els['btn-export'].disabled, true);
-    assert.strictEqual(page.els['btn-export'].title, 'T:burn.wait_for_sync');
+    assert.strictEqual(page.els['btn-export'].attrs.title, en('burn.wait_for_sync'));
+    assert.strictEqual(page.els['btn-export'].attrs['data-i18n-title'], 'burn.wait_for_sync');
   });
 
   it('refuses while a language other than Ukrainian is previewed', async () => {
@@ -543,7 +544,8 @@ describe('burn driver factory: dispatch', () => {
     driverOn(page);
     await page.driver.startBurn();
     assert.strictEqual(page.calls.dispatch.length, 0);
-    assert.deepStrictEqual(page.toasts, ['Previewing EN']);
+    assert.deepStrictEqual(page.toasts, [en('burn.wrong_lang', { lang: 'EN' })]);
+    assert.match(page.toasts[0], /EN is preview-only/);
   });
 
   it('says the token lacks the Actions grant when the dispatch is refused with 403', async () => {
@@ -551,7 +553,8 @@ describe('burn driver factory: dispatch', () => {
     page.dispatchResult = () => Promise.reject(Object.assign(new Error('Resource not accessible'), { status: 403 }));
     driverOn(page);
     await page.driver.startBurn();
-    assert.strictEqual(page.els['burn-error'].textContent, 'T:burn.no_actions_permission');
+    assert.strictEqual(page.els['burn-error'].textContent, en('burn.no_actions_permission'));
+    assert.strictEqual(page.els['burn-error'].attrs['data-i18n'], 'burn.no_actions_permission');
     assert.strictEqual(page.els['burn-error'].hidden, false);
     assert.strictEqual(page.driver.getWatch(), null);
     assert.strictEqual(page.els['btn-burn-video'].disabled, false, 'the item offers a render again');
@@ -563,6 +566,21 @@ describe('burn driver factory: dispatch', () => {
     driverOn(page);
     await page.driver.startBurn();
     assert.strictEqual(page.els['burn-error'].textContent, 'Bad gateway');
+    assert.strictEqual(page.els['burn-error'].attrs['data-i18n'], undefined, 'an API\'s own words have no key');
+  });
+
+  it('takes the key of an earlier failure off the line once it shows an API\'s own words', async () => {
+    // A language switch redraws every line by its key: a key left behind would
+    // draw the earlier failure back over this one.
+    const page = fakePage();
+    page.dispatchResult = () => Promise.reject(Object.assign(new Error('Resource not accessible'), { status: 403 }));
+    driverOn(page);
+    await page.driver.startBurn();
+    assert.strictEqual(page.els['burn-error'].attrs['data-i18n'], 'burn.no_actions_permission');
+    page.dispatchResult = () => Promise.reject(new Error('Bad gateway'));
+    await page.driver.startBurn();
+    assert.strictEqual(page.els['burn-error'].textContent, 'Bad gateway');
+    assert.strictEqual(page.els['burn-error'].attrs['data-i18n'], undefined);
   });
 });
 
@@ -695,7 +713,10 @@ describe('burn driver factory: the subtitles below the picture', () => {
     driverOn(page);
     page.driver.updateExportUi();
     assert.strictEqual(page.els['burn-below'].checked, true);
-    assert.strictEqual(page.els['burn-below-detail'].textContent, 'T:export.below_screen · 16:10 · T:history.scale');
+    const detail = page.els['burn-below-detail'];
+    assert.strictEqual(detail.attrs['data-i18n'], 'export.below_detail_screen');
+    assert.deepStrictEqual(JSON.parse(detail.attrs['data-i18n-args']),
+      { frame: '16:10', scale: { $t: 'history.scale', $a: { n: 130 } }, screen: { $t: 'export.below_screen' } });
   });
 
   it('puts the frame\'s name and the size in percent into the line, not their placeholders', () => {
@@ -703,7 +724,6 @@ describe('burn driver factory: the subtitles below the picture', () => {
     choose(page, { on: true, frame: 'screen', scale: null });
     page.store.set(BELOW.BELOW_BOX_KEY, '1728x1080');
     page.store.set(BELOW.BELOW_SCALE_KEY, '1.3');
-    page.deps.t = (k) => ({ 'history.scale': '{n}%', 'export.below_screen': 'this screen' }[k] || 'T:' + k);
     driverOn(page);
     page.driver.updateExportUi();
     assert.strictEqual(page.els['burn-below-detail'].textContent, 'this screen · 16:10 · 130%');
@@ -727,7 +747,7 @@ describe('burn driver factory: the subtitles below the picture', () => {
     page.driver.keepBurnBelow({ frame: '4:3', scale: 1.5 });
     assert.deepStrictEqual(BELOW.readBelowChoice(page.storage), { on: true, frame: '4:3', scale: 1.5 });
     assert.strictEqual(page.els['burn-below'].checked, true);
-    assert.strictEqual(page.els['burn-below-detail'].textContent, '4:3 · T:history.scale');
+    assert.strictEqual(page.els['burn-below-detail'].textContent, '4:3 · 150%');
   });
 
   it('names a chosen frame without calling it this screen', () => {
@@ -736,7 +756,8 @@ describe('burn driver factory: the subtitles below the picture', () => {
     driverOn(page);
     page.driver.updateExportUi();
     assert.strictEqual(page.els['burn-below'].checked, false);
-    assert.strictEqual(page.els['burn-below-detail'].textContent, '9:16 · T:history.scale');
+    assert.strictEqual(page.els['burn-below-detail'].textContent, '9:16 · 100%');
+    assert.strictEqual(page.els['burn-below-detail'].attrs['data-i18n'], 'export.below_detail');
   });
 });
 
@@ -750,7 +771,7 @@ describe('burn driver factory: following a run', () => {
     assert.deepStrictEqual(page.calls.listRuns.map((c) => c.workflow), ['burn-subtitles.yml']);
     assert.strictEqual(page.calls.jobs.length, 0, 'no run yet, no job to ask about');
     assert.deepStrictEqual(page.armed(), [5000]);
-    assert.strictEqual(page.els['burn-step'].textContent, 'T:burn.queued');
+    assert.strictEqual(page.els['burn-step'].textContent, en('burn.queued'));
     page.runs = () => [runFor(page, 42)];
     page.fire(5000);
     await settle();
@@ -784,7 +805,9 @@ describe('burn driver factory: following a run', () => {
     driverOn(page);
     page.driver.resumeBurnWatch('t', 'v');
     await settle();
-    assert.strictEqual(page.els['burn-error'].textContent, 'T:burn.run_not_found');
+    assert.strictEqual(page.els['burn-error'].textContent, en('burn.run_not_found'));
+    assert.strictEqual(page.els['burn-error'].attrs['data-i18n'], 'burn.run_not_found',
+      'thrown as an Error, the message still reaches the line with its key');
     assert.deepStrictEqual(page.armed(), []);
   });
 
@@ -796,12 +819,14 @@ describe('burn driver factory: following a run', () => {
     driverOn(page);
     page.driver.resumeBurnWatch('t', 'v');
     await settle();
-    assert.strictEqual(page.els['burn-step'].textContent, 'Step 3 of 4: Burning');
+    assert.strictEqual(page.els['burn-step'].textContent, 'Step 3 of 4 — Burning in the subtitles');
+    assert.deepStrictEqual(JSON.parse(page.els['burn-step'].attrs['data-i18n-args']),
+      { n: 3, total: 4, step: { $t: 'burn.step.render' } });
     assert.strictEqual(page.els['burn-elapsed'].textContent, '5 min elapsed', 'floored, never rounded up');
     // 0.2125 of the 0.70 render block took 240 s: 551 s, about 9 minutes, remain.
     assert.strictEqual(page.els['burn-eta'].textContent, 'about 9 min to go');
     assert.strictEqual(page.els['burn-track'].attrs['aria-valuenow'], '41');
-    assert.strictEqual(page.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(page.els['burn-item-label'].attrs['data-i18n'], 'export.video_working');
     assert.strictEqual(page.els['btn-burn-video'].disabled, true);
   });
 
@@ -812,7 +837,8 @@ describe('burn driver factory: following a run', () => {
     driverOn(page);
     page.driver.resumeBurnWatch('t', 'v');
     await settle();
-    assert.strictEqual(page.els['burn-item-label'].textContent, 'T:export.clip_working');
+    assert.strictEqual(page.els['burn-item-label'].attrs['data-i18n'], 'export.clip_working');
+    assert.strictEqual(page.els['burn-item-label'].textContent, en('export.clip_working'));
   });
 
   it('says nothing of the time elapsed under one minute', async () => {
@@ -845,10 +871,12 @@ describe('burn driver factory: following a run', () => {
     driverOn(page);
     page.driver.resumeBurnWatch('t', 'v');
     await settle();
-    assert.strictEqual(page.els['burn-error'].textContent, 'Stopped while Fetching');
+    assert.strictEqual(page.els['burn-error'].textContent, 'Failed at step "Fetching the video"');
     assert.strictEqual(page.store.has('sy.burn.t.v'), false);
     assert.deepStrictEqual(page.armed(), []);
     assert.deepStrictEqual(['burn-step', 'burn-elapsed', 'burn-eta'].map((id) => page.els[id].textContent), ['', '', '']);
+    assert.deepStrictEqual(['burn-step', 'burn-elapsed', 'burn-eta'].map((id) => page.els[id].attrs['data-i18n']),
+      [undefined, undefined, undefined], 'a key left on an emptied line would draw the phase back on a language switch');
     assert.strictEqual(page.els['btn-burn-video'].disabled, false, 'a new render may start');
   });
 
@@ -859,7 +887,7 @@ describe('burn driver factory: following a run', () => {
     driverOn(page);
     page.driver.resumeBurnWatch('t', 'v');
     await settle();
-    assert.strictEqual(page.els['burn-error'].textContent, 'T:burn.failed');
+    assert.strictEqual(page.els['burn-error'].textContent, en('burn.failed'));
   });
 
   it('hands a finished run to the list, and offers a new render', async () => {
@@ -872,7 +900,7 @@ describe('burn driver factory: following a run', () => {
     await settle();
     assert.strictEqual(page.driver.getWatch(), null);
     assert.strictEqual(page.store.has('sy.burn.t.v'), false);
-    assert.strictEqual(page.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(page.els['burn-item-label'].attrs['data-i18n'], 'export.video_make');
     assert.strictEqual(page.els['burn-run-link'].hidden, true);
     assert.ok(page.calls.history.length >= 2, 'the open menu looks at the list again for the new video');
     assert.deepStrictEqual(page.armed(), [3000], 'and looks once more until the list has it');
@@ -979,7 +1007,7 @@ describe('burn driver factory: downloads', () => {
     page.respond = () => Promise.resolve({ ok: false, status: 404 });
     driverOn(page);
     await page.driver.downloadSrt();
-    assert.deepStrictEqual(page.toasts, ['No subtitle file (404)']);
+    assert.deepStrictEqual(page.toasts, ['Subtitle download failed (HTTP 404)']);
   });
 
   it('asks for this week\'s runs and lists this video\'s, naming only other people\'s', async () => {
@@ -995,7 +1023,28 @@ describe('burn driver factory: downloads', () => {
     assert.deepStrictEqual(rows.map((li) => li.attrs['data-run']), ['8', '7'], 'newest first');
     assert.ok(rowPart(page, 7, 'export-item__label').textContent.endsWith(' · ann'));
     assert.ok(!rowPart(page, 8, 'export-item__label').textContent.includes(' · '));
-    assert.strictEqual(rowPart(page, 8, 'export-history__detail').textContent, 'T:history.scale · T:history.full');
+    assert.strictEqual(rowPart(page, 8, 'export-history__detail').textContent, '100% · full');
+  });
+
+  it('writes when a video was made as a date of the layer, in the interface language\'s own form', async () => {
+    const made = Date.now() - 7200000;
+    const page = historyPage([historyRun(7, { actor: 'ann', ageMs: 7200000 })]);
+    page.i18n = newI18n('uk');
+    driverOn(page);
+    page.driver.toggleExportMenu();
+    await settle();
+    const label = rowPart(page, 7, 'export-item__label');
+    const args = JSON.parse(label.attrs['data-i18n-args']);
+    assert.strictEqual(label.attrs['data-i18n'], 'history.when_by');
+    assert.strictEqual(args.actor, 'ann');
+    assert.ok(Math.abs(args.when.$d - made) < 5000, 'the moment itself travels, not its text');
+    const options = { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    assert.deepStrictEqual(args.when.o, options);
+    assert.strictEqual(label.textContent, new Date(args.when.$d).toLocaleString('uk-UA', options) + ' · ann');
+    // The same node, read again after a switch: nothing of the driver runs.
+    page.i18n.setLang('en');
+    assert.strictEqual(page.i18n.fromStamp(label.attrs['data-i18n'], label.attrs['data-i18n-args']).plainText(),
+      new Date(args.when.$d).toLocaleString('en-US', options) + ' · ann');
   });
 
   it('says which videos have the subtitles below the picture, and in what frame', async () => {
@@ -1003,14 +1052,14 @@ describe('burn driver factory: downloads', () => {
     driverOn(page);
     page.driver.toggleExportMenu();
     await settle();
-    assert.strictEqual(rowPart(page, 9, 'export-history__detail').textContent,
-      'T:history.scale · T:history.full · T:history.below');
-    assert.strictEqual(rowPart(page, 8, 'export-history__detail').textContent, 'T:history.scale · T:history.full');
+    assert.strictEqual(rowPart(page, 9, 'export-history__detail').attrs['data-i18n'], 'history.detail_below');
+    assert.strictEqual(rowPart(page, 9, 'export-history__detail').textContent, '100% · full · below 16:10');
+    assert.strictEqual(rowPart(page, 8, 'export-history__detail').attrs['data-i18n'], 'history.detail');
+    assert.strictEqual(rowPart(page, 8, 'export-history__detail').textContent, '100% · full');
   });
 
   it('names the frame of a below video as a screen would be named, at the size it was made', async () => {
     const page = historyPage([historyRun(9, { below: 'below-1728:1080-dark', scale: 130 })]);
-    page.deps.t = (k) => ({ 'history.scale': '{n}%', 'history.below': 'below {frame}', 'history.full': 'full' }[k] || 'T:' + k);
     driverOn(page);
     page.driver.toggleExportMenu();
     await settle();
@@ -1023,7 +1072,8 @@ describe('burn driver factory: downloads', () => {
     driverOn(page);
     page.driver.toggleExportMenu();
     await settle();
-    assert.strictEqual(page.els['burn-history-note'].textContent, 'T:burn.no_actions_permission');
+    assert.strictEqual(page.els['burn-history-note'].textContent, en('burn.no_actions_permission'));
+    assert.strictEqual(page.els['burn-history-note'].attrs['data-i18n'], 'burn.no_actions_permission');
     assert.strictEqual(page.els['burn-history-note'].hidden, false);
   });
 
@@ -1052,8 +1102,8 @@ describe('burn driver factory: downloads', () => {
       [['https://api.example/repos/o/r/actions/artifacts/9/zip', 'Bearer tok']]);
     const anchor = page.created[page.created.length - 1];
     assert.deepStrictEqual([anchor.download, anchor.clicks], [TALK + '__' + SLUG + '__uk.mp4', 1]);
-    assert.deepStrictEqual(page.toasts, ['T:burn.memory_fallback']);
-    assert.strictEqual(rowPart(page, 7, 'export-item__meta').textContent, 'T:export.video_downloaded');
+    assert.deepStrictEqual(page.toasts, [en('burn.memory_fallback')]);
+    assert.strictEqual(rowPart(page, 7, 'export-item__meta').attrs['data-i18n'], 'export.video_downloaded');
   });
 
   it('streams a listed video into the file the save dialog chose', async () => {
@@ -1087,7 +1137,7 @@ describe('burn driver factory: downloads', () => {
     const at = ZIP_READER.localDataOffset(ZIP, cd.localHeaderOffset);
     assert.deepStrictEqual(written, Array.from(ZIP.slice(at, at + cd.compressedSize)));
     assert.ok(closed);
-    assert.deepStrictEqual(page.toasts, ['Saved ' + TALK + '__' + SLUG + '__uk.mp4']);
+    assert.deepStrictEqual(page.toasts, ['Video saved: ' + TALK + '__' + SLUG + '__uk.mp4']);
   });
 
   it('says an expired video on its own row, and hands the row back', async () => {
@@ -1097,7 +1147,8 @@ describe('burn driver factory: downloads', () => {
     page.driver.toggleExportMenu();
     await settle();
     await page.driver.downloadBurned(7);
-    assert.strictEqual(rowPart(page, 7, 'burn-panel__error').textContent, 'T:burn.expired');
+    assert.strictEqual(rowPart(page, 7, 'burn-panel__error').textContent, en('burn.expired'));
+    assert.strictEqual(rowPart(page, 7, 'burn-panel__error').attrs['data-i18n'], 'burn.expired');
     assert.strictEqual(rowPart(page, 7, 'export-history__item').disabled, false);
   });
 
@@ -1107,7 +1158,7 @@ describe('burn driver factory: downloads', () => {
     page.driver.toggleExportMenu();
     await settle();
     await page.driver.downloadBurned(7);
-    assert.strictEqual(rowPart(page, 7, 'burn-panel__error').textContent, 'T:burn.no_artifact');
+    assert.strictEqual(rowPart(page, 7, 'burn-panel__error').textContent, en('burn.no_artifact'));
   });
 
   it('says a refused artifact download with its status', async () => {
@@ -1118,7 +1169,7 @@ describe('burn driver factory: downloads', () => {
     page.driver.toggleExportMenu();
     await settle();
     await page.driver.downloadBurned(7);
-    assert.strictEqual(rowPart(page, 7, 'burn-panel__error').textContent, 'Download failed (500)');
+    assert.strictEqual(rowPart(page, 7, 'burn-panel__error').textContent, 'Artifact download failed (HTTP 500)');
   });
 
   it('downloads a listed video when there is no preview state to read', async () => {
@@ -1131,7 +1182,7 @@ describe('burn driver factory: downloads', () => {
     page.preview = null;
     await page.driver.downloadBurned(7);
     assert.deepStrictEqual(page.calls.artifacts.map((c) => c.runId), [7]);
-    assert.deepStrictEqual(page.toasts, ['T:burn.memory_fallback']);
+    assert.deepStrictEqual(page.toasts, [en('burn.memory_fallback')]);
   });
 
   it('starts no second transfer while one is running', async () => {
@@ -1144,11 +1195,16 @@ describe('burn driver factory: downloads', () => {
     page.driver.downloadBurned(7);
     await settle();
     await page.driver.downloadBurned(8);
-    assert.deepStrictEqual(page.toasts, ['T:burn.one_at_a_time']);
+    assert.deepStrictEqual(page.toasts, [en('burn.one_at_a_time')]);
     assert.deepStrictEqual(page.calls.artifacts.map((c) => c.runId), [7]);
     assert.strictEqual(rowPart(page, 7, 'export-history__item').disabled, true, 'the transfer\'s row is busy');
-    assert.strictEqual(rowPart(page, 7, 'export-item__meta').textContent, 'T:export.video_downloading',
+    assert.strictEqual(rowPart(page, 7, 'export-item__meta').attrs['data-i18n'], 'export.video_downloading',
       'no length yet, so no counter: only that it runs');
+    assert.strictEqual(rowPart(page, 7, 'export-history__item').attrs.title, undefined,
+      'a row that refuses a click does not say what pressing it does');
+    assert.strictEqual(rowPart(page, 7, 'export-history__item').attrs['data-i18n-title'], undefined,
+      'nor may a language switch write that title back');
+    assert.strictEqual(rowPart(page, 8, 'export-history__item').attrs['data-i18n-title'], 'history.download');
   });
 });
 

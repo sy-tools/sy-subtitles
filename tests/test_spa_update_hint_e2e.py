@@ -117,7 +117,7 @@ def test_a_check_that_cannot_reach_anything_keeps_the_mark(server, page):  # noq
 def test_the_hint_follows_a_language_switch(server, page):  # noqa: F811
     _boot(server, page, _state(head=NEWER_COMMIT))
     page.evaluate("() => SPA.checkForUpdate()")
-    page.evaluate("() => { if (currentLang !== 'uk') SPA.toggleLang(); }")
+    page.evaluate("() => { if (i18n.lang() !== 'uk') SPA.toggleLang(); }")
     assert _attr(page, "title") == "Доступне свіже оновлення"
     assert _attr(page, "aria-label") == "Перевірити оновлення — доступне свіже оновлення"
 

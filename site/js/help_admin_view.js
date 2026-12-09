@@ -5,17 +5,21 @@
 //
 // model: { catalog, dirty, status: {kind, text, url?} | null, upload:
 //          {file, state, done, total, url} | null }
-// actions: { t(key), edit(path, value), move(file, delta), moveTo(file, id),
-//            remove(file), addSection(title), removeSection(id),
-//            upload(form), save(), discard() }
+//   status.text is an i18n message, or text that has none (GitHub's own).
+// actions: { t(key, args), edit(path, value), move(file, delta),
+//            moveTo(file, id), remove(file), addSection(title),
+//            removeSection(id), upload(form), save(), discard() }
+//   t gives the i18n message for a key.
 
 (function () {
   var LANGS = ['uk', 'en'];
 
+  // `text` is an i18n message, painted with its key, or plain text.
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
-    if (text != null) node.textContent = text;
+    if (text != null && typeof text.paint === 'function') text.paint(node);
+    else if (text != null) node.textContent = text;
     return node;
   }
 
@@ -38,7 +42,7 @@
       else input.rows = 2;
       input.value = Array.isArray(value) ? value.join('\n') : (value || '');
       input.setAttribute('lang', lang);
-      input.setAttribute('aria-label', label + ' (' + lang + ')');
+      actions.t('help.admin.fieldLang', { label: label, lang: lang }).paintAttr(input, 'aria-label');
       input.placeholder = lang.toUpperCase();
       input.setAttribute('data-path', path.concat([lang]).join('/'));
       input.addEventListener('input', function () {
@@ -64,7 +68,7 @@
       tools.appendChild(button('↓', 'btn--ghost help-admin__down', function () { actions.move(video.file, 1); }, index === count - 1));
     }
     var where = el('select', 'select-chip help-admin__section');
-    where.setAttribute('aria-label', t('help.admin.section'));
+    t('help.admin.section').paintAttr(where, 'aria-label');
     catalog.sections.forEach(function (s) {
       var o = el('option', null, HelpVideos.localized(s.title, 'uk'));
       o.value = s.id;
@@ -104,12 +108,12 @@
     var input = el('input', 'help-admin__file-input');
     input.type = 'file';
     input.accept = 'video/*';
-    input.setAttribute('aria-label', t(video ? 'help.admin.replace' : 'help.admin.file'));
+    t(video ? 'help.admin.replace' : 'help.admin.file').paintAttr(input, 'aria-label');
     var go = button(t(video ? 'help.admin.replace' : 'help.admin.upload'), 'btn--primary help-admin__send', function () {
       if (!input.files || !input.files[0]) { input.click(); return; }
       actions.upload({ section: section ? section.id : null, video: video, file: input.files[0], fields: form._fields });
     }, model.dirty || !!(model.upload && model.upload.state !== 'done' && model.upload.state !== 'failed'));
-    if (model.dirty) go.title = t('help.admin.saveFirst');
+    if (model.dirty) t('help.admin.saveFirst').paintAttr(go, 'title');
     form.appendChild(input);
     form.appendChild(go);
     return form;
@@ -121,7 +125,7 @@
     block.appendChild(el('h3', 'help-admin__new-title', t('help.admin.addVideo')));
     var fields = { section: catalog.sections[0] && catalog.sections[0].id, title: { uk: '', en: '' }, description: { uk: '', en: '' }, date: '' };
     var where = el('select', 'select-chip');
-    where.setAttribute('aria-label', t('help.admin.section'));
+    t('help.admin.section').paintAttr(where, 'aria-label');
     catalog.sections.forEach(function (s) {
       var o = el('option', null, HelpVideos.localized(s.title, 'uk'));
       o.value = s.id;
@@ -149,11 +153,12 @@
     var line = el('p', 'help-admin__status');
     var u = model.upload;
     if (u) {
-      var text = u.state === 'sending' ? t('help.admin.uploading').replace('{p}', String(Math.floor(100 * u.done / Math.max(1, u.total))))
+      var text = u.state === 'sending' ? t('help.admin.uploading', { p: Math.floor(100 * u.done / Math.max(1, u.total)) })
         : u.state === 'failed' ? t('help.admin.failed')
           : u.state === 'done' ? t('help.admin.published')
             : t('help.admin.processing');
-      line.appendChild(el('span', u.state === 'failed' ? 'help-sheet__error' : null, u.file + ': ' + text));
+      line.appendChild(el('span', u.state === 'failed' ? 'help-sheet__error' : null,
+        t('help.admin.uploadLine', { file: u.file, text: text })));
       if (u.state === 'sending') {
         var bar = el('progress', 'help-admin__progress');
         bar.max = u.total;
@@ -190,7 +195,8 @@
       var block = el('section', 'help-section help-admin__sec');
       block.setAttribute('data-section', section.id);
       var head = el('div', 'help-admin__sec-head');
-      head.appendChild(el('code', 'help-admin__file', section.id + ' · ' + t(section.order === 'chronological' ? 'help.admin.byDate' : 'help.admin.byHand')));
+      head.appendChild(el('code', 'help-admin__file', t('help.admin.sectionOrder', {
+        id: section.id, order: t(section.order === 'chronological' ? 'help.admin.byDate' : 'help.admin.byHand') })));
       if (!section.videos.length) {
         head.appendChild(button(t('help.admin.removeSection'), 'btn--danger', function () { actions.removeSection(section.id); }));
       }

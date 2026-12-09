@@ -144,9 +144,9 @@ def test_callback_exchanges_code_and_signs_in(auth_server, auth_page):
 
 
 def test_avatar_tooltip_refreshes_on_language_toggle(auth_server, auth_page):
-    """The avatar tooltip carries the translated "signed in as" prefix, but it
-    is set imperatively (the avatar has no data-i18n* attribute), so a UI
-    language toggle must refresh it — otherwise it sticks in the old language."""
+    """The avatar tooltip is the translated "signed in as" prefix with the
+    login as its value: a UI language toggle redraws the prefix and keeps the
+    login — otherwise it sticks in the old language."""
     page = auth_page
     page.add_init_script("localStorage.setItem('sy_lang', 'en');")
     page.add_init_script("sessionStorage.setItem('sy_gh_state', 'st1');")
@@ -158,7 +158,7 @@ def test_avatar_tooltip_refreshes_on_language_toggle(auth_server, auth_page):
     page.click("#prefs-lang button[aria-pressed='false']")
     after = page.evaluate("document.getElementById('gh-avatar').title")
     assert after != before, "avatar tooltip must refresh on language toggle"
-    assert after == page.evaluate("t('auth.signed_in')") + " tester"
+    assert after == page.evaluate("t('auth.signed_in').plainText()") + " tester"
 
 
 def test_avatar_menu_signs_out(auth_server, auth_page):
@@ -189,7 +189,9 @@ def _sign_in_then_out(page, auth_server, revoke_status, toast_key):
     page.click("#gh-avatar")
     page.click(".sy-modal-btn.primary")  # confirm sign-out
     page.wait_for_selector("#gh-login-btn", state="visible", timeout=5000)
-    page.wait_for_function("(k) => document.getElementById('toast').textContent === t(k)", arg=toast_key, timeout=5000)
+    page.wait_for_function(
+        "(k) => document.getElementById('toast').textContent === t(k).plainText()", arg=toast_key, timeout=5000
+    )
     return revoked
 
 
@@ -223,7 +225,9 @@ def test_signed_out_default_shows_login_button(plain_server, browser):
     pg = ctx.new_page()
     _route_github(pg, plain_server)
     pg.goto(f"{plain_server}/index.html")
-    pg.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     assert pg.evaluate("getComputedStyle(document.getElementById('gh-login-btn')).display") != "none"
     assert pg.evaluate("getComputedStyle(document.getElementById('gh-avatar')).display") == "none"
     ctx.close()
@@ -474,7 +478,7 @@ def test_integration_403_blames_missing_repo_access_not_the_app(auth_server, aut
     page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
     page.evaluate("ghWriteError({status: 403, message: 'Resource not accessible by integration'})")
     page.wait_for_function(
-        "() => document.getElementById('toast').textContent === t('gh.no_repo_access')",
+        "() => document.getElementById('toast').textContent === t('gh.no_repo_access').plainText()",
         timeout=5000,
     )
     assert page.evaluate("localStorage.getItem('sy_gh_no_write')") == "1"
@@ -514,7 +518,9 @@ def test_signed_out_has_no_enlightenment_marks(plain_server, browser):
     pg = ctx.new_page()
     _route_github(pg, plain_server)
     pg.goto(f"{plain_server}/index.html")
-    pg.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     assert not pg.evaluate("document.body.classList.contains('gh-write')")
     assert pg.evaluate("getComputedStyle(document.body, '::after').content") == "none"
     ctx.close()

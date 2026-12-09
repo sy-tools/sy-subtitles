@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.e2e_csp import CSP
+from tests.e2e_i18n import I18N
 from tests.e2e_offline import GUARD, OfflineBrowser
 from tools.config import OptimizeConfig
 from tools.srt_utils import parse_srt
@@ -266,3 +267,13 @@ def _csp(request):
     violations, CSP.violations = CSP.violations, []
     if violations:
         pytest.fail("the page violated its Content-Security-Policy:\n" + "\n".join(violations))
+
+
+@pytest.fixture(autouse=True)
+def _i18n(request):
+    """Fail a test whose page used a translated message as a string. See tests/e2e_i18n.py."""
+    I18N.leaks.clear()
+    yield
+    leaks, I18N.leaks = I18N.leaks, []
+    if leaks:
+        pytest.fail("the page used translated messages as strings:\n" + "\n".join(sorted(set(leaks))))

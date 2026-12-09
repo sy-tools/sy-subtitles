@@ -128,11 +128,18 @@ describe('export menu — a row of the already-created videos', () => {
 });
 
 describe('export menu — when a video was made', () => {
+  const { create: createI18n } = require('../site/js/i18n_msg');
+  const { I18N, PLURALS } = require('../site/js/i18n_strings');
   const MADE = Date.UTC(2026, 8, 6, 14, 5, 42);   // 2026-09-06 14:05:42 UTC
+  // As the list writes it: the moment handed to the i18n layer with these options.
+  const when = (lang, zone) => {
+    const l = createI18n({ dict: I18N, plurals: PLURALS, lang, strict: true });
+    return l.t('fmt.value', { v: l.date(MADE, M.historyWhenOptions(zone), M.HISTORY_WHEN_LOCALES) }).plainText();
+  };
 
   it('shows day, month and time, and neither the year nor the seconds', () => {
     // Nothing in the list is older than the seven-day artifact retention.
-    const text = M.historyWhen(MADE, 'uk', 'UTC');
+    const text = when('uk', 'UTC');
     assert.match(text, /06/);
     assert.match(text, /09/);
     assert.match(text, /14:05/);
@@ -140,20 +147,29 @@ describe('export menu — when a video was made', () => {
     assert.ok(!/42/.test(text), 'no seconds: ' + text);
   });
 
-  it('asks Intl for exactly day, month, hour and minute', () => {
-    // Compared against Intl itself rather than a literal, because the
-    // punctuation between the fields is locale data that differs across ICU
-    // versions (CI runs a different Node than a laptop).
-    const expected = new Intl.DateTimeFormat('en-GB', {
-      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'UTC'
-    }).format(new Date(MADE));
-    assert.strictEqual(M.historyWhen(MADE, 'en-GB', 'UTC'), expected);
+  it('asks Intl for exactly day, month, hour and minute, on a 24-hour clock', () => {
+    // The options, not a literal: the punctuation between the fields is locale
+    // data that differs across ICU versions (CI runs a different Node than a
+    // laptop).
+    assert.deepStrictEqual(M.historyWhenOptions('UTC'),
+      { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
   });
 
-  it('reads the time in the zone it is given', () => {
-    // The app passes no zone — the viewer's own. The tests pin one so they do
-    // not depend on the machine that runs them.
-    assert.match(M.historyWhen(MADE, 'uk', 'Asia/Tokyo'), /23:05/);
+  it('puts the day before the month in English as in Ukrainian', () => {
+    assert.match(when('en', 'UTC'), /^06\/09/);
+  });
+
+  it('keeps the 24-hour clock in English too: the row has no room for a day period', () => {
+    const text = when('en', 'UTC');
+    assert.match(text, /14:05/);
+    assert.ok(!/[AP]M/i.test(text), text);
+  });
+
+  it('reads the time in the zone it is given, and in the viewer\'s own when given none', () => {
+    // The app passes no zone. The tests pin one so they do not depend on the
+    // machine that runs them.
+    assert.match(when('uk', 'Asia/Tokyo'), /23:05/);
+    assert.ok(!('timeZone' in M.historyWhenOptions()), 'no zone named: Intl takes the viewer\'s');
   });
 });
 

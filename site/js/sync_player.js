@@ -16,8 +16,8 @@
 //   alignedRows() — that screen's aligned rows: the same array until the app
 //     replaces it, since the per-side filter is cached on its identity.
 //   manifestTalks() — the manifest's talks, or null before it has loaded.
-//   t(key) — the UI string for an i18n key.
-//   showToast(message)
+//   t(key) — the i18n message for a key.
+//   showToast(message) — takes that message.
 //   createVideoPlayer(iframe, source), attachPoster(container, player, source,
 //     env) — js/video_player.js, which reaches the provider SDKs on the page.
 function createSyncPlayer(deps) {
@@ -377,10 +377,8 @@ function createSyncPlayer(deps) {
     if (!btnSync || !state) return;
     var key = state.open ? 'btn.hide_video' : 'btn.show_video';
     var titleKey = state.open ? 'title.hide_video' : 'title.show_video';
-    btnSync.textContent = t(key);
-    btnSync.title = t(titleKey);
-    btnSync.setAttribute('data-i18n', key);
-    btnSync.setAttribute('data-i18n-title', titleKey);
+    t(key).paint(btnSync);
+    t(titleKey).paintAttr(btnSync, 'title');
   }
 
   function show() {

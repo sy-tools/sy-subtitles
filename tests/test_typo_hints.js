@@ -184,16 +184,14 @@ describe('normalizeWord — twin of tools/build_wordlist.py', () => {
 // translated and belongs to the SPA's i18n table.
 describe('mixedScriptMessage', () => {
   const { mixedScriptMessage } = require('../site/js/typo_hints');
-  const PHRASES = {
-    title: 'Різні розкладки в одному слові',
-    instead: 'латинська «{lat}» замість «{cyr}»',
-    stray: 'латинська «{lat}»',
-  };
+  const { create: createI18n } = require('../site/js/i18n_msg');
+  const { I18N, PLURALS } = require('../site/js/i18n_strings');
+  const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true });
 
   it('names the letter and what belonged in its place', () => {
-    const msg = mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], PHRASES);
+    const msg = mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], i18n.t);
 
-    assert.equal(msg, 'Різні розкладки в одному слові: латинська «M» замість «М»');
+    assert.equal(msg.plainText(), 'Різні розкладки в одному слові: латинська «M» замість «М»');
   });
 
   it('lists every offending letter in the order they appear', () => {
@@ -202,16 +200,30 @@ describe('mixedScriptMessage', () => {
         { char: 'T', at: 0, cyrillic: 'Т' },
         { char: 'o', at: 1, cyrillic: 'о' },
       ],
-      PHRASES
+      i18n.t
     );
 
-    assert.equal(msg, 'Різні розкладки в одному слові: латинська «T» замість «Т», латинська «o» замість «о»');
+    assert.equal(msg.plainText(), 'Різні розкладки в одному слові: латинська «T» замість «Т», латинська «o» замість «о»');
   });
 
   it('does not invent a replacement for a letter that has none', () => {
-    const msg = mixedScriptMessage([{ char: 'q', at: 0, cyrillic: null }], PHRASES);
+    const msg = mixedScriptMessage([{ char: 'q', at: 0, cyrillic: null }], i18n.t);
 
-    assert.equal(msg, 'Різні розкладки в одному слові: латинська «q»');
+    assert.equal(msg.plainText(), 'Різні розкладки в одному слові: латинська «q»');
+  });
+
+  it('is one message, so the tip it is painted on follows a language switch', () => {
+    const latin = [{ char: 'T', at: 0, cyrillic: 'Т' }, { char: 'q', at: 1, cyrillic: null }, { char: 'o', at: 2, cyrillic: 'о' }];
+    const l = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true });
+    const attrs = {};
+    const tip = { setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: (k) => { delete attrs[k]; }, textContent: '' };
+    mixedScriptMessage(latin, l.t).paint(tip);
+    assert.equal(tip.textContent,
+      'Різні розкладки в одному слові: латинська «T» замість «Т», латинська «q», латинська «o» замість «о»');
+    l.setLang('en');
+    const again = l.fromStamp(attrs['data-i18n'], attrs['data-i18n-args']);
+    assert.equal(again.plainText(),
+      'Two keyboard layouts in one word: Latin «T» where «Т» belongs, Latin «q», Latin «o» where «о» belongs');
   });
 });
 

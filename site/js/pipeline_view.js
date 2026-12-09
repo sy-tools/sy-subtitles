@@ -1,6 +1,6 @@
-// The talk card's review-status badge and pipeline diagram, as HTML. `t`,
-// `esc`, `safeHref` and `REPO` are arguments, so nothing here reads a global
-// the page defines.
+// The talk card's review-status badge and pipeline diagram, as HTML. `t` (the
+// i18n message for a key), `esc`, `safeHref` and `REPO` are arguments, so
+// nothing here reads a global the page defines.
 
 var _sourceCheck = typeof module !== 'undefined' && module.exports
   ? require('./source_check_view')
@@ -21,10 +21,10 @@ function sourceCheckNode(tk, stages, t, esc, safeHref) {
   var runState = run ? run.state : '';
   var label = _sourceCheck.sourceCheckLabel(state, stages.sourceCheckNoSrt, t, runState);
   var lines = _sourceCheck.sourceCheckLabelLines(state, stages.sourceCheckNoSrt, t, runState).map(function(line) {
-    return '<span class="pipe-node__line">' + esc(line) + '</span>';
+    return line.html('span', { class: 'pipe-node__line' });
   }).join('');
   var attrs = 'class="pipe-node pipe-node--lines ' + SOURCE_CHECK_NODE_CLASS[state] + '" data-src-check="' + esc(state)
-    + '" title="' + esc(label) + '"';
+    + '"' + label.attr('title');
   var runHref = run ? safeHref(run.href || '') : '';
   if (runHref) return '<a href="' + runHref + '" target="_blank" rel="noopener" ' + attrs + '>' + lines + '</a>';
   var href = stages.sourceCheckHasRecord ? safeHref(_sourceCheck.sourceCheckFindingsHref(tk.id)) : '';
@@ -32,18 +32,28 @@ function sourceCheckNode(tk, stages, t, esc, safeHref) {
   return '<span ' + attrs + '>' + lines + '</span>';
 }
 
+var STATUS_BADGE_KEYS = {
+  'approved': 'badge.approved',
+  'in-review': 'badge.in_review',
+  'ready-for-review': 'badge.needs_review',
+  'in-progress': 'badge.pending'
+};
+
 function renderStatusBadge(status, reviewSt, t, esc, safeHref, REPO) {
-  var labels = {
-    'approved': t('badge.approved'),
-    'in-review': t('badge.in_review'),
-    'ready-for-review': t('badge.needs_review'),
-    'in-progress': t('badge.pending')
-  };
-  var text = labels[status] || status;
-  if (status === 'in-review' && reviewSt && reviewSt.reviewer) text += ' (' + esc(reviewSt.reviewer) + ')';
-  var href = safeHref(reviewSt && reviewSt.issue_number ? 'https://github.com/' + REPO + '/issues/' + reviewSt.issue_number : '');
-  if (href) return '<a href="' + href + '" target="_blank" rel="noopener" class="review-badge ' + status + '">' + text + '</a>';
-  return '<span class="review-badge ' + status + '">' + text + '</span>';
+  var url = reviewSt && reviewSt.issue_number ? 'https://github.com/' + REPO + '/issues/' + reviewSt.issue_number : '';
+  var linked = !!safeHref(url);
+  var tag = linked ? 'a' : 'span';
+  var cls = 'review-badge ' + status;
+  var key = STATUS_BADGE_KEYS[status];
+  // A status with no words of its own is shown as it is named.
+  if (!key) {
+    return '<' + tag + (linked ? ' href="' + safeHref(url) + '" target="_blank" rel="noopener"' : '')
+      + ' class="' + esc(cls) + '">' + esc(status) + '</' + tag + '>';
+  }
+  var label = status === 'in-review' && reviewSt && reviewSt.reviewer
+    ? t('badge.in_review_by', { status: t(key), reviewer: reviewSt.reviewer })
+    : t(key);
+  return label.html(tag, linked ? { href: url, target: '_blank', rel: 'noopener', class: cls } : { class: cls });
 }
 
 function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
@@ -51,13 +61,13 @@ function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
   // its own, so the node grows taller rather than wider.
   function node(label, done, href, extraCls, count) {
     var cls = 'pipe-node' + (count ? ' pipe-node--lines' : '') + (done ? ' done' : '') + (extraCls ? ' ' + extraCls : '');
-    var attrs = 'class="' + cls + '"' + (count ? ' title="' + esc(label + ' ' + count) + '"' : '');
-    var body = count
-      ? '<span class="pipe-node__line">' + esc(label) + '</span><span class="pipe-node__line">' + esc(count) + '</span>'
-      : esc(label);
     var sh = safeHref(href);
-    if (sh) return '<a href="' + sh + '" ' + attrs + '>' + body + '</a>';
-    return '<span ' + attrs + '>' + body + '</span>';
+    var tag = sh ? 'a' : 'span';
+    if (!count) return label.html(tag, sh ? { href: href, class: cls } : { class: cls });
+    return '<' + tag + (sh ? ' href="' + sh + '"' : '') + ' class="' + cls + '"'
+      + t('pipe.node_count', { label: label, count: count }).attr('title') + '>'
+      + label.html('span', { class: 'pipe-node__line' }) + '<span class="pipe-node__line">' + esc(count) + '</span>'
+      + '</' + tag + '>';
   }
   function arrow(done) {
     return '<span class="pipe-arrow' + (done ? ' done' : '') + '">&rarr;</span>';
@@ -80,7 +90,10 @@ function renderPipelineDAG(tk, stages, st, t, esc, safeHref, REPO) {
       + '</div>';
   }
 
-  var topBranch = node(t('pipe.ai_transcribed') + (several ? ' ' + stages.whisperProgress : ''), stages.whisper);
+  var transcribed = several
+    ? t('pipe.node_count', { label: t('pipe.ai_transcribed'), count: stages.whisperProgress })
+    : t('pipe.ai_transcribed');
+  var topBranch = node(transcribed, stages.whisper);
   var bottomBranch = node(t('pipe.ai_translated'), stages.translated)
     + arrow(stages.translated) + node(t('pipe.ai_reviewed'), stages.reviewed);
 

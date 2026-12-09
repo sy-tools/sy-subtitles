@@ -45,7 +45,8 @@ function burnDriverLib() {
     exportSrtName: exportSrtName,
     exportSrtPath: exportSrtPath,
     historyRowState: historyRowState,
-    historyWhen: historyWhen,
+    historyWhenOptions: historyWhenOptions,
+    HISTORY_WHEN_LOCALES: HISTORY_WHEN_LOCALES,
     megabytes: megabytes,
     videoItemState: videoItemState,
     keepMenuOnScreen: keepMenuOnScreen,
@@ -73,10 +74,15 @@ function burnDriverLib() {
 //     read and write is guarded, and a refusal only costs a render its survival
 //     across a reload.
 //   fetch(url, opts)
-//   previewState(), editSync(), manifest(), currentLang() — read afresh at
-//     every use: navigation replaces them.
-//   t(key), pluralFor(n, key), showToast(msg)
-//   confirm — SPA.confirm: options in, a promise of the answer out.
+//   previewState(), editSync(), manifest() — read afresh at every use:
+//     navigation replaces them.
+//   t(key, args), plural(n, key), date(ms, options) — the i18n layer's: a
+//     message, and a plural word and a date to hand it as values. Every text
+//     is painted with its key, so a language switch redraws it in place and
+//     nothing here is told of one.
+//   showToast(msg) — takes a message, or text that has none (an API's error).
+//   confirm — SPA.confirm: options in, a promise of the answer out. Its
+//     title, body and labels are messages.
 //   ghWriteUser(), getAuthToken() — the user with write access or null, and
 //     its token.
 //   github — api(), repo(), and the Actions calls of js/github_api.js:
@@ -88,7 +94,7 @@ function createBurnDriver(deps) {
   var storage = deps.storage;
   var github = deps.github;
   var t = deps.t;
-  var pluralFor = deps.pluralFor;
+  var plural = deps.plural;
   var showToast = deps.showToast;
   var ghWriteUser = deps.ghWriteUser;
   var getAuthToken = deps.getAuthToken;
@@ -129,7 +135,8 @@ function createBurnDriver(deps) {
       exportSrtName = lib.exportSrtName,
       exportSrtPath = lib.exportSrtPath,
       historyRowState = lib.historyRowState,
-      historyWhen = lib.historyWhen,
+      historyWhenOptions = lib.historyWhenOptions,
+      HISTORY_WHEN_LOCALES = lib.HISTORY_WHEN_LOCALES,
       megabytes = lib.megabytes,
       videoItemState = lib.videoItemState,
       keepMenuOnScreen = lib.keepMenuOnScreen;
@@ -151,6 +158,46 @@ function createBurnDriver(deps) {
       resolveBelowRender = lib.resolveBelowRender,
       resolvedTheme = lib.resolvedTheme,
       writeBelowChoice = lib.writeBelowChoice;
+
+  // Writes a line that shows a message, text that has none (an API's own
+  // error), or nothing. A message is painted with its key; for the rest the key
+  // a message left before is taken off, or a language switch would draw that
+  // message back over what the line says now.
+  function put(el, text) {
+    if (text && typeof text.paint === 'function') { text.paint(el); return; }
+    el.removeAttribute('data-i18n');
+    el.removeAttribute('data-i18n-args');
+    el.textContent = text || '';
+  }
+
+  // The same for a live region, which is written only when its words change:
+  // rewriting identical text makes a screen reader say it again.
+  function putIfChanged(el, text) {
+    // i18n-plain: compared with the words on screen, to leave a live region alone when they are the same.
+    var words = text && typeof text.plainText === 'function' ? text.plainText() : (text || '');
+    if (el.textContent !== words) put(el, text);
+  }
+
+  // A title or label that is a message, or absent.
+  function putAttr(el, name, message) {
+    if (message) { message.paintAttr(el, name); return; }
+    el.removeAttribute(name);
+    el.removeAttribute('data-i18n-' + name);
+    el.removeAttribute('data-i18n-' + name + '-args');
+  }
+
+  // An Error carries only a string, and the line that shows a failure is
+  // redrawn on a language switch: the message rides along for it.
+  function failure(message) {
+    // i18n-plain: an Error's message is a string; the page shows `.shown`, the message itself.
+    var err = new Error(message.plainText());
+    err.shown = message;
+    return err;
+  }
+
+  function shownError(err) {
+    return (err && (err.shown || err.message)) || String(err);
+  }
 
   // The browser may play the cross-origin video but never read its bytes, so the
   // re-encode happens in Actions. This file is DOM glue only; the decisions live
@@ -303,7 +350,7 @@ function createBurnDriver(deps) {
       // the screen the whole control goes quiet rather than serve stale text.
       var unsettled = burnSourceRef() === null;
       btn.disabled = unsettled;
-      btn.title = unsettled ? t('burn.wait_for_sync') : t('export.title');
+      (unsettled ? t('burn.wait_for_sync') : t('export.title')).paintAttr(btn, 'title');
       if (unsettled) closeExportMenu();
     }
     renderVideoItem();
@@ -333,11 +380,9 @@ function createBurnDriver(deps) {
     });
     var key = s.state !== 'working' ? 'export.video_make'
       : ((burnWatch && burnWatch.clip) ? 'export.clip_working' : 'export.video_working');
-    // The key travels with the text so translatePage() repaints the right label.
-    label.setAttribute('data-i18n', key);
-    label.textContent = t(key);
+    t(key).paint(label);
     item.disabled = s.disabled;
-    item.title = s.reasonKey === 'burn.wrong_lang' ? burnWrongLangText() : '';
+    putAttr(item, 'title', s.reasonKey === 'burn.wrong_lang' ? burnWrongLang() : null);
     // Choices left open under an item that can no longer act on them would
     // dispatch from under a face that says "please wait".
     if (s.state !== 'start' || s.disabled) closeBurnMakeMenu();
@@ -364,9 +409,9 @@ function createBurnDriver(deps) {
     }
   }
 
-  function burnWrongLangText() {
+  function burnWrongLang() {
     var lang = String((deps.previewState() && deps.previewState().srtLang) || '').toUpperCase();
-    return t('burn.wrong_lang').replace('{lang}', lang);
+    return t('burn.wrong_lang', { lang: lang });
   }
 
   // What a render with the subtitles below the picture would be ordered with
@@ -398,8 +443,8 @@ function createBurnDriver(deps) {
     return { w: win.innerWidth, h: win.innerHeight };
   }
 
-  function belowScaleText(scale) {
-    return t('history.scale').replace('{n}', Math.round(scale * 100));
+  function belowScale(scale) {
+    return t('history.scale', { n: Math.round(scale * 100) });
   }
 
   function paintBelowRow() {
@@ -408,9 +453,9 @@ function createBurnDriver(deps) {
     if (!box || !detail) return;
     var below = belowRender();
     box.checked = below.choice.on;
-    var parts = [below.render.frameName, belowScaleText(below.render.scale)];
-    if (below.render.followsScreen) parts.unshift(t('export.below_screen'));
-    detail.textContent = parts.join(' · ');
+    var parts = { frame: below.render.frameName, scale: belowScale(below.render.scale) };
+    if (below.render.followsScreen) parts.screen = t('export.below_screen');
+    t(below.render.followsScreen ? 'export.below_detail_screen' : 'export.below_detail', parts).paint(detail);
   }
 
   function setBurnBelow(on) {
@@ -545,16 +590,17 @@ function createBurnDriver(deps) {
 
   function resetVideoItem() {
     var err = doc.getElementById('burn-error');
-    if (err) { err.textContent = ''; err.hidden = true; }
+    if (err) { put(err, ''); err.hidden = true; }
     renderBurnProgress({ fraction: 0, label: '', done: false, failed: false,
                          failedStep: '', startedMs: null });
   }
 
+  // `msg` is a message, or text that has none.
   function showBurnError(msg) {
     stopBurnTimer();
     setBurnFollowing(false);
     var err = doc.getElementById('burn-error');
-    if (err) { err.textContent = msg; err.hidden = false; }
+    if (err) { put(err, msg); err.hidden = false; }
     // A frozen phase and clock beside an error read as "still working". Errors
     // raised before any job step ran never reach renderBurnProgress.
     clearBurnStatusLine();
@@ -568,7 +614,7 @@ function createBurnDriver(deps) {
     var ids = ['burn-step', 'burn-elapsed', 'burn-eta'];
     for (var i = 0; i < ids.length; i++) {
       var el = doc.getElementById(ids[i]);
-      if (el) el.textContent = '';
+      if (el) put(el, '');
     }
   }
 
@@ -577,24 +623,9 @@ function createBurnDriver(deps) {
   // rebuild would restart the CSS width transition and make the fill jump.
   var burnTrack = null;   // {track: element, parts: [{seg, fill}]} once built
 
-  // The payload the item was last drawn from, kept for retranslateBurnPanel().
+  // The payload the item was last drawn from: a reopened menu draws it again,
+  // and the item reads it to know whether a render stands behind it.
   var burnLastProgress = null;
-
-  // Called by translatePage() on a UI-language switch. Everything here is composed
-  // text — a numbered phase, a date, "150 %", a problem naming a length — which no
-  // data-i18n attribute can repaint.
-  function retranslateBurnPanel() {
-    renderBurnHistory();
-    paintClipProblem();
-    paintBelowRow();
-    var group = doc.getElementById('export-video');
-    // A closed menu is repainted too, or reopening it would reveal stale text.
-    if (!group || !burnLastProgress) return;
-    var err = doc.getElementById('burn-error');
-    // Redrawing the payload would resurrect the phase line showBurnError took down.
-    if (err && !err.hidden) return;
-    renderBurnProgress(burnLastProgress);
-  }
 
   // Builds the track's segments once and then only updates them. `mode` names the
   // shape the cached parts were built for, so a differently shaped bar can never
@@ -674,20 +705,18 @@ function createBurnDriver(deps) {
 
   // "Step 3 of 4 - Burning in the subtitles": the phase, never the raw English
   // step name the Actions API reports.
+  // A message, or '' once the run has ended.
   function burnStepText(p) {
     if (p.done || p.failed) return '';
     // The dispatched workflow is not the one BURN_STEP_WEIGHTS describes; naming
     // the last recognised phase would be wrong for as long as this step runs.
-    if (p.unknownStep) return t('burn.unknown_step').replace('{step}', p.unknownStep);
+    if (p.unknownStep) return t('burn.unknown_step', { step: p.unknownStep });
     var number = burnPhaseNumber(p);
     var key = burnPhaseKey(p.label);
     // The run-discovery window (empty label, up to 60s) and the trailing
     // 'Post ...' steps are not ours to name.
     if (!number || !key) return t('burn.queued');
-    return t('burn.step_of')
-      .replace('{n}', number)
-      .replace('{total}', burnPhases().length)
-      .replace('{step}', t('burn.step.' + key));
+    return t('burn.step_of', { n: number, total: burnPhases().length, step: t('burn.step.' + key) });
   }
 
   function renderBurnProgress(p) {
@@ -718,35 +747,28 @@ function createBurnDriver(deps) {
   function burnFailureMessage(p) {
     var key = burnPhaseKey(p && p.failedStep);
     return key
-      ? t('burn.failed_step').replace('{step}', t('burn.step.' + key))
+      ? t('burn.failed_step', { step: t('burn.step.' + key) })
       : t('burn.failed');
   }
 
   function renderBurnStatus(p) {
     var step = doc.getElementById('burn-step');
-    if (step) {
-      var text = burnStepText(p);
-      // Written only when it actually changes: this span is the panel's live
-      // region, and re-writing identical text makes a screen reader say it again.
-      if (step.textContent !== text) step.textContent = text;
-    }
+    // This span is the panel's live region.
+    if (step) putIfChanged(step, burnStepText(p));
     var minutes = burnElapsedMinutes(p);
     var elapsed = doc.getElementById('burn-elapsed');
     if (elapsed) {
-      elapsed.textContent = (minutes === null || p.done || p.failed)
-        ? '' : t('burn.elapsed').replace('{min}', minutes);
+      put(elapsed, (minutes === null || p.done || p.failed) ? '' : t('burn.elapsed', { min: minutes }));
     }
     var eta = doc.getElementById('burn-eta');
     if (!eta) return;
     if (p.done) {
-      eta.textContent = '';
+      put(eta, '');
       return;
     }
     // A run cancelled mid-render still carries a render rate.
     var left = p.failed ? null : burnEtaMinutes(p);
-    eta.textContent = left === null
-      ? ''
-      : t('burn.estimate_soft').replace('{min}', left);
+    put(eta, left === null ? '' : t('burn.estimate_soft', { min: left }));
   }
 
   // The render is a wait of many minutes, so the two things that could make the
@@ -770,7 +792,7 @@ function createBurnDriver(deps) {
     }
     if (burnLangMismatch()) {
       updateExportUi();
-      showToast(burnWrongLangText());
+      showToast(burnWrongLang());
       return Promise.resolve();
     }
     // Warn only when the subtitles come from burnRef() — a synced branch carries
@@ -780,8 +802,7 @@ function createBurnDriver(deps) {
     burnConfirming = true;
     updateExportUi();
     return deps.confirm({
-      title: t('burn.pending_title').replace('{n}', pending)
-        .replace('{word}', pluralFor(pending, 'edits')),
+      title: t('burn.pending_title', { n: pending, word: plural(pending, 'edits') }),
       body: t('burn.pending_body'),
       confirmLabel: t(clip ? 'clip.create' : 'export.video_make'),
       cancelLabel: t('modal.cancel')
@@ -848,9 +869,7 @@ function createBurnDriver(deps) {
         });
     }).catch(function(err) {
       // A 403 here means the token predates the App's Actions grant.
-      showBurnError(err && err.status === 403
-        ? t('burn.no_actions_permission')
-        : (err && err.message) || String(err));
+      showBurnError(err && err.status === 403 ? t('burn.no_actions_permission') : shownError(err));
     });
   }
 
@@ -874,7 +893,7 @@ function createBurnDriver(deps) {
           }
           // Dispatch to run creation is not instant — keep waiting, but not forever.
           if (Date.now() - watch.startedAt > BURN_RUN_WAIT_MS) {
-            throw new Error(t('burn.run_not_found'));
+            throw failure(t('burn.run_not_found'));
           }
           return 0;
         });
@@ -899,7 +918,7 @@ function createBurnDriver(deps) {
     }).catch(function(err) {
       if (burnPollingFor === watch) burnPollingFor = null;
       if (watch !== burnWatch || !burnFollowing) return;
-      showBurnError((err && err.message) || String(err));
+      showBurnError(shownError(err));
     });
   }
 
@@ -917,7 +936,7 @@ function createBurnDriver(deps) {
     burnLastProgress = null;
     // Success must never sit under a leftover error line.
     var err = doc.getElementById('burn-error');
-    if (err) { err.textContent = ''; err.hidden = true; }
+    if (err) { put(err, ''); err.hidden = true; }
     clearBurnStatusLine();
     setBurnRunLink('');
     setBurnFollowing(false);   // the run is terminal — rendering again is allowed
@@ -1092,13 +1111,13 @@ function createBurnDriver(deps) {
       + exportSrtPath(talkId, videoSlug, lang);
     return deps.fetch(url).then(function(resp) {
       if (!resp.ok) {
-        throw new Error(t('export.srt_failed').replace('{status}', resp.status));
+        throw failure(t('export.srt_failed', { status: resp.status }));
       }
       return resp.blob();
     }).then(function(blob) {
       saveBlob(blob, exportSrtName(talkId, videoSlug, lang));
     }).catch(function(err) {
-      showToast((err && err.message) || String(err));
+      showToast(shownError(err));
     });
   }
 
@@ -1126,7 +1145,7 @@ function createBurnDriver(deps) {
     burnConfirming = false;
     setBurnRunLink('');
     var err = doc.getElementById('burn-error');
-    if (err) { err.textContent = ''; err.hidden = true; }
+    if (err) { put(err, ''); err.hidden = true; }
     // Drops any answer still out for the previous video's rows.
     burnHistorySeq++;
     stopBurnHistoryRetry();
@@ -1161,7 +1180,7 @@ function createBurnDriver(deps) {
       // upload-artifact writes a streaming ZIP, so local headers may say zero —
       // the central directory is the only trustworthy source of sizes.
       var entry = pickMp4Entry(readCentralDirectory(bytes, findEocd(bytes)));
-      if (!entry) throw new Error(t('burn.no_mp4'));
+      if (!entry) throw failure(t('burn.no_mp4'));
       var at = localDataOffset(bytes, entry.localHeaderOffset);
       // STORED (upload-artifact runs at compression-level: 0) and gigabytes: a
       // VIEW, not a copy, saves one full-size allocation.
@@ -1215,7 +1234,7 @@ function createBurnDriver(deps) {
         past.artifactTotal = over && over.total;
         throw past;
       }
-      if (!resp.ok) throw new Error(t('burn.download_failed').replace('{status}', resp.status));
+      if (!resp.ok) throw failure(t('burn.download_failed', { status: resp.status }));
       if (resp.status !== 206) {
         // Don't leave a whole-artifact download running for a body we discard.
         if (resp.body && resp.body.cancel) resp.body.cancel();
@@ -1259,7 +1278,7 @@ function createBurnDriver(deps) {
       var entry = pickMp4Entry(entries);
       // The directory parsed cleanly and holds no mp4 — downloading the whole
       // archive would only reach the same answer more slowly.
-      if (!entry) throw new Error(t('burn.no_mp4'));
+      if (!entry) throw failure(t('burn.no_mp4'));
       // A deflated entry must never be streamed to disk; the buffered path
       // decompresses it.
       if (entry.method !== 0) return null;
@@ -1319,7 +1338,7 @@ function createBurnDriver(deps) {
           // A 200 here would be the whole ZIP, written as a broken mp4.
           if (resp.status !== 206 || !resp.body) {
             if (resp.body && resp.body.cancel) resp.body.cancel();
-            throw new Error(t('burn.range_ignored'));
+            throw failure(t('burn.range_ignored'));
           }
           return handle.createWritable().then(function(w) {
             return pumpToWritable(resp.body, w, function(loaded) {
@@ -1328,7 +1347,7 @@ function createBurnDriver(deps) {
           }).then(function() {
             // A write through the file handle shows in no downloads list.
             markBurnDownloaded();
-            showToast(t('burn.saved').replace('{name}', name));
+            showToast(t('burn.saved', { name: name }));
           });
         });
     });
@@ -1343,12 +1362,11 @@ function createBurnDriver(deps) {
   // minutes.
   function downloadBurnedBuffered(url, token, art, name) {
     if (art.size_in_bytes > BURN_MAX_DOWNLOAD_BYTES) {
-      throw new Error(t('burn.too_large')
-        .replace('{size}', (art.size_in_bytes / BURN_GB).toFixed(1)));
+      throw failure(t('burn.too_large', { size: (art.size_in_bytes / BURN_GB).toFixed(1) }));
     }
     return deps.fetch(url, { headers: { Authorization: 'Bearer ' + token } })
       .then(function(resp) {
-        if (!resp.ok) throw new Error(t('burn.download_failed').replace('{status}', resp.status));
+        if (!resp.ok) throw failure(t('burn.download_failed', { status: resp.status }));
         if (!resp.body || !resp.body.getReader) return resp.arrayBuffer().then(function(buf) {
           return new Uint8Array(buf);
         });
@@ -1397,8 +1415,8 @@ function createBurnDriver(deps) {
                       loaded: 0, total: 0 });
     return listRunArtifacts(github.api(), token, runId).then(function(arts) {
       var art = arts[0];
-      if (!art) throw new Error(t('burn.no_artifact'));
-      if (art.expired) throw new Error(t('burn.expired'));
+      if (!art) throw failure(t('burn.no_artifact'));
+      if (art.expired) throw failure(t('burn.expired'));
       var url = github.api() + '/actions/artifacts/' + art.id + '/zip';
       // Streaming needs a save dialog and a length to count the tail back from.
       if (!win.showSaveFilePicker || !art.size_in_bytes) {
@@ -1410,7 +1428,7 @@ function createBurnDriver(deps) {
       });
     }).catch(function(err) {
       // Into that row alone; if it is off screen the message waits with it.
-      burnRowErrors[runId] = (err && err.message) || String(err);
+      burnRowErrors[runId] = shownError(err);
       paintBurnRow(runId);
     }).then(function() {
       // Runs after a failure too: the catch above swallows the rejection.
@@ -1429,7 +1447,7 @@ function createBurnDriver(deps) {
           return w.write(blob).then(function() { return w.close(); });
         }).then(function() {
           markBurnDownloaded();
-          showToast(t('burn.saved').replace('{name}', name));
+          showToast(t('burn.saved', { name: name }));
         });
       }).catch(function(err) {
         // Cancelling the save dialog rejects with AbortError: not a failure, so
@@ -1520,7 +1538,7 @@ function createBurnDriver(deps) {
     spinner.hidden = h.status !== 'loading';
     var noteKey = h.status === 'error' ? h.errorKey
       : ((h.status === 'ready' && !h.entries.length) ? 'history.empty' : '');
-    note.textContent = noteKey ? t(noteKey) : '';
+    put(note, noteKey ? t(noteKey) : '');
     note.hidden = !noteKey;
     // Rebuilt rather than patched: everything a row shows lives outside it.
     list.innerHTML = '';
@@ -1603,45 +1621,44 @@ function createBurnDriver(deps) {
       downloading: !!(burnDownload && burnDownload.runId === runId),
       downloaded: !!(burnDownloaded && burnDownloaded.runId === runId)
     });
+    var when = deps.date(e.createdMs, historyWhenOptions(), HISTORY_WHEN_LOCALES);
     // Whose, only when it is someone else's: a 320px menu has no room to spare.
-    row.label.textContent = historyWhen(e.createdMs, deps.currentLang() === 'uk' ? 'uk-UA' : 'en-GB')
-      + (e.mine ? '' : ' · ' + e.actor);
-    var span = e.clip
-      ? formatClipTime(e.clip.startMs, { trimZeroMs: true }) + '–'
-        + formatClipTime(e.clip.endMs, { trimZeroMs: true })
-      : t('history.full');
-    row.detail.textContent = t('history.scale').replace('{n}', e.scalePct) + ' · ' + span
-      + (e.below ? ' · ' + t('history.below').replace('{frame}', belowFrameName(e.below.frame)) : '');
+    (e.mine ? t('fmt.value', { v: when }) : t('history.when_by', { when: when, actor: e.actor })).paint(row.label);
+    var parts = {
+      scale: t('history.scale', { n: e.scalePct }),
+      span: e.clip
+        ? formatClipTime(e.clip.startMs, { trimZeroMs: true }) + '–'
+          + formatClipTime(e.clip.endMs, { trimZeroMs: true })
+        : t('history.full')
+    };
+    if (e.below) parts.below = t('history.below', { frame: belowFrameName(e.below.frame) });
+    t(e.below ? 'history.detail_below' : 'history.detail', parts).paint(row.detail);
     var fresh = !!(burnJustFinished && burnJustFinished.requestId === e.requestId);
-    row.badge.textContent = fresh ? t('history.new') : '';
+    put(row.badge, fresh ? t('history.new') : '');
     row.badge.hidden = !fresh;
     row.button.disabled = s.disabled;
-    // The language toggle also rebuilds the rows (retranslateBurnPanel), which
-    // puts the empty title of a busy row back. The title is absent only while the
-    // bytes move: the label is a date, so this is what says what pressing does.
-    row.button.setAttribute('data-i18n-title', 'history.download');
-    row.button.title = s.disabled ? '' : t('history.download');
+    // The title is absent only while the bytes move: the label is a date, so
+    // this is what says what pressing does.
+    putAttr(row.button, 'title', s.disabled ? null : t('history.download'));
     if (s.state === 'downloading') {
       var d = burnDownload;
       var fraction = downloadFraction(d.loaded, d.total);
       // No length, no bar: a track stuck at zero for minutes reads as broken.
       row.track.hidden = fraction === null;
       row.track.setAttribute('aria-valuenow', String(Math.round((fraction || 0) * 100)));
-      row.track.setAttribute('data-i18n-aria-label', 'export.video_downloading');
-      row.track.setAttribute('aria-label', t('export.video_downloading'));
+      t('export.video_downloading').paintAttr(row.track, 'aria-label');
       row.fill.style.width = ((fraction || 0) * 100) + '%';
       row.meta.hidden = false;
-      row.meta.textContent = fraction === null
+      put(row.meta, fraction === null
         ? t('export.video_downloading')
-        : t('burn.downloaded').replace('{done}', megabytes(d.loaded))
-                              .replace('{total}', megabytes(d.total));
+        : t('burn.downloaded', { done: megabytes(d.loaded), total: megabytes(d.total) }));
     } else {
       row.track.hidden = true;
       row.meta.hidden = s.state !== 'downloaded';
-      row.meta.textContent = s.state === 'downloaded' ? t('export.video_downloaded') : '';
+      put(row.meta, s.state === 'downloaded' ? t('export.video_downloaded') : '');
     }
     var err = burnRowErrors[runId] || '';
-    row.error.textContent = err;
+    put(row.error, err);
     row.error.hidden = !err;
     // Written LAST, from what is actually on screen. Classes rather than CSS
     // :has(), so the node suite can see the decisions.
@@ -1875,13 +1892,12 @@ function createBurnDriver(deps) {
       || (key === 'clip.bad_end' && !v.endText);
     var shown = (typeof forced === 'string' && forced) || (quiet ? '' : key);
     var text = '';
-    if (shown === 'burn.wrong_lang') text = burnWrongLangText();
+    if (shown === 'burn.wrong_lang') text = burnWrongLang();
     else if (shown === 'clip.past_end') {
-      text = t('clip.past_end')
-        .replace('{duration}', formatClipTime(clipDurationMs || 0, { trimZeroMs: true }));
+      text = t('clip.past_end', { duration: formatClipTime(clipDurationMs || 0, { trimZeroMs: true }) });
     } else if (shown) text = t(shown);
-    // Written only when it changes: the line is a live region.
-    if (line.textContent !== text) line.textContent = text;
+    // The line is a live region.
+    putIfChanged(line, text);
     line.hidden = !text;
   }
 
@@ -1917,7 +1933,6 @@ function createBurnDriver(deps) {
     placeClipPanel: placeClipPanel,
     refreshBurnHistory: refreshBurnHistory,
     resumeBurnWatch: resumeBurnWatch,
-    retranslateBurnPanel: retranslateBurnPanel,
     setBurnBelow: setBurnBelow,
     setBurnFollowing: setBurnFollowing,
     setClipFromPlayer: setClipFromPlayer,

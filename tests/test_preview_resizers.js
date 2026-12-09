@@ -19,6 +19,9 @@ const SITE = path.join(__dirname, '..', 'site');
 const SRC = fs.readFileSync(path.join(SITE, MODULE), 'utf8');
 const HTML = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
 const { createPreviewResizers, previewTalkKey } = require('../site/js/preview_resizers');
+const { create: createI18n } = require('../site/js/i18n_msg');
+const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
 
 function fakeStyle() {
   const map = new Map();
@@ -163,7 +166,7 @@ function fakePage(opts = {}) {
     window,
     storage,
     talkKey: () => previewTalkKey(env.hash),
-    t: (key) => 'T(' + key + ')',
+    t: i18n.t,
   };
   page.css = (name) => root.style.getPropertyValue(name);
   page.byId = (id) => document.getElementById(id);
@@ -389,8 +392,8 @@ describe('maybeInstallResize', () => {
       assert.strictEqual(h.getAttribute('aria-orientation'), 'horizontal');
       assert.strictEqual(h.getAttribute('data-i18n-title'), titleKey);
       assert.strictEqual(h.getAttribute('data-i18n-aria-label'), titleKey);
-      assert.strictEqual(h.getAttribute('aria-label'), 'T(' + titleKey + ')');
-      assert.strictEqual(h.title, 'T(' + titleKey + ')');
+      assert.strictEqual(h.getAttribute('aria-label'), i18n.t(titleKey).plainText());
+      assert.strictEqual(h.getAttribute('title'), i18n.t(titleKey).plainText());
       assert.strictEqual(h.tabIndex, 0);
     }
   });
@@ -739,7 +742,8 @@ describe('fullscreen subtitle handle', () => {
     assert.strictEqual(h.className, 'fs-subs-resize');
     assert.strictEqual(h.getAttribute('role'), 'separator');
     assert.strictEqual(h.getAttribute('data-i18n-title'), 'preview.resize_subs');
-    assert.strictEqual(h.title, 'T(preview.resize_subs)');
+    assert.strictEqual(h.getAttribute('title'), 'Drag to resize the subtitles; double-click to reset');
+    assert.strictEqual(h.getAttribute('data-i18n-title'), 'preview.resize_subs');
     assert.strictEqual(h.tabIndex, 0);
   });
 

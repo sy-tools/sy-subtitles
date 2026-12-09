@@ -18,6 +18,9 @@ const TAG = '<script src="js/sync_player.js"></script>';
 const INSTANCE = 'js/sync_player_init.js';
 const APP = 'js/app.js';
 const { createSyncPlayer } = require('../site/js/sync_player');
+const { create: createI18n } = require('../site/js/i18n_msg');
+const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
 
 const API = ['init', 'destroy', 'toggle', 'show', 'hide', 'seek', 'invalidateHighlight',
   'isActive', 'isOpen', 'currentVideoSlug', 'currentTimeMs', '_binarySearchByMs', '_isFollowPaused'];
@@ -237,8 +240,9 @@ function fakePage(opts = {}) {
     reviewTalk: () => env.talk,
     alignedRows: () => env.rows,
     manifestTalks: () => env.manifestTalks,
-    t: (key) => 'T(' + key + ')',
-    showToast: (msg) => page.toasts.push(msg),
+    t: i18n.t,
+    // What a toast says is its message: the key is what the test names.
+    showToast: (msg) => page.toasts.push(msg.key),
     createVideoPlayer: (iframe, source) => {
       page.made.push({ iframe, source });
       if (opts.createThrows) throw new Error('Vimeo SDK unavailable');
@@ -438,8 +442,8 @@ describe('init', () => {
   it('shows the toggle, labelled to show the video', () => {
     const { page } = started();
     assert.strictEqual(page.btn.style.display, '');
-    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)');
-    assert.strictEqual(page.btn.title, 'T(title.show_video)');
+    assert.strictEqual(page.btn.textContent, '▶ Show video');
+    assert.strictEqual(page.btn.getAttribute('title'), 'Open player for synced editing');
     assert.strictEqual(page.btn.getAttribute('data-i18n'), 'btn.show_video');
     assert.strictEqual(page.btn.getAttribute('data-i18n-title'), 'title.show_video');
   });
@@ -574,13 +578,13 @@ describe('switching videos', () => {
     const storage = fakeStorage({ 'sy.sync_player.T.yt': JSON.stringify({ open: false, lastTime: 7000 }) });
     const { page, sp } = opened({ storage });
     timeupdate(page, 20);
-    assert.strictEqual(page.btn.textContent, 'T(btn.hide_video)');
+    assert.strictEqual(page.btn.textContent, '✕ Hide video');
     sp.destroy();
     sp.init('T', 'yt');
     assert.strictEqual(sp.currentVideoSlug(), 'yt');
     assert.strictEqual(sp.currentTimeMs(), 7000);
     assert.strictEqual(sp.isOpen(), false);
-    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)', 'no stale "Hide video" from the last video');
+    assert.strictEqual(page.btn.textContent, '▶ Show video', 'no stale "Hide video" from the last video');
     assert.deepStrictEqual(page.saved('T', 'main'), { open: true, lastTime: 20000 });
     for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 1, type);
     assert.strictEqual(page.docEv.count('keydown'), 1);
@@ -716,11 +720,12 @@ describe('show, hide, toggle', () => {
     assert.strictEqual(page.posters[0].container, page.mount);
     assert.strictEqual(page.posters[0].player, page.player());
     assert.strictEqual(page.posters[0].source, VIMEO);
-    assert.deepStrictEqual(page.posters[0].env, { label: 'T(preview.play_video)' });
+    assert.deepStrictEqual(Object.keys(page.posters[0].env), ['label']);
+    assert.strictEqual(page.posters[0].env.label.key, 'preview.play_video');
     assert.ok(!page.bar.hasAttribute('hidden'));
     assert.strictEqual(sp.isOpen(), true);
-    assert.strictEqual(page.btn.textContent, 'T(btn.hide_video)');
-    assert.strictEqual(page.btn.title, 'T(title.hide_video)');
+    assert.strictEqual(page.btn.textContent, '✕ Hide video');
+    assert.strictEqual(page.btn.getAttribute('title'), 'Hide player');
     assert.strictEqual(page.btn.getAttribute('data-i18n'), 'btn.hide_video');
     assert.strictEqual(page.btn.getAttribute('data-i18n-title'), 'title.hide_video');
     assert.deepStrictEqual(page.saved(), { open: true, lastTime: 0 });
@@ -761,7 +766,7 @@ describe('show, hide, toggle', () => {
     assert.ok(page.bar.hasAttribute('hidden'));
     assert.strictEqual(sp.isOpen(), false);
     assert.deepStrictEqual(page.player().calls, [['pause']]);
-    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)');
+    assert.strictEqual(page.btn.textContent, '▶ Show video');
     assert.deepStrictEqual(page.saved(), { open: false, lastTime: 0 });
   });
 
@@ -795,7 +800,7 @@ describe('show, hide, toggle', () => {
       const { page, sp } = opened(opts, slug);
       assert.strictEqual(sp.isOpen(), false);
       assert.strictEqual(page.made.length, 0);
-      assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
+      assert.deepStrictEqual(page.toasts, ['toast.player_unavailable']);
       assert.strictEqual(page.saved('T', slug).open, false);
       assert.ok(page.bar.hasAttribute('hidden'));
       assert.strictEqual(page.warnings.length, 1);
@@ -807,7 +812,7 @@ describe('show, hide, toggle', () => {
     const { page, sp } = opened({ createThrows: true });
     assert.strictEqual(sp.isOpen(), false);
     assert.deepStrictEqual(page.mount.children, []);
-    assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
+    assert.deepStrictEqual(page.toasts, ['toast.player_unavailable']);
     assert.strictEqual(page.warnings[0][0], '[SyncPlayer] player init error:');
   });
 
@@ -820,8 +825,8 @@ describe('show, hide, toggle', () => {
     assert.deepStrictEqual(page.mount.children, []);
     assert.ok(page.bar.hasAttribute('hidden'));
     assert.strictEqual(sp.isOpen(), false);
-    assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
-    assert.strictEqual(page.btn.textContent, 'T(btn.show_video)');
+    assert.deepStrictEqual(page.toasts, ['toast.player_unavailable']);
+    assert.strictEqual(page.btn.textContent, '▶ Show video');
     assert.strictEqual(page.saved('T', 'yt').open, false);
     sp.show();
     assert.strictEqual(page.made.length, 2);
@@ -834,7 +839,7 @@ describe('show, hide, toggle', () => {
     assert.deepStrictEqual(p.calls, [['destroy']]);
     assert.ok(page.bar.hasAttribute('hidden'));
     assert.strictEqual(sp.isOpen(), false);
-    assert.deepStrictEqual(page.toasts, ['T(toast.player_unavailable)']);
+    assert.deepStrictEqual(page.toasts, ['toast.player_unavailable']);
   });
 
   it('a Vimeo player is not waited on: its own error shows in the iframe', async () => {

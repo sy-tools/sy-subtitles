@@ -82,9 +82,11 @@ describe('the review pick', () => {
 
   it('says which of its options spell the talk title out', () => {
     const html = pageWithOwnCode();
-    assert.match(html, /'<option value="transcript" data-repeats-name>' \+ esc\(talk\.title/);
-    assert.match(html, /'<option value="findings" data-repeats-name'[^\n]*\n[^\n]*esc\(talk\.title/);
-    assert.doesNotMatch(html, /<option value="srt"[^>]*data-repeats-name/);
+    assert.match(html,
+      /name: talk\.title \|\| talkId, mode: t\('review\.mode_transcript'\) \}\)\s*\.html\('option', \{ value: 'transcript', 'data-repeats-name': true \}\)/);
+    assert.match(html,
+      /name: talk\.title \|\| talk\.id, mode: t\('review\.mode_findings'\) \}\)\s*\.html\('option', \{ value: 'findings', 'data-repeats-name': true[,\s]/);
+    assert.doesNotMatch(html, /value: 'srt'[^}]*data-repeats-name/);
   });
 
   it('marks its title again wherever the chosen option is set', () => {

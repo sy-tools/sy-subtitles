@@ -108,6 +108,7 @@ var SHELL_ASSETS = [
   'js/transcript_text.js',
   'js/pipeline_view.js',
   'js/i18n_strings.js',
+  'js/i18n_msg.js',
   'js/preview_resizers.js',
   'js/sync_player.js',
   'js/burn_driver.js',

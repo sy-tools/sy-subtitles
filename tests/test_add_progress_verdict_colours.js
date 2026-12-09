@@ -1,11 +1,12 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const { deriveStages, renderProgress, progressPageTitle, PROGRESS_FIXTURES } = require('../site/js/add_progress');
-const { I18N } = require('../site/js/i18n_strings');
+const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const { create: createI18n } = require('../site/js/i18n_msg');
 const { esc, safeHref } = require('../site/js/html_escape');
 
 const fx = (name) => PROGRESS_FIXTURES[name];
-const t = (k) => (I18N.uk[k] !== undefined ? I18N.uk[k] : k);
+const t = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true }).t;
 const withVerdict = (name, verdict) => {
   const s = fx(name).snapshot;
   return Object.assign({}, s, { record: Object.assign({}, s.record, { verdict }) });

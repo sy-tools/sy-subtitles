@@ -105,22 +105,28 @@ function fetchSourceCheckReport(url, fetchImpl) {
     .catch(function () { return null; });
 }
 
+// Every piece of text here is an i18n message (o.t), written with its key on
+// the node, so a language switch redraws the pane in place: nothing is
+// rendered again, and a comment being typed keeps its caret.
+
 function _lineLabel(row, t) {
   if (row.line === null) return t('src_findings.line_unknown');
-  if (row.lineEnd !== null) return t('src_findings.lines').replace('{a}', row.line).replace('{b}', row.lineEnd);
-  return t(row.kind === 'not_in_transcript' ? 'src_findings.near_line' : 'src_findings.line').replace('{n}', row.line);
+  if (row.lineEnd !== null) return t('src_findings.lines', { a: row.line, b: row.lineEnd });
+  return t(row.kind === 'not_in_transcript' ? 'src_findings.near_line' : 'src_findings.line', { n: row.line });
 }
 
 // For a passage no video carries, the time is where it was looked for.
-function _timeLabel(row, t) {
-  if (row.atMs === null || row.video === null) return t('src_findings.no_time');
+function _timeHtml(row, o) {
+  var cls = { class: 'src-finding__time' };
+  if (row.atMs === null || row.video === null) return o.t('src_findings.no_time').html('span', cls);
   var at = row.video + ' · ' + row.clock;
-  return row.kind === 'not_in_video' ? t('src_findings.expected_at') + ' ' + at : at;
+  if (row.kind === 'not_in_video') return o.t('src_findings.expected_at', { at: at }).html('span', cls);
+  return '<span class="src-finding__time">' + o.esc(at) + '</span>';
 }
 
 function _acceptedByHtml(row, o) {
   var login = row.acceptedBy && row.acceptedBy.login;
-  return login ? ' · ' + o.esc(o.t('src_accept.by').replace('{login}', login)) : '';
+  return login ? ' · ' + o.t('src_accept.by', { login: login }).html() : '';
 }
 
 function _findingInnerHtml(row, o) {
@@ -128,24 +134,27 @@ function _findingInnerHtml(row, o) {
   var witnessKey = SOURCE_FINDING_WITNESS_KEYS[row.witness];
   var witness = witnessKey ? t(witnessKey) : String(row.witness || '');
   var inner = '<span class="src-finding__meta">'
-    + '<span class="src-finding__kind src-finding__kind--' + esc(row.kind) + '">' + esc(t('src_findings.kind_' + row.kind)) + '</span>'
-    + '<span class="src-finding__line">' + esc(_lineLabel(row, t)) + '</span>'
-    + '<span class="src-finding__time">' + esc(_timeLabel(row, t)) + '</span>'
+    + t('src_findings.kind_' + row.kind).html('span', { class: 'src-finding__kind src-finding__kind--' + row.kind })
+    + _lineLabel(row, t).html('span', { class: 'src-finding__line' })
+    + _timeHtml(row, o)
     + '</span>'
     + '<span class="src-finding__quote">' + esc(row.text) + '</span>'
-    + '<span class="src-finding__witness">' + esc(t('src_findings.witness').replace('{w}', witness))
-    + (row.accepted !== null ? ' · ' + esc(t('src_findings.declared_as').replace('{r}', row.accepted)) + _acceptedByHtml(row, o) : '')
+    + '<span class="src-finding__witness">' + t('src_findings.witness', { w: witness }).html()
+    + (row.accepted !== null ? ' · ' + t('src_findings.declared_as', { r: row.accepted }).html() + _acceptedByHtml(row, o) : '')
     + '</span>';
   if (!row.seekable) return '<div class="src-finding">' + inner + '</div>';
   return '<button type="button" class="src-finding src-finding--seek" data-seek-video="' + esc(row.video)
-    + '" data-seek-ms="' + row.atMs + '" title="' + esc(t('src_findings.seek_title')) + '">' + inner + '</button>';
+    + '" data-seek-ms="' + row.atMs + '"' + t('src_findings.seek_title').attr('title') + '>' + inner + '</button>';
 }
 
-function _prLinkHtml(pr, o) {
+// The package's PR as a message: a link where GitHub gave an address that may
+// be one, its number alone otherwise. '' while there is no PR.
+function _prMsg(pr, o) {
   if (!pr) return '';
-  var label = o.esc(o.t('src_accept.pr').replace('{n}', pr.number));
-  var href = o.safeHref(pr.html_url || '');
-  return href ? '<a href="' + href + '" target="_blank" rel="noopener">' + label + '</a>' : label;
+  var url = pr.html_url || '';
+  return o.safeHref(url)
+    ? o.t('src_accept.pr_link', { href: url, n: pr.number })
+    : o.t('src_accept.pr', { n: pr.number });
 }
 
 // The offer a writer gets on a row: accept an open finding, revoke an
@@ -170,14 +179,14 @@ function _acceptItemHtml(row, o) {
   var checked = !locked && draft.selected && draft.action === offer.action;
   var pick = '<label class="src-finding__pick"><input type="checkbox" data-accept-key="' + esc(key)
     + '" data-accept-action="' + offer.action + '"' + (checked ? ' checked' : '') + (locked || !offer.ok ? ' disabled' : '')
-    + (offer.why ? ' title="' + esc(t('src_accept.why_' + offer.why)) + '"' : '') + '> <span>'
-    + esc(t('src_accept.pick_' + offer.action)) + '</span></label>';
+    + (offer.why ? t('src_accept.why_' + offer.why).attr('title') : '') + '> '
+    + t('src_accept.pick_' + offer.action).html('span') + '</label>';
   var comment = checked && offer.action === 'accept'
-    ? '<textarea class="src-finding__comment" rows="2" data-comment-key="' + esc(key) + '" placeholder="'
-      + esc(t('src_accept.comment_placeholder')) + '">' + esc(draft.comment) + '</textarea>'
+    ? '<textarea class="src-finding__comment" rows="2" data-comment-key="' + esc(key) + '"'
+      + t('src_accept.comment_placeholder').attr('placeholder') + '>' + esc(draft.comment) + '</textarea>'
     : '';
   var inflight = locked && a.lock.pr
-    ? '<span class="src-finding__inflight">' + esc(t('src_accept.inflight').replace('{pr}', t('src_accept.pr').replace('{n}', a.lock.pr.number))) + '</span>'
+    ? t('src_accept.inflight', { pr: t('src_accept.pr', { n: a.lock.pr.number }) }).html('span', { class: 'src-finding__inflight' })
     : '';
   return '<li class="src-finding-item' + (locked ? ' is-locked' : '') + '">' + pick + inner + comment + inflight + '</li>';
 }
@@ -192,9 +201,7 @@ var _LOCKING = ['unknown', 'open', 'merged_waiting'];
 
 // One flex item for the sentence: the card's gap would otherwise open between
 // a link and the full stop after it.
-function _lockText(html) {
-  return '<span class="src-accept-lock__text">' + html + '</span>';
-}
+var _LOCK_TEXT = { class: 'src-accept-lock__text' };
 
 // The three things a package waits on, in order; each state says how far it got.
 var _STEPS = ['src_accept.step_pr', 'src_accept.step_merge', 'src_accept.step_check'];
@@ -210,7 +217,7 @@ var _BUSY = ['sending', 'open', 'merged_waiting'];
 function _stepsHtml(state, o) {
   return '<ol class="src-accept-steps">' + _STEPS.map(function (key, i) {
     var mark = _STEP_MARKS[state][i];
-    return '<li class="src-accept-step' + (mark ? ' is-' + mark : '') + '">' + o.esc(o.t(key)) + '</li>';
+    return o.t(key).html('li', { class: 'src-accept-step' + (mark ? ' is-' + mark : '') });
   }).join('') + '</ol>';
 }
 
@@ -221,40 +228,51 @@ function renderSourceAcceptStatus(view, o) {
   if (!a) return '';
   var t = o.t, esc = o.esc, lock = a.lock || { state: 'free' };
   var state = a.sending ? 'sending' : lock.state;
-  var link = _prLinkHtml(lock.pr, o);
+  var pr = { pr: _prMsg(lock.pr, o) };
   var head;
   if (state === 'sending') {
-    head = _lockText(esc(t('src_accept.sending_title')));
+    head = t('src_accept.sending_title').html('span', _LOCK_TEXT);
   } else if (state === 'open') {
-    head = _lockText(esc(t('src_accept.lock_open')).replace('{pr}', link)) + ' <button type="button" class="btn btn--ghost btn--sm" data-accept-cancel>'
-      + esc(t(a.cancelArmed ? 'src_accept.cancel_confirm' : 'src_accept.cancel')) + '</button>';
+    head = t('src_accept.lock_open', pr).html('span', _LOCK_TEXT) + ' '
+      + t(a.cancelArmed ? 'src_accept.cancel_confirm' : 'src_accept.cancel')
+        .html('button', { type: 'button', class: 'btn btn--ghost btn--sm', 'data-accept-cancel': true });
   } else if (state === 'merged_waiting') {
-    head = _lockText(esc(t('src_accept.lock_merged')).replace('{pr}', link));
+    head = t('src_accept.lock_merged', pr).html('span', _LOCK_TEXT);
   } else if (state === 'check_fell') {
-    var run = lock.run && o.safeHref(lock.run.href || '');
-    head = _lockText(esc(t('src_accept.lock_fell'))
-      + (run ? ' <a href="' + run + '" target="_blank" rel="noopener">' + esc(t('src_accept.lock_fell_run')) + '</a>' : ''));
+    var runUrl = (lock.run && lock.run.href) || '';
+    head = '<span class="src-accept-lock__text">' + t('src_accept.lock_fell').html()
+      + (o.safeHref(runUrl)
+        ? ' ' + t('src_accept.lock_fell_run').html('a', { href: runUrl, target: '_blank', rel: 'noopener' }) : '')
+      + '</span>';
   } else if (state === 'closed' && a.showClosed) {
-    head = _lockText(esc(t('src_accept.lock_closed')).replace('{pr}', link));
+    head = t('src_accept.lock_closed', pr).html('span', _LOCK_TEXT);
   } else {
     return '';
   }
   var busy = _BUSY.indexOf(state) !== -1;
   return '<div class="src-accept-lock src-accept-lock--' + esc(state) + (busy ? ' is-busy' : '') + '" role="status">'
     + '<div class="src-accept-lock__head">' + head + '</div>' + _stepsHtml(state, o)
-    + (busy ? '<p class="src-accept-lock__note">' + esc(t('src_accept.affects')) + '</p>' : '') + '</div>';
+    + (busy ? t('src_accept.affects').html('p', { class: 'src-accept-lock__note' }) : '') + '</div>';
 }
 
 function _sendHtml(a, o) {
   var cls = 'btn btn--primary btn--sm';
   if (a.sending) {
-    return '<button type="button" class="' + cls + ' btn--busy" data-accept-send aria-disabled="true" aria-busy="true">'
-      + o.esc(o.t(a.sending)) + '</button>';
+    return o.t(a.sending).html('button', { type: 'button', class: cls + ' btn--busy', 'data-accept-send': true,
+      'aria-disabled': 'true', 'aria-busy': 'true' });
   }
   var pkg = a.pkg;
   var blocked = !pkg.keys.length || pkg.missingComment.length || _LOCKING.indexOf((a.lock || {}).state) !== -1;
-  return '<button type="button" class="' + cls + '" data-accept-send' + (blocked ? ' disabled' : '') + '>'
-    + o.esc(o.t('src_accept.send').replace('{n}', pkg.keys.length)) + '</button>';
+  return o.t('src_accept.send', { n: pkg.keys.length })
+    .html('button', { type: 'button', class: cls, 'data-accept-send': true, disabled: !!blocked });
+}
+
+// What went wrong with a package: a message of the page's, or GitHub's own
+// words, which have no key.
+function _errorHtml(error, o) {
+  var attrs = { class: 'src-accept-bar__note src-accept-bar__error', role: 'alert' };
+  if (typeof error.html === 'function') return error.html('p', attrs);
+  return '<p class="' + attrs.class + '" role="alert">' + o.esc(error) + '</p>';
 }
 
 // The bar stands on its own so the page can repaint it alone: repainting the
@@ -266,19 +284,19 @@ function renderSourceAcceptBar(view, o) {
   var picked = pkg.keys.length + pkg.missingComment.length;
   if (!picked && !a.error) return '';
   var html = '<div class="src-accept-bar">';
-  if (a.error) html += '<p class="src-accept-bar__note src-accept-bar__error" role="alert">' + esc(a.error) + '</p>';
+  if (a.error) html += _errorHtml(a.error, o);
   if (picked) {
     html += '<div class="src-accept-bar__row">'
-      + '<input type="text" class="src-accept-bar__fill" data-accept-fill value="' + esc(a.fillText || '') + '" placeholder="'
-      + esc(t('src_accept.fill_placeholder')) + '">'
-      + '<button type="button" class="btn btn--ghost btn--sm" data-accept-fill-apply>' + esc(t('src_accept.fill_apply')) + '</button>'
+      + '<input type="text" class="src-accept-bar__fill" data-accept-fill value="' + esc(a.fillText || '') + '"'
+      + t('src_accept.fill_placeholder').attr('placeholder') + '>'
+      + t('src_accept.fill_apply').html('button', { type: 'button', class: 'btn btn--ghost btn--sm', 'data-accept-fill-apply': true })
       + _sendHtml(a, o) + '</div>';
     if (pkg.missingComment.length) {
-      html += '<p class="src-accept-bar__note">' + esc(t('src_accept.missing').replace('{n}', pkg.missingComment.length)) + '</p>';
+      html += t('src_accept.missing', { n: pkg.missingComment.length }).html('p', { class: 'src-accept-bar__note' });
     }
     if (pkg.reopens.length) {
-      html += '<div class="src-accept-bar__note">' + esc(t('src_accept.reopens')) + '<ul>'
-        + pkg.reopens.map(function (r) { return '<li>' + esc(_lineLabel(r, t)) + ' · ' + esc(r.text) + '</li>'; }).join('')
+      html += '<div class="src-accept-bar__note">' + t('src_accept.reopens').html() + '<ul>'
+        + pkg.reopens.map(function (r) { return '<li>' + _lineLabel(r, t).html() + ' · ' + esc(r.text) + '</li>'; }).join('')
         + '</ul></div>';
     }
   }
@@ -289,8 +307,8 @@ function _listHtml(rows, o) {
   return '<ol class="src-findings__list">' + rows.map(function (r) { return _findingHtml(r, o); }).join('') + '</ol>';
 }
 
-function _noteHtml(text, esc) {
-  return '<p class="src-findings__note">' + esc(text) + '</p>';
+function _noteHtml(message) {
+  return message.html('p', { class: 'src-findings__note' });
 }
 
 function _bulletsHtml(items, esc) {
@@ -299,45 +317,47 @@ function _bulletsHtml(items, esc) {
 
 function _bodyHtml(view, o) {
   var t = o.t, esc = o.esc;
-  if (view.status === 'loading') return _noteHtml(t('src_findings.loading'), esc);
-  if (view.status === 'error') return _noteHtml(t('src_findings.load_error'), esc);
+  var section = { class: 'src-findings__section' };
+  if (view.status === 'loading') return _noteHtml(t('src_findings.loading'));
+  if (view.status === 'error') return _noteHtml(t('src_findings.load_error'));
   if (view.status === 'pending') {
     var fell = o.run && (o.run.state === 'failed' || o.run.state === 'cancelled');
-    return _noteHtml(t(fell ? 'src_findings.run_' + o.run.state : 'src_findings.pending'), esc);
+    return _noteHtml(t(fell ? 'src_findings.run_' + o.run.state : 'src_findings.pending'));
   }
-  if (view.status === 'failed') return _noteHtml(t('src_findings.failed'), esc) + _bulletsHtml(view.reasons, esc);
+  if (view.status === 'failed') return _noteHtml(t('src_findings.failed')) + _bulletsHtml(view.reasons, esc);
   var html = view.open.length
-    ? _noteHtml(t('src_findings.open').replace('{n}', view.open.length), esc) + _listHtml(view.open, o)
-    : _noteHtml(t('src_findings.clean'), esc);
+    ? _noteHtml(t('src_findings.open', { n: view.open.length })) + _listHtml(view.open, o)
+    : _noteHtml(t('src_findings.clean'));
   if (view.notes.length) {
-    html += '<h3 class="src-findings__section">' + esc(t('src_findings.notes')) + '</h3>' + _bulletsHtml(view.notes, esc);
+    html += t('src_findings.notes').html('h3', section) + _bulletsHtml(view.notes, esc);
   }
   if (view.declared.length) {
-    html += '<h3 class="src-findings__section">' + esc(t('src_findings.declared').replace('{n}', view.declared.length))
-      + '</h3>' + _listHtml(view.declared, o);
+    html += t('src_findings.declared', { n: view.declared.length }).html('h3', section) + _listHtml(view.declared, o);
   }
   if (view.wording.length) {
-    html += '<details class="src-findings__wording"><summary>' + esc(t('src_findings.wording').replace('{n}', view.wording.length))
-      + '</summary>' + _listHtml(view.wording, o) + '</details>';
+    html += '<details class="src-findings__wording">' + t('src_findings.wording', { n: view.wording.length }).html('summary')
+      + _listHtml(view.wording, o) + '</details>';
   }
   return html;
 }
 
 var SOURCE_FINDING_MARKED = ['clean', 'attention', 'failed', 'pending'];
 
-// o: {t, esc, safeHref, repo, talkId, run}. The verdict mark is plain here:
-// on the card face it links to this very pane. A pending one links the run
-// behind it (js/source_check_view.js sourceCheckRun).
+// o: {t, esc, safeHref, repo, talkId, run, accept}; t(key, args) is the i18n
+// message, and accept.error is one too, or GitHub's own words as a string.
+// The verdict mark is plain here: on the card face it links to this very
+// pane. A pending one links the run behind it (js/source_check_view.js
+// sourceCheckRun).
 function renderSourceFindings(view, o) {
   var head = '';
   if (SOURCE_FINDING_MARKED.indexOf(view.status) !== -1) {
     head += _scv.renderSourceCheckMark(o.talkId, view.status, view.noSrt, o.t, o.esc, o.safeHref, false, o.run);
   }
-  var href = view.status === 'pending' || view.status === 'loading'
-    ? '' : o.safeHref(_scv.sourceCheckReportUrl(o.repo, o.talkId));
-  if (href) {
-    head += '<a class="src-findings__report" href="' + href + '" target="_blank" rel="noopener">'
-      + o.esc(o.t('src_findings.report')) + '</a>';
+  var reportUrl = view.status === 'pending' || view.status === 'loading'
+    ? '' : _scv.sourceCheckReportUrl(o.repo, o.talkId);
+  if (o.safeHref(reportUrl)) {
+    head += o.t('src_findings.report')
+      .html('a', { class: 'src-findings__report', href: reportUrl, target: '_blank', rel: 'noopener' });
   }
   var body = _bodyHtml(view, o);
   var status = '';

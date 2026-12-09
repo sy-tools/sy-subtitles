@@ -38,8 +38,8 @@ def test_a_failed_index_load_says_the_talk_list_failed_not_a_transcript(server, 
     goto_spa(page, server)
     page.wait_for_selector("#index-status.status-error", timeout=15000)
     text = page.locator("#index-status-text").text_content()
-    assert text.startswith(page.evaluate("t('index.load_error').split('{err}')[0]"))
-    assert not text.startswith(page.evaluate("t('review.load_error').split('{err}')[0]"))
+    assert text.startswith(page.evaluate("t('index.load_error').plainText().split('{err}')[0]"))
+    assert not text.startswith(page.evaluate("t('review.load_error').plainText().split('{err}')[0]"))
 
 
 @pytest.mark.mobile

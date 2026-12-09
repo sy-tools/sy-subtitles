@@ -12,9 +12,9 @@ var burnDriver = (function() {
     previewState: function() { return previewState; },
     editSync: function() { return editSync; },
     manifest: function() { return manifest; },
-    currentLang: function() { return currentLang; },
-    t: function(key) { return t(key); },
-    pluralFor: function(n, key) { return pluralFor(n, key); },
+    t: function(key, args) { return t(key, args); },
+    plural: function(n, key) { return plural(n, key); },
+    date: function(ms, options, locales) { return i18n.date(ms, options, locales); },
     showToast: function(msg) { return showToast(msg); },
     confirm: function(opts) { return SPA.confirm(opts); },
     ghWriteUser: function() { return ghWriteUser(); },
@@ -46,7 +46,6 @@ var openClipPanel = burnDriver.openClipPanel;
 var placeClipPanel = burnDriver.placeClipPanel;
 var refreshBurnHistory = burnDriver.refreshBurnHistory;
 var resumeBurnWatch = burnDriver.resumeBurnWatch;
-var retranslateBurnPanel = burnDriver.retranslateBurnPanel;
 var setBurnBelow = burnDriver.setBurnBelow;
 var setBurnFollowing = burnDriver.setBurnFollowing;
 var setClipFromPlayer = burnDriver.setClipFromPlayer;

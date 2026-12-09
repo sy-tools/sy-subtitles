@@ -151,16 +151,16 @@ function isRunActive(run) {
   return s === 'queued' || s === 'running';
 }
 
-// safeHref returns the URL already escaped for an attribute, or '' when unsafe.
-function runChipHtml(run, esc, labelFor, safeHref) {
+// labelFor(state) gives the state's i18n message. safeHref returns '' for a
+// URL that must not be linked; the message escapes the one it is given.
+function runChipHtml(run, labelFor, safeHref) {
   var state = runState(run);
   if (!state) return '';
   var cls = 'pipe-run pipe-run--' + state;
-  var href = safeHref(run.html_url || '');
-  var text = esc(labelFor(state));
-  return href
-    ? '<a class="' + cls + '" target="_blank" rel="noopener" href="' + href + '">' + text + '</a>'
-    : '<span class="' + cls + '">' + text + '</span>';
+  var label = labelFor(state);
+  return safeHref(run.html_url || '')
+    ? label.html('a', { class: cls, target: '_blank', rel: 'noopener', href: run.html_url })
+    : label.html('span', { class: cls });
 }
 
 // GitHub lists a dispatched run a few seconds after accepting it, so a re-list
