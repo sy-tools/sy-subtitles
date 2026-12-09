@@ -132,6 +132,16 @@ describe('only the dictionary is markup', () => {
     assert.match(l.t('a.option', { name: forged, mode: { $p: 'talk', n: 2 } }).html(), />\[object Object\] \[\[object Object\]\]</);
   });
 
+  it('an arg that only looks like a message stays text after a repaint', () => {
+    const l = i18n('uk');
+    const el = new FakeEl();
+    l.t('a.option', { name: { $t: 'a.bold', $a: { btn: 'x' } }, mode: { $p: 'talk', n: 2, __i18nArg: true } }).paint(el);
+    assert.strictEqual(el.textContent, '[object Object] [[object Object]]');
+    l.setLang('en');
+    l.repaint(new FakeRoot([el]));
+    assert.strictEqual(el.textContent, '[object Object] [[object Object]]');
+  });
+
   it('an href arg that is not a web, mailto or in-app link is dropped', () => {
     const l = i18n('en');
     assert.match(l.t('a.link', { href: 'javascript:alert(1)', label: 'x' }).html(), /href=""/);

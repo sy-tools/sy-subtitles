@@ -22,7 +22,6 @@ var I18nMsg = (function () {
     'startsWith', 'endsWith', 'toLowerCase', 'toUpperCase', 'charAt', 'concat', 'match', 'padStart',
     'padEnd', 'localeCompare', 'repeat'];
   var BRAND = '__i18nMsg';
-  var ARG = '__i18nArg';
   var SAFE_HREF = /^(https?:\/\/|#|mailto:|\/(?!\/))/i;
 
   function esc(s) {
@@ -60,10 +59,11 @@ var I18nMsg = (function () {
     }
     function template(key) { var v = lookup(key); return v === null ? key : v; }
 
-    // Plurals and dates are marked by the layer that made them; an object
-    // from data that merely looks like one is text.
+    // Plurals and dates are known by identity to the layer that made them: an
+    // object from data that looks like one, marker field and all, is text.
+    var madeArgs = new WeakSet();
     function made(obj) {
-      Object.defineProperty(obj, ARG, { value: true });
+      madeArgs.add(obj);
       return obj;
     }
 
@@ -78,7 +78,7 @@ var I18nMsg = (function () {
     function resolve(v, asHtml) {
       if (isMsg(v)) return asHtml ? v.inner() : v.plainText();
       var s;
-      var ours = !!(v && typeof v === 'object' && v[ARG]);
+      var ours = !!(v && typeof v === 'object' && madeArgs.has(v));
       if (ours && v.$p !== undefined) {
         var forms = (plurals[lang] && plurals[lang][v.$p]) || (plurals.en && plurals.en[v.$p]) || { one: v.$p, many: v.$p };
         s = pluralWord(lang, v.n, forms);
@@ -110,7 +110,20 @@ var I18nMsg = (function () {
       return out;
     }
 
-    function argsJson(args) { return args ? JSON.stringify(args) : null; }
+    // What the stamp keeps of an arg: a message, plural or date the layer made,
+    // or else the text it reads as now. An object from data written as is would
+    // be read back by repaint() as a message, and render as one.
+    function stampable(v) {
+      if (isMsg(v)) return v.args ? { $t: v.key, $a: stampArgs(v.args) } : { $t: v.key };
+      if (v && typeof v === 'object') return madeArgs.has(v) ? v : String(v);
+      return v;
+    }
+    function stampArgs(args) {
+      var out = {};
+      Object.keys(args).forEach(function (k) { out[k] = stampable(args[k]); });
+      return out;
+    }
+    function argsJson(args) { return args ? JSON.stringify(stampArgs(args)) : null; }
 
     function stamp(el, attrName, msg) {
       el.setAttribute(attrName, msg.key);
