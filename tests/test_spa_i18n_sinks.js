@@ -96,6 +96,19 @@ describe('a node that shows a message at one time and plain text at another', ()
   });
 });
 
+describe('an operator card button', () => {
+  it('takes a message, or a package file name as it is', () => {
+    const p = page('en');
+    const opButton = run(PAINTERS + '\n' + fn('opButton'), { I18nMsg, document: p.document }, 'opButton');
+    const file = opButton('op-file-btn', 'btn--ghost', 'transcript_uk.txt');
+    assert.strictEqual(file.textContent, 'transcript_uk.txt');
+    assert.strictEqual(file.getAttribute('data-i18n'), null);
+    const close = p.body.appendChild(opButton('op-close-btn', 'btn--issue', p.t('op.sent_close')));
+    p.switchTo('uk');
+    assert.strictEqual(close.textContent, I18N.uk['op.sent_close']);
+  });
+});
+
 describe('the toast', () => {
   function toast(p) {
     return run(PAINTERS + fn('showToast'),

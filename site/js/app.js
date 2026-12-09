@@ -6196,7 +6196,7 @@ function opButton(cls, variant, label) {
   var b = document.createElement('button');
   b.type = 'button';
   b.className = 'btn btn--sm ' + variant + ' ' + cls;
-  label.paint(b);
+  paintText(b, label);
   return b;
 }
 
