@@ -8,6 +8,7 @@ const { renderStatusBadge, renderPipelineDAG } = require('../site/js/pipeline_vi
 
 const { create: createI18n } = require('../site/js/i18n_msg');
 const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const { visibleText } = require('./visible_text');
 const t = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true }).t;
 
 const REPO = 'sy-tools/sy-subtitles';
@@ -15,8 +16,7 @@ const REPO = 'sy-tools/sy-subtitles';
 // The words of a message as the dictionary has them.
 const en = (key) => I18N.en[key];
 // What the reader sees: the markup without its tags.
-const shown = (html) => html.replace(/<[^>]*>/g, '')
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const shown = visibleText;
 const attr = (html, name) => {
   const m = html.match(new RegExp(' ' + name + '="([^"]*)"'));
   return m ? m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&') : null;

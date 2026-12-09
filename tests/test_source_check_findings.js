@@ -51,12 +51,12 @@ function report(tk, over) {
 
 const { create: createI18n } = require('../site/js/i18n_msg');
 const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const { visibleText } = require('./visible_text');
 const newI18n = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'en', strict: true });
 const t = newI18n().t;
 
 // What the reader sees: the markup without its tags.
-const shown = (html) => html.replace(/<[^>]*>/g, '')
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const shown = visibleText;
 // The keys the markup carries, in the order they are written.
 const keys = (html) => [...html.matchAll(/ data-i18n="([^"]+)"/g)].map((m) => m[1]);
 

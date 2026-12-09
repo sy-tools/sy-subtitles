@@ -12,6 +12,7 @@ const path = require('node:path');
 
 const I18nMsg = require('../site/js/i18n_msg');
 const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const { visibleText } = require('./visible_text');
 
 const APP = fs.readFileSync(path.join(__dirname, '..', 'site', 'js', 'app.js'), 'utf8');
 
@@ -37,7 +38,7 @@ class El {
   get textContent() { return this.text; }
   set textContent(v) { this.text = String(v); this.html = null; this.children = []; }
   get innerHTML() { return this.html === null ? this.text : this.html; }
-  set innerHTML(v) { this.html = String(v); this.text = this.html.replace(/<[^>]*>/g, ''); this.children = []; }
+  set innerHTML(v) { this.html = String(v); this.text = visibleText(this.html); this.children = []; }
   getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; }
   setAttribute(n, v) { this.attrs[n] = String(v); }
   removeAttribute(n) { delete this.attrs[n]; }
@@ -243,13 +244,14 @@ describe('the preferences menu', () => {
 });
 
 describe('text the screens compose from a message and a value', () => {
-  const visible = (markup) => markup.replace(/<[^>]*>/g, '');
+  const visible = visibleText;
 
   it('a review mode option names the talk and its mode, and keeps what marks it', () => {
     const p = page('en');
     const option = run(fn('findingsOptionHtml'), { t: p.t }, 'findingsOptionHtml');
     const markup = option({ id: 'x', title: 'Talk <1>' }, true);
-    assert.strictEqual(visible(markup), 'Talk &lt;1&gt; [EN source check]');
+    assert.strictEqual(visible(markup), 'Talk <1> [EN source check]');
+    assert.match(markup, />Talk &lt;1&gt; \[EN source check\]</);
     assert.match(markup, /^<option data-i18n="review\.mode_option"[^>]* value="findings" data-repeats-name selected>/);
     p.i18n.setLang('uk');
     assert.strictEqual(visible(option({ id: 'x', title: 'Talk' }, false)), 'Talk [звірка EN]');

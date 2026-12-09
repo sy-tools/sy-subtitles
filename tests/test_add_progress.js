@@ -392,7 +392,8 @@ const { PLURALS } = require('../site/js/i18n_strings');
 const realT = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'uk', strict: true }).t;
 // What the reader sees: the markup without its tags. A key the dictionary
 // lacks is shown as the key itself, so that is where a missing one surfaces.
-const shown = (markup) => markup.replace(/<[^>]*>/g, '');
+const { visibleText } = require('./visible_text');
+const shown = visibleText;
 
 function view(fixture, lang) {
   return Object.assign({

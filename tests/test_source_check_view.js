@@ -340,10 +340,11 @@ describe('fetchSourceCheckIndex', () => {
 
 const { create: createI18n } = require('../site/js/i18n_msg');
 const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const { visibleText } = require('./visible_text');
 const newI18n = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang || 'en', strict: true });
 const key = newI18n().t;
 // What the reader sees: the markup without its tags.
-const shown = (html) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
+const shown = visibleText;
 const attr = (html, name) => (html.match(new RegExp(' ' + name + '="([^"]*)"')) || [])[1];
 
 describe('sourceCheckLabelLines', () => {
