@@ -264,24 +264,25 @@ describe('pipeline form', () => {
 const { runChipHtml } = require('../site/js/pipeline_dispatch');
 
 describe('runChipHtml', () => {
-  const esc = (s) => String(s).replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const label = (state) => 'L:' + state;
+  const { create } = require('../site/js/i18n_msg');
+  const { I18N, PLURALS } = require('../site/js/i18n_strings');
+  const i18n = create({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
+  const label = (state) => i18n.t('pipeline.state.' + state);
   const safe = (u) => (/^https:\/\//.test(u) ? u : '');
 
-  it('links the run and names its state', () => {
-    const html = runChipHtml({ id: 1, status: 'in_progress', html_url: 'https://github.com/r/1' },
-      esc, label, safe);
+  it('links the run and names its state, under the key a language switch redraws it by', () => {
+    const html = runChipHtml({ id: 1, status: 'in_progress', html_url: 'https://github.com/r/1' }, label, safe);
     assert.strictEqual(html,
-      '<a class="pipe-run pipe-run--running" target="_blank" rel="noopener" href="https://github.com/r/1">L:running</a>');
+      '<a data-i18n="pipeline.state.running" class="pipe-run pipe-run--running" target="_blank" rel="noopener" href="https://github.com/r/1">running</a>');
   });
 
   it('draws nothing for a talk with no run', () => {
-    assert.strictEqual(runChipHtml(null, esc, label, safe), '');
+    assert.strictEqual(runChipHtml(null, label, safe), '');
   });
 
   it('still names the state when the run link is unusable', () => {
     assert.strictEqual(runChipHtml({ status: 'completed', conclusion: 'failure', html_url: 'javascript:x' },
-      esc, label, safe), '<span class="pipe-run pipe-run--failure">L:failure</span>');
+      label, safe), '<span data-i18n="pipeline.state.failure" class="pipe-run pipe-run--failure">failed</span>');
   });
 });
 

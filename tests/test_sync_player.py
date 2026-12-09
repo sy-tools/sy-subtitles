@@ -579,7 +579,7 @@ class TestFailOpen:
         toast = page.locator("#toast")
         assert toast.evaluate("el => el.classList.contains('show')")
         text = toast.text_content() or ""
-        assert text == page.evaluate("t('toast.player_unavailable')")
+        assert text == page.evaluate("t('toast.player_unavailable').plainText()")
 
     def test_vimeo_player_failing_to_load_keeps_the_bar_open(self, server, page):  # noqa: F811
         """Vimeo shows its own error inside the iframe; the bar stays to show it."""
@@ -590,7 +590,7 @@ class TestFailOpen:
         page.wait_for_timeout(300)
         assert page.locator("#sync-player-bar").get_attribute("hidden") is None
         assert not page.evaluate("document.getElementById('toast').classList.contains('show')")
-        assert page.locator("#btn-sync-player").text_content() == page.evaluate("t('btn.hide_video')")
+        assert page.locator("#btn-sync-player").text_content() == page.evaluate("t('btn.hide_video').plainText()")
 
     def test_vimeo_embed_keeps_vimeos_own_captions(self, server, page):  # noqa: F811
         _goto_review_srt(page, server)
@@ -609,8 +609,8 @@ class TestFailOpen:
             "() => document.getElementById('toast').classList.contains('show')", timeout=RENDER_WAIT_MS
         )
         assert page.locator("#sync-player-bar").get_attribute("hidden") is not None
-        assert page.locator("#toast").text_content() == page.evaluate("t('toast.player_unavailable')")
-        assert page.locator("#btn-sync-player").text_content() == page.evaluate("t('btn.show_video')")
+        assert page.locator("#toast").text_content() == page.evaluate("t('toast.player_unavailable').plainText()")
+        assert page.locator("#btn-sync-player").text_content() == page.evaluate("t('btn.show_video').plainText()")
 
 
 class TestResumeFollow:

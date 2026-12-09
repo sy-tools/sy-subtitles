@@ -872,16 +872,21 @@ document being edited.</p>
     CSS.highlights.set('sy-typo-letter', new Highlight(...letters));
   })();
 </script>
+<script src="js/i18n_strings.js"></script>
+<script src="js/i18n_msg.js"></script>
+<script>
+  // The live examples are drawn by the app's own modules, which take i18n
+  // messages: a layer per language, on the app's dictionary.
+  function sgI18n(lang) {
+    return I18nMsg.create({ dict: I18N, plurals: PLURALS, lang: lang });
+  }
+</script>
 <script src="js/typo_hints.js"></script>
 <script>
   (function () {
     var tip = document.querySelector('.typo-tip');
     if (!tip || typeof mixedScriptMessage !== 'function') return;
-    tip.textContent = mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], {
-      title: 'Різні розкладки в одному слові',
-      instead: 'латинська «{lat}» замість «{cyr}»',
-      stray: 'латинська «{lat}»',
-    });
+    mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], sgI18n('uk').t).paint(tip);
   })();
 </script>
 </details>
@@ -1301,13 +1306,6 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 <script src="js/help_admin_view.js"></script>
 <script>
 (function () {
-  var labels = { 'help.admin.save': 'Save', 'help.admin.discard': 'Discard changes', 'help.admin.uploading': 'uploading {p}%',
-    'help.admin.title': 'Title', 'help.admin.description': 'Description', 'help.admin.notes': 'What is new (one item per line)',
-    'help.admin.date': 'Date', 'help.admin.section': 'Section', 'help.admin.sectionTitle': 'Section title',
-    'help.admin.byHand': 'ordered by hand', 'help.admin.byDate': 'by date', 'help.admin.remove': 'Remove',
-    'help.admin.removeSection': 'Remove section', 'help.admin.addSection': 'Add section', 'help.admin.addVideo': 'Add video',
-    'help.admin.file': 'Video file', 'help.admin.upload': 'Upload', 'help.admin.replace': 'Replace video',
-    'help.admin.dateIfUpdate': 'Date (for a by-date section)', 'help.admin.saveFirst': 'Save or discard your changes first.' };
   var noop = function () {};
   HelpAdminView.render(document.getElementById('sg-help-admin'), {
     catalog: { version: 1, sections: [
@@ -1318,7 +1316,7 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
         { file: 'update-2026-11-22', date: '2026-11-22', notes: { uk: ['Збереження файлу субтитрів.'], en: [] } } ] } ] },
     dirty: true, saving: false, status: null,
     upload: { file: 'login-2', state: 'sending', done: 45, total: 100, url: null },
-  }, { t: function (k) { return labels[k] || k; }, edit: noop, move: noop, moveTo: noop, remove: noop,
+  }, { t: sgI18n('en').t, edit: noop, move: noop, moveTo: noop, remove: noop,
        addSection: noop, removeSection: noop, upload: noop, save: noop, discard: noop });
 })();
 </script>
@@ -1330,7 +1328,6 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 <script src="js/source_accept_yaml.js"></script>
 <script src="js/source_accept_state.js"></script>
 <script src="js/source_check_findings.js"></script>
-<script src="js/i18n_strings.js"></script>
 <script src="js/github_api.js"></script>
 <script src="js/pipeline_dispatch.js"></script>
 <script src="js/add_progress.js"></script>
@@ -1338,10 +1335,10 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 (function () {
   var mount = document.getElementById('sg-add-progress');
   function paint(lang) {
-    var dict = I18N[lang];
+    var t = sgI18n(lang).t;
     mount.innerHTML = Object.keys(PROGRESS_FIXTURES).map(function (name) {
       var fx = PROGRESS_FIXTURES[name];
-      var view = Object.assign({ t: function (k) { return dict[k] !== undefined ? dict[k] : k; }, esc: esc,
+      var view = Object.assign({ t: t, esc: esc,
         safeHref: safeHref, now: fx.opts.now, updatedAt: fx.opts.now, iconSrc: 'icon.png' }, fx.view);
       return '<div class="sg-card" data-fixture="' + name + '">'
         + renderProgress(deriveStages(fx.snapshot, fx.opts), view) + '</div>';
@@ -1358,16 +1355,6 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 </script>
 <script>
 (function () {
-  var labels = { 'pipe.src_check': 'EN check', 'src_check.attention': 'attention',
-    'src_findings.report': 'Full report on GitHub', 'src_findings.open': 'Findings that need attention: {n}',
-    'src_findings.declared': 'Declared differences ({n})', 'src_findings.declared_as': 'declared: {r}',
-    'src_findings.wording': 'Wording ({n}) — listed only, does not decide the verdict',
-    'src_findings.line': 'Line {n}', 'src_findings.lines': 'Lines {a}–{b}', 'src_findings.near_line': 'Near line {n}',
-    'src_findings.expected_at': 'expected in', 'src_findings.no_time': 'no time in a video', 'src_findings.seek_title': 'Play from here',
-    'src_findings.witness': 'Witness: {w}', 'src_findings.witness_srt_whisper': 'subtitles and whisper',
-    'src_findings.witness_srt': 'subtitles', 'src_findings.witness_whisper': 'whisper only',
-    'src_findings.kind_not_in_video': 'Not in video', 'src_findings.kind_not_in_transcript': 'Not in transcript',
-    'src_findings.kind_not_in_subtitles': 'Not in subtitles', 'src_findings.kind_wording': 'Wording' };
   var tk = { id: '2001-01-01_Test-Talk', title: 'Test Talk', language: 'en', videos: [{ slug: 'Talk', sync: '' }],
     _metaBlobSha: 'm', _transcriptSha: { en: 't' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 's' }, _whisperSha: { Talk: 'w' } };
   function f(kind, line, lineEnd, atMs, text, witness, accepted) {
@@ -1383,15 +1370,14 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
       f('wording', 23, null, 882310, 'itsel,f -> itself,', 'srt+whisper') ] };
   var mount = document.getElementById('sg-src-findings');
   mount.innerHTML = renderSourceFindings(sourceFindingsView(report, tk), {
-    t: function (k) { return labels[k] || k; }, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id });
+    t: sgI18n('en').t, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id });
   var current = mount.querySelector('.src-finding--seek');
   if (current) current.classList.add('is-current');
 })();
 </script>
 <script>
 (function () {
-  var dict = I18N.en;
-  function tr(k) { return dict[k] !== undefined ? dict[k] : k; }
+  var t = sgI18n('en').t;
   var tk = { id: '2001-01-01_Test-Talk', title: 'Test Talk', language: 'en', videos: [{ slug: 'Talk', sync: '' }],
     _metaBlobSha: 'm', _transcriptSha: { en: 't' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 's' }, _whisperSha: { Talk: 'w' } };
   function f(kind, line, atMs, text, accepted, by, decls) {
@@ -1414,7 +1400,7 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
   var pr = { number: 2210, html_url: 'https://github.com/sy-tools/sy-subtitles/pull/2210' };
   var user = { login: 'tester', id: 42 };
   function opts(accept) {
-    return { t: tr, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id,
+    return { t: t, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id,
       accept: Object.assign({ drafts: drafts, lock: { state: 'free' }, lockedKeys: [], sending: null, cancelArmed: false,
         showClosed: false, fillText: '', error: '', pkg: buildAcceptPackage(view, drafts, user, accept && accept.lockedKeys || []) }, accept || {}) };
   }
@@ -1426,7 +1412,7 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
     { lock: { state: 'merged_waiting', pr: pr } },
     { lock: { state: 'check_fell', pr: pr, run: { state: 'failed', href: 'https://github.com/sy-tools/sy-subtitles/actions/runs/1' } } },
     { lock: { state: 'closed', pr: pr }, showClosed: true },
-    { error: tr('src_accept.error_stale') },
+    { error: t('src_accept.error_stale') },
   ];
   document.getElementById('sg-src-accept-states').innerHTML = states.map(function (st) {
     var o = opts(st);
@@ -1440,7 +1426,7 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 (function () {
   var mount = document.getElementById('sg-video-poster');
   var player = { on: function () {}, play: function () { return new Promise(function () {}); } };
-  var poster = attachPoster(mount, player, { provider: 'yt', id: 'AbCdEfGhIjK' }, { label: 'Play video' });
+  var poster = attachPoster(mount, player, { provider: 'yt', id: 'AbCdEfGhIjK' }, { label: sgI18n('en').t('preview.play_video') });
   // A synthetic id has no still: paint one, letterboxed in 4:3 as hqdefault
   // is, and hand it to the poster as the still that arrived.
   var canvas = document.createElement('canvas');
@@ -1496,6 +1482,7 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
       + '<button class="export-item" role="menuitem"><span class="export-item__label">Create a fragment</span></button>'
       + '</div></div></div></div></span>';
 
+    var en = sgI18n('en');
     var HOUR = 3600000;
     var now = Date.now();
     var ROWS = [
@@ -1511,6 +1498,7 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
         error: 'The artifact expired (7 days) — render again' }
     ];
     function rowHtml(r) {
+      var when = en.date(r.when, historyWhenOptions(), HISTORY_WHEN_LOCALES);
       var span = r.clip
         ? formatClipTime(r.clip.startMs, { trimZeroMs: true }) + '–'
           + formatClipTime(r.clip.endMs, { trimZeroMs: true })
@@ -1526,8 +1514,9 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
         + (state.disabled ? ' export-history__row--busy' : '')
         + (continued ? ' export-history__row--continued' : '') + '">'
         + '<button class="export-item export-history__item"' + (state.disabled ? ' disabled' : '') + '>'
-        + '<span class="export-history__text"><span class="export-item__label">'
-        + historyWhen(r.when, 'en-GB') + (r.mine ? '' : ' · ' + r.actor) + '</span>'
+        + '<span class="export-history__text">'
+        + (r.mine ? en.t('fmt.value', { v: when }) : en.t('history.when_by', { when: when, actor: r.actor }))
+          .html('span', { class: 'export-item__label' })
         + '<span class="export-history__detail">' + r.scale + '% · ' + span + '</span></span>'
         + (r.fresh ? '<span class="export-history__new">new</span>' : '')
         + '<span class="export-history__icon" aria-hidden="true">' + exportIconSvg() + '</span></button>'

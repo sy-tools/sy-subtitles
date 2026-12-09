@@ -2265,18 +2265,21 @@ class TestHashNavigation:
 
     def test_page_title_updates_preview(self, server, page):
         """Page title should update for preview view."""
+        page.add_init_script("localStorage.setItem('sy_lang', 'en')")
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector("#mock-player", state="visible", timeout=10000)
         assert "Preview" in page.title()
 
     def test_page_title_updates_review(self, server, page):
         """Page title should update for review view."""
+        page.add_init_script("localStorage.setItem('sy_lang', 'en')")
         goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
         page.wait_for_function("() => document.querySelectorAll('.cell.en').length > 0", timeout=10000)
         assert "Review" in page.title()
 
     def test_page_title_index(self, server, page):
         """Index page should have base title."""
+        page.add_init_script("localStorage.setItem('sy_lang', 'en')")
         goto_spa(page, server)
         page.wait_for_selector(".talk-item", timeout=10000)
         assert page.title() == "SY Subtitles — Index"
@@ -5724,7 +5727,7 @@ class TestUkrainianPlurals:
         page.wait_for_timeout(500)
 
     def _force_lang(self, page, lang):
-        page.evaluate(f"currentLang = '{lang}'")
+        page.evaluate(f"i18n.setLang('{lang}')")
 
     def test_uk_plural_edits_shape(self, server, page):
         self._goto_preview(server, page)
@@ -5741,7 +5744,7 @@ class TestUkrainianPlurals:
             25: "редагувань",
         }
         for n, expected in cases.items():
-            actual = page.evaluate(f"pluralFor({n}, 'edits')")
+            actual = page.evaluate(f"t('fmt.value', {{ v: plural({n}, 'edits') }}).plainText()")
             assert actual == expected, f"n={n}: expected {expected!r}, got {actual!r}"
 
     def test_uk_plural_markers_shape(self, server, page):
@@ -5756,16 +5759,16 @@ class TestUkrainianPlurals:
             21: "маркер",
         }
         for n, expected in cases.items():
-            actual = page.evaluate(f"pluralFor({n}, 'markers')")
+            actual = page.evaluate(f"t('fmt.value', {{ v: plural({n}, 'markers') }}).plainText()")
             assert actual == expected, f"n={n}: expected {expected!r}, got {actual!r}"
 
     def test_en_plural_default(self, server, page):
         self._goto_preview(server, page)
         self._force_lang(page, "en")
-        assert page.evaluate("pluralFor(1, 'edits')") == "edit"
-        assert page.evaluate("pluralFor(2, 'edits')") == "edits"
-        assert page.evaluate("pluralFor(1, 'markers')") == "marker"
-        assert page.evaluate("pluralFor(5, 'markers')") == "markers"
+        assert page.evaluate("t('fmt.value', { v: plural(1, 'edits') }).plainText()") == "edit"
+        assert page.evaluate("t('fmt.value', { v: plural(2, 'edits') }).plainText()") == "edits"
+        assert page.evaluate("t('fmt.value', { v: plural(1, 'markers') }).plainText()") == "marker"
+        assert page.evaluate("t('fmt.value', { v: plural(5, 'markers') }).plainText()") == "markers"
 
     def test_confirm_revert_all_uses_correct_form(self, server, page):
         """Single edit → confirm mentions 'редагування' (not 'редагувань')."""
@@ -7278,7 +7281,7 @@ class TestPreviewResizeHandleI18n:
         after_title = page.evaluate(f"{handle}.title")
         after_aria = page.evaluate(f"{handle}.getAttribute('aria-label')")
         assert after_title != before, "resize-handle tooltip must refresh on language toggle"
-        expected = page.evaluate("t('preview.resize_player')")
+        expected = page.evaluate("t('preview.resize_player').plainText()")
         assert after_title == expected
         assert after_aria == expected
 
@@ -8415,8 +8418,8 @@ class TestPreferencesMenu:
         assert page.evaluate("document.documentElement.lang") == "uk"
 
     def test_the_menu_relabels_itself_on_a_language_switch(self, server, page):
-        """The rows are composed text, not data-i18n elements, so translatePage()
-        cannot reach them — they stick in the old language unless redrawn."""
+        """The option labels are painted from code, not written in the markup:
+        each has to carry its key, or it sticks in the old language."""
         page.add_init_script("localStorage.setItem('sy_lang', 'en');")
         goto_spa(page, server)
         page.click("#prefs-btn")

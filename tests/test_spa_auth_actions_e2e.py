@@ -523,7 +523,7 @@ def test_take_for_review_ignored_by_github_is_not_reported_as_taken(server, brow
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
     pg.wait_for_function("() => document.getElementById('toast').classList.contains('show')", timeout=5000)
-    assert pg.locator("#toast").text_content() == pg.evaluate("t('review.take_ignored')")
+    assert pg.locator("#toast").text_content() == pg.evaluate("t('review.take_ignored').plainText()")
     assert pg.evaluate("reviewStatus.talks['2001-01-01_Test-Talk'].reviewer") is None
     pg.wait_for_function(
         "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
@@ -542,7 +542,7 @@ REVIEW_ISSUES_LIST = "**/api.github.com/repos/**/issues?labels=talk-review*"
 def _wait_for_timeout_toast(pg):
     pg.wait_for_function(
         "() => document.getElementById('toast').classList.contains('show')"
-        " && document.getElementById('toast').textContent === t('review.take_timeout')",
+        " && document.getElementById('toast').textContent === t('review.take_timeout').plainText()",
         timeout=5000,
     )
 

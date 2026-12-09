@@ -75,7 +75,7 @@ def test_the_bookmark_pressed_here_says_how_to_use_it_and_runs_nothing(server, p
     url = page.url
     page.click("#watch-bookmarklet")
     page.wait_for_selector("#toast.show", state="visible")
-    assert page.locator("#toast").text_content() == page.evaluate("() => t('watch.bookmarklet_on_page')")
+    assert page.locator("#toast").text_content() == page.evaluate("() => t('watch.bookmarklet_on_page').plainText()")
     assert page.url == url
 
 

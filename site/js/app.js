@@ -130,6 +130,17 @@ var i18n = I18nMsg.create({
 function t(key, args) { return i18n.t(key, args); }
 function plural(n, key) { return i18n.plural(n, key); }
 
+// For a node that shows a message at one time and text with none (a title, an
+// API's own error) at another. Plain text takes the node's stamp off, or a
+// switch would redraw the message the node carried before.
+function paintText(el, v) {
+  if (I18nMsg.isMsg(v)) return v.paint(el);
+  el.removeAttribute('data-i18n');
+  el.removeAttribute('data-i18n-args');
+  el.textContent = v === null || v === undefined ? '' : v;
+  return el;
+}
+
 function translatePage() {
   i18n.repaint(document);
   // A sentence with Safari's buttons drawn in it: textContent would drop them.
@@ -167,23 +178,22 @@ SPA.confirm = function(opts) {
     var closeBtn = document.createElement('button');
     closeBtn.className = 'sy-modal-close';
     closeBtn.type = 'button';
-    closeBtn.setAttribute('aria-label', t('modal.close') || 'Close');
-    // translatePage() re-applies this, so a language toggle while the dialog is
-    // open relabels it.
-    closeBtn.setAttribute('data-i18n-aria-label', 'modal.close');
+    t('modal.close').paintAttr(closeBtn, 'aria-label');
     closeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
     modal.appendChild(closeBtn);
 
     var h = document.createElement('h3');
     h.className = 'sy-modal-title';
-    h.textContent = opts.title || '';
+    paintText(h, opts.title);
     modal.appendChild(h);
 
     if (opts.body) {
       var b = document.createElement('div');
       b.className = 'sy-modal-body';
-      // `body` is HTML (links, <strong>): callers escape anything untrusted.
-      b.innerHTML = opts.body;
+      // `body` is a message, or HTML (links, <strong>) whose caller escaped
+      // anything untrusted.
+      if (I18nMsg.isMsg(opts.body)) opts.body.paint(b);
+      else b.innerHTML = opts.body;
       modal.appendChild(b);
     }
 
@@ -194,13 +204,13 @@ SPA.confirm = function(opts) {
     if (!opts.singleButton) {
       cancelBtn = document.createElement('button');
       cancelBtn.className = 'sy-modal-btn';
-      cancelBtn.textContent = opts.cancelLabel || t('modal.cancel') || 'Cancel';
+      paintText(cancelBtn, opts.cancelLabel || t('modal.cancel'));
       cancelBtn.type = 'button';
     }
 
     var okBtn = document.createElement('button');
     okBtn.className = 'sy-modal-btn ' + (opts.danger ? 'danger' : 'primary');
-    okBtn.textContent = opts.confirmLabel || t('modal.confirm') || 'Confirm';
+    paintText(okBtn, opts.confirmLabel || t('modal.confirm'));
     okBtn.type = 'button';
 
     if (cancelBtn) actions.appendChild(cancelBtn);
@@ -241,7 +251,7 @@ SPA.toast = function(msg) {
   }
   var t = document.createElement('div');
   t.className = 'sy-toast';
-  t.textContent = msg;
+  paintText(t, msg);
   stack.appendChild(t);
   setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 3000);
 };
@@ -299,7 +309,7 @@ SPA.passphrasePrompt = function(expectedHash) {
 
     var h = document.createElement('h3');
     h.className = 'sy-modal-title';
-    h.textContent = t('gate.title');
+    t('gate.title').paint(h);
     modal.appendChild(h);
 
     var inputWrap = document.createElement('div');
@@ -316,16 +326,17 @@ SPA.passphrasePrompt = function(expectedHash) {
     reveal.type = 'button';
     reveal.className = 'sy-gate-reveal';
     reveal.innerHTML = EYE_SVG;
-    reveal.setAttribute('aria-label', t('gate.reveal'));
+    t('gate.reveal').paintAttr(reveal, 'aria-label');
     reveal.setAttribute('aria-pressed', 'false');
-    reveal.title = t('gate.reveal');
+    t('gate.reveal').paintAttr(reveal, 'title');
     reveal.addEventListener('click', function() {
       var show = input.type === 'password';
       input.type = show ? 'text' : 'password';
       reveal.innerHTML = show ? EYE_OFF_SVG : EYE_SVG;
       reveal.setAttribute('aria-pressed', show ? 'true' : 'false');
-      reveal.setAttribute('aria-label', show ? t('gate.hide') : t('gate.reveal'));
-      reveal.title = show ? t('gate.hide') : t('gate.reveal');
+      var label = show ? t('gate.hide') : t('gate.reveal');
+      label.paintAttr(reveal, 'aria-label');
+      label.paintAttr(reveal, 'title');
       input.focus();
     });
     inputWrap.appendChild(reveal);
@@ -334,7 +345,7 @@ SPA.passphrasePrompt = function(expectedHash) {
     var err = document.createElement('div');
     err.className = 'sy-modal-error';
     err.style.display = 'none';
-    err.textContent = t('gate.error');
+    t('gate.error').paint(err);
     modal.appendChild(err);
 
     var actions = document.createElement('div');
@@ -342,11 +353,11 @@ SPA.passphrasePrompt = function(expectedHash) {
     var cancelBtn = document.createElement('button');
     cancelBtn.className = 'sy-modal-btn';
     cancelBtn.type = 'button';
-    cancelBtn.textContent = t('modal.cancel');
+    t('modal.cancel').paint(cancelBtn);
     var okBtn = document.createElement('button');
     okBtn.className = 'sy-modal-btn primary';
     okBtn.type = 'button';
-    okBtn.textContent = t('gate.submit');
+    t('gate.submit').paint(okBtn);
     actions.appendChild(cancelBtn);
     actions.appendChild(okBtn);
     modal.appendChild(actions);
@@ -448,8 +459,10 @@ function loadSubtitleLang(lang) {
       console.warn('[SPA] SRT error:', err);
       // Non-blocking: keep the page usable. Offline gets a clearer note than the
       // generic load error; the freshness-bar offline badge is the global signal.
-      document.getElementById('subtitle-overlay').textContent =
-        isOfflineError(err, navigator.onLine) ? t('error.offline_content') : t('error.srt');
+      // A child node, not paint(): the overlay's next subtitle is plain text
+      // and must not inherit this message's key.
+      document.getElementById('subtitle-overlay').innerHTML =
+        (isOfflineError(err, navigator.onLine) ? t('error.offline_content') : t('error.srt')).html();
       return false;
     });
 }
@@ -793,7 +806,7 @@ function renderStats() {
     var num = hasSearch ? c.f + '<span style="font-size:12px;color:var(--fg5)">/' + c.t + '</span>' : '' + c.t;
     bar.innerHTML += '<button type="button" class="stat-card ' + c.cls + active + '" data-filter="' + c.filter + '"' +
       ' aria-pressed="' + (activeFilter === c.filter) + '" data-action="filterTalks" data-arg="' + esc(c.filter) + '">' +
-      '<span class="num">' + num + '</span><span class="label">' + c.label + '</span></button>';
+      '<span class="num">' + num + '</span>' + c.label.html('span', { class: 'label' }) + '</button>';
   });
   bar.style.display = 'flex';
 }
@@ -966,7 +979,7 @@ function maybeStaleToast() {
   var msg = t('error.stale_cache');
   if (manifest._staleReason === 'rate_limit') {
     var min = minutesUntilReset(manifest._rlReset, Date.now());
-    if (min) msg = t('error.rate_limit').replace('{min}', min);
+    if (min) msg = t('error.rate_limit', { min: min });
   }
   showToast(msg);
 }
@@ -981,7 +994,7 @@ var LOADER_FADE_MS = 240;
 function paintIndexLoader() {
   var el = document.getElementById('index-status');
   el.classList.remove('status-error', 'app-loader--out');
-  document.getElementById('index-status-text').textContent = t('index.loading');
+  t('index.loading').paint(document.getElementById('index-status-text'));
   el.hidden = false;
 }
 
@@ -1006,7 +1019,7 @@ function dismissIndexLoader(done) {
 // dropped by CSS, message in the caption.
 function showIndexLoadError(msg) {
   var el = document.getElementById('index-status');
-  document.getElementById('index-status-text').textContent = msg;
+  paintText(document.getElementById('index-status-text'), msg);
   el.classList.add('status-error');
   el.classList.remove('app-loader--out');
   el.hidden = false;
@@ -1034,7 +1047,7 @@ function playContentEnter() {
 
 function showIndex() {
   document.getElementById('view-index').classList.add('active');
-  document.title = 'SY Subtitles — Index';
+  i18n.setTitle(t('page.title_index'));
   applyIndexUrlState();
   var statusEl = document.getElementById('index-status');
   var contentEl = document.getElementById('index-content');
@@ -1078,10 +1091,10 @@ function showIndex() {
     var msg;
     if (err && err.rateLimited) {
       var min = minutesUntilReset(err.rlReset, Date.now());
-      msg = min ? t('error.rate_limit_nocache').replace('{min}', min)
-                : t('index.load_error').replace('{err}', 'rate limit');
+      msg = min ? t('error.rate_limit_nocache', { min: min })
+                : t('index.load_error', { err: 'rate limit' });
     } else {
-      msg = t('index.load_error').replace('{err}', (err && err.message) || err);
+      msg = t('index.load_error', { err: (err && err.message) || String(err) });
     }
     loader.finish({ msg: msg });
   });
@@ -1163,18 +1176,18 @@ function renderIndex(el) {
       var lastSlug = localStorage.getItem('sy_last_video_' + tk.id);
       var targetVideo = (lastSlug && validVideos.find(function(v) { return v.slug === lastSlug; }))
         || validVideos[0];
-      videoLinks = '<a href="' + safeHref('#/preview/' + tk.id + '/' + targetVideo.slug) + '" class="preview-link">' + esc(t('link.preview')) + '</a>';
+      videoLinks = t('link.preview').html('a', { href: '#/preview/' + tk.id + '/' + targetVideo.slug, class: 'preview-link' });
     }
     var reviewLink = '';
     if (actions.review) {
-      reviewLink = '<a href="' + safeHref('#/review/' + tk.id) + '" class="review-link">&#x270E; ' + t('link.review') + '</a>';
+      reviewLink = '<a href="' + safeHref('#/review/' + tk.id) + '" class="review-link">&#x270E; ' + t('link.review').html() + '</a>';
     }
     // "Take for review" — signed-in reviewers claim an unassigned talk right
     // from the card (id is bound via addEventListener below, not inline HTML).
     var takeBtn = '';
     if (authLogin && actions.take && reviewStatusOf !== 'approved' && !(st && st.reviewer)) {
       // Busy comes from state, not from the node: a repaint mid-claim builds a new button.
-      takeBtn = '<button class="btn btn--sm btn--ghost take-review-btn"' + (claimsInFlight[tk.id] ? ' disabled' : '') + '>' + esc(t('btn.take_review')) + '</button>';
+      takeBtn = t('btn.take_review').html('button', { class: 'btn btn--sm btn--ghost take-review-btn', disabled: !!claimsInFlight[tk.id] });
     }
     // Expert mode: badge every card that has my PRs/issues (any filter),
     // right-aligned in the actions row. Links go to GitHub.
@@ -1191,11 +1204,11 @@ function renderIndex(el) {
     // addEventListener below (no raw tk.id in an inline onclick string).
     var amrutaHref = safeHref(tk.amrutaUrl);
     var dateHtml = amrutaHref
-      ? '<a href="' + amrutaHref + '" target="_blank" rel="noopener" title="' + esc(t('link.amruta')) + '" style="color:var(--fg5);text-decoration:none;">' + esc(dateStr) + ' &#x2197;</a>'
+      ? '<a href="' + amrutaHref + '" target="_blank" rel="noopener"' + t('link.amruta').attr('title') + ' style="color:var(--fg5);text-decoration:none;">' + esc(dateStr) + ' &#x2197;</a>'
       : esc(dateStr);
     // A text-only talk has no video: say so up front, before anyone looks for a player.
     if (stages.textOnly) {
-      dateHtml += ' <span class="talk-kind" title="' + esc(t('talk.kind_text_title')) + '">' + esc(t('talk.kind_text')) + '</span>';
+      dateHtml += ' <span class="talk-kind"' + t('talk.kind_text_title').attr('title') + '>' + t('talk.kind_text').html() + '</span>';
     }
     if (opMode && stages.sourceCheck) {
       dateHtml += ' ' + renderSourceCheckMark(tk.id, stages.sourceCheck, stages.sourceCheckNoSrt, t, esc, safeHref,
@@ -1204,9 +1217,9 @@ function renderIndex(el) {
     // Signed in with write access, the button starts the run itself; otherwise
     // it can only hand the talk id over to GitHub's own "Run workflow" form.
     var expertHtml = authLogin
-      ? ' <button type="button" class="expert-only expert-btn pipe-run-btn" style="display:none;" title="' + esc(t('expert.run_pipeline')) + '" data-i18n-title="expert.run_pipeline">&#x25B6; pipeline</button>'
+      ? ' <button type="button" class="expert-only expert-btn pipe-run-btn" style="display:none;"' + t('expert.run_pipeline').attr('title') + '>&#x25B6; pipeline</button>'
         + '<span class="pipe-run-slot" data-pipe-talk="' + esc(tk.id) + '">' + pipelineRunChip(tk.id) + '</span>'
-      : ' <a href="' + safeHref('https://github.com/' + REPO + '/actions/workflows/subtitle-pipeline.yml') + '" target="_blank" rel="noopener" class="expert-only expert-btn" style="display:none;" title="' + esc(t('expert.copy_and_run')) + '">&#x25B6; pipeline</a>';
+      : ' <a href="' + safeHref('https://github.com/' + REPO + '/actions/workflows/subtitle-pipeline.yml') + '" target="_blank" rel="noopener" class="expert-only expert-btn" style="display:none;"' + t('expert.copy_and_run').attr('title') + '>&#x25B6; pipeline</a>';
     // A talk the operator holds shows which step it is at, in expert view too.
     var statusBadge = opStep && (opMode || (expertMode && (phase === 'operator' || phase === 'sent')))
       ? renderOperatorBadge(opStep, st) : renderStatusBadge(reviewStatusOf, st, t, esc, safeHref, REPO);
@@ -1273,7 +1286,7 @@ function renderIndex(el) {
     if (mineGroups.started.childNodes.length) {
       var sep = document.createElement('div');
       sep.className = 'talk-sep';
-      sep.textContent = t('mine.sep_started');
+      t('mine.sep_started').paint(sep);
       el.appendChild(sep);
     }
     el.appendChild(mineGroups.started);
@@ -1348,7 +1361,7 @@ function pipelinePollMs() {
 
 function pipelineRunChip(talkId) {
   if (!expertOn()) return '';
-  return runChipHtml(pipelineRuns[talkId] || null, esc, function(state) {
+  return runChipHtml(pipelineRuns[talkId] || null, function(state) {
     return t('pipeline.state.' + state);
   }, safeHref);
 }
@@ -1411,7 +1424,7 @@ function loadPipelineInputs(ref, fetchImpl, again) {
 
 function pipelineError(err) {
   showToast(err && err.status === 403 ? t('burn.no_actions_permission')
-    : t('pipeline.failed') + ': ' + ((err && err.message) || String(err)), 5000);
+    : t('fmt.detail', { msg: t('pipeline.failed'), detail: (err && err.message) || String(err) }), 5000);
 }
 
 var startPipeline = createPipelineStarter({
@@ -1422,7 +1435,7 @@ var startPipeline = createPipelineStarter({
     // An auto-start was chosen ahead: no dialog, only the check against the inputs just read.
     if (opts.preset) return autoStartPayload(inputs, opts.preset, talkId);
     var pressed = pressedPipelineStart(talkId, opts.kind);
-    return pipelineDialogValues(talkId, inputs, stages, t('pipeline.run_title'), t('pipeline.run')).then(function(values) {
+    return pipelineDialogValues(talkId, inputs, stages, 'pipeline.run_title', t('pipeline.run')).then(function(values) {
       giveStartFocusBack(talkId, opts.kind, pressed);
       return values && buildPipelineInputs(inputs, values);
     });
@@ -1446,10 +1459,10 @@ var startPipeline = createPipelineStarter({
 });
 
 // The talk card's dialog, drawn from the workflow's inputs: what it was left
-// set to, or null when dismissed. title holds {talk}.
-function pipelineDialogValues(talkId, inputs, stages, title, confirmLabel) {
+// set to, or null when dismissed. titleKey names a message that holds {talk}.
+function pipelineDialogValues(talkId, inputs, stages, titleKey, confirmLabel) {
   return SPA.confirm({
-    title: title.replace('{talk}', talkId),
+    title: t(titleKey, { talk: talkId }),
     body: pipelineFormHtml(inputs, initialValues(inputs, talkId, stages), esc),
     confirmLabel: confirmLabel
   }).then(function(ok) {
@@ -1572,22 +1585,23 @@ function setWatchNote(state, id, data) {
   if (!note) return;
   note.dataset.state = state;
   note.textContent = '';
-  if (state === 'none') note.textContent = t('watch.none') + ' ';
-  if (state === 'track') note.textContent = t('watch.track').replace('{label}', YtWatch.trackLabel(data)) + ' ';
   if (state === 'none' || state === 'track') {
+    var lead = state === 'none' ? t('watch.none') : t('watch.track', { label: YtWatch.trackLabel(data) });
+    note.appendChild(lead.paint(document.createElement('span')));
+    note.appendChild(document.createTextNode(' '));
     var a = document.createElement('a');
     a.id = 'watch-youtube';
     a.href = youtubeWatchUrl(id);
     a.target = '_blank';
     a.rel = 'noopener';
-    a.textContent = t(state === 'none' ? 'watch.open_youtube' : 'watch.change_youtube');
+    t(state === 'none' ? 'watch.open_youtube' : 'watch.change_youtube').paint(a);
     note.appendChild(a);
   }
   if (state === 'track' && data && data.refusedTlang) {
     var refused = document.createElement('span');
     refused.id = 'watch-refused';
     refused.className = 'watch-intro__refused';
-    refused.textContent = t('watch.refused').replace('{lang}', data.refusedTlang.toUpperCase());
+    t('watch.refused', { lang: data.refusedTlang.toUpperCase() }).paint(refused);
     note.appendChild(refused);
   }
 }
@@ -1600,20 +1614,22 @@ function showWatch(hash) {
     YtWatch.saveWatchSubs(localStorage, id, parsed.data, Date.now());
     history.replaceState(null, '', location.pathname + location.search + '#/watch/' + id);
   }
+  // i18n-plain: the bookmark carries its messages to YouTube's page, where it runs without this app.
+  function carried(key) { return t(key).plainText(); }
   document.getElementById('watch-bookmarklet').href = YtWatch.bookmarkletHref(watchPageBase(), {
-    noPlayer: t('watch.bm_no_player'),
-    noTracks: t('watch.bm_no_tracks'),
-    failed: t('watch.bm_failed'),
-    blocked: t('watch.bm_blocked'),
+    noPlayer: carried('watch.bm_no_player'),
+    noTracks: carried('watch.bm_no_tracks'),
+    failed: carried('watch.bm_failed'),
+    blocked: carried('watch.bm_blocked'),
   });
   if (!id) {
     view.dataset.watch = 'empty';
     // showPreview puts a talk's video pick away, and this branch never
     // reaches it: without this the title stays marked for the pick.
     setHeaderPick(document.getElementById('preview-video-select'), false);
-    document.getElementById('p-title').textContent = t('watch.title');
+    t('watch.title').paint(document.getElementById('p-title'));
     document.getElementById('p-title-video').textContent = '';
-    document.title = t('watch.title');
+    i18n.setTitle(t('watch.title'));
     setWatchNote('');
     return;
   }
@@ -1639,7 +1655,7 @@ function setShareNote(state, text) {
   var note = document.getElementById('share-note');
   if (!note) return;
   note.dataset.state = state || '';
-  note.textContent = text || '';
+  paintText(note, text);
   note.hidden = !state;
   document.getElementById('view-preview').toggleAttribute('data-share-note', !!state);
 }
@@ -1820,7 +1836,7 @@ function shareFailureText(err) {
   if (resp) {
     var info = rateLimitInfo(err.status, function(n) { return resp.headers.get(n); });
     var min = info.rateLimited ? minutesUntilReset(info.rlReset, Date.now()) : null;
-    if (min) return { state: 'rate_limit', text: t('error.rate_limit_nocache').replace('{min}', min) };
+    if (min) return { state: 'rate_limit', text: t('error.rate_limit_nocache', { min: min }) };
   }
   return { state: 'error', text: t('share.error') };
 }
@@ -1934,7 +1950,7 @@ function updateShareUi() {
   if (!btn.firstChild) btn.innerHTML = ShareLink.shareIconSvg();
   var unsettled = !!previewState && !previewState.watch && currentShareRef() === null;
   btn.disabled = unsettled;
-  btn.title = unsettled ? t('burn.wait_for_sync') : t('share.title');
+  (unsettled ? t('burn.wait_for_sync') : t('share.title')).paintAttr(btn, 'title');
   if (unsettled) closeShareMenu();
 }
 
@@ -1944,7 +1960,7 @@ function paintShareTime() {
   var sec = Math.floor((previewState && previewState.currentTime) || 0);
   var hms = [Math.floor(sec / 3600), Math.floor(sec % 3600 / 60), sec % 60]
     .map(function(n) { return String(n).padStart(2, '0'); }).join(':');
-  if (label) label.textContent = t('share.time').replace('{time}', hms);
+  if (label) t('share.time', { time: hms }).paint(label);
 }
 
 function closeShareMenu() {
@@ -2060,10 +2076,11 @@ function showPreview(talkId, videoSlug, watch) {
   // link points here next time.
   if (video && !watch) localStorage.setItem('sy_last_video_' + talkId, videoSlug);
 
-  document.getElementById('p-title').textContent = watch ? watch.title : talk ? talk.title : talkId;
+  paintText(document.getElementById('p-title'), watch ? watch.title : talk ? talk.title : talkId);
   document.getElementById('p-title-video').textContent = watch ? '' : ' — ' + (video ? video.title : videoSlug);
-  document.title = watch ? (watch.share ? watch.title : watch.title + ' – ' + t('watch.title'))
-    : (video ? video.title : videoSlug) + ' – Preview';
+  i18n.setTitle(watch
+    ? (watch.share ? t('fmt.value', { v: watch.title }) : t('page.title_watch', { title: watch.title, page: t('watch.title') }))
+    : t('page.title_preview', { title: video ? video.title : videoSlug }));
 
   // Only the fullscreen band draws in the subtitle face, so nothing else makes
   // the browser fetch it: load it with the preview, not when fullscreen first
@@ -2597,13 +2614,8 @@ function applyPreviewMode() {
   });
   var markBtn = document.getElementById('btn-mark');
   if (markBtn) {
-    markBtn.textContent = mode === 'edit' ? t('btn.edit') : t('btn.mark');
-    markBtn.title = mode === 'edit' ? t('btn.edit_title') : t('btn.mark_title');
-    // Keep the i18n keys in sync with the mode — translatePage() rewrites
-    // every [data-i18n] element, so stale keys would flip the button back
-    // to Marker-mode text on a UI-language toggle.
-    markBtn.setAttribute('data-i18n', mode === 'edit' ? 'btn.edit' : 'btn.mark');
-    markBtn.setAttribute('data-i18n-title', mode === 'edit' ? 'btn.edit_title' : 'btn.mark_title');
+    (mode === 'edit' ? t('btn.edit') : t('btn.mark')).paint(markBtn);
+    (mode === 'edit' ? t('btn.edit_title') : t('btn.mark_title')).paintAttr(markBtn, 'title');
   }
   // Copy-all is a signed-out affordance (data-gh-hide): signed in, marker_sync
   // auto-syncs the markers to their GitHub issue (see ensureMarkerSync) and the
@@ -2614,8 +2626,7 @@ function applyPreviewMode() {
   updatePreviewSubmitButtons();
   var label = document.getElementById('preview-list-label');
   if (label) {
-    label.textContent = mode === 'edit' ? t('edits.summary') : t('markers.summary');
-    label.setAttribute('data-i18n', mode === 'edit' ? 'edits.summary' : 'markers.summary');
+    (mode === 'edit' ? t('edits.summary') : t('markers.summary')).paint(label);
   }
   var markerList = document.getElementById('marker-list');
   var editList = document.getElementById('edit-list');
@@ -2824,7 +2835,7 @@ function layoutBelowBand() {
 // band's cap is drawn at the cap, and burned at it too.
 function paintFrameSize(scale) {
   var label = document.getElementById('fs-frame-size');
-  if (label) label.textContent = t('frame.size').replace('{n}', Math.round(scale * 100));
+  if (label) t('frame.size', { n: Math.round(scale * 100) }).paint(label);
 }
 
 // Kept for the render that copies this layout (js/burn_below.js): the frame it
@@ -3017,7 +3028,7 @@ function paintFramePreview() {
   Array.prototype.forEach.call(chips.children, function(chip) {
     var id = chip.dataset.frame;
     chip.setAttribute('aria-pressed', String(id === fsFrameDraft.frame));
-    chip.textContent = id === 'screen' ? t('export.below_screen') + ' · ' + screenName : id;
+    paintText(chip, id === 'screen' ? t('frame.chip_screen', { label: t('export.below_screen'), name: screenName }) : id);
   });
   // The chips wrap on a narrow window, so the bar's height is measured, and
   // the frame is boxed under whatever it came to.
@@ -3609,14 +3620,6 @@ function clearTypoHints() {
 // finds nothing; the tip names the letter. It floats outside the editable text,
 // positioned from the painted Range, so the edited document is never touched.
 
-function typoTipPhrases() {
-  return {
-    title: t('typo.mixed.title'),
-    instead: t('typo.mixed.instead'),
-    stray: t('typo.mixed.stray'),
-  };
-}
-
 function hideTypoTip() {
   var tip = document.getElementById('typo-tip');
   // Only when showing: assigning `hidden = true` to a hidden element still
@@ -3627,7 +3630,7 @@ function hideTypoTip() {
 function showTypoTip(mark) {
   var tip = document.getElementById('typo-tip');
   if (!tip) return;
-  tip.textContent = mixedScriptMessage(mark.latin, typoTipPhrases());
+  mixedScriptMessage(mark.latin, t).paint(tip);
   tip.hidden = false;
   // Measured only once it is laid out, so the clamping below sees real numbers.
   var word = mark.range.getBoundingClientRect();
@@ -4028,7 +4031,7 @@ function updateClearBtn() {
     n = (previewState.markers || []).length;
   }
   btn.style.display = n > 0 ? 'inline-block' : 'none';
-  btn.textContent = n > 0 ? t('btn.clear_all') + ' (' + n + ')' : t('btn.clear_all');
+  (n > 0 ? t('fmt.count', { label: t('btn.clear_all'), n: n }) : t('btn.clear_all')).paint(btn);
 }
 
 SPA.clearAll = function() {
@@ -4038,7 +4041,7 @@ SPA.clearAll = function() {
     var n = Object.keys(langEdits).length;
     if (!n) return;
     SPA.confirm({
-      title: t('confirm.clear_edits').replace('{n}', n).replace('{word}', pluralFor(n, 'edits')).replace('{lang}', lang.toUpperCase()),
+      title: t('confirm.clear_edits', { n: n, word: plural(n, 'edits'), lang: lang.toUpperCase() }),
       body: t('modal.clear_edits_body'),
       confirmLabel: t('modal.clear'),
       cancelLabel: t('modal.cancel'),
@@ -4056,7 +4059,7 @@ SPA.clearAll = function() {
   } else {
     if (!previewState.markers.length) return;
     SPA.confirm({
-      title: t('confirm.clear_markers').replace('{n}', previewState.markers.length).replace('{word}', pluralFor(previewState.markers.length, 'markers')),
+      title: t('confirm.clear_markers', { n: previewState.markers.length, word: plural(previewState.markers.length, 'markers') }),
       body: t('modal.clear_edits_body'),
       confirmLabel: t('modal.clear'),
       cancelLabel: t('modal.cancel'),
@@ -4081,7 +4084,7 @@ SPA.copyMarkers = function() {
     lines.push(line);
   });
   navigator.clipboard.writeText(lines.join('\n')).then(function() {
-    showToast(t('toast.copied_markers').replace('{n}', previewState.markers.length));
+    showToast(t('toast.copied_markers', { n: previewState.markers.length }));
   });
 };
 
@@ -4264,7 +4267,7 @@ function showReview(talkId) {
   reviewState.talk = talk;
   reviewState.handoff = screenHandoff.take(talkId);
   document.getElementById('r-title').textContent = talk ? talk.title : talkId;
-  document.title = 'Review: ' + (talk ? talk.title : talkId);
+  i18n.setTitle(t('page.title_review', { title: talk ? talk.title : talkId }));
   renderScreenNav('review', talk);
 
   migrateLegacyTranscriptDrafts(talkId, localStorage);
@@ -4274,7 +4277,7 @@ function showReview(talkId) {
   updateColHeaders();
 
   var statusEl = document.getElementById('review-status');
-  statusEl.textContent = t('review.loading');
+  t('review.loading').paint(statusEl);
   statusEl.style.display = 'block';
   renderReviewSkeleton();
   setReviewFindingsPane(false);
@@ -4315,13 +4318,15 @@ function showReview(talkId) {
     }
     // data-repeats-name: the option says the talk's title itself, so a phone
     // need not show the title beside it. A subtitles option names a video.
-    var opts = '<option value="transcript" data-repeats-name>' + esc(talk.title || talkId) + ' [' + t('review.mode_transcript') + ']</option>';
+    var opts = t('review.mode_option', { name: talk.title || talkId, mode: t('review.mode_transcript') })
+      .html('option', { value: 'transcript', 'data-repeats-name': true });
     var srtOptCount = 0;
     (talk.videos || []).forEach(function(v) {
       if (v.hasSrt) {
         srtOptCount++;
-        var sel = savedObj && savedObj.mode === 'srt' && savedObj.video === v.slug ? ' selected' : '';
-        opts += '<option value="srt" data-video="' + esc(v.slug) + '"' + sel + '>' + esc(v.title || v.slug) + ' [' + t('review.mode_srt') + ']</option>';
+        var sel = !!savedObj && savedObj.mode === 'srt' && savedObj.video === v.slug;
+        opts += t('review.mode_option', { name: v.title || v.slug, mode: t('review.mode_srt') })
+          .html('option', { value: 'srt', 'data-video': v.slug, selected: sel });
       }
     });
     if (findingsOffered) opts += findingsOptionHtml(talk, savedObj && savedObj.mode === 'findings');
@@ -4378,8 +4383,8 @@ function showReview(talkId) {
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     clearReviewContent();
-    statusEl.textContent = isOfflineError(err, navigator.onLine)
-      ? t('error.offline_content') : t('review.load_error').replace('{err}', err);
+    (isOfflineError(err, navigator.onLine)
+      ? t('error.offline_content') : t('review.load_error', { err: String(err) })).paint(statusEl);
     statusEl.classList.add('status-error');
   });
 }
@@ -4415,10 +4420,8 @@ function updateTranscriptSyncBtn() {
   if (SyncPlayer.isActive()) return;
   var videos = playableVideosForTalk(reviewState.talk);
   btn.style.display = videos.length > 0 ? '' : 'none';
-  btn.textContent = t('btn.show_video');
-  btn.title = t('title.show_video');
-  btn.setAttribute('data-i18n', 'btn.show_video');
-  btn.setAttribute('data-i18n-title', 'title.show_video');
+  t('btn.show_video').paint(btn);
+  t('title.show_video').paintAttr(btn, 'title');
 }
 
 SPA.onSyncBtnClick = function() {
@@ -4469,7 +4472,7 @@ SPA.openTranscriptVideo = function(videoSlug) {
   var loadToken = bumpLoadToken(reviewState);
   fetch(url).then(function(r) { return r.ok ? r.text() : ''; }).then(function(text) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
-    if (!text) { showToast(t('review.srt_load_error').replace('{err}', 'SRT not found')); return; }
+    if (!text) { showToast(t('review.srt_load_error', { err: 'SRT not found' })); return; }
     var blocks = parseSRT(text);
     var timings = matchParagraphsToSrt(reviewState.rightParas, blocks);
     reviewState.paragraphTimings = timings;
@@ -4481,7 +4484,7 @@ SPA.openTranscriptVideo = function(videoSlug) {
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     showToast(isOfflineError(err, navigator.onLine)
-      ? t('error.offline_content') : t('review.srt_load_error').replace('{err}', err));
+      ? t('error.offline_content') : t('review.srt_load_error', { err: String(err) }));
   });
 };
 
@@ -4537,8 +4540,8 @@ function reviewFindingsOffered(talk) {
 }
 
 function findingsOptionHtml(talk, selected) {
-  return '<option value="findings" data-repeats-name' + (selected ? ' selected' : '') + '>'
-    + esc(talk.title || talk.id) + ' [' + t('review.mode_findings') + ']</option>';
+  return t('review.mode_option', { name: talk.title || talk.id, mode: t('review.mode_findings') })
+    .html('option', { value: 'findings', 'data-repeats-name': true, selected: !!selected });
 }
 
 // The fresh index arrived after the screen was drawn: offer the mode now,
@@ -4737,7 +4740,7 @@ function sourceAcceptSummary(pkg, drafts) {
 function sourceAcceptErrorText(e) {
   if (e && e.code === 'stale_base') return t('src_accept.error_stale');
   if (e && e.code === 'source_accept_noop') return t('src_accept.error_noop');
-  if (e && e.code === 'source_accept_yaml') return t('src_accept.error_yaml').replace('{e}', e.message);
+  if (e && e.code === 'source_accept_yaml') return t('src_accept.error_yaml', { e: e.message });
   return (e && e.message) || String(e);
 }
 
@@ -4772,7 +4775,7 @@ function sendSourceAcceptNow(a, token, pkg, user, summary) {
     onStep: function(step) {
       a.sending = pendingStepKey(step);
       var live = document.getElementById('sr-action-status');
-      if (live) live.textContent = t(a.sending);
+      if (live) t(a.sending).paint(live);
       paintSourceAcceptBar();
     } })
     .then(function(pr) {
@@ -4942,7 +4945,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'transcript' }));
     updateColHeaders();
     ensureEditSync();   // re-key: transcript target
-    statusEl.textContent = t('review.loading');
+    t('review.loading').paint(statusEl);
     statusEl.style.display = 'block';
     renderReviewSkeleton();
     var talk = reviewState.talk;
@@ -4977,8 +4980,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     }).catch(function(err) {
       if (!isCurrentLoad(reviewState, tToken)) return;
       clearReviewContent();
-      statusEl.textContent = isOfflineError(err, navigator.onLine)
-        ? t('error.offline_content') : t('review.load_error').replace('{err}', err);
+      (isOfflineError(err, navigator.onLine)
+        ? t('error.offline_content') : t('review.load_error', { err: String(err) })).paint(statusEl);
       statusEl.classList.add('status-error');
     });
     return;
@@ -4987,7 +4990,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   reviewState.mode = 'srt';
   reviewState.videoSlug = videoSlug || '';
   localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'srt', video: videoSlug }));
-  statusEl.textContent = t('review.loading');
+  t('review.loading').paint(statusEl);
   statusEl.style.display = 'block';
   renderReviewSkeleton();
 
@@ -5039,8 +5042,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     clearReviewContent();
-    statusEl.textContent = isOfflineError(err, navigator.onLine)
-      ? t('error.offline_content') : t('review.srt_load_error').replace('{err}', err);
+    (isOfflineError(err, navigator.onLine)
+      ? t('error.offline_content') : t('review.srt_load_error', { err: String(err) })).paint(statusEl);
     statusEl.classList.add('status-error');
   });
 };
@@ -5106,7 +5109,7 @@ function renderReviewTranscript(grid) {
     var rightDiv = document.createElement('div');
     rightDiv.className = 'cell uk' + (edited ? ' edited' : '') + (marked ? ' marked' : '');
     rightDiv.innerHTML = rightLbl.html +
-      '<button type="button" class="cell-revert" data-idx="' + i + '" title="' + esc(t('btn.revert_cell')) + '" aria-label="' + esc(t('btn.revert_cell')) + '">↺</button>' +
+      '<button type="button" class="cell-revert" data-idx="' + i + '"' + t('btn.revert_cell').attr('title') + t('btn.revert_cell').attr('aria-label') + '>↺</button>' +
       '<div class="cell-text" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="' + rightLbl.id + '" data-idx="' + i + '">' +
       esc(displayRight) + '</div>';
     rightDiv.querySelector('.cell-text').addEventListener('input', (function(idx) { return function() { onReviewEdit(idx, this); }; })(i));
@@ -5174,7 +5177,7 @@ function renderReviewSrt(grid) {
       var displayRight = reviewState.edits[rowIdx] !== undefined ? reviewState.edits[rowIdx] : row.uk.text;
       var ukLbl = cellLabel(ukTc);
       rightDiv.innerHTML = ukLbl.html +
-        '<button type="button" class="cell-revert" data-idx="' + rowIdx + '" title="' + esc(t('btn.revert_cell')) + '" aria-label="' + esc(t('btn.revert_cell')) + '">↺</button>' +
+        '<button type="button" class="cell-revert" data-idx="' + rowIdx + '"' + t('btn.revert_cell').attr('title') + t('btn.revert_cell').attr('aria-label') + '>↺</button>' +
         '<div class="cell-text" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="' + ukLbl.id + '" data-idx="' + rowIdx + '">' +
         esc(displayRight) + '</div>';
       rightDiv.querySelector('.cell-text').addEventListener('input', (function(idx) { return function() { onReviewEdit(idx, this); }; })(rowIdx));
@@ -5288,14 +5291,14 @@ SPA.revertEdit = function(idx) {
   }
   saveReview();
   syncRevertSoon();
-  showToast(t('toast.reverted').replace('{n}', idx+1));
+  showToast(t('toast.reverted', { n: idx + 1 }));
 };
 
 SPA.revertAllEdits = function() {
   var n = Object.keys(reviewState.edits).length;
   if (!n) return;
   SPA.confirm({
-    title: t('confirm.revert_all').replace('{n}', n).replace('{word}', pluralFor(n, 'edits')),
+    title: t('confirm.revert_all', { n: n, word: plural(n, 'edits') }),
     body: t('modal.clear_edits_body'),
     confirmLabel: t('modal.revert'),
     cancelLabel: t('modal.cancel'),
@@ -5315,7 +5318,7 @@ function updateRevertBtn() {
   var btn = document.getElementById('btn-revert-all');
   if (!btn) return;
   btn.style.display = ec > 0 ? 'inline-block' : 'none';
-  btn.textContent = ec > 0 ? t('btn.revert_all') + ' (' + ec + ')' : t('btn.revert_all');
+  (ec > 0 ? t('fmt.count', { label: t('btn.revert_all'), n: ec }) : t('btn.revert_all')).paint(btn);
 }
 
 // Path + label of the file the review view edits (the right column). Shared
@@ -5345,9 +5348,9 @@ var actionLock = createActionLock();
 var withBusyButton = createBusyRunner({
   lock: actionLock,
   t: t,
-  announce: function(text) {
+  announce: function(msg) {
     var el = document.getElementById('sr-action-status');
-    if (el) el.textContent = text;
+    if (el) paintText(el, msg);
   }
 });
 
@@ -5399,12 +5402,12 @@ function ghWriteError(err) {
       .catch(function() { showToast(t('gh.no_app_access'), 6000); });
     return;
   }
-  var msg = t('gh.error') + (err && err.message ? ': ' + err.message : '');
+  var msg = err && err.message ? t('fmt.detail', { msg: t('gh.error'), detail: err.message }) : t('gh.error');
   if (err && err.branch) {
     var burl = 'https://github.com/' + REPO + '/tree/' + err.branch;
     SPA.confirm({
       title: t('pr.failed'),
-      body: esc(msg) + '<br><br><a href="' + safeHref(burl) + '" target="_blank" rel="noopener">' + esc(err.branch) + '</a>',
+      body: msg.html() + '<br><br><a href="' + safeHref(burl) + '" target="_blank" rel="noopener">' + esc(err.branch) + '</a>',
       confirmLabel: 'OK',
       singleButton: true
     });
@@ -5451,17 +5454,12 @@ function paintSyncChip(prefix, status) {
     return;
   }
   chip.style.display = '';
-  var key = SYNC_LABELS[status] || status;
-  var label = t(key);
-  var textEl = document.getElementById(prefix + '-chip-text');
-  textEl.textContent = label;
-  textEl.setAttribute('data-i18n', SYNC_LABELS[status] || '');
+  var label = t(SYNC_LABELS[status] || status);
+  label.paint(document.getElementById(prefix + '-chip-text'));
   var iconEl = document.getElementById(prefix + '-chip-icon');
   iconEl.className = 'sync-cloud sync-cloud--' + vis.tone;
   iconEl.innerHTML = syncCloudSvg(vis.tone);
-  var btn = document.getElementById(prefix + '-chip-btn');
-  btn.setAttribute('data-i18n-title', key);
-  btn.setAttribute('title', label);
+  label.paintAttr(document.getElementById(prefix + '-chip-btn'), 'title');
 }
 
 function currentSyncTalkId() {
@@ -5693,7 +5691,7 @@ function toggleSyncDropdown(inf) {
   dd.innerHTML = '';
   function item(label, fn) {
     var d = document.createElement('div');
-    d.textContent = label;
+    label.paint(d);
     d.onclick = function() { dd.classList.remove('open'); fn(); };
     dd.appendChild(d);
   }
@@ -5784,7 +5782,7 @@ SPA.markerChipClick = function() {
   dd.innerHTML = '';
   function item(label, fn) {
     var d = document.createElement('div');
-    d.textContent = label; d.onclick = function() { dd.classList.remove('open'); fn(); };
+    label.paint(d); d.onclick = function() { dd.classList.remove('open'); fn(); };
     dd.appendChild(d);
   }
   if (inf.issueUrl) item(t('marker.open_issue'), function() { window.open(inf.issueUrl, '_blank', 'noopener'); });
@@ -6039,9 +6037,10 @@ SPA.openEditor = function() {
 function spaIndexUrl() {
   return location.origin + location.pathname.replace(/\/[^/]*$/, '/');
 }
+// msg is a message, or text that has none (an API's own error).
 function showToast(msg, ms) {
   var el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
+  paintText(el, msg); el.classList.add('show');
   setTimeout(function() { el.classList.remove('show'); }, ms || 2000);
 }
 function fmtTime(sec) {
@@ -6181,18 +6180,23 @@ function operatorIssueUrl(st) {
 
 function renderOperatorBadge(stage, st) {
   var chip = OPERATOR_STAGE_CHIPS.filter(function(c) { return c.key === stage; })[0];
-  var text = chip ? t(chip.label) : '';
-  var cls = OPERATOR_BADGE_CLASS[stage] || 'in-progress';
-  var href = safeHref(operatorIssueUrl(st));
-  if (href) return '<a href="' + href + '" target="_blank" rel="noopener" class="review-badge ' + cls + '">' + esc(text) + '</a>';
-  return '<span class="review-badge ' + cls + '">' + esc(text) + '</span>';
+  var cls = 'review-badge ' + (OPERATOR_BADGE_CLASS[stage] || 'in-progress');
+  if (!chip) return '<span class="' + cls + '"></span>';
+  // Built here from the repo and the issue number, so there is no link to vet.
+  var url = operatorIssueUrl(st);
+  if (url) return t(chip.label).html('a', { href: url, target: '_blank', rel: 'noopener', class: cls });
+  return t(chip.label).html('span', { class: cls });
+}
+
+function operatorFailed(err) {
+  return t('op.failed', { err: (err && err.message) || String(err) });
 }
 
 function opButton(cls, variant, label) {
   var b = document.createElement('button');
   b.type = 'button';
   b.className = 'btn btn--sm ' + variant + ' ' + cls;
-  b.textContent = label;
+  label.paint(b);
   return b;
 }
 
@@ -6210,7 +6214,7 @@ function appendOperatorActions(div, tk, st, stage, stages) {
   if (operatorWaiting[tk.id]) {
     var w = document.createElement('span');
     w.className = 'op-waiting';
-    w.textContent = t('op.waiting');
+    t('op.waiting').paint(w);
     row.appendChild(w);
     return;
   }
@@ -6221,7 +6225,7 @@ function appendOperatorActions(div, tk, st, stage, stages) {
       qa.disabled = true;
       passQa(API, getAuthToken(), issue)
         .then(function() { markOperatorWaiting(tk.id, stage, issue); })
-        .catch(function(err) { qa.disabled = false; showToast(t('op.failed').replace('{err}', (err && err.message) || err), 4000); });
+        .catch(function(err) { qa.disabled = false; showToast(operatorFailed(err), 4000); });
     });
     row.appendChild(qa);
     return;
@@ -6242,17 +6246,14 @@ function appendOperatorActions(div, tk, st, stage, stages) {
     e.stopPropagation();
     SPA.confirm({
       title: t('op.close_title'),
-      // The body is HTML and the title comes from meta.yaml, which any PR can
-      // change: escape it, and replace through a function so a `$&` in the
-      // title is not read as a replacement pattern.
-      body: t('op.close_body').replace('{title}', function() { return esc(tk.title || tk.id); }),
+      body: t('op.close_body', { title: tk.title || tk.id }),
       confirmLabel: t('op.close_confirm'),
     }).then(function(ok) {
       if (!ok) return;
       close.disabled = true;
       updateIssue(API, getAuthToken(), issue, { state: 'closed', state_reason: 'completed' })
         .then(function() { markOperatorWaiting(tk.id, stage, issue); })
-        .catch(function(err) { close.disabled = false; showToast(t('op.failed').replace('{err}', (err && err.message) || err), 4000); });
+        .catch(function(err) { close.disabled = false; showToast(operatorFailed(err), 4000); });
     });
   });
   row.appendChild(close);
@@ -6267,7 +6268,7 @@ function appendSentActions(div, tk, issue, stage) {
   if (operatorWaiting[tk.id]) {
     var w = document.createElement('span');
     w.className = 'op-waiting';
-    w.textContent = t('op.waiting');
+    t('op.waiting').paint(w);
     row.appendChild(w);
     return;
   }
@@ -6284,16 +6285,14 @@ function backToQaButton(tk, issue, stage) {
     e.stopPropagation();
     SPA.confirm({
       title: t('op.back_qa_title'),
-      // HTML body, title from meta.yaml: escape it, and replace through a
-      // function so a `$&` in the title is not read as a pattern.
-      body: t('op.back_qa_body').replace('{title}', function() { return esc(tk.title || tk.id); }),
+      body: t('op.back_qa_body', { title: tk.title || tk.id }),
       confirmLabel: t('op.back_qa'),
     }).then(function(ok) {
       if (!ok) return;
       b.disabled = true;
       backToQa(API, getAuthToken(), issue)
         .then(function() { markOperatorWaiting(tk.id, stage, issue); })
-        .catch(function(err) { b.disabled = false; showToast(t('op.failed').replace('{err}', (err && err.message) || err), 4000); });
+        .catch(function(err) { b.disabled = false; showToast(operatorFailed(err), 4000); });
     });
   });
   return b;
@@ -6309,7 +6308,7 @@ function appendTakeQa(div, tk, issue) {
   if (operatorWaiting[tk.id]) {
     var w = document.createElement('span');
     w.className = 'op-waiting';
-    w.textContent = t('op.waiting');
+    t('op.waiting').paint(w);
     row.appendChild(w);
     return;
   }
@@ -6318,16 +6317,14 @@ function appendTakeQa(div, tk, issue) {
     e.stopPropagation();
     SPA.confirm({
       title: t('op.take_title'),
-      // HTML body, title from meta.yaml: escape it, and replace through a
-      // function so a `$&` in the title is not read as a pattern.
-      body: t('op.take_body').replace('{title}', function() { return esc(tk.title || tk.id); }),
+      body: t('op.take_body', { title: tk.title || tk.id }),
       confirmLabel: t('op.take_confirm'),
     }).then(function(ok) {
       if (!ok) return;
       take.disabled = true;
       takeToQa(API, getAuthToken(), issue)
         .then(function() { markOperatorWaiting(tk.id, 'translator', issue); })
-        .catch(function(err) { take.disabled = false; showToast(t('op.failed').replace('{err}', (err && err.message) || err), 4000); });
+        .catch(function(err) { take.disabled = false; showToast(operatorFailed(err), 4000); });
     });
   });
   row.appendChild(take);
@@ -6361,15 +6358,15 @@ function operatorMailLink(issue, st) {
   if (url && url !== 'loading') {
     a.className = 'btn btn--sm btn--primary op-mail-btn';
     a.href = url;
-    a.textContent = t('op.open_mail');
+    t('op.open_mail').paint(a);
   } else if (url === null) {
     a.className = 'btn btn--sm btn--ghost op-mail-missing';
     a.href = safeHref(operatorIssueUrl(st));
-    a.textContent = t('op.mail_missing');
+    t('op.mail_missing').paint(a);
   } else {
     a.className = 'btn btn--sm btn--ghost op-mail-loading';
     a.setAttribute('aria-disabled', 'true');
-    a.textContent = t('op.mail_loading');
+    t('op.mail_loading').paint(a);
   }
   return a;
 }
@@ -6401,7 +6398,7 @@ function downloadPackageFile(talkId, name) {
       a.remove();
       setTimeout(function() { URL.revokeObjectURL(href); }, 10000);
     })
-    .catch(function(err) { showToast(t('op.failed').replace('{err}', name + ': ' + ((err && err.message) || err)), 4000); });
+    .catch(function(err) { showToast(t('op.failed', { err: name + ': ' + ((err && err.message) || String(err)) }), 4000); });
 }
 
 function downloadAllPackageFiles(talkId, names) {
@@ -6458,7 +6455,7 @@ function pollOperatorStatus() {
           delete operatorWaiting[id];
         } else if (now - w.since > OPERATOR_WAIT_MAX_MS) {
           delete operatorWaiting[id];
-          showToast(t('op.bot_slow').replace('{n}', w.issue), 6000);
+          showToast(t('op.bot_slow', { n: w.issue }), 6000);
         }
       });
       saveOperatorWaiting();
@@ -6526,7 +6523,10 @@ function updateAuthUI() {
   document.body.classList.toggle('gh-write', !!writeUser);
   if (user) {
     avatar.src = user.avatar_url;
-    avatar.title = t('auth.signed_in') + ' ' + user.login + (writeUser ? '' : ' ' + t('auth.readonly_title'));
+    (writeUser
+      ? t('auth.signed_in_as', { prefix: t('auth.signed_in'), login: user.login })
+      : t('auth.signed_in_as_readonly', { prefix: t('auth.signed_in'), login: user.login, note: t('auth.readonly_title') })
+    ).paintAttr(avatar, 'title');
     avatar.alt = user.login;
     avatar.style.display = '';
   } else {
@@ -6750,7 +6750,7 @@ SPA.ghAccountMenu = function() {
   SPA.confirm({
     title: t('auth.logout_confirm'),
     body: esc(user.login || '')
-      + (hasNoWrite() ? '<br><br>' + esc(t('gh.no_repo_access')) : ''),
+      + (hasNoWrite() ? '<br><br>' + t('gh.no_repo_access').html() : ''),
     confirmLabel: t('auth.logout')
   }).then(function(ok) {
     if (!ok) return;
@@ -6803,7 +6803,7 @@ function handleAuthCallback() {
         saveAuth(token, user);
         updateAuthUI();
         resumeAddProgressAfterSignIn();
-        showToast(t('auth.signed_in') + ' ' + user.login);
+        showToast(t('auth.signed_in_as', { prefix: t('auth.signed_in'), login: user.login }));
         checkWriteAccess();
       });
     })
@@ -6862,7 +6862,7 @@ SPA.switchSrtLang = function(side, lang) {
   var videoSlug = reviewState.videoSlug;
   var talk = reviewState.talk;
   var statusEl = document.getElementById('review-status');
-  statusEl.textContent = t('review.loading');
+  t('review.loading').paint(statusEl);
   statusEl.style.display = 'block';
 
   var leftLang = side === 'left' ? lang : (reviewState.srtLeftLang);
@@ -6908,8 +6908,8 @@ SPA.switchSrtLang = function(side, lang) {
     statusEl.classList.remove('status-error');
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
-    statusEl.textContent = isOfflineError(err, navigator.onLine)
-      ? t('error.offline_content') : t('review.srt_load_error').replace('{err}', err);
+    (isOfflineError(err, navigator.onLine)
+      ? t('error.offline_content') : t('review.srt_load_error', { err: String(err) })).paint(statusEl);
     statusEl.classList.add('status-error');
   });
 };
@@ -6962,13 +6962,13 @@ function updateLastModifiedUI() {
     var diffMin = Math.floor(diffMs / 60000);
     var label;
     if (diffMin < 1) label = t('freshness.just_now');
-    else if (diffMin < 60) label = diffMin + ' ' + t('freshness.min_ago');
-    else if (diffMin < 1440) label = Math.floor(diffMin / 60) + ' ' + t('freshness.hour_ago');
-    else label = d.toLocaleDateString(currentLang === 'uk' ? 'uk-UA' : 'en-US', { day: 'numeric', month: 'short' });
-    el.textContent = t('freshness.updated') + ': ' + label;
-    el.title = d.toLocaleString(currentLang === 'uk' ? 'uk-UA' : 'en-US');
+    else if (diffMin < 60) label = t('freshness.ago', { n: diffMin, unit: t('freshness.min_ago') });
+    else if (diffMin < 1440) label = t('freshness.ago', { n: Math.floor(diffMin / 60), unit: t('freshness.hour_ago') });
+    else label = i18n.date(d.getTime(), { day: 'numeric', month: 'short' });
+    t('fmt.detail', { msg: t('freshness.updated'), detail: label }).paint(el);
+    t('fmt.value', { v: i18n.date(d.getTime()) }).paintAttr(el, 'title');
   } else {
-    el.textContent = '';
+    paintText(el, '');
   }
   updateStaleIndicator();
 }
@@ -6990,7 +6990,7 @@ function updateStaleIndicator() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     // Same wording as the staleNotice offline branch below — one consistent
     // "offline, showing cache" message regardless of which path detected it.
-    if (txt) txt.textContent = t('stale.offline');
+    if (txt) t('stale.offline').paint(txt);
     // No dismiss × on a live offline state — it can't be dismissed; drop it and
     // keep the padding symmetric. The × stays for the dismissable stale notice.
     if (x) x.style.display = 'none';
@@ -7003,9 +7003,7 @@ function updateStaleIndicator() {
   var notice = staleNotice(manifest, Date.now());
   if (!notice) { _staleDismissed = false; el.style.display = 'none'; return; }
   if (_staleDismissed) { el.style.display = 'none'; return; }
-  var msg = t(notice.key);
-  if (notice.min != null) msg = msg.replace('{min}', notice.min);
-  if (txt) txt.textContent = msg;
+  if (txt) t(notice.key, notice.min != null ? { min: notice.min } : null).paint(txt);
   el.style.display = 'inline-flex';
 }
 
@@ -7044,7 +7042,7 @@ function reloadTowardShell(deployed) {
 SPA.refreshManifest = function() {
   var el = document.getElementById('last-updated');
   var oldEtag = manifest ? manifest.etag : null;
-  if (el) { el.textContent = t('freshness.refreshing'); el.style.color = 'var(--link)'; }
+  if (el) { t('freshness.refreshing').paint(el); el.style.color = 'var(--link)'; }
   // The ETag stays on the request. Without If-None-Match, Chromium and Firefox
   // answer from their HTTP cache for api.github.com's max-age=60, and the
   // refresh would call a minute-old tree up to date; with it they always ask.
@@ -7071,18 +7069,18 @@ SPA.refreshManifest = function() {
       if (m && m._stale) {
         // loadManifest resolved with a stale cache, not fresh data — don't claim
         // "up to date". Same wording as the stale-indicator pill.
-        el.textContent = t('stale.offline');
+        t('stale.offline').paint(el);
         el.style.color = 'var(--accent-red)';
       } else {
         var changed = m.etag !== oldEtag;
-        el.textContent = changed ? t('freshness.refreshed') : t('freshness.up_to_date');
+        (changed ? t('freshness.refreshed') : t('freshness.up_to_date')).paint(el);
         el.style.color = 'var(--accent-green)';
       }
     }
     updateStaleIndicator();
     setTimeout(function() { updateLastModifiedUI(); }, 3000);
   }).catch(function(err) {
-    if (el) { el.textContent = t('freshness.error') + ' ' + err; el.style.color = 'var(--accent-red)'; }
+    if (el) { t('fmt.pair', { a: t('freshness.error'), b: String(err) }).paint(el); el.style.color = 'var(--accent-red)'; }
     setTimeout(function() { updateLastModifiedUI(); }, 5000);
     console.warn('Refresh failed:', err);
   });
@@ -7100,10 +7098,8 @@ function setRefreshFresh(fresh) {
   // The name stays the action; the news rides along with it.
   var name = fresh ? 'aria.refresh_fresh' : 'title.refresh';
   btn.classList.toggle('refresh-btn--fresh', fresh);
-  btn.setAttribute('data-i18n-title', title);
-  btn.setAttribute('data-i18n-aria-label', name);
-  btn.title = t(title);
-  btn.setAttribute('aria-label', t(name));
+  t(title).paintAttr(btn, 'title');
+  t(name).paintAttr(btn, 'aria-label');
 }
 
 SPA.checkForUpdate = function() {
@@ -7188,8 +7184,7 @@ var addPageWriter = null;
 function showAddAccess() {
   var signedOut = !getAuthUser();
   var hint = document.getElementById('add-access-hint');
-  hint.setAttribute('data-i18n', signedOut ? 'add.access_hint_signed_out' : 'add.access_hint_read_only');
-  hint.textContent = t(hint.getAttribute('data-i18n'));
+  t(signedOut ? 'add.access_hint_signed_out' : 'add.access_hint_read_only').paint(hint);
   document.getElementById('add-access-sign-in').style.display = signedOut ? '' : 'none';
   document.getElementById('add-state-access').style.display = 'block';
 }
@@ -7204,7 +7199,7 @@ function refreshAddAccess() {
 }
 
 function showAddTalk(hash) {
-  document.title = t('add.title') + ' — SY Subtitles';
+  i18n.setTitle(t('page.title_app', { title: t('add.title') }));
   translatePage();
 
   document.getElementById('add-state-setup').style.display = 'none';
@@ -7278,19 +7273,20 @@ function addVideoRowWithUrl(videoUrl, videoTitle, mediaUrls) {
   div._mediaUrls = mediaUrls || [];
   div.style.cssText = 'display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;margin-bottom:8px;align-items:end;';
   var opts = SYNC_ROLES.map(function(r) {
-    return '<option value="' + r + '">' + t('add.sync_' + r) + '</option>';
+    return t('add.sync_' + r).html('option', { value: r });
   }).join('');
-  div.innerHTML = '<label><span style="color:var(--fg4);font-size:13px;">' + t('add.video_title') + '</span>'
+  var captionStyle = { style: 'color:var(--fg4);font-size:13px;' };
+  div.innerHTML = '<label>' + t('add.video_title').html('span', captionStyle)
     + '<input class="add-video-title input compact" type="text" value="' + esc(videoTitle || '') + '" style="margin-top:4px"></label>'
-    + '<label><span style="color:var(--fg4);font-size:13px;">' + t('add.video_url') + '</span>'
+    + '<label>' + t('add.video_url').html('span', captionStyle)
     + '<input class="add-video-url input compact" type="url" value="' + esc(videoUrl || '') + '" style="margin-top:4px"></label>'
-    + '<label><span style="color:var(--fg4);font-size:13px;">' + t('add.sync_role') + '</span>'
+    + '<label>' + t('add.sync_role').html('span', captionStyle)
     + '<select class="add-video-sync input compact" style="margin-top:4px">' + opts + '</select></label>'
     + '<button type="button" class="add-video-remove" style="padding:8px;background:var(--danger-bg);color:var(--danger-fg);border:1px solid var(--danger-border);border-radius:4px;cursor:pointer;">&times;</button>'
     // Shown by updateAddPreview while this row's link cannot be stored, or its
     // title names no video slug the workflows accept.
-    + '<div class="field-error add-video-url-error" role="alert" style="grid-column:1/-1">' + t('add.video_url_unsupported') + '</div>'
-    + '<div class="field-error add-video-title-error" role="alert" style="grid-column:1/-1">' + t('add.video_title_no_slug') + '</div>';
+    + t('add.video_url_unsupported').html('div', { class: 'field-error add-video-url-error', role: 'alert', style: 'grid-column:1/-1' })
+    + t('add.video_title_no_slug').html('div', { class: 'field-error add-video-title-error', role: 'alert', style: 'grid-column:1/-1' });
   // Hidden from here, not by an attribute in the string above: the row exists
   // only once the form is open, so the boot-time hiding guard
   // (tests/test_spa_hidden_surfaces.py) could not resolve it. That it really
@@ -7407,7 +7403,7 @@ function updateAddPreview() {
   // on screen while a build has failed is a message, not a file.
   addTalkYaml = built.ok ? built.yaml : null;
   addTalkBlockedBy = built.ok ? null : t(built.badVideos.length ? 'add.video_url_unsupported' : 'add.video_title_no_slug');
-  document.getElementById('add-preview').textContent = built.ok ? built.yaml : t('add.preview_blocked');
+  paintText(document.getElementById('add-preview'), built.ok ? built.yaml : t('add.preview_blocked'));
   addTalkDuplicate = manifest ? talkFromSameAmrutaPage(manifest.talks, url) : null;
   showAddTalkDuplicate(addTalkDuplicate);
   document.getElementById('add-submit').disabled = !built.ok || !!addTalkDuplicate || addTalkIndexPending;
@@ -7439,7 +7435,8 @@ function showAddTalkDuplicate(talk) {
   var link = document.createElement('a');
   link.href = href.toString();
   link.textContent = talk.title || talk.id;
-  box.append(t('add.duplicate_before'), link, t('add.duplicate_after'));
+  box.append(t('add.duplicate_before').paint(document.createElement('span')), link,
+    t('add.duplicate_after').paint(document.createElement('span')));
 }
 
 // meta.yaml of the add form as last built by updateAddPreview — null while a
@@ -7471,7 +7468,7 @@ function stopAddProgress(keepView) {
   var el = addProgressEl();
   if (el) { el.hidden = true; el.innerHTML = ''; }
   var live = document.getElementById('add-progress-live');
-  if (live) live.textContent = '';
+  if (live) paintText(live, '');
 }
 
 // shown: { model, info, pr, talkId, updatedAt? }
@@ -7493,7 +7490,7 @@ function paintAddProgress(shown) {
   var drawn = el.firstElementChild;
   if (drawn && drawn.__shape === shape) {
     var stamp = el.querySelector('.add-progress__stamp');
-    if (stamp) stamp.textContent = t('add_progress.stamp').split('{t}').join(new Date(updatedAt).toTimeString().slice(0, 8));
+    if (stamp) t('add_progress.stamp', { t: new Date(updatedAt).toTimeString().slice(0, 8) }).paint(stamp);
   } else {
     var active = document.activeElement;
     var key = active && el.contains(active) ? active.getAttribute('data-focus-key') : null;
@@ -7504,8 +7501,9 @@ function paintAddProgress(shown) {
   }
   var live = document.getElementById('add-progress-live');
   var said = progressAnnouncement(shown.model, t);
-  if (live.textContent !== said) live.textContent = said;
-  document.title = progressPageTitle(shown.model, shown.info.title || shown.talkId) + ' — SY Subtitles';
+  // i18n-plain: compared with what the live region already says, so the same news is not announced twice.
+  if (live.textContent !== said.plainText()) said.paint(live);
+  i18n.setTitle(t('page.title_app', { title: progressPageTitle(shown.model, shown.info.title || shown.talkId) }));
 }
 
 function repaintAddProgress(view) {
@@ -7549,9 +7547,9 @@ function showAddProgressSignedOut(ref) {
   var el = addProgressEl();
   el.hidden = false;
   var prHref = 'https://github.com/' + REPO + '/pull/' + ref.pr;
-  el.innerHTML = '<section class="add-progress"><p class="add-progress__note">' + esc(t('add_progress.sign_in'))
-    + '</p><p><a class="btn btn--ghost" href="' + safeHref(prHref) + '" target="_blank" rel="noopener">'
-    + esc(t('add_progress.btn.pr').split('{n}').join(String(ref.pr))) + '</a></p></section>';
+  el.innerHTML = '<section class="add-progress">' + t('add_progress.sign_in').html('p', { class: 'add-progress__note' })
+    + '<p>' + t('add_progress.btn.pr', { n: ref.pr }).html('a', { class: 'btn btn--ghost', href: prHref, target: '_blank', rel: 'noopener' })
+    + '</p></section>';
 }
 
 function showAddProgressLoader(caption) {
@@ -7560,7 +7558,7 @@ function showAddProgressLoader(caption) {
   el.innerHTML = '<div class="app-loader"><span class="app-loader__mark" aria-hidden="true">'
     + '<span class="app-loader__ring"></span><span class="app-loader__ring"></span><span class="app-loader__ring"></span>'
     + '<img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96"></span>'
-    + '<p class="app-loader__caption">' + esc(caption) + '</p></div>';
+    + caption.html('p', { class: 'app-loader__caption' }) + '</div>';
 }
 
 function resumeAddProgressAfterSignIn() {
@@ -7769,7 +7767,7 @@ function chooseAutoStart(view) {
     return Promise.all([loadPipelineInputs(pipelineRef(window), fresh), readTalk.then(progressPipelineStages)]);
   }, { what: 'Auto-start settings' }).then(function(read) {
     if (addProgress !== view) return;
-    return pipelineDialogValues(view.talkId, read[0], read[1], t('add_progress.autostart.title'),
+    return pipelineDialogValues(view.talkId, read[0], read[1], 'add_progress.autostart.title',
       t('add_progress.autostart.save')).then(function(values) {
       giveAutoStartFocusBack(pressed);
       if (!values) return;
@@ -7791,7 +7789,7 @@ function chooseAutoStart(view) {
 }
 
 function autoStartError(key, e) {
-  showToast(t(key) + ': ' + ((e && e.message) || String(e)), 6000);
+  showToast(t('fmt.detail', { msg: t(key), detail: (e && e.message) || String(e) }), 6000);
 }
 
 // As for a start's dialog (giveStartFocusBack): only when a poll's redraw has
@@ -7833,12 +7831,14 @@ SPA.submitAddTalk = function() {
   // outright when it cannot be built — the disabled button is not the guard.
   updateAddPreview();
   var yaml = addTalkYaml;
-  if (yaml == null) { alert(addTalkBlockedBy); return false; }
+  // i18n-plain: a native alert takes text only.
+  if (yaml == null) { alert(addTalkBlockedBy.plainText()); return false; }
   if (addTalkDuplicate || addTalkIndexPending) { document.getElementById('add-url').focus(); return false; }
 
   var declared = (yaml.match(/^  sync: \w+$/gm) || []).map(function(l) { return l.trim().slice('sync: '.length); });
   if (!syncRolesAcceptable(declared)) {
-    alert(t('add.sync_needs_one_primary'));
+    // i18n-plain: a native alert takes text only.
+    alert(t('add.sync_needs_one_primary').plainText());
     return false;
   }
 
@@ -7919,14 +7919,14 @@ function renderPrefsSeg(id, name, current, labelKey, onPick) {
   host._onPick = onPick;
   PREFS[name].values.forEach(function(value, i) {
     var b = host.children[i];
-    b.textContent = t(labelKey + value);
+    t(labelKey + value).paint(b);
     b.setAttribute('aria-pressed', String(value === current));
   });
 }
 
 function renderPrefsMenu() {
-  renderPrefsSeg('prefs-lang', 'lang', currentLang, 'prefs.lang.', function(v) {
-    if (v !== currentLang) SPA.toggleLang();
+  renderPrefsSeg('prefs-lang', 'lang', i18n.lang(), 'prefs.lang.', function(v) {
+    if (v !== i18n.lang()) SPA.toggleLang();
   });
   renderPrefsSeg('prefs-theme', 'theme', readPref(localStorage, 'theme'), 'prefs.theme.', function(v) {
     SPA.setTheme(v);
@@ -7985,17 +7985,17 @@ function loadHelpCatalog(repo) {
 // all follow it.
 function renderHelpBody(body) {
   var repo = HelpVideos.helpRepo(window);
-  var lang = currentLang;
+  var lang = i18n.lang();
   body.dataset.lang = lang;
   body.textContent = '';
-  body.appendChild(Object.assign(document.createElement('p'), { className: 'help-sheet__status', textContent: t('help.loading') }));
+  body.appendChild(t('help.loading').paint(Object.assign(document.createElement('p'), { className: 'help-sheet__status' })));
   return loadHelpCatalog(repo).then(function(catalog) {
     if (body.dataset.lang === lang) HelpSheet.render(body, repo, catalog, lang, t('help.copyLink'));
   }, function() {
     if (body.dataset.lang !== lang) return;
     body.dataset.lang = '';
     body.textContent = '';
-    body.appendChild(Object.assign(document.createElement('p'), { className: 'help-sheet__status help-sheet__error', textContent: t('help.error') }));
+    body.appendChild(t('help.error').paint(Object.assign(document.createElement('p'), { className: 'help-sheet__status help-sheet__error' })));
   });
 }
 
@@ -8012,10 +8012,7 @@ function showHelp(file) {
   var sheet = document.getElementById('help-sheet');
   var body = document.getElementById('help-sheet-body');
   if (!sheet || !body) return;
-  var drawn = (!helpAdmin.on && body.dataset.lang !== currentLang) ? renderHelpBody(body) : Promise.resolve();
-  // The edit form is composed text that translatePage() cannot reach, and the
-  // language can only change while the sheet is closed: redraw it here.
-  if (helpAdmin.on && helpAdmin.catalog && helpAdmin.lang !== currentLang) helpAdminRender();
+  var drawn = (!helpAdmin.on && body.dataset.lang !== i18n.lang()) ? renderHelpBody(body) : Promise.resolve();
   checkHelpAdmin();
   sheet.hidden = false;
   // The page behind must not scroll under a finger that reached the sheet's end.
@@ -8069,7 +8066,7 @@ document.getElementById('help-sheet-body').addEventListener('click', function(e)
 // GitHub decides, and a user without the right could not write anyway. The
 // catalog being edited is read from the API (main as it is now), not from
 // Pages, which trails a deploy behind.
-var helpAdmin = { on: false, catalog: null, sha: null, released: [], dirty: false, saving: false, status: null, upload: null, lang: null };
+var helpAdmin = { on: false, catalog: null, sha: null, released: [], dirty: false, saving: false, status: null, upload: null };
 
 function helpApi() { return 'https://api.github.com/repos/' + HelpVideos.helpRepo(window); }
 
@@ -8099,7 +8096,6 @@ function helpLoadReleased() {
 function helpAdminRender() {
   var body = document.getElementById('help-sheet-body');
   body.dataset.lang = '';
-  helpAdmin.lang = currentLang;
   HelpAdminView.render(body, helpAdmin, helpAdminActions);
 }
 
@@ -8110,8 +8106,7 @@ function helpAdminMarkDirty() {
   document.querySelectorAll('.help-admin__save, .help-admin__discard').forEach(function(b) { b.disabled = false; });
   document.querySelectorAll('.help-admin__send').forEach(function(b) {
     b.disabled = true;
-    b.setAttribute('data-i18n-title', 'help.admin.saveFirst');
-    b.title = t('help.admin.saveFirst');
+    t('help.admin.saveFirst').paintAttr(b, 'title');
   });
 }
 
@@ -8160,7 +8155,7 @@ function helpAdminFollowIngest(sent, failures) {
     if (u.state !== 'failed') setTimeout(function() { helpAdminFollowIngest(sent, 0); }, HELP_POLL_MS);
   }, function(e) {
     if ((failures || 0) + 1 >= HELP_POLL_GIVE_UP) {
-      helpAdmin.status = { kind: 'error', text: t('help.admin.lostTrack') + ' ' + e.message };
+      helpAdmin.status = { kind: 'error', text: t('fmt.pair', { a: t('help.admin.lostTrack'), b: e.message }) };
       return helpAdminRenderStatus();
     }
     setTimeout(function() { helpAdminFollowIngest(sent, (failures || 0) + 1); }, 2 * HELP_POLL_MS);
@@ -8182,7 +8177,7 @@ function helpAdminTakePublished(file) {
 function helpUploadGuard(e) { e.preventDefault(); e.returnValue = ''; }
 
 var helpAdminActions = {
-  t: function(key) { return t(key); },
+  t: function(key, args) { return t(key, args); },
   edit: function(path, value) {
     helpAdmin.catalog = HelpAdmin.setText(helpAdmin.catalog, path, value);
     helpAdminMarkDirty();
@@ -8211,10 +8206,10 @@ var helpAdminActions = {
       }, function(e) {
         if (e.code === 'stale') return helpAdminLoad({ kind: 'error', text: t('help.admin.stale') });
         if (e.code === 'invalid') {
-          helpAdmin.status = { kind: 'error', text: t('help.admin.invalid') + ' ' + e.message };
+          helpAdmin.status = { kind: 'error', text: t('fmt.pair', { a: t('help.admin.invalid'), b: e.message }) };
           return;
         }
-        helpAdmin.status = { kind: 'error', text: t('help.admin.saveFailed') + ' ' + e.message };
+        helpAdmin.status = { kind: 'error', text: t('fmt.pair', { a: t('help.admin.saveFailed'), b: e.message }) };
       })
       .then(function() { helpAdmin.saving = false; helpAdminRender(); });
   },
@@ -8253,7 +8248,10 @@ var helpAdminActions = {
       var bar = document.querySelector('.help-admin__progress');
       if (bar) bar.value = done;
       var label = document.querySelector('.help-admin__status span');
-      if (label) label.textContent = entry.file + ': ' + t('help.admin.uploading').replace('{p}', String(Math.floor(100 * done / total)));
+      if (label) {
+        t('help.admin.uploadLine', { file: entry.file,
+          text: t('help.admin.uploading', { p: Math.floor(100 * done / total) }) }).paint(label);
+      }
     }).then(function(sent) {
       helpAdmin.upload.state = 'processing';
       helpAdminRenderStatus();
@@ -8268,8 +8266,7 @@ var helpAdminActions = {
 
 function setHelpEditLabel(btn, on) {
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  btn.setAttribute('data-i18n', on ? 'help.admin.done' : 'help.admin.edit');
-  btn.textContent = t(on ? 'help.admin.done' : 'help.admin.edit');
+  t(on ? 'help.admin.done' : 'help.admin.edit').paint(btn);
 }
 
 SPA.toggleHelpAdmin = function() {
@@ -8284,18 +8281,22 @@ SPA.toggleHelpAdmin = function() {
     setHelpEditLabel(btn, false);
     // What was just saved, not what Pages still serves for another minute.
     var repo = HelpVideos.helpRepo(window);
-    body.dataset.lang = currentLang;
-    HelpSheet.render(body, repo, helpAdmin.catalog, currentLang, t('help.copyLink'));
+    body.dataset.lang = i18n.lang();
+    HelpSheet.render(body, repo, helpAdmin.catalog, i18n.lang(), t('help.copyLink'));
     return;
   }
   helpAdmin.on = true;
   setHelpEditLabel(btn, true);
   body.querySelectorAll('video').forEach(function(v) { v.pause(); });
-  body.textContent = t('help.loading');
+  // In a child node, not on the body: the form drawn next must not inherit
+  // the message's key.
+  body.textContent = '';
+  body.appendChild(t('help.loading').paint(document.createElement('span')));
   helpAdminLoad().catch(function(e) {
     helpAdmin.on = false;
     setHelpEditLabel(btn, false);
-    body.textContent = t('help.admin.loadFailed') + ' ' + e.message;
+    body.textContent = '';
+    body.appendChild(t('fmt.pair', { a: t('help.admin.loadFailed'), b: e.message }).paint(document.createElement('span')));
   });
 };
 
@@ -8451,9 +8452,9 @@ SPA.toggleLang = function() {
   renderPrefsMenu();
 };
 
-// Initial i18n setup. The menu's rows are composed text, so they are painted
-// here too — the panel is hidden until opened, but the switch's checked state
-// and the pressed option must be right the first time it is.
+// Initial i18n setup. The menu is drawn here too — the panel is hidden until
+// opened, but the switch's checked state and the pressed option must be right
+// the first time it is.
 (function() {
   translatePage();
   renderPrefsMenu();

@@ -117,7 +117,9 @@ def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page
     # 1. JS actually BOOTED and rendered the index view: the router sets the
     #    per-view title. A halted boot (the blank-page failure) never reaches
     #    this, so the wait times out and the test fails loudly.
-    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
 
     # 2. The stylesheet loaded AND applied (catches a missing/unlinked/404 sheet,
     #    which renders a functional-but-unstyled page no string grep would catch).
@@ -172,7 +174,9 @@ def test_the_boot_loader_gives_way_to_the_index(smoke_server, smoke_page):
     page = smoke_page
     release_github = _hold_github(page)
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     assert not page.evaluate("!!document.getElementById('index-toolbar').offsetParent"), (
         "the index is on screen without its data"
     )
@@ -274,7 +278,9 @@ def index_page(smoke_server, smoke_page):
     # The titles below are Ukrainian; the browser's own language would pick English.
     smoke_page.add_init_script("localStorage.setItem('sy_lang', 'uk')")
     smoke_page.goto(f"{smoke_server}/index.html")
-    smoke_page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    smoke_page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     return smoke_page
 
 
@@ -386,7 +392,9 @@ def test_a_copied_link_carries_the_index_search_and_filter(smoke_server, smoke_p
     # No ?f= in the address: the filter on screen is the reader's saved default,
     # which the one who opens the link may not share.
     page.goto(f"{smoke_server}/index.html?q=puja")
-    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     page.evaluate(
         "() => { window.__copied = []; navigator.clipboard.writeText = (t) => { window.__copied.push(t); return Promise.resolve(); }; }"
     )
@@ -433,7 +441,9 @@ def test_a_catalog_that_does_not_load_says_so_and_is_tried_again(smoke_server, s
     page = smoke_page
     page.route("**/sy-tools.github.io/sy-help/**", lambda r: r.fulfill(status=503, body="down"))
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     page.click("#prefs-btn")
     page.click("#prefs-help")
     page.wait_for_selector("#help-sheet .help-sheet__error")
@@ -528,7 +538,7 @@ def test_switching_the_interface_language_rebuilds_the_sheet_in_it(index_page):
     page.evaluate("SPA.toggleLang()")
     _open_help_holding_track_selection(page)
     _assert_track_modes_settle_to(page, {"uk": "disabled", "en": "showing"})
-    assert page.evaluate("currentLang") == "en"
+    assert page.evaluate("i18n.lang()") == "en"
     titles = page.eval_on_selector_all("#help-sheet .help-video__title", "hs => hs.map(h => h.textContent)")
     assert titles[0] == "1.1 Introduction"
     assert titles[1] == "1.2 Безпека", "an empty English title falls back to Ukrainian"
@@ -540,7 +550,9 @@ def test_the_tutorials_wait_behind_the_passphrase_gate(smoke_server, smoke_page)
     _serve_help(page, requests)
     page.add_init_script(f"window.__SY_GATE_HASH = '{GATE_TEST_HASH}';")
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
 
     page.click("#prefs-btn")
     page.click("#prefs-help")
@@ -616,7 +628,9 @@ def _admin_page(smoke_server, page, push=True, put_status=200):
         "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'owner', id: 1}));"
     )
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("() => document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     _open_help(page)
     return calls
 

@@ -423,8 +423,8 @@ class TestServiceWorkerOffline(_OwnOrigin):
         self._go_offline(page)
         try:
             page.reload(wait_until="domcontentloaded", timeout=15000)
-            # I18N is defined by a precached module and currentLang by index.html's
-            # inline script — the two together prove the precached shell
+            # I18N is defined by a precached module and i18n by the page's own
+            # script — the two together prove the precached shell
             # (html + js) booted with no network.
             page.wait_for_function("() => typeof I18N !== 'undefined' && typeof i18n !== 'undefined'", timeout=10000)
             assert page.evaluate("() => typeof t === 'function'") is True

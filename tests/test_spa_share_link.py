@@ -565,7 +565,7 @@ def test_edits_on_this_device_only_are_named_when_the_link_is_copied(server, pag
     page.click("#share-over")
     page.wait_for_function("() => !!window._clipText")
     toast = page.text_content("#toast")
-    assert toast == page.evaluate("t('share.copied_without_edits')")
+    assert toast == page.evaluate("t('share.copied_without_edits').plainText()")
 
 
 @YT

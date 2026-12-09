@@ -760,8 +760,8 @@ def test_a_pending_mark_says_its_run_failed_and_links_it(server, browser):  # no
     mark.wait_for(timeout=10000)
     assert mark.get_attribute("data-src-check") == "pending"
     assert mark.get_attribute("target") == "_blank"
-    assert pg.evaluate("t('src_check.run_failed')") in mark.inner_text()
-    assert pg.evaluate("t('src_check.pending')") not in mark.inner_text()
+    assert pg.evaluate("t('src_check.run_failed').plainText()") in mark.inner_text()
+    assert pg.evaluate("t('src_check.pending').plainText()") not in mark.inner_text()
     ctx.close()
 
 
