@@ -488,10 +488,12 @@ and masked inside the step that uses it. A YouTube video with no mirror
 it, and two runs for one talk would each open a bot PR adding the same file —
 the second conflicts and never merges. So runs for a talk queue in one
 concurrency group, and discovery pulls the branch tip first: a run that waited
-finds the file its predecessor landed and has nothing to do. GitHub keeps one
-pending run per group, so a third caller in that window replaces the waiting
-one, and a pipeline whose whisper call was replaced is re-run once the
-file has landed.
+finds the file its predecessor landed and has nothing to do. The group keeps
+every waiting run (`queue: max`), not GitHub's default of the newest one: a
+third caller in that window would otherwise cancel the one already waiting,
+and a pipeline whose whisper call was cancelled builds nothing.
+`tests/test_concurrency_queue.py` lists, for every group that lets runs wait,
+which of the two it wants and why.
 
 ### ci.yml
 Runs on every push to `main` and on every pull request: ruff lint, Python

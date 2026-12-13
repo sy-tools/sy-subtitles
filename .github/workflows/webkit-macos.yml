@@ -24,9 +24,12 @@ on:
         required: false
         default: '1'
 
+# `queue: max`: a dispatch names its own lane, selection and rounds, so the
+# newest waiting run does not stand in for the ones GitHub would cancel for it.
 concurrency:
   group: webkit-macos-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
