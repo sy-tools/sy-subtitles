@@ -23,12 +23,20 @@ function parseAddTalkHash(hash) {
 
   var params = new URLSearchParams(hash.slice(qm));
   var dataStr = params.get('data');
+  // 'data=' can also sit inside another parameter's name or value.
+  if (dataStr === null) {
+    return { state: 'setup', data: null };
+  }
   var data;
   try {
     // URLSearchParams.get() already percent-decodes; decoding again throws on
     // a literal '%' (e.g. "100%").
     data = JSON.parse(dataStr);
   } catch (e) {
+    return { state: 'parse_error', data: null };
+  }
+  // wrong_site judges the page a payload names, and only an object names one.
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
     return { state: 'parse_error', data: null };
   }
 

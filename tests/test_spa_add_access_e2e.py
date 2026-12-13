@@ -109,3 +109,12 @@ def test_a_writer_typing_is_not_reset_by_an_auth_repaint(server, browser):  # no
     pg.evaluate("updateAuthUI()")
     assert pg.input_value("#add-title") == "Typed Over"
     ctx.close()
+
+
+def test_a_writer_whose_link_holds_no_talk_is_told_its_data_could_not_be_read(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    pg.goto(f"{server}{SPA_URL}#/add?data=null")
+    pg.wait_for_selector("#add-state-parse-error", state="visible", timeout=10000)
+    assert not pg.locator("#add-form").is_visible()
+    assert not pg.locator("#add-state-error").is_visible()
+    ctx.close()
