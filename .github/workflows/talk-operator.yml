@@ -12,6 +12,10 @@ name: Talk Operator
 # Issue edits use GITHUB_TOKEN on purpose: they fire no further workflow, so
 # the bot's own label changes cannot loop back into this file. That is also
 # why the status job regenerates review-status.json explicitly.
+#
+# The jobs that write for one issue or one PR wait for each other, and every
+# one waiting keeps its place (`queue: max`): each event is one move of the
+# issue, and GitHub would otherwise cancel all the waiting ones but the newest.
 
 on:
   push:
@@ -74,6 +78,7 @@ jobs:
     concurrency:
       group: talk-operator-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
         with:
@@ -110,6 +115,7 @@ jobs:
     concurrency:
       group: talk-operator-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
+      queue: max
     steps:
       # Why an App token, and why before the checkout: tests/test_bot_pr_app_token.py
       - name: Mint bot App token
@@ -192,6 +198,7 @@ jobs:
     concurrency:
       group: talk-operator-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
         with:
@@ -232,6 +239,7 @@ jobs:
     concurrency:
       group: talk-operator-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
         with:
@@ -272,6 +280,7 @@ jobs:
     concurrency:
       group: talk-operator-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
+      queue: max
     steps:
       - name: Mint bot App token
         id: bot-token

@@ -30,10 +30,13 @@ permissions:
 # One run per talk: the pipeline and the EN source check both call this, and
 # two runs at once open two bot PRs adding the same file, the second of which
 # conflicts. Never built from github.workflow, which here is the caller's name.
-# GitHub keeps one pending run per group and cancels the one it replaces.
+# `queue: max`, or GitHub keeps only the newest waiting run and cancels the one
+# it replaces: a third call for a talk would cancel the second, and the
+# pipeline that made it builds nothing.
 concurrency:
   group: whisper-talk-${{ inputs.talk_id || 'all' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   discover:

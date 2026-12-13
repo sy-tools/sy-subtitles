@@ -202,8 +202,14 @@ jobs:
             | sudo tar -xz -C /usr/local/bin actionlint
           actionlint -version
 
+      # The second -ignore: this release predates `concurrency.queue`
+      # (rhysd/actionlint#657); tests/test_concurrency_queue.py holds the key.
       - name: Lint workflows (actionlint)
-        run: actionlint -ignore 'shellcheck reported issue.*:info:' .github/workflows/*.yml
+        run: >-
+          actionlint
+          -ignore 'shellcheck reported issue.*:info:'
+          -ignore 'unexpected key "queue" for "concurrency" section'
+          .github/workflows/*.yml
 
   # Split from e2e (~85% of the suite's wall time), which also spares this lane
   # the chromium install.

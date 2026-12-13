@@ -10,6 +10,10 @@ WORKFLOWS_DIR = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 # warnings still fail the test.
 IGNORE_PATTERNS = [
     r"shellcheck reported issue.*:info:",
+    # The newest actionlint release (1.7.12) predates `concurrency.queue` and
+    # calls the key unknown (rhysd/actionlint#657). Only that message is passed
+    # over; what the key may say is held by tests/test_concurrency_queue.py.
+    r'unexpected key "queue" for "concurrency" section',
 ]
 
 
