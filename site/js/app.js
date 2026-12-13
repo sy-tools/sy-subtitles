@@ -3559,7 +3559,7 @@ function typoRange(el, start, end) {
   return null;
 }
 
-// The mixed-script spans currently on screen, each with the Range it is painted
+// The wrong-script spans currently on screen, each with the Range it is painted
 // through, so the pointer can be matched back to the word it is over without
 // asking the document where the caret would land.
 var typoScriptMarks = [];
@@ -3575,11 +3575,12 @@ function paintTypoHints(fields, spansPerField) {
       var span = spans[j];
       var r = typoRange(fields[i], span.start, span.end);
       if (!r) continue;
-      // `latin` rides along only on a mixed-script hit — the one kind of flag
-      // that carries a diagnosis rather than just an absence from both sources.
+      // `latin` rides along only on a hit that names a Latin letter — the one
+      // kind of flag that carries a diagnosis rather than just an absence from
+      // both sources.
       if (span.latin && span.latin.length) {
         script.push(r);
-        typoScriptMarks.push({ range: r, latin: span.latin });
+        typoScriptMarks.push({ range: r, latin: span.latin, lone: span.lone });
         // And the letters themselves: `T` and `Т` are the same shape, so only a mark
         // sitting ON the letter shows which one is Latin.
         span.latin.forEach(function(l) {
@@ -3630,7 +3631,7 @@ function hideTypoTip() {
 function showTypoTip(mark) {
   var tip = document.getElementById('typo-tip');
   if (!tip) return;
-  mixedScriptMessage(mark.latin, t).paint(tip);
+  latinHintMessage(mark, t).paint(tip);
   tip.hidden = false;
   // Measured only once it is laid out, so the clamping below sees real numbers.
   var word = mark.range.getBoundingClientRect();
