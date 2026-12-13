@@ -37,6 +37,7 @@ from tools.burn_subtitles import (
     main,
     probe_dimensions,
     probe_text_for,
+    render_size,
     text_measurer,
     wrap_text,
     wrap_width_for,
@@ -747,6 +748,28 @@ class TestProbeDimensions:
         assert probe_dimensions("in.mp4") == (854, 480)
 
 
+class TestRenderSize:
+    @pytest.mark.parametrize("size", [(640, 480), (854, 480), (1920, 1080), (480, 640)])
+    def test_a_picture_of_480_rows_or_more_is_rendered_as_it_is(self, size):
+        assert render_size(*size) == size
+
+    @pytest.mark.parametrize(
+        ("size", "rendered"),
+        [((320, 240), (640, 480)), ((352, 264), (640, 480)), ((426, 240), (852, 480)), ((192, 144), (640, 480))],
+    )
+    def test_a_smaller_picture_is_enlarged_to_480_rows_in_proportion(self, size, rendered):
+        # The text is drawn into the frame's own pixels: on 240 rows a letter
+        # is 17px tall, and a player enlarging that to a screen blurs it.
+        assert render_size(*size) == rendered
+
+    def test_the_width_comes_out_even(self):
+        # 427x240 is 854 wide at 480 rows, 301x240 would be 602: yuv420p takes
+        # no odd side.
+        assert render_size(427, 240) == (854, 480)
+        assert render_size(301, 240) == (602, 480)
+        assert render_size(299, 240)[0] % 2 == 0
+
+
 # The libass 0.17.5 message bodies are verbatim, captured locally by rendering
 # this project's own probe .ass through mpv; only the line prefix was adapted,
 # because the capture came through mpv ("[sub/ass] ") while production reads
@@ -994,6 +1017,7 @@ class TestMain:
         cue_text="Перше речення.",
         missing_glyph=None,
         srt_text=None,
+        video=(1920, 1080),
     ):
         """Return (run, state); state survives a SystemExit raised inside main.
 
@@ -1025,7 +1049,7 @@ class TestMain:
             return subprocess.CompletedProcess(cmd, returncode, "", stderr)
 
         monkeypatch.setattr(burn_subtitles, "text_measurer", fake_measurer)
-        monkeypatch.setattr(burn_subtitles, "probe_dimensions", lambda video: (1920, 1080))
+        monkeypatch.setattr(burn_subtitles, "probe_dimensions", lambda _video: video)
         monkeypatch.setattr(burn_subtitles.subprocess, "run", fake_run)
 
         def run():
@@ -1078,6 +1102,20 @@ class TestMain:
         encode = self._encode_command(commands)
         assert encode[0] == "ffmpeg"
         assert str(ass_out) in " ".join(encode)
+
+    def test_a_small_picture_is_enlarged_before_the_text_is_drawn(self, tmp_path, monkeypatch):
+        seen, commands, ass_out = self._invoke(tmp_path, monkeypatch, video=(320, 240))
+        encode = self._encode_command(commands)
+        assert encode[encode.index("-vf") + 1].startswith("scale=640:480,ass=")
+        doc = ass_out.read_text(encoding="utf-8")
+        assert "PlayResX: 640" in doc and "PlayResY: 480" in doc
+        # Sized and wrapped for the frame that is encoded, not the source's.
+        assert seen["font_px"] == pytest.approx(css_font_px(0.0711, 480))
+
+    def test_a_picture_that_is_large_enough_is_not_scaled(self, tmp_path, monkeypatch):
+        _, commands, _ = self._invoke(tmp_path, monkeypatch, video=(640, 480))
+        encode = self._encode_command(commands)
+        assert encode[encode.index("-vf") + 1].startswith("ass=")
 
     def test_points_fontsdir_at_the_font_file_directory(self, tmp_path, monkeypatch):
         _, commands, _ = self._invoke(tmp_path, monkeypatch)

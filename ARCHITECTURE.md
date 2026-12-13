@@ -678,6 +678,16 @@ the full video. A below render adds one field to its run name,
 `below-{W:H}-{theme}`, just before the request id; an overlay render does not,
 so a page still running an older shell keeps listing those.
 
+**A render has 480 rows at the least.** The text is drawn into the frame's own
+pixels, so on a 320x240 source a letter came out some 17px tall and a player
+enlarging the file to a screen blurred it — the encoder had nothing to do with
+it. A smaller picture is therefore enlarged to 480 rows before anything is
+drawn (`render_size` in `tools/burn_subtitles.py`), and both layouts are laid
+out for that size; the below layout's "never upscaled" is about filling the
+frame and holds from there. Nearly every source is 480 rows already, and
+those are left alone: enlarging them as well would double the file for text
+that reads well as it is.
+
 **A clip is cut by the render, not by the download.** The whole video is still
 downloaded. ffmpeg seeks on the input side, so the output clock starts at zero,
 and the cues are re-based onto that clock before the ASS document is built and
