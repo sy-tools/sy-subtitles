@@ -63,6 +63,19 @@ describe('parseAddTalkHash — routing states', () => {
     const res = parseAddTalkHash('#/add?data=' + encodeURIComponent('{not-json'));
     assert.strictEqual(res.state, 'parse_error');
   });
+
+  for (const query of ['mydata=1', 'foo=data=1']) {
+    it(`returns setup when only another parameter holds "data=" (${query})`, () => {
+      assert.deepStrictEqual(parseAddTalkHash('#/add?' + query), { state: 'setup', data: null });
+    });
+  }
+
+  for (const json of ['null', '5', '"text"', 'true', '[]', '[{"u":"https://www.amruta.org/1978/10/02/x/"}]']) {
+    it(`returns parse_error for JSON that is not an object (${json})`, () => {
+      const res = parseAddTalkHash('#/add?data=' + encodeURIComponent(json));
+      assert.deepStrictEqual(res, { state: 'parse_error', data: null });
+    });
+  }
 });
 
 // A payload's url must be an actual amruta.org host, not merely contain the
