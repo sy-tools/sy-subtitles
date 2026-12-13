@@ -277,7 +277,12 @@ class TestBandGeometry:
     def test_a_fractional_font_size_still_gives_whole_pixel_edges(self):
         # The strips are positioned with \\pos in whole pixels.
         top, band_h = band_geometry(480, 20.35, 2, 16, 36)
-        assert (top, band_h) == (480 - 93, 93)  # 36 + 2 * 20.35 + 16 = 92.7
+        assert (top, band_h) == (480 - 94, 94)  # 36 + 2 * 20.35 + 16 = 92.7
+
+    def test_the_band_starts_on_an_even_row(self):
+        # Three lines at 640x480 come to 169px, which would start on row 311.
+        top, band_h = band_geometry(480, 38.96, 3, 16, 36)
+        assert (top, band_h) == (310, 170)
 
     def test_band_encloses_text_and_padding(self):
         top, height = band_geometry(
@@ -331,8 +336,27 @@ class TestBandEvent:
             assert ev.count(r"\p1") == 1
 
     def test_degenerate_strips_are_dropped_not_emitted(self):
-        # 64 steps over a 10px band: only 10 strips can have a non-zero height.
-        assert len(band_event(0, 1000, 1920, 800, 10, steps=64)) == 10
+        # 64 steps over a 10px band: a strip is two rows at the least, so five.
+        assert len(band_event(0, 1000, 1920, 800, 10, steps=64)) == 5
+
+    @pytest.mark.parametrize(
+        ("band_top", "band_height"),
+        [(350, 130), (310, 170), (800, 200), (788, 292)],
+        ids=["two-lines-480p", "three-lines-480p", "round", "1080p"],
+    )
+    def test_no_strip_edge_falls_on_an_odd_row(self, band_top, band_height):
+        # A 4:2:0 frame keeps one chroma row per two luma rows. An edge on an
+        # odd row leaves that chroma row half under each of two strips, and two
+        # half-strength blends darken it less than one whole one: on a burned
+        # 640x480 frame the colour under a three-line band came through in
+        # stripes every eight rows, the luma untouched.
+        edges = set()
+        for ev in band_event(0, 1000, 640, band_top, band_height, steps=64):
+            pos_y = int(re.search(r"\\pos\(0,(\d+)\)", ev).group(1))
+            height = int(re.search(r"m 0 0 l \d+ 0 \d+ (\d+) 0 \d+", ev).group(1))
+            edges |= {pos_y, pos_y + height}
+        assert min(edges) == band_top and max(edges) == band_top + band_height
+        assert [edge for edge in sorted(edges) if edge % 2] == []
 
     def test_is_layer_zero_band_style_with_cue_timings(self):
         assert all(ev.startswith("Dialogue: 0,0:00:01.00,0:00:02.00,Band,") for ev in self._events())

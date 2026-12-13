@@ -301,10 +301,14 @@ def band_geometry(height, font_size, line_count, margin_v, padtop_px):
     libass advances one FontSize per line, so text height is line_count *
     font_size — not the CSS line-height. Clamped into the frame so a cue that
     wrapped unusually wide cannot place the band off-screen.
+
+    The top is an even row, the band a pixel taller where it has to be: see
+    band_event for what an odd edge does to the colour under the band.
     """
     text_h = max(1, line_count) * font_size
     band_h = min(height, round(padtop_px + text_h + margin_v))
-    return height - band_h, band_h
+    band_top = (height - band_h) // 2 * 2
+    return band_top, height - band_top
 
 
 def band_event(start_ms, end_ms, width, band_top, band_height, steps=DEFAULT_GRADIENT_STEPS):
@@ -319,6 +323,13 @@ def band_event(start_ms, end_ms, width, band_top, band_height, steps=DEFAULT_GRA
     All strips share the given timings. The caller decides the span: the text's
     own cue timings, or a longer window that bridges the gap to the next cue —
     see build_ass_document.
+
+    A strip ends on an even frame row. The encoded frame is 4:2:0 — one chroma
+    row for two luma rows — and every strip is blended on its own, so an edge
+    on an odd row leaves a chroma row half under each of two strips. Two
+    half-strength blends darken less than one whole one (alpha a becomes
+    a - a²/4), and the picture's colour then comes through the band in
+    stripes while its brightness does not.
     """
     if steps < 1:
         raise ValueError(f"steps must be >= 1, got {steps}")
@@ -326,8 +337,10 @@ def band_event(start_ms, end_ms, width, band_top, band_height, steps=DEFAULT_GRA
     events = []
     prev_bottom = 0
     for i in range(steps):
-        # Integer edges shared between neighbours: no seams, no double-coverage.
-        bottom = round(band_height * (i + 1) / steps)
+        # Edges shared between neighbours: no seams, no double-coverage. The
+        # last one is the band's own, wherever the caller put it.
+        edge = band_top + band_height * (i + 1) / steps
+        bottom = band_height if i == steps - 1 else min(band_height, 2 * round(edge / 2) - band_top)
         if bottom <= prev_bottom:
             continue
         centre = (prev_bottom + bottom) / 2 / band_height
