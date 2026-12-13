@@ -206,6 +206,15 @@ class TestMain:
         assert ":color=0xF0E9D7," in encode[encode.index("-vf") + 1]
         assert _style(doc)[3] == "&H00181E22"
 
+    def test_a_small_picture_gets_the_frame_of_its_480_row_enlargement(self, tmp_path, monkeypatch):
+        # One scale, straight from the source's size to the picture's place in
+        # the frame; the frame, the band and the text are those of 640x480.
+        small, small_doc = self._below(tmp_path, monkeypatch, video=(320, 240))
+        full, full_doc = self._below(tmp_path, monkeypatch, video=(640, 480))
+        small_vf, full_vf = (cmd[cmd.index("-vf") + 1] for cmd in (small, full))
+        assert small_vf == "scale=640:480," + full_vf
+        assert small_doc == full_doc
+
     def test_the_script_and_the_pad_agree_on_the_frame(self, tmp_path, monkeypatch):
         encode, doc = self._below(tmp_path, monkeypatch)
         pad = encode[encode.index("-vf") + 1].split(",")[0]

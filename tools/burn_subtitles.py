@@ -757,6 +757,20 @@ def probe_dimensions(video):
     return int(stream["width"]), int(stream["height"])
 
 
+# The fewest rows a render has. The text is drawn into the frame's own pixels,
+# so on a 320x240 source a letter is some 17px tall and a player enlarging the
+# file to a screen blurs it, whatever the encoder did. Nearly every source is
+# 480 rows; the few smaller ones are enlarged to that before anything is drawn.
+MIN_RENDER_HEIGHT = 480
+
+
+def render_size(width, height):
+    """The size the picture is rendered at: `MIN_RENDER_HEIGHT` rows at the least, in proportion."""
+    if height >= MIN_RENDER_HEIGHT:
+        return width, height
+    return 2 * round(width * MIN_RENDER_HEIGHT / height / 2), MIN_RENDER_HEIGHT
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Burn subtitles into a video.")
     parser.add_argument("--srt", required=True)
@@ -801,7 +815,13 @@ def main(argv=None):
         except ClipError as e:
             raise SystemExit(str(e)) from None
 
-    width, height = probe_dimensions(args.video)
+    # Everything below is laid out for the size that is rendered; only the
+    # filter that does the enlarging needs to know what the file holds.
+    source = probe_dimensions(args.video)
+    width, height = render_size(*source)
+    picture = f"{width}x{height}"
+    if (width, height) != source:
+        picture += f" (enlarged from {source[0]}x{source[1]})"
     all_cues = parse_srt(args.srt)
     total = len(all_cues)
     # First, so everything below sees only what this fragment draws, on its
@@ -837,9 +857,9 @@ def main(argv=None):
             raise SystemExit(f"below layout: {e}") from None
         measure = text_measurer(args.font_file, plan.font_px)
         doc = build_below_ass_document(cues, plan, measure, colours["fg"], args.font_name)
-        prefilters = below_prefilters(plan, (width, height), colours["bg"])
+        prefilters = below_prefilters(plan, source, colours["bg"])
         summary = (
-            f"{width}x{height} in a {plan.width}x{plan.height} frame, "
+            f"{picture} in a {plan.width}x{plan.height} frame, "
             f"band {plan.band_height}px for {plan.lines} lines, font {plan.font_px:.2f}px"
         )
     else:
@@ -856,7 +876,9 @@ def main(argv=None):
             args.font_name,
             args.gradient_steps,
         )
-        summary = f"{width}x{height}, FontSize {font_size_for(args.font_ratio, height)}"
+        if (width, height) != source:
+            prefilters = [f"scale={width}:{height}"]
+        summary = f"{picture}, FontSize {font_size_for(args.font_ratio, height)}"
 
     ass_path = args.ass_out or os.path.join(tempfile.mkdtemp(), "subs.ass")
     with open(ass_path, "w", encoding="utf-8") as f:
