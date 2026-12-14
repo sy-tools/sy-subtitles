@@ -78,6 +78,56 @@ describe('parseAddTalkHash — routing states', () => {
   }
 });
 
+describe('parseAddTalkHash — payload fields of the wrong type', () => {
+  const AMRUTA = 'https://www.amruta.org/1978/10/02/x/';
+  const malformed = {
+    'v is a string': { u: AMRUTA, v: 'abc' },
+    'v is an object with a length': { u: AMRUTA, v: { length: 1 } },
+    'v is a number': { u: AMRUTA, v: 5 },
+    'v is null': { u: AMRUTA, v: null },
+    'a video is a number': { u: AMRUTA, v: [5] },
+    'a video is null': { u: AMRUTA, v: [null] },
+    'a video is an array': { u: AMRUTA, v: [['123456']] },
+    'a video title is a number': { u: AMRUTA, v: [{ id: '123456', h: 'abcd', l: 5 }] },
+    'a video id is an object': { u: AMRUTA, v: [{ id: {}, h: 'abcd' }] },
+    'a video hash is a number': { u: AMRUTA, v: [{ id: '123456', h: 7 }] },
+    'a video provider is a number': { u: AMRUTA, v: [{ p: 1, id: 'AbCdEfGhIjK' }] },
+    'Drive ids are a string': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: 'abc' }] },
+    'a Drive id is a number': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: [1] }] },
+    'a Bunny id is a number': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: [], bn: 1 }] },
+    'the title is a number': { u: AMRUTA, t: 5 },
+    'the date is an object': { u: AMRUTA, d: {} },
+    'the location is null': { u: AMRUTA, loc: null },
+    'the transcript is an array': { u: AMRUTA, tx: ['line'] },
+    // String([url]) is the url, so the host check alone lets an array through.
+    'the url is an array holding an amruta url': { u: [AMRUTA] },
+    'the url is a number': { u: 5 },
+  };
+  for (const [name, payload] of Object.entries(malformed)) {
+    it(`returns parse_error when ${name}`, () => {
+      assert.deepStrictEqual(parseAddTalkHash(hashFor(payload)), { state: 'parse_error', data: null });
+    });
+  }
+
+  const legitimate = {
+    'only t, d and u': { t: 'T', d: '2002-02-02', u: AMRUTA },
+    'no videos found on the page': { ...validTalk, v: [] },
+    'a video with no title': { u: AMRUTA, v: [{ id: '1234', h: 'abcd' }] },
+    'a video whose link could not be found': { u: AMRUTA, v: [{ id: '', h: '', l: 'Mystery' }] },
+    'the legacy bare-id string video': { u: AMRUTA, v: ['123456'] },
+    'a YouTube video with Drive and Bunny mirrors': {
+      u: AMRUTA,
+      v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: ['1Syntheticdriveid00abcdefghijklmn'], bn: '1/x', l: 'T' }],
+    },
+    'a YouTube video without Drive ids': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', l: 'T' }] },
+  };
+  for (const [name, payload] of Object.entries(legitimate)) {
+    it(`returns form for ${name}`, () => {
+      assert.deepStrictEqual(parseAddTalkHash(hashFor(payload)), { state: 'form', data: payload });
+    });
+  }
+});
+
 // A payload's url must be an actual amruta.org host, not merely contain the
 // string "amruta.org" somewhere — otherwise http://evil.com/#amruta.org or
 // amruta.org.attacker.com would pass (CodeQL js/incomplete-url-substring).

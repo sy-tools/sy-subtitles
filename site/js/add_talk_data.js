@@ -36,7 +36,7 @@ function parseAddTalkHash(hash) {
     return { state: 'parse_error', data: null };
   }
   // wrong_site judges the page a payload names, and only an object names one.
-  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+  if (!isPlainObject(data) || !isAddTalkPayloadShape(data)) {
     return { state: 'parse_error', data: null };
   }
 
@@ -45,6 +45,31 @@ function parseAddTalkHash(hash) {
   }
 
   return { state: 'form', data: data };
+}
+
+function isPlainObject(x) {
+  return x !== null && typeof x === 'object' && !Array.isArray(x);
+}
+
+function isAbsentOrString(x) {
+  return x === undefined || typeof x === 'string';
+}
+
+// The types extractAmrutaTalk (js/bookmarklet.js) sends. A field it may leave
+// out stays optional; a field of another type would throw in showAddTalk
+// halfway through building the form.
+function isAddTalkPayloadShape(data) {
+  if (!['t', 'd', 'u', 'loc', 'tx'].every(function (k) { return isAbsentOrString(data[k]); })) return false;
+  if (data.v === undefined) return true;
+  return Array.isArray(data.v) && data.v.every(isPayloadVideoShape);
+}
+
+// A bare string is the legacy Vimeo id that videoFromPayload still accepts.
+function isPayloadVideoShape(vid) {
+  if (typeof vid === 'string') return true;
+  if (!isPlainObject(vid)) return false;
+  if (!['p', 'id', 'h', 'l', 'bn'].every(function (k) { return isAbsentOrString(vid[k]); })) return false;
+  return vid.gd === undefined || (Array.isArray(vid.gd) && vid.gd.every(function (id) { return typeof id === 'string'; }));
 }
 
 // Host check, not a substring test: a substring accepts look-alikes such as
