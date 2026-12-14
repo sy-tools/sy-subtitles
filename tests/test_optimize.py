@@ -22,7 +22,7 @@ from tools.optimize_srt import (
     split_blocks_by_size,
     tag_anchors,
 )
-from tools.srt_utils import parse_srt
+from tools.srt_utils import ms_to_time, parse_srt, write_srt
 
 # --- find_best_split_point ---
 
@@ -249,6 +249,58 @@ def test_optimize_idempotent_with_small_max_duration(tmp_path):
     key = [(b["start_ms"], b["end_ms"], b["text"]) for b in parse_srt(out1)]
     key2 = [(b["start_ms"], b["end_ms"], b["text"]) for b in parse_srt(out2)]
     assert key == key2
+
+
+def _spans_after_one_run_and_two(tmp_path, blocks):
+    src, out1, out2 = (tmp_path / name for name in ("in.srt", "out1.srt", "out2.srt"))
+    write_srt(blocks, str(src))
+    optimize(srt_path=str(src), json_path=None, output_path=str(out1))
+    optimize(srt_path=str(out1), json_path=None, output_path=str(out2))
+    return tuple([(b["start_ms"], b["end_ms"]) for b in parse_srt(str(out))] for out in (out1, out2))
+
+
+def test_optimize_hands_on_the_reading_time_chaining_adds(tmp_path):
+    """Time a block gains after Phase 7 goes to a neighbour that still needs it.
+
+    The second block is extended to its reading time, which leaves 191ms
+    before the third; chaining closes that to 80ms, so the second block ends
+    up 111ms longer than it needs, beside a first block still above target
+    CPS. Left there, the next run's Phase 7 moves 31ms of it across, and the
+    output is not a fixed point.
+    """
+    one_run, two_runs = _spans_after_one_run_and_two(
+        tmp_path,
+        [
+            {"start_ms": 0, "end_ms": 1200, "text": "a" * 20},
+            {"start_ms": 1280, "end_ms": 2480, "text": "b" * 22},
+            {"start_ms": 2937, "end_ms": 4137, "text": "c" * 20},
+        ],
+    )
+
+    assert one_run == two_runs
+    assert one_run[0] == (0, 1231)
+
+
+def test_optimize_hands_on_the_reading_time_a_late_merge_frees(tmp_path):
+    """A merge after Phase 7 frees reading time as well.
+
+    Phase 7 leaves the twelve-character block at its floor, short enough for
+    the late merge to join it to the block before it. The merged block needs
+    less than the two did apart — no minimum duration for the short one, no
+    gap between them — while the second block is still above target CPS.
+    """
+    one_run, two_runs = _spans_after_one_run_and_two(
+        tmp_path,
+        [
+            {"start_ms": 0, "end_ms": 4200, "text": "a" * 84},
+            {"start_ms": 4280, "end_ms": 8480, "text": "b" * 84},
+            {"start_ms": 8560, "end_ms": 11227, "text": "c" * 40},
+            {"start_ms": 11307, "end_ms": 14627, "text": "d" * 12},
+        ],
+    )
+
+    assert one_run == two_runs
+    assert one_run[1] == (5680, 10934)
 
 
 # --- trim_blocks_to_speech (silence guard) ---
@@ -692,6 +744,21 @@ def test_optimize_readability_holds_every_anchored_block_inside_the_budget():
     result = optimize_readability(crowded, [], config, [])
 
     assert all(abs(b["start_ms"] - b["anchor_ms"]) <= 1000 for b in result if "anchor_ms" in b)
+
+
+def test_optimize_holds_every_anchored_block_inside_the_budget_after_chaining(tmp_path):
+    config = OptimizeConfig(max_drift_ms=1000, skip_duration_split=True, skip_cps_split=True)
+    crowded = [{"idx": i, "start_ms": i * 2000, "end_ms": i * 2000 + 1500, "text": "x" * 70} for i in range(1, 12)]
+    src, timecodes, out = tmp_path / "in.srt", tmp_path / "timecodes.txt", tmp_path / "out.srt"
+    write_srt(crowded, str(src))
+    timecodes.write_text(
+        "".join(f"#{b['idx']} | {ms_to_time(b['start_ms'])} | {ms_to_time(b['end_ms'])}\n" for b in crowded),
+        encoding="utf-8",
+    )
+
+    optimize(srt_path=str(src), json_path=None, output_path=str(out), config=config, anchors_path=str(timecodes))
+
+    assert all(abs(b["start_ms"] - a["start_ms"]) <= 1000 for b, a in zip(parse_srt(str(out)), crowded, strict=True))
 
 
 # --- CLI entry point ---

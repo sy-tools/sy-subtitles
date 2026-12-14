@@ -205,6 +205,25 @@ def _run_optimize(tmp_path_factory, blocks: list[Block]) -> list[dict]:
     return parse_srt(str(dst))
 
 
+# Blocks 4 and 5 sit 125ms apart — three frames, the smallest gap chaining
+# closes — and block 2 is still above target CPS after Phase 7. The 45ms
+# chaining adds before that gap is reading time block 2 needs: a run that
+# leaves it there is redone by the next one.
+_CHAINING_FREES_TIME_A_NEIGHBOUR_NEEDS = [
+    Block(idx=1, start_ms=0, end_ms=1700, text="A A A A A AA AA AAAAAAA AAAAAAAA."),
+    Block(
+        idx=2,
+        start_ms=1780,
+        end_ms=5730,
+        text="A A AA AA AAAAA AAAAAAA AAAAAAAA AAAAAAAA AAAAAAAA AAAAAAAA AAAAAAAA AAAAAAAA.",
+    ),
+    Block(idx=3, start_ms=5810, end_ms=7010, text="A."),
+    Block(idx=4, start_ms=7090, end_ms=8290, text="AAA AAAAAA AAAAAAAA."),
+    Block(idx=5, start_ms=8415, end_ms=9615, text="A."),
+    Block(idx=6, start_ms=9695, end_ms=10895, text="AAA AAAAAAA AAAAAAAA."),
+]
+
+
 @given(uk_map_blocks())
 @settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 def test_optimize_produces_no_overlaps(tmp_path_factory, blocks: list[Block]) -> None:
@@ -310,6 +329,7 @@ def test_optimize_introduces_no_hard_cps_violation(tmp_path_factory, blocks: lis
         Block(idx=18, start_ms=38081, end_ms=39281, text="A."),
     ]
 )
+@example(blocks=_CHAINING_FREES_TIME_A_NEIGHBOUR_NEEDS)
 @settings(max_examples=30, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 def test_optimize_is_idempotent(tmp_path_factory, blocks: list[Block]) -> None:
     """optimize(optimize(X)) == optimize(X) — the output is a fixed point."""
@@ -321,6 +341,7 @@ def test_optimize_is_idempotent(tmp_path_factory, blocks: list[Block]) -> None:
 
 
 @given(uk_map_blocks(), st.integers(min_value=0, max_value=5000))
+@example(blocks=_CHAINING_FREES_TIME_A_NEIGHBOUR_NEEDS, tail_ms=0)
 @settings(max_examples=30, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 def test_optimize_with_a_media_end_stays_inside_it_and_idempotent(
     tmp_path_factory, blocks: list[Block], tail_ms: int
