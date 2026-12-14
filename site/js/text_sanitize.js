@@ -85,10 +85,15 @@ var HYPHEN_DASH_LIVE_RE = /(^|[ \t\n])-(?=[ \t\n])/g;
 // lines. Restricted to a word character on the left: unrestricted stripping
 // would glue the ellipsis onto a preceding dash. The word character is captured
 // and re-emitted rather than matched in a lookbehind, which older Safari lacks.
+// A word character on the right means the ellipsis opens a fragment
+// (`намаха ...Кешавая...`) and belongs to the next word: stripping the space
+// would fuse the two words. The typing-time variant demands a real right
+// neighbour, as the hyphen's does: the end of the text is the caret.
 //
 // The class is spelled out instead of using \w: in JavaScript \w is ASCII-only
 // and would miss every Cyrillic letter, while Python's \w is Unicode-aware.
-var ELLIPSIS_SPACE_RE = /([\p{L}\p{N}_])[ \t]+\.\.\./gu;
+var ELLIPSIS_SPACE_RE = /([\p{L}\p{N}_])[ \t]+\.\.\.(?![\p{L}\p{N}_])/gu;
+var ELLIPSIS_SPACE_LIVE_RE = /([\p{L}\p{N}_])[ \t]+\.\.\.(?=[^\p{L}\p{N}_])/gu;
 
 // A straight quote following one of these opens; anything else closes. The
 // opening guillemet is included so consecutive quotes nest rather than
@@ -140,7 +145,7 @@ function normalizeUkTypography(text, live) {
   return out
     .replace(APOSTROPHE_RE, '’')
     .replace(/…/g, '...')
-    .replace(ELLIPSIS_SPACE_RE, '$1...');
+    .replace(live ? ELLIPSIS_SPACE_LIVE_RE : ELLIPSIS_SPACE_RE, '$1...');
 }
 
 // Normalize a field WHILE IT IS BEING TYPED. Typography only, Ukrainian only.

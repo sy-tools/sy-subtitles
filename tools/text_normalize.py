@@ -105,8 +105,14 @@ _HYPHEN_DASH_RE = re.compile(r"(?m)(?:(?<=[ \t])|^)-(?=[ \t]|$)")
 _HYPHEN_DASH_LIVE_RE = re.compile(r"(?m)(?:(?<=[ \t])|^)-(?=[ \t])")
 # Horizontal whitespace only, so running this over a whole file cannot join
 # lines. Restricted to a word character on the left: unrestricted stripping
-# would glue the ellipsis onto a preceding dash.
-_ELLIPSIS_SPACE_RE = re.compile(r"(?<=\w)[ \t]+\.\.\.")
+# would glue the ellipsis onto a preceding dash. A word character on the right
+# means the ellipsis opens a fragment (`намаха ...Кешавая...`) and belongs to the
+# next word: stripping the space would fuse the two words.
+_ELLIPSIS_SPACE_RE = re.compile(r"(?<=\w)[ \t]+\.\.\.(?!\w)")
+# The typing-time variant demands a real right neighbour, for the same reason
+# as the hyphen's: the end of the text is the caret, and the next keystroke may
+# be the word the ellipsis opens.
+_ELLIPSIS_SPACE_LIVE_RE = re.compile(r"(?<=\w)[ \t]+\.\.\.(?=[^\w])")
 
 # A straight quote following one of these opens; anything else closes. Includes
 # the opening guillemet itself so that consecutive quotes nest rather than
@@ -152,8 +158,8 @@ def normalize_uk_typography(text: str, *, live: bool = False) -> str:
     and YAML/JSON use `"` as syntax; applying this to them corrupts them.
 
     ``live=True`` is the typing-time reading: identical except that a hyphen
-    needs a real whitespace character on its right, not the end of the text --
-    see _HYPHEN_DASH_LIVE_RE.
+    and a spaced ellipsis need a real character on their right, not the end of
+    the text -- see _HYPHEN_DASH_LIVE_RE and _ELLIPSIS_SPACE_LIVE_RE.
     """
     text = text.replace("“", "«").replace("„", "«").replace("”", "»")
     # Dashes before quotes: _QUOTE_OPENS_AFTER knows only the canonical en
@@ -164,7 +170,7 @@ def normalize_uk_typography(text: str, *, live: bool = False) -> str:
     text = _resolve_straight_quotes(text)
     text = _APOSTROPHE_RE.sub("’", text)
     text = text.replace("…", "...")
-    return _ELLIPSIS_SPACE_RE.sub("...", text)
+    return (_ELLIPSIS_SPACE_LIVE_RE if live else _ELLIPSIS_SPACE_RE).sub("...", text)
 
 
 def sanitize_live_text(text: str, lang: str) -> str:

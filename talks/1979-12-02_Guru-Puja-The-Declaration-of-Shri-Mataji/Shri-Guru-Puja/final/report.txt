@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Shri-Guru-Puja/final/uk.srt
+  Transcript: talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/transcript_uk.txt
+  EN SRT: talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Shri-Guru-Puja/source/en.srt
+  SRT blocks: 101
+  EN SRT blocks: 125
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:00:02,007 — 00:16:44,587
+  SRT range:       00:00:02,007 — 00:16:45,568
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 101
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 101
+  CPS: avg=6.9, median=6.3, max=15.0
+  CPS > target: 0 (0.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=53.9, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 1
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #3: CPS=15.0 (40ch/2.7s) "І він запитав Мене: «Як її слід назвати?"
+    #44: CPS=15.0 (75ch/5.0s) "Можете звинувачувати що завгодно, можете назвати це промисло..."
+    #61: CPS=15.0 (75ch/5.0s) "Тоді вони захотіли з’ясувати, що ж, зрештою, відбувається з ..."
+    #24: CPS=15.0 (47ch/3.1s) "Авраам ніколи не казав, що Він був Інкарнацією,"
+    #2: CPS=15.0 (24ch/1.6s) "Це день повного місяця»."
+    #20: CPS=13.2 (73ch/5.5s) "У певному сенсі Він змусив Себе забути, обернув Свою майю на..."
+    #57: CPS=11.7 (72ch/6.2s) "І їх було важко відвести назад, і доводилося докладати подві..."
+    #69: CPS=11.1 (60ch/5.4s) "Багато святих, які перебувають далеко від безумного натовпу,"
+    #28: CPS=11.0 (65ch/5.9s) "[Він] прийшов на цю землю, щоб наставляти, Мойсей ніколи не ..."
+    #33: CPS=11.0 (50ch/4.6s) "Але все ж людські істоти мали еволюціонувати далі."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 101
+  EN SRT blocks: 125
+  Ratio UK/EN: 0.81 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 6.9 (target ≤15.0)
+  CPS > 15.0: 0 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 1 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
