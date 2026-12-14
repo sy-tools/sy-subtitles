@@ -189,6 +189,14 @@ class TestUkTypography:
         assert normalize_uk_typography("слово ...") == "слово..."
         assert normalize_uk_typography("слово …") == "слово..."
 
+    def test_space_before_an_opening_ellipsis_is_kept(self):
+        """An ellipsis glued to the NEXT word opens a fragment (`…Keshavaya…`
+        in a transcript); gluing it to the previous word too would fuse two
+        words: `намаха...Кешавая`."""
+        assert normalize_uk_typography("намаха ...Кешавая...") == "намаха ...Кешавая..."
+        assert check_text("намаха ...Кешавая...", uk=True) == []
+        assert "space before an ellipsis" in check_text("слово ... далі", uk=True)
+
     def test_space_before_ellipsis_is_kept_after_a_dash(self):
         """Unrestricted stripping would produce the ugly en-dash-glued form."""
         assert normalize_uk_typography("– ...") == "– ..."

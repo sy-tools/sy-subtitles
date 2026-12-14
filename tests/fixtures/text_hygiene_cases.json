@@ -133,6 +133,31 @@
     },
     {
       "fn": "normalize_uk_typography",
+      "input": "намаха ...Кешавая... ...Матавая...",
+      "expected": "намаха ...Кешавая... ...Матавая..."
+    },
+    {
+      "fn": "normalize_uk_typography",
+      "input": "намаха …Кешавая…",
+      "expected": "намаха ...Кешавая..."
+    },
+    {
+      "fn": "normalize_uk_typography",
+      "input": "слово ... далі",
+      "expected": "слово... далі"
+    },
+    {
+      "fn": "normalize_uk_typography",
+      "input": "слово ...,",
+      "expected": "слово...,"
+    },
+    {
+      "fn": "normalize_uk_typography",
+      "input": "«слово ...»",
+      "expected": "«слово...»"
+    },
+    {
+      "fn": "normalize_uk_typography",
       "input": "“Привіт”",
       "expected": "«Привіт»"
     },
@@ -348,6 +373,24 @@
       "input": "текст —",
       "lang": "uk",
       "expected": "текст –"
+    },
+    {
+      "fn": "sanitize_live_text",
+      "input": "намаха ...",
+      "lang": "uk",
+      "expected": "намаха ..."
+    },
+    {
+      "fn": "sanitize_live_text",
+      "input": "намаха ...К",
+      "lang": "uk",
+      "expected": "намаха ...К"
+    },
+    {
+      "fn": "sanitize_live_text",
+      "input": "слово ... ",
+      "lang": "uk",
+      "expected": "слово... "
     },
     {
       "fn": "sanitize_live_text",
