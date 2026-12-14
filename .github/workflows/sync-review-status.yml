@@ -14,8 +14,9 @@ permissions:
 
 jobs:
   # Label edits need no serialization, and must stay out of the sync queue:
-  # GitHub keeps one pending run per concurrency group and cancels the older
-  # one, which would drop its label edit while another sync is running.
+  # labels are the source of truth, and in the queue an edit would wait for
+  # every sync ahead of it — or, past the 100 runs a queue holds, be cancelled
+  # without having run.
   labels:
     runs-on: ubuntu-latest
     # Only the translator's `Review:` issues: an `Operator:` issue closing means
@@ -59,12 +60,17 @@ jobs:
     runs-on: ubuntu-latest
     # Serialized only to save push attempts on bursts of issue events;
     # correctness does not rest on it, since every run re-reads every issue and
-    # push-state.sh regenerates on a refused push. Job-level because
-    # workflow-level concurrency is ignored under workflow_call. No
-    # cancel-in-progress: a run cut off mid-push only wastes the newer one's time.
+    # push-state.sh regenerates on a refused push. Job-level because a group on
+    # the workflow would hold the label edits too. No cancel-in-progress: a run
+    # cut off mid-push only wastes the newer one's time.
+    # `queue: max` is for the conclusion, not the data: a waiting sync that a
+    # newer one replaced ends `cancelled`, and so does the run that called it —
+    # a subtitle pipeline with its talk already committed reads as one to
+    # start again.
     concurrency:
       group: review-status-sync
       cancel-in-progress: false
+      queue: max
     # For 'unlabeled' the issue's label list reflects the state AFTER removal,
     # so removing the last review:* label would skip the sync — also check the
     # removed label itself (github.event.label.name).

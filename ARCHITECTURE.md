@@ -1007,6 +1007,18 @@ computed before the commit it would land on is stale by construction. The
 job's concurrency group only spares attempts; correctness does not rest on
 it. Statuses that did not change produce no commit.
 
+**Every waiting sync runs.** The group keeps every waiting run
+(`queue: max`), and not for the statuses: a sync that replaced a waiting one
+would publish the same file. It is for the run the sync closes.
+`subtitle-pipeline.yml` and `talk-operator.yml` call this workflow as their
+last job, a replaced job ends `cancelled`, and the whole run with it — a
+pipeline that has translated, built and committed its talk would be shown in
+the SPA as cancelled, to be started again. A sync whose turn comes after another
+has published finds nothing changed and pushes nothing, so a burst costs one
+short job per arrival and no extra commits. A queue holds 100 runs and
+cancels an arrival past that, which is one reason the label edits are a job
+outside the group.
+
 **Reading.** The SPA reads the file from `raw.githubusercontent.com` by
 branch name (`site/js/review_status_source.js`) and spends no API request on
 it. An anonymous visitor has 60 an hour, the tree listing takes one per load,

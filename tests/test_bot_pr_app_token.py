@@ -166,9 +166,9 @@ def test_sync_subtitles_skips_bot_branches():
 
 
 def test_label_edits_run_outside_the_serialized_sync_queue():
-    """GitHub keeps one pending run per concurrency group and cancels the older
-    one. While another sync is running, a cancelled pending run would drop its
-    label edit — and labels are the source of truth."""
+    """Labels are the source of truth, and a job in the sync's group runs only
+    after every sync ahead of it. The group holds 100 waiting runs and cancels
+    an arrival past that — its label edit would be dropped."""
     jobs = _load("sync-review-status.yml")["jobs"]
     labels, sync = jobs["labels"], jobs["sync"]
     edits = "Auto-update labels on assign/unassign/close/reopen"
