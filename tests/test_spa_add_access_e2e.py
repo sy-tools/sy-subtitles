@@ -118,3 +118,15 @@ def test_a_writer_whose_link_holds_no_talk_is_told_its_data_could_not_be_read(se
     assert not pg.locator("#add-form").is_visible()
     assert not pg.locator("#add-state-error").is_visible()
     ctx.close()
+
+
+def test_a_writer_whose_link_holds_a_malformed_talk_is_told_its_data_could_not_be_read(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    payload = quote(json.dumps({"u": "https://www.amruta.org/1978/10/02/x/", "v": "abc"}), safe="")
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.wait_for_selector("#add-state-parse-error", state="visible", timeout=10000)
+    assert not pg.locator("#add-form").is_visible()
+    assert errors == []
+    ctx.close()
