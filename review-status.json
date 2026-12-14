@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-14T22:01:26.437770+00:00",
+  "updated_at": "2026-12-14T22:53:16.701754+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1490,9 +1490,9 @@
     "1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji": {
       "status": "pending",
       "reviewer": null,
-      "issue_number": null,
-      "updated_at": "2026-12-14T22:01:11Z",
-      "operator_stage": "pipeline",
+      "issue_number": 2263,
+      "updated_at": "2026-12-14T22:52:48Z",
+      "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2260
     }
