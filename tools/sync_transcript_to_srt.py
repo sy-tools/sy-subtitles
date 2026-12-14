@@ -260,6 +260,37 @@ def _paragraph_block_range(align: dict, p_idx: int) -> tuple[int, int] | None:
     return (min(hits), max(hits) + 1) if hits else None
 
 
+def _paragraph_word_blocks(align: dict, p_idx: int) -> list[int | None]:
+    """The block each word of paragraph `p_idx` was matched into, None if unmatched."""
+    start = align["starts"][p_idx]
+    return [align["word_block"].get(start + k) for k in range(len(align["words"][p_idx]))]
+
+
+def _locate_in_place(
+    old_paras: list, align: dict, p_idx: int, frag_lo: int, old_frag: str, srt_blocks: list
+) -> tuple | None:
+    """(block, offset) where the fragment's own first word sits, or None
+    unless the block reads exactly so there.
+
+    The word's position decides alone — its count in the stream when the two
+    streams agree, the subtitle word the alignment matched it to when they
+    have drifted. The text is compared at that position and never searched
+    for: three characters recur inside a block and in its neighbours.
+    """
+    loc = _locate_fragment(old_paras, p_idx, frag_lo, frag_lo + len(old_frag), srt_blocks)
+    if loc is None:
+        words = align["words"][p_idx]
+        first = next(k for k, m in enumerate(words) if m.end() > frag_lo)
+        g = align["starts"][p_idx] + first
+        if g not in align["word_block"]:
+            return None
+        loc = srt_blocks[align["word_block"][g]], align["word_char"][g] + (frag_lo - words[first].start())
+    block, offset = loc
+    if offset < 0 or block["text"][offset : offset + len(old_frag)] != old_frag:
+        return None
+    return loc
+
+
 def _resolve_edits(
     old_paras: list[str],
     new_paras: list[str],
@@ -286,10 +317,7 @@ def _resolve_edits(
     def place(block: dict) -> int:
         """Offset of this island inside `block`; -1 if absent, _AMBIGUOUS if
         the block holds it more than once and the alignment cannot say which."""
-        nonlocal align
         text, lo = block["text"], claimed.get(id(block), 0)
-        if align is None:
-            align = _align_transcript_to_blocks(old_paras, srt_blocks)
         expected = _offset_by_alignment(align, p_idx, frag_lo, frag_lo + len(old_frag), index_of[id(block)])
         if expected is not None and expected >= lo and text[expected : expected + len(old_frag)] == old_frag:
             return expected
@@ -306,15 +334,35 @@ def _resolve_edits(
             )
         }
 
-    align: dict | None = None
+    align = _align_transcript_to_blocks(old_paras, srt_blocks)
     folded_blocks: tuple[str, list[int]] | None = None
     for p_idx in changed_paras:
-        islands = find_diff_islands(old_paras[p_idx], new_paras[p_idx])
+        grown_as_usual = find_diff_islands(old_paras[p_idx], new_paras[p_idx])
+        islands = find_diff_islands(
+            old_paras[p_idx], new_paras[p_idx], word_blocks=_paragraph_word_blocks(align, p_idx)
+        )
         if any(not old_frag for old_frag, _, _ in islands):
             return [], {
                 "error": f"P{p_idx + 1}: cannot determine changed text — run the full subtitle pipeline to rebuild"
             }
-        for old_frag, new_frag, frag_lo in islands:
+        for (old_frag, new_frag, frag_lo), as_usual in zip(islands, grown_as_usual, strict=True):
+            if (old_frag, new_frag, frag_lo) != as_usual:
+                # The two differ only for a short word that opens its block.
+                # The tiers below go on to search the neighbouring blocks, and
+                # three characters are found there by coincidence often enough
+                # to take the edit.
+                loc = _locate_in_place(old_paras, align, p_idx, frag_lo, old_frag, srt_blocks)
+                if loc is None or loc[1] < claimed.get(id(loc[0]), 0):
+                    return [], {
+                        "error": (
+                            f"P{p_idx + 1}: «{old_frag[:60]}» opens a subtitle block, and the block does not "
+                            "read so at that word's own place — run the full subtitle pipeline to rebuild"
+                        )
+                    }
+                block, offset = loc
+                claimed[id(block)] = offset + len(old_frag)
+                edits.append({"block": block, "offset": offset, "old": old_frag, "new": new_frag, "p_idx": p_idx})
+                continue
             loc = _locate_fragment(old_paras, p_idx, frag_lo, frag_lo + len(old_frag), srt_blocks)
             block = offset = None
             if loc is not None:
@@ -329,8 +377,6 @@ def _resolve_edits(
                         block = None
             if block is None:
                 # Second tier: the drift-tolerant alignment names one block.
-                if align is None:
-                    align = _align_transcript_to_blocks(old_paras, srt_blocks)
                 bi = _locate_by_alignment(align, p_idx, frag_lo, frag_lo + len(old_frag))
                 if bi is not None:
                     for cand in (bi, bi - 1, bi + 1):
@@ -360,9 +406,9 @@ def _resolve_edits(
                 # twice is refused rather than guessed at. The on-screen span
                 # is preferred; the anchored range covers only matched words,
                 # so it is widened by a block on each side.
-                anchored = _paragraph_block_range(align, p_idx) if align else None
+                anchored = _paragraph_block_range(align, p_idx)
                 spans = []
-                if align and align["word_block"]:
+                if align["word_block"]:
                     if folded_blocks is None:
                         folded_blocks = _fold_blocks(srt_blocks)
                     spans = _on_screen_spans(old_paras[p_idx], *folded_blocks)
@@ -370,7 +416,7 @@ def _resolve_edits(
                     scope = spans[0]
                 elif anchored is not None:
                     scope = (max(0, anchored[0] - 1), min(len(srt_blocks), anchored[1] + 1))
-                elif not align or not align["word_block"]:
+                elif not align["word_block"]:
                     scope = None
                 elif not spans:
                     # No word anchored AND the text is nowhere on screen: the
