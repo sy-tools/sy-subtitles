@@ -2,13 +2,16 @@
 
 A group that does not cancel its running member holds one waiting run, and a
 newer arrival replaces it — unless the group says `queue: max`, which makes
-every arrival wait its turn. Which of the two a group wants depends on one
-question: does a later run do the work of the one it replaced?
+every arrival wait its turn. Which of the two a group wants depends on what a
+replaced run costs.
 
-Where it does not, the replaced run is work lost without a word, so the group
-queues. Where it does, queueing would only run the same work again, so the
-newest wins. Every group is listed here under one answer or the other: a new
-group has to give its own.
+Where no later run does its work, that work is lost without a word, so the
+group queues. A replaced run also ends `cancelled`, and inside a called
+workflow it takes the caller's run with it: where that run has other work to
+answer for, the group queues for the sake of the conclusion alone. Where
+neither holds, queueing would only run the same work again, so the newest
+wins. Every group is listed here under one answer or the other: a new group
+has to give its own.
 """
 
 from pathlib import Path
@@ -26,6 +29,9 @@ EVERY_RUN_WAITS = {
     "talk-operator.yml:back_to_qa": "each label is one move of the Operator issue",
     "talk-operator.yml:deliver": "a close is one move of the Operator issue",
     "webkit-macos.yml": "a dispatch names its own lane, selection and rounds",
+    "sync-review-status.yml:sync": (
+        "a pipeline or talk-operator run whose closing sync was replaced is reported cancelled with all its work done"
+    ),
 }
 
 NEWEST_WINS = {
@@ -34,7 +40,6 @@ NEWEST_WINS = {
     "wordlist-refresh.yml:refresh": "a refresh builds from the live main tip",
     "source-check.yml:check": "every publish checks every talk on the live main tip",
     "source-check.yml:check-after-whisper": "every publish checks every talk on the live main tip",
-    "sync-review-status.yml:sync": "every sync reads every issue",
 }
 
 
