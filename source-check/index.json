@@ -223,6 +223,27 @@
    ],
    "verdict": "clean"
   },
+  "1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji": {
+   "computed_at": "2026-12-14T22:11:21Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 1,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Guru-Puja/source/whisper.json": "a5b510bb41922e67737b9c95f4c26c38741c654d",
+    "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Shri-Guru-Puja/source/en.srt": "e307b2a8280ca1832886b905285f0f072bcd957d",
+    "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Shri-Guru-Puja/source/whisper.json": "0a5b3a0913a5b35d1cd22ec04853c6c7cb0d2a3a",
+    "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/meta.yaml": "edb315961f242284f6a6e243e23188744abdc340",
+    "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/transcript_en.txt": "dfc81c02113189178c084e9ad21ebb6badcd35a9"
+   },
+   "no_srt": [
+    "Guru-Puja"
+   ],
+   "verdict": "attention"
+  },
   "1979-12-10_Christmas-And-Its-Relationship-To-Lord-Jesus-1979-2": {
    "computed_at": "2026-11-29T07:50:15Z",
    "counts": {
@@ -3264,5 +3285,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-08T08:05:56Z"
+ "updated_at": "2026-12-14T22:11:21Z"
 }

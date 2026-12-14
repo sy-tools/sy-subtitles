@@ -1,0 +1,45 @@
+{
+ "talk_id": "1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji",
+ "verdict": "attention",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Guru-Puja",
+   "srt": null,
+   "whisper": true
+  },
+  {
+   "slug": "Shri-Guru-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Shri-Guru-Puja",
+   "line": 17,
+   "line_end": 73,
+   "at_ms": 1002256,
+   "text": "Now I would like to give the books first of all. And then I’ll- about what you have got already within you. All weeping and crying should be over now. You have to wipe out the tears of others. Get…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
+ "inputs": {
+  "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/meta.yaml": "edb315961f242284f6a6e243e23188744abdc340",
+  "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/transcript_en.txt": "dfc81c02113189178c084e9ad21ebb6badcd35a9",
+  "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Guru-Puja/source/whisper.json": "a5b510bb41922e67737b9c95f4c26c38741c654d",
+  "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Shri-Guru-Puja/source/en.srt": "e307b2a8280ca1832886b905285f0f072bcd957d",
+  "talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Shri-Guru-Puja/source/whisper.json": "0a5b3a0913a5b35d1cd22ec04853c6c7cb0d2a3a"
+ },
+ "counts": {
+  "not_in_video": 1,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}
