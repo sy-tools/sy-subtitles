@@ -71,7 +71,11 @@ def run_whisper(video_path, output_path, model="medium", language="en"):
         log_prob_threshold=-1.0,
         compression_ratio_threshold=2.4,
         hallucination_silence_threshold=2.0,
-        repetition_penalty=1.2,
+        # Not above 1: a speaker repeats words ("on and on and on", "to press"),
+        # and a penalty makes the decoder drop or respell them. The dot loops it
+        # was once added against stay caught by VAD, the compression ratio and
+        # is_hallucination.
+        repetition_penalty=1.0,
     )
 
     segments = []
