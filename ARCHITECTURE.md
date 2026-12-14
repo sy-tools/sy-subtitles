@@ -550,6 +550,13 @@ approves it, no repository setting lifts that, and a held run never reports
 configured, or minting failed) the jobs fall back to `GITHUB_TOKEN` and warn
 that the PR needs that approval, rather than losing what the run produced.
 
+A job whose success is read as "the result is on `main`" holds until its PR
+has merged (`BOT_PR_WAIT_MERGE_SECONDS`), and fails when the PR is closed or
+not merged in time. The pipeline is the one that matters most: the add-talk
+page reports its run as done, and a run that ended at enabling auto-merge was
+green while a red `gate` kept the subtitles off `main`. The wait needs the App
+token; a `GITHUB_TOKEN` PR waits for a person, so the job does not hold for it.
+
 The key is a secret of the `main` environment, never a repository secret. That
 environment admits only the `main` branch, so a workflow pushed on another
 branch cannot read it; reaching it takes a commit merged into `main`. That

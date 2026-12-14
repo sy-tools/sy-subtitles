@@ -1602,6 +1602,13 @@ jobs:
       - name: Commit via PR
         env:
           GH_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
+          # This run's success is what the add-talk page reports as done, so it
+          # must not end before the subtitles are on main: a PR held by a red
+          # gate turns the run red instead. An hour, not whisper's ten minutes:
+          # a batch of parallel pipelines queues their PRs' CI far past that,
+          # and a run that gives up early skips the review issue for a PR that
+          # merges later. Without the App token the PR waits for a person.
+          BOT_PR_WAIT_MERGE_SECONDS: ${{ steps.bot-token.outputs.token != '' && '3600' || '' }}
         run: |
           .github/scripts/bot-pr.sh \
             bot/pipeline \
