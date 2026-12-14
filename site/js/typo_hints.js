@@ -31,6 +31,32 @@ var LOOKALIKES = {
   a: 'а', c: 'с', e: 'е', i: 'і', o: 'о', p: 'р', x: 'х', y: 'у',
 };
 
+// The Latin twins of the Ukrainian one-letter words а, і, о and, as capitals
+// only, У and В. Lowercase `y` is left out: the talks name an axis with it
+// (`вздовж осі y всередину`), in exactly the place a word takes.
+var WORD_TWINS = 'aioAIOYB';
+
+// A letter is one of those words only where such a word can stand: the talks
+// also carry lone Latin letters that are meant — `(M.A.D.)`, `чотири «A»`,
+// `4A Кастлтаун Роуд` — and only the position tells the two apart.
+//
+// The next word follows directly and is Ukrainian, so the article of an English
+// phrase, an initial before its full stop and a list marker before its bracket
+// are all left alone.
+var BEFORE_UKRAINIAN_WORD_RE = /^,?\s+[«„“"(\[]*[Ѐ-ӿ]/;
+var STANDS_FREE_RE = /(?:^|[\s«„“"(\[])$/;
+// A one-letter word is capital only where a sentence opens. Anywhere else a
+// lone capital is a label or a numeral: `вітамін A`, `Карл I`.
+var OPENS_SENTENCE_RE = /(?:^|(?:[.!?…]»?|:)\s+|[«„“"(\[])$/;
+
+function standsAsUkrainianWord(text, at) {
+  var letter = text[at];
+  if (WORD_TWINS.indexOf(letter) < 0) return false;
+  if (!BEFORE_UKRAINIAN_WORD_RE.test(text.slice(at + 1))) return false;
+  var isCapital = letter !== letter.toLowerCase();
+  return (isCapital ? OPENS_SENTENCE_RE : STANDS_FREE_RE).test(text.slice(0, at));
+}
+
 // The word reads as correct, so an underline alone tells the writer nothing
 // they can act on — they need the letter named.
 function latinLettersIn(word) {
@@ -92,18 +118,34 @@ function mixedScriptMessage(latin, t) {
   return t('typo.mixed.message', { title: t('typo.mixed.title'), clauses: list });
 }
 
+// The sentence shown for any hit that names a Latin letter. A lone letter is a
+// whole word in the wrong script, not two scripts in one word, so it cannot
+// borrow the mixed-script sentence.
+function latinHintMessage(hit, t) {
+  if (!hit.lone) return mixedScriptMessage(hit.latin, t);
+  return t('typo.lone.message', { lat: hit.latin[0].char, cyr: hit.latin[0].cyrillic });
+}
+
 // Spans of the words `isKnown` rejects, as offsets into `text`.
 function findUnknownWords(text, isKnown) {
   var hits = [];
   var m;
+  var whole = String(text == null ? '' : text);
   // A module-level /g regex carries lastIndex between calls: without this, the
   // second call would start mid-text and hints would vanish from the beginning
   // of a cell as the user typed.
   WORD_RE.lastIndex = 0;
-  while ((m = WORD_RE.exec(String(text == null ? '' : text)))) {
-    // A lone letter is an initial (`Ч. П. Шрівастава`) or a stray keystroke —
-    // never a correction anyone can act on.
-    if (m[0].length < 2) continue;
+  while ((m = WORD_RE.exec(whole))) {
+    if (m[0].length < 2) {
+      // The one lone letter worth a hint: `дочки, a також` reads as correct
+      // and is not. Like a mixed-script word, it is never put to the oracle.
+      // Any other is an initial (`Ч. П. Шрівастава`) or a stray keystroke —
+      // never a correction anyone can act on.
+      if (standsAsUkrainianWord(whole, m.index)) {
+        hits.push({ start: m.index, end: m.index + 1, word: m[0], lone: true, latin: latinLettersIn(m[0]) });
+      }
+      continue;
+    }
     var hasCyrillic = CYRILLIC_RE.test(m[0]);
     // A name or a code in Latin. The oracle only knows Ukrainian, so judging
     // these would underline every one of them.
@@ -132,5 +174,6 @@ if (typeof module !== 'undefined' && module.exports) {
     dictionaryForm: dictionaryForm,
     isKnownWith: isKnownWith,
     mixedScriptMessage: mixedScriptMessage,
+    latinHintMessage: latinHintMessage,
   };
 }

@@ -848,6 +848,36 @@ that shape. Read as Cyrillic only, `Mати` left the fragment `ати`, which t
 builder then shipped as vocabulary — so the most invisible typo in the language
 was also the one the hints could never see.
 
+A Latin letter standing alone where a Ukrainian one-letter word belongs —
+`дочки, a також`, `. A чистота`, `«O, ця людина»` — is the same typo with no
+word around it to be mixed with, and is flagged the same way, asking neither
+source. Here the letter alone decides nothing, because the talks also write
+lone Latin letters on purpose: of the 95 in the corpus (2.1M tokens, 462 files)
+75 are meant — formula letters (`діаметр D`), axes (`вісь y`), grades (`«B+»`),
+initials (`M.A.D.`), a house number (`4A`), a numeral (`Генріх V`). What decides
+is the position such a word takes:
+
+- the letter is the twin of `а`, `і`, `о` or, as a capital only, of `У`, `В`;
+- it stands free, and the next word follows directly (a comma may come between)
+  and is Ukrainian — which leaves alone an initial before its full stop, a list
+  marker before its bracket and the article of an English phrase;
+- a capital counts only where a sentence opens: the start of the text, after
+  `.` `!` `?` `…` `:`, or right after an opening quote or bracket. Anywhere else
+  a lone capital is a label — `вітамін A`, `Карл I`.
+
+On the corpus that flags 20 occurrences, all in one talk and all real, and none
+of the 75. The real one-letter words stand in that position 99% of the time in
+lowercase and 98% as capitals, so little is lost to it. What it gives up on
+purpose: lowercase `y` for `у` (`вздовж осі y всередину` is an axis in exactly
+a word's place), a capital in mid-sentence, a letter followed by anything but a
+space or a comma (`О!`), and one that ends its block.
+
+It stays a hint and is not a `tools.text_normalize` fix. A rewrite of a
+lookalike is as invisible as the slip itself, so a wrong one would never be
+noticed, and this material does put single Latin letters between Ukrainian
+words. The wordlist needs nothing for it: the builder reads Ukrainian words
+only, so a Latin letter can never become vocabulary.
+
 - `site/dict/uk_UA.{aff,dic}` — vendored hunspell dictionary (MPL 1.1, `dict_uk`)
 - `site/dict/words_uk.txt` — only what that dictionary MISSES, built from the
   talks and the glossary by `tools/build_wordlist.py`

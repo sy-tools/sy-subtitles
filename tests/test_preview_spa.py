@@ -8804,6 +8804,25 @@ class TestTypoHints:
         tip.wait_for(state="visible", timeout=5000)
         assert tip.inner_text().strip() == "Різні розкладки в одному слові: латинська «M» замість «М»"
 
+    def test_a_latin_letter_standing_as_a_word_is_marked_and_named(self, server, page):
+        """`ваші, a слабшають` with a Latin a. The word is one letter long, so it
+        is no mix of two layouts and the tip must not call it one."""
+        self._open_editor_with_hints_on(page, server, lang="uk")
+        self._type_into_first_cell(page, "ваші, a слабшають")
+
+        marks = page.evaluate(
+            """() => ({
+              script: [...(CSS.highlights.get('sy-typo-script') || [])].map(r => r.toString()),
+              letters: [...(CSS.highlights.get('sy-typo-letter') || [])].map(r => r.toString()),
+            })"""
+        )
+        self._hover_the_mixed_word(page)
+        tip = page.locator("#typo-tip")
+        tip.wait_for(state="visible", timeout=5000)
+
+        assert marks == {"script": ["a"], "letters": ["a"]}
+        assert tip.inner_text().strip() == "Латинська «a» замість українського слова «а»"
+
     def test_the_tip_goes_when_the_pointer_leaves(self, server, page):
         self._open_editor_with_hints_on(page, server, lang="uk")
         self._type_into_first_cell(page, "ваші Mати слабшають")
