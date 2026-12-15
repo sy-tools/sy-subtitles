@@ -1268,7 +1268,7 @@ they don’t give you a date or thing.
 
 318
 00:23:17,639 --> 00:23:19,779
-
+“On such and such date at this time we’ll appear
 
 319
 00:23:19,859 --> 00:23:24,214
