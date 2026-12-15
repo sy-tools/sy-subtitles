@@ -1068,11 +1068,11 @@ burning the candle on both the ends! So this is one thing.
 
 268
 00:20:05,959 --> 00:20:07,359
-
+This is the one of the cases.
 
 269
 00:20:07,439 --> 00:20:09,372
-This is the one of the cases.
+
 
 270
 00:20:09,452 --> 00:20:12,652
