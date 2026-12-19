@@ -240,6 +240,7 @@ def find_diff_islands(
     new_para: str,
     min_len: int = MIN_FRAGMENT,
     merge_gap_words: int = 1,
+    word_blocks: list[int | None] | None = None,
 ) -> list[tuple[str, str, int]]:
     """Every changed region between old and new paragraph text.
 
@@ -257,6 +258,14 @@ def find_diff_islands(
     island: splitting on every micro-gap yields fragments too short to place
     unambiguously, and adjacent changes are one edit anyway. Each island then
     grows whole words of context until its old fragment reaches `min_len`.
+
+    `word_blocks` names the subtitle block each word of `old_para` sits in,
+    None where that is not known. Context is taken from the word before, and
+    for a short word that opens a block that word is the previous block's
+    last: the fragment would lie across the boundary and exist in no block.
+    So when both sides are known — the word before sits in another block, the
+    word after in this one — the context is the word after. Anything less
+    than known grows as it would without `word_blocks`.
     """
     if old_para == new_para:
         return []
@@ -288,6 +297,14 @@ def find_diff_islands(
         anchor = toks[lo].start() if lo < len(toks) else len(para)
         return anchor, anchor
 
+    def opens_its_block(first: int, after: int) -> bool:
+        """Words [first, after) are known to open a block that also holds the
+        word at `after`."""
+        if word_blocks is None or first == after:
+            return False
+        before, here, last, following = (word_blocks[k] for k in (first - 1, first, after - 1, after))
+        return None not in (before, here, last, following) and before != here and last == following
+
     islands = []
     for i1, i2, j1, j2 in groups:
         # Words outside a group are equal in both texts, so the two windows
@@ -296,9 +313,11 @@ def find_diff_islands(
             o_lo, o_hi = span(old_toks, i1, i2, old_para)
             if o_hi - o_lo >= min_len:
                 break
-            if i1 > 0 and j1 > 0:
+            backwards = i1 > 0 and j1 > 0
+            forwards = i2 < len(old_toks) and j2 < len(new_toks)
+            if backwards and not (forwards and opens_its_block(i1, i2)):
                 i1, j1 = i1 - 1, j1 - 1
-            elif i2 < len(old_toks) and j2 < len(new_toks):
+            elif forwards:
                 i2, j2 = i2 + 1, j2 + 1
             else:
                 break
