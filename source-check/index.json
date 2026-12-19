@@ -516,19 +516,19 @@
    "verdict": "attention"
   },
   "1982-07-11_From-Heart-to-Sahasrara": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-12-19T20:20:43Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
-    "order": 1,
+    "order": 0,
     "wording": 5
    },
    "inputs": {
     "talks/1982-07-11_From-Heart-to-Sahasrara/From-Heart-to-Sahasrara/source/en.srt": "ac85ff3883d014432d716aaa7597dde001e76b64",
     "talks/1982-07-11_From-Heart-to-Sahasrara/From-Heart-to-Sahasrara/source/whisper.json": "db555e0d55a7298d41f789041e2858574a116d50",
     "talks/1982-07-11_From-Heart-to-Sahasrara/meta.yaml": "cd3bee6812cc9273fa4c2dc0d7b099a3ed72a17b",
-    "talks/1982-07-11_From-Heart-to-Sahasrara/transcript_en.txt": "298c1c4300a9fdcfd48c8c592e71e083d74b1786"
+    "talks/1982-07-11_From-Heart-to-Sahasrara/transcript_en.txt": "047c877251c31058f81e142d934087671b224a2f"
    },
    "no_srt": [],
    "verdict": "attention"
@@ -3285,5 +3285,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-14T22:11:21Z"
+ "updated_at": "2026-12-19T20:20:43Z"
 }
