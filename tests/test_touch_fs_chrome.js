@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 
-const { createTouchFsChrome, FS_TOUCH_IDLE_MS } = require('../site/js/touch_fs_chrome.js');
+const { createTouchFsChrome, createFsTouchInput, FS_TOUCH_IDLE_MS } = require('../site/js/touch_fs_chrome.js');
 
 const IDLE = 3000;
 
@@ -110,4 +110,49 @@ test('entering twice does not restart from scratch', () => {
   chrome.enter();
   assert.strictEqual(chrome.state(), 'hidden');
   assert.deepStrictEqual(changes, ['visible', 'hidden']);
+});
+
+function touchInput(hover) {
+  return createFsTouchInput({ hoverMatches: () => hover.matches });
+}
+
+test('before any press, the screen is a touch one when its pointer cannot hover', () => {
+  assert.strictEqual(touchInput({ matches: false }).touch(), true);
+  assert.strictEqual(touchInput({ matches: true }).touch(), false);
+});
+
+test('a finger makes it a touch screen though the media query says it hovers', () => {
+  const input = touchInput({ matches: true });
+  assert.strictEqual(input.press('touch'), true);
+  assert.strictEqual(input.touch(), true);
+});
+
+test('a mouse press makes it a pointer screen though the media query says it cannot hover', () => {
+  const input = touchInput({ matches: false });
+  assert.strictEqual(input.press('mouse'), true);
+  assert.strictEqual(input.touch(), false);
+});
+
+test('a press that changes nothing reports no change', () => {
+  const input = touchInput({ matches: false });
+  assert.strictEqual(input.press('touch'), false);
+  input.press('mouse');
+  assert.strictEqual(input.press('mouse'), false);
+});
+
+test('a pen leaves the answer where it was', () => {
+  const input = touchInput({ matches: true });
+  assert.strictEqual(input.press('pen'), false);
+  assert.strictEqual(input.touch(), false);
+  input.press('touch');
+  assert.strictEqual(input.press('pen'), false);
+  assert.strictEqual(input.touch(), true);
+});
+
+test('once a press was seen, the media query no longer decides', () => {
+  const hover = { matches: false };
+  const input = touchInput(hover);
+  input.press('touch');
+  hover.matches = true;
+  assert.strictEqual(input.touch(), true);
 });

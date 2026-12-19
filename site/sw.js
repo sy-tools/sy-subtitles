@@ -1,15 +1,10 @@
-// Service Worker for SPA caching
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 21;
+var CACHE_VERSION = 28;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
-// Routing predicates (isImmutable / isApiOrRaw / isNavigation / pickStrategy) are
-// single-sourced in js/sw_routing.js so the Node suite can unit-test every branch
-// (tests/test_sw_routing.js). importScripts evaluates it in this worker's global
-// scope, exposing the functions here; the module's CommonJS export is a no-op in
-// the worker (no `module`). Path is relative to this script, so sw.js and js/ stay
-// siblings on GitHub Pages (/sy-subtitles/) and locally alike.
+// The routing predicates live in js/sw_routing.js. Its path is relative to this
+// script, so sw.js and js/ must stay siblings.
 //
 // The ?v= cache-buster matters because updateViaCache defaults to 'imports':
 // imported scripts may be served from the HTTP cache during an SW update, unlike
@@ -18,21 +13,30 @@ var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 importScripts('js/sw_routing.js?v=' + CACHE_VERSION);
 
 // App shell, precached on install. Without this the FIRST visit cannot work
-// offline: the worker only caches what it intercepts, and on the first load the
-// page + all its <script src> ran before the worker was controlling — so an
-// offline reload right after the first visit would request an uncached
-// index.html and get a blank page. Precaching makes offline boot work from
-// visit #1. The js and css lists are kept in lockstep with index.html's
-// <script src="js/…"> and <link href="css/…"> tags, and the fonts with the
-// stylesheets' url(../fonts/…), by tests/test_sw_precache.js.
-// './' and 'index.html' are both precached so either navigation form (the bare
-// directory root or /index.html?query) resolves.
+// offline: on the first load the page and its scripts ran before the worker
+// was controlling, so nothing of them was cached. Kept in lockstep with
+// index.html's tags and the stylesheets' fonts by tests/test_sw_precache.js.
+// './' and 'index.html' are both precached so either navigation form resolves
+// (PAGE_KEYS).
 var SHELL_ASSETS = [
   './',
   'index.html',
   'icon.png',
   'manifest.webmanifest',
-  'fonts/PT_Serif-Web-Regular.ttf',
+  'fonts/SYSubtitleSerif-Regular.ttf',
+  'fonts/Fraunces-italic-latin-ext.woff2',
+  'fonts/Fraunces-italic-latin.woff2',
+  'fonts/Fraunces-normal-latin-ext.woff2',
+  'fonts/Fraunces-normal-latin.woff2',
+  'fonts/Inter-normal-cyrillic-ext.woff2',
+  'fonts/Inter-normal-cyrillic.woff2',
+  'fonts/Inter-normal-latin-ext.woff2',
+  'fonts/Inter-normal-latin.woff2',
+  'fonts/JetBrainsMono-normal-cyrillic-ext.woff2',
+  'fonts/JetBrainsMono-normal-cyrillic.woff2',
+  'fonts/JetBrainsMono-normal-latin-ext.woff2',
+  'fonts/JetBrainsMono-normal-latin.woff2',
+  'js/vendor/js-yaml.min.js',
   'css/tokens.css',
   'css/components.css',
   'js/preferences.js',
@@ -41,12 +45,21 @@ var SHELL_ASSETS = [
   'js/preview_state.js',
   'js/edit_store.js',
   'js/load_token.js',
+  'js/review_source_srt.js',
   'js/index_url_state.js',
   'js/manifest_fetch.js',
+  'js/review_status_source.js',
+  'js/source_check_view.js',
+  'js/add_progress.js',
+  'js/source_check_findings.js',
+  'js/source_accept_yaml.js',
+  'js/source_accept_state.js',
+  'js/source_accept_pr.js',
   'js/offline_fallback.js',
   'js/talk_slug.js',
   'js/text_sanitize.js',
   'js/vimeo_codec.js',
+  'js/video_player.js',
   'js/end_freeze.js',
   'js/cursor_idle.js',
   'js/preview_keys.js',
@@ -54,10 +67,16 @@ var SHELL_ASSETS = [
   'js/add_talk_data.js',
   'js/pipeline_stages.js',
   'js/shell_version.js',
+  'js/update_check.js',
   'js/boot_loader.js',
   'js/talk_actions.js',
   'js/review_issue.js',
   'js/passphrase_gate.js',
+  'js/help_videos.js',
+  'js/help_sheet.js',
+  'js/help_admin.js',
+  'js/help_admin_view.js',
+  'js/help_mini.js',
   'js/github_auth.js',
   'js/github_api.js',
   'js/review_status_live.js',
@@ -67,60 +86,113 @@ var SHELL_ASSETS = [
   'js/sync_status_view.js',
   'js/my_work.js',
   'js/operator.js',
+  'js/manifest_build.js',
   'js/burn_geometry.js',
+  'js/burn_below.js',
   'js/burn_video.js',
   'js/pipeline_dispatch.js',
   'js/burn_artifact.js',
   'js/export_menu.js',
   'js/pending_action.js',
+  'js/sticky_offsets.js',
+  'js/view_header.js',
   'js/clip_time.js',
   'js/float_panel.js',
-  'js/fs_subs_scale.js'
+  'js/fs_subs_scale.js',
+  'js/fs_below_layout.js',
+  'js/yt_watch.js',
+  'js/share_link.js',
+  'js/paragraph_timing.js',
+  'js/html_escape.js',
+  'js/srt_align.js',
+  'js/transcript_text.js',
+  'js/pipeline_view.js',
+  'js/i18n_strings.js',
+  'js/i18n_msg.js',
+  'js/preview_resizers.js',
+  'js/sync_player.js',
+  'js/burn_driver.js',
+  'js/ui_actions.js',
+  'js/preview_resizers_init.js',
+  'js/sync_player_init.js',
+  'js/burn_driver_init.js',
+  'js/app.js'
 ];
 
 // Scripts that load inside the typo-hints Worker rather than through a <script>
 // tag, so the shell lockstep above cannot see them. Left uncached, switching the
-// hints on while offline starts a worker whose script 404s: it dies quietly, and
-// every later scan is posted into a corpse. The dictionary they read is
-// deliberately absent — 9 MB has no business in an install-time precache, and
-// the hints are a feature the user opts into, not part of booting.
+// hints on while offline starts a worker whose script 404s and dies quietly.
+// The 9 MB dictionary is deliberately absent: the hints are opt-in, not boot.
 var WORKER_ASSETS = ['js/typo_worker.js', 'js/vendor/typo.js'];
 
-// Cross-origin libs the shell needs to boot (js-yaml parses every meta.yaml).
-// Best-effort: a CDN hiccup must not fail the whole install, so each is added
-// individually and swallows its own error.
-var SHELL_CDN = ['https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js'];
-
 self.addEventListener('install', function(e) {
-  // Activate the new worker regardless of whether the precache below succeeds.
-  // Precaching is a best-effort enhancement, not a prerequisite: gating
-  // skipWaiting on it would let a single failed asset (a 404, a storage-quota
-  // error, or a Cache-API-restricted private window) leave the user stuck on the
-  // old controller with the new routing/version never shipping.
+  // Not gated on the precache: a single failed asset (a 404, a quota error, a
+  // Cache-API-restricted private window) would leave the user stuck on the old
+  // controller with the new routing never shipping.
   self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE_NAME).then(function(c) {
-      return c.addAll(SHELL_ASSETS.concat(WORKER_ASSETS)).then(function() {
-        return Promise.all(SHELL_CDN.map(function(u) {
-          // Best-effort: a CDN hiccup must not fail the install — but log it, so a
-          // silently-missing js-yaml (which parses every meta.yaml) is diagnosable.
-          return c.add(u).catch(function(err) {
-            console.warn('[SW] CDN precache skipped:', u, err);
-          });
-        }));
-      });
-    }).catch(function(err) {
-      // Shell precache failed (an asset 404'd, or the Cache API is unavailable).
-      // Swallow so install still succeeds and the worker activates with live
-      // network routing — only offline boot is degraded, not the whole worker —
-      // and log which/why instead of surfacing a bare "SW install failed".
+    precache(SHELL_ASSETS.concat(WORKER_ASSETS)).catch(function(err) {
+      // Swallowed so the worker still activates with live network routing:
+      // only offline boot is degraded.
       console.error('[SW] shell precache failed — offline boot degraded:', err);
     })
   );
 });
 
+// The app page's two names. They are one file, and so is the page under any
+// query (isPageUrl): it is kept under these two keys and no other.
+var PAGE_KEYS = ['./', 'index.html'];
+var PAGE_URLS = PAGE_KEYS.map(function(key) { return new URL(key, self.location.href).href; });
+
+// The stamped files a page names, as the URLs it asks for them by.
+function pageFilesOf(html) {
+  var stamps = shellStampsIn(html);
+  return Object.keys(stamps).map(function(file) {
+    return new URL(file + '?shell=' + stamps[file], self.location.href).href;
+  });
+}
+
+// The cache holds a page only together with every stamped file that page
+// names, so both callers write it once those files are in. The page kept until
+// then boots whole, off a silent network or none, where a newer page short of
+// one script would not boot at all.
+function writePage(cache, page) {
+  return Promise.all(PAGE_KEYS.map(function(key) { return cache.put(key, page.clone()); }));
+}
+
+// Stamped files are kept under their stamps, so each deploy leaves its own
+// behind. `named` are the ones still wanted. A page that began arriving while
+// the cache was being listed is spared too: its files may be in that listing.
+function dropStampedFilesBut(cache, named) {
+  return cache.keys().then(function(keys) {
+    var wanted = named.concat(arriving ? arriving.arrival.files : []);
+    return Promise.all(keys.filter(function(kept) {
+      return outlivedShellFile(kept.url, wanted);
+    }).map(function(kept) { return cache.delete(kept); }));
+  });
+}
+
+// The files are fetched by the names the precached page gives them. Off a
+// deploy the page is served unstamped and names them as SHELL_ASSETS does.
+function precache(assets) {
+  return fetch('index.html').then(function(page) {
+    if (!page.ok) throw new Error('index.html answered ' + page.status);
+    return page.clone().text().then(function(html) {
+      var stamps = shellStampsIn(html);
+      var pageFiles = pageFilesOf(html);
+      var unstamped = assets.filter(function(a) { return PAGE_KEYS.indexOf(a) === -1 && !stamps[a]; });
+      return caches.open(CACHE_NAME).then(function(c) {
+        return c.addAll(unstamped.concat(pageFiles)).then(function() {
+          return writePage(c, page);
+        }).then(function() {
+          return dropStampedFilesBut(c, pageFiles);
+        });
+      });
+    });
+  });
+}
+
 self.addEventListener('activate', function(e) {
-  // Delete all caches except current version
   e.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
@@ -129,43 +201,117 @@ self.addEventListener('activate', function(e) {
       );
     })
   );
-  // Take control of all clients immediately
   self.clients.claim();
 });
 
-// Strategy: network-first with cache fallback
-function networkFirst(request) {
-  return fetch(request).then(function(response) {
-    if (response.ok) {
-      var clone = response.clone();
-      caches.open(CACHE_NAME).then(function(c) { c.put(request, clone); });
-    }
-    return response;
-  }).catch(function() {
-    // ignoreSearch so an offline fallback matches the precached copy even when the
-    // request carries a query the cache key lacks — applies to every network-first
-    // miss, most visibly a navigation like /index.html?sw=1 or /?branch=x.
-    return caches.match(request, { ignoreSearch: true }).then(function(hit) {
-      if (hit) return hit;
-      // A navigation that still missed (any path/query) boots the SPA from the
-      // precached shell rather than failing with a blank page. Under the app's
-      // hash routing the document URL is always '/' or '/index.html' (both
-      // precached → a direct hit above), so this deep fallback is reached only by
-      // a non-hash deep link; it is intentionally not E2E-covered for that reason.
-      if (request.mode === 'navigate') {
-        return caches.match('./', { ignoreSearch: true }).then(function(root) {
-          return root || caches.match('index.html', { ignoreSearch: true });
-        });
-      }
-      // Non-navigation offline miss: fail explicitly. Response.error() yields the
-      // same network error the page's fetch().catch() already handles, but states
-      // the intent rather than letting respondWith synthesize it from undefined.
-      return Response.error();
+// How long a network-first request waits for the network to ANSWER (for the
+// response to begin, however long its body then takes) before a cached copy is
+// given instead (answerInTime, js/sw_routing.js). A working link answers well
+// inside it even on a poor cellular signal, where a cold connection is DNS +
+// TCP + TLS + the request, some four round trips of up to 500 ms each. Past
+// it the link has most likely gone quiet ("lie-fi"): a phone with signal and
+// no data, which otherwise stalls the page for minutes.
+var NETWORK_ANSWER_TIMEOUT_MS = 4000;
+
+function networkFirst(event) {
+  var request = event.request;
+  var asked = shellVersionOf(request.url);
+  function copyFor(when) {
+    var which = copyAnswering(asked, when);
+    if (which === 'none') return Promise.resolve(undefined);
+    // An unstamped request has no copy of its own to prefer.
+    var own = asked ? caches.match(request) : Promise.resolve(undefined);
+    return own.then(function(copy) {
+      return copy || (which === 'any' ? cachedCopy(request) : undefined);
+    }).catch(function() { return undefined; });
+  }
+  var refreshed;
+  var answer = copyFor('first').then(function(own) {
+    if (own) return own;
+    var stored = null;
+    var network = fetch(request).then(function(response) {
+      if (response.ok) stored = keep(request, response.clone());
+      return response;
+    });
+    refreshed = network.then(function() { return stored; }).catch(function() {});
+    return answerInTime(network, copyFor, NETWORK_ANSWER_TIMEOUT_MS);
+  });
+  // Answered from the cache, the page no longer holds the worker alive while
+  // the network answers late — and that late answer is the cache's refresh.
+  event.waitUntil(answer.then(function() { return refreshed; }));
+  return answer.then(function(response) {
+    // Explicit, rather than letting respondWith synthesize it from undefined.
+    return response || Response.error();
+  });
+}
+
+function keep(request, response) {
+  return caches.open(CACHE_NAME).then(function(c) {
+    if (isPageUrl(request.url, PAGE_URLS)) return keepPage(c, response);
+    return c.put(request, response).then(function() {
+      if (arriving && arriving.arrival.came(request.url)) return keepIfWhole(c, arriving, true);
     });
   });
 }
 
-// Strategy: cache-first with network fallback
+// The page the network last answered with, until the stamped files it names
+// are all in the cache: { page, arrival }. It waits in memory only. A page
+// nobody goes on to load — one that arrived after the cache had answered the
+// navigation, or whose tab was closed — is dropped with the worker, and the
+// page already kept stays, with its files.
+var arriving = null;
+
+function keepPage(cache, page) {
+  return page.clone().text().then(function(html) {
+    var waiting = { page: page, arrival: arrivalOf(pageFilesOf(html)) };
+    arriving = waiting;
+    return keepIfWhole(cache, waiting, false).then(function() {
+      if (arriving !== waiting) return;
+      // A page that never gets whole (one of its files keeps failing) is
+      // never the reason to clear up after the one before it, so each deploy
+      // would leave its files for good. Cleared here, the cache holds the
+      // kept page's files and this one's, and nobody else's.
+      return cache.match(PAGE_KEYS[0]).then(function(kept) {
+        return kept ? kept.text().then(pageFilesOf) : [];
+      }).then(function(keptFiles) {
+        return dropStampedFilesBut(cache, keptFiles);
+      });
+    });
+  });
+}
+
+// `waited`: the page had to wait for its files, so the page before it has
+// left its own behind. One that finds all its files at once is nearly always
+// the page already kept, and listing the whole cache, talks included, on every
+// navigation would find nothing to drop.
+function keepIfWhole(cache, waiting, waited) {
+  waiting.arrival.beginRead();
+  return Promise.all(waiting.arrival.files.map(function(url) { return cache.match(url); })).then(function(hits) {
+    if (arriving !== waiting || !waiting.arrival.endRead(hits.map(Boolean))) return;
+    arriving = null;
+    return writePage(cache, waiting.page).then(function() {
+      if (waited) return dropStampedFilesBut(cache, waiting.arrival.files);
+    });
+  });
+}
+
+function cachedCopy(request) {
+  // ignoreSearch so the fallback matches the precached copy even when the
+  // request carries a query the cache key lacks (/index.html?sw=1, /?branch=x).
+  return caches.match(request, { ignoreSearch: true }).then(function(hit) {
+    if (hit) return hit;
+    // Under hash routing the document URL is always '/' or '/index.html' (a
+    // direct hit above), so only a non-hash deep link reaches this; it is
+    // intentionally not E2E-covered for that reason.
+    if (request.mode === 'navigate') {
+      return caches.match('./', { ignoreSearch: true }).then(function(root) {
+        return root || caches.match('index.html', { ignoreSearch: true });
+      });
+    }
+    return undefined;
+  });
+}
+
 function cacheFirst(request) {
   var key = cacheKeyFor(request.url);
   return caches.match(key).then(function(cached) {
@@ -181,17 +327,14 @@ function cacheFirst(request) {
 }
 
 self.addEventListener('fetch', function(e) {
+  // Not calling respondWith hands the request back to the browser untouched.
+  if (bypassesWorker(e.request.destination, e.request.headers.get('Range'))) return;
   var strategy = pickStrategy(e.request.url);
   if (strategy === 'cache-first') {
-    // CDN libs, icon, and sha-pinned ?v= content (SRT/transcripts): cache-first
     e.respondWith(cacheFirst(e.request));
   } else if (strategy === 'network-only') {
-    // GitHub REST API (the Trees manifest, the branch list): passthrough, never
-    // cached. Offline this rejects, so the app falls back to its localStorage
-    // manifest and shows the offline badge.
     e.respondWith(fetch(e.request));
   } else {
-    // HTML shell + meta.yaml + everything else: network-first
-    e.respondWith(networkFirst(e.request));
+    e.respondWith(networkFirst(e));
   }
 });

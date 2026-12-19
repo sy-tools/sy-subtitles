@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1986-12-25_Christmas-Puja/Christmas-Puja-English-Marathi-Pune-India-DP/final/uk.srt
+  Transcript: talks/1986-12-25_Christmas-Puja/transcript_uk.txt
+  EN SRT: talks/1986-12-25_Christmas-Puja/Christmas-Puja-English-Marathi-Pune-India-DP/source/en.srt
+  SRT blocks: 114
+  EN SRT blocks: 119
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:06:12,475 — 00:18:14,288
+  SRT range:       00:06:12,475 — 00:18:16,288
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 114
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 114
+  CPS: avg=10.0, median=9.8, max=15.0
+  CPS > target: 1 (0.9%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=56.2, max=83
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #85: CPS=15.0 (35ch/2.3s) "У багатьох людей лише одна турбота:"
+    #32: CPS=15.0 (82ch/5.5s) "сказав, що вони [інженери] не можуть цього пояснити, ніхто н..."
+    #81: CPS=15.0 (52ch/3.5s) "Він може бути вашим братом, може бути вашою сестрою,"
+    #110: CPS=15.0 (83ch/5.5s) "Також Я дуже щаслива, що вам подобається це місце і що ви ту..."
+    #70: CPS=15.0 (37ch/2.5s) "Вам не треба турбуватися про ці речі."
+    #49: CPS=15.0 (71ch/4.7s) "може народитися будь-де, для Божественності це не має жодног..."
+    #10: CPS=15.0 (72ch/4.8s) "Що ж до вас, то ви не відчуваєте жодних незручностей ні від ..."
+    #45: CPS=15.0 (72ch/4.8s) "але все це було закладено всередині вас, і вам треба було ць..."
+    #35: CPS=15.0 (54ch/3.6s) "Чи можете ви уявити, що навіть вода може це відчувати?"
+    #69: CPS=15.0 (32ch/2.1s) "– вони самі гнатимуться за нами."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 114
+  EN SRT blocks: 119
+  Ratio UK/EN: 0.96 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 10.0 (target ≤15.0)
+  CPS > 15.0: 1 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

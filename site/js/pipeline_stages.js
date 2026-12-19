@@ -1,7 +1,4 @@
 // Pipeline stage computation for a talk card — pure, no DOM.
-//
-// SINGLE SOURCE: loaded as a plain <script> in site/index.html AND required by
-// tests/test_pipeline_stages.js and tests/test_spa_cache.js.
 
 // A video declared `sync: ignored` in meta.yaml is never sent to whisper and
 // never gets subtitles, so it is not part of what the talk has to finish.
@@ -11,7 +8,9 @@ function countedVideos(tk) {
   return (tk.videos || []).filter(function(v) { return v.sync !== 'ignored'; });
 }
 
-function getPipelineStages(tk, st) {
+// sourceCheck: js/source_check_view.js sourceCheckOf(), resolved by the caller
+// because that module reads countedVideos from this one.
+function getPipelineStages(tk, st, sourceCheck) {
   var videos = countedVideos(tk);
   var whisperSlugs = tk._whisperSlugs || [];
   var nVideos = videos.length;
@@ -22,7 +21,6 @@ function getPipelineStages(tk, st) {
     if (v.hasSrt) nSrt++;
   });
   return {
-    added: true,
     whisper: nWhisper >= nVideos && nVideos > 0,
     whisperProgress: nVideos > 0 ? nWhisper + '/' + nVideos : '0',
     translated: tk.hasUk,
@@ -37,6 +35,10 @@ function getPipelineStages(tk, st) {
     // meta.yaml has loaded (it sets the title) can be one: buildManifest
     // starts every talk with videos: [], which says nothing yet.
     textOnly: !!tk.title && nVideos === 0,
+    sourceCheck: (sourceCheck && sourceCheck.state) || null,
+    sourceCheckNoSrt: (sourceCheck && sourceCheck.noSrt) || [],
+    sourceCheckHasRecord: !!(sourceCheck && sourceCheck.hasRecord),
+    sourceCheckRun: (sourceCheck && sourceCheck.run) || null,
     nVideos: nVideos, nWhisper: nWhisper, nSrt: nSrt
   };
 }

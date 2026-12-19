@@ -10,6 +10,9 @@ Supported edits:
     silently (placeholders are often not in the transcript)
 
 Deliberately NOT propagated:
+  - block deletions on a projection of the primary (``keep_removed``): a
+    derived video carries a stretch of the primary's text, so a block it
+    loses is text that cut does not hold, not text gone from the talk.
   - removal of a declared `subtitle_omit` phrase ("(сміх)"). Those
     remarks belong to the transcript and never to a subtitle, so an
     edit that only takes one off the screen leaves the transcript
@@ -35,6 +38,7 @@ import difflib
 import sys
 from pathlib import Path
 
+from .slice_paragraphs import SliceMapMissing, mask_foreign, own_paragraphs, recorded_paragraph_count
 from .srt_utils import parse_srt, write_srt
 from .sync_common import (
     count_occurrences,
@@ -50,6 +54,7 @@ from .sync_common import (
 )
 from .text_segmentation import (
     global_omit_phrases,
+    load_transcript,
     strip_omitted_phrases,
     talk_omit_phrases,
 )
@@ -80,7 +85,9 @@ def _match_blocks_by_similarity(old_slice: list[str], new_slice: list[str]) -> l
     return matches
 
 
-def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir: str | None = None) -> dict:
+def sync_srt_to_transcript(
+    old_srt: str, new_srt: str, transcript: str, talk_dir: str | None = None, keep_removed: bool = False
+) -> dict:
     """Apply text-level diff between old_srt and new_srt to the transcript file.
 
     `talk_dir` names the talk whose declared remarks apply. It defaults to the
@@ -94,9 +101,13 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
     occur in a file reading «A (сміх) B». Every edit is then translated back to
     a span of the real file, so the remarks stay where they belong.
 
+    `keep_removed` is for a derived video's SRT: its removed blocks leave the
+    transcript as it is and are counted in `kept`, while its text edits
+    travel as usual.
+
     Returns a dict with `changed` (number of edited blocks), `removed`
     (number of removed blocks), `skipped` (deletions of blocks not in
-    transcript), or `error`.
+    transcript), `kept` (see `keep_removed`), or `error`.
     """
     old_blocks = parse_srt(old_srt)
     new_blocks = parse_srt(new_srt)
@@ -104,15 +115,40 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
     with open(transcript, encoding="utf-8") as f:
         raw = f.read()
 
-    # Declared editorial remarks ("(сміх)") live in the transcript and never on
-    # screen, so an SRT edit that only takes one off the screen must not travel
-    # back — it would delete the remark from the one artefact that keeps it.
     omit_source = Path(talk_dir) / "transcript_uk.txt" if talk_dir else transcript
     omit_phrases = global_omit_phrases() + talk_omit_phrases(omit_source)
     mapped = strip_with_map(raw, omit_phrases)
     # strip_with_map returns None only when it cannot reproduce the canonical
     # stripper byte for byte; the raw text is then the honest fallback.
     view, offsets = mapped if mapped else (raw, list(range(len(raw))))
+
+    # A slice's blocks belong to its own paragraphs only: short lines recur on
+    # other tapes, so a search from the top would land in another tape's copy.
+    # Foreign paragraphs are blanked at the same length, so offsets still hold.
+    search_view = view
+    video_dir = Path(new_srt).parent.parent
+    try:
+        own = own_paragraphs(video_dir)
+        recorded = recorded_paragraph_count(video_dir) if own is not None else None
+    except SliceMapMissing as exc:
+        return {"error": str(exc)}
+    if own is not None:
+        paragraphs = load_transcript(transcript, omit_phrases)
+        if recorded != len(paragraphs):
+            return {
+                "error": (
+                    f"{video_dir.name}: its paragraph map was recorded for {recorded} paragraphs, the transcript "
+                    f"has {len(paragraphs)} — the map is stale. Run the full subtitle pipeline to rebuild"
+                )
+            }
+        search_view = mask_foreign(view, offsets, raw, own, len(paragraphs), omit_phrases)
+        if search_view is None:
+            return {
+                "error": (
+                    f"{video_dir.name}: cannot tell which part of the transcript is this slice's. "
+                    "Run the full subtitle pipeline to rebuild"
+                )
+            }
 
     old_texts = [b["text"] for b in old_blocks]
     new_texts = [b["text"] for b in new_blocks]
@@ -128,8 +164,8 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
         no longer means "the next one" — it means "the first one from
         somewhere earlier", which is a different sentence.
         """
-        span = find_span(view, needle, cursor)
-        occurrences = count_occurrences(view, needle)
+        span = find_span(search_view, needle, cursor)
+        occurrences = count_occurrences(search_view, needle)
         if span[0] != -1 and drifted and occurrences > 1:
             return (-1, -1), {
                 "error": (
@@ -143,6 +179,7 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
     changed = 0
     removed = 0
     skipped = 0
+    kept = 0
     drifted = 0
     # Raw (start, end, replacement) triples, applied once everything succeeded.
     edits: list[tuple[int, int, str]] = []
@@ -151,16 +188,12 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
         """Rewrite one block's text in the transcript, keeping any remark."""
         matched = view[lo_v:hi_v]
         # Overwriting the whole span is only safe when it reads exactly like
-        # the block. When the transcript spells the same words across a line
-        # break, replacing the span would glue two paragraphs into one — and
-        # paragraphs decide the block cut, so the next rebuild would re-cut
-        # the talk. Edit only what actually changed instead.
+        # the block. A span across a line break would glue two paragraphs, and
+        # paragraphs decide the block cut; a span over a declared remark would
+        # delete it. Otherwise rewrite only the changed parts.
         if matched == old_t and not span_drops_text(offsets, lo_v, hi_v):
             edits.append((*raw_span(offsets, lo_v, hi_v), new_t))
             return None
-        # Either a declared remark sits inside this sentence, or the transcript
-        # spaces these words differently. Rewrite only the parts that actually
-        # changed, so the remark — or the line break — survives around them.
         for old_frag, new_frag, off in find_diff_islands(old_t, new_t):
             if not old_frag:
                 return {"error": f"{label}: cannot tell what changed around a declared remark. Run the full pipeline."}
@@ -175,11 +208,9 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
                         f"rewritten automatically. Run the full pipeline."
                     )
                 }
-            # The island may straddle the line break itself: find_diff_islands
-            # merges changes one word apart, and grows a short island by whole
-            # words, so a single-letter edit at the start of a line («В» → «У»)
-            # reaches here. Writing new_frag verbatim would put a space where
-            # the file has a newline and glue the two paragraphs together.
+            # The island may straddle the line break itself (find_diff_islands
+            # grows short islands by whole words), and writing new_frag verbatim
+            # would put a space where the file has a newline.
             matched_frag = matched[frag_lo_rel:frag_hi_rel]
             replacement = new_frag
             if matched_frag != old_frag:
@@ -196,17 +227,23 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
             edits.append((lo, hi, replacement))
         return None
 
+    def keep_on_transcript(old_t: str, label: str) -> None:
+        nonlocal cursor, drifted, kept
+        _, end = find_span_lenient(search_view, old_t, cursor)
+        if end == -1:
+            drifted += 1
+        else:
+            cursor = end
+        kept += 1
+        print(f"  {label}: «{old_t[:60]}» — off this cut only; transcript keeps it", file=sys.stderr)
+
     def record_delete(lo_v: int, hi_v: int) -> None:
         """Remove one block's sentence, taking any remark inside it along."""
         lo, hi = raw_span(offsets, lo_v, hi_v)
         # Absorb one neighbouring space so the sentences around the hole are
-        # neither glued together nor doubly spaced. Measured in the RAW text,
-        # not the view: the view cannot see a declared remark, so "the next
-        # character" there can be a whole remark away in the transcript, and
-        # widening by it swallowed a remark that annotates the sentence which
-        # STAYS. Taking a single raw space can never reach a remark, and it
-        # closes the gap even between two of them — the shape
-        # 2000-07-23_Guru-Puja-Shraddha really has.
+        # neither glued nor doubly spaced. Measured in the RAW text, not the
+        # view: the view cannot see a declared remark, so widening there can
+        # swallow a remark that annotates the sentence which stays.
         if hi < len(raw) and raw[hi] == " ":
             hi += 1
         elif lo > 0 and raw[lo - 1] == " ":
@@ -215,42 +252,31 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
 
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
-            # Walk the cursor through these unchanged blocks so subsequent
-            # find()s land in the right region. The walk is best-effort: SRTs
-            # in older talks have legitimate drift from the transcript (manual
-            # edits, capitalization changes). If a block isn't found we leave
-            # the cursor where it was — ordering may then be approximate, but
-            # for delete-only PRs the cursor doesn't matter.
+            # Best-effort walk: older talks' SRTs legitimately drift from the
+            # transcript, so a block not found leaves the cursor where it was.
             for k in range(i1, i2):
-                # Lenient (case-insensitive) fallback: benign capitalization
-                # drift must not stall the cursor, or a later deletion of
-                # duplicated text grabs an earlier occurrence.
-                _, end = find_span_lenient(view, old_texts[k], cursor)
+                # Lenient (case-insensitive): capitalization drift must not
+                # stall the cursor, or a later deletion of duplicated text
+                # grabs an earlier occurrence.
+                _, end = find_span_lenient(search_view, old_texts[k], cursor)
                 if end == -1:
                     drifted += 1
                     continue
                 cursor = end
 
         elif tag == "replace":
-            # Pair old blocks to new blocks by similarity ratio. Equal-count
-            # replaces degenerate to 1:1; unequal-count replaces (edit + delete
-            # bundled together by difflib) match what they can and treat any
-            # unmatched old block as a deletion. Any unmatched *new* block is
-            # a real insertion and errors out.
+            # Unequal-count replaces are difflib bundling an edit with a
+            # delete: unmatched old blocks are deletions, unmatched new blocks
+            # are insertions and error out.
             old_slice = old_texts[i1:i2]
             new_slice = new_texts[j1:j2]
 
-            # Pure re-blocking: the same words redistributed over a different
-            # number of blocks (the optimizer's merge guard keeps sentences
-            # apart that used to share a subtitle). Nothing was edited, so the
-            # transcript needs no change — and the cursor still has to walk
-            # past this text for later find()s to land correctly.
+            # Pure re-blocking (same words, different block count): nothing to
+            # write, but the cursor still has to walk past this text.
             if joined_text(old_slice) == joined_text(new_slice):
-                _, end = find_span_lenient(view, joined_text(old_slice), cursor)
+                _, end = find_span_lenient(search_view, joined_text(old_slice), cursor)
                 if end == -1:
-                    # The cursor could not walk past this re-blocked text, so
-                    # it is stale from here on exactly as a drifted block
-                    # leaves it — the ambiguity guard has to know.
+                    # A stale cursor here must reach the ambiguity guard.
                     drifted += 1
                 else:
                     cursor = end
@@ -273,8 +299,10 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
                 old_t = old_slice[local_idx]
                 src_block = old_blocks[i1 + local_idx]
                 label = f"Block {src_block['idx']}"
+                if match_idx is None and keep_removed:
+                    keep_on_transcript(old_t, label)
+                    continue
                 if match_idx is None:
-                    # Treat as deletion
                     (lo_v, hi_v), ambiguous = locate(old_t, label)
                     if ambiguous:
                         return ambiguous
@@ -292,16 +320,10 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
                     continue
                 new_t = new_slice[match_idx]
                 if omit_phrases and strip_omitted_phrases(old_t, omit_phrases) == new_t != old_t:
-                    # The edit only took a declared remark off the screen. The
-                    # transcript is meant to keep it — walk past and move on.
-                    #
-                    # The walk looks for the STRIPPED text: `old_t` carries the
-                    # remark and the view by construction never does, so
-                    # searching for `old_t` here failed every single time,
-                    # stalling the cursor with nobody counting it — the very
-                    # shape the ambiguity guard exists to catch, in the branch
-                    # that runs on exactly the PRs that clean remarks up.
-                    _, end = find_span_lenient(view, new_t, cursor)
+                    # The edit only took a declared remark off the screen; the
+                    # transcript keeps it. Walk with the STRIPPED text: `old_t`
+                    # carries the remark and the view never does.
+                    _, end = find_span_lenient(search_view, new_t, cursor)
                     if end == -1:
                         drifted += 1
                     else:
@@ -331,18 +353,18 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
                 print(f"  {label}: «{old_t[:60]}» → «{new_t[:60]}»", file=sys.stderr)
 
         elif tag == "delete":
-            # Blocks i1:i2 were removed from the SRT. Try to find each
-            # removed block's text in the transcript and remove it. If a
-            # block isn't in the transcript (placeholder, technical note),
-            # skip silently — the SRT change stands but the transcript was
-            # never the source of that text.
+            # A removed block missing from the transcript (placeholder,
+            # technical note) is skipped: the transcript never had that text.
             for k in range(i1, i2):
                 old_t = old_texts[k]
                 label = f"Block {old_blocks[k]['idx']}"
+                if keep_removed:
+                    keep_on_transcript(old_t, label)
+                    continue
                 if omit_phrases and not strip_omitted_phrases(old_t, omit_phrases):
                     # The block was nothing but declared remarks. Dropping it
                     # from the SRT is right; the transcript still keeps them.
-                    _, end = find_span_lenient(view, old_t, cursor)
+                    _, end = find_span_lenient(search_view, old_t, cursor)
                     if end != -1:
                         cursor = end
                     print(
@@ -392,12 +414,9 @@ def sync_srt_to_transcript(old_srt: str, new_srt: str, transcript: str, talk_dir
             file=sys.stderr,
         )
 
-    # Always normalize the new SRT's block numbering. The user may have
-    # deleted blocks without renumbering; write_srt always emits sequential
-    # indices starting at 1.
     write_srt(new_blocks, new_srt)
 
-    return {"changed": changed, "removed": removed, "skipped": skipped}
+    return {"changed": changed, "removed": removed, "skipped": skipped, "kept": kept}
 
 
 def main():

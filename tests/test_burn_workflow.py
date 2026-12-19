@@ -54,15 +54,35 @@ CONTRACT_STEPS = [
 ]
 
 
+# The one expression that writes a field of its own, separator included: a
+# below-layout render says so, an overlay render keeps the name it always had.
+BELOW_FIELD = "inputs.layout == 'below' && format(' · below-{0}-{1}', inputs.frame, inputs.theme) || ''"
+
 # run-name, split on its " · " separators. Read back by the SPA from the right.
 RUN_NAME_SEGMENTS = [
     "${{ inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug) }}",
     "${{ inputs.talk_id }}/${{ inputs.video_slug }}",
     "${{ github.actor }}",
     "${{ inputs.subs_scale || '100' }}%",
-    "${{ inputs.clip || 'full' }}",
+    "${{ inputs.clip || 'full' }}${{ " + BELOW_FIELD + " }}",
     "${{ inputs.request_id }}",
 ]
+
+RUN_NAME_VALUES = {
+    "inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug)": "Puja · Part 2 — Talk",
+    "inputs.talk_id": "1993-09-19_Ganesha-Puja-Cabella",
+    "inputs.video_slug": "talk",
+    "github.actor": "SlavaSubotskiy",
+    "inputs.subs_scale || '100'": "120",
+    "inputs.clip || 'full'": "60000-90000",
+    "inputs.request_id": "req-abc-1",
+}
+
+
+def _rendered_run_name(below_field):
+    values = dict(RUN_NAME_VALUES, **{BELOW_FIELD: below_field})
+    return re.sub(r"\$\{\{ (.+?) \}\}", lambda m: values[m.group(1)], _doc()["run-name"])
+
 
 # "1993" in Arabic-Indic digits. Python's \d matches these, a browser's does not
 # — so this is the one string that tells the two apart, and the run-name patterns
@@ -105,7 +125,20 @@ class TestInputs:
             "run_label",
             "subs_scale",
             "clip",
+            "layout",
+            "frame",
+            "theme",
         }
+
+    def test_the_layout_inputs_are_optional_and_default_to_the_overlay_burn(self):
+        # A dispatch that sends none of them — every SPA from before the below
+        # layout, and every hand-started run — must render as it always did.
+        inputs = _doc()[True]["workflow_dispatch"]["inputs"]
+        assert inputs["layout"]["required"] is False
+        assert inputs["layout"]["default"] == "over"
+        for name in ("frame", "theme"):
+            assert inputs[name]["required"] is False
+            assert inputs[name]["default"] == ""
 
     def test_the_two_render_record_inputs_are_optional_with_neutral_defaults(self):
         # A dispatch that sends neither — a hand-started run, or an SPA from
@@ -119,7 +152,20 @@ class TestInputs:
     def test_run_name_is_the_six_segments_in_the_contract_order(self):
         # The SPA parses display_title back into these fields, so the order and
         # the " · " separator are a contract, not formatting.
-        assert _doc()["run-name"].split(" · ") == RUN_NAME_SEGMENTS
+        assert _doc()["run-name"] == " · ".join(RUN_NAME_SEGMENTS)
+
+    def test_an_overlay_render_keeps_the_five_fields_it_always_had(self):
+        # A page still running an older shell lists videos by reading exactly
+        # five fields; an overlay run named any other way would vanish from it.
+        label, *fields = _rendered_run_name("").rsplit(" · ", 5)
+        assert label == "Puja · Part 2 — Talk"
+        assert fields == ["1993-09-19_Ganesha-Puja-Cabella/talk", "SlavaSubotskiy", "120%", "60000-90000", "req-abc-1"]
+
+    def test_a_below_render_names_its_frame_and_theme_before_the_request_id(self):
+        label, *fields = _rendered_run_name(" · below-16:9-dark").rsplit(" · ", 6)
+        assert label == "Puja · Part 2 — Talk"
+        assert fields[-2:] == ["below-16:9-dark", "req-abc-1"]
+        assert fields[-3] == "60000-90000"
 
     def test_run_name_leads_with_the_human_label_and_ends_with_request_id(self):
         # The label first: a run is found by eye in the Actions list, the way a
@@ -129,23 +175,6 @@ class TestInputs:
         segments = _doc()["run-name"].split(" · ")
         assert "inputs.run_label" in segments[0]
         assert segments[-1] == "${{ inputs.request_id }}"
-
-    def test_a_label_containing_the_separator_still_parses_from_the_right(self):
-        # The label is free text; the SPA reads the last five segments from the
-        # right, so a " · " inside the label shifts nothing.
-        values = {
-            "inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug)": "Puja · Part 2 — Talk",
-            "inputs.talk_id": "1993-09-19_Ganesha-Puja-Cabella",
-            "inputs.video_slug": "talk",
-            "github.actor": "SlavaSubotskiy",
-            "inputs.subs_scale || '100'": "120",
-            "inputs.clip || 'full'": "60000-90000",
-            "inputs.request_id": "req-abc-1",
-        }
-        title = re.sub(r"\$\{\{ (.+?) \}\}", lambda m: values[m.group(1)], _doc()["run-name"])
-        label, *fields = title.rsplit(" · ", 5)
-        assert label == "Puja · Part 2 — Talk"
-        assert fields == ["1993-09-19_Ganesha-Puja-Cabella/talk", "SlavaSubotskiy", "120%", "60000-90000", "req-abc-1"]
 
     def test_the_content_ref_defaults_to_the_published_subtitles(self):
         # A hand-started run that names no ref renders what is on main, which is
@@ -241,25 +270,17 @@ class TestSteps:
         stripped = joined.replace("fonts-noto-core", "")
         assert "fonts-" not in stripped, "no OTHER font package may be installed"
 
-    def test_validates_the_video_ref_before_the_run_invests_in_it(self):
-        # Two reasons, one step. A talk whose video has no video_ref used to
-        # burn through the whole install before dying at Download video; and an
-        # unvalidated ref decodes to vimeo.com/<arbitrary text> — multiline,
-        # which defeats the line-based ::add-mask:: and hands the tail to the
-        # runner as workflow commands. validate_video_ref re-checks the decoded
-        # URL against the strict shape.
+    def test_checks_the_video_can_be_fetched_before_the_run_invests_in_it(self):
+        # A talk whose video has no link — or a YouTube video with no Drive
+        # mirror, which a runner cannot fetch — must fail here, not at
+        # Download video. The resolver schema-validates meta.yaml, which
+        # decodes every ref against its strict per-provider shape before any
+        # decoded value can reach ::add-mask::.
         validate = _commands(_step("Validate inputs")["run"])
-        assert "video_ref" in validate, "Validate inputs must extract the video_ref"
-        assert "--video-ref" in validate, "and reject a malformed one before any work"
-
-    def test_the_download_validates_the_ref_before_decoding_it(self):
-        # The hard guarantee lives where the value flows into add-mask/echo:
-        # decode nothing that validation has not passed.
-        download = _commands(_step("Download video")["run"])
-        assert "--video-ref" in download
-        assert download.index("--video-ref") < download.index("vimeo_codec decode"), (
-            "the guard must run before the decode, or the mask sees the payload first"
-        )
+        assert "tools.video_media check" in validate
+        assert "--ci" in validate
+        assert "--purpose burn" in validate
+        assert "--root content" in validate
 
     def test_every_run_block_is_strict(self):
         for run in _runs():
@@ -301,6 +322,14 @@ class TestValidation:
         assert '--subs-scale="$SUBS_SCALE"' in run
         assert '--clip="$CLIP"' in run
 
+    def test_guard_cli_checks_the_layout_with_its_frame_and_theme(self):
+        step = _step("Validate inputs")
+        for env, name in (("LAYOUT", "layout"), ("FRAME", "frame"), ("THEME", "theme")):
+            assert step["env"][env] == "${{ inputs." + name + " }}"
+        run = _commands(step["run"])
+        for flag in ('--layout="$LAYOUT"', '--frame="$FRAME"', '--theme="$THEME"'):
+            assert flag in run, flag
+
     @pytest.mark.integration
     @pytest.mark.parametrize(
         ("ratios", "exit_code"),
@@ -328,9 +357,35 @@ class TestValidation:
             FONT_RATIO=ratios[0],
             PADTOP_RATIO=ratios[1],
             PADBOT_RATIO=ratios[2],
+            LAYOUT="over",
         )
         done = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
         assert done.returncode == exit_code, f"{ratios} -> {done.returncode}: {done.stdout}"
+
+    @pytest.mark.integration
+    @pytest.mark.parametrize(
+        ("font_ratio", "exit_code"),
+        [
+            ("0.0711", 0),
+            ("0.2", 0),  # past the overlay band: the frame's own cap limits a below render
+            ("0.3", 0),
+            ("0.005", 0),
+            ("0.31", 1),
+            ("0.004", 1),
+            ("0", 1),
+            ("nan", 1),
+        ],
+    )
+    def test_a_below_render_has_its_own_font_band(self, font_ratio, exit_code):
+        run = _step("Validate inputs")["run"]
+        script = "set -euo pipefail\n" + run[run.index("python3 - <<") :]
+        env = dict(os.environ, FONT_RATIO=font_ratio, PADTOP_RATIO="0.0741", PADBOT_RATIO="0.0333", LAYOUT="below")
+        done = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+        assert done.returncode == exit_code, f"{font_ratio} -> {done.returncode}: {done.stdout}"
+
+    def test_the_below_font_band_comes_from_the_frame_module(self):
+        run = _step("Validate inputs")["run"]
+        assert "from tools.burn_below import BELOW_FONT_RATIO_MAX, BELOW_FONT_RATIO_MIN" in run
 
     def test_the_font_ratio_band_comes_from_the_geometry_file(self):
         """The guard, the burner and the browser clamp share one font band.
@@ -394,7 +449,8 @@ class TestSpaContract:
         import ast
 
         separator = ast.literal_eval(self._js("BURN_TITLE_SEP"))
-        assert _doc()["run-name"].split(separator) == RUN_NAME_SEGMENTS
+        assert _doc()["run-name"] == separator.join(RUN_NAME_SEGMENTS)
+        assert f"format('{separator}below-" in BELOW_FIELD
 
     @staticmethod
     def _js_regex(name):
@@ -433,6 +489,91 @@ class TestSpaContract:
             assert not REQUEST_ID_RE.fullmatch(value), value
             assert not spa.fullmatch(value), value
 
+    def test_the_spa_reads_back_every_frame_and_theme_the_workflow_lets_through(self):
+        # The field sits just before the request id. One the guard accepts and
+        # the SPA cannot read would be taken for the clip, and the video would
+        # never be listed; the reverse cannot happen to a run that succeeded.
+        from tools.workflow_validation import BURN_THEMES, InvalidWorkflowInput, validate_burn_layout
+
+        field = self._js_regex("BURN_RUN_BELOW_RE")
+        frames = ["16:9", "9:16", "4:3", "20:9", "16:10", "1568:757", "2:5", "3:1", "99999:40000"]
+        frames += [
+            "16x9",
+            "016:9",
+            "16:09",
+            "1:9",
+            "9:1",
+            "100000:9",
+            "16:9 ",
+            " 16:9",
+            "16:9:1",
+            "",
+            ARABIC_INDIC_1993 + ":1000",
+        ]
+        themes = [*BURN_THEMES, "sepia", "Dark", "", "dark "]
+        accepted = 0
+        for frame in frames:
+            for theme in themes:
+                try:
+                    validate_burn_layout("below", frame, theme)
+                except InvalidWorkflowInput:
+                    continue
+                accepted += 1
+                assert field.fullmatch(f"below-{frame}-{theme}"), (frame, theme)
+        assert accepted == 9 * len(BURN_THEMES)
+
+    @staticmethod
+    def _below_js(name):
+        with open("site/js/burn_below.js", encoding="utf-8") as f:
+            match = re.search(rf"^  var {name} = (.+);$", f.read(), re.M)
+        assert match, f"{name} is no longer declared in site/js/burn_below.js"
+        return match.group(1)
+
+    def test_the_frames_the_spa_offers_are_frames_the_workflow_accepts(self):
+        import ast
+
+        from tools.workflow_validation import BURN_THEMES, validate_burn_layout
+
+        presets = ast.literal_eval(self._below_js("BURN_FRAME_PRESETS"))
+        assert presets, "the SPA offers no frame at all"
+        for frame in presets:
+            for theme in BURN_THEMES:
+                validate_burn_layout("below", frame, theme)
+
+    def test_the_spa_holds_a_screen_to_the_frames_the_workflow_accepts(self):
+        # The SPA clamps this screen's box before dispatching; with other
+        # bounds than the guard's, an ultrawide monitor or an upright phone
+        # would order a render the run refuses minutes later.
+        from tools.burn_below import FRAME_ASPECT_MAX, FRAME_ASPECT_MIN
+
+        assert float(self._below_js("BURN_FRAME_ASPECT_MIN")) == FRAME_ASPECT_MIN
+        assert float(self._below_js("BURN_FRAME_ASPECT_MAX")) == FRAME_ASPECT_MAX
+
+    def test_the_spa_names_the_themes_the_workflow_accepts(self):
+        import ast
+
+        from tools.workflow_validation import BURN_THEMES
+
+        assert tuple(ast.literal_eval(self._js("BURN_THEMES"))) == BURN_THEMES
+
+    def test_every_size_the_spa_can_order_is_inside_the_below_font_band(self):
+        # font_ratio = font_base(frame) / frame height * the handle's scale
+        # (js/burn_below.js), and the guard refuses one outside its band after
+        # the wait. font_base grows with the aspect, so the bounds are the ends.
+        from tools.burn_below import (
+            BELOW_FONT_RATIO_MAX,
+            BELOW_FONT_RATIO_MIN,
+            FRAME_ASPECT_MAX,
+            FRAME_ASPECT_MIN,
+            font_base,
+        )
+        from tools.burn_geometry import BELOW_SCALE_MAX, BELOW_SCALE_MIN
+
+        smallest = font_base(FRAME_ASPECT_MIN, 1) * BELOW_SCALE_MIN
+        largest = font_base(FRAME_ASPECT_MAX, 1) * BELOW_SCALE_MAX
+        assert smallest > BELOW_FONT_RATIO_MIN
+        assert largest < BELOW_FONT_RATIO_MAX
+
     def test_the_subtitle_size_band_is_the_same_number_in_the_spa(self):
         # The SPA clamps the measured size into this band before dispatching and
         # refuses to list a run outside it. A band only one side knows either
@@ -448,13 +589,14 @@ class TestSpaContract:
         # a listed video to the one on screen. The SPA's pattern for it is the two
         # workflow guards written as one, so a talk the workflow renders and the
         # SPA cannot place would simply be missing from the list.
+        from tools.talk_slug import SLUG_MAX_LEN
         from tools.workflow_validation import TALK_ID_RE, VIDEO_SLUG_RE
 
         place = self._js_regex("BURN_RUN_PLACE_RE")
         for talk, slug in [
             ("1993-09-19_Ganesha-Puja", "Talk"),
             ("2000-07-23_Guru-Puja-Shraddha", "Talk_2.part-1"),
-            ("1979-09-27_" + "x" * 80, "_" + "y" * 63),
+            ("1979-09-27_" + "x" * SLUG_MAX_LEN, "_" + "y" * (SLUG_MAX_LEN - 1)),
         ]:
             assert TALK_ID_RE.fullmatch(talk) and VIDEO_SLUG_RE.fullmatch(slug)
             found = place.fullmatch(f"{talk}/{slug}")
@@ -462,10 +604,10 @@ class TestSpaContract:
             assert found.group(1) == talk and found.group(2) == slug
         for talk, slug in [
             ("1993-9-19_Ganesha", "Talk"),  # an unpadded date
-            ("1993-09-19_" + "x" * 81, "Talk"),  # one character past the talk id
+            ("1993-09-19_" + "x" * (SLUG_MAX_LEN + 1), "Talk"),  # one character past the talk id
             ("1993-09-19_Ganesha", "-rf"),  # an option-shaped slug
             ("1993-09-19_Ganesha", "."),  # a dot-only slug
-            ("1993-09-19_Ganesha", "y" * 65),  # one character past the slug
+            ("1993-09-19_Ganesha", "y" * (SLUG_MAX_LEN + 1)),  # one character past the slug
             # Digits only a Unicode-aware \d calls digits. The browser's \d is
             # ASCII, so the SPA cannot place these; the workflow must not let one
             # render either, or the video renders and is never listed. Without a
@@ -479,23 +621,21 @@ class TestSpaContract:
 
 
 class TestDownload:
-    def test_masks_the_decoded_video_url(self):
-        run = _step("Download video")["run"]
-        assert "vimeo_codec decode" in run
-        assert "::add-mask::" in run, "the plaintext URL must never reach the logs"
+    def test_downloads_through_the_resolver_as_ci(self):
+        # Masking, the Vimeo player form and referer, the mp4 container and the
+        # Drive mirrors of a YouTube video all live in tools/video_media.py
+        # (tests/test_video_media.py); --ci keeps YouTube itself out of reach.
+        run = _commands(_step("Download video")["run"])
+        assert "tools.video_media download" in run
+        assert "--ci" in run
+        assert "--purpose burn" in run
+        assert "--root content" in run
+        assert "--out /tmp/burn/source.mp4" in run
 
-    def test_decodes_to_the_player_form(self):
-        # Vimeo answers 401 on the internal API yt-dlp uses for canonical
-        # vimeo.com/<id>/<hash> links; --player emits the resolvable form.
-        assert "vimeo_codec decode --player" in _step("Download video")["run"]
-
-    def test_downloads_with_the_amruta_referer(self):
-        assert '--referer "https://www.amruta.org/"' in _step("Download video")["run"]
-
-    def test_forces_the_mp4_container(self):
-        # Without this yt-dlp may merge into source.mkv, exit 0, and leave the
-        # empty-file check complaining about an .mp4 that was never written.
-        assert "--merge-output-format mp4" in _step("Download video")["run"]
+    def test_never_calls_yt_dlp_or_decodes_a_ref_itself(self):
+        run = _commands(_step("Download video")["run"])
+        assert "yt-dlp" not in run
+        assert "vimeo_codec" not in run
 
     def test_the_whole_video_is_downloaded_even_for_a_clip(self):
         # The fragment is cut by the render's input-side seek, not by the download.
@@ -508,7 +648,7 @@ class TestDownload:
         run = _step("Download video")["run"]
         assert "set -euo pipefail" in run
         assert "test -s" in run
-        assert run.count("::error::") >= 2
+        assert "::error::" in run
 
 
 class TestBurn:
@@ -516,6 +656,16 @@ class TestBurn:
         run = _step("Start render")["run"]
         assert "tools.burn_subtitles" in run
         for flag in ("--font-ratio", "--padtop-ratio", "--padbot-ratio"):
+            assert flag in run, flag
+
+    def test_passes_the_layout_with_its_frame_and_theme(self):
+        step = _step("Start render")
+        for env, name in (("LAYOUT", "layout"), ("FRAME", "frame"), ("THEME", "theme")):
+            assert step["env"][env] == "${{ inputs." + name + " }}"
+        run = _commands(step["run"])
+        # The equals form for the two that may be empty: argparse reads a bare
+        # empty word after a flag as a missing value on some Pythons.
+        for flag in ('--layout "$LAYOUT"', '--frame="$FRAME"', '--theme="$THEME"'):
             assert flag in run, flag
 
     def test_burns_the_validated_ukrainian_srt(self):
@@ -671,6 +821,9 @@ class TestRenderLauncherInjection:
             TALK_ID=f'x"; touch {pwned}; #',
             VIDEO_SLUG=f"v'; touch {pwned}; #",
             CLIP=f'1"; touch {pwned}; #',
+            LAYOUT=f'below"; touch {pwned}; #',
+            FRAME=f"16:9'; touch {pwned}; #",
+            THEME=f'dark"; touch {pwned}; #',
             FONT_RATIO="0.0711",
             PADTOP_RATIO="0.0741",
             PADBOT_RATIO="0.0333",
@@ -722,12 +875,12 @@ class TestPinnedActions:
 class TestVimeoImpersonation:
     """Newer Vimeo videos block yt-dlp on its TLS fingerprint.
 
-    Measured 2026-07-31 on two real talks: the 2014-era video (id 104915825)
-    downloads with a plain yt-dlp, while the 2025-era one (id 1065815961)
-    answers 401 — and a real browser plays the very same URL and hash, which is
-    what rules out a stale hash or a privacy setting. yt-dlp names the cause
-    itself: "This request has been blocked due to its TLS fingerprint. Install
-    a required impersonation dependency."
+    Measured 2026-07-31 on two real talks: the 2014-era video downloads
+    with a plain yt-dlp, while the 2025-era one answers 401 — and a real
+    browser plays the very same URL and hash, which is what rules out a stale
+    hash or a privacy setting. yt-dlp names the cause itself: "This request
+    has been blocked due to its TLS fingerprint. Install a required
+    impersonation dependency."
 
     That dependency is the `curl-cffi` extra, and it has to be on the
     requirement, not merely installed alongside: `pip install yt-dlp` resolves

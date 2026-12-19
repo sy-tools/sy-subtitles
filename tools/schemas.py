@@ -16,10 +16,14 @@ format is simple enough (`#N | start | end` per line) that a regex suffices.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
+from .amruta_url import talk_key
+from .vimeo_codec import decode_video_source
 from .workflow_validation import (
     InvalidWorkflowInput,
     validate_talk_id,
@@ -54,11 +58,6 @@ def _require(obj: Any, key: str, expected_type: type, source: str, path: str) ->
     return value
 
 
-# ---------------------------------------------------------------------------
-# whisper.json
-# ---------------------------------------------------------------------------
-
-
 def validate_whisper_json(path: str) -> dict:
     """Validate a whisper.json file and return its parsed contents."""
     try:
@@ -67,10 +66,16 @@ def validate_whisper_json(path: str) -> dict:
     except (OSError, json.JSONDecodeError) as e:
         raise SchemaError("whisper.json", path, f"cannot read/parse: {e}") from None
 
-    # `language` is informational — older whisper outputs omitted it and the
-    # downstream tools tolerate absence, so we only type-check when present.
+    # `language` is optional (older whisper outputs omitted it).
     if "language" in data and not isinstance(data["language"], str):
         raise SchemaError("whisper.json", path, "language must be a string when present")
+    # `duration` is absent from older files; consumers then leave the subtitle tail unbounded.
+    if "duration" in data:
+        duration = data["duration"]
+        if isinstance(duration, bool) or not isinstance(duration, (int, float)) or duration <= 0:
+            raise SchemaError(
+                "whisper.json", path, f"duration must be a positive number when present, got {duration!r}"
+            )
     segments = _require(data, "segments", list, "whisper.json", "")
 
     if not segments:
@@ -88,9 +93,7 @@ def validate_whisper_json(path: str) -> dict:
             raise SchemaError("whisper.json", path, f"{seg_path}.start={start} negative")
         if end < start:
             raise SchemaError("whisper.json", path, f"{seg_path}: end {end} < start {start}")
-        # Whisper legitimately produces overlapping segments (multi-speaker,
-        # silence trimming, VAD re-ordering). Only flag *catastrophic* rewinds
-        # that indicate a corrupt file.
+        # Whisper legitimately overlaps segments; only a large rewind means a corrupt file.
         if start < prev_end - 20.0:
             raise SchemaError(
                 "whisper.json",
@@ -114,9 +117,20 @@ def validate_whisper_json(path: str) -> dict:
     return data
 
 
-# ---------------------------------------------------------------------------
-# meta.yaml
-# ---------------------------------------------------------------------------
+def _check_amruta_url(url: Any, path: str) -> None:
+    # It is a link in the delivery e-mail and on the SPA's talk page, so it must
+    # be an amruta.org page and nothing else: no other scheme, host or text.
+    if (
+        not isinstance(url, str)
+        or re.search(r"\s", url)
+        # talk_key first: it turns a URL urlsplit cannot parse into None.
+        or talk_key(url) is None
+        or urlsplit(url).scheme.lower() not in ("http", "https")
+    ):
+        raise SchemaError(
+            "meta.yaml", path, f"amruta_url {url!r} is not an amruta.org page — omit the key when there is none"
+        )
+
 
 ALLOWED_LANGUAGES = frozenset({"en", "hi", "mr", "fr", "it", "es", "de", "pt", "ru"})
 DATE_RE_LEN = 10  # YYYY-MM-DD
@@ -149,9 +163,11 @@ def validate_meta_yaml(path: str) -> dict:
             f"language {language!r} not in allowed set {sorted(ALLOWED_LANGUAGES)}",
         )
 
-    # Talk-level editorial remarks to keep out of the subtitles (see
-    # glossary/subtitle_omit.yaml). Optional, but a malformed spec must fail
-    # loudly — silently ignoring it ships the very remarks it was meant to strip.
+    if "amruta_url" in data:
+        _check_amruta_url(data["amruta_url"], path)
+
+    # Optional, but a malformed spec must fail loudly: ignoring it would ship the
+    # very remarks it was meant to strip.
     if "subtitle_omit" in data:
         omit = data["subtitle_omit"]
         if not isinstance(omit, list):
@@ -160,8 +176,7 @@ def validate_meta_yaml(path: str) -> dict:
             if not isinstance(phrase, str) or not phrase.strip():
                 raise SchemaError("meta.yaml", path, f"subtitle_omit[{i}] must be a non-empty string")
 
-    # A talk may legitimately have no video — e.g. a letter or other text-only
-    # translation. videos may be absent or empty; validate whatever is present.
+    # A text-only talk (e.g. a letter) has no videos.
     videos = data.get("videos", [])
     if not isinstance(videos, list):
         raise SchemaError("meta.yaml", path, f"videos must be a list, got {type(videos).__name__}")
@@ -181,27 +196,51 @@ def validate_meta_yaml(path: str) -> dict:
         seen_slugs.add(slug)
 
         _require(video, "title", str, "meta.yaml", v_path)
-        # Links are stored obfuscated as `video_ref` (see tools/vimeo_codec.py).
-        # A leftover plaintext `vimeo_url` (stale bookmarklet / hand edit) must
-        # fail loudly here — the no-fallback reader would otherwise silently
-        # drop it, leaving the link both unplayable and exposed in plaintext.
+        # A leftover plaintext `vimeo_url` must fail here: the no-fallback reader would
+        # silently drop it, leaving the link unplayable and exposed in plaintext.
         if "vimeo_url" in video:
             raise SchemaError(
                 "meta.yaml",
                 path,
                 f"{v_path}.vimeo_url is plaintext — store it obfuscated as video_ref (python -m tools.mask_video_refs)",
             )
-        # validate_video_ref decodes and re-checks against the vimeo_url
-        # allowlist. A video may legitimately have no link (text-only talk).
+        # What a viewer watches is Vimeo or YouTube, never a Drive file.
         video_ref = video.get("video_ref", "")
         if video_ref:
             try:
-                validate_video_ref(video_ref)
+                validate_video_ref(video_ref, allowed=("vimeo", "yt"))
             except InvalidWorkflowInput as e:
                 raise SchemaError("meta.yaml", path, f"{v_path}.video_ref: {e}") from None
 
-    # The talk_id (directory name) isn't in the file but if the caller passes
-    # a repo-relative path we can sanity-check it too.
+        # Downloadable Drive copies, in mirror order; only a YouTube video has them
+        # (Vimeo downloads from Vimeo itself).
+        if "media_refs" in video:
+            media_refs = video["media_refs"]
+            if not isinstance(media_refs, list):
+                raise SchemaError(
+                    "meta.yaml", path, f"{v_path}.media_refs must be a list, got {type(media_refs).__name__}"
+                )
+            if not video_ref or decode_video_source(video_ref).provider != "yt":
+                raise SchemaError("meta.yaml", path, f"{v_path}.media_refs is only allowed on a YouTube video")
+            if not media_refs:
+                raise SchemaError(
+                    "meta.yaml", path, f"{v_path}.media_refs must not be empty — omit the key when there is no mirror"
+                )
+            seen_media_ids: set[str] = set()
+            for j, media_ref in enumerate(media_refs):
+                if not isinstance(media_ref, str):
+                    raise SchemaError("meta.yaml", path, f"{v_path}.media_refs[{j}] must be a string")
+                try:
+                    validate_video_ref(media_ref, allowed=("bn", "gd"))
+                except InvalidWorkflowInput as e:
+                    raise SchemaError("meta.yaml", path, f"{v_path}.media_refs[{j}]: {e}") from None
+                # Compared by decoded id, so the same file cannot hide behind a
+                # differently written ref.
+                media_id = decode_video_source(media_ref).id
+                if media_id in seen_media_ids:
+                    raise SchemaError("meta.yaml", path, f"{v_path}.media_refs[{j}] is a duplicate of an earlier entry")
+                seen_media_ids.add(media_id)
+
     if "/talks/" in path or path.startswith("talks/"):
         parts = path.replace("\\", "/").split("/")
         try:

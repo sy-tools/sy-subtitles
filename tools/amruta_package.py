@@ -25,6 +25,7 @@ from urllib.parse import quote, urlencode
 
 import yaml
 
+from tools.schemas import SchemaError, validate_meta_yaml
 from tools.text_normalize import fix_text
 from tools.video_roles import declared_ignored_slugs, text_only
 
@@ -32,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_DIR = "_for_Amruta"
 GMAIL_COMPOSE = "https://mail.google.com/mail/"
 SUBJECT = "Transcript and subtitles for the {title}"
-BODY = "Jai Shri Mataji!\n\nPlease upload transcript and subtitles for the {title}\n{url}"
+BODY = "Jai Shri Mataji!\n\nPlease upload transcript and subtitles for the {title}"
 
 
 class PackageError(Exception):
@@ -86,8 +87,14 @@ def edited_since(repo: Path, rel_path: str, baseline: str) -> bool:
     return _fold(before.stdout) != _fold(now)
 
 
-def _videos(talk_dir: Path) -> list[str]:
-    meta = yaml.safe_load((talk_dir / "meta.yaml").read_text(encoding="utf-8")) or {}
+def load_meta(talk_dir: Path) -> dict:
+    try:
+        return validate_meta_yaml(str(Path(talk_dir) / "meta.yaml"))
+    except SchemaError as e:
+        raise PackageError(str(e)) from None
+
+
+def _videos(talk_dir: Path, meta: dict) -> list[str]:
     ignored = declared_ignored_slugs(talk_dir)
     return [v["slug"] for v in meta.get("videos") or [] if v["slug"] not in ignored]
 
@@ -95,6 +102,7 @@ def _videos(talk_dir: Path) -> list[str]:
 def package_files(repo: Path, talk_id: str) -> dict[str, str]:
     repo = Path(repo)
     talk_dir = repo / "talks" / talk_id
+    meta = load_meta(talk_dir)
     baseline = build_baseline(repo, talk_id)
     files: dict[str, str] = {}
 
@@ -103,7 +111,7 @@ def package_files(repo: Path, talk_id: str) -> dict[str, str]:
         if lang == "uk" or edited_since(repo, transcript.relative_to(repo).as_posix(), baseline):
             files[transcript.name] = double_space(transcript.read_text(encoding="utf-8-sig"))
 
-    for slug in _videos(talk_dir):
+    for slug in _videos(talk_dir, meta):
         uk = talk_dir / slug / "final" / "uk.srt"
         if uk.exists():
             files[f"{slug}_uk.srt"] = uk.read_text(encoding="utf-8-sig")
@@ -127,7 +135,10 @@ def write_package(talk_dir: Path, files: dict[str, str]) -> None:
 
 def email(meta: dict) -> tuple[str, str]:
     title = meta["title"]
-    return SUBJECT.format(title=title), BODY.format(title=title, url=meta["amruta_url"])
+    body = BODY.format(title=title)
+    if meta.get("amruta_url"):
+        body += "\n" + meta["amruta_url"]
+    return SUBJECT.format(title=title), body
 
 
 def email_addresses(env: Mapping[str, str] = os.environ) -> tuple[str, str]:
@@ -170,7 +181,7 @@ def _cmd_build(args: argparse.Namespace) -> None:
     talk_dir = ROOT / "talks" / args.talk
     files = package_files(ROOT, args.talk)
     write_package(talk_dir, files)
-    meta = yaml.safe_load((talk_dir / "meta.yaml").read_text(encoding="utf-8"))
+    meta = load_meta(talk_dir)
     url = gmail_url(*email(meta), *email_addresses())
     if args.comment_out:
         Path(args.comment_out).write_text(

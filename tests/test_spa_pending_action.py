@@ -22,8 +22,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.spa_sources import page_with_own_code, sources_mentioning
+
 SITE = Path(__file__).parent.parent / "site"
-INDEX = (SITE / "index.html").read_text(encoding="utf-8")
+INDEX = page_with_own_code()
+I18N_STRINGS = (SITE / "js" / "i18n_strings.js").read_text(encoding="utf-8")
 COMPONENTS = (SITE / "css" / "components.css").read_text(encoding="utf-8")
 STYLEGUIDE = (SITE / "styleguide.html").read_text(encoding="utf-8")
 
@@ -42,17 +45,17 @@ NEW_KEYS = PENDING_KEYS + ["modal.view_on_github"]
 
 def _i18n_dicts() -> tuple[set[str], set[str]]:
     """The key sets of the uk and en dictionaries in the I18N literal."""
-    start = INDEX.index("var I18N =")
-    open_brace = INDEX.index("{", start)
+    start = I18N_STRINGS.index("var I18N =")
+    open_brace = I18N_STRINGS.index("{", start)
     depth = 0
-    for end in range(open_brace, len(INDEX)):
-        if INDEX[end] == "{":
+    for end in range(open_brace, len(I18N_STRINGS)):
+        if I18N_STRINGS[end] == "{":
             depth += 1
-        elif INDEX[end] == "}":
+        elif I18N_STRINGS[end] == "}":
             depth -= 1
             if depth == 0:
                 break
-    blob = INDEX[open_brace : end + 1]
+    blob = I18N_STRINGS[open_brace : end + 1]
     uk_at, en_at = blob.index("uk: {"), blob.index("en: {")
     keys = lambda seg: set(re.findall(r"'([a-zA-Z0-9_.]+)':", seg))  # noqa: E731
     return keys(blob[uk_at:en_at]), keys(blob[en_at:])
@@ -80,14 +83,20 @@ def test_created_dialog_button_says_view_not_open():
 
 def test_paste_dialogs_keep_the_open_github_label():
     """Their body text names the button, so the two must stay in step."""
-    assert INDEX.count("t('modal.open_github')") >= 3
-    for key in ("modal.copied_body_issue", "modal.copied_body_srt", "modal.copied_body_meta"):
+    assert INDEX.count("t('modal.open_github')") >= 2
+    for key in ("modal.copied_body_issue", "modal.copied_body_srt"):
         assert key in INDEX
+
+
+def test_add_talk_paste_dialog_is_gone():
+    """Adding a talk is a writer's API action now; the fork route it served is gone."""
+    assert sources_mentioning("modal.copied_body_meta") == []
+    assert sources_mentioning("modal.copied_title_meta") == []
 
 
 def test_dead_create_pr_key_is_gone():
     """`btn.create_pr` was translated twice and referenced by nothing."""
-    assert "btn.create_pr" not in INDEX
+    assert sources_mentioning("btn.create_pr") == []
 
 
 def test_busy_button_state_exists_and_is_catalogued():
@@ -116,7 +125,7 @@ def test_pending_module_is_loaded_by_the_page():
 def test_finalize_lock_key_is_scoped_to_the_talk():
     """A bare 'sync-finalize' key is global: finalizing talk A would hide the
     Finalize item from talk B's chip until A's chain settled."""
-    assert "'sync-finalize'" not in INDEX, "the finalize key must carry the engine's branch"
+    assert sources_mentioning("'sync-finalize'") == [], "the finalize key must carry the engine's branch"
     assert INDEX.count("finalizeLockKey(") >= 2, "both the dropdown and the action use it"
 
 
@@ -126,7 +135,7 @@ def test_the_page_owns_no_copy_of_the_runner_logic():
     The paint/restore decisions are pinned by tests/test_pending_action.js; a
     second copy here would be a source the Node suite cannot see.
     """
-    assert "function withBusyButton" not in INDEX
+    assert sources_mentioning("function withBusyButton", except_=("js/pending_action.js",)) == []
     assert "createBusyRunner({" in INDEX
 
 

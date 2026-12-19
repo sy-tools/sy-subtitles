@@ -18,7 +18,6 @@ from tools.download import AmrutaDownloader
 
 LISTING_URL = "https://www.amruta.org/uk/all-shri-mataji-talks-in-chronological-order/"
 
-# Pattern: /uk/YYYY/MM/DD/slug/ (with optional trailing slash)
 UK_TALK_RE = re.compile(r"https?://www\.amruta\.org/uk/(\d{4})/(\d{2})/(\d{2})/([\w-]+)/?$")
 
 
@@ -54,7 +53,6 @@ def scrape_listing_page(downloader, url):
             }
         )
 
-    # Check for pagination
     next_url = None
     next_link = soup.find("a", class_="next")
     if not next_link:
@@ -94,7 +92,6 @@ def save_index(entries, output_path):
 
     header = f"# Scraped: {date.today().isoformat()}\n"
 
-    # Use clean list-of-dicts format
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(header)
         yaml.dump(

@@ -25,8 +25,18 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+# One run per talk: the pipeline and the EN source check both call this, and
+# two runs at once open two bot PRs adding the same file, the second of which
+# conflicts. Never built from github.workflow, which here is the caller's name.
+# `queue: max`, or GitHub keeps only the newest waiting run and cancels the one
+# it replaces: a third call for a talk would cancel the second, and the
+# pipeline that made it builds nothing.
+concurrency:
+  group: whisper-talk-${{ inputs.talk_id || 'all' }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   discover:
@@ -36,6 +46,11 @@ jobs:
       has_jobs: ${{ steps.build.outputs.has_jobs }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The commit that started a run that waited in the queue predates the
+      # whisper.json the run before it landed.
+      - run: git pull --rebase
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -56,6 +71,7 @@ jobs:
           import os
           import yaml
 
+          from tools.video_media import download_candidates
           from tools.video_roles import declared_ignored_slugs
           from tools.workflow_validation import (
               InvalidWorkflowInput,
@@ -73,7 +89,6 @@ jobs:
               except InvalidWorkflowInput as e:
                   die(str(e))
 
-          # Find meta.yaml files
           if talk_id_input:
               meta_paths = [f"talks/{talk_id_input}/meta.yaml"]
           else:
@@ -98,27 +113,34 @@ jobs:
                   meta = yaml.safe_load(f)
 
               videos = meta.get("videos", [])
-              # A video declared `sync: ignored` is never read, so it needs
-              # no timestamps. Without this a wordless video is re-queued on
-              # every run: its empty whisper.json fails the contract and is
-              # never committed, so the file this loop looks for never exists.
+              # A `sync: ignored` video is never read, so it needs no timestamps.
+              # Queued, a wordless one would come back every run: its empty
+              # whisper.json fails the contract and is never committed.
               ignored = declared_ignored_slugs(f"talks/{talk_id}")
               for video in videos:
                   slug = video["slug"]
                   if slug in ignored:
                       print(f"SKIP: {talk_id}/{slug} is declared sync: ignored")
                       continue
-                  # Links are stored obfuscated as video_ref; pass the ref
-                  # through the matrix (decode happens at the yt-dlp step) so no
-                  # plaintext URL lands in the public Actions logs.
+                  # The ref stays out of the matrix: the download step reads
+                  # and schema-validates meta.yaml itself (tools/video_media.py),
+                  # so only the talk id and slug travel.
                   video_ref = video.get("video_ref", "")
                   if not video_ref:
                       continue
                   try:
                       validate_video_slug(slug)
-                      validate_video_ref(video_ref)
-                  except InvalidWorkflowInput as e:
+                      validate_video_ref(video_ref, allowed=("vimeo", "yt"))
+                      fetchable = bool(download_candidates(video, ci=True))
+                  except (InvalidWorkflowInput, ValueError) as e:
                       die(f"{meta_path}: {e}")
+                  if not fetchable:
+                      print(
+                          f"::warning::{talk_id}/{slug}: no download mirror (media_refs) and YouTube refuses "
+                          "GitHub's runners. Run the whisper step on a home connection and commit the "
+                          f"result through a PR: python -m tools.local_whisper --talk-id {talk_id} --video-slug {slug}"
+                      )
+                      continue
                   whisper_path = f"talks/{talk_id}/{slug}/source/whisper.json"
 
                   if os.path.isfile(whisper_path) and not force:
@@ -128,7 +150,6 @@ jobs:
                   matrix.append({
                       "talk_id": talk_id,
                       "video_slug": slug,
-                      "video_ref": video_ref,
                   })
                   print(f"QUEUE: {talk_id}/{slug}")
 
@@ -151,16 +172,16 @@ jobs:
     env:
       TALK_ID: ${{ matrix.talk_id }}
       VIDEO_SLUG: ${{ matrix.video_slug }}
-      VIDEO_REF: ${{ matrix.video_ref }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Validate matrix values
         run: |
           python3 -m tools.workflow_validation_cli \
             --talk-id "$TALK_ID" \
-            --video-slug "$VIDEO_SLUG" \
-            --video-ref "$VIDEO_REF"
+            --video-slug "$VIDEO_SLUG"
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -189,22 +210,15 @@ jobs:
 
       - name: Download video (temporary)
         run: |
-          # Decode the obfuscated video_ref at the last moment and mask the
-          # plaintext URL from the logs. --player emits the player.vimeo.com
-          # form: Vimeo answers 401 on the internal API yt-dlp uses for the
-          # canonical vimeo.com/<id>/<hash> links.
-          VIMEO_URL=$(python3 -m tools.vimeo_codec decode --player "$VIDEO_REF")
-          echo "::add-mask::$VIMEO_URL"
+          set -euo pipefail
+          # --ci: YouTube refuses GitHub's runners, so a YouTube video comes
+          # from its Bunny or Drive mirror.
           mkdir -p /tmp/whisper_work
-          yt-dlp \
-            --referer "https://www.amruta.org/" \
-            -o "/tmp/whisper_work/video.mp4" \
-            "$VIMEO_URL" || {
-            # Some videos are refused to datacenter IPs only; the same
-            # download works from a home connection.
-            echo "::error::Vimeo refused the download from this runner. Run the whisper step locally and commit the result through a PR: python -m tools.local_whisper --talk-id $TALK_ID --video-slug $VIDEO_SLUG"
-            exit 1
-          }
+          python3 -m tools.video_media download --ci \
+            --talk-id "$TALK_ID" --video-slug "$VIDEO_SLUG" \
+            --out /tmp/whisper_work/video.mp4
+          test -s /tmp/whisper_work/video.mp4 \
+            || { echo "::error::downloaded file is empty"; exit 1; }
 
       - name: Run Whisper
         run: |
@@ -244,6 +258,10 @@ jobs:
     needs: [discover, whisper]
     if: needs.discover.outputs.has_jobs == 'true' && !cancelled()
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
     # The App key is a secret of the `main` environment, which admits only the
     # main branch, so a workflow pushed on another branch cannot read it.
     environment: main
@@ -255,7 +273,7 @@ jobs:
         id: bot-token
         if: env.BOT_APP_READY == 'true'
         continue-on-error: true
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
@@ -278,19 +296,26 @@ jobs:
       - name: Place artifacts into talk directories
         env:
           GH_TOKEN: ${{ github.token }}
+          # Called from a caller's matrix, this job shares the caller's run and
+          # downloads every talk's artifacts in it; only this talk's are ours.
+          TALK_ID_INPUT: ${{ inputs.talk_id }}
         run: |
           echo "=== Downloaded artifacts ==="
           find whisper-downloads -type f 2>/dev/null || echo "No files found"
           ls -d whisper-downloads/whisper__*/ 2>/dev/null || echo "No whisper__ subdirs"
 
           placed=0
-          # Strategy 1: subdirectories (merge-multiple: false creates dirs)
+          # merge-multiple: false extracts each artifact into its own dir.
           for dir in whisper-downloads/whisper__*/; do
             [ -d "$dir" ] || continue
             name="$(basename "$dir")"
             rest="${name#whisper__}"
             video_slug="${rest##*__}"
             talk_id="${rest%__*}"
+            if [ -n "$TALK_ID_INPUT" ] && [ "$talk_id" != "$TALK_ID_INPUT" ]; then
+              echo "Skip: $name belongs to another talk in this run"
+              continue
+            fi
             if [ -f "$dir/whisper.json" ]; then
               dest="talks/${talk_id}/${video_slug}/source"
               mkdir -p "$dest"
@@ -300,12 +325,12 @@ jobs:
             fi
           done
 
-          # Strategy 2: flat extraction fallback — download-artifact@v6 sometimes
-          # extracts a single artifact flat (no subdir). Recover names via gh API.
+          # A single artifact is sometimes extracted flat, with no dir to name
+          # it; recover the name through the API.
           if [ "$placed" -eq 0 ] && [ -f "whisper-downloads/whisper.json" ]; then
             echo "WARN: flat extraction detected, resolving via gh API"
             artifact_name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-              --jq '.artifacts[] | select(.name | startswith("whisper__")) | .name' | head -1)
+              --jq '.artifacts[] | select(.name | startswith("whisper__" + (if env.TALK_ID_INPUT == "" then "" else env.TALK_ID_INPUT + "__" end))) | .name' | head -1)
             echo "Artifact name: $artifact_name"
             if [ -n "$artifact_name" ]; then
               rest="${artifact_name#whisper__}"

@@ -19,8 +19,6 @@ import sys
 
 from tools.vimeo_codec import encode_video_ref
 
-# Matches `  vimeo_url: <value>` preserving the indentation. Value may be
-# single/double quoted or bare; trailing whitespace is tolerated.
 _LINE_RE = re.compile(r"^(?P<indent>[ \t]*)vimeo_url:[ \t]*(?P<value>.*?)[ \t]*$")
 
 
@@ -44,7 +42,6 @@ def mask_meta_text(text: str) -> str:
             continue
         url = _unquote(match.group("value"))
         if not url:
-            # No link — drop the line entirely.
             continue
         out_lines.append(f"{match.group('indent')}video_ref: {encode_video_ref(url)}{newline}")
     return "".join(out_lines)

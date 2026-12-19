@@ -41,7 +41,6 @@ def run_whisper(video_path, output_path, model="medium", language="en"):
     model_obj = WhisperModel(model, device="cpu", compute_type="int8")
     print(f"Model loaded in {time.time() - t0:.1f}s", flush=True)
 
-    # Get audio duration for progress estimation
     audio_duration = 0
     try:
         probe = subprocess.run(
@@ -72,7 +71,11 @@ def run_whisper(video_path, output_path, model="medium", language="en"):
         log_prob_threshold=-1.0,
         compression_ratio_threshold=2.4,
         hallucination_silence_threshold=2.0,
-        repetition_penalty=1.2,
+        # Not above 1: a speaker repeats words ("on and on and on", "to press"),
+        # and a penalty makes the decoder drop or respell them. The dot loops it
+        # was once added against stay caught by VAD, the compression ratio and
+        # is_hallucination.
+        repetition_penalty=1.0,
     )
 
     segments = []
@@ -94,7 +97,6 @@ def run_whisper(video_path, output_path, model="medium", language="en"):
                 {"start": w.start, "end": w.end, "word": w.word.strip()} for w in seg.words if w.word.strip()
             ]
         segments.append(seg_data)
-        # Progress every 60s of audio
         mins = int(seg.end / 60)
         if mins > last_progress:
             last_progress = mins
@@ -110,8 +112,11 @@ def run_whisper(video_path, output_path, model="medium", language="en"):
             else:
                 print(f"  {mins}min | {len(segments)} seg | {fmt_duration(elapsed)} elapsed", flush=True)
 
+    # The decoded audio's length, not Vimeo's metadata: the player reports a
+    # whole-second rounding that can sit past where the media really ends.
     output = {
         "language": info.language,
+        "duration": round(info.duration, 3),
         "segments": segments,
     }
 

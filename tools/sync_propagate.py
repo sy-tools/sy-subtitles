@@ -1,17 +1,15 @@
 """Copying a primary video's subtitle text onto its derived videos.
 
-A derived video's subtitles ARE the primary's, cut to its own timeline. The
-sync used to reconcile every video with the transcript by character diff,
-which for a derived video is the wrong instrument: its block boundaries were
-never the transcript's, so an edit could only land if it happened to fall
-inside a block both sides had cut the same way.
+A derived video's subtitles ARE the primary's, cut to its own timeline. A
+character diff against the transcript is the wrong instrument for it: its
+block boundaries were never the transcript's.
 
 Substitution here is strictly POSITIONAL, through difflib opcodes. It is
-never a text search: 51 of the corpus's 165 SRTs contain duplicate block
-texts, so "replace it wherever it appears" would rewrite the wrong subtitle.
+never a text search: duplicate block texts are common in the corpus, so
+"replace it wherever it appears" would rewrite the wrong subtitle.
 Text that has no counterpart on the derived video is skipped — a Talk cut is
 often a subset of the full recording. Text that has no timing there is a
-failure, never an invention (feedback_no_proportional).
+failure, never an invention.
 
 A RE-CUT — the same words re-split across the same number of blocks, when a
 reviewer nudges a word across a boundary — travels here too, and only here.
@@ -87,9 +85,7 @@ def _recuts_in_run(old_run: list[str], new_run: list[str], offset: int) -> list[
 
     difflib reports a maximal run of changed blocks as ONE opcode, so a
     boundary fix arrives bundled with any ordinary edit that happens to sit
-    beside it — in PR #1001 the re-cut of blocks 178/179 and a wording change
-    three blocks later came through as a single `replace`. Testing the whole
-    run for joined-equality therefore misses the re-cut entirely. Each unit is
+    beside it, and testing the whole run for joined-equality misses the re-cut. Each unit is
     instead found on its own: the SHORTEST span from a moved block whose two
     sides join to the same words, which is the span whose boundaries actually
     moved and nothing more.
@@ -259,9 +255,8 @@ def _place_recuts(
 
     The anchor window is scanned position by position, never judged
     wholesale: a divergent block sitting next to the unit is unmapped, so the
-    window grows past the unit (1988-05-08_Sahasrara-Puja diverges in 123 of
-    382 blocks), and the widened window would otherwise red a PR whose
-    re-cut never touched the divergent block.
+    window grows past the unit, and the widened window would otherwise red a
+    PR whose re-cut never touched the divergent block.
     """
     placements: list[tuple[int, Recut]] = []
     claimed: set[int] = set()
@@ -310,9 +305,8 @@ def _place_recuts(
             return refuse(recut, current[j : j + n])
 
     # An absent unit is only safe to skip when the video genuinely lacks those
-    # words — an excerpt cut is often a strict subset. If the words ARE on it,
-    # under some cut this alignment could not pair up, skipping would drop a
-    # reviewer's work under a green check.
+    # words; if they are on it under a cut the alignment could not pair up,
+    # skipping would silently drop a reviewer's work.
     unpaired = _unpaired_stream(current, set(mapping.values()) | claimed)
     for recut in absent:
         if joined_text(recut.old_texts) in unpaired:
@@ -383,8 +377,7 @@ def _match_candidates(
     """Where each candidate unit sits on the target as it stands NOW.
 
     The anchor window can be wider than the unit — a block that diverges next
-    to it is unmapped, so the window grows past it (1988-05-08_Sahasrara-Puja
-    diverges in 123 of 382 blocks) — and judging the window wholesale would
+    to it is unmapped, so the window grows past it — and judging the window wholesale would
     red a PR whose edit never touched the divergent block. The unit's words
     are instead looked for at every in-window position. Exactly one
     joined-equal position either already carries the new cut (agreement) or
@@ -508,20 +501,13 @@ def propagate_primary_to_derived(
         return err
 
     # A change with no counterpart is only safe to skip when the derived video
-    # genuinely lacks that content — a Talk cut is often a strict excerpt, and
-    # most of the primary is legitimately missing from it. What is NOT safe is
-    # finding the very text on the derived side in a block the alignment could
-    # not pair up: the two cuts split it differently, so the change belongs
-    # there and skipping drops a human's work under a green check.
-    #
-    # Looked for only among UNMAPPED blocks — a short line like «Гаразд.»
-    # recurs all over a talk, and a mapped block is already accounted for.
+    # genuinely lacks that content. If its text sits in a block the alignment
+    # could not pair up, the cuts split it differently and skipping would drop
+    # a human's work. Only UNMAPPED blocks are searched: short lines recur all
+    # over a talk, and a mapped block is already accounted for. Deletions count
+    # too, or the removed sentence stays on screen for good.
     unpaired = _unpaired_stream(current, set(mapping.values()) | claimed)
 
-    # Deletions count too. A block the human removed from the primary has to
-    # leave the derived video with it, and an unplaceable deletion used to
-    # vanish without even a count — leaving the removed sentence on screen for
-    # good, where no later run can notice it is stale.
     stranded = [
         i
         for i in sorted(set(edits) | set(deleted))
@@ -551,10 +537,7 @@ def propagate_primary_to_derived(
     for i, block in enumerate(derived_blocks):
         block["idx"] = i + 1
 
-    # Skips are legitimate — an excerpt cut simply lacks most of the primary —
-    # but a `derived` video is meant to mirror it, so a change that did not
-    # arrive has to be visible to whoever reads the run. Deletions are counted
-    # alongside replacements: "removed 0" reads as "nothing to remove", which
-    # is exactly what an unplaceable deletion is not.
+    # Skips are legitimate on an excerpt cut, but must be visible: unplaceable
+    # deletions count too, since "removed 0" would read as "nothing to remove".
     skipped = (len(edits) - len(replacements)) + (len(deleted) - len(drops)) + recut_skipped
     return {"changed": changed, "removed": len(drops), "skipped": skipped}

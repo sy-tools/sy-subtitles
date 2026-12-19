@@ -23,25 +23,19 @@ DICTIONARY_STEM = "uk_UA"
 # Apostrophe forms are folded to the typographic one the project writes, so a
 # word is not counted twice for the shape of its apostrophe.
 _APOSTROPHES = str.maketrans({"'": "’", "ʼ": "’"})
-# An apostrophe belongs to a word only BETWEEN letters: `п'ять` is one word, but
-# a word quoted as ’вібрації’ is not three characters longer, and `туру ’89`
-# holds no word at all. Taken greedily, the second case shipped a lone
-# apostrophe as vocabulary. Combining marks are part of a word wherever they
-# fall — the twin in site/js/typo_hints.js reads all of this the same way.
+# An apostrophe belongs to a word only BETWEEN letters: `п'ять` is one word,
+# a quoted ’вібрації’ gains no characters, and `туру ’89` holds no word at all.
+# Combining marks are part of a word wherever they fall.
 #
-# Latin letters join a word run so that a word wearing a Latin lookalike arrives
-# whole and can be rejected as one. Read as Cyrillic only, `Mати` left `ати` —
-# not a word, unspelled by the dictionary, and therefore SHIPPED as vocabulary,
-# which then vouched for the fragment everywhere it appeared. Five such
-# fragments had reached the list this way.
+# Latin letters join the run so a word wearing a Latin lookalike (`Mати`) arrives
+# whole and is rejected as one; read as Cyrillic only, the fragment `ати` would
+# ship as vocabulary. The twin in site/js/typo_hints.js reads words the same way.
 _LETTERS = r"[Ѐ-ӿ̀-ͯA-Za-z]"
 _WORD_RE = re.compile(rf"{_LETTERS}+(?:['’ʼ]{_LETTERS}+)*")
 _CYRILLIC_RE = re.compile(r"[Ѐ-ӿ]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
-# ...but a word carrying one is damage, not vocabulary: a stray acute inside
-# `потрі́бно` is the kind of wreckage a reviewer's edit leaves behind, and the
-# list must not bless it. The browser keeps such a word whole and hints on it;
-# here it is simply not vouched for.
+# ...but a word carrying one is damage, not vocabulary (a stray acute inside
+# `потрі́бно`), and the list must not vouch for it.
 _COMBINING_RE = re.compile(r"[̀-ͯ]")
 
 
@@ -134,11 +128,9 @@ def _spell_checker(dict_dir: Path) -> Callable[[str], bool]:
 
     def spelled(word: str) -> bool:
         if word not in cache:
-            # Exactly the question the browser asks (js/typo_hints.js): the word
-            # as written, in the apostrophe hunspell keys its entries with.
-            # Both shapes the project may carry are folded here rather than left
-            # to the aff file's `ICONV \u02bc '`, so the two twins agree by
-            # construction and not by a feature of one parser.
+            # The same question the browser asks (js/typo_hints.js), in the apostrophe
+            # hunspell keys its entries with. Folded here rather than left to the aff file's
+            # `ICONV ʼ '` so the two twins agree by construction.
             cache[word] = bool(dictionary.lookup(word.replace("\u2019", "'").replace("\u02bc", "'")))
         return cache[word]
 

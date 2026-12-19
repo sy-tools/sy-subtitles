@@ -64,11 +64,14 @@ kept in lockstep with `.github/workflows/` by `tests/test_claude_md_lockstep.py`
 - `deploy-pages.yml` — publish the SPA
 - `deploy-worker.yml` — publish the OAuth worker to Cloudflare
 - `glossary-release.yml` — cut a glossary release
-- `sync-review-status.yml` — GitHub issue labels → `review-status.json`
+- `sync-review-status.yml` — GitHub issue labels → `review-status.json` on the `state` branch
+- `source-check.yml` — EN source check on every change of its inputs → `source-check/` on the `state` branch
 - `new-talk.yml` — bootstrap a talk from an add-talk PR
 - `pipeline-matrix-dryrun.yml` — replay the pipeline against snapshots
 - `golden-talks.yml` — full-corpus pytest, on demand
 - `talk-operator.yml` — operator issue lifecycle: QA, Amruta package, delivery record
+- `wordlist-refresh.yml` — rebuild the typo-hint wordlist on `main` after talks land
+- `webkit-macos.yml` — the phone and desktop browser tests in WebKit on macOS, nightly and advisory (never a PR check)
 <!-- workflow-index:end -->
 
 `ci.yml`'s **`gate`** job is the ONE required check on `main`. It is always
@@ -99,6 +102,13 @@ app and asserts it boots, renders, and is styled. Off GitHub Pages the app needs
 `?repo=owner/name` (e.g. `localhost:8000/?repo=sy-tools/sy-subtitles`) or it shows a
 deliberate blank page.
 
+**The SPA carries a Content-Security-Policy**, a `<meta>` in `site/index.html`
+(Pages sets no headers). A host the page newly loads from or connects to goes
+into it in the same change: production cannot report a violation, so a browser
+test failing on one (`tests/e2e_csp.py`) is the only place it is heard. A new
+script or stylesheet also gets its `<link rel="preload">` there, because a
+policy `<meta>` switches Chromium's preload scanner off.
+
 **To open it, use `python -m tools.serve_auth_local`**, not a bare
 `http.server` — the latter serves the files but injects none of the runtime
 hooks, so nothing behind sign-in can be exercised. Its `--burn-ref` points a
@@ -114,7 +124,8 @@ have one**: run the Worker from the primary checkout rather than copying the
 secret across.
 
 See `TESTING.md` for the full guide: markers, golden corpus, property tests,
-snapshots, and the `SY_E2E_REAL_VIMEO` network gate.
+snapshots, and the real-network gates (`SY_E2E_REAL_VIMEO` and
+`SY_E2E_REAL_YOUTUBE`, both on by default).
 
 ## Development (TDD required)
 
@@ -180,7 +191,7 @@ re-invent values.** Open **`site/styleguide.html`** first — it's the live cata
 
 ## Language Rules
 
-See `glossary/CLAUDE.md` for the canonical deity-pronoun, orthography,
+See `glossary/AGENTS.md` for the canonical deity-pronoun, orthography,
 and transliteration rules.
 
 ### SRT Format
@@ -205,7 +216,10 @@ git add talks/{date}_{slug}/ && git commit -m "Add {title}" && git push
 gh workflow run subtitle-pipeline.yml -f talk_id={date}_{slug}
 ```
 
-If Vimeo returns 401: `--what text` first, then `--what srt`.
+If Vimeo returns 401: `--what text` first, then `--what srt`. That applies to
+Vimeo videos only. A YouTube video gets no SRT from `tools.download` at all:
+its EN captions are fetched by `new-talk.yml` and again by the pipeline (see
+`amruta_captions` below), so their absence after a download is not a failure.
 
 ## Tools
 
@@ -221,16 +235,37 @@ that live nowhere else.
   `tools/talk_slug.py`, the same slug the SPA computes, so the two never
   disagree. Auth/cookie: `docs/amruta-auth.md`.
 - `whisper_run` — speech detection, word-level timestamps.
-- `local_whisper` — the whisper step on this machine, for videos Vimeo or
-  YouTube refuse to GitHub's runners (datacenter IPs) but serve to a home
-  connection. A committed `whisper.json` makes the pipeline skip whisper.
+- `video_media` — where a talk's video is downloaded from; whisper, burn and
+  `local_whisper` all take their candidates from it (`download`'s own local
+  fetch of a Vimeo video is the legacy exception). A YouTube video comes from its Drive
+  mirrors (`media_refs`), the same file: YouTube refuses GitHub's runners, so
+  CI never tries it and only a home machine falls back to YouTube itself.
+- `local_whisper` — the whisper step on this machine, for videos Vimeo
+  refuses to GitHub's runners (datacenter IPs) and YouTube videos with no
+  Drive mirror that works. A committed `whisper.json` makes the pipeline skip
+  whisper.
 - `burn_subtitles` — burn subtitles into a video (SRT → ASS → ffmpeg+libass).
   Sizing is fractions of the video frame, the same fractions fullscreen draws
   on the displayed video's box — never pixels, never the screen. The font is
   one file, `site/fonts/`, which the fullscreen preview also loads: a system
   font would differ per device, and Georgia (what the preview used to fall
-  back to) may not be served as a web font.
+  back to) may not be served as a web font. Its second layout puts the text
+  in a band BELOW the picture; there the fractions are of the output frame,
+  as fullscreen's own below layout is laid out from the screen, and the
+  picture is never upscaled to fill it.
+- `derive_subtitle_font` — writes that font from the untouched PT Serif in
+  `fonts-src/`. WebKit drops kerning across a space or a line-break point,
+  which every other engine and the burn apply, so the derived face has none
+  there; it is renamed because the OFL reserves the original's name. Rerun it
+  after replacing the original — never edit the shipped file by hand.
 - `text_export` — SRT → plain text.
+- `amruta_captions` — `source/en.srt` for a YouTube video, from amruta's
+  public `captions_zip` repository (a Vimeo video gets its own from Vimeo).
+  That repository is filled daily, so "no captions yet" is an ordinary answer
+  and never an error: `new-talk.yml` asks when the talk is added, the pipeline
+  asks again before it resolves the timing source. The track is taken as
+  published — it is amruta's curated one, and `final/en.srt` is where a
+  correction goes.
 
 **Building and timing subtitles**
 - `build_map` — the deterministic build orchestrator: `prepare` → (LLM writes
@@ -260,9 +295,30 @@ that live nowhere else.
 - `validate_subtitles` — structural checks. Timing source is whisper OR the EN
   SRT; **prefer the EN SRT** when the talk has one.
 - `validate_artifacts` — artifact contracts at pipeline phase boundaries.
+- `slice_coverage` — for a talk built as several slices of one transcript
+  (independent parts, no single recording holding it all), which blocks no
+  video claimed and which two did. Warn-only: the split is the builder's
+  best effort and a person checks it.
+- `slice_paragraphs` — which transcript paragraphs a slice speaks, recorded in
+  its build manifest at build time. Edit-sync reads it instead of matching
+  on-screen text, which short lines repeated across tapes defeat.
+- `source_check` — whether a talk's English sources agree: the transcript, the
+  EN SRT and whisper. It reports and never edits; a known difference is
+  declared in the talk's `meta.yaml` under `source_check:`, naming the passage.
+- `amruta_url` — one talk per amruta.org page. A page is its `YYYY/MM/DD/slug`,
+  whatever dress the link wears (scheme, www, language segment, query, a
+  sub-path after the slug). `new-talk.yml` fails an add-talk PR whose page
+  already has a talk, and the add form refuses it first, through its JS twin
+  `amrutaTalkKey` in `site/js/add_talk_data.js`. A talk is never added twice
+  to get a different title or folder: the existing one is edited instead.
 
 **Glossary and corpus**
 - `glossary_check` — scan an EN transcript for glossary term candidates.
+- `glossary_bench` — local stand for glossary PRs: runs the real translator
+  agent (the CI prompt, model and flags) on curated cases under two glossary
+  refs and reports term accuracy, context size and cost. LLM runs are local
+  only; a rule-changing glossary PR carries its cases in
+  `bench/glossary/cases.yaml`. Design: `docs/glossary-bench-design.md`.
 - `fetch_transcripts` / `scrape_listing` — pull the EN+UK corpus and the talk
   listing from amruta.org.
 - `extract_review` — pull SRT text out for language review.
@@ -273,16 +329,31 @@ that live nowhere else.
 - `build_wordlist` — rebuild `site/dict/words_uk.txt`, the list the SPA's typo
   hints check against. It holds only what the vendored hunspell dictionary
   MISSES — the transliterated SY vocabulary — gathered from every
-  `transcript_uk.txt`, every `final/uk.srt` and the glossary. The pipeline
-  rebuilds it for the talks it builds; run it by hand after a glossary edit or a
-  hand-edited transcript, and commit the result.
+  `transcript_uk.txt`, every `final/uk.srt` and the glossary. It is one
+  sorted file shared by every talk, so a talk's PR never carries it — parallel
+  pipeline PRs would conflict on it. `wordlist-refresh.yml` rebuilds it on
+  `main` once talk or glossary changes land.
 
-**Vimeo links and access**
-- `vimeo_codec` / `mask_video_refs` — `meta.yaml` stores links as `video_ref`,
-  not plaintext. This is **obfuscation, not secrecy**: the decoder ships inside
-  the public SPA.
+**Video links and access**
+- `vimeo_codec` — the codec for every video link in `meta.yaml`, both
+  providers; the name is from when Vimeo was the only one. `video_ref` is what
+  a viewer watches (Vimeo or YouTube), `media_refs` are a YouTube video's
+  Drive copies for downloads. Neither is ever plaintext. This is
+  **obfuscation, not secrecy**: the decoder ships inside the public SPA. What
+  it buys is no harvestable ids, so the rule reaches past `meta.yaml` — **no
+  real video or Drive id in anything pushed**: fixtures, docs, commit
+  messages, logs. Providers, the fail-closed validator, why CI downloads from
+  Drive and why Bunny is not used: `ARCHITECTURE.md` "Video providers".
+- `mask_video_refs` — the one-time migration that replaced plaintext Vimeo
+  links with `video_ref`. It knows Vimeo only; a new link is encoded with the
+  codec.
 - `passphrase_gate` — hashes the gate phrase for `deploy-pages.yml`. Twin of
   `site/js/passphrase_gate.js`; change one and you must change the other.
+- `share_pages` — the static page a share link names, one per video with
+  subtitles, written at deploy: a messenger's crawler reads its preview card
+  from the page a URL names and runs no JavaScript. Its token is
+  `shareToken` in `site/js/share_link.js`; change one and you must change the
+  other. What a link carries and why: `ARCHITECTURE.md` "Share links".
 - `serve_auth_local` — serve the SPA locally with the auth hooks injected; see
   "Local Setup" above.
 
@@ -303,22 +374,32 @@ that live nowhere else.
 
 **Run by workflows, rarely by hand**
 `builder_data`, `fake_llm`, `verify_snapshot`, `workflow_validation_cli`, and:
+- `render_prompt` — fills an LLM step's prompt template for the workflow. Every
+  LLM step's prompt is a file in `templates/`, not inline YAML, so a bench runs
+  the exact prompt CI runs.
 - `render_gate` — blocks until a detached burn encode passes a percentage. Each
   gate step in `burn-subtitles.yml` is one call, and a step *completing* is the
   only live progress channel the SPA has into a running job.
 - `burn_clip` — the one reading of a burn's `clip` input: the input guard, the
   render and the span the gates measure all parse it here.
+- `stamp_shell_assets` — deploy-time `?shell=<version>` on the page's own css/
+  and js/. Pages caches every file for ten minutes under a URL that never
+  changes, so without it a fresh index.html could run on the stylesheet and
+  scripts a browser cached before the deploy.
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.
+- `llm_journal` — keeps each LLM step's full journal (`journal__*` artifacts).
+  claude-code-action truncates the step log, so the journal is where to read
+  what the agent did. Secrets are redacted: GitHub masks them in logs, never in
+  artifacts.
 <!-- tool-index:end -->
 
 ## Glossary
 
 Sahaja Yoga term dictionaries live in `glossary/`:
-- `terms_lookup.yaml` – EN → UK term dictionary
-- `terms_context.yaml` – disambiguation context for terms with variants
-- `chakra_map.yaml` – chakra/deity/channel mapping
+- `terms_lookup.yaml` – EN → UK term dictionary; `context:` on the terms
+  with variants or non-obvious translations
 - `chakra_system.yaml` – full subtle system reference
 - `subtitle_omit.yaml` – editorial remarks ("(сміх)") that stay in the
   transcript but never reach the screen. Talk-specific one-offs go in that
@@ -327,7 +408,7 @@ Sahaja Yoga term dictionaries live in `glossary/`:
   **Changing either list changes the block cut — re-time the dry-run snapshots
   (`tools.retime_snapshot`) and rebuild affected talks.**
 
-See `glossary/CLAUDE.md` for translator agent instructions (transliteration, capitalization rules).
+See `glossary/AGENTS.md` for translator agent instructions (transliteration, capitalization rules).
 
 ## Architecture
 
@@ -335,4 +416,11 @@ See `ARCHITECTURE.md` at the project root for the full system architecture overv
 
 ## Review Tracking
 
-`review-status.json` tracks per-talk review state (synced from GitHub issue labels via `sync-review-status.yml`).
+`review-status.json` tracks per-talk review state, rebuilt from GitHub issue
+labels by `sync-review-status.yml`. **It lives only on the `state` branch** —
+a data branch the workflow pushes to directly — and never on `main`: statuses
+are derived data nobody reviews, and a bot PR plus a `gate` run per label
+change was the price of keeping them next to the code. A checkout of `main`
+has no copy; read a talk's status with
+`git show origin/state:review-status.json`. Why the read and the push have the
+shape they have: `ARCHITECTURE.md` "Where the statuses live".

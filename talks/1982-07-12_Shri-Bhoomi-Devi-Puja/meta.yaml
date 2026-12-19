@@ -1,0 +1,34 @@
+title: Shri Bhoomi Devi Puja
+date: '1982-07-12'
+location: Derby (England)
+amruta_url: https://www.amruta.org/1982/07/12/shri-bhoomi-devi-puja-1982/
+language: en
+subtitle_omit:
+- "Пуджа Шрі Бхумі Деві. Дербі (Велика Британія), 12 липня 1982 року."
+- "Пуджа відбувається надворі, дуже вітряного й прохолодного дня. Прибувши, Шрі Матаджі дивиться вгору, на небо. Потім Шрі Матаджі сідає у Своє крісло й бере на руки маленьку дівчинку. Вона триматиме її у Себе на колінах упродовж усієї промови."
+- "(Шрі Матаджі дивиться вгору і сміється)"
+- "(Шрі Матаджі швидко поглядає вгору)"
+- "(Шрі Матаджі дивиться вгору)"
+- "(Шрі Матаджі усміхається)"
+videos:
+- slug: Bhoomi-Devi-Puja-Talk
+  title: Bhoomi Devi Puja Talk
+  video_ref: r2PCFGWAEkDhwTPyNSFQo
+  media_refs:
+  - r2BFtQQBYECkcPQANFXhlZUQ1USQAPVUVTQEoHQUdeQVBCQxVXSF9AG1dbWVIPEQ
+  - r2BBk_GwcxNhR_NiJMHjcXHywmFSA2DSQAclEBAwBgMzVQUgUU
+  - r2K0cnSD5SIBFCGFgJDS84BlApJyUfMQYUbC0BDSNALRtQUgUU
+  sync: derived
+- slug: Bhoomi-Devi-Puja
+  title: Bhoomi Devi Puja
+  video_ref: r2LBxDVko8CEIbJipSFQo
+  media_refs:
+  - r2WQkFShABXUVcR1pCXhhRVA1UFANaVUUDEhVSQUMMRlMRQ0wASF9AG1dbWVIPEQ
+  - r2Dz4SXiQJKEhHADM0JzgnNEgiKwEBARo7dAgCBgp4Lx9QUgUU
+  - r2BRwgHwkTFSB_FQNTWAsLGhEHTCUOC0Y_RiQRHhoZWUdQUgUU
+  sync: primary
+amruta_delivery:
+- date: '2026-11-22'
+  commit: 579a144d51f9ff14b40d68554200fe28cf87469f
+- date: '2026-11-23'
+  commit: 45c9a2c8c76b7a487aae81e11ed0d45e4893be96

@@ -15,7 +15,7 @@ from tools.serve_auth_local import SpaHTTPServer
 pytestmark = [pytest.mark.e2e]
 
 SITE = Path(__file__).parent.parent / "site"
-EXCHANGE_URL = "https://oauth-exchange.test/exchange"
+EXCHANGE_URL = "https://sy-subtitles-oauth.sy-tools.workers.dev/exchange"
 
 
 def _serve(index_html: bytes):
@@ -116,6 +116,8 @@ def _route_github(pg, auth_server):
             body=json.dumps({"token": "gho_e2e"}),
         ),
     )
+    # Sign-out revokes the token through the Worker.
+    pg.route(EXCHANGE_URL.rsplit("/", 1)[0] + "/revoke", lambda r: r.fulfill(status=204, body=""))
 
 
 @pytest.fixture
@@ -142,9 +144,9 @@ def test_callback_exchanges_code_and_signs_in(auth_server, auth_page):
 
 
 def test_avatar_tooltip_refreshes_on_language_toggle(auth_server, auth_page):
-    """The avatar tooltip carries the translated "signed in as" prefix, but it
-    is set imperatively (the avatar has no data-i18n* attribute), so a UI
-    language toggle must refresh it — otherwise it sticks in the old language."""
+    """The avatar tooltip is the translated "signed in as" prefix with the
+    login as its value: a UI language toggle redraws the prefix and keeps the
+    login — otherwise it sticks in the old language."""
     page = auth_page
     page.add_init_script("localStorage.setItem('sy_lang', 'en');")
     page.add_init_script("sessionStorage.setItem('sy_gh_state', 'st1');")
@@ -156,7 +158,7 @@ def test_avatar_tooltip_refreshes_on_language_toggle(auth_server, auth_page):
     page.click("#prefs-lang button[aria-pressed='false']")
     after = page.evaluate("document.getElementById('gh-avatar').title")
     assert after != before, "avatar tooltip must refresh on language toggle"
-    assert after == page.evaluate("t('auth.signed_in')") + " tester"
+    assert after == page.evaluate("t('auth.signed_in').plainText()") + " tester"
 
 
 def test_avatar_menu_signs_out(auth_server, auth_page):
@@ -168,6 +170,43 @@ def test_avatar_menu_signs_out(auth_server, auth_page):
     page.click(".sy-modal-btn.primary")  # confirm sign-out
     page.wait_for_selector("#gh-login-btn", state="visible", timeout=5000)
     assert page.evaluate("localStorage.getItem('sy_gh_token')") is None
+
+
+REVOKE_URL = EXCHANGE_URL.rsplit("/", 1)[0] + "/revoke"
+
+
+def _sign_in_then_out(page, auth_server, revoke_status, toast_key):
+    revoked = []
+
+    def revoke(route):
+        revoked.append(json.loads(route.request.post_data or "{}"))
+        route.fulfill(status=revoke_status, body="" if revoke_status == 204 else "{}")
+
+    page.route(REVOKE_URL, revoke)
+    page.add_init_script("sessionStorage.setItem('sy_gh_state', 'st1');")
+    page.goto(f"{auth_server}/index.html?code=c1&state=st1")
+    page.wait_for_selector("#gh-avatar", state="visible", timeout=10000)
+    page.click("#gh-avatar")
+    page.click(".sy-modal-btn.primary")  # confirm sign-out
+    page.wait_for_selector("#gh-login-btn", state="visible", timeout=5000)
+    page.wait_for_function(
+        "(k) => document.getElementById('toast').textContent === t(k).plainText()", arg=toast_key, timeout=5000
+    )
+    return revoked
+
+
+def test_sign_out_revokes_the_token_on_github(auth_server, auth_page):
+    """Clearing the browser alone leaves a token that never expires valid on
+    GitHub; sign-out hands it to the Worker to be revoked."""
+    revoked = _sign_in_then_out(auth_page, auth_server, 204, "auth.signed_out")
+    assert revoked == [{"token": "gho_e2e"}]
+    assert auth_page.evaluate("localStorage.getItem('sy_gh_token')") is None
+
+
+def test_a_failed_revoke_still_signs_out_and_says_the_token_lives_on(auth_server, auth_page):
+    revoked = _sign_in_then_out(auth_page, auth_server, 502, "auth.revoke_failed")
+    assert revoked == [{"token": "gho_e2e"}]
+    assert auth_page.evaluate("localStorage.getItem('sy_gh_token')") is None
 
 
 def test_invalid_state_does_not_sign_in(auth_server, auth_page):
@@ -186,7 +225,9 @@ def test_signed_out_default_shows_login_button(plain_server, browser):
     pg = ctx.new_page()
     _route_github(pg, plain_server)
     pg.goto(f"{plain_server}/index.html")
-    pg.wait_for_function("document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     assert pg.evaluate("getComputedStyle(document.getElementById('gh-login-btn')).display") != "none"
     assert pg.evaluate("getComputedStyle(document.getElementById('gh-avatar')).display") == "none"
     ctx.close()
@@ -240,7 +281,11 @@ def test_login_roundtrip_returns_to_the_page_the_user_left(hooks_only_server, br
     def authorize(route):
         q = parse_qs(urlparse(route.request.url).query)
         target = q["redirect_uri"][0] + "?code=c1&state=" + q["state"][0]
-        route.fulfill(status=302, headers={"Location": target})
+        # A page that moves on, not a 302: Playwright's WebKit cannot be handed
+        # a redirect status, and the app sees the same callback URL either way.
+        route.fulfill(
+            status=200, content_type="text/html", body=f"<script>location.replace({json.dumps(target)})</script>"
+        )
 
     pg.route("https://github.com/login/oauth/authorize*", authorize)
 
@@ -252,6 +297,49 @@ def test_login_roundtrip_returns_to_the_page_the_user_left(hooks_only_server, br
     assert pg.evaluate("localStorage.getItem('sy_gh_token')") == "gho_e2e"
     assert "repo=" in pg.url and "code=" not in pg.url
     assert pg.url.endswith(route_hash), f"login must return to the page the user left, got {pg.url}"
+    ctx.close()
+
+
+def test_login_binds_the_code_to_this_tab_with_pkce(hooks_only_server, browser):
+    """The authorize request carries an S256 challenge, and the exchange
+    sends the verifier it was derived from: GitHub redeems the code only with
+    it, so a code that leaks from the URL is no token on its own."""
+    import base64
+    import hashlib
+    from urllib.parse import parse_qs, urlparse
+
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    _route_github(pg, hooks_only_server)
+    seen = {}
+
+    def authorize(route):
+        q = parse_qs(urlparse(route.request.url).query)
+        seen["authorize"] = q
+        target = q["redirect_uri"][0] + "?code=c1&state=" + q["state"][0]
+        route.fulfill(
+            status=200, content_type="text/html", body=f"<script>location.replace({json.dumps(target)})</script>"
+        )
+
+    def exchange(route):
+        seen["exchange"] = json.loads(route.request.post_data or "{}")
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"token": "gho_e2e"}))
+
+    pg.route("https://github.com/login/oauth/authorize*", authorize)
+    pg.route(EXCHANGE_URL, exchange)
+    pg.goto(f"{hooks_only_server}/index.html?repo=sy-tools%2Fsy-subtitles")
+    pg.wait_for_selector("#gh-login-btn", state="visible", timeout=10000)
+    pg.click("#gh-login-btn")
+    pg.wait_for_selector("#gh-avatar", state="visible", timeout=10000)
+
+    q = seen["authorize"]
+    assert q.get("code_challenge_method") == ["S256"]
+    verifier = seen["exchange"].get("code_verifier", "")
+    assert len(verifier) >= 43
+    digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    assert q.get("code_challenge") == [digest]
+    assert seen["exchange"]["code"] == "c1"
+    assert pg.evaluate("sessionStorage.getItem('sy_gh_verifier')") is None, "the verifier is one-shot"
     ctx.close()
 
 
@@ -350,7 +438,7 @@ def test_readonly_user_gets_signed_out_ui_with_badge(auth_server, auth_page):
     _route_repo_permissions(page, False)
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
     # Avatar stays (still signed in), marked grayscale + badge.
     assert page.evaluate("getComputedStyle(document.getElementById('gh-avatar')).display") != "none"
     assert page.evaluate("document.getElementById('gh-avatar-wrap').classList.contains('gh-avatar--readonly')")
@@ -371,7 +459,7 @@ def test_write_access_return_clears_flag_and_restores_ui(auth_server, auth_page)
     _seed_session(page)
     page.add_init_script("localStorage.setItem('sy_gh_no_write', '1');")
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === null", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === null", timeout=10000)
     assert not page.evaluate("document.getElementById('gh-avatar-wrap').classList.contains('gh-avatar--readonly')")
     # With write access the signed-out fallback (data-gh-hide) is hidden again —
     # auto-sync takes over (v3 removed the standalone Create-PR button).
@@ -387,10 +475,10 @@ def test_integration_403_blames_missing_repo_access_not_the_app(auth_server, aut
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
     # Let the boot probe finish first so the toast assertion is race-free.
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
     page.evaluate("ghWriteError({status: 403, message: 'Resource not accessible by integration'})")
     page.wait_for_function(
-        "document.getElementById('toast').textContent === t('gh.no_repo_access')",
+        "() => document.getElementById('toast').textContent === t('gh.no_repo_access').plainText()",
         timeout=5000,
     )
     assert page.evaluate("localStorage.getItem('sy_gh_no_write')") == "1"
@@ -407,7 +495,7 @@ def test_signed_in_write_gets_enlightenment_marks(auth_server, auth_page):
     page = auth_page  # fixture default: push=true
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("document.body.classList.contains('gh-write')", timeout=10000)
+    page.wait_for_function("() => document.body.classList.contains('gh-write')", timeout=10000)
     assert page.evaluate("getComputedStyle(document.body, '::after').height") == "2px"
     assert page.evaluate("getComputedStyle(document.body, '::after').position") == "fixed"
     assert page.evaluate("getComputedStyle(document.body, '::after').pointerEvents") == "none"
@@ -420,7 +508,7 @@ def test_fullscreen_hides_the_dawn_thread(auth_server, auth_page):
     page = auth_page
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("document.body.classList.contains('gh-write')", timeout=10000)
+    page.wait_for_function("() => document.body.classList.contains('gh-write')", timeout=10000)
     page.evaluate("document.body.classList.add('sy-fs-active')")
     assert page.evaluate("getComputedStyle(document.body, '::after').content") == "none"
 
@@ -430,7 +518,9 @@ def test_signed_out_has_no_enlightenment_marks(plain_server, browser):
     pg = ctx.new_page()
     _route_github(pg, plain_server)
     pg.goto(f"{plain_server}/index.html")
-    pg.wait_for_function("document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     assert not pg.evaluate("document.body.classList.contains('gh-write')")
     assert pg.evaluate("getComputedStyle(document.body, '::after').content") == "none"
     ctx.close()
@@ -441,6 +531,43 @@ def test_readonly_session_has_no_enlightenment_marks(auth_server, auth_page):
     _route_repo_permissions(page, False)
     _seed_session(page)
     page.goto(f"{auth_server}/index.html")
-    page.wait_for_function("localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
+    page.wait_for_function("() => localStorage.getItem('sy_gh_no_write') === '1'", timeout=10000)
     assert not page.evaluate("document.body.classList.contains('gh-write')")
     assert page.evaluate("getComputedStyle(document.getElementById('gh-avatar')).boxShadow") == "none"
+
+
+# ---------------------------------------------------------------------------
+# Passphrase gate x sign-in: a viewer the repo permissions probe confirms as a
+# collaborator (push=true) is let through without the phrase; anyone else
+# signed in (push=false) still gets the prompt — signing in with an arbitrary
+# GitHub account must not open the gate.
+# ---------------------------------------------------------------------------
+
+GATE_TEST_HASH = "289fa9ee16cb75d517736c68cd7d9a646fde31efead2e17b59c3219bd1548f5f"
+GATED_HASH = "#/review/2001-01-01_Test-Talk"
+
+
+def _enable_gate(pg):
+    pg.add_init_script(f"window.__SY_GATE_HASH = '{GATE_TEST_HASH}';")
+
+
+def test_collaborator_deep_link_skips_passphrase(auth_server, auth_page):
+    page = auth_page  # fixture default: push=true
+    _seed_session(page)
+    _enable_gate(page)
+    page.goto(f"{auth_server}/index.html{GATED_HASH}")
+    page.wait_for_function(f"() => location.hash === '{GATED_HASH}'", timeout=10000)
+    page.wait_for_selector("#view-review.active", timeout=10000)
+    assert page.locator("#sy-gate-input").count() == 0
+    # Access is session-bound: it must not be written down as a phrase unlock.
+    assert page.evaluate("localStorage.getItem('sy_gate')") is None
+
+
+def test_signed_in_without_repo_access_still_prompts(auth_server, auth_page):
+    page = auth_page
+    _route_repo_permissions(page, False)
+    _seed_session(page)
+    _enable_gate(page)
+    page.goto(f"{auth_server}/index.html{GATED_HASH}")
+    page.wait_for_selector("#sy-gate-input", timeout=10000)
+    assert "active" not in page.locator("#view-review").get_attribute("class")

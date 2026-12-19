@@ -42,6 +42,7 @@ from urllib.parse import urlparse
 
 import pytest
 
+from tests.e2e_caret import caret_to_end
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
@@ -59,7 +60,7 @@ VIDEO_SLUG = "Test-Video"
 SYNC_TARGET = "transcript-uk"
 SYNC_BRANCH = f"sync/{LOGIN}/{TALK_ID}--{SYNC_TARGET}"
 STATE_PATH = f".review-sync/{TALK_ID}/{SYNC_TARGET}.json"
-REVIEW_KEY = f"review_{TALK_ID}"
+REVIEW_KEY = f"review_transcript_{TALK_ID}_uk"
 SYNC_BASE_KEY = f"sy_sync_base_{TALK_ID}__{SYNC_TARGET}"
 
 PR_NUMBER = 88
@@ -130,7 +131,7 @@ def server():
             "<head>",
             "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';"
             "window.__SY_GH_CLIENT_ID='Iv1.test';"
-            "window.__SY_GH_EXCHANGE_URL='https://oauth-exchange.test/exchange';</script>",
+            "window.__SY_GH_EXCHANGE_URL='https://sy-subtitles-oauth.sy-tools.workers.dev/exchange';</script>",
             1,
         )
         .encode("utf-8")
@@ -493,7 +494,7 @@ def _tab(ctx, calls, review_status, sync_opts=None, signed_in=True):
 
 def _open_review(pg, server):
     pg.goto(f"{server}{SPA_URL}#/review/{TALK_ID}")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
 
 
 def _wait_chip_synced(pg, timeout=10000):
@@ -510,7 +511,7 @@ def _wait_chip_synced(pg, timeout=10000):
 def _edit_first_review_cell(pg, appended):
     cell = pg.locator(".cell.uk .cell-text").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(appended)
     cell.press("Tab")  # blur -> engine.flushSoon() (1.5s coalesce)
 
@@ -621,8 +622,7 @@ def test_cross_device_pull_adopts_remote_edits_without_push(server, browser):
         timeout=10000,
     )
 
-    # Settle: no debounce is armed (no local edit), so nothing may push.
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert not _review_sync_puts(calls), "clean local state must not push"
     assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls")]
     assert not [c for c in calls if c["url"].endswith("/git/refs")]
@@ -738,7 +738,7 @@ def test_finalize_deletes_state_and_marks_ready(server, browser):
     _wait_chip_synced(pg)
     _click_dropdown_item(pg, FINALIZE_LABEL_RE)
     # finalize resolves -> success dialog (auto-confirmed) -> window.open(prUrl).
-    pg.wait_for_function("window.__opened.length > 0", timeout=10000)
+    pg.wait_for_function("() => window.__opened.length > 0", timeout=10000)
     assert pg.evaluate("window.__opened[0]") == PR_URL
 
     # State file removed on the sync branch.
@@ -837,7 +837,7 @@ def test_sync_chip_dropdown_opens_pr(server, browser):
     _wait_chip_synced(pg)
 
     _click_dropdown_item(pg, OPEN_PR_LABEL_RE)
-    pg.wait_for_function("window.__opened.length > 0", timeout=5000)
+    pg.wait_for_function("() => window.__opened.length > 0", timeout=5000)
     assert pg.evaluate("window.__opened[0]") == PR_URL
     ctx.close()
 
@@ -919,7 +919,7 @@ def test_torn_down_edits_stay_gone_when_github_still_serves_the_old_state_file(s
 
     with pg.expect_response(_is_state_file_read, timeout=10000):
         pg.reload()
-    pg.wait_for_function("document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
     pg.wait_for_timeout(500)
 
     assert "SYNCED123" not in pg.locator(".cell.uk .cell-text").first.inner_text()
@@ -944,7 +944,7 @@ def test_preview_edit_syncs_to_video_scoped_target(server, browser):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(" PREVIEWSYNC")
     cell.press("Tab")  # blur -> flushSoon
 
@@ -1022,7 +1022,7 @@ def _edit_preview_block_at(pg, seconds, appended):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").last
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(appended)
     cell.press("Tab")
 
@@ -1112,7 +1112,7 @@ def test_review_srt_edit_equal_to_the_loaded_srt_is_retired(server, browser):
     _seed_once(pg, {CANON_KEY: {"0": BLOCK0, "1": BLOCK1 + " ПРАВКА"}})
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length > 0", timeout=10000)
 
     assert _stored(pg, CANON_KEY) == {"1": BLOCK1 + " ПРАВКА"}
     assert pg.locator(".cell.uk.edited").count() == 1
@@ -1156,7 +1156,7 @@ def test_review_srt_rereading_an_srt_that_now_holds_a_synced_edit_arms_its_withd
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("(window.reviewState.ukBlocks || []).length > 0", timeout=10000)
+    pg.wait_for_function("() => (window.reviewState.ukBlocks || []).length > 0", timeout=10000)
     _edit_first_review_cell(pg, " NEWEDIT")
     _wait_chip_synced(pg)
     _main_now_reads_as_the_synced_edit(pg, sync_opts, calls, BLOCK0)
@@ -1203,7 +1203,7 @@ def test_edits_of_a_merged_pr_are_cleared_and_never_overwrite_what_main_has_now(
     _open_preview_in_edit_mode(pg, server)
 
     pg.wait_for_function("k => localStorage.getItem(k) === null", arg=CANON_KEY, timeout=10000)
-    pg.wait_for_function("document.querySelectorAll('.edit-item').length === 0", timeout=5000)
+    pg.wait_for_function("() => document.querySelectorAll('.edit-item').length === 0", timeout=5000)
     assert pg.locator("#sync-chip").is_hidden(), "a merged PR is not one 'in review'"
     assert calls == [], "opening the page writes nothing"
 
@@ -1311,6 +1311,14 @@ def test_transcript_edits_of_a_merged_pr_are_cleared_paragraph_by_paragraph(serv
 # ---------------------------------------------------------------------------
 
 
+def _no_push_coming(pg):
+    """Every push waits on `dirty`, and only a pull's reconcile sets it with no
+    edit behind it: once a pull has run to the end with `dirty` still false, no
+    push is coming. Waiting instead would have to outlast the 15 s debounce."""
+    info = pg.evaluate("async () => { await window.editSync.pull(true); return window.editSync.getInfo(); }")
+    assert info["dirty"] is False and info["status"] != "pending", info
+
+
 def _capture_in_fullscreen_at(pg, seconds):
     pg.evaluate(f"window._vimeoPlayer._currentTime = {seconds}; window.previewState.currentTime = {seconds};")
     pg.evaluate(
@@ -1343,7 +1351,7 @@ def test_a_row_captured_in_fullscreen_survives_a_reload_until_it_is_typed_into(s
 
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}
     assert pg.locator(".edit-item").count() == 1
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert len(_video_state_docs(calls)) == pushes, "nothing was retired, so nothing is pushed"
 
     _edit_preview_block_at(pg, 3, " ДОПИСАНО")
@@ -1358,7 +1366,7 @@ def test_a_placeholder_row_is_not_retired_by_the_review_srt_view(server, browser
     _seed_once(pg, {CANON_KEY: {"0": BLOCK0, "1": BLOCK1}, HELD_KEY: {"0": BLOCK0}})
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
 
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}, "block 1 has landed, block 0 is waiting to be typed into"
     assert _stored(pg, HELD_KEY) == {"0": BLOCK0}
@@ -1370,14 +1378,14 @@ def test_a_row_captured_on_another_device_is_not_swept_from_this_one(server, bro
     captured_elsewhere = {CANON_KEY: {"0": BLOCK0}, HELD_KEY: {"0": BLOCK0}}
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": captured_elsewhere})
     _open_preview_in_edit_mode(pg, server)
-    pg.wait_for_function("document.querySelectorAll('.edit-item').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.edit-item').length === 1", timeout=10000)
 
     assert pg.evaluate("loadSubtitleLang('uk')") is True
 
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}
     assert _stored(pg, HELD_KEY) == {"0": BLOCK0}
     assert pg.locator(".edit-item").count() == 1
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert not _review_sync_puts(calls), "the capture must not be taken off the other device's PR"
     ctx.close()
 
@@ -1411,12 +1419,12 @@ def test_switching_the_review_srt_language_retires_the_landed_edits_of_that_lang
     _seed_once(pg, {HI_CANON_KEY: {"0": "पहला उपशीर्षक", "1": "दूसरा, संपादित"}})
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("(window.reviewState.ukBlocks || []).length > 0", timeout=10000)
+    pg.wait_for_function("() => (window.reviewState.ukBlocks || []).length > 0", timeout=10000)
     assert _stored(pg, HI_CANON_KEY) == {"0": "पहला उपशीर्षक", "1": "दूसरा, संपादित"}, "uk is open, hi is untouched"
 
     pg.evaluate("SPA.switchSrtLang('right', 'hi')")
 
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
     assert _stored(pg, HI_CANON_KEY) == {"1": "दूसरा, संपादित"}
     ctx.close()
 
@@ -1433,7 +1441,7 @@ def test_review_srt_on_the_legacy_store_retires_nothing(server, browser):
     _refuse_canonical_store_writes(pg)
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
 
     assert pg.evaluate("window.reviewState._legacyEdits") is True
     assert _stored(pg, CANON_KEY) == {"1": BLOCK1}
@@ -1755,7 +1763,7 @@ def test_edit_chip_is_hidden_in_marker_mode(server, browser):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(" X")
     cell.press("Tab")  # blur -> flushSoon
     pg.wait_for_selector("#sync-chip", state="visible", timeout=5000)
@@ -1839,7 +1847,7 @@ def _open_index_recording_meta_reads(browser, server, signed_in):
     pg.on("request", on_request)
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_function(
-        "document.body.innerText.indexOf('Test Talk: Subtitle Preview') !== -1",
+        "() => document.body.innerText.indexOf('Test Talk: Subtitle Preview') !== -1",
         timeout=10000,
     )
     return ctx, reads

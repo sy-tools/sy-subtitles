@@ -6,16 +6,15 @@
 <title>SY Subtitles — Design System</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <!-- The SAME token + component sheets the app ships. This page cannot drift from
      the app: it is rendered by the very CSS it documents. -->
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
 <style>
   /* styleguide-only layout (not part of the app; kept minimal, on tokens) */
-  body { max-width: 1080px; margin: 0 auto; padding: var(--space-7); }
+  /* The reading column keeps the 1080px it always had; the contents column is added beside it. */
+  :root { --sg-nav: 220px; --sg-bar: 45px; }
+  body { max-width: calc(1080px + var(--sg-nav) + var(--space-8)); margin: 0 auto; padding: 0 var(--space-7) var(--space-7); }
   h1 { font-family: var(--f-serif); font-weight: 400; font-size: var(--text-display); margin-bottom: var(--space-2); }
   h2 { font-family: var(--f-serif); font-weight: 400; font-size: var(--text-2xl); color: var(--fg2);
        margin: var(--space-8) 0 var(--space-4); border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); }
@@ -36,23 +35,123 @@
   .sg-radius { width: 72px; height: 48px; background: var(--bg4); border: 1px solid var(--border3); display: inline-flex; align-items: center; justify-content: center; font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg4); }
   .sg-shadow { width: 120px; height: 60px; background: var(--bg2); border-radius: var(--radius-lg); display: inline-flex; align-items: center; justify-content: center; font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); }
   .sg-card { max-width: 520px; }
+  /* An example header stays in the flow: sticky, it would ride down this page. */
+  .view-header[data-sg-phone] { position: static; }
+  /* Outline, not border: the frame's width is the phone's viewport to the pixel. */
+  .sg-phone { display: block; border: 0; outline: 1px solid var(--border); margin: 0 0 var(--space-6); }
   code { font-family: var(--f-mono); font-size: 0.9em; background: var(--bg3); padding: 1px 5px; border-radius: var(--radius-sm); color: var(--fg3); }
+
+  /* ── Page navigation: contents column, groups, folding sections ───────── */
+  .sg-main { min-width: 0; padding-top: var(--space-7); }
+  .sg-nav-open { margin-right: auto; }
+  .sg-toolbar__label, #sg-theme { display: none; }
+  /* Narrow: the contents are a popover — the browser's own, so Esc, a tap outside
+     and the top layer come with it — opened as a sheet under the toolbar. `display`
+     is left alone here: closed, it is the browser that hides it. */
+  .sg-nav { position: fixed; inset: var(--sg-bar) 0 0 0; width: auto; height: auto; margin: 0; border: 0;
+            border-top: 1px solid var(--border); padding: 0 var(--space-7) var(--space-8);
+            overflow-y: auto; background: var(--bg); color: var(--fg); }
+  /* The filter and the fold buttons stay put while the list scrolls under them. */
+  .sg-nav__tools { position: sticky; top: 0; z-index: 1; padding: var(--space-5) 0 var(--space-3); background: var(--bg); }
+  /* Wide: the same element is a column that is always there. */
+  @media (min-width: 1000px) {
+    .sg-layout { display: grid; grid-template-columns: var(--sg-nav) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+    .sg-nav-open { display: none; }
+    .sg-toolbar__label, #sg-theme { display: inline; }
+    .sg-nav { display: block; position: sticky; inset: auto; top: var(--sg-bar); max-height: calc(100vh - var(--sg-bar));
+              border: 0; padding: 0 var(--space-2) var(--space-7) 2px; background: none; color: inherit; }
+    .sg-nav__tools { padding-top: var(--space-7); }
+  }
+  .sg-nav__fold { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+  .sg-nav__count { margin-top: var(--space-2); font-family: var(--f-mono); font-size: var(--text-2xs); color: var(--fg5); }
+  .sg-nav__count:empty { display: none; }
+  .sg-nav__label { margin: var(--space-4) 0 var(--space-2); font-family: var(--f-mono); text-transform: uppercase;
+                   letter-spacing: 0.1em; font-size: var(--text-2xs); color: var(--fg5); }
+  .sg-nav ul { list-style: none; }
+  .sg-nav li a { display: block; padding: 3px var(--space-3); border-left: 2px solid var(--border);
+                 font-family: var(--f-sans); font-size: var(--text-base); line-height: 1.4; color: var(--fg3); }
+  .sg-nav li a:hover { background: var(--bg3); color: var(--fg); text-decoration: none; }
+  .sg-nav li a[aria-current] { border-left-color: var(--link); background: var(--bg2); color: var(--fg); }
+  .sg-nav li a code { background: none; padding: 0; color: var(--fg5); }
+  .sg-nav [hidden], .sg-group[hidden], .sg-section[hidden] { display: none; }
+
+  .sg-group { margin-top: var(--space-8); }
+  .sg-group::before { content: attr(aria-label); display: block; padding-top: var(--space-3); border-top: 1px solid var(--border3);
+                      font-family: var(--f-mono); text-transform: uppercase; letter-spacing: 0.16em;
+                      font-size: var(--text-xs); color: var(--link); }
+  .sg-section { margin-top: var(--space-8); scroll-margin-top: calc(var(--sg-bar) + var(--space-4)); }
+  .sg-group > .sg-section:first-of-type { margin-top: var(--space-5); }
+  .sg-section:not([open]) { margin-top: var(--space-3); }
+  .sg-section[open] + .sg-section { margin-top: var(--space-8); }
+  .sg-section > summary { display: flex; margin-bottom: var(--space-4); list-style: none; cursor: pointer; }
+  .sg-section:not([open]) > summary { margin-bottom: 0; }
+  .sg-section > summary::-webkit-details-marker { display: none; }
+  .sg-section > summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .sg-section > summary > h2 { flex: 1; margin: 0; }
+  .sg-section > summary:hover > h2 { color: var(--fg); }
+  /* The fold mark hangs in the gutter, so a heading still starts where its section's content does. */
+  .sg-section > summary::before { content: ""; position: absolute; left: -17px; top: 9px; width: 7px; height: 7px;
+                                  border-right: 1.5px solid var(--fg5); border-bottom: 1.5px solid var(--fg5);
+                                  transform: rotate(-45deg); transition: transform 0.15s; }
+  .sg-section[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+  @media (prefers-reduced-motion: reduce) { .sg-section > summary::before { transition: none; } }
+  /* The examples were written as children of the app's <body>: a column flex box whose
+     children are each positioned. A section's content is laid out the same way, so an
+     example renders as it did before the sections folded. :where() keeps the rule as
+     weak as the `body > *` it stands in for. */
+  .sg-section::details-content { display: flex; flex-direction: column; }
+  :where(.sg-section) > :not(html) { position: relative; z-index: 1; }
+
+  @media (max-width: 999px) {
+    .sg-nav li a { display: flex; align-items: center; min-height: var(--touch-min); font-size: var(--text-lg); }
+    .sg-nav__fold .btn { min-height: var(--touch-min); flex: 1; }
+    /* A phone frame is a phone wide: it starts at the screen's edge instead of
+       running off the other one, and is never wider than the screen it is read on. */
+    .sg-phone { margin-left: calc(-1 * var(--space-7)); max-width: 100vw; }
+  }
+  @media print {
+    .sg-toolbar, .sg-nav { display: none; }
+    .sg-layout { display: block; }
+    .sg-section::details-content { content-visibility: visible; }
+  }
 </style>
 </head>
 <body>
 <div class="sg-toolbar">
-  <strong style="font-family:var(--f-serif);font-size:var(--text-lg)">Theme</strong>
-  <button class="btn btn--sm" onclick="setTheme('auto')">Auto</button>
-  <button class="btn btn--sm" onclick="setTheme('light')">Light</button>
-  <button class="btn btn--sm" onclick="setTheme('dark')">Dark</button>
+  <button class="btn btn--sm sg-nav-open" popovertarget="sg-nav">Contents</button>
+  <strong class="sg-toolbar__label" style="font-family:var(--f-serif);font-size:var(--text-lg)">Theme</strong>
+  <button class="btn btn--sm" data-sg-theme="auto">Auto</button>
+  <button class="btn btn--sm" data-sg-theme="light">Light</button>
+  <button class="btn btn--sm" data-sg-theme="dark">Dark</button>
   <span id="sg-theme" style="font-family:var(--f-mono);font-size:var(--text-xs);color:var(--fg5)"></span>
 </div>
 
+<div class="sg-layout">
+<nav class="sg-nav" id="sg-nav" aria-label="Contents" popover>
+  <div class="sg-nav__tools">
+    <input class="input compact" type="search" id="sg-filter" placeholder="Filter: a name, a class, a token" aria-label="Filter sections" autocomplete="off">
+    <p class="sg-nav__count" id="sg-filter-count" aria-live="polite"></p>
+    <div class="sg-nav__fold">
+      <button class="btn btn--sm btn--ghost" data-sg-fold="closed">Collapse all</button>
+      <button class="btn btn--sm btn--ghost" data-sg-fold="open">Expand all</button>
+    </div>
+  </div>
+  <div id="sg-toc"></div>
+</nav>
+<main class="sg-main">
 <h1>SY Subtitles — Design System</h1>
 <p class="lede">The tokens and components every screen is built from. Rendered by the same
 <code>tokens.css</code> + <code>components.css</code> the app ships, so it can't drift.</p>
 
-<h2>Palette</h2>
+<!-- Adding a section: put a <details class="sg-section" id="…" open> holding
+     <summary><h2>Title</h2></summary> inside the group it belongs to. That is all:
+     the contents column, the filter and the deep link are built from it.
+     tests/test_styleguide_sections.py holds the shape. -->
+
+<section class="sg-group" aria-label="Foundations">
+
+<details class="sg-section" id="palette" open>
+<summary><h2>Palette</h2></summary>
 <p style="color:var(--fg4)">Semantic tokens — reference them via <code>var(--token)</code>, never a raw hex.</p>
 <h3>Surfaces &amp; ink</h3>
 <div class="sg-swatches" id="sw-neutral"></div>
@@ -60,28 +159,46 @@
 <div class="sg-swatches" id="sw-accent"></div>
 <h3>Semantic zones (primary / issue / danger / cells)</h3>
 <div class="sg-swatches" id="sw-semantic"></div>
+</details>
 
-<h2>Typography</h2>
+<details class="sg-section" id="typography" open>
+<summary><h2>Typography</h2></summary>
 <p style="font-family:var(--f-serif);font-size:var(--text-2xl);color:var(--fg)">Fraunces — serif, for titles &amp; reading text</p>
 <p style="font-family:var(--f-sans);font-size:var(--text-md)">Inter — sans, for UI chrome and controls</p>
 <p style="font-family:var(--f-mono);font-size:var(--text-base);color:var(--fg4)">JetBrains Mono — mono, for codes, dates, labels</p>
 <h3>Size scale</h3>
 <div id="type-scale"></div>
+</details>
 
-<h2>Spacing</h2>
+<details class="sg-section" id="spacing" open>
+<summary><h2>Spacing</h2></summary>
 <div id="space-scale"></div>
+<h3>Touch target</h3>
+<p><code>--touch-min</code> is the least height a control answers over on a phone. A control may look
+smaller — a 26px link, a thin drag strip — as long as a tap anywhere across this height still lands on it.</p>
+<div id="touch-scale"></div>
+</details>
 
-<h2>Radius</h2>
+<details class="sg-section" id="radius" open>
+<summary><h2>Radius</h2></summary>
 <div class="sg-row" id="radius-scale"></div>
+</details>
 
-<h2>Elevation</h2>
+<details class="sg-section" id="elevation" open>
+<summary><h2>Elevation</h2></summary>
 <div class="sg-row">
   <div class="sg-shadow" style="box-shadow:var(--shadow-sm)">--shadow-sm</div>
   <div class="sg-shadow" style="box-shadow:var(--shadow-md)">--shadow-md</div>
   <div class="sg-shadow" style="box-shadow:var(--shadow-lg)">--shadow-lg</div>
 </div>
+</details>
 
-<h2>Buttons</h2>
+</section>
+
+<section class="sg-group" aria-label="Building blocks">
+
+<details class="sg-section" id="buttons" open>
+<summary><h2>Buttons</h2></summary>
 <p style="color:var(--fg4)"><code>&lt;button class="btn btn--primary"&gt;</code></p>
 <h3>Variants</h3>
 <div class="sg-row">
@@ -101,7 +218,7 @@
 <div class="sg-row">
   <button class="btn btn--primary">Rest</button>
   <button class="btn btn--primary" disabled>Disabled</button>
-  <button class="btn btn--primary" autofocus>Focus (tab to me)</button>
+  <button class="btn btn--primary" id="sg-focus-example">Focus (tab to me)</button>
 </div>
 <h3>Working (<code>.btn--busy</code>)</h3>
 <p style="color:var(--fg4)">For an action whose wait is real — the signed-in write flows run a
@@ -132,8 +249,10 @@ name lives on the button (<code>aria-label</code>), so nothing is lost. Stroke S
 emoji: emoji render as someone else's artwork and ignore the theme. The glyph below comes
 from the real <code>exportIconSvg()</code>, so it cannot drift from the app.</p>
 <div class="sg-row" id="sg-icon-buttons"></div>
+</details>
 
-<h2>Controls</h2>
+<details class="sg-section" id="controls" open>
+<summary><h2>Controls</h2></summary>
 <div class="sg-row" style="max-width:420px;flex-direction:column;align-items:stretch">
   <input class="input" placeholder="Text input (.input)">
   <select class="select-chip"><option>Styled select (.select-chip)</option><option>Two</option></select>
@@ -148,7 +267,7 @@ synced or built at all.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;max-width:560px">
   <label><span style="color:var(--fg4);font-size:13px;">Video title</span>
     <input class="input compact" type="text" value="Guru Puja" style="margin-top:4px"></label>
-  <label><span style="color:var(--fg4);font-size:13px;">Vimeo URL</span>
+  <label><span style="color:var(--fg4);font-size:13px;">Video URL</span>
     <input class="input compact" type="url" value="https://vimeo.com/…" style="margin-top:4px"></label>
   <label><span style="color:var(--fg4);font-size:13px;">Sync</span>
     <select class="input compact" style="margin-top:4px">
@@ -157,7 +276,226 @@ synced or built at all.</p>
     </select></label>
 </div>
 
-<h2>Preferences menu</h2>
+<h3>Field error (<code>.field-error</code>)</h3>
+<p>A value the form cannot accept: the field takes <code>aria-invalid="true"</code> (a
+<code>--danger-border</code> outline) and a <code>.field-error</code> line under the row says
+why. The line is the message — the border only points at the field. Here, a video link that is
+neither a Vimeo nor a YouTube link the app can store; the add-talk form shows no
+<code>meta.yaml</code> preview and keeps <em>Create PR</em> disabled until it is fixed.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;max-width:560px">
+  <label><span style="color:var(--fg4);font-size:13px;">Video title</span>
+    <input class="input compact" type="text" value="Guru Puja" style="margin-top:4px"></label>
+  <label><span style="color:var(--fg4);font-size:13px;">Video URL</span>
+    <input class="input compact" type="url" aria-invalid="true" value="https://www.youtube.com/live/…" style="margin-top:4px"></label>
+  <div class="field-error" role="alert" style="grid-column:1/-1">This link is not recognised. Use a Vimeo link (vimeo.com/…) or a YouTube link (youtube.com/watch?v=… or youtu.be/…).</div>
+</div>
+<p>A message may carry a link — underlined, in the message's own colour — to what resolves it:
+here, the talk an amruta.org page already has.</p>
+<div style="max-width:560px">
+  <label style="display:block;margin-bottom:12px"><span style="color:var(--fg4);font-size:13px;">amruta.org URL</span>
+    <input class="input compact" type="url" aria-invalid="true" value="https://www.amruta.org/uk/2001/07/29/shri-krishna-puja-new-york-2001/" style="margin-top:4px"></label>
+  <div class="field-error" role="alert" style="margin:-8px 0 12px">A talk from this amruta.org page is already here: <a href="#">Shri Krishna Puja: Ananya Bhakti</a>. Work on it: a second talk for the same page will not be accepted.</div>
+</div>
+</details>
+
+<details class="sg-section" id="badges" open>
+<summary><h2>Badges</h2></summary>
+<div class="sg-row">
+  <span class="review-badge needs-review">needs review</span>
+  <span class="review-badge in-review">in review</span>
+  <span class="review-badge approved">approved</span>
+  <span class="review-badge in-progress">in progress</span>
+</div>
+</details>
+
+<details class="sg-section" id="spinner" open>
+<summary><h2>Spinner</h2></summary>
+<p style="color:var(--fg4)">The short wait nothing can measure: one request of unknown length.
+Anything with a measurable end gets a track instead. It is a <code>role="status"</code> with a
+label, so the wait is announced as well as drawn, and under reduced motion it slows rather than
+stops — a ring standing still reads as a stuck one. Standalone it is a block, as below; inside a
+heading it becomes an inline ring sized in <code>em</code> of that line and pinned inside its
+box, so appearing and vanishing moves nothing (see <em>Videos already created</em> above).</p>
+<div class="sg-row"><div class="spinner" role="status" aria-label="Loading"></div></div>
+</details>
+
+<details class="sg-section" id="floating-panel" open>
+<summary><h2>Floating panel</h2></summary>
+<p style="color:var(--fg4)">A small tool window over the page that does <strong>not</strong> block
+it — no backdrop, no <code>aria-modal</code> — for work that needs the page underneath: the
+fragment panel sits over the player the reviewer keeps using to find the fragment's boundaries.
+It is dragged by its head (<code>touch-action: none</code>, so a touch drag moves the panel, not
+the page) and clamped to the viewport, so the head can never be dragged out of reach. It sits on
+<code>--z-overlay</code>, above the dropdowns and below the modal layer, so a confirm it raises
+lands on top of it, and it leaves with the other controls in fullscreen. Because the export
+menu lives in the sticky header's stacking context and cannot rise above it, the panel steps
+aside — left of the menu, else below it — whenever the menu or its choices open underneath. Its fields read times
+at millisecond precision in tabular digits.</p>
+<div id="sg-float-panel" style="position: relative; height: 260px"></div>
+</details>
+
+<details class="sg-section" id="app-loader" open>
+<summary><h2>App loader</h2></summary>
+<p style="color:var(--fg4)">The boot state of a view: <code>.app-loader</code> centres the app's
+own mark in the empty screen, breathing, with vibration rings radiating out of it on
+<code>--aura</code>. It replaced a bare left-aligned "Loading…" line, which read as a glitch
+rather than as the app waking up.</p>
+<p style="color:var(--fg4)">Half of the component is not CSS. <strong>When</strong> it may be
+seen lives in <code>js/boot_loader.js</code>: a show is delayed
+(<code>LOADER_SHOW_DELAY_MS</code>) so a warm cache never flashes it, and a mark that did
+appear is held (<code>LOADER_MIN_VISIBLE_MS</code>) so it cannot blink out. Leaving goes
+through <code>.app-loader--out</code>, and the content that arrives rises in on
+<code>.sy-enter</code>. Under <code>prefers-reduced-motion</code> the rings stop travelling
+but stay drawn — they are what says "working" rather than "stuck".</p>
+<p style="color:var(--fg4)">A failed load reuses the same frame with
+<code>.status-error</code>: the mark goes, the message stays, and an
+<code>.app-loader__retry</code> button, present but hidden while loading, appears to ask
+again. One home for "not the content yet", so there is no second place to keep in sync.</p>
+<!-- min-height is overridden here only so both states fit the catalog page; in
+     the app the loader claims 62vh and centres in the empty view. -->
+<div class="sg-row" style="align-items:stretch;gap:var(--space-5)">
+  <div style="flex:1 1 260px;border:1px solid var(--border2);border-radius:var(--radius-xl);background:var(--bg)">
+    <div class="app-loader" style="min-height:220px">
+      <span class="app-loader__mark" aria-hidden="true">
+        <span class="app-loader__ring"></span>
+        <span class="app-loader__ring"></span>
+        <span class="app-loader__ring"></span>
+        <img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96">
+      </span>
+      <p class="app-loader__caption">Завантаження...</p>
+    </div>
+  </div>
+  <div style="flex:1 1 260px;border:1px solid var(--border2);border-radius:var(--radius-xl);background:var(--bg)">
+    <div class="app-loader status-error" style="min-height:220px">
+      <span class="app-loader__mark" aria-hidden="true">
+        <span class="app-loader__ring"></span>
+        <span class="app-loader__ring"></span>
+        <span class="app-loader__ring"></span>
+        <img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96">
+      </span>
+      <p class="app-loader__caption">Не вдалося завантажити список промов: Load failed</p>
+      <button type="button" class="btn btn--sm app-loader__retry">Спробувати ще раз</button>
+    </div>
+  </div>
+</div>
+</details>
+
+</section>
+
+<section class="sg-group" aria-label="App bar">
+
+<details class="sg-section" id="talk-nav" open>
+<summary><h2>Talk nav in the app bar (<code>.talk-nav</code>)</h2></summary>
+<p>On a talk's preview and review screens only, the middle of the thin app bar holds
+<code>.talk-nav</code>. The <code>.talk-nav__switch</code> moves between the two screens of the
+same talk: the screen you are on is <code>aria-current="page"</code> and has no link, the other
+is a link that carries the player's position across. It offers only what the talk's index card
+offers, and is hidden when there is nothing to switch to. Beside it,
+<code>.talk-nav__amruta</code> is the talk's page on amruta.org (the card's date-and-arrow link),
+shown only when the talk has one. The bar takes <code>.freshness-bar--talk</code> while the nav
+is shown, which centres it; the bar's height does not change. Below 600px the date drops and the
+arrow alone stays, and so does the "Updated" text — the switcher keeps its place. On a phone no
+control in the bar breaks its own text (that would grow the bar a row and push every sticky header down);
+the room comes from the bar's edges, which take the view headers' gutter, and at 360px and under from
+tighter spacing between the controls, so the bar stays one row down to 320px. Each side of the bar is a
+<code>.freshness-bar__side</code>.</p>
+<div class="freshness-bar--talk" style="background:var(--bg2);border:1px solid var(--border);padding:4px 20px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--fg6);font-family:var(--f-mono)">
+  <div class="freshness-bar__side" style="flex:1 1 0"><button class="branch-btn">main &#x25BE;</button></div>
+  <nav class="talk-nav" aria-label="Preview or review the talk">
+    <span class="talk-nav__switch"><a class="talk-nav__item" href="#">Preview</a><a class="talk-nav__item" aria-current="page">Review</a></span>
+    <a class="talk-nav__amruta" href="#" title="Open on amruta.org"><span class="talk-nav__date">1993-07-04</span> &#x2197;</a>
+  </nav>
+  <div class="freshness-bar__side" style="flex:1 1 0;justify-content:flex-end"><span style="font-style:italic;font-family:var(--f-serif)">Updated: 5 min ago</span></div>
+</div>
+</details>
+
+<details class="sg-section" id="refresh" open>
+<summary><h2>Refresh in the app bar (<code>.refresh-btn</code>)</h2></summary>
+<p>The ↻ beside "Updated" fetches the tree and the statuses again, and reloads the page
+when a newer app has been deployed. The refresh stays the user's to make: every 15 minutes,
+while the page is in view, the app only asks whether a click would bring anything (a newer
+commit on the branch, or a deploy newer than the page) and then marks the button
+<code>.refresh-btn--fresh</code>, with "A fresh update is available" as its title; the
+accessible name stays the action and carries the news after it. A check that cannot reach
+GitHub or the site leaves the mark as it was. A click takes the mark away.</p>
+<div class="sg-row" style="font-size:11px;font-family:var(--f-mono)">
+  <button class="refresh-btn" title="Check for updates" aria-label="Check for updates">&#x21bb;</button>
+  <button class="refresh-btn refresh-btn--fresh" title="A fresh update is available" aria-label="Check for updates — a fresh update is available">&#x21bb;</button>
+</div>
+</details>
+
+<details class="sg-section" id="view-header" open>
+<summary><h2>View header (<code>.view-header</code>)</h2></summary>
+<p>The bar every view opens with, sticky under the app bar: <code>&lt;div class="header view-header"&gt;</code>,
+built from four slots and nothing else. <code>h1.view-header__title</code> holds the way home
+(<code>.nav-back</code>: an arrow and a <code>.nav-back__label</code>), a <code>.nav-sep</code>, the name
+(<code>.view-header__name</code>) and, where one of several things is open, the select that picks it
+(<code>.view-header__pick</code>).
+<code>.view-header__aside</code> is one short action that belongs beside the title — a
+<code>.view-header__link</code>; <code>.view-header__mode</code> a segmented switch;
+<code>.header-actions</code> the view's buttons.</p>
+<p>A new view writes this markup and brings no header CSS of its own: the phone layout comes with the slots.
+<code>tests/test_view_header_contract.py</code> refuses a view that opens with anything else, and
+<code>tests/test_spa_phone_headers.py</code> measures every route at 390px in both languages.</p>
+<p>On a wide screen it is one row. At 768px and under it is two: the title row, <code>--touch-min</code> high,
+where the way home is its arrow alone (the word stays the link's name) and the name is cut to one line; then the
+switch and the actions on a row they share — a third row only where the actions do not fit on one. Each
+example is drawn a second time in a frame 390px wide, by the same two stylesheets — a media query answers to the
+viewport it is in, so a phone layout cannot be shown in this page itself.</p>
+
+<h3>A name and one action beside it</h3>
+<div class="header view-header" data-sg-phone>
+  <h1 class="view-header__title"><span class="view-header__name">SY Subtitles</span></h1>
+  <div class="view-header__aside"><a href="#" class="view-header__link">+ Додати</a></div>
+</div>
+
+<h3>A way home and a name</h3>
+<div class="header view-header" data-sg-phone>
+  <h1 class="view-header__title"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Додати промову</span></h1>
+</div>
+
+<h3>A pick that narrows the name, a switch and actions</h3>
+<p>Beside the name the pick keeps its own width, up to two fifths of the row, and the name is cut to what is left.
+The part of the name that only says what is picked is a <code>.view-header__picked</code>: while the pick shows,
+the title is <code>.has-pick</code> (<code>setHeaderPick</code> in <code>js/view_header.js</code> keeps the mark)
+and on a phone that part is left to the pick. With nothing to pick the name says it in full.</p>
+<p>A header that holds a switch says so, <code>.view-header--switch</code>: on a wide screen the switch then stands
+in the middle of the bar, between two columns of one width, and stays there while the title and the buttons beside
+it change. On a phone its segments keep their size next to buttons that grow to <code>--touch-min</code>.</p>
+<div class="header view-header view-header--switch" data-sg-phone>
+  <h1 class="view-header__title has-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Shri Mahakali Puja: Let us get very powerful<span class="view-header__picked"> — Puja Talk, Germany</span></span>
+    <select class="select-chip view-header__pick"><option>Puja Talk, Germany</option><option>Evening Program</option></select>
+  </h1>
+  <div class="view-header__mode preview-mode-toggle" role="group"><button type="button" class="chip active">Редагування</button><button type="button" class="chip">Маркери</button></div>
+  <div class="header-actions"><button type="button" class="btn">Копіювати все</button></div>
+</div>
+
+<h3>A switch and the one action of a signed-in session</h3>
+<p>The preview as a reviewer with write access has it: the switch and the export button (see "Export menu")
+share the second row, so the whole header is two.</p>
+<div class="header view-header view-header--switch" data-sg-phone>
+  <h1 class="view-header__title"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Guru Puja: The State of Guru<span class="view-header__picked"> — Puja Talk</span></span></h1>
+  <div class="view-header__mode preview-mode-toggle" role="group"><button type="button" class="chip active">Редагування</button><button type="button" class="chip">Маркери</button></div>
+  <div class="header-actions"><span class="export-pop"><button type="button" class="btn btn--icon" aria-label="Download" data-sg-export-icon></button></span></div>
+</div>
+
+<h3>A pick whose chosen option says the name again</h3>
+<p>An option may spell the name out itself — the review's "<em>talk</em> [transcript]" — or name something else,
+as its "<em>video</em> [subtitles]" does. The first kind carries <code>data-repeats-name</code>, and while one of
+them is the chosen option the title is <code>.named-by-pick</code> (<code>setHeaderPick</code> and
+<code>markHeaderPick</code> in <code>js/view_header.js</code> keep the mark): on a phone the name then gives its
+place to the pick, which has the row. With another option chosen, or nothing to pick, the name is there as in the
+example above.</p>
+<div class="header view-header" data-sg-phone>
+  <h1 class="view-header__title named-by-pick"><a href="#" class="nav-back"><span aria-hidden="true">&larr;</span> <span class="nav-back__label">Головна</span></a> <span class="nav-sep">&middot;</span> <span class="view-header__name">Birthday Puja: Satya Yuga</span>
+    <select class="select-chip view-header__pick"><option data-repeats-name>Birthday Puja: Satya Yuga [транскрипт]</option><option>Birthday Puja CAM1 [субтитри]</option></select>
+  </h1>
+  <div class="header-actions"><button type="button" class="btn">&#x25B6; Показати відео</button><button type="button" class="btn btn--issue">Створити Issue</button></div>
+</div>
+</details>
+
+<details class="sg-section" id="preferences-menu" open>
+<summary><h2>Preferences menu</h2></summary>
 <p>One home for the settings that follow the user across every view. The trigger
 (<code>.prefs-trigger</code>) sits in the header row; the panel (<code>.prefs-menu</code>) is
 anchored to it and right-aligned, since it opens at the right edge of the window. It is shown
@@ -174,6 +512,9 @@ someone goes when something is hard to see.</p>
 it off (<code>.expert-flag</code>) — the gear looks identical in both states, so
 without it someone who left expert mode on has no cue why their screen differs.
 Quiet on purpose: it states a fact, it is not something to act on.</p>
+<p>The last row does something instead of holding a setting (<code>.prefs-action</code>): a
+real <code>&lt;button&gt;</code>, reset to read as one more row, with hover as the cue that it
+acts. Here it opens the video tutorials sheet over the current view.</p>
 <div class="sg-row" style="align-items:flex-start;gap:24px">
   <span class="expert-flag">Expert mode</span>
   <button class="prefs-trigger" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></button>
@@ -194,10 +535,279 @@ Quiet on purpose: it states a fact, it is not something to act on.</p>
       <span class="prefs-row__label">Expert mode</span>
       <span class="prefs-switch"><input type="checkbox" checked></span>
     </label>
+    <button type="button" class="prefs-row prefs-action">
+      <span class="prefs-row__label">Video tutorials</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg>
+    </button>
+  </div>
+</div>
+</details>
+
+<details class="sg-section" id="sync-status" open>
+<summary><h2>Sync status</h2></summary>
+<p style="color:var(--fg4)">The <code>.sync-cloud</code> chip — one elegant cloud, three tones. Blue
+<em>progress</em> (two sync arrows), green when <em>synced</em>, red on <em>error</em>.
+The edit + marker chips both use it; glyphs come from <code>syncCloudSvg()</code>, so this
+catalog can't drift from the app.</p>
+<div class="sg-row" id="sync-clouds" style="gap:var(--space-6)"></div>
+</details>
+
+<details class="sg-section" id="enlightenment-marks" open>
+<summary><h2>Enlightenment marks (signed-in)</h2></summary>
+<p style="color:var(--fg4)">A write-access session carries <code>body.gh-write</code> (toggled by
+<code>updateAuthUI</code>): a 2px <em>dawn thread</em> across the top of the viewport
+(<code>body.gh-write::after</code>, tokens <code>--aura</code>/<code>--aura-core</code>) and a warm
+<em>aura</em> around the header avatar. Read-only and signed-out sessions carry neither.
+Toggle it live on this page:</p>
+<button id="sg-gh-write" class="btn btn--sm">Signed-in (write) — OFF</button>
+<div class="gh-avatar-wrap" style="display:inline-block;position:relative;margin-left:var(--space-4);vertical-align:middle;">
+  <img id="gh-avatar" alt="demo avatar" src="icon.png" style="width:26px;height:26px;border-radius:50%;">
+</div>
+</details>
+
+</section>
+
+<section class="sg-group" aria-label="Talk list">
+
+<details class="sg-section" id="stat-strip" open>
+<summary><h2>Stat strip (<code>.stats-bar</code>)</h2></summary>
+<p>The index's filter: one <code>.stat-card</code> per group of talks — a number over a label, tinted by
+<code>.info</code>, <code>.warn</code> or <code>.good</code>, with <code>.active</code> (and
+<code>aria-pressed="true"</code>) on the one applied. Each is a <code>&lt;button&gt;</code>, so the keyboard reaches it
+and Enter or Space applies it; it is styled to look like the tile it always was. A
+visitor has three, a reviewer a fourth for their own talks, expert mode five, and an operator one per stage:
+nine.</p>
+<p>On a phone the cards are compact and each row's cards fill it — all but the last card, which keeps its own
+width, so that one left alone on the last row does not stretch across it. None is narrower than
+<code>--touch-min</code>: each is a filter to tap. They share a row while they fit and wrap when they do not, and
+never scroll sideways: a filter out of sight is one nobody knows is there. The frames carry the index's 20px
+gutters, so a row breaks here where it breaks in the app.</p>
+<h3>A visitor's three</h3>
+<div data-sg-phone style="padding:0 var(--space-6)">
+  <div class="stats-bar">
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">136</span><span class="label">Всі</span></button>
+    <button type="button" class="stat-card warn active" aria-pressed="true"><span class="num">122</span><span class="label">Потребує перевірки</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">14</span><span class="label">На перевірці</span></button>
+  </div>
+</div>
+<h3>An operator's nine</h3>
+<div data-sg-phone style="padding:0 var(--space-6)">
+  <div class="stats-bar">
+    <button type="button" class="stat-card info active" aria-pressed="true"><span class="num">161</span><span class="label">Усі</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">4</span><span class="label">Нові</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">2</span><span class="label">Пайплайн</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">21</span><span class="label">У перекладача</span></button>
+    <button type="button" class="stat-card info" aria-pressed="false"><span class="num">3</span><span class="label">Рев’ю PR</span></button>
+    <button type="button" class="stat-card warn" aria-pressed="false"><span class="num">5</span><span class="label">QA</span></button>
+    <button type="button" class="stat-card warn" aria-pressed="false"><span class="num">2</span><span class="label">До відправки</span></button>
+    <button type="button" class="stat-card good" aria-pressed="false"><span class="num">124</span><span class="label">Надіслано до Amruta</span></button>
+    <button type="button" class="stat-card warn" aria-pressed="false"><span class="num">1</span><span class="label">Потребує уваги</span></button>
+  </div>
+</div>
+</details>
+
+<details class="sg-section" id="cards" open>
+<summary><h2>Cards</h2></summary>
+<div class="talk-item sg-card">
+  <div class="talk-date">1975-03-29 <span class="review-badge needs-review">needs review</span></div>
+  <div class="talk-title">Public Program: Science and Trigunatmika</div>
+  <div class="talk-actions">
+    <a href="#" class="preview-link">▶ View translation</a>
+    <a href="#" class="review-link">✎ Review translation</a>
   </div>
 </div>
 
-<h2>Typo hints</h2>
+<p><code>.talk-kind</code> — a text-only talk: no video, so only the transcript review is offered.</p>
+<div class="talk-item sg-card">
+  <div class="talk-date"><span>1979-01-01 <span class="talk-kind" title="No video — only the transcript is reviewed">Text</span></span> <span class="review-badge ready-for-review">needs review</span></div>
+  <div class="talk-title">Letter: Human Chitta has many illusions</div>
+  <div class="talk-actions">
+    <a href="#" class="review-link">✎ Review translation</a>
+  </div>
+</div>
+</details>
+
+<details class="sg-section" id="my-work" open>
+<summary><h2>My work (mine filter)</h2></summary>
+<p style="color:var(--fg4)">The mine filter lists talks in two groups — assigned to me, then a
+<code>.talk-sep</code> separator before "work I started" (my PRs/issues, not assigned) — in both
+modes. <code>.work-badge</code> links appear in expert mode only, right-aligned in the actions row;
+tone tracks the item state on GitHub's own reading — grey draft (dashed) = not up yet,
+green open = live, plum = landed (a merged PR or a completed issue), red dropped = an
+issue closed as "not planned". PRs are draft / open / merged, issues open / closed /
+dropped; closed-unmerged PRs are excluded as noise.</p>
+<div class="talk-sep">Work I started</div>
+<div class="talk-item sg-card">
+  <div class="talk-date">1979-09-27 <span class="review-badge in-review">in review</span></div>
+  <div class="talk-title">Shri Kundalini Shakti and Shri Jesus Christ</div>
+  <div class="talk-actions">
+    <a href="#" class="preview-link">▶ View translation</a>
+    <span class="work-badges">
+      <a class="work-badge work-badge--draft" href="#">PR #102</a>
+      <a class="work-badge work-badge--open" href="#">PR #101</a>
+      <a class="work-badge work-badge--merged" href="#">PR #90</a>
+      <a class="work-badge work-badge--closed" href="#">#55</a>
+      <a class="work-badge work-badge--dropped" href="#">#41</a>
+    </span>
+  </div>
+</div>
+</details>
+
+<details class="sg-section" id="operator-card-actions" open>
+<summary><h2>Operator card actions</h2></summary>
+<p style="color:var(--fg4)">What an operator sees on a talk card in operator mode
+(<code>.op-actions</code>). At <em>QA</em> one primary button sets the
+<code>op:qa-passed</code> label; at <em>To send</em> the package files (monospace, each saved
+under its own name), the bot's Gmail link (a real link in a new tab, never a popup opened after
+a fetch, which browsers block) and <em>Sent — close</em>, which always asks first because it
+records the delivery. After either action the row becomes <code>.op-waiting</code> until
+<code>review-status.json</code> shows the bot has moved the stage.</p>
+<div class="sg-row"><div class="op-actions">
+  <button type="button" class="btn btn--sm btn--ghost op-file-btn">Talk_uk.srt</button>
+  <button type="button" class="btn btn--sm btn--ghost op-file-btn">transcript_uk.txt</button>
+  <button type="button" class="btn btn--sm btn--ghost">Download all</button>
+  <a class="btn btn--sm btn--primary op-mail-btn" href="#" target="_blank" rel="noopener">Open e-mail</a>
+  <button type="button" class="btn btn--sm btn--issue">Sent — close</button>
+</div></div>
+<div class="sg-row"><div class="op-actions"><button type="button" class="btn btn--sm btn--primary">QA passed</button></div></div>
+<div class="sg-row"><div class="op-actions"><span class="op-waiting">Waiting for the bot…</span></div></div>
+</details>
+
+</section>
+
+<section class="sg-group" aria-label="Pipeline">
+
+<details class="sg-section" id="pipeline-run" open>
+<summary><h2>Pipeline run (expert mode)</h2></summary>
+<p>The newest <code>subtitle-pipeline.yml</code> run of a talk, beside its <code>▶ pipeline</code>
+button. Rendered by <code>runChipHtml</code> in <code>js/pipeline_dispatch.js</code>; it links to the run.
+While a start asks GitHub, every start button of that talk (this one, the card's <code>Run pipeline</code>,
+the add-talk progress page's) wears <code>.btn--busy</code> with <code>aria-disabled</code>.</p>
+<div class="sg-row">
+  <button type="button" class="expert-btn">&#x25B6; pipeline</button>
+  <button type="button" class="expert-btn btn--busy" aria-disabled="true" aria-busy="true">&#x25B6; pipeline</button>
+  <a href="#" class="pipe-run pipe-run--queued">queued</a>
+  <a href="#" class="pipe-run pipe-run--running">running</a>
+  <a href="#" class="pipe-run pipe-run--success">done</a>
+  <a href="#" class="pipe-run pipe-run--failure">failed</a>
+  <a href="#" class="pipe-run pipe-run--cancelled">cancelled</a>
+</div>
+
+<h3>Run pipeline form (<code>.pipe-form</code>)</h3>
+<p>Drawn inside the confirm dialog from the workflow's own <code>workflow_dispatch.inputs</code>
+(<code>pipelineFormHtml</code>): a boolean is a checkbox, a choice a select, anything else a text field.
+The talk is fixed by the card and gets no control.</p>
+<div class="sy-modal" style="position:relative;max-width:440px">
+  <h3 class="sy-modal-title">Run pipeline: 2001-01-01_Test-Talk</h3>
+  <div class="sy-modal-body"><div class="pipe-form">
+    <label class="pipe-form__row pipe-form__row--check"><input type="checkbox"><span class="pipe-form__name">whisper</span><span class="pipe-form__help">Run whisper step</span></label>
+    <label class="pipe-form__row pipe-form__row--check"><input type="checkbox" checked><span class="pipe-form__name">translate</span><span class="pipe-form__help">Run translate step</span></label>
+    <label class="pipe-form__row"><span class="pipe-form__name">model</span><select class="input compact"><option>claude-opus-5-5</option></select><span class="pipe-form__help">Claude model for LLM steps</span></label>
+  </div></div>
+  <div class="sy-modal-actions"><button type="button" class="sy-modal-btn">Cancel</button><button type="button" class="sy-modal-btn primary">Run</button></div>
+</div>
+</details>
+
+<details class="sg-section" id="en-source-check" open>
+<summary><h2>EN source check</h2></summary>
+<p>The verdict of <code>source-check.yml</code> for a talk: on an operator's card face
+(<code>.src-check</code>, <code>renderSourceCheckMark</code>) and as a node in the pipeline row
+(<code>.pipe-node</code>, <code>renderPipelineDAG</code>). Both open the talk's review screen in findings
+mode (<code>#/review/{talk}/findings</code>), whose header links the full report on the <code>state</code>
+branch. <em>Pending</em> is dashed: the record was computed from other files than the tree lists now, and
+the findings pane says it is being recomputed. With no record at all it links nowhere. A check made
+without EN subtitles says so.
+A talk without video has neither. On the card face the mark may break between the verdict and that
+note (<code>.src-check__part</code>), never inside either. In the pipeline row, where it is the first node,
+its label stacks one part per line (<code>.pipe-node--lines</code>, <code>.pipe-node__line</code>), so it
+adds height rather than width and the row stays on one line; the whole label is its tooltip. The
+subtitles node of a talk with several videos puts its count on a second line the same way.</p>
+<div class="sg-row">
+  <a href="#" class="src-check src-check--clean">EN check: clean</a>
+  <a href="#" class="src-check src-check--attention">EN check: attention</a>
+  <a href="#" class="src-check src-check--failed">EN check: failed</a>
+  <span class="src-check src-check--pending">EN check: pending</span>
+  <a href="#" class="src-check src-check--clean"><span class="src-check__part">EN check: clean</span> <span class="src-check__part">· no EN subtitles</span></a>
+</div>
+<div class="sg-row">
+  <a href="#" class="pipe-node pipe-node--lines done" title="EN check: clean"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">clean</span></a>
+  <a href="#" class="pipe-node pipe-node--lines src-attention" title="EN check: attention · no EN subtitles"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">attention</span><span class="pipe-node__line">no EN subtitles</span></a>
+  <a href="#" class="pipe-node pipe-node--lines src-failed" title="EN check: failed"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">failed</span></a>
+  <span class="pipe-node pipe-node--lines src-pending" title="EN check: pending"><span class="pipe-node__line">EN check</span><span class="pipe-node__line">pending</span></span>
+  <span class="pipe-node pipe-node--lines done" title="ai-subtitles 4/4"><span class="pipe-node__line">ai-subtitles</span><span class="pipe-node__line">4/4</span></span>
+</div>
+<div class="talk-item sg-card">
+  <div class="talk-date"><span>1982-07-11 <a href="#" class="src-check src-check--attention">EN check: attention</a></span> <span class="review-badge in-progress">New</span></div>
+  <div class="talk-title">Public Program: From Heart to Sahasrara</div>
+</div>
+
+<h3>Findings mode of the review screen</h3>
+<p>The talk's report as a read-only list in place of the review grid (<code>.src-findings</code>,
+<code>renderSourceFindings</code> in <code>js/source_check_findings.js</code>; rendered below by that
+function). Each finding (<code>.src-finding</code>) names its class, its transcript line, and its video and
+time. One with a video and a time is a button (<code>.src-finding--seek</code>) that moves the docked player
+there; the last one clicked is <code>.is-current</code>. One without is plain text. Declared differences get
+their own section; wording folds away, as in the Markdown report.</p>
+<div id="sg-src-findings" class="src-findings sg-card" style="padding:0"></div>
+
+<h3>Accepting and revoking findings</h3>
+<p>What a writer sees on the same pane (<code>renderSourceFindings</code> with its <code>accept</code> option,
+state from <code>js/source_accept_state.js</code>). Each finding that can be declared gets a pick
+(<code>.src-finding__pick</code>) beside its row, never inside the seek button; a picked acceptance opens its
+comment (<code>.src-finding__comment</code>). A finding too short to be named is offered disabled; an order or a
+wording finding is not offered. A finding in a package on its way is <code>.is-locked</code> and says so
+(<code>.src-finding__inflight</code>, still: only the card moves). The package's state is a card above the list
+(<code>.src-accept-lock--{state}</code>, <code>renderSourceAcceptStatus</code>) with its three steps
+(<code>.src-accept-step</code> <code>.is-done</code> / <code>.is-running</code> / <code>.is-failed</code>); while it
+is busy (<code>.is-busy</code>) a bar sweeps along its top edge. The sticky bar (<code>.src-accept-bar</code>,
+<code>renderSourceAcceptBar</code>) fills empty comments and sends. Every state is shown below the pane.</p>
+<div id="sg-src-accept" class="src-findings sg-card" style="padding:0"></div>
+<div id="sg-src-accept-states"></div>
+</details>
+
+<details class="sg-section" id="add-talk-progress" open>
+<summary><h2>Add-talk progress (<code>.add-progress</code>)</h2></summary>
+<p style="color:var(--fg4)">What the Add Talk page becomes after "Create PR", at
+<code>#/add/progress/&lt;talk&gt;/&lt;pr&gt;</code>: <code>.add-thread</code> (four stops, the walked part lit,
+short names on a phone), <code>.add-focus</code> (the one thing the page says now; the app loader's mark while it
+works) and <code>.add-trail</code> (where each finished stage lives). An operator who may start the pipeline gets
+a fifth stop — the <code>pipeline_*</code> examples: the start is a button that opens the talk card's pipeline
+dialog, <code>.btn--ghost</code> beside an EN check still going and <code>.btn--primary</code> once the check has its
+verdict; then the stop follows that run. A stop and a focus card each have two looks for "waits on a person":
+<code>--action</code> (issue colours, a warning mark: the stage is stuck until someone steps in — the
+<code>action</code> example) and <code>--offer</code> (the done colours, not filled in, a play mark: the next step is
+ready and may wait — <code>pipeline_offer</code>, <code>pipeline_early</code>). Beside the early start,
+<code>.add-autostart</code> lets the operator choose the run ahead, for the EN verdict, whatever it is: the checkbox
+opens the same dialog, and checked it shows the choice and the footer says the page must fire it
+(<code>pipeline_autostart</code>). It is offered from the first view that has the PR, in whichever stage's card
+the page is on — during the setup too (<code>pipeline_autostart_setup</code>); <code>.add-autostart__problem</code> says why one could not run
+(<code>pipeline_autostart_failed</code>). The EN check's verdict keeps its stop done (the next one reads as
+reached) and shows in the talk card's colours: findings as <code>.add-thread__stop--verdict-attention</code> and
+<code>.add-trail__row--attention</code> (issue colours, alert mark — <code>attention</code>), a failed check as
+<code>--verdict-failed</code> and <code>--failed</code> (danger colours, cross — <code>en_failed</code>); where it
+ends the page, the focus card takes the same tone. Under the thread, <code>.add-progress__route</code> keeps
+<code>.add-progress__totals</code> close to it: the time to add the talk, from the PR to the EN verdict (ticking
+until then), and, once an operator's run exists, that time with the run's own beside it (the wait for the start left
+out — <code>pipeline_running</code>, <code>pipeline_done</code>; a run begun before the verdict counts the wall
+clock — <code>pipeline_overlap</code>). <code>.add-thread__gap</code> says that wait over the connector into the
+pipeline stop (under the stop's time on a phone): ticking while the start is on offer
+(<code>pipeline_offer</code>), fixed once the latest run started, and absent when that came within two
+minutes, the page's own lag in firing an auto-start it was open for (<code>pipeline_auto_fired</code>). A start chosen ahead draws that connector solid,
+<code>.add-thread__stop--planned</code> (<code>pipeline_autostart</code>). Rendered by
+<code>js/add_progress.js</code> from its own fixtures; the language follows the buttons below.</p>
+<div class="sg-row" style="gap:var(--space-3)">
+  <button class="btn btn--sm" type="button" data-sg-progress-lang="uk" aria-pressed="true">UK</button>
+  <button class="btn btn--sm" type="button" data-sg-progress-lang="en" aria-pressed="false">EN</button>
+</div>
+<div id="sg-add-progress" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--space-6)"></div>
+</details>
+
+</section>
+
+<section class="sg-group" aria-label="Editing">
+
+<details class="sg-section" id="typo-hints" open>
+<summary><h2>Typo hints</h2></summary>
 <p>A word neither the Ukrainian dictionary nor the project's own vocabulary knows
 (<code>::highlight(sy-typo)</code>). Painted through the CSS Custom Highlight API, so it
 decorates the text where it stands — no wrapper element, so the caret, the undo stack and the
@@ -219,8 +829,10 @@ suggestion to look again, not a verdict the writer must clear before saving.</p>
     CSS.highlights.set('sy-typo', new Highlight(...ranges));
   })();
 </script>
+</details>
 
-<h2>Mixed-script hint</h2>
+<details class="sg-section" id="mixed-script-hint" open>
+<summary><h2>Mixed-script hint</h2></summary>
 <p>A word carrying a Latin letter where a Cyrillic one belongs
 (<code>::highlight(sy-typo-script)</code>) — <code>Mати</code>, <code>Toм</code>. Marked apart
 from the hint above because the two say different things: that one is a suggestion to look
@@ -260,157 +872,31 @@ document being edited.</p>
     CSS.highlights.set('sy-typo-letter', new Highlight(...letters));
   })();
 </script>
+<script src="js/i18n_strings.js"></script>
+<script src="js/i18n_msg.js"></script>
+<script>
+  // The live examples are drawn by the app's own modules, which take i18n
+  // messages: a layer per language, on the app's dictionary.
+  function sgI18n(lang) {
+    return I18nMsg.create({ dict: I18N, plurals: PLURALS, lang: lang });
+  }
+</script>
 <script src="js/typo_hints.js"></script>
 <script>
   (function () {
     var tip = document.querySelector('.typo-tip');
     if (!tip || typeof mixedScriptMessage !== 'function') return;
-    tip.textContent = mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], {
-      title: 'Різні розкладки в одному слові',
-      instead: 'латинська «{lat}» замість «{cyr}»',
-      stray: 'латинська «{lat}»',
-    });
+    mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], sgI18n('uk').t).paint(tip);
   })();
 </script>
+</details>
 
-<h2>App loader</h2>
-<p style="color:var(--fg4)">The boot state of a view: <code>.app-loader</code> centres the app's
-own mark in the empty screen, breathing, with vibration rings radiating out of it on
-<code>--aura</code>. It replaced a bare left-aligned "Loading…" line, which read as a glitch
-rather than as the app waking up.</p>
-<p style="color:var(--fg4)">Half of the component is not CSS. <strong>When</strong> it may be
-seen lives in <code>js/boot_loader.js</code>: a show is delayed
-(<code>LOADER_SHOW_DELAY_MS</code>) so a warm cache never flashes it, and a mark that did
-appear is held (<code>LOADER_MIN_VISIBLE_MS</code>) so it cannot blink out. Leaving goes
-through <code>.app-loader--out</code>, and the content that arrives rises in on
-<code>.sy-enter</code>. Under <code>prefers-reduced-motion</code> the rings stop travelling
-but stay drawn — they are what says "working" rather than "stuck".</p>
-<p style="color:var(--fg4)">A failed load reuses the same frame with
-<code>.status-error</code>: the mark goes, the message stays. One home for "not the content
-yet", so there is no second place to keep in sync.</p>
-<!-- min-height is overridden here only so both states fit the catalog page; in
-     the app the loader claims 62vh and centres in the empty view. -->
-<div class="sg-row" style="align-items:stretch;gap:var(--space-5)">
-  <div style="flex:1 1 260px;border:1px solid var(--border2);border-radius:var(--radius-xl);background:var(--bg)">
-    <div class="app-loader" style="min-height:220px">
-      <span class="app-loader__mark" aria-hidden="true">
-        <span class="app-loader__ring"></span>
-        <span class="app-loader__ring"></span>
-        <span class="app-loader__ring"></span>
-        <img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96">
-      </span>
-      <p class="app-loader__caption">Завантаження...</p>
-    </div>
-  </div>
-  <div style="flex:1 1 260px;border:1px solid var(--border2);border-radius:var(--radius-xl);background:var(--bg)">
-    <div class="app-loader status-error" style="min-height:220px">
-      <span class="app-loader__mark" aria-hidden="true">
-        <span class="app-loader__ring"></span>
-        <span class="app-loader__ring"></span>
-        <span class="app-loader__ring"></span>
-        <img class="app-loader__yantra" src="icon.png" alt="" width="96" height="96">
-      </span>
-      <p class="app-loader__caption">Ліміт запитів GitHub. Спробуйте за 12 хв.</p>
-    </div>
-  </div>
-</div>
+</section>
 
-<h2>Badges</h2>
-<div class="sg-row">
-  <span class="review-badge needs-review">needs review</span>
-  <span class="review-badge in-review">in review</span>
-  <span class="review-badge approved">approved</span>
-  <span class="review-badge in-progress">in progress</span>
-</div>
+<section class="sg-group" aria-label="Export and share">
 
-<h2>Pipeline run (expert mode)</h2>
-<p>The newest <code>subtitle-pipeline.yml</code> run of a talk, beside its <code>▶ pipeline</code>
-button. Rendered by <code>runChipHtml</code> in <code>js/pipeline_dispatch.js</code>; it links to the run.</p>
-<div class="sg-row">
-  <button type="button" class="expert-btn">&#x25B6; pipeline</button>
-  <a href="#" class="pipe-run pipe-run--queued">queued</a>
-  <a href="#" class="pipe-run pipe-run--running">running</a>
-  <a href="#" class="pipe-run pipe-run--success">done</a>
-  <a href="#" class="pipe-run pipe-run--failure">failed</a>
-  <a href="#" class="pipe-run pipe-run--cancelled">cancelled</a>
-</div>
-
-<h3>Run pipeline form (<code>.pipe-form</code>)</h3>
-<p>Drawn inside the confirm dialog from the workflow's own <code>workflow_dispatch.inputs</code>
-(<code>pipelineFormHtml</code>): a boolean is a checkbox, a choice a select, anything else a text field.
-The talk is fixed by the card and gets no control.</p>
-<div class="sy-modal" style="position:relative;max-width:440px">
-  <h3 class="sy-modal-title">Run pipeline: 2001-01-01_Test-Talk</h3>
-  <div class="sy-modal-body"><div class="pipe-form">
-    <label class="pipe-form__row pipe-form__row--check"><input type="checkbox"><span class="pipe-form__name">whisper</span><span class="pipe-form__help">Run whisper step</span></label>
-    <label class="pipe-form__row pipe-form__row--check"><input type="checkbox" checked><span class="pipe-form__name">translate</span><span class="pipe-form__help">Run translate step</span></label>
-    <label class="pipe-form__row"><span class="pipe-form__name">model</span><select class="input compact"><option>claude-opus-5-5</option></select><span class="pipe-form__help">Claude model for LLM steps</span></label>
-  </div></div>
-  <div class="sy-modal-actions"><button type="button" class="sy-modal-btn">Cancel</button><button type="button" class="sy-modal-btn primary">Run</button></div>
-</div>
-
-<h2>Cards</h2>
-<div class="talk-item sg-card">
-  <div class="talk-date">1975-03-29 <span class="review-badge needs-review">needs review</span></div>
-  <div class="talk-title">Public Program: Science and Trigunatmika</div>
-  <div class="talk-actions">
-    <a href="#" class="preview-link">▶ View translation</a>
-    <a href="#" class="review-link">✎ Review translation</a>
-  </div>
-</div>
-
-<p><code>.talk-kind</code> — a text-only talk: no video, so only the transcript review is offered.</p>
-<div class="talk-item sg-card">
-  <div class="talk-date"><span>1979-01-01 <span class="talk-kind" title="No video — only the transcript is reviewed">Text</span></span> <span class="review-badge ready-for-review">needs review</span></div>
-  <div class="talk-title">Letter: Human Chitta has many illusions</div>
-  <div class="talk-actions">
-    <a href="#" class="review-link">✎ Review translation</a>
-  </div>
-</div>
-
-<h2>Enlightenment marks (signed-in)</h2>
-<p style="color:var(--fg4)">A write-access session carries <code>body.gh-write</code> (toggled by
-<code>updateAuthUI</code>): a 2px <em>dawn thread</em> across the top of the viewport
-(<code>body.gh-write::after</code>, tokens <code>--aura</code>/<code>--aura-core</code>) and a warm
-<em>aura</em> around the header avatar. Read-only and signed-out sessions carry neither.
-Toggle it live on this page:</p>
-<button class="btn btn--sm" onclick="document.body.classList.toggle('gh-write');this.textContent=document.body.classList.contains('gh-write')?'Signed-in (write) — ON':'Signed-in (write) — OFF'">Signed-in (write) — OFF</button>
-<div class="gh-avatar-wrap" style="display:inline-block;position:relative;margin-left:var(--space-4);vertical-align:middle;">
-  <img id="gh-avatar" alt="demo avatar" src="icon.png" style="width:26px;height:26px;border-radius:50%;">
-</div>
-
-<h2>My work (mine filter)</h2>
-<p style="color:var(--fg4)">The mine filter lists talks in two groups — assigned to me, then a
-<code>.talk-sep</code> separator before "work I started" (my PRs/issues, not assigned) — in both
-modes. <code>.work-badge</code> links appear in expert mode only, right-aligned in the actions row;
-tone tracks the item state on GitHub's own reading — grey draft (dashed) = not up yet,
-green open = live, plum = landed (a merged PR or a completed issue), red dropped = an
-issue closed as "not planned". PRs are draft / open / merged, issues open / closed /
-dropped; closed-unmerged PRs are excluded as noise.</p>
-<div class="talk-sep">Work I started</div>
-<div class="talk-item sg-card">
-  <div class="talk-date">1979-09-27 <span class="review-badge in-review">in review</span></div>
-  <div class="talk-title">Shri Kundalini Shakti and Shri Jesus Christ</div>
-  <div class="talk-actions">
-    <a href="#" class="preview-link">▶ View translation</a>
-    <span class="work-badges">
-      <a class="work-badge work-badge--draft" href="#">PR #102</a>
-      <a class="work-badge work-badge--open" href="#">PR #101</a>
-      <a class="work-badge work-badge--merged" href="#">PR #90</a>
-      <a class="work-badge work-badge--closed" href="#">#55</a>
-      <a class="work-badge work-badge--dropped" href="#">#41</a>
-    </span>
-  </div>
-</div>
-
-<h2>Sync status</h2>
-<p style="color:var(--fg4)">The <code>.sync-cloud</code> chip — one elegant cloud, three tones. Blue
-<em>progress</em> (two sync arrows), green when <em>synced</em>, red on <em>error</em>.
-The edit + marker chips both use it; glyphs come from <code>syncCloudSvg()</code>, so this
-catalog can't drift from the app.</p>
-<div class="sg-row" id="sync-clouds" style="gap:var(--space-6)"></div>
-
-<h2>Export menu</h2>
+<details class="sg-section" id="export-menu" open>
+<summary><h2>Export menu</h2></summary>
 <p style="color:var(--fg4)">Everything a reviewer takes away from a video, behind one icon
 button in the preview header: the subtitle file, and the video with those subtitles burned
 in. <code>.export-pop</code> wraps the button and the menu and is the containing block the
@@ -462,6 +948,69 @@ a click, a tap or Enter pins it open. On a narrow or touch screen the choices un
 item instead, indented, and the chevron turns to point down.</p>
 <div id="sg-export-choices" style="height: 150px; display: flex; justify-content: flex-end; align-items: flex-start"></div>
 
+<h3>Where the subtitles go</h3>
+<p style="color:var(--fg4)"><code>.export-option</code> is a setting of the next render — the whole
+video or a fragment — not an errand of its own, so it is a tick box rather than an item: ticked,
+the video is made with the subtitles in a band <strong>below</strong> the picture, as fullscreen's
+second layout draws them. Under its name it says what that would produce, because all of it comes
+from this device and is otherwise invisible until the video exists: the frame (this screen's,
+called by a common name where it has one) and the text size. That line,
+<code>.export-option__detail</code>, is also the way to change them — a button that reads as text
+until the pointer is on it, and opens the frame preview below.</p>
+<div style="display: flex; gap: var(--space-4); flex-wrap: wrap">
+  <div class="export-menu" style="position: static">
+    <div class="export-option">
+      <label class="export-option__check">
+        <input type="checkbox" checked>
+        <span class="export-item__label">Subtitles below the video</span>
+      </label>
+      <button type="button" class="export-option__detail"><span>this screen · 16:10 · 100%</span>
+        <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></button>
+    </div>
+  </div>
+  <div class="export-menu" style="position: static">
+    <div class="export-option">
+      <label class="export-option__check">
+        <input type="checkbox">
+        <span class="export-item__label">Subtitles below the video</span>
+      </label>
+      <button type="button" class="export-option__detail"><span>9:16 · 130%</span>
+        <span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></button>
+    </div>
+  </div>
+</div>
+
+<h3>The frame preview</h3>
+<p style="color:var(--fg4)">A render with the subtitles below can be made for another screen than
+this one. The frame is tried on in a preview that <strong>is</strong> fullscreen's below layout —
+the same player, band and size line — boxed to the chosen shape
+(<code>#view-preview.fs-mode[data-fs-frame]</code>) over <code>.fs-frame-layer</code>, the scrim.
+<code>.fs-frame-bar</code> runs along the top of the scrim: the frames as
+<code>.fs-frame-chip</code> toggles (<code>aria-pressed</code>) — this screen first, then the common ones — the subtitle size
+as drawn (<code>.fs-frame-bar__size</code>), and the two ways out. The size line inside the frame
+sets the <em>render's</em> size here, not the device's; its double-click sets 100%. It is
+a modal, not a fullscreen: the cursor is never hidden and nothing is marked.</p>
+<div style="position: relative; height: 240px; overflow: hidden; border-radius: var(--radius-md)">
+  <div class="fs-frame-layer" style="position: absolute; z-index: 0">
+    <div class="fs-frame-bar" role="toolbar">
+      <span class="fs-frame-bar__title">Video frame</span>
+      <div class="fs-frame-chips" role="group">
+        <button type="button" class="fs-frame-chip" aria-pressed="false">this screen · 16:10</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="true">16:9</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">16:10</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">4:3</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">20:9</button>
+        <button type="button" class="fs-frame-chip" aria-pressed="false">9:16</button>
+      </div>
+      <span class="fs-frame-bar__size">Subtitle size 100%</span>
+      <span class="fs-frame-bar__actions">
+        <button type="button" class="btn btn--ghost btn--sm">Cancel</button>
+        <button type="button" class="btn btn--primary btn--sm">Done</button>
+      </span>
+    </div>
+  </div>
+</div>
+
 <h3>Videos already created</h3>
 <p style="color:var(--fg4)">Under the item: every finished render of this video whose artifact
 still exists, by anyone, newest first. A row <strong>is</strong> a download. It says when, then
@@ -480,48 +1029,26 @@ refuse the click. The list is discovered afresh on every open with one request, 
 <code>.spinner</code> stands in for it during that wait — <em>inside</em> the heading line, a
 space after the text, so that it can appear and vanish without moving a single row.</p>
 <div id="sg-history-rows"></div>
+</details>
 
-<h2>Operator card actions</h2>
-<p style="color:var(--fg4)">What an operator sees on a talk card in operator mode
-(<code>.op-actions</code>). At <em>QA</em> one primary button sets the
-<code>op:qa-passed</code> label; at <em>To send</em> the package files (monospace, each saved
-under its own name), the bot's Gmail link (a real link in a new tab, never a popup opened after
-a fetch, which browsers block) and <em>Sent — close</em>, which always asks first because it
-records the delivery. After either action the row becomes <code>.op-waiting</code> until
-<code>review-status.json</code> shows the bot has moved the stage.</p>
-<div class="sg-row"><div class="op-actions">
-  <button type="button" class="btn btn--sm btn--ghost op-file-btn">Talk_uk.srt</button>
-  <button type="button" class="btn btn--sm btn--ghost op-file-btn">transcript_uk.txt</button>
-  <button type="button" class="btn btn--sm btn--ghost">Download all</button>
-  <a class="btn btn--sm btn--primary op-mail-btn" href="#" target="_blank" rel="noopener">Open e-mail</a>
-  <button type="button" class="btn btn--sm btn--issue">Sent — close</button>
-</div></div>
-<div class="sg-row"><div class="op-actions"><button type="button" class="btn btn--sm btn--primary">QA passed</button></div></div>
-<div class="sg-row"><div class="op-actions"><span class="op-waiting">Waiting for the bot…</span></div></div>
+<details class="sg-section" id="share-menu" open>
+<summary><h2>Share menu</h2></summary>
+<p style="color:var(--fg4)">Right of the download button in the preview header, and built from the
+same parts: <code>.export-pop</code> anchors it, <code>.export-menu</code> floats under it,
+<code>.export-option</code> holds its one setting and <code>.export-item</code> its two rows. The
+setting starts the link at the player's moment (the label follows the player while the menu is
+open); each row copies a link that opens in one fullscreen layout, over the video or below it. The
+glyph is the real <code>ShareLink.shareIconSvg()</code> — linked nodes, not an arrow out of a box,
+which beside the download arrow would read as its opposite.</p>
+<div id="sg-share-pop" style="height: 170px; display: flex; justify-content: flex-end; align-items: flex-start"></div>
+</details>
 
-<h2>Spinner</h2>
-<p style="color:var(--fg4)">The short wait nothing can measure: one request of unknown length.
-Anything with a measurable end gets a track instead. It is a <code>role="status"</code> with a
-label, so the wait is announced as well as drawn, and under reduced motion it slows rather than
-stops — a ring standing still reads as a stuck one. Standalone it is a block, as below; inside a
-heading it becomes an inline ring sized in <code>em</code> of that line and pinned inside its
-box, so appearing and vanishing moves nothing (see <em>Videos already created</em> above).</p>
-<div class="sg-row"><div class="spinner" role="status" aria-label="Loading"></div></div>
+</section>
 
-<h2>Floating panel</h2>
-<p style="color:var(--fg4)">A small tool window over the page that does <strong>not</strong> block
-it — no backdrop, no <code>aria-modal</code> — for work that needs the page underneath: the
-fragment panel sits over the player the reviewer keeps using to find the fragment's boundaries.
-It is dragged by its head (<code>touch-action: none</code>, so a touch drag moves the panel, not
-the page) and clamped to the viewport, so the head can never be dragged out of reach. It sits on
-<code>--z-overlay</code>, above the dropdowns and below the modal layer, so a confirm it raises
-lands on top of it, and it leaves with the other controls in fullscreen. Because the export
-menu lives in the sticky header's stacking context and cannot rise above it, the panel steps
-aside — left of the menu, else below it — whenever the menu or its choices open underneath. Its fields read times
-at millisecond precision in tabular digits.</p>
-<div id="sg-float-panel" style="position: relative; height: 260px"></div>
+<section class="sg-group" aria-label="Player and fullscreen">
 
-<h2>Fullscreen scale handle</h2>
+<details class="sg-section" id="fullscreen-scale-handle" open>
+<summary><h2>Fullscreen scale handle</h2></summary>
 <p style="color:var(--fg4)">A strip just over the text of the fullscreen subtitle band, dragged
 to scale the text (<code>.fs-subs-resize</code>): up enlarges, down shrinks, a double click resets. It is the
 embedded subtitle handle's value reached without leaving fullscreen, so the burn reads the same
@@ -538,8 +1065,10 @@ touch screen the strip is taller and only the left third of the band, clear of t
   <div class="fs-subs-resize dragging" aria-hidden="true"
        style="display: block; position: absolute; right: 0; width: 160px; top: 52px"></div>
 </div>
+</details>
 
-<h2>Fullscreen exit (touch)</h2>
+<details class="sg-section" id="fullscreen-exit" open>
+<summary><h2>Fullscreen exit (touch)</h2></summary>
 <p style="color:var(--fg4)">The way out of fullscreen on a touch screen (<code>.fs-exit</code>), which has
 neither Esc nor a double click. It shows only there, at the top right, diagonally across from the
 scale grip and clear of the player's control bar. It and the grip show when fullscreen opens, on a
@@ -551,8 +1080,114 @@ corner cannot end fullscreen unseen. White on the picture like the grip.</p>
   <button class="fs-exit" type="button" aria-label="Exit fullscreen"
           style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
 </div>
+</details>
 
-<h2>Fullscreen capture dot</h2>
+<details class="sg-section" id="fullscreen-share-link" open>
+<summary><h2>Fullscreen of a share link</h2></summary>
+<p style="color:var(--fg4)">A share link opens in the page's own fullscreen, and that is all
+there is: no bar above, no way out. The browser's fullscreen needs a press, so the corner offers
+it (<code>.fs-enter</code>, the exit's shape and place, on every screen — fading with the cursor
+or the touch chrome); once it is on, the exit (touch) or Esc gives it back, and the page stays.
+Where the browser has none (an iPhone), the same button opens the tip below; in a Home Screen app,
+which already has the screen, nothing shows. While the video is found, or when it cannot
+be, <code>.share-note</code> says so over the empty player.</p>
+<div style="position: relative; height: 120px; border-radius: var(--radius-md); background: var(--bg3)">
+  <button class="fs-enter" type="button" aria-label="Full screen"
+          style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+  <p class="share-note" data-state="missing">This link no longer leads to a video</p>
+</div>
+</details>
+
+<details class="sg-section" id="share-tip" open>
+<summary><h2>Full screen tip of a share link</h2></summary>
+<p style="color:var(--fg4)">An iPhone's browsers give a page no fullscreen, so on a share link
+there the corner button (<code>.fs-enter</code>, the same one) opens <code>.share-tip</code>.
+Its numbered steps (<code>.share-tip__steps</code>) lead to Safari's Hide Toolbar; below a rule,
+<code>.share-tip__alt</code> gives Add to Home Screen as the lesser way, and
+<code>.share-tip__note</code> sends any other browser, which has neither, to Safari. Safari's
+buttons are drawn where a sentence names them (<code>.share-tip__glyph</code>, painted by
+<code>ShareLink.paintGlyphs()</code> from <code>{name}</code> slots in the string), hidden from a
+screen reader, as each sentence reads whole without them; a glyph keeps the word after it on its
+line (<code>.share-tip__glyph-run</code>). The tip hangs under the button, which stays in sight
+while it is open, and on a phone turned sideways beside it, as there is no height under it. It
+goes at its close button, a second press, a touch anywhere else or Esc, and by itself once
+Safari's bars are hidden (the page grows taller at the same width). A panel of the theme on
+the picture, not white on it: it is read, not glanced at.</p>
+<div style="position: relative; height: 360px; border-radius: var(--radius-md); background: var(--bg3)">
+  <button class="fs-enter" type="button" aria-label="Full screen" aria-expanded="true"
+          style="display: flex; position: absolute; top: 12px; right: 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+  <section class="share-tip" aria-labelledby="sg-share-tip-title">
+    <div class="share-tip__head">
+      <p id="sg-share-tip-title" class="share-tip__title">How to fill the screen</p>
+      <button type="button" class="share-tip__close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    </div>
+    <ol class="share-tip__steps">
+      <li class="share-tip__step"><span data-sg-glyphs="Tap the {menu} button left of the site address."></span></li>
+      <li class="share-tip__step"><span data-sg-glyphs="Scroll the menu down and choose {hide} &ldquo;Hide Toolbar&rdquo;."></span></li>
+    </ol>
+    <p class="share-tip__alt" data-sg-glyphs="Or, in the same menu: {share} &ldquo;Share&rdquo;, scroll down and choose &ldquo;Add&nbsp;to&nbsp;Home&nbsp;Screen&rdquo;. The icon opens this video full screen right away."></p>
+    <p class="share-tip__note">No such button? Open the link in Safari.</p>
+  </section>
+</div>
+</details>
+
+<details class="sg-section" id="fullscreen-subtitles-below" open>
+<summary><h2>Fullscreen, subtitles below</h2></summary>
+<p style="color:var(--fg4)">The second fullscreen button (<code>.fs-below-btn</code>), right of the plain one
+(⤢) under the player, and <kbd>Shift</kbd>+<kbd>F</kbd>. It opens fullscreen with the subtitles in a band under
+the video instead of over it, so they never cover the speaker's face, and spanning the screen rather than the
+video, so a wide screen holds longer lines. The band is one plane with the margins around the video, in the
+theme's text colour, with no gradient, and keeps one height for the whole talk (its tallest cue), so the video
+above it does not move between cues. Off the picture, the scale grip needs no hiding from the speaker's face:
+it is a line along the band's whole top edge, in the theme's text colour, with a scale of its own: this
+layout is sized from the screen, not the video, so the overlay burn's scale says nothing about it. A stroke icon of a picture with lines of text under it, as tall as its neighbour.</p>
+<div class="controls" style="display: flex; gap: 8px; align-items: center">
+  <button type="button" style="padding:4px 10px;font-size:16px;">&#x2922;</button>
+  <button type="button" class="fs-below-btn" aria-label="Fullscreen, subtitles below the video (Shift+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1"/><line x1="6" y1="19" x2="18" y2="19"/><line x1="8" y1="22" x2="16" y2="22"/></svg></button>
+</div>
+</details>
+
+<details class="sg-section" id="watch-page-intro" open>
+<summary><h2>Watch page intro</h2></summary>
+<p style="color:var(--fg4)">The top of the watch page (<code>.watch-intro</code>, <code>#/watch</code>, opened from the
+settings menu in a new tab): any YouTube video, with its YouTube caption track drawn as the preview draws ours. A
+video arrives only through a bookmark run on youtube.com. With none yet, the page is that bookmark, laid out as the
+add-talk page lays out its own: centred, a title, one line of how, and the button to drag
+(<code>.watch-intro__bookmark</code>, the same face as <code>#bookmarklet-link</code>). With a video, only the note
+over the player remains: which track is showing, or that none is kept for it.</p>
+<div data-watch="empty">
+  <div class="watch-intro">
+    <div class="watch-intro__setup">
+      <p class="watch-intro__title">How to watch a YouTube video with subtitles</p>
+      <p class="watch-intro__hint">Drag this button to your bookmarks bar. Then open a video on YouTube, pick the subtitle
+        language there if you like, and click the bookmark:</p>
+      <a class="watch-intro__bookmark" href="#">&#x25B6;&#xFE0E; SY YouTube</a>
+    </div>
+  </div>
+</div>
+<div data-watch="video">
+  <div class="watch-intro">
+    <p class="watch-intro__note" data-state="track">YouTube subtitles: EN &rarr; UK. <a href="#">Change the language on YouTube</a></p>
+    <p class="watch-intro__note" data-state="track">YouTube subtitles: ZH-HANS. <a href="#">Change the language on YouTube</a><span class="watch-intro__refused">YouTube did not give its auto-translation (UK) in this browser, so the original track is shown. In Chrome the auto-translation usually works.</span></p>
+  </div>
+</div>
+</details>
+
+<details class="sg-section" id="video-poster" open>
+<summary><h2>Video poster</h2></summary>
+<p style="color:var(--fg4)">The still over a YouTube player until it first plays (<code>.video-poster</code>,
+built by <code>attachPoster</code> in <code>js/video_player.js</code>, which also draws this example). YouTube's
+own unstarted embed lays its title, channel and a large play button across the middle of the picture, over the
+speaker's face, and none of it can be moved; like amruta.org we show the still with a small play button in the
+bottom-left corner. The whole still is the button. Vimeo players get none. If a mobile browser refuses the start,
+the poster steps aside after a moment and the next tap lands on YouTube's own button. The still shows only once
+it has arrived whole (<code>data-still</code>): until then, or if it never does, the button sits on the bare
+letterbox, never on a band of half-downloaded picture.</p>
+<div id="sg-video-poster" style="position: relative; height: 160px; width: 284px; border-radius: var(--radius-md); overflow: hidden"></div>
+</details>
+
+<details class="sg-section" id="fullscreen-capture-dot" open>
+<summary><h2>Fullscreen capture dot</h2></summary>
 <p style="color:var(--fg4)">In fullscreen the mark key (M, also &#x42C;, &#x41C; or V) takes a mark or opens
 an edit without pausing the talk; the list is out of sight there, so this faint dot
 (<code>.fs-capture-dot</code>) flashing in the top left and fading over a second is the only sign the key was
@@ -567,11 +1202,248 @@ click on the video gives the keys back.</p>
   <div class="fs-capture-dot" data-keys-away aria-hidden="true"
        style="display: block; position: absolute; top: 16px; left: 48px"></div>
 </div>
+</details>
 
+</section>
+
+<section class="sg-group" aria-label="Help">
+
+<details class="sg-section" id="help-videos" open>
+<summary><h2>Help videos</h2></summary>
+<p>The video tutorials sheet (<code>.help-sheet</code>), opened from the last row of the
+preferences menu over whatever view is open, rather than as a page of its own: a portal installed
+on an iPhone's home screen opens links in Safari, which shares none of its storage. The scrim
+scrolls and the page behind it does not; on a phone the panel takes the whole screen. Sections
+(<code>.help-section</code>) hold cards (<code>.help-video</code>): a title, the length known
+before anything loads, and a native <code>&lt;video&gt;</code> whose 16:9 box is reserved up front.
+The number (<code>.help-video__number</code>) is the place in the catalog, never typed; a
+short description (<code>.help-video__description</code>) may follow the title. An update lists
+what it changed (<code>.help-video__notes</code>). Beside the length, a link button
+(<code>.help-video__link</code>, in <code>.help-video__aside</code>) copies the video's own address,
+<code>#/help/&lt;file&gt;</code>; a portal opened on it shows the sheet scrolled to that card, marked
+(<code>.help-video--linked</code>). While the catalog loads, or when it fails, the
+body holds one line (<code>.help-sheet__status</code>, <code>.help-sheet__error</code>). Shown here
+without the scrim.</p>
+<div class="sg-card" style="max-width:640px">
+  <div class="help-sheet__panel">
+    <div class="help-sheet__head" style="position:static">
+      <h2 class="help-sheet__title" style="margin:0;border:0;padding:0">Відео-інструкції</h2>
+      <button type="button" class="btn btn--ghost btn--sm btn--icon" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    </div>
+    <div class="help-sheet__body">
+      <section class="help-section">
+        <h2 class="help-section__title" style="margin-top:0">2. Оновлення</h2>
+        <div class="help-section__list">
+          <article class="help-video help-video--linked">
+            <header class="help-video__head">
+              <h3 class="help-video__title"><span class="help-video__number">2.2</span> Оновлення на 22.11.2026</h3>
+              <span class="help-video__aside"><span class="help-video__duration">9:56</span><button type="button" class="btn btn--ghost btn--sm btn--icon help-video__link" aria-label="Copy a link to this video" title="Copy a link to this video"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button></span>
+            </header>
+            <p class="help-video__description">Що нового в повноекранному режимі.</p>
+            <video class="help-video__player" controls preload="none" playsinline></video>
+            <ul class="help-video__notes">
+              <li>Зміна розміру субтитрів у повноекранному режимі.</li>
+              <li>Збереження файлу субтитрів.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+      <p class="help-sheet__status">Завантаження…</p>
+      <p class="help-sheet__status help-sheet__error">Не вдалося завантажити список відео. Спробуйте ще раз.</p>
+    </div>
+  </div>
+</div>
+
+<h3>Folded player</h3>
+<p>A click beside the sheet folds it (<code>.help-sheet--mini</code>) into a small player of the
+video last started, over the app, which stays usable: the steps shown can be repeated while it
+plays. The <code>&lt;video&gt;</code> is restyled in place, never moved, so playback carries on.
+The bar (<code>.help-mini__bar</code>) drags it, a tap on its title unfolds it, and any edge
+(<code>.help-mini__edge</code>, thin invisible strips along the border) or the top-left grip
+(<code>.help-mini__resize</code>) resizes it at 16:9. Shown here in place rather than fixed.</p>
+<div class="help-sheet help-sheet--mini" style="position:static;pointer-events:auto">
+  <div class="help-sheet__panel" style="position:static;width:360px">
+    <div class="help-mini__bar">
+      <span class="help-mini__resize"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="11" x2="11" y2="5"/><line x1="5" y1="15" x2="15" y2="5"/></svg></span>
+      <span class="help-mini__title">1.2 Безпека</span>
+      <button type="button" class="btn btn--ghost btn--sm btn--icon" aria-label="Expand"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+      <button type="button" class="btn btn--ghost btn--sm btn--icon" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    </div>
+    <div class="help-sheet__body"><section class="help-section is-active"><article class="help-video is-active">
+      <video class="help-video__player" controls preload="none" playsinline></video>
+    </article></section></div>
+  </div>
+</div>
+</details>
+
+<details class="sg-section" id="help-admin" open>
+<summary><h2>Help admin</h2></summary>
+<p>The help sheet's edit mode (<code>.help-admin__*</code>), offered to whoever can push to the
+help repository. A sticky save bar (<code>.help-admin__bar</code>) carries Save, Discard and one
+status line, with a <code>&lt;progress&gt;</code> while a recording uploads. Every text is a pair
+of fields, Ukrainian and English side by side (<code>.help-admin__pair</code>, stacked on a
+phone). Cards keep the viewer's <code>.help-video</code> frame; the file name is shown, not
+edited. Built below by the real <code>help_admin_view.js</code>.</p>
+<div class="sg-card" style="max-width:720px">
+  <div class="help-sheet__panel"><div class="help-sheet__body" id="sg-help-admin"></div></div>
+</div>
+</details>
+
+</section>
+
+</main>
+</div>
+
+<script src="js/styleguide_nav.js"></script>
+<script>
+  StyleguideNav.init(window);
+  // The focus example shows its ring from the start, as `autofocus` had it —
+  // without `autofocus` scrolling the page down to it on every visit.
+  document.getElementById('sg-focus-example').focus({ preventScroll: true });
+</script>
 <script src="js/sync_status_view.js"></script>
+<script src="js/help_videos.js"></script>
+<script src="js/help_admin_view.js"></script>
+<script>
+(function () {
+  var noop = function () {};
+  HelpAdminView.render(document.getElementById('sg-help-admin'), {
+    catalog: { version: 1, sections: [
+      { id: 'guide', title: { uk: 'Як працювати з порталом', en: 'How to work with the portal' }, order: 'manual', videos: [
+        { file: 'security', title: { uk: 'Безпека', en: 'Security' }, description: { uk: '', en: '' } },
+        { file: 'login', title: { uk: 'Login', en: 'Login' }, description: { uk: 'Вхід через GitHub', en: '' } } ] },
+      { id: 'updates', title: { uk: 'Оновлення', en: 'Updates' }, order: 'chronological', videos: [
+        { file: 'update-2026-11-22', date: '2026-11-22', notes: { uk: ['Збереження файлу субтитрів.'], en: [] } } ] } ] },
+    dirty: true, saving: false, status: null,
+    upload: { file: 'login-2', state: 'sending', done: 45, total: 100, url: null },
+  }, { t: sgI18n('en').t, edit: noop, move: noop, moveTo: noop, remove: noop,
+       addSection: noop, removeSection: noop, upload: noop, save: noop, discard: noop });
+})();
+</script>
+<script src="js/html_escape.js"></script>
+<script src="js/review_status_source.js"></script>
+<script src="js/pipeline_stages.js"></script>
+<script src="js/source_check_view.js"></script>
+<script src="js/vendor/js-yaml.min.js"></script>
+<script src="js/source_accept_yaml.js"></script>
+<script src="js/source_accept_state.js"></script>
+<script src="js/source_check_findings.js"></script>
+<script src="js/github_api.js"></script>
+<script src="js/pipeline_dispatch.js"></script>
+<script src="js/add_progress.js"></script>
+<script>
+(function () {
+  var mount = document.getElementById('sg-add-progress');
+  function paint(lang) {
+    var t = sgI18n(lang).t;
+    mount.innerHTML = Object.keys(PROGRESS_FIXTURES).map(function (name) {
+      var fx = PROGRESS_FIXTURES[name];
+      var view = Object.assign({ t: t, esc: esc,
+        safeHref: safeHref, now: fx.opts.now, updatedAt: fx.opts.now, iconSrc: 'icon.png' }, fx.view);
+      return '<div class="sg-card" data-fixture="' + name + '">'
+        + renderProgress(deriveStages(fx.snapshot, fx.opts), view) + '</div>';
+    }).join('');
+    document.querySelectorAll('[data-sg-progress-lang]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-sg-progress-lang') === lang));
+    });
+  }
+  document.querySelectorAll('[data-sg-progress-lang]').forEach(function (b) {
+    b.addEventListener('click', function () { paint(b.getAttribute('data-sg-progress-lang')); });
+  });
+  paint('uk');
+})();
+</script>
+<script>
+(function () {
+  var tk = { id: '2001-01-01_Test-Talk', title: 'Test Talk', language: 'en', videos: [{ slug: 'Talk', sync: '' }],
+    _metaBlobSha: 'm', _transcriptSha: { en: 't' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 's' }, _whisperSha: { Talk: 'w' } };
+  function f(kind, line, lineEnd, atMs, text, witness, accepted) {
+    return { kind: kind, video: atMs === null ? null : 'Talk', line: line, line_end: lineEnd, at_ms: atMs,
+      text: text, witness: witness, accepted: accepted || null };
+  }
+  var report = { verdict: 'attention', reasons: [], videos: [{ slug: 'Talk', srt: 'source/en.srt', whisper: true }],
+    inputs: expectedInputs(tk), findings: [
+      f('not_in_video', 12, null, 139336, 'You all achieve depth in Sahaj Yoga and not to be just on shallowness.', 'srt+whisper'),
+      f('not_in_subtitles', 86, 88, 4144170, 'And you see with your vibrations if you have to take a decision,', 'whisper'),
+      f('not_in_transcript', 9, null, null, 'This is a recording of the advice given on that day.', 'srt'),
+      f('not_in_video', 3, null, 2000, 'End of side one of the tape.', 'srt+whisper', 'editorial line'),
+      f('wording', 23, null, 882310, 'itsel,f -> itself,', 'srt+whisper') ] };
+  var mount = document.getElementById('sg-src-findings');
+  mount.innerHTML = renderSourceFindings(sourceFindingsView(report, tk), {
+    t: sgI18n('en').t, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id });
+  var current = mount.querySelector('.src-finding--seek');
+  if (current) current.classList.add('is-current');
+})();
+</script>
+<script>
+(function () {
+  var t = sgI18n('en').t;
+  var tk = { id: '2001-01-01_Test-Talk', title: 'Test Talk', language: 'en', videos: [{ slug: 'Talk', sync: '' }],
+    _metaBlobSha: 'm', _transcriptSha: { en: 't' }, _srtSha: {}, _srcSrtSha: { 'Talk/en': 's' }, _whisperSha: { Talk: 'w' } };
+  function f(kind, line, atMs, text, accepted, by, decls) {
+    return { kind: kind, video: 'Talk', line: line, line_end: null, at_ms: atMs, text: text, witness: 'srt+whisper',
+      accepted: accepted || null, accepted_by: by || null, accepted_declarations: decls || [] };
+  }
+  var report = { verdict: 'attention', reasons: [], videos: [{ slug: 'Talk', srt: 'source/en.srt', whisper: true }],
+    inputs: expectedInputs(tk), findings: [
+      f('not_in_video', 6, 1325300, 'Public Program, day 2, Munich, Germany, 12-07-1986'),
+      f('not_in_video', 14, 1402000, 'uh, yes.'),
+      f('not_in_subtitles', 40, 2500000, 'A passage the subtitles lack, said after the talk'),
+      f('order', 52, 3100000, 'spoken after lines 50-51: and so it goes on'),
+      f('not_in_video', 3, 2000, 'End of side one of the tape.', 'editorial line', { login: 'tester', id: 42 },
+        [{ kind: 'not_in_video', video: null, text: 'End of side one of the tape.' }]) ] };
+  var view = sourceFindingsView(report, tk);
+  var store = {}, storage = { getItem: function (k) { return store[k] || null; },
+    setItem: function (k, v) { store[k] = v; }, removeItem: function (k) { delete store[k]; } };
+  var drafts = createAcceptDrafts(storage, tk.id);
+  drafts.set(sourceFindingKey(view.open[0]), { selected: true, action: 'accept', comment: 'Editorial heading from amruta, not spoken' });
+  var pr = { number: 2210, html_url: 'https://github.com/sy-tools/sy-subtitles/pull/2210' };
+  var user = { login: 'tester', id: 42 };
+  function opts(accept) {
+    return { t: t, esc: esc, safeHref: safeHref, repo: 'sy-tools/sy-subtitles', talkId: tk.id,
+      accept: Object.assign({ drafts: drafts, lock: { state: 'free' }, lockedKeys: [], sending: null, cancelArmed: false,
+        showClosed: false, fillText: '', error: '', pkg: buildAcceptPackage(view, drafts, user, accept && accept.lockedKeys || []) }, accept || {}) };
+  }
+  document.getElementById('sg-src-accept').innerHTML = renderSourceFindings(view,
+    opts({ lock: { state: 'open', pr: pr }, lockedKeys: [sourceFindingKey(view.open[2])] }));
+  var states = [
+    { sending: 'pending.commit' },
+    { lock: { state: 'open', pr: pr }, cancelArmed: true },
+    { lock: { state: 'merged_waiting', pr: pr } },
+    { lock: { state: 'check_fell', pr: pr, run: { state: 'failed', href: 'https://github.com/sy-tools/sy-subtitles/actions/runs/1' } } },
+    { lock: { state: 'closed', pr: pr }, showClosed: true },
+    { error: t('src_accept.error_stale') },
+  ];
+  document.getElementById('sg-src-accept-states').innerHTML = states.map(function (st) {
+    var o = opts(st);
+    return '<div class="sg-card src-findings">' + renderSourceAcceptStatus(view, o) + renderSourceAcceptBar(view, o) + '</div>';
+  }).join('');
+})();
+</script>
+<script src="js/load_token.js"></script>
+<script src="js/video_player.js"></script>
+<script>
+(function () {
+  var mount = document.getElementById('sg-video-poster');
+  var player = { on: function () {}, play: function () { return new Promise(function () {}); } };
+  var poster = attachPoster(mount, player, { provider: 'yt', id: 'AbCdEfGhIjK' }, { label: sgI18n('en').t('preview.play_video') });
+  // A synthetic id has no still: paint one, letterboxed in 4:3 as hqdefault
+  // is, and hand it to the poster as the still that arrived.
+  var canvas = document.createElement('canvas');
+  canvas.width = 480; canvas.height = 360;
+  var g = canvas.getContext('2d');
+  var fill = g.createLinearGradient(0, 45, 0, 315);
+  fill.addColorStop(0, '#5b6b7a'); fill.addColorStop(1, '#1c1c1c');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 480, 360);
+  g.fillStyle = fill; g.fillRect(0, 45, 480, 270);
+  poster.el.querySelector('img').src = canvas.toDataURL('image/png');
+})();
+</script>
 <script src="js/burn_geometry.js"></script>
+<script src="js/burn_below.js"></script>
 <script src="js/burn_video.js"></script>
 <script src="js/export_menu.js"></script>
+<script src="js/share_link.js"></script>
 <script src="js/clip_time.js"></script>
 <script>
   // The two choices, the list of created videos and the floating panel — drawn
@@ -581,6 +1453,22 @@ click on the video gives the keys back.</p>
     var chevron = '<span class="export-item__chevron" aria-hidden="true"><svg viewBox="0 0 24 24"'
       + ' width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"'
       + ' stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg></span>';
+    // The view header's examples show the same button, closed.
+    document.querySelectorAll('[data-sg-export-icon]').forEach(function (button) {
+      button.innerHTML = exportIconSvg();
+    });
+    document.querySelectorAll('[data-sg-glyphs]').forEach(function (el) {
+      ShareLink.paintGlyphs(el, el.getAttribute('data-sg-glyphs'));
+    });
+    document.getElementById('sg-share-pop').innerHTML =
+      '<span class="export-pop">'
+      + '<button class="btn btn--icon" aria-label="Share" aria-expanded="true">' + ShareLink.shareIconSvg() + '</button>'
+      + '<div class="export-menu">'
+      + '<div class="export-option"><label class="export-option__check"><input type="checkbox">'
+      + '<span class="export-item__label">Start at 00:12:34</span></label></div>'
+      + '<button class="export-item"><span class="export-item__label">Copy the link: subtitles over the video</span></button>'
+      + '<button class="export-item"><span class="export-item__label">Copy the link: subtitles below the video</span></button>'
+      + '</div></span>';
     document.getElementById('sg-export-choices').innerHTML =
       '<span class="export-pop">'
       + '<button class="btn btn--icon" aria-label="Download">' + exportIconSvg() + '</button>'
@@ -594,6 +1482,7 @@ click on the video gives the keys back.</p>
       + '<button class="export-item" role="menuitem"><span class="export-item__label">Create a fragment</span></button>'
       + '</div></div></div></div></span>';
 
+    var en = sgI18n('en');
     var HOUR = 3600000;
     var now = Date.now();
     var ROWS = [
@@ -609,6 +1498,7 @@ click on the video gives the keys back.</p>
         error: 'The artifact expired (7 days) — render again' }
     ];
     function rowHtml(r) {
+      var when = en.date(r.when, historyWhenOptions(), HISTORY_WHEN_LOCALES);
       var span = r.clip
         ? formatClipTime(r.clip.startMs, { trimZeroMs: true }) + '–'
           + formatClipTime(r.clip.endMs, { trimZeroMs: true })
@@ -624,8 +1514,9 @@ click on the video gives the keys back.</p>
         + (state.disabled ? ' export-history__row--busy' : '')
         + (continued ? ' export-history__row--continued' : '') + '">'
         + '<button class="export-item export-history__item"' + (state.disabled ? ' disabled' : '') + '>'
-        + '<span class="export-history__text"><span class="export-item__label">'
-        + historyWhen(r.when, 'en-GB') + (r.mine ? '' : ' · ' + r.actor) + '</span>'
+        + '<span class="export-history__text">'
+        + (r.mine ? en.t('fmt.value', { v: when }) : en.t('history.when_by', { when: when, actor: r.actor }))
+          .html('span', { class: 'export-item__label' })
         + '<span class="export-history__detail">' + r.scale + '% · ' + span + '</span></span>'
         + (r.fresh ? '<span class="export-history__new">new</span>' : '')
         + '<span class="export-history__icon" aria-hidden="true">' + exportIconSvg() + '</span></button>'
@@ -640,9 +1531,8 @@ click on the video gives the keys back.</p>
         + (r.error ? '<p class="burn-panel__error" role="alert">' + r.error + '</p>' : '')
         + '</li>';
     }
-    // `looking` is the one card whose heading carries the spinner — the ring
-    // rides in that line, and a card that drew it as a block of its own would
-    // teach back the layout jump the arrangement exists to prevent.
+    // `looking` is the one card whose heading carries the spinner: in that
+    // line, as in the app, not as a block of its own that jumps the layout.
     function card(name, inner, looking) {
       return '<div class="sg-card" style="max-width:320px;margin-top:var(--space-5)">'
         + '<p style="font-family:var(--f-mono);font-size:var(--text-2xs);color:var(--fg5);'
@@ -704,12 +1594,8 @@ click on the video gives the keys back.</p>
   })();
 
   (function () {
-    // Built from the REAL phase model in js/burn_video.js,
+    // Built from the REAL phase model in js/burn_video.js, fractions included,
     // so these example widths cannot drift from the workflow's step weights.
-    //
-    // The fractions are summed from BURN_STEP_WEIGHTS as well: a hand-written
-    // gate weight would keep describing a granularity the workflow no longer
-    // has, in the one place that promises it cannot drift.
     function fractionThrough(stepName) {
       var sum = 0;
       for (var i = 0; i < BURN_STEP_WEIGHTS.length; i++) {
@@ -811,6 +1697,7 @@ click on the video gives the keys back.</p>
   function setTheme(t) {
     if (t === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('iframe.sg-phone').forEach(themePhoneFrame);
     document.getElementById('sg-theme').textContent = 'data-theme = ' + t;
     renderSwatches();  // re-read so the hex labels match the current theme
   }
@@ -845,9 +1732,56 @@ click on the video gives the keys back.</p>
       '<span class="bar" style="width:var(' + n + ')"></span><span>' + v + '</span></div>';
   }).join('');
 
+  document.getElementById('touch-scale').innerHTML = '<div class="sg-scale-row"><span style="min-width:90px">--touch-min</span>' +
+    '<span class="bar" style="width:var(--touch-min);height:var(--touch-min)"></span><span>' + csr.getPropertyValue('--touch-min').trim() + '</span></div>';
+
   document.getElementById('radius-scale').innerHTML = ['--radius-sm','--radius-md','--radius-lg','--radius-xl','--radius-2xl','--radius-pill']
     .map(function (n) { return '<div class="sg-radius" style="border-radius:var(' + n + ')">' + n.replace('--radius-','') + '</div>'; }).join('');
 
+  // Phone renderings. Each [data-sg-phone] example is drawn again, from its own
+  // markup and the page's own stylesheet links, in a frame as wide as a phone.
+  var PHONE_WIDTH = 390;
+  function themePhoneFrame(frame) {
+    var root = frame.contentDocument && frame.contentDocument.documentElement;
+    if (!root) return;
+    var theme = document.documentElement.getAttribute('data-theme');
+    if (theme) root.setAttribute('data-theme', theme); else root.removeAttribute('data-theme');
+  }
+  function fitPhoneFrame(frame) {
+    var example = frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.firstElementChild;
+    if (example) frame.height = example.offsetHeight;
+  }
+  // A frame inside a folded section has no layout to measure (Chromium reports
+  // a height of 0), so it is measured again when its section unfolds.
+  document.addEventListener('toggle', function (e) {
+    if (e.target.open && e.target.querySelectorAll) e.target.querySelectorAll('iframe.sg-phone').forEach(fitPhoneFrame);
+  }, true);
+  var sheets = [].map.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) { return l.outerHTML; }).join('');
+  document.querySelectorAll('[data-sg-phone]').forEach(function (example) {
+    var frame = document.createElement('iframe');
+    frame.className = 'sg-phone';
+    frame.title = 'The example above at ' + PHONE_WIDTH + 'px';
+    frame.width = PHONE_WIDTH;
+    frame.addEventListener('load', function () {
+      themePhoneFrame(frame);
+      fitPhoneFrame(frame);
+      // The web fonts land after the first layout and change the text's height.
+      frame.contentDocument.fonts.ready.then(function () { fitPhoneFrame(frame); });
+    });
+    frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8">' + sheets + '</head><body>' + example.outerHTML + '</body></html>';
+    var caption = document.createElement('h3');
+    caption.textContent = 'The same at ' + PHONE_WIDTH + 'px';
+    example.insertAdjacentElement('afterend', caption);
+    caption.insertAdjacentElement('afterend', frame);
+  });
+
+  document.querySelectorAll('[data-sg-theme]').forEach(function (b) {
+    b.addEventListener('click', function () { setTheme(b.dataset.sgTheme); });
+  });
+  document.getElementById('sg-gh-write').addEventListener('click', function () {
+    var on = document.body.classList.toggle('gh-write');
+    this.textContent = 'Signed-in (write) — ' + (on ? 'ON' : 'OFF');
+  });
   setTheme('auto');
 </script>
 </body>

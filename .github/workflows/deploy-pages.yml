@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      # A share link's static page (tools/share_pages.py) carries its talk's
+      # title and exists once the video has subtitles.
+      - 'talks/*/meta.yaml'
+      - 'talks/*/*/final/*.srt'
+      - 'tools/share_pages.py'
   workflow_dispatch:
 
 permissions:
@@ -20,24 +25,29 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry1.outputs.page_url || steps.deploy_retry2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
 
       - name: Stamp build info
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           DEPLOY_DATE=$(date -u +%Y-%m-%d)
-          # App-shell fingerprint over the committed blob SHAs of index.html,
-          # js/*.js and css/*.css (what the Trees API returns to the running SPA).
-          # Computed before the sed below, so the stamp is not part of the hashed
-          # input. See tools/compute_shell_version.sh.
+          DEPLOY_AT=$(date -u +%s)
+          # Before the sed below, so the stamp is not part of the hashed input.
           SHELL_VERSION=$(bash tools/compute_shell_version.sh)
-          sed -i "s/var APP_DEPLOY_DATE = '';/var APP_DEPLOY_DATE = '${DEPLOY_DATE}';/" site/index.html
-          sed -i "s/var APP_DEPLOY_COMMIT = '';/var APP_DEPLOY_COMMIT = '${GITHUB_SHA}';/" site/index.html
-          sed -i "s/var APP_SHELL_VERSION = '';/var APP_SHELL_VERSION = '${SHELL_VERSION}';/" site/index.html
+          sed -i "s/<meta name=\"sy-deploy-date\" content=\"\">/<meta name=\"sy-deploy-date\" content=\"${DEPLOY_DATE}\">/" site/index.html
+          sed -i "s/<meta name=\"sy-deploy-at\" content=\"\">/<meta name=\"sy-deploy-at\" content=\"${DEPLOY_AT}\">/" site/index.html
+          sed -i "s/<meta name=\"sy-deploy-commit\" content=\"\">/<meta name=\"sy-deploy-commit\" content=\"${GITHUB_SHA}\">/" site/index.html
+          sed -i "s/<meta name=\"sy-shell-version\" content=\"\">/<meta name=\"sy-shell-version\" content=\"${SHELL_VERSION}\">/" site/index.html
+          python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION" --pages-url "$PAGES_BASE_URL"
+          # What an open tab compares its own stamp with (js/shell_version.js).
+          printf '{"shell":"%s","at":%s}\n' "$SHELL_VERSION" "$DEPLOY_AT" > site/version.json
           echo "Deploy: date=$DEPLOY_DATE commit=$GITHUB_SHA shell=$SHELL_VERSION"
 
       - name: Inject passphrase-gate hash
@@ -57,19 +67,59 @@ jobs:
             exit 1
           fi
           HASH=$(python3 -m tools.passphrase_gate hash --salt "$SALT" --iterations "$ITERS" "$GATE_PASSPHRASE")
-          sed -i "s/var APP_GATE_HASH = '';/var APP_GATE_HASH = '${HASH}';/" site/index.html
+          sed -i "s/<meta name=\"sy-gate-hash\" content=\"\">/<meta name=\"sy-gate-hash\" content=\"${HASH}\">/" site/index.html
           # Assert the injection landed — never silently ship an empty (disabled) gate.
-          grep -q "var APP_GATE_HASH = '${HASH}';" site/index.html || {
+          grep -q "<meta name=\"sy-gate-hash\" content=\"${HASH}\">" site/index.html || {
             echo "::error::gate hash injection failed (placeholder not found?)"
             exit 1
           }
           echo "Gate hash injected (length=${#HASH})"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Write the share links' pages
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt
+          python -m tools.share_pages --talks talks --site site --pages-base "$PAGES_BASE_URL/"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
+      # GitHub's listing of a run's artifacts can lag the upload that just
+      # finalized one, so the publish fails on "No artifacts named github-pages
+      # were found" (actions/deploy-pages#451; here since 2026-11-17, about one
+      # run in eight, at the same sub-second gap as the runs that pass). Others
+      # measured the lag at up to ~6 s, once over 1.5 s; hence 30 s, then 60 s.
+      # The retry lives here, not in a re-run of the job: a re-run uploads a
+      # second artifact and every publish then fails on "Multiple artifacts".
+      # The last attempt is the one allowed to fail the job.
       - name: Deploy
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait for the artifact to be listed
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy (second attempt)
+        id: deploy_retry1
+        if: steps.deploy.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait longer for the artifact to be listed
+        if: steps.deploy.outcome == 'failure' && steps.deploy_retry1.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy (last attempt)
+        id: deploy_retry2
+        if: steps.deploy.outcome == 'failure' && steps.deploy_retry1.outcome == 'failure'
         uses: actions/deploy-pages@v5

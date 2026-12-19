@@ -40,6 +40,6 @@ describe('every page loads a module after the modules it needs', () => {
 
   it('the check sees the pages and the dependencies it is meant to', () => {
     assert.ok(pages().includes('index.html') && pages().includes('styleguide.html'));
-    assert.deepStrictEqual(needs('burn_video.js'), ['burn_geometry.js']);
+    assert.deepStrictEqual(needs('burn_video.js'), ['burn_geometry.js', 'burn_below.js']);
   });
 });

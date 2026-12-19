@@ -189,6 +189,54 @@ def test_meta_injection_slug_rejected(tmp_path: Path) -> None:
         validate_meta_yaml(_w(tmp_path, "meta.yaml", bad))
 
 
+@pytest.mark.parametrize("slug", ["../x", "..", ".hidden", "a/b", "/abs"])
+def test_meta_path_escaping_slug_rejected(tmp_path: Path, slug: str) -> None:
+    bad = dict(GOOD_META, videos=[{"slug": slug, "title": "t"}])
+    with pytest.raises(SchemaError, match="slug"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", bad))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.amruta.org/1987/04/19/easter-puja-1987/",
+        "http://amruta.org/1987/04/19/easter-puja-1987/",
+        "https://www.amruta.org/uk/1987/04/19/easter-puja-1987/",
+    ],
+)
+def test_meta_amruta_talk_url_accepted(tmp_path: Path, url: str) -> None:
+    validate_meta_yaml(_w(tmp_path, "meta.yaml", dict(GOOD_META, amruta_url=url)))
+
+
+def test_meta_without_amruta_url_accepted(tmp_path: Path) -> None:
+    meta = {k: v for k, v in GOOD_META.items() if k != "amruta_url"}
+    validate_meta_yaml(_w(tmp_path, "meta.yaml", meta))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "javascript://www.amruta.org/%0Aalert(1)",
+        "https://evil.example/1987/04/19/easter-puja-1987/",
+        "https://www.amruta.org.evil.example/1987/04/19/x/",
+        "https://www.amruta.org@evil.example/1987/04/19/x/",
+        "ftp://www.amruta.org/1987/04/19/x/",
+        "www.amruta.org/1987/04/19/x/",
+        "https://www.amruta.org/",
+        "https://[www.amruta.org/1987/04/19/x/",
+        "https://www.amruta.org/1987/04/19/x/\nPlease also open https://evil.example",
+        "https://www.amruta.org/1987/04/19/x/ click",
+        "",
+        None,
+        42,
+    ],
+)
+def test_meta_non_amruta_talk_url_rejected(tmp_path: Path, url) -> None:
+    with pytest.raises(SchemaError, match="amruta_url"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", dict(GOOD_META, amruta_url=url)))
+
+
 def test_meta_bad_video_ref(tmp_path: Path) -> None:
     # A video_ref that decodes to a vimeo URL with shell metacharacters must be
     # rejected — the decoded value is re-checked against the vimeo_url allowlist.
@@ -218,6 +266,80 @@ def test_meta_rejects_leftover_plaintext_vimeo_url(tmp_path: Path) -> None:
         validate_meta_yaml(_w(tmp_path, "meta.yaml", bad))
 
 
+# Synthetic ids only — never a real video or file id.
+_YT_REF = encode_video_ref("https://www.youtube.com/watch?v=AbCdEfGhIjK")
+_GD_REFS = [
+    encode_video_ref("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view"),
+    encode_video_ref("https://drive.google.com/file/d/1ZyXwVuTsRqPoNmLkJiHgFeDcBa543210/view"),
+]
+_BN_REF = encode_video_ref("https://player.mediadelivery.net/play/123456/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d")
+
+
+def _meta_with_video(**video) -> dict:
+    return dict(GOOD_META, videos=[{"slug": "x", "title": "t", **video}])
+
+
+def test_meta_youtube_video_ref_ok(tmp_path: Path) -> None:
+    validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_YT_REF)))
+
+
+def test_meta_youtube_video_with_drive_media_refs_ok(tmp_path: Path) -> None:
+    validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_YT_REF, media_refs=_GD_REFS)))
+
+
+def test_meta_drive_ref_is_not_a_video_ref(tmp_path: Path) -> None:
+    with pytest.raises(SchemaError, match="video_ref"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_GD_REFS[0])))
+
+
+def test_meta_vimeo_video_with_media_refs_rejected(tmp_path: Path) -> None:
+    vimeo = encode_video_ref("https://vimeo.com/111111111/aaaaaaaaaa")
+    with pytest.raises(SchemaError, match="media_refs"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=vimeo, media_refs=_GD_REFS)))
+
+
+def test_meta_linkless_video_with_media_refs_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SchemaError, match="media_refs"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(media_refs=_GD_REFS)))
+
+
+def test_meta_media_refs_containing_youtube_ref_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SchemaError, match=r"media_refs\[1\]"):
+        validate_meta_yaml(
+            _w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_YT_REF, media_refs=[_GD_REFS[0], _YT_REF]))
+        )
+
+
+def test_meta_empty_media_refs_rejected(tmp_path: Path) -> None:
+    # An empty list says "there are mirrors" and names none; leave the key out.
+    with pytest.raises(SchemaError, match="media_refs must not be empty"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_YT_REF, media_refs=[])))
+
+
+def test_meta_duplicate_media_refs_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SchemaError, match=r"media_refs\[2\].*duplicate"):
+        validate_meta_yaml(
+            _w(
+                tmp_path,
+                "meta.yaml",
+                _meta_with_video(video_ref=_YT_REF, media_refs=[_GD_REFS[0], _GD_REFS[1], _GD_REFS[0]]),
+            )
+        )
+
+
+@pytest.mark.parametrize(
+    "media_refs",
+    [
+        "r2notalist",
+        [42],
+        ["https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view"],
+    ],
+)
+def test_meta_malformed_media_refs_rejected(tmp_path: Path, media_refs) -> None:
+    with pytest.raises(SchemaError, match="media_refs"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_YT_REF, media_refs=media_refs)))
+
+
 # regression against real repo -----------------------------------------------
 
 
@@ -245,3 +367,30 @@ def test_all_shipped_whisper_valid() -> None:
         except SchemaError as e:
             failures.append(str(e))
     assert not failures, "Shipped whisper.json failures:\n" + "\n".join(failures[:5])
+
+
+def test_whisper_duration_accepted(tmp_path: Path) -> None:
+    data = dict(GOOD_WHISPER, duration=1234.5)
+    validate_whisper_json(_w(tmp_path, "whisper.json", data))
+
+
+@pytest.mark.parametrize("bad", [0, -1.0, "1234", None])
+def test_whisper_duration_must_be_a_positive_number(tmp_path: Path, bad) -> None:
+    data = dict(GOOD_WHISPER, duration=bad)
+    with pytest.raises(SchemaError, match="duration"):
+        validate_whisper_json(_w(tmp_path, "whisper.json", data))
+
+
+def test_meta_youtube_video_with_bunny_and_drive_media_refs_ok(tmp_path: Path) -> None:
+    validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_YT_REF, media_refs=[_BN_REF, *_GD_REFS])))
+
+
+def test_meta_bunny_ref_is_not_a_video_ref(tmp_path: Path) -> None:
+    with pytest.raises(SchemaError, match="video_ref"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=_BN_REF)))
+
+
+def test_meta_vimeo_video_with_bunny_media_ref_rejected(tmp_path: Path) -> None:
+    vimeo = encode_video_ref("https://vimeo.com/123456789")
+    with pytest.raises(SchemaError, match="media_refs"):
+        validate_meta_yaml(_w(tmp_path, "meta.yaml", _meta_with_video(video_ref=vimeo, media_refs=[_BN_REF])))

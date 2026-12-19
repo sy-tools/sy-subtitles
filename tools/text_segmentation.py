@@ -24,10 +24,6 @@ import yaml
 
 MAX_CPL = 84
 
-# ---------------------------------------------------------------------------
-# Declared editorial remarks (see glossary/subtitle_omit.yaml)
-# ---------------------------------------------------------------------------
-
 GLOBAL_OMIT_SPEC = Path(__file__).resolve().parent.parent / "glossary" / "subtitle_omit.yaml"
 
 # Applied only to text an omission actually touched, so untouched transcripts
@@ -82,11 +78,6 @@ def strip_omitted_phrases(text: str, phrases) -> str:
     return stripped.strip()
 
 
-# ---------------------------------------------------------------------------
-# Transcript loading
-# ---------------------------------------------------------------------------
-
-
 def load_transcript(path: str, omit_phrases=None) -> list[str]:
     """Load transcript text and split into paragraphs.
 
@@ -109,11 +100,8 @@ def load_transcript(path: str, omit_phrases=None) -> list[str]:
 
     lines = text.split("\n")
     body_start = 0
-    # Search for the language marker ANYWHERE in the first few lines, not just
-    # at the line start: a crushed header (date/title/location/language run
-    # together by <br>-via-textContent) or a single-line pipe-joined header
-    # ("… | Talk Language: …") carries the marker mid-line. Matching it still
-    # strips the header so it isn't miscounted as a body paragraph.
+    # The language marker may sit mid-line: a crushed header (lines run
+    # together by the extractor) or a pipe-joined one ("… | Talk Language: …").
     header_marker = re.compile(r"(Talk Language:|Language:|Мова промови:|Мова:)")
     for i, line in enumerate(lines[:5]):
         if header_marker.search(line):
@@ -122,12 +110,9 @@ def load_transcript(path: str, omit_phrases=None) -> list[str]:
 
     body = "\n".join(lines[body_start:])
 
-    # Drop editorial stage-direction lines — a line that is *entirely* bracketed
-    # (e.g. "[Промова англійською]", "[Marathi to English translation]", "[Музика]")
-    # is metadata for the human reader describing what is happening in the
-    # audio; it has no counterpart in en.srt and must not appear as a subtitle.
-    # Inline bracketed content inside a sentence is left alone — translator
-    # clarifications belong in square brackets (see feedback_translation_brackets).
+    # A line that is *entirely* bracketed ("[Музика]") is a stage direction with
+    # no counterpart in en.srt. Inline brackets stay: translator clarifications
+    # live in square brackets.
     body_lines = []
     for ln in body.split("\n"):
         stripped = ln.strip()
@@ -148,15 +133,8 @@ def load_transcript(path: str, omit_phrases=None) -> list[str]:
     return paragraphs
 
 
-# ---------------------------------------------------------------------------
-# Sentence splitting
-# ---------------------------------------------------------------------------
-
-# Sentence-terminating punctuation, and the closing marks that may follow it.
-# A quoted or bracketed sentence ends *inside* its wrapper — «Хто ти?», "Right!",
-# (у Лондоні.), [Він сказав це.] — so the terminal punctuation is not the last
-# character before the space. Up to MAX_CLOSERS nested wrappers can close at
-# once (e.g. «… “Хто ти?”» ).
+# A quoted or bracketed sentence ends *inside* its wrapper («Хто ти?»), so the
+# terminal punctuation may be followed by up to _MAX_CLOSERS closing marks.
 _TERMINAL = r"[.!?]"
 _CLOSER = "[»”’\"')\\]]"
 _MAX_CLOSERS = 3
@@ -172,7 +150,6 @@ _BOUNDARY = "|".join(
     [_NOT_ABBREV + rf"(?<={_TERMINAL})"] + [rf"(?<={_TERMINAL}{_CLOSER * n})" for n in range(1, _MAX_CLOSERS + 1)]
 )
 
-# Split on a sentence boundary followed by space + an opening quote or uppercase
 _SENT_RE = re.compile(rf"(?:{_BOUNDARY})\s+(?=[A-ZА-ЯІЇЄҐ«„“\"])")
 
 # Closing marks stripped before asking "does this word end a sentence?"
@@ -189,10 +166,6 @@ def split_sentences(text: str) -> list[str]:
     parts = _SENT_RE.split(text)
     return [p.strip() for p in parts if p.strip()]
 
-
-# ---------------------------------------------------------------------------
-# Line splitting for ≤ MAX_CPL
-# ---------------------------------------------------------------------------
 
 _CONJUNCTIONS = frozenset(
     {
@@ -303,11 +276,6 @@ def split_text_to_lines(text: str) -> list[str]:
     for part in parts:
         result.extend(split_text_to_lines(part))
     return result
-
-
-# ---------------------------------------------------------------------------
-# Canonical paragraph → subtitle-block builder
-# ---------------------------------------------------------------------------
 
 
 def build_blocks_from_paragraphs(paragraphs: list[str]) -> list[dict]:

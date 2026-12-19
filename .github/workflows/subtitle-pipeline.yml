@@ -5,7 +5,8 @@ on:
   push:
     branches: [main]
     paths:
-      # - 'talks/*/transcript_en.txt'  # temporarily disabled while re-downloading transcripts
+      # Push trigger disabled on purpose: this path matches nothing (the live
+      # one would be talks/*/transcript_en.txt).
       - 'talks/*/transcript_en.txt.DISABLED'
   workflow_dispatch:
     inputs:
@@ -112,40 +113,27 @@ on:
         type: boolean
         default: true
 
-# One run per talk (and per kind: real vs dry-run) at a time. Without this,
-# two dispatches for the same talk ran in parallel and opened two bot PRs.
-# cancel-in-progress is false on purpose: a running pipeline has spent LLM
-# budget and is never killed. Caveat: GitHub keeps only ONE pending run per
-# group; a newer queued run cancels the older queued one.
-# Dry runs get their own group (they never commit, so they must not block a
-# real run); dry_run_tag keeps parallel matrix legs of the same talk apart.
-# On push `inputs` is empty, so the key falls back to github.ref.
+# One run per talk, or two runs open two bot PRs. Never cancel-in-progress: a
+# running pipeline has spent LLM budget. GitHub keeps only ONE pending run per
+# group, so a newer queued run cancels the older queued one.
+# Dry runs never commit, so they get their own group and cannot block a real
+# run; dry_run_tag keeps parallel matrix legs of one talk apart. On push
+# `inputs` is empty and the key falls back to github.ref.
 concurrency:
   group: subtitle-pipeline-${{ inputs.talk_id || github.ref }}-${{ inputs.dry_run && format('dry{0}', inputs.dry_run_tag) || 'real' }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 env:
   # Push-triggered runs have no inputs context — fall back to the default.
   MODEL_HEAVY: ${{ inputs.model || 'claude-opus-5-5' }}
-  # Build is mechanical timecode alignment — may run on a different model
-  # than review (e.g. review=Fable, build=Opus). The 'same-as-model'
-  # sentinel (choice inputs can't default to '') follows MODEL_HEAVY.
+  # 'same-as-model' is a sentinel because choice inputs cannot default to ''.
   MODEL_BUILD: ${{ (inputs.build_model != 'same-as-model' && inputs.build_model) || inputs.model || 'claude-opus-5-5' }}
-  # Claude account for the LLM steps. Convention: oauth_token=X reads
-  # secrets.CLAUDE_CODE_OAUTH_TOKEN_X (option value is the literal
-  # uppercase suffix — expressions have no upper()). The default secret is
-  # used ONLY for 'default' / empty input (push runs): when the named
-  # secret is missing or empty the value stays '' and the guard steps fail
-  # the run — a silent fallback would burn the primary account's weekly
-  # limits unnoticed. The || '' tail keeps a false branch from
-  # stringifying into a literal 'false' token.
-  OAUTH_TOKEN: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
+  # The Claude OAuth token is not here: every step of every job would hold
+  # it. Only the steps that use it compute it, each with the same expression
+  # (tests/test_pipeline_token_input.py).
 
 jobs:
   discover:
@@ -155,31 +143,27 @@ jobs:
       talk_matrix: ${{ steps.find.outputs.talk_matrix }}
       whisper_matrix: ${{ steps.find.outputs.whisper_matrix }}
       needs_whisper: ${{ steps.find.outputs.needs_whisper }}
-      # Normalized (whitespace-stripped) talk_id — the single source of truth
-      # for downstream artifact names/paths. Using raw inputs.talk_id there let
-      # a stray space diverge upload names (built from the stripped
-      # matrix.talk_id) from download names and break commit ("Artifact not
-      # found"). Empty when the run was triggered without a talk_id input.
+      # Whitespace-stripped talk_id: downstream artifact names must use this,
+      # not raw inputs.talk_id, or a stray space makes upload and download
+      # names diverge. Empty for a run without a talk_id input.
       talk_id: ${{ steps.find.outputs.talk_id }}
-      # 'true' for a talk with no counted video (text-only): it has no whisper
-      # and no primary, so there is no build — only the transcript ships to
-      # review. Always 'false' for a run without a talk_id input.
+      # 'true' for a talk with no counted video: no whisper, no build, only
+      # the transcript goes to review.
       text_only: ${{ steps.find.outputs.text_only }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Install pyyaml
         run: pip install pyyaml
 
       # Every job needs discover, so a refusal here stops the run before any
-      # Claude call. Anyone with write access can dispatch; only an operator
-      # flagged `llm: true` in roles.yaml may spend the tokens, matched by
-      # numeric id. triggering_actor (not actor) so a re-run is judged by
-      # whoever pressed "Re-run". Whisper-only runs and dry runs spend no
-      # tokens and stay open to every writer. roles.yaml is read from main:
-      # from the dispatched ref, any writer could grant themselves the flag.
+      # Claude call. Only an `llm: true` operator in roles.yaml may spend
+      # tokens; triggering_actor (not actor) judges whoever pressed "Re-run".
+      # roles.yaml is read from main: from the dispatched ref, any writer
+      # could grant themselves the flag.
       - name: Authorize Claude token spend
         if: ${{ !inputs.dry_run && (inputs.translate != false || inputs.review != false || inputs.build != false) }}
         env:
@@ -198,6 +182,7 @@ jobs:
           python3 << 'PYEOF'
           import json, os, subprocess, yaml
 
+          from tools.video_media import download_candidates
           from tools.video_roles import declared_ignored_slugs, text_only
           from tools.workflow_validation import (
               InvalidWorkflowInput,
@@ -221,6 +206,16 @@ jobs:
           video_includes = []
           talk_ids = set()
           whisper_talk_ids = set()
+
+          def runner_can_fetch(video):
+              # Same question whisper.yml's discover asks. No link, or a ref
+              # that does not decode, is left for whisper.yml to judge.
+              if not video.get("video_ref"):
+                  return True
+              try:
+                  return bool(download_candidates(video, ci=True))
+              except ValueError:
+                  return True
 
           def process_talk(talk_id):
               try:
@@ -247,16 +242,25 @@ jobs:
                   slugs_seen.add(slug)
                   video_includes.append({"talk_id": talk_id, "video_slug": slug})
                   whisper_path = f"talks/{talk_id}/{slug}/source/whisper.json"
-                  # Same rule as whisper.yml's own discover: a video declared
-                  # `sync: ignored` is not sent to whisper, so a missing
+                  # As in whisper.yml's discover: an ignored video's missing
                   # whisper.json must not send its talk there on every run.
                   if slug in ignored:
                       print(f"IGNORED: {talk_id}/{slug}")
-                  elif not os.path.isfile(whisper_path):
+                  elif os.path.isfile(whisper_path):
+                      print(f"READY: {talk_id}/{slug}")
+                  elif runner_can_fetch(v):
                       whisper_talk_ids.add(talk_id)
                       print(f"WHISPER NEEDED: {talk_id}/{slug}")
                   else:
-                      print(f"READY: {talk_id}/{slug}")
+                      # whisper.yml would only skip it, while the run would look
+                      # as if whisper ran, and send it back on every later run.
+                      print(
+                          f"::warning::{talk_id}/{slug}: no whisper.json, and a runner cannot fetch this video "
+                          "(no Bunny or Drive mirror in media_refs; YouTube refuses GitHub's runners). It builds on "
+                          "en.srt if it has one. For whisper timings run the step on a home connection and "
+                          "commit the result through a PR: "
+                          f"python -m tools.local_whisper --talk-id {talk_id} --video-slug {slug}"
+                      )
 
           if talk_id_input:
               process_talk(talk_id_input)
@@ -290,7 +294,6 @@ jobs:
               f.write(f"text_only={'true' if is_text_only else 'false'}\n")
           PYEOF
 
-  # Run Whisper for talks that don't have whisper.json yet
   whisper:
     needs: discover
     if: inputs.whisper != false && needs.discover.outputs.needs_whisper == 'true'
@@ -298,14 +301,17 @@ jobs:
       matrix: ${{ fromJson(needs.discover.outputs.whisper_matrix) }}
       fail-fast: false
     uses: ./.github/workflows/whisper.yml
-    # Without `inherit` the called workflow gets an empty `secrets` context,
-    # the `main` environment's App key included, and opens its bot PR with
-    # GITHUB_TOKEN — whose CI waits for a person. tests/test_bot_pr_app_token.py
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    # Without `inherit` the called workflow cannot mint the bot App token and
+    # opens its PR with GITHUB_TOKEN — whose CI waits for a person.
+    # tests/test_bot_pr_app_token.py
     secrets: inherit
     with:
       talk_id: ${{ matrix.talk_id }}
 
-  # Translate EN→UK and review with 2+1 process (per talk)
   translate-and-review:
     needs: discover
     if: inputs.translate != false || inputs.review != false
@@ -314,36 +320,36 @@ jobs:
       matrix: ${{ fromJson(needs.discover.outputs.talk_matrix) }}
       fail-fast: false
     runs-on: ubuntu-latest
+    # The agent's shell reads whatever this job can reach, so the job holds
+    # nothing worth taking: a read-only token, kept out of .git/config, and
+    # handed to the action so it does not fetch a write-scoped App token.
+    # Results travel as artifacts; the commit job writes with its own token.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2
-
-      - name: Cache Claude Code
-        uses: actions/cache@v6
         with:
-          path: |
-            ~/.claude-code
-            ~/.local/share/claude-code
-          key: claude-code-${{ runner.os }}
+          persist-credentials: false
 
-      - name: Install Claude Code
-        run: bun install -g @anthropic-ai/claude-code@latest
-
-      - name: Resolve executable paths
-        id: tools
-        run: |
-          echo "bun=$(which bun)" >> "$GITHUB_OUTPUT"
-          echo "claude=$(which claude)" >> "$GITHUB_OUTPUT"
+      # The agent's python is this one: the reviewer spell-checks with
+      # spylls, and its shell has no network to install anything.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       - name: Verify Claude token selection
-        # Fail-fast: a selected account whose secret is missing must NOT
-        # fall back to the default token (that would silently burn the
-        # primary account's limits).
+        # No fallback to the default token: it would silently burn the
+        # primary account's limits.
+        # oauth_token=X reads secrets.CLAUDE_CODE_OAUTH_TOKEN_X (the option is
+        # the literal uppercase suffix: expressions have no upper()). A missing
+        # or empty named secret leaves '' and this step fails the run. The
+        # || '' tail keeps a false branch from stringifying into a literal
+        # 'false' token.
         if: inputs.dry_run != true
         env:
           SELECTED: ${{ inputs.oauth_token }}
+          OAUTH_TOKEN: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
         run: |
           if [ -z "$OAUTH_TOKEN" ]; then
             echo "::error::oauth_token='${SELECTED}' did not resolve: secret CLAUDE_CODE_OAUTH_TOKEN_${SELECTED} is missing or empty — there is no fallback to default; add the secret or rerun with oauth_token=default"
@@ -355,78 +361,140 @@ jobs:
         env:
           TALK_ID: ${{ matrix.talk_id }}
         run: |
-          # Snapshot has transcript_uk.txt at the video level; any video in
-          # the talk will do (they all share the talk-level transcript).
+          # Any video's snapshot will do: all hold the talk's one transcript.
           snap=$(ls -d tests/fixtures/pipeline_snapshots/"${TALK_ID}"/*/ 2>/dev/null | head -1)
           if [ -z "$snap" ]; then
             echo "::error::no snapshot for ${TALK_ID}"; exit 1
           fi
           python -m tools.fake_llm translate --snapshot "${snap%/}" --talk-dir "talks/${TALK_ID}"
 
-      - name: Translate to Ukrainian
+      # The agent's shell runs in Claude Code's sandbox, with no network and
+      # writes only inside the checkout, .git excepted; bubblewrap and socat
+      # are what it runs on. Docker is stopped as well as hidden: a command
+      # that reached its socket could start a container with network. The
+      # settings are written outside the checkout, which the sandboxed shell
+      # can write to, with .git as an absolute path: a relative one would
+      # resolve against the settings file. The journal tool is copied out too,
+      # so the journal can be kept even after an agent broke the undo (not
+      # when it filled the disk: then there is no journal to keep).
+      - name: Fence the agent in
+        if: inputs.dry_run != true
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat && break
+            [ "$i" = 3 ] && exit 1
+            sleep 5
+          done
+          sudo systemctl stop docker.socket docker.service containerd.service
+          cp tools/llm_journal.py "$RUNNER_TEMP/llm_journal.py"
+          jq --arg git "$GITHUB_WORKSPACE/.git" '.sandbox.filesystem.denyWrite = [$git]' .github/claude/agent-settings.json > "$RUNNER_TEMP/agent-settings.json"
+
+      - name: Render translate prompt
+        id: translate_prompt
         if: inputs.translate != false && inputs.dry_run != true
-        uses: anthropics/claude-code-action@4d75e5f390ee76b2e09c1980ecc99ff3a2e088c8  # v1.0.275
+        env:
+          TALK_ID: ${{ matrix.talk_id }}
+        run: python -m tools.render_prompt templates/translate_prompt.md --talk-id "$TALK_ID" --github-output prompt
+
+      # The checkout is writable from the agent's sandbox, and the steps
+      # after it run code and read data from it outside the sandbox, with
+      # network and secrets. So .git and the talk are copied aside here and
+      # put back after the agent, keeping only the files the step produces.
+      - name: Keep a copy of what the agent may not change
+        if: inputs.translate != false && inputs.dry_run != true
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf "$before"
+          mkdir -p "$before"
+          cp -a .git "$before/git"
+          cp -a "$TALK_DIR" "$before/talk"
+
+      - name: Translate to Ukrainian
+        id: translate
+        if: inputs.translate != false && inputs.dry_run != true
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df  # v1.0.294
+        env:
+          DISABLE_AUTOUPDATER: "1"
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
-          claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
-          path_to_bun_executable: ${{ steps.tools.outputs.bun }}
-          path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 80 --dangerously-skip-permissions --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_code_oauth_token: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
+          github_token: ${{ github.token }}
+          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
-          prompt: |
-            You are translating a Sahaja Yoga lecture from English to Ukrainian.
+          prompt: ${{ steps.translate_prompt.outputs.prompt }}
 
-            REQUIRED READING – read these files before translating:
-            1. glossary/CLAUDE.md – transliteration conventions, capitalization rules
-            2. glossary/terms_lookup.yaml – EN→UK term dictionary (374 terms)
-            3. glossary/terms_context.yaml – disambiguation context for ambiguous terms
-            4. glossary/chakra_map.yaml – chakra/deity/channel mapping
-            5. talks/${{ matrix.talk_id }}/transcript_en.txt – English source transcript
-            (CLAUDE.md is auto-loaded – no need to read it)
+      # .git first: the agent could have committed, flagged or replaced
+      # objects, so nothing below may trust the git state it left. Inline,
+      # because a script in the checkout is one more file it could rewrite.
+      # An output that is not a regular file fails the job: the artifact
+      # upload would follow a symlink out of the checkout. The agent can make
+      # this step fail (a full disk, a mode it set), so the steps after it
+      # that run under !cancelled() wait for its success; outputs keep their
+      # mtime for the review guard. It starts in RUNNER_TEMP, as the journal
+      # steps do: the agent can take search permission off the checkout root,
+      # and a step cannot even start in a directory it cannot enter.
+      - name: Undo what the agent may not change
+        id: undo_translate
+        if: "!cancelled() && steps.translate.outcome != 'skipped'"
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+          OUTPUTS: transcript_uk.txt
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          chmod u+rwx "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          chmod -R u+rwX .
+          rm -rf .git
+          cp -a "$before/git" .git
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          outside=(-- . ":(exclude)$TALK_DIR")
+          changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
+          if [ -n "$changed" ]; then
+            echo "::warning::The agent changed files outside $TALK_DIR; undoing:"
+            echo "$changed"
+          fi
+          git checkout HEAD "${outside[@]}"
+          git clean -ffdxq "${outside[@]}"
+          status=0
+          kept="$before/outputs"
+          mkdir -p "$kept"
+          for out in $OUTPUTS; do
+            path="$TALK_DIR/$out"
+            if [ -L "$path" ] || { [ -e "$path" ] && [ ! -f "$path" ]; }; then
+              echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
+              status=1
+            elif [ -f "$path" ]; then
+              mkdir -p "$kept/$(dirname "$out")"
+              cp -p "$path" "$kept/$out"
+            fi
+          done
+          rm -rf "$TALK_DIR"
+          cp -a "$before/talk" "$TALK_DIR"
+          cp -a "$kept/." "$TALK_DIR/"
+          exit "$status"
 
-            TASK:
-            Translate the full English transcript into Ukrainian and write it to:
-              talks/${{ matrix.talk_id }}/transcript_uk.txt
+      - name: Keep the translate journal
+        if: "!cancelled() && steps.translate.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.translate.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OAUTH_TOKEN: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
+        working-directory: ${{ runner.temp }}
+        run: python -I "$RUNNER_TEMP/llm_journal.py" "$JOURNAL" "$RUNNER_TEMP/journal/translate.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
 
-            RULES:
-            - Translate the header lines too (date, title, location, language line)
-            - Header format: translate date to Ukrainian, translate title and location, last header line must start with "Мова промови:"
-              Example: "Talk Language: English | Transcript (English) – VERIFIED"
-                     → "Мова промови: англійська | Транскрипт (українська)"
-            - Separate header from body with one blank line
-            - Preserve paragraph structure: one EN paragraph = one UK paragraph
-            - One paragraph per line (single \n between paragraphs)
-            - Follow ALL language rules from CLAUDE.md
-            - Use glossary terms consistently (terms_lookup.yaml + terms_context.yaml)
-            - Follow transliteration conventions from glossary/CLAUDE.md (ґ not г for Sanskrit g, дх for dh, і for short i)
-            - Translate with devotion, precision, and respect for the sacred meaning
-
-            READING STRATEGY:
-            Read the entire transcript_en.txt in ONE Read call (do not use sed/head/tail to read in pieces).
-            Read all glossary files in parallel in one turn.
-
-            WRITING STRATEGY (important – the transcript is too large for a single Write):
-            Write the translation in LARGE chunks of ~15-20 KB each using bash:
-            ```bash
-            # First chunk – create file (aim for ~20-30 paragraphs per chunk)
-            cat > talks/${{ matrix.talk_id }}/transcript_uk.txt << 'UKEOF'
-            Перший абзац...
-            ...багато абзаців...
-            UKEOF
-
-            # Next chunks – APPEND
-            cat >> talks/${{ matrix.talk_id }}/transcript_uk.txt << 'UKEOF'
-            Наступний абзац...
-            ...багато абзаців...
-            UKEOF
-            ```
-            Use 3-5 chunks TOTAL for the whole file. Do NOT write small chunks of 5-10 lines.
-            Do not summarize, abbreviate, or skip any paragraphs.
-            After writing, verify paragraph count matches EN (grep -c '^.' on both files).
-            If counts differ – you MUST fix the translation before finishing.
-            Every EN paragraph must correspond to exactly one UK paragraph, in the same order.
-            Do not merge multiple EN paragraphs into one UK paragraph.
-            Do not split one EN paragraph into multiple UK paragraphs.
-            Do not use TodoWrite – this runs in CI, no one sees progress updates.
+      - name: Upload the translate journal
+        if: "!cancelled() && steps.translate.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ matrix.talk_id }}__translate
+          path: ${{ runner.temp }}/journal/translate.json
 
       - name: Verify translation
         run: |
@@ -439,14 +507,8 @@ jobs:
             exit 1
           fi
 
-          EN_COUNT=$(python3 -c "
-          from tools.align_uk import load_transcript
-          print(len(load_transcript('$EN')))
-          ")
-          UK_COUNT=$(python3 -c "
-          from tools.align_uk import load_transcript
-          print(len(load_transcript('$UK')))
-          ")
+          EN_COUNT=$(python3 -c "import sys; from tools.align_uk import load_transcript; print(len(load_transcript(sys.argv[1])))" "$EN")
+          UK_COUNT=$(python3 -c "import sys; from tools.align_uk import load_transcript; print(len(load_transcript(sys.argv[1])))" "$UK")
 
           echo "EN paragraphs: $EN_COUNT"
           echo "UK paragraphs: $UK_COUNT"
@@ -474,67 +536,105 @@ jobs:
         if: inputs.review != false && inputs.dry_run != true
         run: touch /tmp/review_started
 
-      - name: Review translation (2+1)
+      - name: Render review prompt
+        id: review_prompt
         if: inputs.review != false && inputs.dry_run != true
-        uses: anthropics/claude-code-action@4d75e5f390ee76b2e09c1980ecc99ff3a2e088c8  # v1.0.275
+        env:
+          TALK_ID: ${{ matrix.talk_id }}
+        run: python -m tools.render_prompt templates/review_prompt.md --talk-id "$TALK_ID" --github-output prompt
+
+      # As before the translate step.
+      - name: Keep a copy of what the agent may not change
+        if: inputs.review != false && inputs.dry_run != true
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf "$before"
+          mkdir -p "$before"
+          cp -a .git "$before/git"
+          cp -a "$TALK_DIR" "$before/talk"
+
+      - name: Review translation (2+1)
+        id: review
+        if: inputs.review != false && inputs.dry_run != true
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df  # v1.0.294
+        env:
+          DISABLE_AUTOUPDATER: "1"
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
-          claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
-          path_to_bun_executable: ${{ steps.tools.outputs.bun }}
-          path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 60 --dangerously-skip-permissions --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+          claude_code_oauth_token: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
+          github_token: ${{ github.token }}
+          claude_args: "--max-turns 60 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
           show_full_output: true
-          prompt: |
-            Perform a 2+1 language review on the Ukrainian translation.
+          prompt: ${{ steps.review_prompt.outputs.prompt }}
 
-            READ these files:
-            1. talks/${{ matrix.talk_id }}/transcript_uk.txt – the translation to review
-            2. talks/${{ matrix.talk_id }}/transcript_en.txt – English original for reference
-            3. templates/language_review_template.md – review process and table format
-            4. glossary/CLAUDE.md – SY terminology and capitalization rules
-            5. glossary/terms_lookup.yaml – term dictionary
-            6. glossary/terms_context.yaml – disambiguation context
-            (CLAUDE.md is auto-loaded – no need to read it)
+      # As after the translate step.
+      - name: Undo what the agent may not change
+        id: undo_review
+        if: "!cancelled() && steps.review.outcome != 'skipped'"
+        env:
+          TALK_DIR: talks/${{ matrix.talk_id }}
+          OUTPUTS: transcript_uk.txt review_report.md
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          chmod u+rwx "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          chmod -R u+rwX .
+          rm -rf .git
+          cp -a "$before/git" .git
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          outside=(-- . ":(exclude)$TALK_DIR")
+          changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
+          if [ -n "$changed" ]; then
+            echo "::warning::The agent changed files outside $TALK_DIR; undoing:"
+            echo "$changed"
+          fi
+          git checkout HEAD "${outside[@]}"
+          git clean -ffdxq "${outside[@]}"
+          status=0
+          kept="$before/outputs"
+          mkdir -p "$kept"
+          for out in $OUTPUTS; do
+            path="$TALK_DIR/$out"
+            if [ -L "$path" ] || { [ -e "$path" ] && [ ! -f "$path" ]; }; then
+              echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
+              status=1
+            elif [ -f "$path" ]; then
+              mkdir -p "$kept/$(dirname "$out")"
+              cp -p "$path" "$kept/$out"
+            fi
+          done
+          rm -rf "$TALK_DIR"
+          cp -a "$before/talk" "$TALK_DIR"
+          cp -a "$kept/." "$TALK_DIR/"
+          exit "$status"
 
-            PROCESS (follow templates/language_review_template.md):
+      - name: Keep the review journal
+        if: "!cancelled() && steps.review.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.review.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OAUTH_TOKEN: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
+        working-directory: ${{ runner.temp }}
+        run: python -I "$RUNNER_TEMP/llm_journal.py" "$JOURNAL" "$RUNNER_TEMP/journal/review.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
 
-            Step 1 – Reviewer L (Language):
-            Check orthography, grammar, punctuation:
-            - Spelling, incorrect word forms, mixed Latin/Cyrillic characters
-            - Comma usage, quotation marks «», em-dash ` – `, ellipsis `...`
-            - Case forms, verb conjugations, gender agreement
-            - Missing/extra spaces around punctuation
+      - name: Upload the review journal
+        if: "!cancelled() && steps.review.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ matrix.talk_id }}__review
+          path: ${{ runner.temp }}/journal/review.json
 
-            Step 2 – Reviewer S (SY Domain):
-            Check terminology and capitalization:
-            - Deity pronoun capitalization per CLAUDE.md rules
-            - Glossary term consistency against terms_lookup.yaml
-            - SY terminology accuracy
-            - Language names lowercase in Ukrainian
-            - Spiritual term capitalization (Дхарма, Інкарнація, Пуджа, Дух, Істина, Стопи)
-
-            Step 3 – Critic:
-            Review ALL corrections from L and S:
-            - Remove false positives (where original was correct)
-            - Remove trivial style preferences (not real errors)
-            - Keep only genuine errors with clear justification
-            - Resolve conflicts between L and S suggestions
-
-            Step 4 – Apply:
-            Apply all Critic-approved corrections to talks/${{ matrix.talk_id }}/transcript_uk.txt
-            Then, as your FINAL action, save the full review report (with all
-            tables) to talks/${{ matrix.talk_id }}/review_report.md — write it
-            only after every approved correction has been applied, so a fresh
-            report file proves the correction pass completed.
-
-            Be thorough but precise. Only change what genuinely needs correction.
-            Do not use TodoWrite – this runs in CI, no one sees progress updates.
-
-      # A usage-limit stop (session or weekly) ends the Claude CLI with exit
-      # code 0, so the action step succeeds even when the agent died between
-      # applying corrections and writing the report — the transcript may hold
-      # a PARTIAL correction set while review_report.md stays stale (observed
-      # on run 29572341492). The prompt makes the report write the final
-      # action, so a report newer than the sentinel proves the pass completed.
+      # A usage-limit stop ends the Claude CLI with exit code 0, so the step
+      # succeeds even if the agent died mid-corrections. The prompt makes the
+      # report its final write, so a report newer than the sentinel proves the
+      # pass completed.
       - name: Verify review outputs
         if: inputs.review != false && inputs.dry_run != true
         env:
@@ -546,25 +646,27 @@ jobs:
           fi
 
       - name: Record glossary version
-        if: "!cancelled()"
+        if: "!cancelled() && steps.undo_translate.outcome != 'failure' && steps.undo_review.outcome != 'failure'"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TALK_DIR: talks/${{ matrix.talk_id }}
         run: |
-          TALK_DIR="talks/${{ matrix.talk_id }}"
           GTAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null || echo "pre-release")
-          python3 -c "
-          import json
+          export GTAG
+          python3 - <<'PY'
+          import json, os
           from pathlib import Path
-          p = Path('$TALK_DIR/glossary.json')
+          p = Path(os.environ['TALK_DIR']) / 'glossary.json'
+          tag = os.environ['GTAG']
           data = json.loads(p.read_text()) if p.exists() else {}
-          data['translated_with'] = '$GTAG'
-          data['reviewed_with'] = '$GTAG'
+          data['translated_with'] = tag
+          data['reviewed_with'] = tag
           p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
-          print(f'Glossary version: $GTAG')
-          "
+          print(f'Glossary version: {tag}')
+          PY
 
       - name: Upload translation artifacts
-        if: "!cancelled()"
+        if: "!cancelled() && steps.undo_translate.outcome != 'failure' && steps.undo_review.outcome != 'failure'"
         uses: actions/upload-artifact@v7
         with:
           retention-days: 7
@@ -575,9 +677,6 @@ jobs:
             talks/${{ matrix.talk_id }}/review_report.md
             talks/${{ matrix.talk_id }}/glossary.json
 
-  # --- Build subtitles: 2-phase pipeline (prepare + single builder-agent pass) ---
-
-  # Phase 1: Split UK text into subtitle blocks
   prepare-build:
     needs: [discover, whisper, translate-and-review]
     if: |
@@ -591,10 +690,12 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       talk_id: ${{ steps.prepare.outputs.talk_id }}
-      video_slug: ${{ steps.prepare.outputs.video_slug }}
-      timing_source: ${{ steps.timing.outputs.timing_source }}
+      build_matrix: ${{ steps.timing.outputs.build_matrix }}
+      captions_fetched: ${{ steps.captions.outputs.fetched }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: git pull --rebase
 
       - name: Download translation artifacts
@@ -613,8 +714,7 @@ jobs:
           ls -la translation__*/ 2>/dev/null || echo "No translation__* dirs found"
           find . -maxdepth 3 -name "transcript_uk.txt" 2>/dev/null || true
 
-          # Prepare-build only processes ONE talk at a time, so copy the
-          # contents of whichever translation__* directory is present.
+          # One talk per run, so whichever translation__* dir is present is its.
           for dir in translation__*/; do
             [ -d "$dir" ] || continue
             echo "Processing: $(basename "$dir")"
@@ -627,7 +727,7 @@ jobs:
             done
           done
 
-          # Fallback: check if files were extracted flat
+          # download-artifact extracts a lone matching artifact flat.
           if [ ! -f "talks/${TALK_ID}/transcript_uk.txt" ]; then
             echo "=== Fallback: searching workspace ==="
             src=$(find . -name "transcript_uk.txt" -not -path "./talks/*" -type f | head -1)
@@ -642,51 +742,117 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
 
+      # amruta's captions repository fills daily, so a talk added before its
+      # captions landed got none from new-talk.yml, which never runs for it
+      # again: ask once more before the timing source is resolved. Optional
+      # (whisper is the fallback), so nothing here may stop the run.
+      # Only files this step CREATED travel on: an existing en.srt may be newer
+      # on main by the time the commit job runs.
+      - name: Fetch late EN captions
+        id: captions
+        if: ${{ !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          TALK_ID: ${{ needs.discover.outputs.talk_id }}
+        run: |
+          python -m tools.amruta_captions --talk-id "$TALK_ID" \
+            || echo "::warning::EN captions fetch failed — continuing without"
+          STAGE="$RUNNER_TEMP/captions"
+          mkdir -p "$STAGE"
+          FETCHED=false
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            rel="${f#"talks/${TALK_ID}/"}"
+            mkdir -p "$STAGE/$(dirname "$rel")"
+            cp "$f" "$STAGE/$rel"
+            FETCHED=true
+            echo "new: $f"
+          done < <(git ls-files --others --exclude-standard -- "talks/${TALK_ID}/*/source/en.srt")
+          echo "fetched=$FETCHED" >> "$GITHUB_OUTPUT"
+
+      - name: Upload fetched EN captions
+        if: steps.captions.outputs.fetched == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 7
+          name: captions__${{ needs.discover.outputs.talk_id }}${{ inputs.dry_run_tag }}
+          path: ${{ runner.temp }}/captions
+
       - name: Prepare UK blocks
         id: prepare
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          TRANSLATED: ${{ needs.translate-and-review.result }}
         run: |
           TALK_ID="${{ needs.discover.outputs.talk_id }}"
           TALK="talks/$TALK_ID"
 
-          # The primary video is declared in meta.yaml under `sync:` and read
-          # through tools.video_roles — the one interpreter of that key. It
-          # used to be guessed here by counting whisper words, which cannot
-          # answer before whisper has run and disagrees with the declaration
-          # on 1998-05-10, whose Talk cut is the authoritative recording.
-          FIRST_VIDEO=$(python -m tools.video_roles --talk-dir "$TALK" --role primary)
-          if [ -z "$FIRST_VIDEO" ]; then
-            echo "::error::${TALK_ID}: no video declares 'sync: primary' in meta.yaml"
+          # The primary, if the talk has one, then every independent video. A
+          # talk of equal parts (a workshop on several tapes) has no primary;
+          # each part is built as its slice of the one transcript.
+          BUILD_VIDEOS=$(python -m tools.video_roles --talk-dir "$TALK" --build-videos)
+          if [ -z "$BUILD_VIDEOS" ]; then
+            echo "::error::${TALK_ID}: no video to build — meta.yaml declares neither 'sync: primary' nor 'sync: independent'"
             exit 1
           fi
-          echo "Primary video: $FIRST_VIDEO"
+          FIRST_VIDEO=$(echo "$BUILD_VIDEOS" | head -1)
+          echo "Build videos: $(echo "$BUILD_VIDEOS" | tr '\n' ' ')"
 
           echo "talk_id=$TALK_ID" >> "$GITHUB_OUTPUT"
-          echo "video_slug=$FIRST_VIDEO" >> "$GITHUB_OUTPUT"
 
-          python -m tools.build_map prepare \
-            --talk-dir "$TALK" \
-            --video-slug "$FIRST_VIDEO" > /dev/null
+          # A dry run without translation would cut blocks from the checkout's
+          # transcript, which reviewers keep editing; the snapshot's recorded
+          # builder answer only fits the snapshot's own transcript.
+          if [ "${DRY_RUN}" = "true" ] && [ "${TRANSLATED}" != "success" ]; then
+            python -m tools.fake_llm pin-transcript \
+              --snapshot "tests/fixtures/pipeline_snapshots/${TALK_ID}/${FIRST_VIDEO}" \
+              --talk-dir "$TALK"
+          fi
 
+          for VIDEO in $BUILD_VIDEOS; do
+            python -m tools.build_map prepare \
+              --talk-dir "$TALK" \
+              --video-slug "$VIDEO" > /dev/null
+          done
+
+      # One build-timecodes leg per build video. With more than one, each leg
+      # is a SLICE: it keeps only the blocks its recording speaks, and
+      # tools.slice_coverage replaces whole-transcript text preservation.
       - name: Resolve timing source
         id: timing
         env:
           TIMING_SOURCE_INPUT: ${{ inputs.timing_source }}
           TALK_ID: ${{ steps.prepare.outputs.talk_id }}
-          VIDEO_SLUG: ${{ steps.prepare.outputs.video_slug }}
         run: |
-          if [ "$TIMING_SOURCE_INPUT" = "auto" ] || [ -z "$TIMING_SOURCE_INPUT" ]; then
-            EN_SRT=$(python -c "import sys; from tools.srt_utils import timing_en_srt; print(timing_en_srt(sys.argv[1]) or '')" "talks/${TALK_ID}/${VIDEO_SLUG}")
-            if [ -n "$EN_SRT" ]; then
-              RESOLVED=en-srt
-            else
-              RESOLVED=whisper
-            fi
-            echo "auto → $RESOLVED (${EN_SRT:-no en.srt})"
-          else
-            RESOLVED="$TIMING_SOURCE_INPUT"
-            echo "explicit → $RESOLVED"
-          fi
-          echo "timing_source=$RESOLVED" >> "$GITHUB_OUTPUT"
+          python3 <<'PYEOF'
+          import json
+          import os
+
+          from tools.srt_utils import timing_en_srt
+          from tools.video_roles import build_slugs, resolve_roles
+
+          talk = f"talks/{os.environ['TALK_ID']}"
+          wanted = os.environ.get("TIMING_SOURCE_INPUT") or "auto"
+          roles = resolve_roles(talk)
+          slugs = build_slugs(talk)
+          legs = []
+          for slug in slugs:
+              if wanted == "auto":
+                  en_srt = timing_en_srt(f"{talk}/{slug}")
+                  source = "en-srt" if en_srt else "whisper"
+                  print(f"{slug}: auto → {source} ({en_srt or 'no en.srt'})")
+              else:
+                  source = wanted
+                  print(f"{slug}: explicit → {source}")
+              legs.append({
+                  "video_slug": slug,
+                  "role": roles[slug],
+                  "timing_source": source,
+                  "slice": len(slugs) > 1,
+              })
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"build_matrix={json.dumps({'include': legs})}\n")
+          PYEOF
 
       - name: Upload UK blocks
         uses: actions/upload-artifact@v7
@@ -696,15 +862,31 @@ jobs:
           path: |
             talks/${{ needs.discover.outputs.talk_id }}/*/work/uk_blocks.json
 
-  # Phase 2: Single builder-agent pass (MODEL_HEAVY) — assign timecodes, build SRT
+  # A leg that fails does not stop the others: commit takes every leg that
+  # passed (see its `leg_ok` marker below).
   build-timecodes:
-    needs: [prepare-build, whisper]
+    needs: [prepare-build, whisper, translate-and-review]
     if: ${{ !cancelled() && needs.prepare-build.result == 'success' }}
     environment: ${{ inputs.dry_run && 'dry-run' || 'main' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare-build.outputs.build_matrix) }}
+    # Read-only for the same reason as translate-and-review's.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: git pull --rebase
+
+      - name: Download fetched EN captions
+        if: needs.prepare-build.outputs.captions_fetched == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: captions__${{ needs.prepare-build.outputs.talk_id }}${{ inputs.dry_run_tag }}
+          path: talks/${{ needs.prepare-build.outputs.talk_id }}
 
       - name: Download UK blocks artifact
         uses: actions/download-artifact@v8
@@ -715,7 +897,7 @@ jobs:
       - name: Place UK blocks into work dir
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
         run: |
           WORK="talks/${TALK_ID}/${VIDEO_SLUG}/work"
           mkdir -p "$WORK"
@@ -753,28 +935,54 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
-      # A whisper.json committed earlier is in the checkout; one this run made
-      # reaches it through whisper.yml, which waits for its bot PR to merge.
-      # Missing after either means the optimizer (and, in whisper mode, the
-      # builder) would work blind, so fail rather than ship a worse SRT. Only
-      # a run that skipped whisper for a talk that never had it builds without.
+      # Same reason as in prepare-build: validation reads the transcript, and
+      # it must be the one the blocks were cut from.
+      - name: Pin transcript to snapshot (dry-run)
+        if: inputs.dry_run == true && needs.translate-and-review.result != 'success'
+        env:
+          TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+        run: |
+          python -m tools.fake_llm pin-transcript \
+            --snapshot "tests/fixtures/pipeline_snapshots/${TALK_ID}/${VIDEO_SLUG}" \
+            --talk-dir "talks/${TALK_ID}"
+
+      # whisper.yml waits for its bot PR to merge, so a whisper.json this run
+      # made is in the checkout. Missing, the optimizer (and in whisper mode the
+      # builder) would work blind: fail rather than ship a worse SRT. A video a
+      # runner cannot fetch is never sent to whisper, so a successful whisper
+      # job says nothing about it.
       - name: Check whisper timings
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
           WHISPER_RESULT: ${{ needs.whisper.result }}
-          TIMING_SOURCE: ${{ needs.prepare-build.outputs.timing_source }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
         run: |
           WHISPER="talks/${TALK_ID}/${VIDEO_SLUG}/source/whisper.json"
+          LOCAL="python -m tools.local_whisper --talk-id ${TALK_ID} --video-slug ${VIDEO_SLUG}"
+          FETCHABLE=true
+          if [ ! -f "${WHISPER}" ]; then
+            # A meta.yaml that does not validate fails here, with its reason.
+            if ! FETCHABLE=$(python -c "import sys; from pathlib import Path; from tools.video_media import download_candidates, load_video; print('true' if download_candidates(load_video(Path('.'), sys.argv[1], sys.argv[2]), ci=True) else 'false')" "${TALK_ID}" "${VIDEO_SLUG}"); then
+              echo "${FETCHABLE}"
+              exit 1
+            fi
+          fi
           if [ -f "${WHISPER}" ]; then
             echo "Whisper timings: ${WHISPER}"
-          elif [ "${WHISPER_RESULT}" = "success" ]; then
-            echo "::error::${WHISPER} missing although this run's whisper job succeeded — its bot PR has not reached main"
+          elif [ "${WHISPER_RESULT}" = "success" ] && [ "${FETCHABLE}" = "true" ]; then
+            echo "::error::${WHISPER} missing although this run's whisper job succeeded — its bot PR has not reached main. Re-run once it has merged, or make the file on a home connection and commit it through a PR: ${LOCAL}"
             exit 1
           elif [ "${TIMING_SOURCE}" = "whisper" ]; then
-            echo "::error::${WHISPER} missing and whisper is the timing source"
+            if [ "${FETCHABLE}" = "true" ]; then
+              echo "::error::${WHISPER} missing and whisper is the timing source"
+            else
+              echo "::error::${WHISPER} missing, whisper is the timing source, and a runner cannot fetch this video (no Bunny or Drive mirror in media_refs; YouTube refuses GitHub's runners)"
+            fi
+            echo "::error::Run the whisper step on a home connection and commit the result through a PR: ${LOCAL}"
             exit 1
           else
             echo "::warning::${WHISPER} missing and whisper did not run — optimizer runs without speech timings"
@@ -783,34 +991,16 @@ jobs:
       - name: Prepare timing data
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
-          TIMING_SOURCE: ${{ needs.prepare-build.outputs.timing_source }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
         run: |
           python -m tools.build_map prepare-timing             --talk-dir "talks/${TALK_ID}"             --video-slug "${VIDEO_SLUG}"             --timing-source "${TIMING_SOURCE}"
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2
-      - name: Cache Claude Code
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.claude-code
-            ~/.local/share/claude-code
-          key: claude-code-${{ runner.os }}
-      - name: Install Claude Code
-        run: bun install -g @anthropic-ai/claude-code@latest
-      - name: Resolve executable paths
-        id: tools
-        run: |
-          echo "bun=$(which bun)" >> "$GITHUB_OUTPUT"
-          echo "claude=$(which claude)" >> "$GITHUB_OUTPUT"
-
       - name: Verify Claude token selection
-        # Fail-fast: a selected account whose secret is missing must NOT
-        # fall back to the default token.
         if: inputs.dry_run != true
         env:
           SELECTED: ${{ inputs.oauth_token }}
+          OAUTH_TOKEN: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
         run: |
           if [ -z "$OAUTH_TOKEN" ]; then
             echo "::error::oauth_token='${SELECTED}' did not resolve: secret CLAUDE_CODE_OAUTH_TOKEN_${SELECTED} is missing or empty — there is no fallback to default; add the secret or rerun with oauth_token=default"
@@ -821,95 +1011,149 @@ jobs:
         if: inputs.dry_run == true
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
         run: |
           python -m tools.fake_llm build-timecodes \
             --snapshot "tests/fixtures/pipeline_snapshots/${TALK_ID}/${VIDEO_SLUG}" \
-            --work-dir "talks/${TALK_ID}/${VIDEO_SLUG}/work"
+            --work-dir "talks/${TALK_ID}/${VIDEO_SLUG}/work" \
+            --timing-source "${TIMING_SOURCE}"
+
+      # The agent's shell runs in Claude Code's sandbox, with no network and
+      # writes only inside the checkout, .git excepted; bubblewrap and socat
+      # are what it runs on. Docker is stopped as well as hidden: a command
+      # that reached its socket could start a container with network. The
+      # settings are written outside the checkout, which the sandboxed shell
+      # can write to, with .git as an absolute path: a relative one would
+      # resolve against the settings file. The journal tool is copied out too,
+      # so the journal can be kept even after an agent broke the undo (not
+      # when it filled the disk: then there is no journal to keep).
+      - name: Fence the agent in
+        if: inputs.dry_run != true
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat && break
+            [ "$i" = 3 ] && exit 1
+            sleep 5
+          done
+          sudo systemctl stop docker.socket docker.service containerd.service
+          cp tools/llm_journal.py "$RUNNER_TEMP/llm_journal.py"
+          jq --arg git "$GITHUB_WORKSPACE/.git" '.sandbox.filesystem.denyWrite = [$git]' .github/claude/agent-settings.json > "$RUNNER_TEMP/agent-settings.json"
+
+      - name: Render build prompt
+        id: build_prompt
+        if: inputs.dry_run != true
+        env:
+          TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
+          SLICE: ${{ matrix.slice }}
+        run: >-
+          python -m tools.render_prompt templates/build_prompt.md --talk-id "$TALK_ID"
+          --var video_slug="$VIDEO_SLUG" --var timing_source="$TIMING_SOURCE" --var slice="$SLICE"
+          --github-output prompt
+
+      # As before the translate step.
+      - name: Keep a copy of what the agent may not change
+        if: inputs.dry_run != true
+        env:
+          TALK_DIR: talks/${{ needs.prepare-build.outputs.talk_id }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          rm -rf "$before"
+          mkdir -p "$before"
+          cp -a .git "$before/git"
+          cp -a "$TALK_DIR" "$before/talk"
 
       - name: Build timecodes (Claude)
+        id: build_llm
         if: inputs.dry_run != true
-        uses: anthropics/claude-code-action@4d75e5f390ee76b2e09c1980ecc99ff3a2e088c8  # v1.0.275
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df  # v1.0.294
         env:
+          DISABLE_AUTOUPDATER: "1"
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: "128000"
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
-          claude_code_oauth_token: ${{ env.OAUTH_TOKEN }}
-          path_to_bun_executable: ${{ steps.tools.outputs.bun }}
-          path_to_claude_code_executable: ${{ steps.tools.outputs.claude }}
-          claude_args: "--max-turns 80 --dangerously-skip-permissions --effort high --model ${{ env.MODEL_BUILD }}"
+          claude_code_oauth_token: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
+          github_token: ${{ github.token }}
+          claude_args: "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings ${{ runner.temp }}/agent-settings.json --setting-sources user --effort high --model ${{ env.MODEL_BUILD }}"
           show_full_output: true
-          prompt: |
-            Assign timecodes to Ukrainian subtitle blocks.
+          prompt: ${{ steps.build_prompt.outputs.prompt }}
 
-            TALK: talks/${{ needs.prepare-build.outputs.talk_id }}
-            VIDEO: ${{ needs.prepare-build.outputs.video_slug }}
-            TIMING SOURCE: ${{ needs.prepare-build.outputs.timing_source }}
+      # As after the translate step.
+      - name: Undo what the agent may not change
+        id: undo_build_llm
+        if: "!cancelled() && steps.build_llm.outcome != 'skipped'"
+        env:
+          TALK_DIR: talks/${{ needs.prepare-build.outputs.talk_id }}
+          OUTPUTS: ${{ matrix.video_slug }}/work/timecodes.txt
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/before-agent"
+          chmod u+rwx "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          chmod -R u+rwX .
+          rm -rf .git
+          cp -a "$before/git" .git
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          outside=(-- . ":(exclude)$TALK_DIR")
+          changed=$(git status --porcelain --untracked-files=all "${outside[@]}")
+          if [ -n "$changed" ]; then
+            echo "::warning::The agent changed files outside $TALK_DIR; undoing:"
+            echo "$changed"
+          fi
+          git checkout HEAD "${outside[@]}"
+          git clean -ffdxq "${outside[@]}"
+          status=0
+          kept="$before/outputs"
+          mkdir -p "$kept"
+          for out in $OUTPUTS; do
+            path="$TALK_DIR/$out"
+            if [ -L "$path" ] || { [ -e "$path" ] && [ ! -f "$path" ]; }; then
+              echo "::error::$path is not a regular file: an artifact upload would read whatever it leads to"
+              status=1
+            elif [ -f "$path" ]; then
+              mkdir -p "$kept/$(dirname "$out")"
+              cp -p "$path" "$kept/$out"
+            fi
+          done
+          rm -rf "$TALK_DIR"
+          cp -a "$before/talk" "$TALK_DIR"
+          cp -a "$kept/." "$TALK_DIR/"
+          exit "$status"
 
-            Step 1 — Read:
-            - UK blocks: talks/${{ needs.prepare-build.outputs.talk_id }}/${{ needs.prepare-build.outputs.video_slug }}/work/uk_blocks.json
-            - Timing:    talks/${{ needs.prepare-build.outputs.talk_id }}/${{ needs.prepare-build.outputs.video_slug }}/work/timing.json
-            - Context:   talks/${{ needs.prepare-build.outputs.talk_id }}/transcript_en.txt
+      - name: Keep the build journal
+        if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"
+        env:
+          JOURNAL: ${{ steps.build_llm.outputs.execution_file }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OAUTH_TOKEN: ${{ (inputs.oauth_token && inputs.oauth_token != 'default' && secrets[format('CLAUDE_CODE_OAUTH_TOKEN_{0}', inputs.oauth_token)]) || ((!inputs.oauth_token || inputs.oauth_token == 'default') && secrets.CLAUDE_CODE_OAUTH_TOKEN) || '' }}
+        working-directory: ${{ runner.temp }}
+        run: python -I "$RUNNER_TEMP/llm_journal.py" "$JOURNAL" "$RUNNER_TEMP/journal/build.json" --secret-env OAUTH_TOKEN --secret-env GITHUB_TOKEN
 
-            timing.json format:
-              whisper → {"source":"whisper","words":[{"w":word,"s":start_ms,"e":end_ms},...]}
-              en-srt  → {"source":"en-srt","blocks":[{"n":idx,"s":start_ms,"e":end_ms,"t":text},...]}
-
-            Step 2 — For each block in uk_blocks.json, determine start and end timecodes.
-
-            WHISPER mode:
-              - Understand the meaning of the Ukrainian block text
-              - Locate the matching words in the English speech (use transcript_en.txt for context)
-              - Find those words in timing.json, use "s" of first match as start and "e" of last as end
-              - Convert ms to HH:MM:SS,mmm
-
-            EN-SRT mode:
-              - Match each UK block to the EN SRT block(s) with the same meaning
-              - 1 UK = 1 EN: copy "s" and "e"
-              - 1 UK = N EN: start = "s" of first, end = "e" of last
-              - N UK = 1 EN: split the EN block time range proportionally
-              - UK blocks that have NO counterpart in any EN SRT block MUST be SKIPPED — do not emit a timecode line for them. This includes:
-                • editorial closing signatures (e.g. "H.H. Shri Mataji Nirmala Devi" / "Її Святість Шрі Матаджі Нірмала Деві")
-                • parenthetical stage directions that describe audio not present in EN SRT (e.g. "(Just speaking about details of flight.)")
-                • any trailing transcript paragraphs past the last EN SRT block
-              - The EN SRT is the ground truth for what is subtitled; transcript-only content must not leak into the output.
-
-            Step 3 — Write to:
-            talks/${{ needs.prepare-build.outputs.talk_id }}/${{ needs.prepare-build.outputs.video_slug }}/work/timecodes.txt
-
-            EXACT format — one line per block, IDs in ascending order, no other text:
-            #<id> | HH:MM:SS,mmm | HH:MM:SS,mmm
-
-            Rules:
-            - WHISPER mode: every block in uk_blocks.json must appear exactly once
-            - EN-SRT mode: emit only blocks that have an EN SRT counterpart; IDs may skip but must be strictly ascending
-            - Timecodes must be non-overlapping
-            - Do NOT write block text, only the id and timecodes
-            - Do NOT use TodoWrite
-
-            ROLE: you are a TRANSLATION ALIGNER, not a coder.
-            Match UK block meaning directly to words in timing.json (whisper)
-            or blocks in timing.json (en-srt), then Write the timecodes line
-            by line. Do NOT author a Python/Bash script that computes or
-            distributes timecodes procedurally — proportional distribution,
-            weight-by-char allocation, paragraph-range guessing, or any
-            other mechanical assignment is banned. Each timecode must come
-            from a specific matched word or block in timing.json, read with
-            Read and emitted with Write. If you find yourself about to run
-            Bash with multi-line Python that computes start/end times, stop
-            and match each UK block by meaning instead.
+      - name: Upload the build journal
+        if: "!cancelled() && steps.build_llm.outputs.execution_file != ''"
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 14
+          overwrite: true
+          name: journal__${{ needs.prepare-build.outputs.talk_id }}__build__video__${{ matrix.video_slug }}
+          path: ${{ runner.temp }}/journal/build.json
 
       - name: Validate timecodes format
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
-          TIMING_SOURCE: ${{ needs.prepare-build.outputs.timing_source }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
+          SLICE: ${{ matrix.slice }}
         run: |
-          N=$(python3 -c "import json; print(len(json.load(open('talks/${TALK_ID}/${VIDEO_SLUG}/work/uk_blocks.json'))))")
-          # WHISPER mode: every uk_block must have a timecode — exact count.
-          # EN-SRT mode: the builder agent is allowed to SKIP UK blocks with no EN
-          # counterpart, so count is an upper bound; IDs must still be
-          # strictly ascending.
-          if [ "$TIMING_SOURCE" = "en-srt" ]; then
+          N=$(python3 -c "import json, sys; print(len(json.load(open(sys.argv[1]))))" "talks/${TALK_ID}/${VIDEO_SLUG}/work/uk_blocks.json")
+          # Whisper mode times every UK block. In en-srt mode the builder may
+          # skip blocks with no EN counterpart, and a slice skips every block
+          # another video speaks: the count is then only an upper bound.
+          if [ "$TIMING_SOURCE" = "en-srt" ] || [ "$SLICE" = "true" ]; then
             python -m tools.validate_artifacts \
               --timecodes "talks/${TALK_ID}/${VIDEO_SLUG}/work/timecodes.txt" \
               --max-blocks "${N}" \
@@ -923,7 +1167,7 @@ jobs:
       - name: Assemble and build SRT
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
         run: |
           python -m tools.build_map assemble \
             --talk-dir "talks/${TALK_ID}" \
@@ -932,12 +1176,11 @@ jobs:
       - name: Optimize SRT
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
         run: |
           # Word timings let the merge phases tell "timecodes touch" apart from
-          # "speech is continuous" — without them a block inherited from a
-          # padded EN SRT gets merged with its neighbour across a pause. The
-          # whisper job is conditional, so pass the file only when it exists.
+          # "speech is continuous": without them a block inherited from a
+          # padded EN SRT gets merged with its neighbour across a pause.
           WHISPER="talks/${TALK_ID}/${VIDEO_SLUG}/source/whisper.json"
           WHISPER_FLAG=""
           if [ -f "${WHISPER}" ]; then
@@ -948,11 +1191,7 @@ jobs:
           # Without a budget the phases that borrow reading time from neighbours
           # carry blocks seconds away from the speech they translate. 2s is where
           # tightening stops paying across the corpus: 1.5s and 1s buy no better
-          # sync and start adding blocks above the hard CPS ceiling. The budget
-          # needs the builder's anchors, and gives way to that ceiling in dense
-          # passages rather than make a block unreadable. Its cost is comfort,
-          # not readability: more blocks sit between the 15 CPS target and the
-          # ceiling.
+          # sync and start adding blocks above the hard CPS ceiling.
           python -m tools.optimize_srt \
             --srt "talks/${TALK_ID}/${VIDEO_SLUG}/final/uk.srt" \
             --output "talks/${TALK_ID}/${VIDEO_SLUG}/final/uk.srt" \
@@ -962,15 +1201,15 @@ jobs:
             --skip-duration-split \
             --skip-cps-split
 
-      - name: Write primary build manifest
-        # Records which mode was used so downstream consumers (golden tests,
-        # future reviewers) can apply the same validation rules the
-        # pipeline used. See `tests/test_golden_talks.py` for how this is
-        # consumed.
+      - name: Write build manifest
+        # Lets re-validation (e.g. tests/test_golden_talks.py) apply the same
+        # rules this build used.
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
-          TIMING_SOURCE: ${{ needs.prepare-build.outputs.timing_source }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
+          ROLE: ${{ matrix.role }}
+          SLICE: ${{ matrix.slice }}
           RUN_ID: ${{ github.run_id }}
         run: |
           python3 <<'PYEOF'
@@ -982,29 +1221,33 @@ jobs:
           video = os.environ["VIDEO_SLUG"]
           mode = os.environ["TIMING_SOURCE"]  # whisper | en-srt
           manifest = {
-              "role": "primary",
+              "role": os.environ["ROLE"],  # primary | independent
               "mode": mode,
               "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "run_id": int(os.environ["RUN_ID"]),
           }
+          # Read back by validate_subtitles.manifest_validate_flags, so every
+          # re-validation judges a slice the way this build did.
+          if os.environ["SLICE"] == "true":
+              manifest["slice"] = True
           path = f"talks/{talk}/{video}/final/build_manifest.yaml"
           with open(path, "w") as f:
               yaml.dump(manifest, f, default_flow_style=False, sort_keys=False)
           print(f"  wrote {path} (mode={mode})")
           PYEOF
+          # Which paragraphs this slice speaks — the one thing edit-sync needs
+          # to keep another tape's edit off this one (tools.slice_paragraphs).
+          if [ "${SLICE}" = "true" ]; then
+            python -m tools.slice_paragraphs --video-dir "talks/${TALK_ID}/${VIDEO_SLUG}"
+          fi
 
       - name: Build secondary-video SRTs
-        # Secondary videos (same talk, different recording) get their uk.srt
-        # from the primary's output — a simple time offset when the two en.srt
-        # files are identical-text-different-timing, or word-level re-alignment
-        # (resync_srt) when the secondary covers a SUBSET of the primary's
-        # content (e.g. only the English speech portion of a puja). This needs
-        # an EN SRT on BOTH the primary and the secondary; a secondary
-        # without en.srt (raw recording, no English subtitles) is skipped, not
-        # a failure. See tools/build_secondary_srts.py.
+        if: matrix.role == 'primary'
+        # Needs an EN SRT on both videos; a secondary without one is skipped,
+        # not a failure. See tools/build_secondary_srts.py.
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
         run: |
           python -m tools.build_secondary_srts \
             --talk-dir "talks/${TALK_ID}" \
@@ -1014,18 +1257,22 @@ jobs:
       - name: Validate subtitles
         env:
           TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
-          VIDEO_SLUG: ${{ needs.prepare-build.outputs.video_slug }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+          ROLE: ${{ matrix.role }}
+          SLICE: ${{ matrix.slice }}
+          TIMING_SOURCE: ${{ matrix.timing_source }}
         run: |
           TALK="talks/${TALK_ID}"
           FIRST="${VIDEO_SLUG}"
 
-          python3 -c "
-          import yaml
-          with open('${TALK}/meta.yaml') as f:
-            meta = yaml.safe_load(f)
-          for v in meta['videos']:
-            print(v['slug'])
-          " | while read slug; do
+          # On the primary leg, also the derived videos it just built. An SRT
+          # another leg made, or this run did not, is not this leg's to judge.
+          LEG_VIDEOS="${VIDEO_SLUG}"
+          if [ "${ROLE}" = "primary" ]; then
+            LEG_VIDEOS="${LEG_VIDEOS} $(python -m tools.video_roles --talk-dir "${TALK}" --role derived | tr '\n' ' ')"
+          fi
+          echo "LEG_VIDEOS=${LEG_VIDEOS}" >> "$GITHUB_ENV"
+          for slug in ${LEG_VIDEOS}; do
             VIDEO="${TALK}/${slug}"
             if [ ! -f "${VIDEO}/final/uk.srt" ]; then
               echo "SKIP ${slug}: no uk.srt"
@@ -1033,23 +1280,21 @@ jobs:
             fi
             EXTRA_FLAGS=""
             if [ "${slug}" != "${FIRST}" ]; then
-              # Secondary is derivative: text comes from primary (already
-              # passed text check), timing comes from offset/resync (may
-              # produce occasional high-CPS blocks unfixable without silence).
+              # Derived: the text passed its check on the primary, and the
+              # offset/resync timing can leave high-CPS blocks no silence fixes.
               EXTRA_FLAGS="--skip-text-check --skip-time-check --skip-cps-check"
-            elif [ "${{ needs.prepare-build.outputs.timing_source }}" = "en-srt" ]; then
-              # Primary in en-srt mode: the builder agent is instructed to DROP UK blocks
-              # with no EN counterpart (trailing signatures, stage
-              # directions), so transcript ↔ SRT word equality no longer
-              # holds. Replace text-preservation with a block-count sanity
-              # check against EN SRT; time range still enforced.
+            elif [ "${TIMING_SOURCE}" = "en-srt" ]; then
+              # The builder drops UK blocks with no EN counterpart, so word
+              # equality with the transcript cannot hold; a block count
+              # against the EN SRT stands in for it.
               EXTRA_FLAGS="--skip-text-check --compare-block-count"
+            elif [ "${SLICE}" = "true" ]; then
+              # A slice holds only its own recording's part of the
+              # transcript; coverage across the slices is checked in commit.
+              EXTRA_FLAGS="--skip-text-check"
             fi
-            # Anchor matches the builder's timing source:
-            #   whisper mode → --whisper-json (whisper words)
-            #   en-srt mode  → --en-srt       (EN SRT blocks)
             ANCHOR_FLAG=""
-            if [ "${{ needs.prepare-build.outputs.timing_source }}" = "en-srt" ]; then
+            if [ "${TIMING_SOURCE}" = "en-srt" ]; then
               EN_SRT=$(python -c "import sys; from tools.srt_utils import timing_en_srt; print(timing_en_srt(sys.argv[1]) or '')" "${VIDEO}")
               # A derived video without English subtitles has no anchor; it
               # runs with --skip-time-check, so none is needed.
@@ -1068,22 +1313,47 @@ jobs:
               --report "${VIDEO}/final/report.txt"
           done
 
+      # Commit takes a video's files only with a `leg_ok` marker in its
+      # directory, so a failed leg never ships while the passed ones do.
+      - name: Mark leg passed
+        run: touch "$RUNNER_TEMP/leg_passed"
+
+      # Only this leg's own videos travel: the checkout also holds the other
+      # videos' committed files, and another leg is building those.
+      - name: Stage leg outputs
+        if: "!cancelled() && steps.undo_build_llm.outcome != 'failure'"
+        env:
+          TALK_ID: ${{ needs.prepare-build.outputs.talk_id }}
+          VIDEO_SLUG: ${{ matrix.video_slug }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/leg"
+          for slug in ${LEG_VIDEOS:-$VIDEO_SLUG}; do
+            for f in work/timecodes.txt final/uk.srt final/report.txt final/build_report.txt final/build_manifest.yaml; do
+              src="talks/${TALK_ID}/${slug}/${f}"
+              if [ -f "$src" ]; then
+                mkdir -p "$RUNNER_TEMP/leg/${slug}/$(dirname "$f")"
+                cp "$src" "$RUNNER_TEMP/leg/${slug}/${f}"
+              fi
+            done
+            # Inside the video's own directory, not at the artifact root:
+            # download-artifact extracts a lone matching artifact flat, and
+            # the root of one artifact is then the root of the download.
+            if [ -f "$RUNNER_TEMP/leg_passed" ] && [ -d "$RUNNER_TEMP/leg/${slug}" ]; then
+              echo "${slug}" > "$RUNNER_TEMP/leg/${slug}/leg_ok"
+            fi
+          done
+          find "$RUNNER_TEMP/leg" -type f
+
       - name: Upload build artifacts
-        if: "!cancelled()"
+        if: "!cancelled() && steps.undo_build_llm.outcome != 'failure'"
         uses: actions/upload-artifact@v7
         with:
           retention-days: 7
-          name: subtitles__${{ needs.prepare-build.outputs.talk_id }}${{ inputs.dry_run_tag }}
-          path: |
-            talks/${{ needs.prepare-build.outputs.talk_id }}/*/work/timecodes.txt
-            talks/${{ needs.prepare-build.outputs.talk_id }}/*/final/uk.srt
-            talks/${{ needs.prepare-build.outputs.talk_id }}/*/final/report.txt
-            talks/${{ needs.prepare-build.outputs.talk_id }}/*/final/build_report.txt
-            talks/${{ needs.prepare-build.outputs.talk_id }}/*/final/build_manifest.yaml
+          name: subtitles__${{ needs.prepare-build.outputs.talk_id }}${{ inputs.dry_run_tag }}__video__${{ matrix.video_slug }}
+          path: ${{ runner.temp }}/leg
 
 
-  # Dry-run verifier — replaces the commit job when inputs.dry_run is true.
-  # Asserts produced artifacts match the snapshot baseline but does NOT push.
+  # Stands in for the commit job on a dry run: checks the snapshot, never pushes.
   verify-dryrun:
     needs: [discover, translate-and-review, build-timecodes]
     if: |
@@ -1093,6 +1363,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -1101,7 +1373,8 @@ jobs:
       - name: Download subtitle artifacts
         uses: actions/download-artifact@v8
         with:
-          name: subtitles__${{ needs.discover.outputs.talk_id }}${{ inputs.dry_run_tag }}
+          pattern: subtitles__${{ needs.discover.outputs.talk_id }}${{ inputs.dry_run_tag }}__video__*
+          merge-multiple: true
           path: /tmp/subtitles
 
       - name: Stage artifacts back under talks/
@@ -1118,36 +1391,61 @@ jobs:
             fi
           done
 
+      # Without it the translate check reads the checkout's transcript — the
+      # talk as reviewers have since edited it, not what this run translated.
+      - name: Download translation artifacts
+        if: needs.translate-and-review.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: translation__${{ needs.discover.outputs.talk_id }}${{ inputs.dry_run_tag }}
+          path: talks/${{ needs.discover.outputs.talk_id }}
+
       - name: Verify against snapshot
         env:
           TALK_ID: ${{ needs.discover.outputs.talk_id }}
+          TRANSLATED: ${{ needs.translate-and-review.result }}
         run: |
-          # The pipeline builds only the PRIMARY video (declared in meta.yaml
-          # under `sync:`) and generates derived-video SRTs via offset_srt
-          # apply. Verify only the primary — derived videos are trivially so.
-          primary=$(python -m tools.video_roles --talk-dir "talks/${TALK_ID}" --role primary)
-          if [ -z "$primary" ]; then
-            # Without this the snapshot path collapses to the talk directory,
-            # which exists, so the -d guard below passes and verify_snapshot
-            # runs with an empty --video-slug.
-            echo "::error::${TALK_ID}: no video declares 'sync: primary' in meta.yaml"
+          # Derived videos come from the primary through offset_srt apply, so
+          # only build videos are verified; at least one must have a snapshot.
+          videos=$(python -m tools.video_roles --talk-dir "talks/${TALK_ID}" --build-videos)
+          if [ -z "$videos" ]; then
+            echo "::error::${TALK_ID}: no video to build — meta.yaml declares neither 'sync: primary' nor 'sync: independent'"
             exit 1
           fi
-          echo "Primary video: ${primary}"
-          snap="tests/fixtures/pipeline_snapshots/${TALK_ID}/${primary}"
-          if [ ! -d "$snap" ]; then
-            echo "::error::no snapshot for ${TALK_ID}/${primary}"
+          # A run that skipped translation has no translate output to judge.
+          if [ "${TRANSLATED}" = "success" ]; then
+            phases="translate,build"
+          else
+            phases="build"
+          fi
+          verified=0
+          for video in $videos; do
+            snap="tests/fixtures/pipeline_snapshots/${TALK_ID}/${video}"
+            if [ ! -d "$snap" ]; then
+              echo "::warning::no snapshot for ${TALK_ID}/${video} — not verified"
+              continue
+            fi
+            echo "Verifying ${video}"
+            python -m tools.verify_snapshot \
+              --talk-dir "talks/${TALK_ID}" \
+              --video-slug "${video}" \
+              --snapshot "${snap}" \
+              --phases "${phases}"
+            verified=$((verified + 1))
+          done
+          if [ "$verified" -eq 0 ]; then
+            echo "::error::no snapshot for any build video of ${TALK_ID}"
             exit 1
           fi
-          python -m tools.verify_snapshot \
-            --talk-dir "talks/${TALK_ID}" \
-            --video-slug "${primary}" \
-            --snapshot "${snap}"
 
-  # Single commit job – collects all artifacts and pushes
   commit:
-    needs: [discover, translate-and-review, build-timecodes]
-    # commit runs after any build path completes; skipped for dry-runs.
+    # prepare-build is here for its captions_fetched and build_matrix
+    # outputs; it already precedes this job through build-timecodes.
+    needs: [discover, translate-and-review, prepare-build, build-timecodes]
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     if: |
       inputs.dry_run != true && always() &&
       !cancelled() &&
@@ -1165,7 +1463,7 @@ jobs:
         id: bot-token
         if: env.BOT_APP_READY == 'true'
         continue-on-error: true
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
@@ -1184,7 +1482,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
+
+      # Committed whether or not the build succeeded: a source file, good for
+      # the next run too.
+      - name: Download fetched EN captions
+        if: needs.prepare-build.outputs.captions_fetched == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: captions__${{ needs.discover.outputs.talk_id }}${{ inputs.dry_run_tag }}
+          path: talks/${{ needs.discover.outputs.talk_id }}
 
       - name: Download translation artifacts
         if: needs.translate-and-review.result == 'success' || needs.translate-and-review.result == 'failure'
@@ -1200,15 +1507,15 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          name: subtitles__${{ needs.discover.outputs.talk_id }}${{ inputs.dry_run_tag }}
+          # One artifact per build video. Each video's directory carries its
+          # own `leg_ok`, so the layout (flat for one artifact, nested for
+          # several) does not matter.
+          pattern: subtitles__${{ needs.discover.outputs.talk_id }}${{ inputs.dry_run_tag }}__video__*
           path: /tmp/subtitles
 
       - name: Verify subtitle artifacts present
-        # When build-timecodes SUCCEEDED but nothing landed in /tmp/subtitles
-        # (e.g. artifact download transient failure), fail loudly — we must
-        # not silently commit translation-only while claiming success.
-        # On build-timecodes FAILURE, partial or empty artifacts are expected,
-        # so this guard is scoped to success.
+        # A successful build with no artifacts must not silently commit the
+        # translation alone. After a failed build, empty is expected.
         if: needs.build-timecodes.result == 'success'
         run: |
           if [ ! -d /tmp/subtitles ] || [ -z "$(find /tmp/subtitles -type f -print -quit 2>/dev/null)" ]; then
@@ -1217,20 +1524,17 @@ jobs:
           fi
 
       - name: Place artifacts into talk directories
-        # BUILD_RESULT gates the subtitle copy — skip when validation failed
-        # so the broken SRT does not end up on main as the next run's
-        # baseline. TRANSLATE_RESULT gates the translation copy the same way:
-        # a transcript that failed the translate job's verification gate
-        # (1:1 paragraph count) must not become the next run's baseline;
-        # its artifact stays downloadable for inspection. Both values are
-        # workflow-controlled enums (success/failure/cancelled/skipped),
-        # not user input — using `env:` anyway as the safe default.
+        id: place
+        # A failed leg's SRT, or a transcript that failed the 1:1 paragraph
+        # gate, must not become the next run's baseline on main.
+        # BUILD_RESULT=success demands a `leg_ok` from every build video, so a
+        # lost artifact cannot pass as a clean run.
         env:
           BUILD_RESULT: ${{ needs.build-timecodes.result }}
+          BUILD_MATRIX: ${{ needs.prepare-build.outputs.build_matrix }}
           TRANSLATE_RESULT: ${{ needs.translate-and-review.result }}
           TALK_ID: ${{ needs.discover.outputs.talk_id }}
         run: |
-          # Translation — only when translate-and-review passed verification.
           if [ "$TRANSLATE_RESULT" = "failure" ]; then
             echo "=== Translation artifacts SKIPPED (translate-and-review=$TRANSLATE_RESULT) ==="
           elif [ -d /tmp/translation ]; then
@@ -1245,44 +1549,66 @@ jobs:
             done
           fi
 
-          # Subtitles — only when build-timecodes succeeded (validation passed).
-          if [ "$BUILD_RESULT" != "success" ]; then
-            echo "=== Subtitle artifacts SKIPPED (build-timecodes=$BUILD_RESULT) ==="
-          elif [ -d /tmp/subtitles ]; then
-            echo "=== Subtitle artifacts ==="
+          # Per video, only from a leg that passed (its dir carries `leg_ok`):
+          # a talk built as slices keeps the parts that passed.
+          SHIPPED=false
+          if [ -d /tmp/subtitles ]; then
+            echo "=== Subtitle artifacts (build-timecodes=$BUILD_RESULT) ==="
             find /tmp/subtitles -type f
-            find /tmp/subtitles \( -name "uk.srt" -o -name "timecodes.txt" -o -name "report.txt" -o -name "build_report.txt" -o -name "build_manifest.yaml" \) | while read src; do
-              # Preserve video slug subdirectory
-              rel=$(echo "$src" | grep -o '[^/]*/\(work\|final\)/[^/]*$')
-              if [ -n "$rel" ]; then
-                dest="talks/$TALK_ID/$rel"
-                mkdir -p "$(dirname "$dest")"
-                cp "$src" "$dest"
-                echo "  -> $dest"
+            while IFS= read -r marker; do
+              dir=$(dirname "$marker")
+              slug=$(basename "$dir")
+              for f in work/timecodes.txt final/uk.srt final/report.txt final/build_report.txt final/build_manifest.yaml; do
+                if [ -f "$dir/$f" ]; then
+                  dest="talks/$TALK_ID/$slug/$f"
+                  mkdir -p "$(dirname "$dest")"
+                  cp "$dir/$f" "$dest"
+                  echo "  -> $dest"
+                  SHIPPED=true
+                fi
+              done
+            done < <(find /tmp/subtitles -name leg_ok -type f)
+            find /tmp/subtitles -path '*/final/uk.srt' -type f | while IFS= read -r srt; do
+              dir=$(dirname "$(dirname "$srt")")
+              [ -f "$dir/leg_ok" ] || echo "  SKIPPED $(basename "$dir"): its leg did not pass"
+            done
+          fi
+          echo "shipped=$SHIPPED" >> "$GITHUB_OUTPUT"
+          # Every leg passed, so every leg's videos must be here, or a broken
+          # placement hides behind a success.
+          if [ "$BUILD_RESULT" = "success" ] && [ "$SHIPPED" != "true" ]; then
+            echo "::error::build-timecodes succeeded but no video carried a leg_ok marker — nothing was placed"
+            exit 1
+          fi
+          if [ "$BUILD_RESULT" = "success" ]; then
+            for slug in $(echo "$BUILD_MATRIX" | jq -r '.include[].video_slug'); do
+              if [ -z "$(find /tmp/subtitles -path "*/${slug}/leg_ok" -type f -print -quit)" ]; then
+                echo "::error::build-timecodes succeeded but ${slug} has no leg_ok marker — its artifact did not arrive"
+                exit 1
               fi
             done
           fi
 
-      - name: Refresh typo-hint wordlist
-        # The SPA underlines a word no dictionary spells, and the talks are full
-        # of transliterations no dictionary carries — so site/dict/words_uk.txt
-        # ships the vocabulary this project has already accepted. It is derived
-        # from transcript_uk.txt and final/uk.srt, the very files this job just
-        # wrote, which means every build leaves the committed list one talk
-        # behind and every reviewer of that talk gets underlined for words the
-        # pipeline itself produced.
-        #
-        # Nothing else notices in time: ci.yml's path filter reaches only
-        # meta.yaml and source/whisper.json under talks/, so CI does not run on
-        # this commit at all, and the `Typo-hint wordlist is current` guard
-        # fires for the first time on the next unrelated pull request — which
-        # it then fails (that is how #1060 went red and #1069 had to be
-        # refreshed by hand). Rebuild it here, where the change is made.
-        run: python -m tools.build_wordlist
+      # Warn-only: which transcript blocks no slice claimed, or two did.
+      # Judged on what main will hold after this commit. A talk that builds
+      # one video is skipped by the tool itself.
+      - name: Check slice coverage
+        if: needs.build-timecodes.result != 'skipped'
+        continue-on-error: true
+        env:
+          TALK_ID: ${{ needs.discover.outputs.talk_id }}
+        run: python -m tools.slice_coverage --talk-dir "talks/${TALK_ID}"
 
       - name: Commit via PR
         env:
           GH_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
+          # This run's success is what the add-talk page reports as done, so it
+          # must not end before the subtitles are on main: a PR held by a red
+          # gate turns the run red instead. An hour, not whisper's ten minutes:
+          # a batch of parallel pipelines queues their PRs' CI far past that,
+          # and a run that gives up early skips the review issue for a PR that
+          # merges later. Without the App token the PR waits for a person.
+          BOT_PR_WAIT_MERGE_SECONDS: ${{ steps.bot-token.outputs.token != '' && '3600' || '' }}
         run: |
           .github/scripts/bot-pr.sh \
             bot/pipeline \
@@ -1293,22 +1619,19 @@ jobs:
             "talks/*/*/final/uk.srt" "talks/*/*/final/report.txt" \
             "talks/*/*/final/build_report.txt" \
             "talks/*/*/final/build_manifest.yaml" \
-            "site/dict/words_uk.txt"
+            "talks/*/*/source/en.srt"
 
-      # mode: rebuilt — this run built and committed subtitles;
-      #       existing — no build this run, but the talk already has subtitles
-      #       (landed by hand after a failed build): open a missing issue only;
-      #       none — checkbox off, failed build, or nothing to review.
-      # A text-only talk never builds: its translation stands in
-      # for the build — made this run is `rebuilt`, already on disk is
-      # `existing`, failed or missing is `none`.
-      # A failed build announces nothing: resetting the issue to review:pending
-      # would wipe the real review status without shipping anything to review.
+      # mode: rebuilt — this run shipped subtitles (or, text-only, a translation);
+      #       existing — no build this run, but subtitles already exist: open a
+      #       missing issue only;
+      #       none — checkbox off, or nothing shipped. Resetting the issue to
+      #       review:pending then would wipe the real review status.
       - name: Decide review issue
         id: review-gate
         env:
           WANTED: ${{ inputs.review_issue }}
           BUILD_RESULT: ${{ needs.build-timecodes.result }}
+          SHIPPED: ${{ steps.place.outputs.shipped }}
           TRANSLATE_RESULT: ${{ needs.translate-and-review.result }}
           TEXT_ONLY: ${{ needs.discover.outputs.text_only }}
           TALK_ID: ${{ needs.discover.outputs.talk_id }}
@@ -1324,7 +1647,9 @@ jobs:
               fi
             fi
           elif [ "$WANTED" != "false" ]; then
-            if [ "$BUILD_RESULT" = "success" ]; then
+            # A talk built as slices can fail one part and ship the others;
+            # what shipped is what needs review.
+            if [ "$BUILD_RESULT" = "success" ] || [ "$SHIPPED" = "true" ]; then
               MODE=rebuilt
             elif [ "$BUILD_RESULT" = "skipped" ] && compgen -G "talks/${TALK_ID}/*/final/uk.srt" > /dev/null; then
               MODE=existing
@@ -1359,9 +1684,8 @@ jobs:
             echo "Review issue #$EXISTING already exists and this run built nothing — leaving its status"
           elif [ -n "$EXISTING" ]; then
             # A rebuild invalidates an approval, but never a claim: an
-            # assigned issue stays review:in-progress. Resetting it to
-            # review:pending left the assignee in place while the SPA
-            # advertised the talk as needing a reviewer (issue #895).
+            # assigned issue stays review:in-progress, or the SPA would
+            # advertise a claimed talk as needing a reviewer.
             CLAIMED=$(gh issue view "$EXISTING" --json assignees --jq '.assignees | length')
             if [ "$CLAIMED" -gt 0 ]; then
               NEXT_LABEL="review:in-progress"
@@ -1379,7 +1703,7 @@ jobs:
             else
               READ_STEP="Watch the video with subtitles, review the translation"
             fi
-            META_TITLE=$(python3 -c "import yaml; print(yaml.safe_load(open('talks/$TALK_ID/meta.yaml'))['title'])" 2>/dev/null || echo "$TALK_ID")
+            META_TITLE=$(python3 -c "import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))['title'])" "talks/$TALK_ID/meta.yaml" 2>/dev/null || echo "$TALK_ID")
             gh issue create \
               --title "Review: $TALK_ID" \
               --label "review:pending,talk-review" \
@@ -1402,8 +1726,7 @@ jobs:
           )"
           fi
 
-      # The talk is now the translator's. Talks added before the pre-phase
-      # get their Operator issue here (tools/talk_operator.py).
+      # Also opens the Operator issue for a talk that has none yet.
       - name: Move the Operator issue to the translator
         if: success() && steps.review-gate.outputs.mode != 'none' && github.ref_name == 'main'
         env:
@@ -1419,9 +1742,7 @@ jobs:
     # commit's always() and would skip this job even when commit succeeded.
     if: ${{ !cancelled() && needs.commit.result == 'success' }}
     uses: ./.github/workflows/sync-review-status.yml
-    # Same reason as the whisper call above: no `inherit`, no App token.
-    secrets: inherit
+    # contents: write is what the called workflow pushes the statuses with.
     permissions:
       contents: write
       issues: write
-      pull-requests: write

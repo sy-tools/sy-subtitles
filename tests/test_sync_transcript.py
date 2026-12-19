@@ -1,8 +1,12 @@
 """Tests for sync_transcript_to_srt.py."""
 
+import difflib
 import sys
+from itertools import pairwise
 
 import pytest
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 
 from tools.srt_utils import parse_srt
 from tools.sync_transcript_to_srt import (
@@ -1453,3 +1457,229 @@ class TestReParagraphingIsNotAnEdit:
 
         assert "error" in result
         assert "Paragraph count changed" in result["error"]
+
+
+LATIN_A, CYRILLIC_A = chr(0x61), chr(0x430)
+LATIN_O, CYRILLIC_O = chr(0x4F), chr(0x41E)
+LATIN_E, CYRILLIC_E = chr(0x65), chr(0x435)
+
+
+class TestAShortWordOpeningABlock:
+    """A word of one or two characters is too short to locate by itself, so
+    its island takes a neighbouring word as context — and the word BEFORE it
+    sits in another block whenever the short word opens one. A third of the
+    corpus's blocks open that way («і», «а», «в», «не»).
+
+    A fragment lying across the boundary exists in no block, and searching
+    the neighbours for it finds only coincidences: a lone «, і» in the
+    previous block takes an edit meant for the next one. So the context comes
+    from the word's own block, and such an edit is written only where the
+    word itself was placed — it is never searched for.
+    """
+
+    @staticmethod
+    def _carry(old_para: str, new_para: str, block_texts: list[str]) -> tuple[list[str], str | None]:
+        blocks = [
+            {"idx": i + 1, "text": text, "start_ms": i * 1000, "end_ms": i * 1000 + 900}
+            for i, text in enumerate(block_texts)
+        ]
+        edits, err = _resolve_edits([old_para], [new_para], [0], blocks)
+        if err is None:
+            err = _apply_edits(edits)
+        return [b["text"] for b in blocks], (err or {}).get("error")
+
+    @pytest.mark.parametrize(
+        ("old", "new", "before", "after"),
+        [
+            pytest.param(
+                f"Вони прийшли додому, {LATIN_A} потім пішли далі до річки.",
+                f"Вони прийшли додому, {CYRILLIC_A} потім пішли далі до річки.",
+                ["Вони прийшли додому,", f"{LATIN_A} потім пішли далі до річки."],
+                ["Вони прийшли додому,", f"{CYRILLIC_A} потім пішли далі до річки."],
+                id="latin-a-conjunction",
+            ),
+            pytest.param(
+                f"І вони сказали: «{LATIN_O} Мати, благослови нас».",
+                f"І вони сказали: «{CYRILLIC_O} Мати, благослови нас».",
+                ["І вони сказали:", f"«{LATIN_O} Мати, благослови нас»."],
+                ["І вони сказали:", f"«{CYRILLIC_O} Мати, благослови нас»."],
+                id="latin-o-opening-a-quotation",
+            ),
+            pytest.param(
+                f"Ви кажете: «Так», н{LATIN_E} знаючи чому.",
+                f"Ви кажете: «Так», н{CYRILLIC_E} знаючи чому.",
+                ["Ви кажете: «Так»,", f"н{LATIN_E} знаючи чому."],
+                ["Ви кажете: «Так»,", f"н{CYRILLIC_E} знаючи чому."],
+                id="latin-e-inside-a-two-letter-word",
+            ),
+            pytest.param(
+                f"Початок тут. Вони прийшли додому, {LATIN_A} потім пішли далі до річки.",
+                f"Початок тут. Вони прийшли додому, {CYRILLIC_A} потім пішли далі до річки.",
+                ["Початок тут!", "Вони прийшли додому,", f"{LATIN_A} потім пішли далі до річки."],
+                ["Початок тут!", "Вони прийшли додому,", f"{CYRILLIC_A} потім пішли далі до річки."],
+                id="subtitles-punctuated-differently-elsewhere",
+            ),
+            pytest.param(
+                "Я хотіла б мати такого! І Вона безгрішна.",
+                "Я хотіла б мати такого! Й Вона безгрішна.",
+                ["Я хотіла б мати такого!", "(сміх) І Вона безгрішна."],
+                ["Я хотіла б мати такого!", "(сміх) Й Вона безгрішна."],
+                id="a-remark-only-the-screen-shows-stands-before-the-word",
+            ),
+        ],
+    )
+    def test_the_correction_lands_in_the_block_the_word_opens(self, old, new, before, after):
+        texts, error = self._carry(old, new, before)
+
+        assert error is None, error
+        assert texts == after
+
+    @given(data=st.data())
+    @settings(max_examples=300, deadline=None)
+    def test_one_changed_word_changes_the_block_that_holds_it_and_no_other(self, data):
+        sizes = data.draw(st.lists(st.integers(2, 5), min_size=1, max_size=6), label="words per block")
+        vocabulary = st.sampled_from(["і", "а", "в", "не", "це", "що", "він", "сів,", "пішов", "додому,", "потім"])
+        words = data.draw(st.lists(vocabulary, min_size=sum(sizes), max_size=sum(sizes)), label="words")
+        at = data.draw(st.integers(0, len(words) - 1), label="changed word")
+        changed = [*words[:at], data.draw(st.sampled_from(["ґ", "ґанок"]), label="new word"), *words[at + 1 :]]
+        # A run of one repeated word can be diffed as an insertion here and a
+        # deletion there; only an edit that reads as one replacement has one
+        # right block.
+        differences = [
+            op for op in difflib.SequenceMatcher(None, words, changed, autojunk=False).get_opcodes() if op[0] != "equal"
+        ]
+        assume(differences == [("replace", at, at + 1, at, at + 1)])
+        cuts = [sum(sizes[:i]) for i in range(len(sizes) + 1)]
+
+        texts, error = self._carry(
+            " ".join(words), " ".join(changed), [" ".join(words[a:b]) for a, b in pairwise(cuts)]
+        )
+
+        assert error is None, error
+        assert texts == [" ".join(changed[a:b]) for a, b in pairwise(cuts)]
+
+    def test_a_short_word_removed_from_the_head_of_a_block_takes_its_space_with_it(self):
+        texts, error = self._carry(
+            "Вони прийшли додому, а потім пішли далі.",
+            "Вони прийшли додому, потім пішли далі.",
+            ["Вони прийшли додому,", "а потім пішли далі."],
+        )
+
+        assert error is None, error
+        assert texts == ["Вони прийшли додому,", "потім пішли далі."]
+
+    def test_a_twin_of_the_boundary_in_the_previous_block_does_not_take_the_edit(self):
+        texts, error = self._carry(
+            "Він прийшов, і сів, і пішов додому.",
+            "Він прийшов, і сів, й пішов додому.",
+            ["Він прийшов, і сів,", "і пішов додому."],
+        )
+
+        assert error is None, error
+        assert texts == ["Він прийшов, і сів,", "й пішов додому."]
+
+    def test_of_two_blocks_opening_alike_only_the_edited_one_changes(self):
+        texts, error = self._carry(
+            f"Спершу ви просите, {LATIN_A} потім чекаєте, {LATIN_A} потім кажете.",
+            f"Спершу ви просите, {LATIN_A} потім чекаєте, {CYRILLIC_A} потім кажете.",
+            ["Спершу ви просите,", f"{LATIN_A} потім чекаєте,", f"{LATIN_A} потім кажете."],
+        )
+
+        assert error is None, error
+        assert texts == ["Спершу ви просите,", f"{LATIN_A} потім чекаєте,", f"{CYRILLIC_A} потім кажете."]
+
+    def test_every_block_opening_word_of_a_paragraph_is_corrected(self):
+        texts, error = self._carry(
+            f"Спершу ви просите, {LATIN_A} потім чекаєте, {LATIN_A} потім кажете.",
+            f"Спершу ви просите, {CYRILLIC_A} потім чекаєте, {CYRILLIC_A} потім кажете.",
+            ["Спершу ви просите,", f"{LATIN_A} потім чекаєте,", f"{LATIN_A} потім кажете."],
+        )
+
+        assert error is None, error
+        assert texts == ["Спершу ви просите,", f"{CYRILLIC_A} потім чекаєте,", f"{CYRILLIC_A} потім кажете."]
+
+    def test_a_sentence_the_video_leaves_out_does_not_stop_the_correction(self, tmp_path):
+        talk = tmp_path / "talks" / "test"
+        video = talk / "Video" / "final"
+        video.mkdir(parents=True)
+        (video / "uk.srt").write_text(
+            "1\n00:00:01,000 --> 00:00:04,000\nВони прийшли додому,\n\n"
+            f"2\n00:00:04,100 --> 00:00:08,000\n{LATIN_A} потім пішли далі до річки.\n",
+            encoding="utf-8",
+        )
+        old = HEADER + f"Цього речення на екрані немає. Вони прийшли додому, {LATIN_A} потім пішли далі до річки.\n"
+        (talk / "transcript_uk_old.txt").write_text(old, encoding="utf-8")
+        new_path = talk / "new.txt"
+        new_path.write_text(old.replace(f", {LATIN_A} потім", f", {CYRILLIC_A} потім"), encoding="utf-8")
+
+        result = sync_transcript(str(talk), "Video", str(talk / "transcript_uk_old.txt"), str(new_path))
+
+        assert "error" not in result, result.get("error")
+        blocks = parse_srt(str(video / "uk.srt"))
+        assert [b["text"] for b in blocks] == ["Вони прийшли додому,", f"{CYRILLIC_A} потім пішли далі до річки."]
+        assert [(b["start_ms"], b["end_ms"]) for b in blocks] == [(1000, 4000), (4100, 8000)]
+
+    @pytest.mark.parametrize(
+        ("old", "new", "blocks"),
+        [
+            pytest.param(
+                f"Вони прийшли додому, {LATIN_A} потім пішли далі.",
+                f"Вони прийшли додому; {CYRILLIC_A} потім пішли далі.",
+                ["Вони прийшли додому,", f"{LATIN_A} потім пішли далі."],
+                id="the-edit-itself-is-on-both-sides-of-the-boundary",
+            ),
+            pytest.param(
+                f"Вони прийшли додому, {LATIN_A} потім пішли далі до річки.",
+                f"Вони прийшли додому, {CYRILLIC_A} потім пішли далі до річки.",
+                ["Вони прийшли додому,", LATIN_A, "потім пішли далі до річки."],
+                id="the-word-is-a-block-by-itself",
+            ),
+            pytest.param(
+                f"Слухайте уважно, {LATIN_A} потім кажіть.",
+                f"Слухайте уважно, {CYRILLIC_A} потім кажіть.",
+                ["Слухайте пильно,", f"{LATIN_A} потім мовчіть.", f"{LATIN_A} потім кажіть!"],
+                id="two-blocks-open-alike-and-the-word-before-is-not-on-screen",
+            ),
+            pytest.param(
+                f"Вони прийшли додому, {LATIN_A} потім пішли. Вони прийшли додому, {LATIN_A} потім пішли.",
+                f"Вони прийшли додому, {LATIN_A} потім пішли. Вони прийшли додому, {CYRILLIC_A} потім пішли.",
+                ["Вони прийшли додому,", f"{LATIN_A} потім пішли."],
+                id="the-sentence-is-said-twice-and-shown-once",
+            ),
+            pytest.param(
+                "Ми йшли і прийшли додому, і потім сіли.",
+                "Ми йшли і прийшли додому, й потім сіли.",
+                ["Ми йшли і прийшли додому,", "і – потім сіли."],
+                id="the-block-reads-differently-after-the-word-and-a-neighbour-holds-a-twin",
+            ),
+        ],
+    )
+    def test_a_place_that_is_not_certain_is_refused_and_nothing_is_written(self, old, new, blocks):
+        texts, error = self._carry(old, new, blocks)
+
+        assert error is not None
+        assert texts == blocks
+
+    def test_the_island_takes_its_context_from_the_block_the_word_opens(self):
+        old = f"Вони прийшли додому, {LATIN_A} потім пішли."
+        new = f"Вони прийшли додому, {CYRILLIC_A} потім пішли."
+
+        islands = find_diff_islands(old, new, word_blocks=[0, 0, 0, 1, 1, 1])
+
+        assert islands == [(f"{LATIN_A} п", f"{CYRILLIC_A} п", old.index(f"{LATIN_A} потім"))]
+
+    @pytest.mark.parametrize(
+        "word_blocks",
+        [
+            pytest.param([0, 0, None, 1, 1, 1], id="the-word-before-is-in-no-known-block"),
+            pytest.param([0, 0, 0, None, 1, 1], id="the-word-itself-is-in-no-known-block"),
+            pytest.param([0, 0, 0, 1, None, 1], id="the-word-after-is-in-no-known-block"),
+            pytest.param([0, 0, 0, 1, 2, 2], id="the-word-after-opens-another-block"),
+            pytest.param([0, 0, 0, 0, 0, 0], id="the-word-does-not-open-a-block"),
+        ],
+    )
+    def test_the_island_grows_as_usual_unless_both_neighbours_are_placed(self, word_blocks):
+        old = f"Вони прийшли додому, {LATIN_A} потім пішли."
+        new = f"Вони прийшли додому, {CYRILLIC_A} потім пішли."
+
+        assert find_diff_islands(old, new, word_blocks=word_blocks) == find_diff_islands(old, new)

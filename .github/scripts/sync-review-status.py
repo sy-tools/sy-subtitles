@@ -10,17 +10,23 @@ issue adds `operator_stage`, `operator` and `operator_issue` to the entry.
 
 Preserves manually-set entries for talk_ids not covered by any issue.
 
+Run from a checkout of `main`: `talks/` there says which talks exist. The file
+itself is published on a data branch (.github/scripts/push-state.sh), so
+`--status-file` names it, and has no default: one in the current directory
+would put the statuses back into a checkout of `main`.
+
 Requires GH_TOKEN in env (for `gh issue list`).
 """
 
+import argparse
+import copy
 import json
 import subprocess
 import sys
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-STATUS_FILE = Path("review-status.json")
 GATE_LABEL = "talk-review"
 TITLE_PREFIX = "Review: "
 OPERATOR_LABEL = "talk-operator"
@@ -35,13 +41,31 @@ OPERATOR_STAGES = (
 )
 
 
-def load_existing() -> dict:
-    if not STATUS_FILE.exists():
+def read_status(path: Path) -> dict:
+    if not path.exists():
         return {}
     try:
-        return json.loads(STATUS_FILE.read_text()).get("talks", {})
+        document = json.loads(path.read_text())
     except json.JSONDecodeError:
         return {}
+    return document if isinstance(document, dict) else {}
+
+
+def stamp_after(previous: str | None) -> str:
+    """Now, or just past `previous` when the clock has not got there yet.
+
+    Readers keep whichever copy carries the later `updated_at`, so along the
+    branch it may only grow — also when this runner's clock trails the one
+    that wrote the commit before.
+    """
+    now = datetime.now(UTC)
+    try:
+        floor = datetime.fromisoformat(previous) if previous else None
+    except ValueError:
+        floor = None
+    if floor is not None and floor.tzinfo is not None and now <= floor:
+        now = floor + timedelta(microseconds=1)
+    return now.isoformat()
 
 
 def fetch_issues() -> list[dict]:
@@ -107,9 +131,8 @@ def apply_issues(talks: dict, issues: list[dict], talk_exists: Callable[[str], b
     SPA. tests/fixtures/review_status_mapping.json holds both to one answer.
     """
     # Group first: a talk can carry more than one `talk-review` issue (the
-    # pipeline creates one; the SPA's "take for review" creates another when its
-    # cached review-status has no issue number yet). One of them must win, and
-    # the choice must not depend on list order.
+    # pipeline's, plus one the SPA's "take for review" creates when its cached
+    # status has no issue number yet), and the winner must not depend on list order.
     by_talk: dict[str, list[dict]] = {}
     by_talk_operator: dict[str, list[dict]] = {}
     for issue in issues:
@@ -164,20 +187,44 @@ def apply_issues(talks: dict, issues: list[dict], talk_exists: Callable[[str], b
     return talks
 
 
-def main() -> int:
-    talks = load_existing()
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Rebuild review-status.json from GitHub review-tracking issues.")
+    parser.add_argument("--status-file", type=Path, required=True, help="the file to rebuild")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv or [])
+    published = args.status_file.exists()
+    base = read_status(args.status_file)
+
+    # Without the talks every status would read as removed and be dropped.
+    if not Path("talks").is_dir():
+        print("error: no talks/ here — run from a checkout of main", file=sys.stderr)
+        return 1
+
+    talks = copy.deepcopy(base.get("talks", {}))
     issues = fetch_issues()
     apply_issues(talks, issues)
+    # A removed talk's entry would otherwise be carried from file to file for
+    # ever, and its closed `Review:` issue would put it back on every run.
+    talks = {talk_id: entry for talk_id, entry in talks.items() if talk_dir_exists(talk_id)}
+
+    # Rewriting an unchanged file would only move its stamp: a commit on the
+    # data branch for nothing, and every reader's cached copy thrown away.
+    if published and talks == base.get("talks"):
+        print(f"Statuses unchanged ({len(talks)} talks, {len(issues)} issues)")
+        return 0
 
     output = {
         "version": 1,
-        "updated_at": datetime.now(UTC).isoformat(),
+        "updated_at": stamp_after(base.get("updated_at")),
         "talks": talks,
     }
-    STATUS_FILE.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n")
+    args.status_file.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n")
     print(f"Synced {len(talks)} talk statuses ({len(issues)} from issues)")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

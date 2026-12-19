@@ -75,8 +75,7 @@ def _build_anchor_map(primary_en: list[dict], secondary_en: list[dict]) -> list[
         if op == "equal":
             for k in range(i2 - i1):
                 anchors.append((p_words[i1 + k][1], s_words[j1 + k][1]))
-    # Ensure monotonic in primary time (anchors already come in primary order
-    # from get_opcodes), but drop any out-of-order secondary anchors.
+    # Anchors already come in primary order; drop out-of-order secondary anchors.
     cleaned: list[tuple[int, int]] = []
     last_s = -1
     for p, s in anchors:
@@ -169,11 +168,9 @@ def resync(primary_uk_path: str, primary_en_path: str, secondary_en_path: str, o
             continue
         new_start = _remap(b["start_ms"], anchors)
         end_ms = b["end_ms"]
-        # Anchors are word STARTS, so a block whose own words are anchored still
-        # ends past the last anchor by its final word plus builder padding —
-        # often beyond the tolerance. Clamp that tail rather than drop the block.
-        # The head has no such bias, and a block starting after the last anchor
-        # is content the secondary lacks: both stay subject to the tolerance.
+        # Anchors are word STARTS, so an anchored block still ends past the last anchor
+        # by its final word plus padding: clamp that tail rather than drop the block.
+        # A block STARTING after the last anchor is content the secondary lacks.
         if b["start_ms"] <= covered_end:
             end_ms = min(end_ms, covered_end + _EDGE_EXTRAPOLATION_MS)
         new_end = _remap(end_ms, anchors)
@@ -196,9 +193,7 @@ def resync(primary_uk_path: str, primary_en_path: str, secondary_en_path: str, o
         f"(dropped {dropped_outside} outside range, {dropped_unmapped} unmapped)",
         file=sys.stderr,
     )
-    # Interpolation creates overlaps, tight gaps, and occasional high-CPS
-    # blocks at anchor seams. Run the full build_srt timing pipeline
-    # (gap enforcement, CPS balancing, duration, padding) to clean up.
+    # Interpolation leaves overlaps, tight gaps and high-CPS blocks at anchor seams.
     build_srt_from_blocks(output_blocks, output_path)
 
 

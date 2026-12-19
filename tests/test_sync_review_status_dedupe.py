@@ -31,7 +31,8 @@ def _load_module():
 
 @pytest.fixture
 def sync(tmp_path, monkeypatch):
-    """The script module, rooted in a scratch cwd so it writes a throwaway file."""
+    """The script module, rooted in a scratch checkout of main holding the talk."""
+    (tmp_path / "talks" / TALK).mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     return _load_module()
 
@@ -48,8 +49,9 @@ def _issue(number, talk_id, *, labels=(), assignees=(), updated_at="2026-08-12T0
 
 def _run(sync, monkeypatch, issues):
     monkeypatch.setattr(sync, "fetch_issues", lambda: issues)
-    assert sync.main() == 0
-    return json.loads(sync.STATUS_FILE.read_text())["talks"]
+    status_file = Path("review-status.json")
+    assert sync.main(["--status-file", str(status_file)]) == 0
+    return json.loads(status_file.read_text())["talks"]
 
 
 TALK = "2004-07-04_Guru-Puja-Follow-My-Message-of-Love"

@@ -1,11 +1,6 @@
-// Pure helpers for preview-page marker/edit state. Single source: loaded by the
-// browser via <script src="js/preview_state.js"> in site/index.html AND required
-// by the Node test suite — no inline mirror.
+// Pure helpers for preview-page marker/edit state.
 
 function defaultPreviewState() {
-  // Edit is the primary action on the preview page, so a fresh video opens in
-  // edit mode. (Legacy markers-only storage is migrated back to marker mode in
-  // loadPreviewState so existing markers aren't hidden.)
   return { mode: 'edit', markers: [], edits: {} };
 }
 
@@ -42,7 +37,6 @@ function loadPreviewState(talkId, videoSlug, storage) {
     } catch (_) {
       parsed = null;
     }
-    // New key is authoritative — legacy is stale garbage if still around.
     if (storage.getItem(legacyKey) != null) storage.removeItem(legacyKey);
     return coerceState(parsed);
   }
@@ -92,12 +86,9 @@ function applyEditsToSrt(blocks, edits) {
   for (var i = 0; i < blocks.length; i++) {
     var b = blocks[i];
     var text = Object.prototype.hasOwnProperty.call(e, i) ? e[i] : b.text;
-    // Byte-for-byte the pipeline's writer (tools/srt_utils.py write_srt):
-    // "<n>\n<tc>\n<text>\n\n" per block — a trailing blank line after EVERY
-    // block, INCLUDING the last, so the file ends with "\n\n". Rebuilding with
-    // an unchanged block must reproduce the original exactly; emitting a single
-    // trailing "\n" (an array join) dropped the final blank line, so even a
-    // no-op "open for edit" produced a spurious one-newline diff in the PR.
+    // Byte-for-byte the pipeline's writer (tools/srt_utils.py write_srt): a
+    // blank line after EVERY block, INCLUDING the last, so a no-op edit
+    // reproduces the file exactly instead of a one-newline diff in the PR.
     out += (i + 1) + '\n'
       + msToSrtTime(b.startMs) + ' --> ' + msToSrtTime(b.endMs) + '\n'
       + text + '\n\n';
@@ -114,16 +105,10 @@ function canReusePreviewPlayer(prev, talkId, videoSlug, hasIframe) {
     && prev.talkId === talkId && prev.videoSlug === videoSlug);
 }
 
-// --- Preview playback position (#7) ---------------------------------------
-// The live overlay loop (renderOverlayAt) tracks previewState.currentTime in
-// SECONDS, but it resets to 0 on every fresh entry, so a refresh restarts the
-// video. We persist the position under its OWN key, not inside the marker/edit
-// payload: that keeps each write tiny and isolates position writes (driven by
-// the overlay loop, throttled in index.html) from clobbering the marker/edit
-// blob. Key-naming mirrors the review sync player's `sy.sync_player.*` convention;
-// the stored VALUE differs (bare seconds here vs the sync player's JSON
-// `{open,lastTime(ms),...}`).
-var RESUME_THRESHOLD_SEC = 3; // don't bother resuming a near-start position
+// Playback position, in SECONDS, under its OWN key rather than inside the
+// marker/edit payload: the frequent position writes from the overlay loop must
+// not clobber the marker/edit blob.
+var RESUME_THRESHOLD_SEC = 3;
 
 function previewPosKey(talkId, videoSlug) {
   return 'sy.preview_pos.' + talkId + '.' + videoSlug;
@@ -155,13 +140,11 @@ function shouldResumePreviewPos(seconds) {
   return typeof seconds === 'number' && isFinite(seconds) && seconds > RESUME_THRESHOLD_SEC;
 }
 
-// Decide what the index.html flushers should persist for the live position, or
-// null to skip. Two sentinels must never be written: the fresh-entry 0 (the
-// resume seek hasn't landed yet — persisting it would wipe a saved point) and
-// the end-of-video time (we want a clean restart, flagged by state._ended; the
-// 'ended' handler stores 0 directly). Persisting only resumable positions
-// (> threshold) means we store exactly what we'd resume, which also drops the
-// load-window 0 and any sub-threshold time for free.
+// The live position to persist, or null to skip. Two values must never be
+// written: the fresh-entry 0 (the resume seek hasn't landed yet — it would
+// wipe a saved point) and the end-of-video time (a clean restart is wanted;
+// the 'ended' handler stores 0 directly). Persisting only resumable positions
+// covers the first for free.
 function previewPosToPersist(state) {
   if (!state || !state.talkId) return null;
   if (state._ended) return null;

@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const { pageWithOwnCode } = require('./spa_sources');
 const fs = require('node:fs');
 const { reviewIssueTitle, pickReviewIssue } = require('../site/js/review_issue');
 
@@ -67,7 +68,7 @@ describe('pickReviewIssue', () => {
 });
 
 describe('review_issue.js is wired into the SPA', () => {
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
   const sw = fs.readFileSync('site/sw.js', 'utf8');
 
   it('loads the module as a plain script tag', () => {

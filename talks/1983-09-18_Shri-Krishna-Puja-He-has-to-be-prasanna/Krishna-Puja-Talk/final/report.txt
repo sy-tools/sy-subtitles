@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/Krishna-Puja-Talk/final/uk.srt
+  Transcript: talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/transcript_uk.txt
+  EN SRT: talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/Krishna-Puja-Talk/source/en.srt
+  SRT blocks: 429
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 429
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 429
+  CPS: avg=12.9, median=14.2, max=20.0
+  CPS > target: 97 (22.6%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=51.0, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #84: CPS=20.0 (82ch/4.1s) "долонями донизу) він розширився у пірамідальну... (Шрі Матад..."
+    #85: CPS=20.0 (76ch/3.8s) "до одної, утворюючи дві сторони трикутника) це піраміда, він..."
+    #204: CPS=20.0 (71ch/3.5s) "Його звали Рамакрішна Парамахамса (відомий індійський релігі..."
+    #205: CPS=20.0 (56ch/2.8s) "Він одружився з жінкою і зробив її «Матір’ю» (Рамакрішна"
+    #214: CPS=20.0 (70ch/3.5s) "чий ашрам розташований у Пондічеррі, місті на південному схо..."
+    #217: CPS=20.0 (67ch/3.4s) "втіленням Божественної Матері), і його стосунки з нею неодно..."
+    #218: CPS=20.0 (34ch/1.7s) "Невідомо, які в них були стосунки."
+    #219: CPS=20.0 (70ch/3.5s) "Тобто це щось таке, що в індійській традиції... це неможлива..."
+    #309: CPS=20.0 (63ch/3.2s) "це, можна сказати, колективне пекло (Шрі Матаджі показує вни..."
+    #307: CPS=20.0 (57ch/2.9s) "Одна – колективне підсвідоме (Шрі Матаджі показує вліво),"
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 12.9 (target ≤15.0)
+  CPS > 15.0: 97 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

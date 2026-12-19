@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const { SLUG_MAX_LEN } = require('../site/js/talk_slug');
 const {
   BURN_WORKFLOW,
   makeRequestId,
@@ -154,7 +155,7 @@ describe('buildBurnInputs', () => {
     assert.deepStrictEqual(parseBurnRunTitle(title), {
       label: 'Ganesha Puja — Talk', talkId: '1993-09-19_Ganesha-Puja', videoSlug: 'Talk-Cabella',
       actor: 'SlavaSubotskiy', scalePct: 150,
-      clip: { startMs: 600000, endMs: 930500 }, requestId: requestId,
+      clip: { startMs: 600000, endMs: 930500 }, below: null, requestId: requestId,
     });
   });
 });
@@ -181,7 +182,7 @@ describe('parseBurnRunTitle', () => {
     assert.deepStrictEqual(parseBurnRunTitle(runTitle({ clip: '600000-930500' })), {
       label: 'Ganesha Puja — Talk, Cabella', talkId: TALK, videoSlug: SLUG,
       actor: 'SlavaSubotskiy', scalePct: 150,
-      clip: { startMs: 600000, endMs: 930500 }, requestId: 'req-mf1abc-2s3',
+      clip: { startMs: 600000, endMs: 930500 }, below: null, requestId: 'req-mf1abc-2s3',
     });
   });
 
@@ -234,6 +235,11 @@ describe('parseBurnRunTitle', () => {
     assert.strictEqual(parseBurnRunTitle(runTitle({ req })).requestId, req);
   });
 
+  it('places a video slug as long as a talk slug may be', () => {
+    const slug = 'V' + 'x'.repeat(SLUG_MAX_LEN - 1);
+    assert.strictEqual(parseBurnRunTitle(runTitle({ slug })).videoSlug, slug);
+  });
+
   it('accepts the ends of the scale band, and an App as the author', () => {
     assert.strictEqual(parseBurnRunTitle(runTitle({ scale: '10%' })).scalePct, 10);
     assert.strictEqual(parseBurnRunTitle(runTitle({ scale: '1000%' })).scalePct, 1000);
@@ -244,8 +250,8 @@ describe('parseBurnRunTitle', () => {
   it('refuses a run name with any field out of shape', () => {
     const bad = {
       talk: ['1993-09-19', '93-09-19_Talk', '1993-09-19_Ganesha Puja',
-             '1993-09-19_' + 'x'.repeat(81)],
-      slug: ['.hidden', '-rf', 'a/b', 'x'.repeat(65), ''],
+             '1993-09-19_' + 'x'.repeat(SLUG_MAX_LEN + 1)],
+      slug: ['.hidden', '-rf', 'a/b', 'x'.repeat(SLUG_MAX_LEN + 1), ''],
       actor: ['-lead', 'a_b', 'x'.repeat(40), 'bot[bot]x', ''],
       scale: ['9%', '1001%', '150', '0150%', '15.5%', '10000%'],
       clip: ['FULL', '1000-1000', '2000-1000', '01-2000', '0-0', '-1000', '1000-',
@@ -288,7 +294,7 @@ describe('burnHistoryEntries', () => {
       runId: 11,
       createdMs: Date.parse('2026-09-12T10:00:00Z'),
       actor: 'SlavaSubotskiy', mine: true, scalePct: 150,
-      clip: { startMs: 600000, endMs: 930500 }, requestId: 'req-mf1abc-2s3',
+      clip: { startMs: 600000, endMs: 930500 }, below: null, requestId: 'req-mf1abc-2s3',
     }]);
   });
 
@@ -1252,6 +1258,9 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
   }
 
   const LABEL = "inputs.run_label || format('{0}/{1}', inputs.talk_id, inputs.video_slug)";
+  // What the runner puts there: nothing for an overlay render, a field of its
+  // own (separator included) for a below-layout one.
+  const BELOW = "inputs.layout == 'below' && format(' · below-{0}-{1}', inputs.frame, inputs.theme) || ''";
 
   it('reads back every field the workflow writes, a separator inside the label included', () => {
     const title = render({
@@ -1261,6 +1270,7 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
       'github.actor': 'SlavaSubotskiy',
       "inputs.subs_scale || '100'": '150',
       "inputs.clip || 'full'": '600000-930500',
+      [BELOW]: '',
       'inputs.request_id': 'req-mtrnhgm2-158i'
     });
     assert.deepStrictEqual(parseBurnRunTitle(title), {
@@ -1270,6 +1280,30 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
       actor: 'SlavaSubotskiy',
       scalePct: 150,
       clip: { startMs: 600000, endMs: 930500 },
+      below: null,
+      requestId: 'req-mtrnhgm2-158i'
+    });
+  });
+
+  it('reads the frame and the theme a below-layout render adds', () => {
+    const title = render({
+      [LABEL]: 'Puja · Part 2 — Talk',
+      'inputs.talk_id': '1993-09-19_Ganesha-Puja-Cabella',
+      'inputs.video_slug': 'Talk',
+      'github.actor': 'SlavaSubotskiy',
+      "inputs.subs_scale || '100'": '130',
+      "inputs.clip || 'full'": 'full',
+      [BELOW]: ' · below-16:9-dark',
+      'inputs.request_id': 'req-mtrnhgm2-158i'
+    });
+    assert.deepStrictEqual(parseBurnRunTitle(title), {
+      label: 'Puja · Part 2 — Talk',
+      talkId: '1993-09-19_Ganesha-Puja-Cabella',
+      videoSlug: 'Talk',
+      actor: 'SlavaSubotskiy',
+      scalePct: 130,
+      clip: null,
+      below: { frame: '16:9', theme: 'dark' },
       requestId: 'req-mtrnhgm2-158i'
     });
   });
@@ -1282,12 +1316,46 @@ describe('parseBurnRunTitle against the workflow run-name', () => {
       'github.actor': 'reviewer-2',
       "inputs.subs_scale || '100'": '100',
       "inputs.clip || 'full'": 'full',
+      [BELOW]: '',
       'inputs.request_id': 'req-a-1'
     });
     const parsed = parseBurnRunTitle(title);
     assert.ok(parsed, 'a run dispatched with the defaults must parse: ' + title);
     assert.strictEqual(parsed.clip, null);
     assert.strictEqual(parsed.scalePct, 100);
+  });
+});
+
+describe('parseBurnRunTitle and the below-layout field', () => {
+  const { parseBurnRunTitle } = require('../site/js/burn_video');
+  const HEAD = 'Talk · 1993-09-19_Ganesha-Puja-Cabella/Talk · reviewer-2 · 100% · full';
+
+  it('is absent from an overlay render, which parses as it always did', () => {
+    assert.strictEqual(parseBurnRunTitle(HEAD + ' · req-a-1').below, null);
+  });
+
+  it('carries any frame the workflow lets through', () => {
+    for (const frame of ['16:9', '9:16', '1568:757', '4:3', '20:9']) {
+      const parsed = parseBurnRunTitle(HEAD + ' · below-' + frame + '-light · req-a-1');
+      assert.deepStrictEqual(parsed && parsed.below, { frame, theme: 'light' }, frame);
+    }
+  });
+
+  it('does not move the fields before it', () => {
+    const parsed = parseBurnRunTitle(
+      'A · B · 1993-09-19_Ganesha-Puja-Cabella/Talk · reviewer-2 · 150% · 1000-5000 · below-4:3-dark · req-a-1');
+    assert.strictEqual(parsed.label, 'A · B');
+    assert.strictEqual(parsed.scalePct, 150);
+    assert.deepStrictEqual(parsed.clip, { startMs: 1000, endMs: 5000 });
+  });
+
+  it('refuses a field that only resembles one', () => {
+    // Read as a sixth field or not at all: taken for the clip instead, a
+    // malformed one would shift every field before it by a place.
+    for (const field of ['below-16x9-dark', 'below-16:9-sepia', 'below-016:9-dark', 'below-16:9', 'under-16:9-dark',
+      'below-16:9-dark-x', 'below-١٦:٩-dark']) {
+      assert.strictEqual(parseBurnRunTitle(HEAD + ' · ' + field + ' · req-a-1'), null, field);
+    }
   });
 });
 
@@ -1307,5 +1375,67 @@ describe('buildBurnInputs clip digits', () => {
   it('refuses an end of ten', () => {
     assert.throws(() => build('t', 'v', RATIOS, 'req-a-1', opts({ startMs: 0, endMs: 1000000000 })),
       /invalid clip/);
+  });
+});
+
+describe('buildBurnInputs for a render with the subtitles below', () => {
+  const { buildBurnInputs: build, belowBurnRatios } = require('../site/js/burn_video');
+  const G = require('../site/js/burn_geometry');
+  const RATIOS = { font_ratio: 0.07, padtop_ratio: 0.07, padbot_ratio: 0.03 };
+  const OPTS = { sourceRef: 'main', subsScale: 1 };
+
+  it('sends nothing new for the overlay render, so an older workflow still accepts it', () => {
+    const inputs = build('talk', 'slug', RATIOS, 'req-1', OPTS);
+    for (const key of ['layout', 'frame', 'theme']) assert.ok(!(key in inputs), key);
+  });
+
+  it('names the layout with its frame and theme', () => {
+    const inputs = build('talk', 'slug', RATIOS, 'req-1',
+      Object.assign({ below: { frame: '16:9', theme: 'dark' } }, OPTS));
+    assert.strictEqual(inputs.layout, 'below');
+    assert.strictEqual(inputs.frame, '16:9');
+    assert.strictEqual(inputs.theme, 'dark');
+  });
+
+  it('refuses a frame or a theme the workflow would refuse after the wait', () => {
+    for (const below of [{ frame: '16x9', theme: 'dark' }, { frame: '1:9', theme: 'dark' },
+      { frame: '16:9', theme: 'sepia' }, { frame: '16:9' }, { theme: 'dark' }, {}]) {
+      assert.throws(() => build('talk', 'slug', RATIOS, 'req-1', Object.assign({ below }, OPTS)),
+        /burn: invalid (frame|theme)/, JSON.stringify(below));
+    }
+  });
+
+  it('carries the font as it was asked for: the overlay band does not apply', () => {
+    const ratios = belowBurnRatios(0.3);
+    assert.strictEqual(ratios.font_ratio, 0.3);
+    assert.ok(ratios.font_ratio > G.fontRatioMax);
+    const inputs = build('talk', 'slug', ratios, 'req-1',
+      Object.assign({ below: { frame: '16:9', theme: 'dark' } }, OPTS));
+    assert.strictEqual(inputs.font_ratio, '0.3');
+  });
+
+  it('still sends both pad ratios, which the workflow requires of every render', () => {
+    const ratios = belowBurnRatios(0.07);
+    assert.strictEqual(ratios.padtop_ratio, G.padTopPx / G.refHeight);
+    assert.strictEqual(ratios.padbot_ratio, G.padBotPx / G.refHeight);
+  });
+
+  it('refuses a font that is not a size', () => {
+    for (const bad of [0, -1, NaN, Infinity, '0.07', null]) {
+      assert.throws(() => belowBurnRatios(bad), /burn: invalid font ratio/, String(bad));
+    }
+  });
+});
+
+describe('burnHistoryEntries and the below layout', () => {
+  const { burnHistoryEntries: entries } = require('../site/js/burn_video');
+  const NOW = Date.parse('2026-12-02T10:00:00Z');
+  const run = (id, title) => ({ id, conclusion: 'success', created_at: '2026-12-02T09:00:00Z', display_title: title });
+  const HEAD = 'Talk · 1993-09-19_Ganesha-Puja-Cabella/Talk · me · 100% · full';
+  const Q = { talkId: '1993-09-19_Ganesha-Puja-Cabella', videoSlug: 'Talk', login: 'me', nowMs: NOW };
+
+  it('says which renders are below the picture, and in what frame and theme', () => {
+    const list = entries([run(2, HEAD + ' · below-9:16-light · req-b-2'), run(1, HEAD + ' · req-a-1')], Q);
+    assert.deepStrictEqual(list.map((e) => e.below), [{ frame: '9:16', theme: 'light' }, null]);
   });
 });

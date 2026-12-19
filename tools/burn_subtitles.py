@@ -1,14 +1,17 @@
 """Burn Ukrainian subtitles into a video, matching the SPA's fullscreen look.
 
 Converts an SRT into an ASS subtitle file and invokes ffmpeg with libass.
-Replaces the Pillow-PNG-per-subtitle workaround used when the local ffmpeg
-lacks libass.
 
 Sizing is driven by dimensionless ratios of the video frame, never by pixels:
 fullscreen draws its subtitle band on the displayed video's own box, in
 fractions of that box, so the same fractions reproduce it on the real frame
 whatever screen the render was started from. The numbers themselves live in
 site/js/burn_geometry.js, shared with the preview (tools/burn_geometry.py).
+
+Two layouts, as fullscreen has two. `over` draws the text on the picture,
+on a gradient band. `below` keeps the picture clear: the frame is extended
+(tools/burn_below.py) and the text sits in a flat band under it, in the
+interface theme's colours (tools/burn_theme.py).
 """
 
 import argparse
@@ -21,25 +24,34 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .burn_below import parse_frame, plan_frame, scale_for_font_ratio
 from .burn_clip import ClipError, parse_clip, rebase_cues, seconds_text
-from .burn_geometry import FONT_RATIO_MAX, FONT_RATIO_MIN, LINE_ADVANCE, SIDE_INSET_RATIO, WRAP_SAFETY
+from .burn_geometry import (
+    BELOW_PAD_TOP_EM,
+    FONT_RATIO_MAX,
+    FONT_RATIO_MIN,
+    LINE_ADVANCE,
+    SIDE_INSET_RATIO,
+    WRAP_SAFETY,
+)
+from .burn_theme import below_colors
 from .srt_utils import parse_srt
 
 # Vendored rather than apt-installed: a silent substitution would re-wrap the
 # entire corpus. It lives under site/ because the fullscreen preview loads this
-# very file (tokens.css, `--f-subtitle`), so the preview and the burn draw the
-# same glyphs and break lines in the same places. The preview used to draw a
-# system Georgia (the SPA's serif stack, Fraunces having no Cyrillic) and PT
-# Serif stood in for it here — close, but a different face on every device, and
-# on real cues far enough off to re-wrap. Georgia itself cannot be served: its
-# licence forbids hosting it as a web font.
+# very file (tokens.css, `--f-subtitle`), so both break lines in the same places.
+# A system font would differ per device, and Georgia's licence forbids serving
+# it as a web font.
 # Source: Google Fonts PT Serif Web Regular v1.000W, OFL (LICENSE-PTSerif.txt).
 # Its Win metrics (upm 1000, ascent 1039, descent 286) are what make
 # LINE_ADVANCE correct and are pinned by tests.
+# Not that file as published: tools/derive_subtitle_font.py derives it from the
+# untouched original in fonts-src/, taking out the kerning WebKit cannot apply
+# (so every engine sets the burn's widths), and renames it, as the OFL requires.
 # Absolute: the CLI is run from wherever the caller stands, and a relative
 # default would only resolve from the repo root.
-DEFAULT_FONT_FILE = str(Path(__file__).resolve().parents[1] / "site" / "fonts" / "PT_Serif-Web-Regular.ttf")
-DEFAULT_FONT_NAME = "PT Serif"
+DEFAULT_FONT_FILE = str(Path(__file__).resolve().parents[1] / "site" / "fonts" / "SYSubtitleSerif-Regular.ttf")
+DEFAULT_FONT_NAME = "SY Subtitle Serif"
 
 # ASS FontSize is mapped onto the font's Win cell height, not CSS pixels:
 #   FontSize = css_px * (usWinAscent + usWinDescent) / unitsPerEm
@@ -77,9 +89,6 @@ def escape_ass_text(text):
     Braces would otherwise be read as an override block and disappear. Incoming
     line breaks are dropped because the generator re-wraps the text itself.
     """
-    # The literal below is U+00A0. _WS_RUN would fold it too, so this replace
-    # is redundant today and spelled out on purpose: if anyone ever narrows the
-    # regex to [ \t]+, NBSP handling must not disappear silently with it.
     if "\\" in text:
         # ASS has no escape for a backslash. Passed through, a typed \N is a
         # hard line break the wrapper never counted — the band is sized for one
@@ -87,6 +96,12 @@ def escape_ass_text(text):
         # worse: `a\{b}` becomes `a\\{b\}`, where libass reads \\ as a literal
         # backslash and {b\} as an override block that swallows the text.
         raise ValueError(f"subtitle text contains a backslash: {text!r}")
+    return _flatten_and_escape_braces(text)
+
+
+def _flatten_and_escape_braces(text):
+    # Redundant with _WS_RUN on purpose: narrowing that regex to [ \t]+ must
+    # not silently drop NBSP handling.
     flat = text.replace("\u00a0", " ")
     flat = _WS_RUN.sub(" ", flat).strip()
     return flat.replace("{", r"\{").replace("}", r"\}")
@@ -126,8 +141,8 @@ def wrap_text(text, measure, max_width):
 
     A line is measured as the browser measures it: a browser shapes the text
     before it breaks it, so a line's last glyph keeps its kern with the space
-    that follows (a comma and a space kern 2.3px tighter in PT Serif at 57.6px)
-    even when the line breaks on that space. The fullscreen preview fits such a
+    that follows (a font may kern a comma into it; the vendored cut does not,
+    see DEFAULT_FONT_FILE) even when the line breaks on that space. The fullscreen preview fits such a
     word; so must this, or the burn wraps a cue the preview showed on one line.
     The rendered line then runs that kern past the limit — into WRAP_SAFETY.
     """
@@ -200,8 +215,8 @@ def build_ass_header(width, height, font_size, font_name, margin_h, margin_v):
     ASS counterpart of the SPA's `0 0 2px rgba(0,0,0,.9)` halo; the gradient
     band behind the text does the rest of the legibility work. Its Shadow field
     is 0 on purpose, not by oversight: the soft vertical drop shadow is applied
-    per event in Task 3 through `{\blur...\xshad0\yshad...}` override tags, and
-    a style-level offset here would draw a second, unblurred copy underneath.
+    per event (dialogue_event) through `{\blur...\xshad0\yshad...}` override
+    tags, and a style-level offset here would draw a second, unblurred copy underneath.
     Band draws the gradient rectangles with no border or shadow of its own.
     """
     # The CSS halo is 0 0 2px at a ~77px font — ~2.5% of the font size, which
@@ -210,33 +225,11 @@ def build_ass_header(width, height, font_size, font_name, margin_h, margin_v):
     outline = max(1, round(font_size * 0.025))
     return "\n".join(
         [
-            "[Script Info]",
-            "ScriptType: v4.00+",
-            f"PlayResX: {width}",
-            f"PlayResY: {height}",
-            # The generator emits explicit \N; libass must not re-wrap, or the band
-            # height computed from the line count would no longer match.
-            "WrapStyle: 2",
-            # libass >= 0.15 defaults this to no, which would shrink border/shadow.
-            "ScaledBorderAndShadow: yes",
-            # Off unless asked for; the preview kerns (browsers do by default),
-            # and unkerned every line ran 0.45% wider than the preview's.
-            "Kerning: yes",
-            "YCbCr Matrix: None",
-            "",
-            "[V4+ Styles]",
-            # One ASS header line, split only for line length — parenthesized so
-            # the concatenation is visibly deliberate, not a missing comma.
-            (
-                "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
-                "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
-                "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
-                "Alignment, MarginL, MarginR, MarginV, Encoding"
-            ),
+            *_script_info(width, height),
             # OutlineColour alpha 1A ~ the CSS 0 0 2px rgba(0,0,0,.9) halo.
             # BackColour (alpha 26 ~ the 0 2px 8px rgba(0,0,0,.85) drop shadow)
             # is the shadow's colour. It draws nothing while the Shadow field
-            # below is 0, and comes alive when Task 3's per-event \yshad
+            # below is 0, and comes alive when dialogue_event's per-event \yshad
             # override gives the shadow a non-zero offset — it is not dead.
             f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H00FFFFFF,"
             f"&H1A000000,&H26000000,0,0,0,0,100,100,0,0,1,{outline},0,"
@@ -244,11 +237,45 @@ def build_ass_header(width, height, font_size, font_name, margin_h, margin_v):
             f"Style: Band,{font_name},{font_size},&H00FFFFFF,&H00FFFFFF,"
             "&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,"
             "7,0,0,0,1",
-            "",
-            "[Events]",
-            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+            *_EVENTS_OPENING,
         ]
     )
+
+
+def _script_info(width, height):
+    """The lines every script opens with, up to and including the style format."""
+    return [
+        "[Script Info]",
+        "ScriptType: v4.00+",
+        f"PlayResX: {width}",
+        f"PlayResY: {height}",
+        # The generator emits explicit \N; libass must not re-wrap, or the band
+        # height computed from the line count would no longer match.
+        "WrapStyle: 2",
+        # libass >= 0.15 defaults this to no, which would shrink border/shadow.
+        "ScaledBorderAndShadow: yes",
+        # Off unless asked for; the preview kerns (browsers do by default),
+        # and unkerned every line ran 0.45% wider than the preview's.
+        "Kerning: yes",
+        "YCbCr Matrix: None",
+        "",
+        "[V4+ Styles]",
+        # One ASS header line, split only for line length — parenthesized so
+        # the concatenation is visibly deliberate, not a missing comma.
+        (
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+            "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+            "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding"
+        ),
+    ]
+
+
+_EVENTS_OPENING = (
+    "",
+    "[Events]",
+    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+)
 
 
 def gradient_alpha_at(u):
@@ -274,10 +301,14 @@ def band_geometry(height, font_size, line_count, margin_v, padtop_px):
     libass advances one FontSize per line, so text height is line_count *
     font_size — not the CSS line-height. Clamped into the frame so a cue that
     wrapped unusually wide cannot place the band off-screen.
+
+    The top is an even row, the band a pixel taller where it has to be: see
+    band_event for what an odd edge does to the colour under the band.
     """
     text_h = max(1, line_count) * font_size
     band_h = min(height, round(padtop_px + text_h + margin_v))
-    return height - band_h, band_h
+    band_top = (height - band_h) // 2 * 2
+    return band_top, height - band_top
 
 
 def band_event(start_ms, end_ms, width, band_top, band_height, steps=DEFAULT_GRADIENT_STEPS):
@@ -286,14 +317,19 @@ def band_event(start_ms, end_ms, width, band_top, band_height, steps=DEFAULT_GRA
     One event per strip, not one event holding every strip: libass lays each
     drawing out like a glyph and advances the pen by its bounding-box width, so
     strips packed into a single event render at x=0, W, 2W, ... and all but the
-    first fall off the frame. Rendered through libass 0.17.5 on a grey 1920x1080
-    clip, three strips in one event drew only the first, while the same three as
-    separate \\pos-ed events drew the full-width gradient correctly. Each strip
-    therefore draws from its own origin and carries its absolute frame Y in \\pos.
+    first fall off the frame. Each strip therefore draws from its own origin and
+    carries its absolute frame Y in \\pos.
 
     All strips share the given timings. The caller decides the span: the text's
     own cue timings, or a longer window that bridges the gap to the next cue —
     see build_ass_document.
+
+    A strip ends on an even frame row. The encoded frame is 4:2:0 — one chroma
+    row for two luma rows — and every strip is blended on its own, so an edge
+    on an odd row leaves a chroma row half under each of two strips. Two
+    half-strength blends darken less than one whole one (alpha a becomes
+    a - a²/4), and the picture's colour then comes through the band in
+    stripes while its brightness does not.
     """
     if steps < 1:
         raise ValueError(f"steps must be >= 1, got {steps}")
@@ -301,8 +337,10 @@ def band_event(start_ms, end_ms, width, band_top, band_height, steps=DEFAULT_GRA
     events = []
     prev_bottom = 0
     for i in range(steps):
-        # Integer edges shared between neighbours: no seams, no double-coverage.
-        bottom = round(band_height * (i + 1) / steps)
+        # Edges shared between neighbours: no seams, no double-coverage. The
+        # last one is the band's own, wherever the caller put it.
+        edge = band_top + band_height * (i + 1) / steps
+        bottom = band_height if i == steps - 1 else min(band_height, 2 * round(edge / 2) - band_top)
         if bottom <= prev_bottom:
             continue
         centre = (prev_bottom + bottom) / 2 / band_height
@@ -380,7 +418,80 @@ def build_ass_document(
     return "\n".join(lines) + "\n"
 
 
-def build_ffmpeg_command(video, ass_path, output, fonts_dir, progress_file=None, clip=None):
+_HEX_COLOUR = re.compile(r"#([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})")
+
+
+def ass_colour(hex_rgb):
+    """`#RRGGBB` as an opaque ASS colour: blue first, alpha 00."""
+    match = _HEX_COLOUR.fullmatch(hex_rgb or "")
+    if not match:
+        raise ValueError(f"colour must be #RRGGBB, got {hex_rgb!r}")
+    red, green, blue = (part.upper() for part in match.groups())
+    return f"&H00{blue}{green}{red}"
+
+
+def cue_line_counter(cues, font_file):
+    """`count_lines` for tools.burn_below: the most lines any of `cues` wraps into.
+
+    Takes the whole talk's cues even when a fragment is rendered, as the page
+    does, so a fragment's band is the one the full video has. A cue the burn
+    would refuse for its backslash is therefore counted, not raised on: the
+    refusal belongs to the cues that are drawn.
+    """
+    texts = [text for cue in cues if (text := _flatten_and_escape_braces(cue["text"]))]
+
+    def count(font_px, text_width):
+        if not texts:
+            return None
+        measure = text_measurer(font_file, font_px)
+        return max(len(wrap_text(text, measure, text_width)) for text in texts)
+
+    return count
+
+
+def build_below_ass_document(cues, plan, measure, colour, font_name=DEFAULT_FONT_NAME):
+    """The ASS document for a `burn_below.FramePlan`: text only, in the band.
+
+    The band itself is not drawn here — the frame was padded out in its colour
+    (below_prefilters) — so there is no gradient, and on a flat surface the
+    text needs neither outline nor shadow. `measure` must be the measurer at
+    `plan.font_px`, the size the plan's line count was taken at.
+    """
+    font_size = round(plan.font_px * LINE_ADVANCE, 2)
+    margin_h = round(SIDE_INSET_RATIO * plan.width)
+    # Alignment 8 hangs the text from the top margin: the band's top pad.
+    margin_top = plan.band_top + round(BELOW_PAD_TOP_EM * plan.font_px)
+    ink = ass_colour(colour)
+    lines = [
+        *_script_info(plan.width, plan.height),
+        f"Style: Default,{font_name},{font_size},{ink},{ink},"
+        f"&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,"
+        f"8,{margin_h},{margin_h},{margin_top},1",
+        *_EVENTS_OPENING,
+    ]
+    wrap_width = wrap_width_for(plan.width)
+    for cue in cues:
+        text = escape_ass_text(cue["text"])
+        if not text:
+            continue
+        wrapped = "\\N".join(wrap_text(text, measure, wrap_width))
+        lines.append(
+            f"Dialogue: 0,{ass_timestamp(cue['start_ms'])},{ass_timestamp(cue['end_ms'])},Default,,0,0,0,,{wrapped}"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def below_prefilters(plan, source_size, surface):
+    """The filters that turn the source picture into the plan's frame."""
+    filters = []
+    if (plan.pic_w, plan.pic_h) != tuple(source_size):
+        filters.append(f"scale={plan.pic_w}:{plan.pic_h}")
+    ass_colour(surface)  # the same shape check; ffmpeg's own error names no input
+    filters.append(f"pad={plan.width}:{plan.height}:{plan.pic_x}:{plan.pic_y}:color=0x{surface[1:].upper()}")
+    return filters
+
+
+def build_ffmpeg_command(video, ass_path, output, fonts_dir, progress_file=None, clip=None, prefilters=None):
     """ffmpeg argv. Audio is copied for the whole video, re-encoded for a clip.
 
     `progress_file` turns on ffmpeg's own machine-readable `-progress` channel.
@@ -392,6 +503,9 @@ def build_ffmpeg_command(video, ass_path, output, fonts_dir, progress_file=None,
     `clip` is a (start_ms, end_ms) pair from tools.burn_clip.parse_clip, and the
     ASS document must already be re-based onto it. An end past the source is
     left to ffmpeg, which simply stops at EOF.
+
+    `prefilters` run before the subtitles are drawn: the below layout's frame
+    has to exist before libass can write in its band.
     """
     cmd = ["ffmpeg", "-nostdin", "-y"]
     if progress_file:
@@ -410,7 +524,7 @@ def build_ffmpeg_command(video, ass_path, output, fonts_dir, progress_file=None,
         "-i",
         video,
         "-vf",
-        f"ass={ass_path}:fontsdir={fonts_dir}",
+        ",".join([*(prefilters or []), f"ass={ass_path}:fontsdir={fonts_dir}"]),
         "-c:v",
         "libx264",
         "-preset",
@@ -487,9 +601,8 @@ def font_selection_error(stderr, font_name, font_file=None, require_evidence=Tru
     """Return a message if libass did not render with `font_name`, else None.
 
     Checked *positively* — the resolution line libass logs on success is stable
-    across versions, whereas the wording it uses on a miss is not: 0.17.5 says
-    "Using default font family", which contains none of the words an earlier
-    blocklist-style check looked for. Since a substituted face changes every
+    across versions, whereas the wording it uses on a miss is not. Since a
+    substituted face changes every
     measured width, and therefore every line break in every burned video, a
     result that cannot be proven correct is treated as a failure.
 
@@ -501,12 +614,9 @@ def font_selection_error(stderr, font_name, font_file=None, require_evidence=Tru
     # Sequential, because ORDER is what tells a substitution from a fallback.
     # libass selects the primary face first; only when a glyph is missing from
     # it does it log "Glyph 0x… not found, selecting one more font" and then a
-    # second resolution line for the fallback face. Twelve of the corpus's
-    # videos carry Devanagari mantras that PT Serif does not cover: their
-    # fallback resolutions are legitimate — the layout metrics all come from
-    # the primary — and condemning them made those talks unrenderable. A wrong
-    # face BEFORE any fallback marker is still the substitution this function
-    # exists to catch.
+    # second resolution line for the fallback face. Such fallbacks (Devanagari
+    # mantras PT Serif lacks) are legitimate: the layout metrics still come from
+    # the primary. A wrong face BEFORE any fallback marker is a substitution.
     faces = []
     fallback_engaged = False
     for line in stderr.splitlines():
@@ -647,6 +757,20 @@ def probe_dimensions(video):
     return int(stream["width"]), int(stream["height"])
 
 
+# The fewest rows a render has. The text is drawn into the frame's own pixels,
+# so on a 320x240 source a letter is some 17px tall and a player enlarging the
+# file to a screen blurs it, whatever the encoder did. Nearly every source is
+# 480 rows; the few smaller ones are enlarged to that before anything is drawn.
+MIN_RENDER_HEIGHT = 480
+
+
+def render_size(width, height):
+    """The size the picture is rendered at: `MIN_RENDER_HEIGHT` rows at the least, in proportion."""
+    if height >= MIN_RENDER_HEIGHT:
+        return width, height
+    return 2 * round(width * MIN_RENDER_HEIGHT / height / 2), MIN_RENDER_HEIGHT
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Burn subtitles into a video.")
     parser.add_argument("--srt", required=True)
@@ -658,6 +782,17 @@ def main(argv=None):
     parser.add_argument("--font-file", default=DEFAULT_FONT_FILE)
     parser.add_argument("--font-name", default=DEFAULT_FONT_NAME)
     parser.add_argument("--gradient-steps", type=int, default=DEFAULT_GRADIENT_STEPS)
+    parser.add_argument(
+        "--layout",
+        choices=("over", "below"),
+        default="over",
+        help=(
+            "over: the text on the picture. below: the frame is extended and the text sits in a band "
+            "under the picture; --font-ratio is then of the FRAME's height, and the pad ratios are unused"
+        ),
+    )
+    parser.add_argument("--frame", default="", help="below only: the frame's aspect as W:H, e.g. 16:9")
+    parser.add_argument("--theme", default="", help="below only: light or dark, the interface theme to paint in")
     parser.add_argument("--ass-out", help="keep the generated .ass for inspection")
     parser.add_argument(
         "--progress-file",
@@ -680,18 +815,20 @@ def main(argv=None):
         except ClipError as e:
             raise SystemExit(str(e)) from None
 
-    width, height = probe_dimensions(args.video)
-    font_size = font_size_for(args.font_ratio, height)
-    # The measurer takes CSS pixels, not the ASS FontSize — see css_font_px.
-    measure = text_measurer(args.font_file, css_font_px(args.font_ratio, height))
-    cues = parse_srt(args.srt)
-    total = len(cues)
-    if clip:
-        # First, so everything below sees only what this fragment draws, on its
-        # own clock: band bridging runs on the cues as they will play, and the
-        # backslash refusal and the font probe judge the frames being made —
-        # not a cue from elsewhere in the talk that never reaches one.
-        cues = rebase_cues(cues, *clip)
+    # Everything below is laid out for the size that is rendered; only the
+    # filter that does the enlarging needs to know what the file holds.
+    source = probe_dimensions(args.video)
+    width, height = render_size(*source)
+    picture = f"{width}x{height}"
+    if (width, height) != source:
+        picture += f" (enlarged from {source[0]}x{source[1]})"
+    all_cues = parse_srt(args.srt)
+    total = len(all_cues)
+    # First, so everything below sees only what this fragment draws, on its
+    # own clock: band bridging runs on the cues as they will play, and the
+    # backslash refusal and the font probe judge the frames being made —
+    # not a cue from elsewhere in the talk that never reaches one.
+    cues = rebase_cues(all_cues, *clip) if clip else all_cues
     # Refused here, before anything runs, so the message can name the cue — the
     # ValueError escape_ass_text would raise later names only the text, and the
     # reviewer is left grepping four hundred cues for it.
@@ -708,43 +845,60 @@ def main(argv=None):
         # refusal, the one input escape_ass_text raises on.
         drawn = sum(1 for cue in cues if escape_ass_text(cue["text"]))
         print(f"[burn] clip {clip[0]}-{clip[1]} ms: {drawn} of {total} cues on screen")
-    doc = build_ass_document(
-        cues,
-        width,
-        height,
-        args.font_ratio,
-        args.padtop_ratio,
-        args.padbot_ratio,
-        measure,
-        args.font_name,
-        args.gradient_steps,
-    )
+
+    prefilters = None
+    if args.layout == "below":
+        try:
+            frame = parse_frame(args.frame)
+            colours = below_colors(args.theme)
+            scale = scale_for_font_ratio(args.font_ratio, frame)
+            plan = plan_frame(width, height, frame, scale, cue_line_counter(all_cues, args.font_file))
+        except ValueError as e:
+            raise SystemExit(f"below layout: {e}") from None
+        measure = text_measurer(args.font_file, plan.font_px)
+        doc = build_below_ass_document(cues, plan, measure, colours["fg"], args.font_name)
+        prefilters = below_prefilters(plan, source, colours["bg"])
+        summary = (
+            f"{picture} in a {plan.width}x{plan.height} frame, "
+            f"band {plan.band_height}px for {plan.lines} lines, font {plan.font_px:.2f}px"
+        )
+    else:
+        # The measurer takes CSS pixels, not the ASS FontSize — see css_font_px.
+        measure = text_measurer(args.font_file, css_font_px(args.font_ratio, height))
+        doc = build_ass_document(
+            cues,
+            width,
+            height,
+            args.font_ratio,
+            args.padtop_ratio,
+            args.padbot_ratio,
+            measure,
+            args.font_name,
+            args.gradient_steps,
+        )
+        if (width, height) != source:
+            prefilters = [f"scale={width}:{height}"]
+        summary = f"{picture}, FontSize {font_size_for(args.font_ratio, height)}"
 
     ass_path = args.ass_out or os.path.join(tempfile.mkdtemp(), "subs.ass")
     with open(ass_path, "w", encoding="utf-8") as f:
         f.write(doc)
-    print(f"[burn] {width}x{height}, FontSize {font_size}, ASS at {ass_path}")
+    print(f"[burn] {summary}, ASS at {ass_path}")
 
     fonts_dir = os.path.dirname(os.path.abspath(args.font_file))
-    # Pre-flight: prove the font can draw *these* subtitles before spending an
-    # encode on them. Probing a fixed string would leave a stray character in
-    # one cue to be discovered twenty minutes later.
     verify_font_selection(args.font_name, fonts_dir, args.font_file, probe_text_for(cues))
 
-    cmd = build_ffmpeg_command(args.video, ass_path, args.output, fonts_dir, args.progress_file, clip)
+    cmd = build_ffmpeg_command(args.video, ass_path, args.output, fonts_dir, args.progress_file, clip, prefilters)
     print("[burn] " + " ".join(cmd))
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         raise SystemExit(f"ffmpeg failed:\n{proc.stderr[-4000:]}")
-    # Second net, now that the probe covers the content too: this catches only
-    # what a single frame of the real document could still differ on.
-    # Silence is tolerated here — see font_selection_error.
-    # ffmpeg can truncate on a damaged source and still exit 0. Its captured
-    # stderr is the only evidence; dropped here, a green job with a short file
-    # explains itself to nobody. Tail-bounded so a chatty encode cannot flood
-    # the render log.
+    # ffmpeg can truncate on a damaged source and still exit 0; its stderr is
+    # then the only evidence. Tail-bounded so a chatty encode cannot flood the log.
     if proc.stderr:
         sys.stderr.write("[burn] ffmpeg stderr (tail):\n" + proc.stderr[-4000:] + "\n")
+    # Second net after the pre-flight probe; silence is tolerated here — see
+    # font_selection_error.
     error = font_selection_error(proc.stderr, args.font_name, font_file=args.font_file, require_evidence=False)
     if error:
         # Never leave a wrongly wrapped file behind: it looks like a finished burn.

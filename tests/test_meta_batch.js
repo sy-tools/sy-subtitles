@@ -11,6 +11,7 @@ const {
   applyMetaText,
   hydrateTalkMeta,
 } = require('../site/js/meta_batch');
+const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
 
 const SHA = 'a'.repeat(40);
 
@@ -21,9 +22,9 @@ function talk(id, extra) {
 // A stand-in for jsyaml.load: the tests hand over JSON text.
 const deps = {
   parseYaml: JSON.parse,
-  decodeVideoRef: function (ref) {
+  decodeVideoSource: function (ref) {
     if (ref === 'BAD') throw new Error('bad ref');
-    return 'https://vimeo.com/' + ref;
+    return { provider: 'vimeo', id: ref, watchUrl: 'https://vimeo.com/' + ref };
   },
   warn: function () {},
 };
@@ -93,7 +94,13 @@ describe('parseMetaBatch', () => {
   it('maps each alias back to its talk id', () => {
     const out = parseMetaBatch({ data: { repository: { m0: { text: 'title: A' }, m1: { text: 'title: B' } } } },
       { m0: 'a', m1: 'b' });
-    assert.deepStrictEqual(out, { a: 'title: A', b: 'title: B' });
+    assert.deepStrictEqual({ ...out }, { a: 'title: A', b: 'title: B' });
+  });
+
+  it('answers a talk named __proto__ like any other', () => {
+    const out = parseMetaBatch({ data: { repository: { m0: { text: 'title: P' } } } }, { m0: '__proto__' });
+    assert.ok(Object.prototype.hasOwnProperty.call(out, '__proto__'));
+    assert.strictEqual(out['__proto__'], 'title: P');
   });
 
   it('leaves a missing blob, a non-blob and a binary blob unanswered', () => {
@@ -104,12 +111,12 @@ describe('parseMetaBatch', () => {
       m0: null, m1: {}, m2: { text: null, isTruncated: false }, m3: { text: 'ok', isTruncated: false },
       m4: { text: '', isTruncated: false },
     } } }, aliases);
-    assert.deepStrictEqual(out, { d: 'ok', e: '' });
+    assert.deepStrictEqual({ ...out }, { d: 'ok', e: '' });
   });
 
   it('leaves a truncated blob unanswered, so the caller reads it another way', () => {
     const out = parseMetaBatch({ data: { repository: { m0: { text: 'half', isTruncated: true } } } }, { m0: 'a' });
-    assert.deepStrictEqual(out, {});
+    assert.deepStrictEqual({ ...out }, {});
   });
 
   it('throws when the reply carries no repository', () => {
@@ -134,14 +141,20 @@ describe('metaShaIndex', () => {
       { path: 'talks/a/transcript_en.txt', sha: 'no' },
       { path: 'meta.yaml', sha: 'no' },
     ]);
-    assert.deepStrictEqual(idx, { a: 's1', b: 's2' });
+    assert.deepStrictEqual({ ...idx }, { a: 's1', b: 's2' });
+  });
+
+  it('indexes a talk folder named __proto__ like any other', () => {
+    const idx = metaShaIndex([{ path: 'talks/__proto__/meta.yaml', sha: 's1' }]);
+    assert.strictEqual(idx['__proto__'], 's1');
+    assert.strictEqual(idx.toString, undefined);
   });
 });
 
 describe('reuseHydratedMeta', () => {
   const cached = [
     talk('same', { title: 'Same', date: '1990-01-01', amrutaUrl: 'https://a', _metaSha: 's1',
-      videos: [{ slug: 'v', title: 'V', vimeo_url: 'u', sync: '', hasSrt: true }] }),
+      videos: [{ slug: 'v', title: 'V', source: { provider: 'vimeo', id: 'u', watchUrl: 'https://vimeo.com/u' }, sync: '', hasSrt: true }] }),
     talk('changed', { title: 'Old title', date: '1991-01-01', _metaSha: 'old' }),
     talk('failed', { title: '', _metaSha: 's3' }),
     talk('legacy', { title: 'Legacy' }),
@@ -229,9 +242,18 @@ describe('applyMetaText', () => {
     assert.strictEqual(t.date, '19900101');
     assert.strictEqual(t.amrutaUrl, 'https://amruta');
     assert.deepStrictEqual(t.videos, [
-      { slug: 'v1', title: 'One', vimeo_url: 'https://vimeo.com/REF', sync: 'ignored', hasSrt: true },
-      { slug: 'v2', title: 'v2', vimeo_url: '', sync: '', hasSrt: false },
+      { slug: 'v1', title: 'One', source: { provider: 'vimeo', id: 'REF', watchUrl: 'https://vimeo.com/REF' }, sync: 'ignored', hasSrt: true },
+      { slug: 'v2', title: 'v2', source: null, sync: '', hasSrt: false },
     ]);
+  });
+
+  it('keeps the language the talk is spoken in, English when none is declared', () => {
+    const hi = talk('x');
+    applyMetaText(hi, JSON.stringify({ title: 'T', language: 'hi' }), deps);
+    assert.strictEqual(hi.language, 'hi');
+    const en = talk('y');
+    applyMetaText(en, JSON.stringify({ title: 'T' }), deps);
+    assert.strictEqual(en.language, 'en');
   });
 
   it('falls back to the id for the title and to its date prefix for the date', () => {
@@ -246,7 +268,24 @@ describe('applyMetaText', () => {
   it('keeps the video when its video_ref does not decode', () => {
     const t = talk('x');
     applyMetaText(t, JSON.stringify({ title: 'T', videos: [{ slug: 'v', video_ref: 'BAD' }] }), deps);
-    assert.strictEqual(t.videos[0].vimeo_url, '');
+    assert.strictEqual(t.videos[0].source, null);
+  });
+
+  it('decodes r1 Vimeo and r2 YouTube refs into sources, and a malformed r2 into null', () => {
+    const codec = require('../site/js/vimeo_codec');
+    const warned = [];
+    const t = talk('x');
+    applyMetaText(t, JSON.stringify({ title: 'T', videos: [
+      { slug: 'v', video_ref: codec.encodeVideoRef('https://vimeo.com/123456/abcdef') },
+      { slug: 'y', video_ref: 'r2PhlkCSAJPEkiCCBSFQo' },
+      { slug: 'bad', video_ref: 'r2PhlkCSAJPEkiCCBSF' },
+    ] }), { parseYaml: JSON.parse, decodeVideoSource: codec.decodeVideoSource, warn: (m) => warned.push(m) });
+    assert.deepStrictEqual(t.videos.map((v) => v.source), [
+      { provider: 'vimeo', id: '123456/abcdef', watchUrl: 'https://vimeo.com/123456/abcdef' },
+      { provider: 'yt', id: 'AbCdEfGhIjK', watchUrl: 'https://www.youtube.com/watch?v=AbCdEfGhIjK' },
+      null,
+    ]);
+    assert.deepStrictEqual(warned, ['bad video_ref for x']);
   });
 
   it('leaves the talk untouched on empty text', () => {
@@ -458,7 +497,7 @@ describe('hydrateTalkMeta', () => {
 });
 
 describe('meta batch wiring', () => {
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
   const sw = fs.readFileSync('site/sw.js', 'utf8');
 
   function fnBody(name) {
@@ -477,7 +516,8 @@ describe('meta batch wiring', () => {
 
   it('hydrateManifestMeta delegates to the module and keeps no YAML mapping of its own', () => {
     assert.ok(fnBody('hydrateManifestMeta').includes('hydrateTalkMeta('), 'both paths share one driver');
-    assert.ok(!html.includes('meta.amruta_url'), 'field extraction lives in applyMetaText only');
+    assert.deepStrictEqual(sourcesMentioning('meta.amruta_url', ['js/meta_batch.js']), [],
+      'field extraction lives in applyMetaText only');
   });
 
   it('the token goes to the GraphQL transport only, never to the raw fetch', () => {

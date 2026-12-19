@@ -1,16 +1,7 @@
-// Pending-action feedback: the in-flight lock and the busy-label vocabulary.
-//
-// The signed-in write actions ("Create PR" on the add-talk page, Finalize in
-// the sync chip, Create issue) are chains of sequential GitHub calls — seconds
-// of wall clock during which the app used to look untouched. Two things were
-// wrong with that: the wait was unnarrated, and the trigger stayed live, so a
-// second click really did create a second branch and a second PR.
-//
-// This module owns the two decisions behind the fix, so both are testable
-// without a browser: WHETHER an action may start, and WHAT the button says
-// while it runs. The DOM writing stays in index.html.
-//
-// Single source shared by index.html (<script src>) and the node test suite.
+// Pending-action feedback for the signed-in write actions (chains of
+// sequential GitHub calls): WHETHER an action may start — a live trigger lets
+// a second click create a second branch and PR — and WHAT the button says
+// while it runs.
 (function (root) {
   'use strict';
 
@@ -19,11 +10,9 @@
   // failure must leave the button clickable again, or the only way back is a
   // reload.
   //
-  // Contract: `run` returns whatever `fn()` returned (every caller in the app
-  // returns a promise), or null when the key is already busy. That return is
-  // therefore AMBIGUOUS for a falsy value — a caller that must undo something
-  // on the "did not start" branch has to ask `isBusy` FIRST (withBusyButton
-  // does; otherwise a button it painted could never be un-painted).
+  // Contract: `run` returns whatever `fn()` returned, or null when the key is
+  // already busy — AMBIGUOUS for a falsy value, so a caller that must undo
+  // something on the "did not start" branch has to ask `isBusy` FIRST.
   function createActionLock() {
     // Object.create(null): a bare {} would answer isBusy('constructor') with
     // the inherited function and swallow that click.
@@ -74,22 +63,20 @@
     return (step && STEP_KEYS[step]) || 'pending.working';
   }
 
-  // The runner: dress a button for the length of an action, narrate the phase,
-  // and put the button back however the action ends. `deps` carries the three
-  // things this module cannot reach on its own — the shared lock, the
-  // translator, and a writer for the page's aria-live region.
+  // withBusyButton(btn, key, fn): fn is handed a `step` function it calls to
+  // name the current phase. A null btn is allowed — the lock and the narration
+  // still apply, which is what a hidden trigger needs.
   //
-  // Returns withBusyButton(btn, key, fn): fn is handed a `step` function it
-  // calls to name the current phase. A null btn is allowed — the lock and the
-  // narration still apply, which is what a hidden trigger needs.
+  // deps: lock; t(key, args), the i18n message; announce(message), which
+  // paints the phase into the page's live region and empties it on null.
   function createBusyRunner(deps) {
     var lock = deps.lock;
-    var translate = deps.t || function (k) { return k; };
+    var translate = deps.t;
     var announce = deps.announce || function () {};
 
     return function withBusyButton(btn, key, fn) {
-      // Everything restore() needs, read before the first repaint.
       var restKey = btn ? btn.getAttribute('data-i18n') : null;
+      var restArgs = btn ? btn.getAttribute('data-i18n-args') : null;
       var restText = btn ? btn.textContent : '';
       var restAria = btn ? btn.getAttribute('aria-disabled') : null;
       var settled = false;
@@ -98,10 +85,10 @@
         // A step reported after the action ended would repaint the busy state
         // with no restore left to run — a button stuck forever.
         if (settled) return;
-        var text = translate(stepKey);
+        var label = translate(stepKey);
         // aria-busy on a button announces nothing, so the phase has to reach
         // assistive tech through a live region or it is invisible.
-        announce(text);
+        announce(label);
         if (!btn) return;
         btn.classList.add('btn--busy');
         // aria-disabled, NOT the disabled property: disabling the element the
@@ -110,18 +97,14 @@
         // click, so the button loses nothing by staying focusable.
         btn.setAttribute('aria-disabled', 'true');
         btn.setAttribute('aria-busy', 'true');
-        // The key travels with the text: translatePage() only rewrites
-        // [data-i18n] elements, so without this the label would stick in the
-        // old language if the UI language is toggled mid-flight.
-        btn.setAttribute('data-i18n', stepKey);
-        btn.textContent = text;
+        label.paint(btn);
       }
 
       function restore() {
         settled = true;
         // Leave nothing in the live region: role="status" text lingers for the
         // rest of the session, and some screen readers re-announce it later.
-        announce('');
+        announce(null);
         if (!btn) return;
         btn.classList.remove('btn--busy');
         btn.removeAttribute('aria-busy');
@@ -129,18 +112,23 @@
         // its own reasons must not come back enabled.
         if (restAria === null) btn.removeAttribute('aria-disabled');
         else btn.setAttribute('aria-disabled', restAria);
+        // From its key, not from the text it had: the language may have been
+        // switched while the action ran.
         if (restKey) {
-          btn.setAttribute('data-i18n', restKey);
-          btn.textContent = translate(restKey);
+          var args = null;
+          // Values that cannot be read cost the label its numbers, never the
+          // button its way back to rest.
+          try { args = restArgs ? JSON.parse(restArgs) : null; } catch (e) { args = null; }
+          translate(restKey, args).paint(btn);
         } else {
           btn.removeAttribute('data-i18n');
+          btn.removeAttribute('data-i18n-args');
           btn.textContent = restText;
         }
       }
 
-      // isBusy BEFORE run, not the falsy return after it: run() answers null
-      // both for "already busy" and for "started, returned nothing", and
-      // confusing the two would paint a button that never gets un-painted.
+      // isBusy BEFORE run (see the run() contract): otherwise a button painted
+      // here could never be un-painted.
       if (lock.isBusy(key)) return null;
       var started;
       try {
@@ -156,7 +144,6 @@
         restore();
         throw e;
       }
-      // A synchronous action is already finished by the time we get here.
       if (!started || typeof started.then !== 'function') { restore(); return started; }
       started.then(restore, restore);
       return started;

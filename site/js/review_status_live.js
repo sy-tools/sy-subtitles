@@ -5,9 +5,6 @@
 // applyIssues is the JS twin of apply_issues in
 // .github/scripts/sync-review-status.py — change one and you must change the
 // other. tests/fixtures/review_status_mapping.json runs through both.
-//
-// Single source: loaded via <script src="js/review_status_live.js"> in
-// site/index.html AND required by the Node test suite — no inline mirror.
 
 var GATE_LABEL = 'talk-review';
 var TITLE_PREFIX = 'Review: ';

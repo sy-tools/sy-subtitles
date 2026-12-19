@@ -6,7 +6,7 @@ Two independent concerns live here and are deliberately NOT merged:
   characters, stray BOMs. These are noise in every language and may be applied
   to whole files.
 * **Ukrainian typography** -- the quote/dash/apostrophe/ellipsis rules from
-  glossary/CLAUDE.md. These apply to Ukrainian text ONLY; English legitimately
+  glossary/AGENTS.md. These apply to Ukrainian text ONLY; English legitimately
   uses `"` and an em dash, and YAML/JSON use `"` as syntax.
 
 Keep this byte-for-byte equivalent to ``site/js/text_sanitize.js``. Both are
@@ -94,8 +94,6 @@ def sanitize_file_text(text: str) -> str:
     return bom + sanitize_invisible(text)
 
 
-# --- Ukrainian typography (glossary/CLAUDE.md) --------------------------------
-
 _APOSTROPHE_RE = re.compile("['‘ʼ]")
 _DASH_RE = re.compile("[—‒−―]")
 # A hyphen standing in for a dash: both sides open (space/tab or a line
@@ -107,19 +105,22 @@ _HYPHEN_DASH_RE = re.compile(r"(?m)(?:(?<=[ \t])|^)-(?=[ \t]|$)")
 _HYPHEN_DASH_LIVE_RE = re.compile(r"(?m)(?:(?<=[ \t])|^)-(?=[ \t])")
 # Horizontal whitespace only, so running this over a whole file cannot join
 # lines. Restricted to a word character on the left: unrestricted stripping
-# would glue the ellipsis onto a preceding dash.
-_ELLIPSIS_SPACE_RE = re.compile(r"(?<=\w)[ \t]+\.\.\.")
+# would glue the ellipsis onto a preceding dash. A word character on the right
+# means the ellipsis opens a fragment (`намаха ...Кешавая...`) and belongs to the
+# next word: stripping the space would fuse the two words.
+_ELLIPSIS_SPACE_RE = re.compile(r"(?<=\w)[ \t]+\.\.\.(?!\w)")
+# The typing-time variant demands a real right neighbour, for the same reason
+# as the hyphen's: the end of the text is the caret, and the next keystroke may
+# be the word the ellipsis opens.
+_ELLIPSIS_SPACE_LIVE_RE = re.compile(r"(?<=\w)[ \t]+\.\.\.(?=[^\w])")
 
 # A straight quote following one of these opens; anything else closes. Includes
 # the opening guillemet itself so that consecutive quotes nest rather than
 # alternate, and every odd space: the typing-time pass leaves whitespace alone,
 # so the character before a just-typed quote is often the NBSP contenteditable
-# injected for the space before it.
-#
-# _FIELD_BREAKS is spelled out here rather than left implicit: sanitize_field_text
-# folds every one of them to a space, so a quote after one opens once the value
-# is stored. Missing U+2028 made the typing-time pass close it instead, and the
-# field then showed the opposite of what saving produced.
+# injected for the space before it. Every field break is included because
+# sanitize_field_text folds them to a space, so a quote after one opens once
+# stored; the typing-time pass must agree.
 _FIELD_BREAKS = "\t\n\r\u2028\u2029"
 _QUOTE_OPENS_AFTER = set(" ([{«–") | set(_FIELD_BREAKS) | set(ODD_SPACES)
 
@@ -151,14 +152,14 @@ def _resolve_straight_quotes(text: str) -> str:
 
 
 def normalize_uk_typography(text: str, *, live: bool = False) -> str:
-    """Apply the Ukrainian orthography rules from glossary/CLAUDE.md.
+    """Apply the Ukrainian orthography rules from glossary/AGENTS.md.
 
     UKRAINIAN TEXT ONLY. English prose legitimately uses `"` and an em dash,
     and YAML/JSON use `"` as syntax; applying this to them corrupts them.
 
     ``live=True`` is the typing-time reading: identical except that a hyphen
-    needs a real whitespace character on its right, not the end of the text --
-    see _HYPHEN_DASH_LIVE_RE.
+    and a spaced ellipsis need a real character on their right, not the end of
+    the text -- see _HYPHEN_DASH_LIVE_RE and _ELLIPSIS_SPACE_LIVE_RE.
     """
     text = text.replace("“", "«").replace("„", "«").replace("”", "»")
     # Dashes before quotes: _QUOTE_OPENS_AFTER knows only the canonical en
@@ -169,7 +170,7 @@ def normalize_uk_typography(text: str, *, live: bool = False) -> str:
     text = _resolve_straight_quotes(text)
     text = _APOSTROPHE_RE.sub("’", text)
     text = text.replace("…", "...")
-    return _ELLIPSIS_SPACE_RE.sub("...", text)
+    return (_ELLIPSIS_SPACE_LIVE_RE if live else _ELLIPSIS_SPACE_RE).sub("...", text)
 
 
 def sanitize_live_text(text: str, lang: str) -> str:
@@ -201,17 +202,16 @@ def sanitize_edited_text(text: str, lang: str) -> str:
     return text
 
 
-# --- Path classification -------------------------------------------------------
-
 # Ukrainian content carrying prose. Everything else -- English and Hindi
 # transcripts, meta.yaml, JSON artefacts, source code -- gets invisible-character
-# cleanup only. No Ukrainian JSON artefact is tracked under talks/ today; the
-# only uk_blocks.json files live under tests/fixtures, which is not scanned.
+# cleanup only.
 _UK_CONTENT_RE = re.compile(r"(^|/)(transcript_uk\.txt|uk\.txt|[^/]*uk[^/]*\.srt)$")
 
 # Fixtures are captured raw input -- amruta page dumps, pipeline snapshots. They
-# contain dirty text BY DESIGN and must never be rewritten or flagged.
-_UNSCANNED_PREFIXES = ("tests/fixtures/",)
+# contain dirty text BY DESIGN and must never be rewritten or flagged. Vendored
+# libraries are upstream's bytes: js-yaml matches U+00A0 with a literal one, and
+# "fixing" it would change what the parser accepts.
+_UNSCANNED_PREFIXES = ("tests/fixtures/", "site/js/vendor/")
 
 
 def is_uk_content_path(path: str) -> bool:
@@ -222,9 +222,6 @@ def is_uk_content_path(path: str) -> bool:
 def is_scanned_path(path: str) -> bool:
     """True when the file is subject to the hygiene guard at all."""
     return not path.replace("\\", "/").startswith(_UNSCANNED_PREFIXES)
-
-
-# --- Whole-file check / fix ----------------------------------------------------
 
 
 def _normalize_uk_file(text: str) -> str:
@@ -294,14 +291,13 @@ def check_text(text: str, *, uk: bool) -> list[str]:
                     issues.append(f"U+{ord(ch):04X} {label} (use the glossary form)")
             # Not a banned CHARACTER — a hyphen is legitimate inside words and
             # numbers — so it gets its own positional check.
-            if _HYPHEN_DASH_RE.search(cleaned):
+            # Searched without the BOM: the fixer reads the text as starting
+            # after it, so a hyphen right behind it is at a line start.
+            if _HYPHEN_DASH_RE.search(cleaned.removeprefix("\ufeff")):
                 issues.append("hyphen standing in for a dash (use – U+2013)")
             if _ELLIPSIS_SPACE_RE.search(cleaned):
                 issues.append("space before an ellipsis")
     return issues
-
-
-# --- CLI -----------------------------------------------------------------------
 
 
 def _relativize(path: str) -> str:

@@ -1,16 +1,14 @@
-// Operator mode — pure logic. Single source: loaded by the browser via
-// <script src="js/operator.js"> in site/index.html AND required by the Node
-// test suite (tests/test_operator.js).
-//
-// The operator's state lives in GitHub labels on the `Operator: {talk_id}`
+// Operator mode. The state lives in GitHub labels on the `Operator: {talk_id}`
 // issue; sync-review-status.py derives `operator_stage` from them into
 // review-status.json. Nothing here keeps a second copy of that state.
 
-// sync-review-status.py OPERATOR_STAGES: op:pipeline|translator|review|qa|ready|delivered.
+// Mirrors OPERATOR_STAGES in sync-review-status.py.
 var OPERATOR_STAGES = ['pipeline', 'translator', 'review', 'qa', 'ready', 'delivered'];
 // The operator chips. new/pipeline are read from the artifacts, not labels.
 var OPERATOR_STEPS = ['new', 'pipeline', 'translator', 'review', 'qa', 'ready', 'delivered'];
-var OPERATOR_FILTERS = ['op-all'].concat(OPERATOR_STEPS.map(function (s) { return 'op-' + s; }));
+// Not a step: the EN source check's verdict, across every step (js/source_check_view.js).
+var ATTENTION_FILTER = 'op-attention';
+var OPERATOR_FILTERS = ['op-all'].concat(OPERATOR_STEPS.map(function (s) { return 'op-' + s; }), [ATTENTION_FILTER]);
 // The operator's own work: neither the translator's nor already sent.
 var OPEN_STAGES = ['new', 'pipeline', 'review', 'qa', 'ready'];
 var HANDED_BACK = ['review', 'qa', 'ready'];
@@ -40,15 +38,17 @@ function operatorStageOf(entry) {
   return OPERATOR_STAGES.indexOf(s) === -1 ? null : s;
 }
 
-function matchesOperatorFilter(stage, filter) {
+function matchesOperatorFilter(stage, filter, checkState) {
+  if (filter === ATTENTION_FILTER) return checkState === 'attention';
   if (!stage) return false;
   if (filter === 'op-all') return OPEN_STAGES.indexOf(stage) !== -1;
   return filter === 'op-' + stage;
 }
 
-function countOperatorStages(stages) {
-  var c = { all: 0 };
+function countOperatorStages(stages, checkStates) {
+  var c = { all: 0, attention: 0 };
   OPERATOR_STEPS.forEach(function (s) { c[s] = 0; });
+  (checkStates || []).forEach(function (s) { if (s === 'attention') c.attention++; });
   (stages || []).forEach(function (s) {
     if (OPERATOR_STEPS.indexOf(s) === -1) return;
     c[s]++;
@@ -64,8 +64,10 @@ function pipelineDone(stages) {
   return !!stages.translated && (!!stages.textOnly || !!stages.srt);
 }
 
+// Whisper is deliberately not counted: it starts by itself for every added
+// talk, so it says nothing about the operator having started the pipeline.
 function anyArtifact(stages) {
-  return stages.nWhisper > 0 || !!stages.translated || !!stages.reviewed || stages.nSrt > 0;
+  return !!stages.translated || !!stages.reviewed || stages.nSrt > 0;
 }
 
 // Expert chips: who has the talk, in words without the operator in them.
@@ -128,12 +130,18 @@ function takeQaOffered(stage, entry) {
   return stage === 'translator' && operatorStageOf(entry) === 'translator' && !!(entry && entry.operator_issue);
 }
 
+// "Back to QA": a sent (or packaged) talk needs fixing and delivering again.
+// The op:back-to-qa label reopens its issue at op:qa.
+function backToQaOffered(stage, entry) {
+  return (stage === 'delivered' || stage === 'ready') && operatorStageOf(entry) === stage
+    && !!(entry && entry.operator_issue);
+}
+
 // A wait on the bot is stored so it outlives the tab: after a reload the card
 // would otherwise offer the action again while the bot is still running, and
-// a second "QA passed" re-runs the package job. Only waits on the card stages
-// (translator, qa, ready) inside the live poll's window survive; anything
-// else is dropped.
-var WAIT_STAGES = ['translator', 'qa', 'ready'];
+// a second "QA passed" re-runs the package job. Only waits on these stages
+// inside the live poll's window survive.
+var WAIT_STAGES = ['translator', 'qa', 'ready', 'delivered'];
 
 function restoreWaiting(stored, now, maxMs) {
   var out = {};
@@ -152,6 +160,7 @@ function restoreWaiting(stored, now, maxMs) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     OPERATOR_FILTERS: OPERATOR_FILTERS,
+    ATTENTION_FILTER: ATTENTION_FILTER,
     isOperator: isOperator,
     maySpendLlm: maySpendLlm,
     operatorStageOf: operatorStageOf,
@@ -164,5 +173,6 @@ if (typeof module !== 'undefined' && module.exports) {
     packageFiles: packageFiles,
     restoreWaiting: restoreWaiting,
     takeQaOffered: takeQaOffered,
+    backToQaOffered: backToQaOffered,
   };
 }

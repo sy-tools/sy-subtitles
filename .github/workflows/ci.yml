@@ -1,57 +1,72 @@
 name: CI
 
 on:
-  # Deliberately unfiltered. The one required check on `main` is `gate`, and a
-  # check can only be required if it is always reported — a `paths:` filter here
-  # would mean no run, no gate, and a pull request waiting forever on a check
-  # that is never coming. Which lanes are actually needed is decided by the
-  # `changes` job below, which owns the path list.
+  # Deliberately unfiltered: `gate` is the one required check, and a check can
+  # only be required if it is always reported — with a `paths:` filter a PR
+  # would wait forever on a check that never comes. The `changes` job owns the
+  # path list instead.
   push:
     branches: [main]
   pull_request:
-    # ready_for_review is NOT in the default set (opened, synchronize,
-    # reopened), and flipping a draft to ready pushes no commit. Without it
-    # that transition produces no run, `gate` never reports, and a PR that
-    # needs it to merge has nothing left that could nudge it. Every open PR
-    # here is a draft — the SPA's edit auto-sync works in one.
-    types: [opened, synchronize, reopened, ready_for_review]
-  # A push made with GITHUB_TOKEN starts no workflow, so the sync bot's commit
-  # (sync-subtitles.yml) would become a PR head with no `gate` on it. Dispatch
-  # is the one event that token may trigger; the bot fires it after its push.
-  # `changes` has no range to compare for this event and runs every lane.
+    # Not ready_for_review: flipping a draft to ready pushes no commit, and the
+    # commit already had its run — unfiltered, every push to a draft gets one.
+    types: [opened, synchronize, reopened]
+  # A GITHUB_TOKEN push starts no workflow, so bot commits (sync-subtitles.yml,
+  # new-talk.yml) would be PR heads with no `gate`; dispatch is the one event
+  # that token may fire. `changes` measures it from main, as the PR's own run.
   workflow_dispatch:
 
-# The SPA's edit auto-sync commits to a draft PR every few seconds of editing,
-# and those pushes now reach this workflow. Supersede rather than stack, so a
-# long editing session costs one run and not a hundred. `main` is left alone:
-# cancelling there would drop the record for a commit that is already merged.
+# The SPA's edit auto-sync pushes to a draft PR every few seconds: supersede
+# rather than stack. Never cancel on `main`, where it would drop the record for
+# an already-merged commit.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Least-privilege default for every job (all are read-only lint/test jobs).
 permissions:
   contents: read
 
 jobs:
-  # The single source of truth for "does this change need testing at all".
-  # It used to be the trigger's `paths:` filter; that could not coexist with a
-  # required check, so the list moved here — one copy, read by every lane.
+  # The one copy of "does this change need testing", read by every lane:
+  #   code — tools, tests, the SPA, dependencies, workflows and their scripts.
+  #          Every lane.
+  #   data — the talk tree and the typo-hint wordlist generated from it. The
+  #          unit lane only: lint, the JS suite and the browser shards read no
+  #          talk data (tests/test_ci_change_classes.py keeps that true), and
+  #          the browser shards serve their own wordlist. The JS suite's one
+  #          read of the real list has a twin over the same table in the unit
+  #          lane (test_build_wordlist.py).
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The dispatch-only pending status below.
+      statuses: write
     outputs:
       code: ${{ steps.detect.outputs.code }}
+      data: ${{ steps.detect.outputs.data }}
       whisper: ${{ steps.detect.outputs.whisper }}
+      wordlist: ${{ steps.detect.outputs.wordlist }}
     steps:
+      # A dispatched suite is invisible to the PR (see the gate job), so until
+      # the verdict lands the PR shows `gate` as "Expected" with nothing
+      # running — which reads as stuck and got PRs merged past it mid-run.
+      # Pending, linked to this run, makes auto-merge wait for the verdict.
+      - name: Mark the pull request's gate as running
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=pending -f context=gate -f target_url="$TARGET" \
+            -f description="CI dispatched onto this commit — running"
       - uses: actions/checkout@v7
         with:
-          # The pull-request range is measured from the merge base, so the
-          # whole history has to be present. A shallow clone reports every
-          # commit main gained since the branch as part of this change.
+          # The PR range is measured from the merge base; a shallow clone would
+          # count every commit main gained since the branch as this change.
           fetch-depth: 0
-          # Only names are compared, never contents — so skip the blobs. The
-          # talks are the bulk of this repository; fetching them to run
-          # `git diff --name-only` would cost more than the lanes it gates.
+          # Only names are compared, and the talks' blobs are the bulk of the repo.
           filter: blob:none
       - id: detect
         env:
@@ -60,24 +75,35 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          # Mirrors what the trigger filter used to say. Git pathspecs are a
-          # little looser than GitHub's globs (`*` crosses `/`), which can only
-          # ever run a lane that was not strictly required — never skip one.
+          # Git pathspecs are looser than GitHub's globs (`*` crosses `/`),
+          # which can only run a lane that was not required, never skip one.
           PATHS=(
             'tools/'
             'tests/'
             'site/'
+            # generated from the talks, and checked with them (DATA_PATHS)
+            ':(exclude)site/dict/words_uk.txt'
+            # the original the subtitle face is derived from, held to it by tests
+            'fonts-src/'
             'requirements*.txt'
+            'requirements*.in'
             'ruff.toml'
             # the ruff pin-lockstep guard must run when only the pre-commit rev moves
             '.pre-commit-config.yaml'
-            # shipped-data guards (no plaintext vimeo links, meta/whisper schemas)
-            # must run when only talk data changes
-            'talks/*/meta.yaml'
-            'talks/*/*/source/whisper.json'
             '.github/workflows/'
+            # the scripts workflows run, which tests/ exercise directly
+            '.github/scripts/'
+          )
+
+          # The shipped-data guards must run when only talk data changes. The
+          # whole tree, not a file list: the hygiene scan reads every talk file.
+          DATA_PATHS=(
+            'talks/'
+            # wordlist-refresh.yml's PR carries this file alone
+            'site/dict/words_uk.txt'
           )
 
           # The whisper lane installs a model runtime; only these can break it.
@@ -87,15 +113,38 @@ jobs:
             'tests/test_whisper_deps.py'
           )
 
+          # The wordlist's inputs minus the talks: wordlist-refresh.yml rebuilds
+          # the list after a talk merges, so a talk-only PR would only measure
+          # how far its base is behind that refresh.
+          WORDLIST_PATHS=(
+            'site/dict/'
+            'glossary/'
+            'tools/build_wordlist.py'
+          )
+
+          # A dispatch onto a PR branch (a bot commit from new-talk.yml or
+          # sync-subtitles.yml) is that PR's head: measured from main, like the
+          # PR's own run. On main itself that range is empty and says nothing.
+          MAIN="origin/${DEFAULT_BRANCH:-main}"
+          FORK_POINT=""
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            FORK_POINT=$(git merge-base "$MAIN" HEAD 2>/dev/null || true)
+          fi
           if [ "$EVENT" = "pull_request" ]; then
             RANGE="$BASE_SHA...$HEAD_SHA"
+          elif [ -n "$FORK_POINT" ] && [ "$FORK_POINT" != "$(git rev-parse HEAD)" ]; then
+            RANGE="$MAIN...HEAD"
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
             RANGE="$BEFORE..$AFTER"
           else
             # A first push, a force-push, or anything else whose range cannot be
             # named: test it rather than guess it is uninteresting.
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "whisper=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "code=true"
+              echo "data=true"
+              echo "whisper=true"
+              echo "wordlist=false"
+            } >> "$GITHUB_OUTPUT"
             echo "no comparable range for $EVENT — running every lane"
             exit 0
           fi
@@ -103,17 +152,32 @@ jobs:
           CHANGED=$(git diff --name-only "$RANGE" -- "${PATHS[@]}")
           if [ -n "$CHANGED" ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "watched paths changed:"
+            echo "code paths changed:"
             echo "$CHANGED"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
-            echo "no watched path changed in $RANGE"
+            echo "no code path changed in $RANGE"
+          fi
+
+          if [ -n "$(git diff --name-only "$RANGE" -- "${DATA_PATHS[@]}")" ]; then
+            echo "data=true" >> "$GITHUB_OUTPUT"
+            echo "talk data changed"
+          else
+            echo "data=false" >> "$GITHUB_OUTPUT"
           fi
 
           if [ -n "$(git diff --name-only "$RANGE" -- "${WHISPER_PATHS[@]}")" ]; then
             echo "whisper=true" >> "$GITHUB_OUTPUT"
           else
             echo "whisper=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Pull requests only (a dispatch onto one included): main is behind
+          # the list by design between a talk merge and the refresh after it.
+          if [ "$EVENT" != "push" ] && [ -n "$(git diff --name-only "$RANGE" -- "${WORDLIST_PATHS[@]}")" ]; then
+            echo "wordlist=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "wordlist=false" >> "$GITHUB_OUTPUT"
           fi
 
   lint:
@@ -138,15 +202,23 @@ jobs:
             | sudo tar -xz -C /usr/local/bin actionlint
           actionlint -version
 
+      # The second -ignore: this release predates `concurrency.queue`
+      # (rhysd/actionlint#657); tests/test_concurrency_queue.py holds the key.
       - name: Lint workflows (actionlint)
-        run: actionlint -ignore 'shellcheck reported issue.*:info:' .github/workflows/*.yml
+        run: >-
+          actionlint
+          -ignore 'shellcheck reported issue.*:info:'
+          -ignore 'unexpected key "queue" for "concurrency" section'
+          .github/workflows/*.yml
 
-  # The Python suite runs as two parallel lanes: the browser e2e tests are
-  # ~85% of its wall time, so splitting them out roughly halves CI latency
-  # and spares the unit lane the chromium install entirely.
+  # Split from e2e (~85% of the suite's wall time), which also spares this lane
+  # the chromium install.
+  # The whole lane runs for a talk-data change, not a marked subset: a marker
+  # that missed one reader of the talk tree would silently stop a guard, and
+  # the longest test here is the hygiene scan over that tree anyway.
   test-unit:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' || needs.changes.outputs.data == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -156,10 +228,9 @@ jobs:
           python-version: '3.12'
       - name: Compute venv cache key parts
         id: venv-key
-        # Weekly rotation: the requirements pins are floors (>=), so a pure
-        # hashFiles key would freeze dependency versions silently. The exact
-        # python version guards against a runner-image patch bump breaking
-        # the cached venv's interpreter symlinks.
+        # Weekly rotation: the pins are floors (>=), so a hashFiles-only key
+        # would silently freeze versions. The exact Python version keeps a
+        # runner-image patch bump from breaking the venv's interpreter symlinks.
         run: |
           echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
           echo "py=$(python -c 'import sys; print(sys.version.split()[0])')" >> "$GITHUB_OUTPUT"
@@ -172,17 +243,13 @@ jobs:
       - if: steps.venv.outputs.cache-hit != 'true'
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-        # Coverage is report-only (no enforced floor yet) — surfaces the tools/
-        # coverage trend in the job log; see TESTING.md for local usage. It
-        # lives in this lane because tools/ is exercised by the unit tests.
+        # Coverage is report-only: no enforced floor.
       - run: pytest tests/ -n auto -m 'not e2e' --tb=short --cov=tools --cov-report=term-missing
 
-        # The typo-hint wordlist is generated from the talks and the glossary and
-        # committed. Adding a talk introduces vocabulary the list does not carry
-        # yet, and a translator would then be underlined for words this project
-        # has already accepted. Too slow for the test lane (a pass over the whole
-        # corpus plus the dictionary), so it runs once here.
+        # Too slow for the test suite (a pass over the whole corpus), so only on
+        # a PR touching the list or its non-talk inputs (`changes` decides).
       - name: Typo-hint wordlist is current
+        if: needs.changes.outputs.wordlist == 'true'
         run: python -m tools.build_wordlist --check
 
   test-e2e:
@@ -192,10 +259,31 @@ jobs:
     # A hung browser test would otherwise hold the runner for GitHub's default
     # 360 minutes; each test also has its own deadline (tests/conftest.py).
     timeout-minutes: 20
+    # Every browser test runs in each engine the app is watched in: a page that
+    # lays out or breaks lines differently in one of them is a defect there.
+    # The `mobile` tests run in an engine's phone lane (test-e2e-mobile) instead,
+    # where it has one: Firefox has none, so its desktop lane keeps them.
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        # Each engine is cut into as many shards as bring its jobs level by
+        # measured time: the same tests cost Firefox about twice the CPU of
+        # Chromium, and Firefox also runs the `mobile` set that the others leave
+        # to their phone lanes.
+        include:
+          - {browser: chromium, shard: 0, shards: 3}
+          - {browser: chromium, shard: 1, shards: 3}
+          - {browser: chromium, shard: 2, shards: 3}
+          - {browser: firefox, shard: 0, shards: 6}
+          - {browser: firefox, shard: 1, shards: 6}
+          - {browser: firefox, shard: 2, shards: 6}
+          - {browser: firefox, shard: 3, shards: 6}
+          - {browser: firefox, shard: 4, shards: 6}
+          - {browser: firefox, shard: 5, shards: 6}
+          - {browser: webkit, shard: 0, shards: 4}
+          - {browser: webkit, shard: 1, shards: 4}
+          - {browser: webkit, shard: 2, shards: 4}
+          - {browser: webkit, shard: 3, shards: 4}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -215,18 +303,123 @@ jobs:
       - if: steps.venv.outputs.cache-hit != 'true'
         run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-        # Headless runs use the chromium headless shell, so skip the full
-        # chromium download (--only-shell roughly halves the payload).
-      - run: playwright install chromium --only-shell --with-deps
-        # libass renders the burned frame test_burn_preview_fidelity.py holds
-        # against the preview (the package lists are fresh from --with-deps).
+        # Chromium headless needs only its headless shell (about half the download).
+        # A runner's mirror sometimes serves the .debs at a crawl; the script
+        # gives up on such an attempt and retries (tests/test_ci_apt_retry.py).
+      - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+        # For test_burn_preview_fidelity.py; package lists are fresh from --with-deps.
       - run: sudo apt-get install -y --no-install-recommends libass9
-        # strategy.job-total keeps --num-shards in lockstep with the matrix,
-        # so growing/shrinking the shard list cannot silently drop tests.
+        # WebKit draws through Mesa's software GL, which compiles a shader the
+        # first time a runner needs it, and the page gets no frame until it is
+        # done. A fresh runner has compiled none, so the first test to draw
+        # something new waited for the compiler out of its own deadline. Mesa
+        # keeps what it compiled; the steps around pytest hand it to the next
+        # run. The code is for one CPU model and one Mesa, so the key names both
+        # (tests/test_ci_shader_cache.py).
+      - name: Compute Mesa shader cache key parts
+        id: mesa-key
+        if: matrix.browser == 'webkit'
+        run: |
+          echo "mesa=$(dpkg-query -W -f='${Version}' mesa-libgallium)" >> "$GITHUB_OUTPUT"
+          echo "cpu=$(grep -m1 'model name' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - name: Restore Mesa's compiled shaders
+        id: mesa
+        if: matrix.browser == 'webkit'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
+          restore-keys: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
+        # An engine's `shards` is the number of its rows (test_ci_gate.py holds
+        # the two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
-      - run: pytest tests/ -n auto -m e2e --tb=short --shard-id=${{ matrix.shard }} --num-shards=${{ strategy.job-total }}
+      - run: pytest tests/ -n auto -m "${{ matrix.browser == 'firefox' && 'e2e' || 'e2e and not mobile' }}" --tb=short --shard=${{ matrix.shard }}/${{ matrix.shards }}
         env:
+          SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
+        # always(): a failed run's shaders are as good as a passed run's, and
+        # the run that failed cold is the one whose successor needs them.
+      - name: Keep Mesa's compiled shaders
+        if: always() && steps.mesa.outputs.cache-primary-key && steps.mesa.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: ${{ steps.mesa.outputs.cache-primary-key }}
+
+  # The `mobile` browser tests as a phone (a Playwright device: its screen,
+  # scale, touch and user agent), in the engine that phone runs: every iPhone
+  # browser is WebKit, Android's Chrome, Samsung and Edge are Blink.
+  # Playwright emulates no mobile Firefox.
+  test-e2e-mobile:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    name: test-e2e-mobile (${{ matrix.profile }}, ${{ matrix.shard }}, ${{ matrix.shards }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The iPhone set costs WebKit about twice what the Pixel's costs
+        # Chromium, and alone it was the longest job of a run: two shards.
+        include:
+          - {profile: webkit-mobile, browser: webkit, device: iphone, shard: 0, shards: 2}
+          - {profile: webkit-mobile, browser: webkit, device: iphone, shard: 1, shards: 2}
+          - {profile: chromium-mobile, browser: chromium, device: pixel, shard: 0, shards: 1}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Compute venv cache key parts
+        id: venv-key
+        run: |
+          echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+          echo "py=$(python -c 'import sys; print(sys.version.split()[0])')" >> "$GITHUB_OUTPUT"
+      - name: Cache virtualenv
+        id: venv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ steps.venv-key.outputs.py }}-${{ steps.venv-key.outputs.week }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+      - if: steps.venv.outputs.cache-hit != 'true'
+        run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+      - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+        # Retried on a slow mirror, as in test-e2e.
+      - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--only-shell' || '' }} --with-deps
+        # WebKit draws through Mesa's software GL, which compiles a shader the
+        # first time a runner needs it, and the page gets no frame until it is
+        # done. A fresh runner has compiled none, so the first test to draw
+        # something new waited for the compiler out of its own deadline. Mesa
+        # keeps what it compiled; the steps around pytest hand it to the next
+        # run. The code is for one CPU model and one Mesa, so the key names both
+        # (tests/test_ci_shader_cache.py).
+      - name: Compute Mesa shader cache key parts
+        id: mesa-key
+        if: matrix.browser == 'webkit'
+        run: |
+          echo "mesa=$(dpkg-query -W -f='${Version}' mesa-libgallium)" >> "$GITHUB_OUTPUT"
+          echo "cpu=$(grep -m1 'model name' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - name: Restore Mesa's compiled shaders
+        id: mesa
+        if: matrix.browser == 'webkit'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
+          restore-keys: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
+        # A profile's `shards` is the number of its rows (test_ci_gate.py).
+      - run: pytest tests/ -n auto -m mobile --tb=short --shard=${{ matrix.shard }}/${{ matrix.shards }}
+        env:
+          SY_E2E_BROWSER: ${{ matrix.browser }}
+          SY_E2E_DEVICE: ${{ matrix.device }}
+        # always(): a failed run's shaders are as good as a passed run's, and
+        # the run that failed cold is the one whose successor needs them.
+      - name: Keep Mesa's compiled shaders
+        if: always() && steps.mesa.outputs.cache-primary-key && steps.mesa.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/mesa_shader_cache
+          key: ${{ steps.mesa.outputs.cache-primary-key }}
 
   test-js:
     needs: changes
@@ -240,10 +433,8 @@ jobs:
           node-version: '22'
       - run: node --test tests/test_*.js
 
-  # faster-whisper pins only a floor on PyAV, so an unpinned install once
-  # broke every whisper run (PyAV 19). The set is pinned in
-  # requirements-whisper.txt; this lane proves a change to it still decodes
-  # audio, so a Dependabot bump that breaks the pairing fails here, not on a talk.
+  # faster-whisper pins only a floor on PyAV, so the set is pinned in
+  # requirements-whisper.txt; this lane proves a bump to it still decodes audio.
   test-whisper:
     needs: changes
     if: needs.changes.outputs.whisper == 'true'
@@ -264,13 +455,11 @@ jobs:
         env:
           REQUIRE_FASTER_WHISPER: '1'
 
-  # The one check to require on `main`. Every lane above can legitimately be
-  # skipped, and a skipped check is not something branch protection can wait
-  # on — so this job depends on all of them, always runs, and speaks for the
-  # lot. Requiring it means a pull request whose run never arrived stays
-  # unmergeable instead of sailing through (see #1069).
+  # The one check required on `main`: every lane above may be skipped, and
+  # branch protection cannot wait on a skipped check, so this always runs and
+  # speaks for them all. A PR whose run never arrived stays unmergeable.
   gate:
-    needs: [changes, lint, test-unit, test-e2e, test-js, test-whisper]
+    needs: [changes, lint, test-unit, test-e2e, test-e2e-mobile, test-js, test-whisper]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -296,11 +485,9 @@ jobs:
           done
           exit "$status"
 
-      # A bot push onto a PR branch (sync-subtitles.yml, new-talk.yml) gets
-      # its CI by dispatch. GitHub does not associate a dispatched check suite
-      # with any pull request, so this job's check run never reaches the PR
-      # (#1218). A commit status belongs to the SHA alone — post the verdict
-      # as one, under the required check's name.
+      # A dispatched check suite is associated with no PR, so for a bot push's
+      # dispatched CI the verdict is posted as a commit status (which belongs
+      # to the SHA alone) under the required check's name.
       - name: Report the verdict to the pull request
         if: always() && github.event_name == 'workflow_dispatch'
         env:

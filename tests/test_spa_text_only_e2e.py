@@ -83,14 +83,14 @@ def test_expert_pipeline_of_a_text_only_talk_has_no_whisper_or_subtitle_nodes(se
     dag = card.locator(".pipe-dag")
     dag.wait_for(timeout=5000)
     labels = [s.strip().lower() for s in dag.locator(".pipe-node").all_text_contents()]
-    assert labels == ["added", "ai-translated", "ai-reviewed", "issue", "review", "approved"], labels
+    assert labels == ["ai-translated", "ai-reviewed", "issue", "review", "approved"], labels
     ctx.close()
 
 
 def test_a_preview_link_to_a_text_only_talk_opens_its_review(server, browser):  # noqa: F811
     ctx, pg = _text_only_page(browser, [])
     pg.goto(f"{server}{SPA_URL}#/preview/{TALK}/Anything")
-    pg.wait_for_function(f"location.hash === '#/review/{TALK}'", timeout=10000)
+    pg.wait_for_function(f"() => location.hash === '#/review/{TALK}'", timeout=10000)
     assert pg.locator("#view-review.active").count() == 1
     toast = pg.locator("#toast.show")
     assert toast.count() == 1

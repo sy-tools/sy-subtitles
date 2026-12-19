@@ -1,4 +1,4 @@
-"""Integration tests that hit real Vimeo (no SDK mock).
+"""Integration tests that hit real Vimeo and YouTube (no SDK mock).
 
 These tests load the real player.vimeo.com SDK and embed a real Vimeo
 video inside the test harness. They require outbound network access to
@@ -12,6 +12,13 @@ Current stable video: Mahashivaratri Puja 1979, from
 talks/1979-02-25_Puja-In-Pune-Marathi/meta.yaml. The link is stored as an
 obfuscated video_ref (no plaintext URL in the repo); decode_video_ref recovers
 the real URL at runtime for the live network test.
+
+The real YouTube IFrame API tests run by default too, against
+TEST_YOUTUBE_REF: Krishna Puja as Yogeshwara 1982, from
+talks/1982-08-15_Shri-Yogeshwara-Puja-God-of-Yoga/meta.yaml. Same stability
+policy as Vimeo: if it stops embedding, copy another YouTube video_ref from
+talks/. SY_E2E_REAL_YOUTUBE=<video_ref> runs them against another video;
+SY_E2E_REAL_YOUTUBE=0 skips them.
 """
 
 from __future__ import annotations
@@ -34,7 +41,7 @@ from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     server,
     spa_path,
 )
-from tools.vimeo_codec import decode_video_ref
+from tools.vimeo_codec import decode_video_ref, decode_video_source
 
 # Project-public video from the existing corpus, stored obfuscated so no
 # plaintext Vimeo link lives in the repo. Decoded at runtime for the real test.
@@ -48,7 +55,33 @@ TEST_VIMEO_URL = decode_video_ref(TEST_VIDEO_REF)
 _SKIP_REAL = os.environ.get("SY_E2E_REAL_VIMEO", "1") == "0"
 _SKIP_REASON = "SY_E2E_REAL_VIMEO=0 — real Vimeo network access disabled"
 
-pytestmark = pytest.mark.e2e
+# Project-public YouTube video from the corpus, stored obfuscated like the
+# Vimeo one above.
+TEST_YOUTUBE_REF = "r2HjF1JV8EEmY5GQNSFQo"
+
+# Gate, as for Vimeo: on by default; SY_E2E_REAL_YOUTUBE=0 skips, any other
+# value names the video_ref to run against instead of the pinned one.
+_YOUTUBE_ENV = os.environ.get("SY_E2E_REAL_YOUTUBE", "")
+_SKIP_REAL_YOUTUBE = _YOUTUBE_ENV == "0"
+_REAL_YOUTUBE_REF = _YOUTUBE_ENV if _YOUTUBE_ENV and not _SKIP_REAL_YOUTUBE else TEST_YOUTUBE_REF
+_SKIP_REAL_YOUTUBE_REASON = "SY_E2E_REAL_YOUTUBE=0 — real YouTube network access disabled"
+
+pytestmark = [pytest.mark.e2e, pytest.mark.real_network]
+
+
+def _meta_for(ref):
+    return f"""title: 'Test Talk: Subtitle Preview'
+date: '2001-01-01'
+location: Test Location
+videos:
+- slug: Test-Video
+  title: Test Video
+  video_ref: {ref}
+- slug: Test-Video-2
+  title: Test Video 2
+  video_ref: {ref}
+"""
+
 
 REAL_VIMEO_META = f"""title: 'Test Talk: Subtitle Preview'
 date: '2001-01-01'
@@ -63,13 +96,7 @@ videos:
 """
 
 
-@pytest.fixture
-def real_vimeo_page(browser, server):  # noqa: F811
-    """Page fixture like `page` but WITHOUT mocking player.vimeo.com.
-
-    Uses the real Vimeo SDK from CDN.  All GitHub API calls are still mocked
-    so we only need outbound access to *.vimeo.com.
-    """
+def _real_page(browser, meta):
     ctx = browser.new_context()
     pg = ctx.new_page()
 
@@ -90,7 +117,7 @@ def real_vimeo_page(browser, server):  # noqa: F811
         lambda route: route.fulfill(
             status=200,
             content_type="text/plain",
-            body=REAL_VIMEO_META,
+            body=meta,
         ),
     )
 
@@ -144,8 +171,28 @@ def real_vimeo_page(browser, server):  # noqa: F811
         ),
     )
 
-    # NOTE: do NOT mock player.vimeo.com — we let the real SDK load from CDN.
+    # NOTE: do NOT mock the player — the real SDK / IFrame API loads.
     pg.add_init_script("localStorage.removeItem('sy_tree_cache__main');")
+    return ctx, pg
+
+
+@pytest.fixture
+def real_vimeo_page(browser, server):  # noqa: F811
+    """Page fixture like `page` but WITHOUT mocking player.vimeo.com.
+
+    Uses the real Vimeo SDK from CDN.  All GitHub API calls are still mocked
+    so we only need outbound access to *.vimeo.com.
+    """
+    ctx, pg = _real_page(browser, REAL_VIMEO_META)
+    yield pg
+    pg.close()
+    ctx.close()
+
+
+@pytest.fixture
+def real_youtube_page(browser, server):  # noqa: F811
+    """Like real_vimeo_page, with the real YouTube IFrame API and embed."""
+    ctx, pg = _real_page(browser, _meta_for(_REAL_YOUTUBE_REF))
     yield pg
     pg.close()
     ctx.close()
@@ -154,9 +201,20 @@ def real_vimeo_page(browser, server):  # noqa: F811
 def _goto_review_srt_real(page, server):  # noqa: F811
     """Navigate to the review view and switch to SRT mode (real-Vimeo variant)."""
     goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-    page.wait_for_selector("#review-grid", timeout=15000)
+    # Not #review-grid: the router shows the view at once, and the talk opens in
+    # it only when the manifest has loaded (same race as test_sync_player.py).
+    page.wait_for_selector(
+        "#view-review.active #review-mode-select option[value='srt'][data-video='Test-Video']",
+        state="attached",
+        timeout=15000,
+    )
     page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
     page.wait_for_selector(".cell.uk", timeout=15000)
+
+
+def _wait_vimeo_sdk(page):
+    """The SDK is fetched when the player mounts, so it lands after the iframe."""
+    page.wait_for_function("() => typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'", timeout=15000)
 
 
 # These run live in CI (Vimeo is a stable platform). reruns absorbs a rare
@@ -166,10 +224,12 @@ def _goto_review_srt_real(page, server):  # noqa: F811
 @pytest.mark.skipif(_SKIP_REAL, reason=_SKIP_REASON)
 class TestRealVimeoIntegration:
     def test_real_vimeo_sdk_loads(self, server, real_vimeo_page):  # noqa: F811
-        """Real player.vimeo.com/api/player.js must load and expose Vimeo.Player."""
+        """Real player.vimeo.com/api/player.js loads when a Vimeo video is opened,
+        and only then."""
         _goto_review_srt_real(real_vimeo_page, server)
-        sdk_present = real_vimeo_page.evaluate("typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'")
-        assert sdk_present, "Vimeo.Player must be defined after page load (real SDK)"
+        assert real_vimeo_page.evaluate("typeof Vimeo === 'undefined'"), "the page must not load the SDK up front"
+        real_vimeo_page.click("#btn-sync-player")
+        _wait_vimeo_sdk(real_vimeo_page)
 
     def test_real_vimeo_iframe_mounts_on_show(self, server, real_vimeo_page):  # noqa: F811
         """Clicking Show video must create a real iframe pointing at player.vimeo.com."""
@@ -187,6 +247,7 @@ class TestRealVimeoIntegration:
         _goto_review_srt_real(real_vimeo_page, server)
         real_vimeo_page.click("#btn-sync-player")
         real_vimeo_page.wait_for_selector("#sync-player-mount iframe", state="attached", timeout=15000)
+        _wait_vimeo_sdk(real_vimeo_page)
         # Create a second Vimeo.Player handle against the same iframe and await ready().
         # The production code's own player instance is separate; both work against the
         # same iframe and the Vimeo SDK handles the multiplexing.
@@ -214,6 +275,7 @@ class TestRealVimeoIntegration:
         _goto_review_srt_real(real_vimeo_page, server)
         real_vimeo_page.click("#btn-sync-player")
         real_vimeo_page.wait_for_selector("#sync-player-mount iframe", state="attached", timeout=15000)
+        _wait_vimeo_sdk(real_vimeo_page)
         # Every await here is bounded: page.evaluate has no timeout of its own,
         # and a promise the player never settles held a CI shard for hours.
         # Vimeo moves the playhead but (since 2026-09) leaves the promise
@@ -265,3 +327,45 @@ class TestRealVimeoIntegration:
         # wider than the bar.
         assert dims["ifrW"] >= dims["ifrH"], f"Iframe unexpectedly portrait: {dims!r}"
         assert dims["ifrW"] <= dims["barW"] + 1, f"Iframe overflows bar: {dims!r}"
+
+
+@pytest.mark.flaky(reruns=2, reruns_delay=2)
+@pytest.mark.skipif(_SKIP_REAL_YOUTUBE, reason=_SKIP_REAL_YOUTUBE_REASON)
+class TestRealYouTubeIntegration:
+    def _open_preview(self, server, page):  # noqa: F811
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        page.wait_for_function("() => !!(previewState && previewState.player)", timeout=15000)
+        # Bounded: page.evaluate has no timeout of its own.
+        ready = page.evaluate("""async () => Promise.race([
+            previewState.player.ready().then(() => true, (e) => String(e)),
+            new Promise((r) => setTimeout(() => r('timeout'), 28000))])""")
+        assert ready is True, f"YouTube player never became ready: {ready!r}"
+
+    def test_real_iframe_api_plays_the_embed(self, server, real_youtube_page):  # noqa: F811
+        page = real_youtube_page
+        self._open_preview(server, page)
+        src = page.evaluate("document.getElementById('vimeo-player').src")
+        assert src.startswith("https://www.youtube.com/embed/" + decode_video_source(_REAL_YOUTUBE_REF).id), src
+        assert page.evaluate("previewState.player.provider") == "yt"
+
+    def test_real_setCurrentTime_moves_the_playhead(self, server, real_youtube_page):  # noqa: F811
+        page = real_youtube_page
+        self._open_preview(server, page)
+        page.evaluate("previewState.player.setCurrentTime(5)")
+        page.wait_for_function(
+            "() => previewState && Math.abs(previewState.currentTime - 5) < 1",
+            timeout=15000,
+        )
+
+    def test_real_duration_and_shape(self, server, real_youtube_page):  # noqa: F811
+        page = real_youtube_page
+        self._open_preview(server, page)
+        assert page.evaluate("previewState.player.getDuration()") > 0
+        page.wait_for_function(
+            "() => !!document.getElementById('view-preview').style.getPropertyValue('--preview-aspect')",
+            timeout=15000,
+        )
+
+
+def test_real_youtube_runs_by_default():
+    assert not _SKIP_REAL_YOUTUBE or os.environ.get("SY_E2E_REAL_YOUTUBE") == "0"

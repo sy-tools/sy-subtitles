@@ -13,8 +13,10 @@ here by calling it directly, since its button is hidden while signed in.
 """
 
 import base64
+import datetime
 import http.server
 import json
+import re
 import threading
 from pathlib import Path
 
@@ -100,7 +102,7 @@ def server():
             "<head>",
             "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';"
             "window.__SY_GH_CLIENT_ID='Iv1.test';"
-            "window.__SY_GH_EXCHANGE_URL='https://oauth-exchange.test/exchange';</script>",
+            "window.__SY_GH_EXCHANGE_URL='https://sy-subtitles-oauth.sy-tools.workers.dev/exchange';</script>",
             1,
         )
         .encode("utf-8")
@@ -252,7 +254,7 @@ def _wire(pg, calls, review_status, tree=None):
     pg.route("**/api.github.com/repos/**/contents/**", contents)
     pg.route(
         "**/api.github.com/repos/**/pulls",
-        h(201, {"number": 9, "html_url": "https://github.com/sy-tools/sy-subtitles/pull/9"}),
+        h(201, {"number": 9, "html_url": "https://github.com/sy-tools/sy-subtitles/pull/9", "node_id": "PR_9"}),
     )
 
 
@@ -286,7 +288,7 @@ def test_take_for_review_assigns_existing_issue(server, browser):
     # Optimistic update: the talk moves out of the default needs-review filter
     # and into the 'mine' chip; following the chip shows the highlighted card.
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -309,7 +311,7 @@ def test_take_for_review_creates_issue_when_none_exists(server, browser):
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -358,7 +360,7 @@ def test_take_for_review_reattaches_to_an_issue_missing_from_the_cache(server, b
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -410,7 +412,7 @@ def test_take_for_review_picks_the_freshest_of_duplicate_issues(server, browser)
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent.includes('1')",
         timeout=5000,
     )
@@ -448,13 +450,13 @@ def test_review_issue_posted_via_api_when_signed_in(server, browser):
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
     pg.goto(f"{server}{SPA_URL}#/review/2001-01-01_Test-Talk")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
     # Edit-sync v2: the "Create Issue" button is data-gh-hide, so it is hidden
     # while signed in (auto-sync replaces the manual flows). The signed-in issue
     # API path still exists — invoke it directly rather than clicking the button.
     assert not pg.locator("#view-review .btn--issue").is_visible()
     pg.evaluate("SPA.createReviewIssue()")
-    pg.wait_for_function("window.__opened.length > 0", timeout=10000)
+    pg.wait_for_function("() => window.__opened.length > 0", timeout=10000)
     posts = [c for c in calls if c["method"] == "POST" and c["url"].endswith("/issues")]
     assert posts and posts[0]["body"]["title"].startswith("Translation review:")
     assert posts[0]["body"]["labels"] == ["review:pending"]
@@ -471,7 +473,7 @@ def test_signed_out_shows_none_of_the_new_ui(server, browser):
     assert pg.locator(".take-review-btn").count() == 0
     assert pg.locator(".stat-card[data-filter='mine']").count() == 0
     pg.goto(f"{server}{SPA_URL}#/review/2001-01-01_Test-Talk")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
     # The one-button Create-PR control was removed entirely (edit-sync v2).
     assert pg.locator("#btn-create-pr").count() == 0
     # The classic editor flow stays: signed-out users see the editor button.
@@ -497,10 +499,10 @@ def test_take_for_review_failure_recovers_the_button(server, browser):
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
-    pg.wait_for_function("document.getElementById('toast').classList.contains('show')", timeout=5000)
+    pg.wait_for_function("() => document.getElementById('toast').classList.contains('show')", timeout=5000)
     assert "GitHub App" in pg.locator("#toast").text_content()
     pg.wait_for_function(
-        "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
+        "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
         timeout=5000,
     )
     ctx.close()
@@ -520,11 +522,11 @@ def test_take_for_review_ignored_by_github_is_not_reported_as_taken(server, brow
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
     pg.click(".take-review-btn")
-    pg.wait_for_function("document.getElementById('toast').classList.contains('show')", timeout=5000)
-    assert pg.locator("#toast").text_content() == pg.evaluate("t('review.take_ignored')")
+    pg.wait_for_function("() => document.getElementById('toast').classList.contains('show')", timeout=5000)
+    assert pg.locator("#toast").text_content() == pg.evaluate("t('review.take_ignored').plainText()")
     assert pg.evaluate("reviewStatus.talks['2001-01-01_Test-Talk'].reviewer") is None
     pg.wait_for_function(
-        "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
+        "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
         timeout=5000,
     )
     ctx.close()
@@ -532,15 +534,15 @@ def test_take_for_review_ignored_by_github_is_not_reported_as_taken(server, brow
 
 SHORT_CLAIM_DEADLINE = "window.__SY_CLAIM_TIMEOUT_MS = 400;"
 TAKE_BUTTON_IS_FREE = (
-    "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled"
+    "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled"
 )
 REVIEW_ISSUES_LIST = "**/api.github.com/repos/**/issues?labels=talk-review*"
 
 
 def _wait_for_timeout_toast(pg):
     pg.wait_for_function(
-        "document.getElementById('toast').classList.contains('show')"
-        " && document.getElementById('toast').textContent === t('review.take_timeout')",
+        "() => document.getElementById('toast').classList.contains('show')"
+        " && document.getElementById('toast').textContent === t('review.take_timeout').plainText()",
         timeout=5000,
     )
 
@@ -636,7 +638,7 @@ def test_a_retry_after_a_create_that_timed_out_claims_the_issue_github_did_creat
 
     pg.click(".take-review-btn")
     pg.wait_for_function(
-        "reviewStatus.talks['2001-01-01_Test-Talk'] && reviewStatus.talks['2001-01-01_Test-Talk'].reviewer === 'tester'",
+        "() => reviewStatus.talks['2001-01-01_Test-Talk'] && reviewStatus.talks['2001-01-01_Test-Talk'].reviewer === 'tester'",
         timeout=5000,
     )
     assert [p["url"].rsplit("/repos/sy-tools/sy-subtitles", 1)[1] for p in posts] == [
@@ -653,7 +655,7 @@ def test_signed_in_review_hides_editor_and_has_no_create_pr(server, browser):
     there is no Create-PR button at all."""
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
     pg.goto(f"{server}{SPA_URL}#/review/2001-01-01_Test-Talk")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=10000)
     assert pg.locator("#btn-create-pr").count() == 0
     assert pg.locator("#btn-review-editor").count() == 1
     assert not pg.locator("#btn-review-editor").is_visible()
@@ -695,21 +697,79 @@ def test_signed_out_preview_keeps_editor_button(server, browser):
 def test_add_talk_creates_pr_when_signed_in(server, browser):
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    graphql = []
+
+    def automerge(route):
+        body = json.loads(route.request.post_data)
+        if "enablePullRequestAutoMerge" not in body["query"]:
+            route.fallback()  # the index's own meta.yaml batch reads
+            return
+        graphql.append(body)
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": {}}))
+
+    pg.route("**/api.github.com/graphql", automerge)
     payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/talk/"})
     pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
     pg.click("#add-form button[type='submit']")
-    pg.wait_for_function("window.__opened.length > 0", timeout=10000)
+    pg.wait_for_function("() => location.hash === '#/add/progress/2002-02-02_Brand-New-Talk/9'", timeout=10000)
 
     put = next(c for c in calls if c["method"] == "PUT")
     assert put["url"].split("?")[0].endswith("/contents/talks/2002-02-02_Brand-New-Talk/meta.yaml")
     committed = base64.b64decode(put["body"]["content"]).decode("utf-8")
     assert "Brand New Talk" in committed
+    # Auto-merge is on from the start; the mark keeps the gate red until setup.
+    assert "new_talk_setup: pending" in committed
+    assert [g["variables"] for g in graphql] == [{"id": "PR_9", "method": "SQUASH"}]
     refs = next(c for c in calls if c["url"].endswith("/git/refs"))
     assert refs["body"]["ref"].startswith("refs/heads/add-talk/2002-02-02_Brand-New-Talk--tester--")
-    assert pg.evaluate("window.__opened[0]") == "https://github.com/sy-tools/sy-subtitles/pull/9"
     pr = next(c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls"))
     assert f"({server}/?q=2002-02-02_Brand-New-Talk&f=all)" in pr["body"]["body"]
+    ctx.close()
+
+
+AMRUTA_PAGE = "https://www.amruta.org/2001/01/01/test-talk-london-2001/"
+
+
+def test_add_talk_refuses_a_page_that_already_has_a_talk(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    pg.route(
+        "**/raw.githubusercontent.com/**/meta.yaml",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=SAMPLE_META + f"amruta_url: {AMRUTA_PAGE}\n"),
+    )
+    same_page = "http://amruta.org/uk/2001/01/01/Test-Talk-London-2001/?lang=uk"
+    payload = json.dumps({"t": "Another Title For It", "d": "2001-01-01", "u": same_page})
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.wait_for_selector("#add-duplicate", state="visible", timeout=10000)
+
+    link = pg.locator("#add-duplicate a")
+    assert "Test Talk: Subtitle Preview" in link.text_content()
+    assert link.get_attribute("href").endswith("?q=2001-01-01_Test-Talk&f=all")
+    assert pg.locator("#add-submit").is_disabled()
+    pg.evaluate("SPA.submitAddTalk()")
+    assert not [c for c in calls if c["method"] == "PUT"]
+
+    pg.fill("#add-url", "https://www.amruta.org/2002/02/02/a-page-with-no-talk/")
+    pg.wait_for_selector("#add-duplicate", state="hidden", timeout=5000)
+    assert pg.locator("#add-submit").is_enabled()
+    ctx.close()
+
+
+@pytest.mark.parametrize("index_answer", [200, 500])
+def test_add_talk_waits_for_the_index_before_it_can_submit(server, browser, index_answer):
+    calls, held = [], []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    pg.route("**/api.github.com/repos/**/git/trees/**", lambda r: held.append(r))
+    payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/2002/02/02/new/"})
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.wait_for_selector("#add-form", state="visible", timeout=10000)
+    pg.wait_for_function("() => document.getElementById('add-preview').textContent.includes('Brand New Talk')")
+
+    assert pg.locator("#add-submit").is_disabled()
+    assert held, "the add form must ask for the index"
+    held[0].fulfill(status=index_answer, content_type="application/json", body=json.dumps(MOCK_TREE))
+    pg.wait_for_function("() => !document.getElementById('add-submit').disabled", timeout=10000)
     ctx.close()
 
 
@@ -773,7 +833,7 @@ def test_mine_filter_groups_started_work_with_separator(server, browser):
     pg.goto(f"{server}{SPA_URL}")
     # The creator query resolves async after first render — wait for the union count.
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '2'",
         timeout=10000,
     )
@@ -835,7 +895,7 @@ def test_expert_mode_shows_badges_and_counts_closed_items(server, browser):
     assert _mine_chip_num(pg) == "0"
     pg.evaluate("SPA.toggleExpert()")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
         timeout=5000,
     )
     # Badges show on any filter in expert mode — visible before entering 'mine'.
@@ -880,7 +940,7 @@ def test_mine_excludes_approved_talks_in_normal_mode(server, browser):
     assert _mine_chip_num(pg) == "0"
     pg.evaluate("SPA.toggleExpert()")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
         timeout=5000,
     )
     ctx.close()
@@ -924,7 +984,7 @@ def test_my_work_fetch_failure_falls_back_to_assigned_only(server, browser):
     )
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_function(
-        "document.querySelector(\".stat-card[data-filter='mine'] .num\")"
+        "() => document.querySelector(\".stat-card[data-filter='mine'] .num\")"
         " && document.querySelector(\".stat-card[data-filter='mine'] .num\").textContent === '1'",
         timeout=10000,
     )
@@ -1092,4 +1152,182 @@ def test_pipeline_run_polling_survives_a_failed_list(server, browser):
     pg.add_init_script(EXPERT_ALL + "window.__SY_PIPELINE_POLL_MS = 200;")
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".pipe-run--success", timeout=10000)
+    ctx.close()
+
+
+def test_a_card_start_answered_without_a_run_id_is_not_taken_for_the_talks_last_run(server, browser):
+    """GitHub may answer a dispatch with 204 and no run; a run of the talk that failed seconds ago is not the new one."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    just_now = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    failed = {
+        "id": 9,
+        "status": "completed",
+        "conclusion": "failure",
+        "html_url": RUN_URL,
+        "created_at": just_now,
+        "display_title": "2001-01-01_Test-Talk | build",
+    }
+    _wire_pipeline(pg, calls, runs=[failed])
+    pg.route(
+        "**/api.github.com/repos/**/actions/workflows/subtitle-pipeline.yml/dispatches",
+        lambda r: (calls.append({"method": "POST", "url": r.request.url}), r.fulfill(status=204, body=""))[1],
+    )
+    pg.add_init_script(EXPERT_ALL + "window.__SY_PIPELINE_POLL_MS = 200;")
+    pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(".pipe-run.pipe-run--failure", timeout=10000)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(".pipe-run.pipe-run--queued", timeout=5000)
+    pg.wait_for_timeout(1000)
+    assert pg.locator(".pipe-run.pipe-run--queued").count() == 1, "the cards' poll kept the new run"
+    ctx.close()
+
+
+CARD_RUNS = re.compile(r"/actions/workflows/subtitle-pipeline\.yml/runs")
+
+
+def _card_view(browser, server, calls, runs, init=""):
+    """The index in expert mode, its first read of the runs answered."""
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
+    _wire_pipeline(pg, calls, runs=runs)
+    pg.add_init_script(EXPERT_ALL + init)
+    with pg.expect_response(CARD_RUNS):
+        pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(".pipe-run-btn", timeout=10000)
+    return ctx, pg
+
+
+def _hold_runs(pg):
+    held = []
+    pg.route(CARD_RUNS, lambda route: held.append(route))
+    return held
+
+
+def _answer_runs(held, runs):
+    for route in held:
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": runs}))
+    held.clear()
+
+
+def test_a_card_start_stays_busy_through_a_re_render_and_opens_one_dialog(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    busy = ".pipe-run-btn.btn--busy[aria-disabled='true'][aria-busy='true']:not([disabled])"
+    pg.wait_for_selector(busy, timeout=5000)
+    pg.evaluate("document.querySelector('.pipe-run-btn').__old = true")
+    pg.fill("#search-input", "Test")
+    pg.wait_for_function(
+        "() => !!document.querySelector('.pipe-run-btn') && !document.querySelector('.pipe-run-btn').__old"
+    )
+    assert pg.locator(".pipe-run-btn").count() == 1
+    assert pg.locator(busy).count() == 1, "the card drawn by the keystroke shows the start under way"
+    _answer_runs(held, [])
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    assert pg.locator(".sy-modal").count() == 1
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".sy-modal", state="detached", timeout=5000)
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy):not([aria-disabled]):not([aria-busy])", timeout=5000)
+    ctx.close()
+
+
+def test_a_card_start_answered_after_the_index_was_left_opens_no_dialog(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".pipe-run-btn[aria-busy='true']", timeout=5000)
+    pg.evaluate("location.hash = '#/add'")
+    pg.wait_for_timeout(300)
+    _answer_runs(held, [])
+    pg.wait_for_timeout(1000)
+    assert pg.locator(".sy-modal").count() == 0
+    ctx.close()
+
+
+def test_a_card_start_refused_on_a_run_it_had_not_seen_shows_that_run(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    assert pg.locator(".pipe-run").count() == 0
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".pipe-run-btn[aria-busy='true']", timeout=5000)
+    running = {
+        "id": 9,
+        "status": "in_progress",
+        "conclusion": None,
+        "html_url": RUN_URL,
+        "display_title": "2001-01-01_Test-Talk | build",
+    }
+    _answer_runs(held, [running])
+    pg.wait_for_selector(".pipe-run.pipe-run--running", timeout=5000)
+    assert pg.locator(".sy-modal").count() == 0
+    ctx.close()
+
+
+def test_a_card_chip_follows_the_run_it_started(server, browser):
+    calls = []
+    runs = []
+    ctx, pg = _card_view(browser, server, calls, runs=runs, init="window.__SY_PIPELINE_POLL_MS = 200;")
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
+    pg.click(".sy-modal-btn.primary")
+    pg.wait_for_selector(".pipe-run.pipe-run--queued", timeout=5000)
+    runs.append(
+        {
+            "id": 555,
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": RUN_URL,
+            "created_at": "2099-01-01T00:00:00Z",
+            "display_title": "2001-01-01_Test-Talk | build",
+        }
+    )
+    pg.wait_for_selector(".pipe-run.pipe-run--success", timeout=5000)
+    ctx.close()
+
+
+def test_a_start_that_ends_leaves_the_focus_in_another_open_dialog(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    held = _hold_runs(pg)
+    pg.focus(".pipe-run-btn")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".pipe-run-btn.btn--busy", timeout=5000)
+    pg.evaluate("() => { SPA.confirm({ title: 'other', body: '<input id=\"other-input\">' }); }")
+    pg.wait_for_selector("#other-input", timeout=5000)
+    # SPA.confirm focuses its own button on a timer; focusing the input before it fires loses the focus to it.
+    pg.wait_for_function(
+        "() => document.activeElement && document.activeElement.closest('.sy-modal')"
+        " && document.activeElement.closest('.sy-modal').contains(document.getElementById('other-input'))"
+    )
+    pg.focus("#other-input")
+    pg.keyboard.type("abc")
+    for route in held:
+        route.abort()
+    held.clear()
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy)", timeout=5000)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("document.activeElement.id") == "other-input"
+    ctx.close()
+
+
+def test_a_start_that_ends_does_not_scroll_the_page_back_to_its_button(server, browser):
+    ctx, pg = _card_view(browser, server, [], runs=[])
+    pg.evaluate(
+        "() => { const s = document.createElement('div'); s.id = 'spacer'; s.style.height = '4000px';"
+        " s.textContent = 'x'; document.body.appendChild(s); }"
+    )
+    held = _hold_runs(pg)
+    pg.click(".pipe-run-btn")
+    pg.wait_for_selector(".pipe-run-btn.btn--busy", timeout=5000)
+    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    pg.click("#spacer")
+    y_before = pg.evaluate("window.scrollY")
+    for route in held:
+        route.abort()
+    held.clear()
+    pg.wait_for_selector(".pipe-run-btn:not(.btn--busy)", timeout=5000)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("window.scrollY") == y_before
+    assert pg.evaluate("document.activeElement === document.body")
     ctx.close()

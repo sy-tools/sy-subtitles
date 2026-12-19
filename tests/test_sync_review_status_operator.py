@@ -44,8 +44,9 @@ def _operator(labels, number=1300, updated_at="2026-11-15T10:00:00Z"):
 
 def _run(sync, monkeypatch, issues):
     monkeypatch.setattr(sync, "fetch_issues", lambda: issues)
-    assert sync.main() == 0
-    return json.loads(sync.STATUS_FILE.read_text())["talks"]
+    status_file = Path("review-status.json")
+    assert sync.main(["--status-file", str(status_file)]) == 0
+    return json.loads(status_file.read_text())["talks"]
 
 
 @pytest.mark.parametrize(

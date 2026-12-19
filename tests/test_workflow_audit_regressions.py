@@ -31,11 +31,13 @@ def test_commit_job_places_build_manifest() -> None:
     subtitle placement filter used to omit it, so it was never committed and
     sync_pr fell back to whisper-strict validation for en-srt talks."""
     text = (WORKFLOWS / "subtitle-pipeline.yml").read_text(encoding="utf-8")
-    # the commit job's placement find is the one that also copies build_report.txt
-    finds = [line for line in text.splitlines() if "find /tmp/subtitles" in line and "build_report.txt" in line]
-    assert finds, "commit-job subtitle placement find not found"
-    for line in finds:
-        assert "build_manifest.yaml" in line, f"subtitle placement filter misses build_manifest.yaml: {line.strip()}"
+    placement = re.search(r"- name: Place artifacts into talk directories.*?- name: ", text, re.S)
+    assert placement, "placement step not found"
+    # the commit job's placement list is the one that also copies build_report.txt
+    lists = [line for line in placement.group(0).splitlines() if "final/build_report.txt" in line]
+    assert lists, "commit-job subtitle placement list not found"
+    for line in lists:
+        assert "final/build_manifest.yaml" in line, f"subtitle placement misses build_manifest.yaml: {line.strip()}"
 
 
 def test_commit_job_gates_translation_on_translate_success() -> None:
@@ -80,8 +82,7 @@ def test_ci_paths_cover_shipped_talk_data_guards() -> None:
     reintroducing a plaintext vimeo_url or a corrupt whisper.json shipped
     with no check running at all."""
     paths = _ci_watched_paths()
-    assert "'talks/*/meta.yaml'" in paths, f"watched paths miss talks/*/meta.yaml: {paths}"
-    assert "'talks/*/*/source/whisper.json'" in paths, f"watched paths miss whisper.json: {paths}"
+    assert "'talks/'" in paths, f"watched paths miss talks/: {paths}"
 
 
 def test_sync_review_status_unlabeled_checks_removed_label() -> None:
@@ -126,17 +127,18 @@ def test_sync_subtitles_commit_skips_ci_to_avoid_self_trigger() -> None:
         assert skip_token.search(line), f"sync commit message lacks a skip-ci token (self-trigger risk): {line.strip()}"
 
 
-def test_ytdlp_steps_decode_video_ref_to_player_url() -> None:
-    """Vimeo answers 401 on the internal API yt-dlp uses for the canonical
-    `vimeo.com/<id>/<hash>` form (whisper runs 2026-07-27 downloaded nothing).
-    Every workflow that feeds a decoded video_ref to yt-dlp must ask for the
-    `player.vimeo.com` embed form, which still resolves."""
-    for name in ("whisper.yml",):
+def test_talk_videos_download_only_through_the_resolver() -> None:
+    """tools/video_media.py is the one place a talk's video is fetched: it
+    picks the Vimeo player form (Vimeo answers 401 on the canonical form yt-dlp
+    would otherwise use — whisper runs 2026-07-27 downloaded nothing), the
+    Drive mirrors of a YouTube video, and the masks. A workflow that decodes a
+    video_ref and hands it to yt-dlp itself bypasses all three."""
+    for name in ("whisper.yml", "burn-subtitles.yml"):
         text = (WORKFLOWS / name).read_text(encoding="utf-8")
-        decodes = re.findall(r"python3 -m tools\.vimeo_codec decode ([^\n]*)", text)
-        assert decodes, f"{name}: no video_ref decode found"
-        for call in decodes:
-            assert "--player" in call, f"{name}: yt-dlp needs the embed form: decode {call}"
+        commands = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+        assert "tools.video_media download" in commands, name
+        assert not re.search(r"^\s*yt-dlp\b", commands, re.MULTILINE), f"{name} runs yt-dlp directly"
+        assert "vimeo_codec decode" not in commands, f"{name} decodes a video_ref itself"
 
 
 def test_review_issue_is_only_touched_on_main() -> None:

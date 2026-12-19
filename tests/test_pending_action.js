@@ -139,13 +139,9 @@ describe('pendingStepKey', () => {
 // ---------------------------------------------------------------------------
 const { createBusyRunner } = require('../site/js/pending_action');
 
-const LABELS = {
-  'add.submit': 'Create PR',
-  'pending.working': 'Working…',
-  'pending.branch': 'Creating the branch…',
-  'pending.commit': 'Committing the file…',
-  'pending.pr': 'Opening the PR…',
-};
+const { create: createI18n } = require('../site/js/i18n_msg');
+const { I18N, PLURALS } = require('../site/js/i18n_strings');
+const realI18n = () => createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
 
 function fakeButton(attrs) {
   const a = Object.assign({ 'data-i18n': 'add.submit' }, attrs || {});
@@ -166,14 +162,17 @@ function fakeButton(attrs) {
   };
 }
 
+// `said` is what the live region reads after each announcement: the message's
+// text, or nothing once it is emptied.
 function runner(over) {
   const said = [];
+  const i18n = realI18n();
   const deps = Object.assign({
     lock: createActionLock(),
-    t: (k) => LABELS[k] || k,
-    announce: (text) => said.push(text),
+    t: i18n.t,
+    announce: (message) => said.push(message ? message.plainText() : ''),
   }, over || {});
-  return { run: createBusyRunner(deps), said, lock: deps.lock };
+  return { run: createBusyRunner(deps), said, lock: deps.lock, i18n };
 }
 
 const look = (btn) => ({
@@ -318,6 +317,49 @@ describe('createBusyRunner', () => {
     const { run, said, lock } = runner();
     assert.ok(run(null, 'k', (step) => { step('issue'); return deferred().promise; }));
     assert.strictEqual(lock.isBusy('k'), true);
-    assert.ok(said.indexOf('pending.issue') !== -1);
+    assert.ok(said.indexOf('Creating the issue…') !== -1);
+  });
+
+  it('hands the live region a message, so a language switch redraws the phase there too', () => {
+    const announced = [];
+    const { run } = runner({ announce: (message) => announced.push(message) });
+    run(null, 'k', (step) => { step('commit'); return deferred().promise; });
+    assert.deepStrictEqual(announced.map((m) => m.key), ['pending.working', 'pending.commit']);
+  });
+
+  it('comes back to rest in the language the interface has by then', async () => {
+    // The text the button had when it was pressed is in the old language.
+    const { run, i18n } = runner();
+    const btn = fakeButton();
+    const d = deferred();
+    const done = run(btn, 'k', () => d.promise);
+    i18n.setLang('uk');
+    d.resolve();
+    await done;
+    await Promise.resolve();
+    assert.strictEqual(look(btn).text, 'Створити PR');
+    assert.strictEqual(look(btn).i18n, 'add.submit');
+  });
+
+  it('comes back to rest even when the values of its label cannot be read', async () => {
+    const { run } = runner();
+    const btn = fakeButton({ 'data-i18n': 'add.submit', 'data-i18n-args': '{not json' });
+    await run(btn, 'k', () => Promise.resolve());
+    await Promise.resolve();
+    assert.strictEqual(look(btn).busy, false);
+    assert.strictEqual(look(btn).text, 'Create PR');
+  });
+
+  it('gives a rest label its values back', async () => {
+    const { run } = runner();
+    const btn = fakeButton({ 'data-i18n': 'src_accept.send', 'data-i18n-args': '{"n":3}' });
+    run(btn, 'k', () => deferred().promise);
+    assert.strictEqual(btn.getAttribute('data-i18n-args'), null, 'the busy label has no values of its own');
+    const { run: again } = runner();
+    const other = fakeButton({ 'data-i18n': 'src_accept.send', 'data-i18n-args': '{"n":3}' });
+    await again(other, 'k', () => Promise.resolve());
+    await Promise.resolve();
+    assert.strictEqual(other.textContent, 'Send (3)');
+    assert.strictEqual(other.getAttribute('data-i18n-args'), '{"n":3}');
   });
 });

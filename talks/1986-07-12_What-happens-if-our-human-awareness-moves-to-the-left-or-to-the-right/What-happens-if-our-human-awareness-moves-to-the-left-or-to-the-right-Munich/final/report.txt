@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich/final/uk.srt
+  Transcript: talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/transcript_uk.txt
+  EN SRT: talks/1986-07-12_What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right/What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich/source/en.srt
+  SRT blocks: 703
+  EN SRT blocks: 1095
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:00:00,400 — 01:59:11,840
+  SRT range:       00:22:05,300 — 01:59:13,840
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 703
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 703
+  CPS: avg=9.1, median=7.5, max=15.3
+  CPS > target: 2 (0.3%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=51.8, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #269: CPS=15.3 (80ch/5.2s) "Якщо ви починаєте займатися хатха йоґою, виконувати всі види..."
+    #344: CPS=15.3 (47ch/3.1s) "шлюбів, нічого, але щойно вони знаходять когось"
+    #260: CPS=15.0 (60ch/4.0s) "Він відповів: «Я бігав, бігав, і тепер я нічого не відчуваю."
+    #464: CPS=15.0 (24ch/1.6s) "Ви бачили таку ситуацію?"
+    #261: CPS=15.0 (66ch/4.4s) "Я не відчув смерті своєї дитини, я не відчув смерті своєї др..."
+    #233: CPS=15.0 (82ch/5.5s) "Муладхара може вплинути на всі чакри, якщо у вас блокування ..."
+    #112: CPS=15.0 (73ch/4.9s) "Це дуже неправильно – нині деякі люди почали розпитувати про..."
+    #198: CPS=15.0 (70ch/4.7s) "тоді дитина може стати вкрай лівосторонньою чи правостороннь..."
+    #29: CPS=15.0 (67ch/4.5s) "систему, а та, що з правого боку, яка починається від Свадхі..."
+    #439: CPS=15.0 (61ch/4.1s) "Тож ці его та суперего утворюють для нас таку собі шкаралупу..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 703
+  EN SRT blocks: 1095
+  Ratio UK/EN: 0.64 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.1 (target ≤15.0)
+  CPS > 15.0: 2 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

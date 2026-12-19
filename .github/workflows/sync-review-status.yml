@@ -6,16 +6,17 @@ on:
   workflow_dispatch:
   workflow_call:
 
+# contents: write is for the push to the data branch; the repository default
+# is read-only, so every workflow that calls this one must grant it too.
 permissions:
   contents: write
   issues: write
-  pull-requests: write
 
 jobs:
   # Label edits need no serialization, and must stay out of the sync queue:
-  # GitHub keeps one pending run per concurrency group and cancels the older
-  # one, which would drop its label edit while the running sync waits for its
-  # PR to merge.
+  # labels are the source of truth, and in the queue an edit would wait for
+  # every sync ahead of it — or, past the 100 runs a queue holds, be cancelled
+  # without having run.
   labels:
     runs-on: ubuntu-latest
     # Only the translator's `Review:` issues: an `Operator:` issue closing means
@@ -50,24 +51,26 @@ jobs:
             gh issue edit "$ISSUE" --remove-label "review:approved" --add-label "review:pending"
           fi
 
+  # The statuses are DERIVED from issue labels and nobody reviews them, so they
+  # are pushed straight to the `state` data branch (the SPA reads them there,
+  # site/js/review_status_source.js) instead of a PR into main, which would
+  # cost a `gate` run and a code-history commit per label change.
   sync:
     needs: labels
     runs-on: ubuntu-latest
-    # The App key is a secret of the `main` environment, which admits only the
-    # main branch, so a workflow pushed on another branch cannot read it.
-    environment: main
-    env:
-      BOT_APP_READY: ${{ vars.BOT_APP_ID != '' && secrets.BOT_APP_PRIVATE_KEY != '' }}
-    # Serialize syncs: rapid issue events (e.g. claiming two talks seconds
-    # apart) used to spawn parallel runs that raced bot-pr.sh from the same
-    # base into duplicate stuck PRs (#728/#729). Job-level on purpose —
-    # workflow-level concurrency is ignored when this file runs via
-    # workflow_call. cancel-in-progress stays false: an in-flight sync is a
-    # multi-step sequence (regenerate → PR → merge) and must
-    # finish; new runs queue behind it.
+    # Serialized only to save push attempts on bursts of issue events;
+    # correctness does not rest on it, since every run re-reads every issue and
+    # push-state.sh regenerates on a refused push. Job-level because a group on
+    # the workflow would hold the label edits too. No cancel-in-progress: a run
+    # cut off mid-push only wastes the newer one's time.
+    # `queue: max` is for the conclusion, not the data: a waiting sync that a
+    # newer one replaced ends `cancelled`, and so does the run that called it —
+    # a subtitle pipeline with its talk already committed reads as one to
+    # start again.
     concurrency:
       group: review-status-sync
       cancel-in-progress: false
+      queue: max
     # For 'unlabeled' the issue's label list reflects the state AFTER removal,
     # so removing the last review:* label would skip the sync — also check the
     # removed label itself (github.event.label.name).
@@ -79,42 +82,20 @@ jobs:
       contains(join(github.event.issue.labels.*.name, ','), 'op:') ||
       startsWith(github.event.label.name, 'op:'))
     steps:
-      # Why an App token, and why before the checkout: tests/test_bot_pr_app_token.py
-      - name: Mint bot App token
-        id: bot-token
-        if: env.BOT_APP_READY == 'true'
-        continue-on-error: true
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
-        with:
-          app-id: ${{ vars.BOT_APP_ID }}
-          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Warn that the bot PR will wait for approval
-        if: steps.bot-token.outputs.token == ''
-        run: echo "::warning::No bot App token (the App is not configured, or minting failed above), so the bot PR is opened with GITHUB_TOKEN and its CI will wait for a person to approve it"
-      # Always branch off the live main tip, not the inherited SHA. When this
-      # workflow runs via `workflow_call` from subtitle-pipeline.yml, the default
-      # checkout uses the caller's `github.sha` — the pipeline's dispatch SHA,
-      # which can be ~1h stale once the long translate/build jobs finish.
-      # sync-review-status.py regenerates review-status.json by merging entries
-      # preserved from the on-disk file, so a stale base yields stale content;
-      # bot-pr.sh then opens a PR off that stale base and merges into a moved
-      # main, producing a 3-way conflict whenever another status update landed
-      # during the run. Pinning `ref: main` bases the regenerated file on the
-      # current tip and lets the PR merge cleanly.
+      # The live main tip, not the inherited SHA: called from
+      # subtitle-pipeline.yml the default is its dispatch SHA, ~1h stale, and a
+      # talk added since would be missing from the `talks/` list checked here.
+      # The default token on purpose: its push fires no workflow.
       - uses: actions/checkout@v7
         with:
           ref: main
-          token: ${{ steps.bot-token.outputs.token || github.token }}
 
-      - name: Generate review-status.json
+      # The generator is handed to push-state.sh rather than run before it: a
+      # push the remote refuses is answered by reading the issues again, so
+      # what lands is never older than the commit it lands on.
+      - name: Publish review-status.json on the state branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/sync-review-status.py
-
-      - name: Commit via PR
-        env:
-          GH_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
-          BOT_PR_WAIT_MERGE_SECONDS: ${{ steps.bot-token.outputs.token != '' && '600' || '' }}
-        run: .github/scripts/bot-pr.sh bot/review-status "Update review status" review-status.json
+        run: |
+          .github/scripts/push-state.sh state "Update review status" \
+            sh -c 'python3 .github/scripts/sync-review-status.py --status-file "$STATE_DIR/review-status.json"'

@@ -4,9 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'glossary/terms_lookup.yaml'
-      - 'glossary/terms_context.yaml'
-      - 'glossary/chakra_map.yaml'
+      - 'glossary/**'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,29 +21,47 @@ jobs:
       - name: Determine next version
         id: version
         run: |
-          # Find latest glossary-vN tag
           LATEST=$(git tag -l 'glossary-v*' --sort=-v:refname | head -1)
           if [ -z "$LATEST" ]; then
             NEXT="glossary-v1"
+            CHANGED=true
           else
             NUM=${LATEST#glossary-v}
+            # Bash arithmetic reads a name as a variable: a non-number would
+            # quietly count from 1 again.
+            if ! [[ "$NUM" =~ ^[0-9]+$ ]]; then
+              echo "::error::latest glossary tag '$LATEST' does not end in a number"
+              exit 1
+            fi
             NEXT="glossary-v$((NUM + 1))"
+            # A manual dispatch must not cut an empty release.
+            if git diff --quiet "$LATEST" HEAD -- glossary/; then
+              CHANGED=false
+            else
+              CHANGED=true
+            fi
           fi
-          echo "tag=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "Next glossary version: $NEXT"
+          {
+            echo "tag=$NEXT"
+            echo "previous=$LATEST"
+            echo "changed=$CHANGED"
+          } >> "$GITHUB_OUTPUT"
+          echo "Next glossary version: $NEXT (glossary changed since ${LATEST:-start}: $CHANGED)"
 
       - name: Create release
+        if: steps.version.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
-          CHANGES=$(git log --oneline -5 -- glossary/)
+          CHANGES=$(git log --oneline ${PREVIOUS:+"$PREVIOUS..HEAD"} -- glossary/)
           gh release create "$TAG" \
             --title "$TAG" \
             --notes "$(cat <<EOF
           Glossary updated.
 
-          Recent changes:
+          Changes since ${PREVIOUS:-the start}:
           $CHANGES
           EOF
           )"

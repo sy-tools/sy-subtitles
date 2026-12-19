@@ -1,6 +1,6 @@
 """Download materials from amruta.org and set up talk directory.
 
-Fetches SRT subtitles, transcript text, and extracts Vimeo video URLs
+Fetches SRT subtitles, transcript text, and extracts video URLs (Vimeo, YouTube)
 from amruta.org talk pages using WordPress session cookie authentication.
 Supports multiple videos per page and batch processing.
 
@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
@@ -32,9 +33,11 @@ import yaml
 from bs4 import BeautifulSoup, Tag
 from dotenv import load_dotenv
 
+from tools.amruta_captions import vtt_to_srt
 from tools.talk_slug import slugify
 from tools.text_normalize import fix_text
-from tools.vimeo_codec import encode_video_ref, to_player_url
+from tools.vimeo_codec import decode_video_source, encode_video_ref, to_player_url
+from tools.workflow_validation import YOUTUBE_ID_RE
 
 
 def parse_amruta_url(url):
@@ -51,9 +54,7 @@ def parse_amruta_url(url):
     year, month, day, raw_slug = match.groups()
     raw_slug = raw_slug.rstrip("/")
     date = f"{year}-{month}-{day}"
-    # Strip trailing year (e.g. "ganesha-puja-cabella-1993" → "ganesha-puja-cabella")
     raw_slug = re.sub(r"-\d{4}$", "", raw_slug)
-    # Title-case: ganesha-puja-cabella → Ganesha-Puja-Cabella
     slug = "-".join(part.capitalize() for part in raw_slug.split("-"))
     return date, slug
 
@@ -112,6 +113,9 @@ def to_lang_url(url, lang):
     return urlunsplit(base._replace(path="/" + lang + base.path))
 
 
+_VIMEO_URL_RE = re.compile(r"https?://(?:www\.|player\.)?vimeo\.com/", re.IGNORECASE)
+
+
 def normalize_vimeo_url(url):
     """Convert player.vimeo.com embed URL to vimeo.com direct URL.
 
@@ -126,6 +130,95 @@ def normalize_vimeo_url(url):
     return url
 
 
+# YouTube-era pages carry a Bunny Stream copy (the player on the page) and
+# Google Drive copies of the file. Every link is read by tools/vimeo_codec.py —
+# the one place that knows the URL shapes — so a link taken here is by
+# construction one setup_talk can store, and its URL is the canonical one.
+
+
+def _source_of_link(href, provider):
+    """The codec's reading of ``href`` if it is a ``provider`` link, else None."""
+    try:
+        source = decode_video_source(encode_video_ref(href or ""))
+    except ValueError:
+        return None
+    return source if source.provider == provider else None
+
+
+def _youtube_source_of_wrapper(wrapper):
+    """A video wrapper's YouTube source, from the first place that names one:
+    the player element, the "Watch on YouTube" link, the details block's
+    ``collapse-<id>``.
+
+    The page plays most videos through a Bunny iframe instead of the YouTube
+    player — the last two are how such a video is still found.
+    """
+    player = wrapper.find(class_="youtube-player", attrs={"data-id": True})
+    link = wrapper.find("a", title="Watch on YouTube")
+    collapse = wrapper.find(id=re.compile(r"^collapse-"))
+    candidates = (
+        _youtube_link_of_id(player["data-id"]) if player else None,
+        link.get("href") if link else None,
+        _youtube_link_of_id(collapse["id"][len("collapse-") :]) if collapse else None,
+    )
+    for href in candidates:
+        source = _source_of_link(href, "yt")
+        if source:
+            return source
+    return None
+
+
+def _youtube_link_of_id(video_id):
+    """A bare YouTube id as a link the codec reads; None if it is not an id."""
+    video_id = (video_id or "").strip()
+    return "https://youtu.be/" + video_id if YOUTUBE_ID_RE.fullmatch(video_id) else None
+
+
+def _bunny_url_of_wrapper(wrapper):
+    """The canonical URL of a wrapper's Bunny Stream copy, or None.
+
+    Read from the player iframe, else the "Watch on Bunny" link: the iframe is
+    what plays on the page, so it decides if the two ever disagree.
+    """
+    iframe = wrapper.find("iframe", src=re.compile(r"mediadelivery\.net/"))
+    link = wrapper.find("a", title="Watch on Bunny")
+    for href in (iframe.get("src") if iframe else None, link.get("href") if link else None):
+        source = _source_of_link(href, "bn")
+        if source:
+            return source.watch_url
+    return None
+
+
+def _drive_urls_of_wrapper(wrapper):
+    """Drive URLs of a wrapper's downloadable copies, best first.
+
+    Its "Download MP4 …" links, in page order — or, when none of those can be
+    stored, its "Download MPG (full quality)" links, the main server before
+    "Server 2". An MPG is the same cut several times the size, so it is wanted
+    only as the last resort for a video with no smaller copy; Drive's quota
+    may still refuse a file that large.
+    """
+    mp4 = _drive_links_titled(wrapper, "Download MP4")
+    if mp4:
+        return [url for _, url in mp4]
+    mpg = _drive_links_titled(wrapper, "Download MPG")
+    return [url for _, url in sorted(mpg, key=lambda link: "Server 2" in link[0])]
+
+
+def _drive_links_titled(wrapper, prefix):
+    """``(title, url)`` of a wrapper's storable Drive file links whose title
+    starts with ``prefix``, in page order, each URL once."""
+    links = []
+    for a in wrapper.find_all("a", href=re.compile(r"drive\.google\.com/file/d/")):
+        title = a.get("title") or ""
+        if not title.startswith(prefix):
+            continue
+        source = _source_of_link(a["href"], "gd")
+        if source and source.watch_url not in [url for _, url in links]:
+            links.append((title, source.watch_url))
+    return links
+
+
 def slugify_video_name(name):
     """Slugify a video label for use as directory name.
 
@@ -136,13 +229,6 @@ def slugify_video_name(name):
     name = re.sub(r"\s+", "-", name)
     name = re.sub(r"-+", "-", name)
     return name.strip("-")
-
-
-def _normalize_in_place(path):
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(fix_text(text, uk=False))
 
 
 class AmrutaDownloader:
@@ -196,25 +282,33 @@ class AmrutaDownloader:
         h4 = content.find("h4")
         if not h4:
             return ""
-        # Split text by <br> tags — get text nodes between them
         lines = []
         for child in h4.children:
             if isinstance(child, str):
                 t = child.strip()
                 if t:
                     lines.append(t)
-        # Find the line before "Talk Language:"
         for i, line in enumerate(lines):
             if line.startswith("Talk Language:") and i > 0:
                 return lines[i - 1]
         return ""
 
     def extract_video_labels(self, soup):
-        """Extract video labels and Vimeo URLs from page.
+        """Extract each video's label and links from the page.
 
         Looks for amruta.org's embedded-video-wrapper structure first,
         then falls back to searching preceding text/headings.
-        Returns list of {title, slug, vimeo_url} dicts.
+        Returns list of {title, slug, video_url, media_urls} dicts:
+
+        - a Vimeo video: ``video_url`` is the normalized Vimeo URL and
+          ``media_urls`` is empty;
+        - a YouTube video: ``video_url`` is the watch URL and ``media_urls``
+          its mirrors — the Bunny Stream copy, then the Google Drive MP4s in
+          page order (the MPGs, main server first, when it has no MP4);
+        - a wrapper neither could be read from: ``video_url`` is ``""`` — the
+          video is still listed, just without a link.
+
+        The same reading as ``site/js/bookmarklet.js``.
         """
         videos = []
 
@@ -222,9 +316,16 @@ class AmrutaDownloader:
         wrappers = soup.find_all("div", class_="embedded-video-wrapper")
         for idx, wrapper in enumerate(wrappers):
             iframe = wrapper.find("iframe", src=re.compile(r"player\.vimeo\.com"))
-            if not iframe:
-                continue
-            vimeo_url = normalize_vimeo_url(iframe["src"])
+            media_urls = []
+            if iframe:
+                video_url = normalize_vimeo_url(iframe["src"])
+            else:
+                youtube = _youtube_source_of_wrapper(wrapper)
+                video_url = youtube.watch_url if youtube else ""
+                if youtube:
+                    bunny = _bunny_url_of_wrapper(wrapper)
+                    media_urls = [bunny] if bunny else []
+                    media_urls += _drive_urls_of_wrapper(wrapper)
             label = self._extract_video_meta_label(wrapper)
             if label:
                 title = label
@@ -236,7 +337,8 @@ class AmrutaDownloader:
                 {
                     "title": title,
                     "slug": slug,
-                    "vimeo_url": vimeo_url,
+                    "video_url": video_url,
+                    "media_urls": media_urls,
                 }
             )
 
@@ -244,7 +346,7 @@ class AmrutaDownloader:
             # Strategy 2: fallback — find iframes directly
             iframes = soup.find_all("iframe", src=re.compile(r"player\.vimeo\.com"))
             for idx, iframe in enumerate(iframes):
-                vimeo_url = normalize_vimeo_url(iframe["src"])
+                video_url = normalize_vimeo_url(iframe["src"])
                 label = self._find_preceding_label(iframe)
                 if label:
                     title = label
@@ -256,11 +358,11 @@ class AmrutaDownloader:
                     {
                         "title": title,
                         "slug": slug,
-                        "vimeo_url": vimeo_url,
+                        "video_url": video_url,
+                        "media_urls": [],
                     }
                 )
 
-        # Ensure unique slugs within the talk
         seen = {}
         for v in videos:
             s = v["slug"]
@@ -284,9 +386,7 @@ class AmrutaDownloader:
         text = meta_div.get_text(strip=True)
         if not text:
             return None
-        # Strip leading date "YYYY-MM-DD "
         text = re.sub(r"^\d{4}-\d{2}-\d{2}\s+", "", text)
-        # Split by comma, take first part as title
         parts = text.split(",")
         if parts:
             return parts[0].strip()
@@ -294,7 +394,6 @@ class AmrutaDownloader:
 
     def _find_preceding_label(self, iframe):
         """Find the text/heading before an iframe element."""
-        # Walk backwards through siblings
         node = iframe
         while True:
             node = node.previous_sibling
@@ -332,42 +431,50 @@ class AmrutaDownloader:
         return links
 
     def download_vimeo_subs(self, vimeo_url, output_dir):
-        """Download English subtitles from Vimeo via yt-dlp, rename to en.srt."""
+        """Download English subtitles from Vimeo via yt-dlp as ``{lang}.srt``."""
         if not shutil.which("yt-dlp"):
             raise RuntimeError("yt-dlp not found in PATH. Install: pip install yt-dlp")
         os.makedirs(output_dir, exist_ok=True)
-        cmd = [
-            "yt-dlp",
-            "--referer",
-            "https://www.amruta.org/",
-            "--write-subs",
-            "--sub-langs",
-            "en",
-            "--skip-download",
-            "--sub-format",
-            "srt/vtt/best",
-            "--convert-subs",
-            "srt",
-            "-o",
-            os.path.join(output_dir, "%(id)s.%(ext)s"),
-            to_player_url(vimeo_url),
-        ]
-        subprocess.run(cmd, check=True)
+        # yt-dlp names its files by the video id. Fetched into a scratch dir so
+        # nothing so named can reach output_dir: new-talk.yml commits the whole
+        # talk directory, and an id in a pushed filename is a plaintext id.
+        with tempfile.TemporaryDirectory() as scratch:
+            cmd = [
+                "yt-dlp",
+                "--ignore-config",
+                "--referer",
+                "https://www.amruta.org/",
+                "--write-subs",
+                "--sub-langs",
+                "en",
+                "--skip-download",
+                "--sub-format",
+                "vtt/srt",
+                "-o",
+                os.path.join(scratch, "%(id)s.%(ext)s"),
+                to_player_url(vimeo_url),
+            ]
+            subprocess.run(cmd, check=True)
 
-        # Rename {vimeo_id}.{lang}.srt -> {lang}.srt
-        downloaded = []
-        for f in globmod.glob(os.path.join(output_dir, "*.srt")):
-            # Vimeo tracks can carry a BOM inside a cue, which yt-dlp keeps.
-            _normalize_in_place(f)
-            basename = os.path.basename(f)
-            parts = basename.rsplit(".", 2)  # e.g. ['333507352', 'en', 'srt']
-            if len(parts) == 3:
-                lang = parts[1]
-                new_path = os.path.join(output_dir, f"{lang}.srt")
-                os.rename(f, new_path)
-                downloaded.append(new_path)
-            else:
-                downloaded.append(f)
+            downloaded = []
+            for f in sorted(
+                globmod.glob(os.path.join(scratch, "*.vtt")) + globmod.glob(os.path.join(scratch, "*.srt"))
+            ):
+                with open(f, encoding="utf-8") as fh:
+                    text = fh.read()
+                # Converted here, not by yt-dlp's --convert-subs: that needs
+                # ffmpeg, and installing it was what new-talk.yml waited on.
+                if f.endswith(".vtt"):
+                    text = vtt_to_srt(text)
+                if not text.strip():
+                    continue  # an empty en.srt would read as "has EN subtitles"
+                parts = os.path.basename(f).rsplit(".", 2)  # e.g. ['123456789', 'en', 'vtt']
+                lang = parts[1] if len(parts) == 3 else "en"
+                out = os.path.join(output_dir, f"{lang}.srt")
+                # Vimeo tracks can carry a BOM inside a cue, which yt-dlp keeps.
+                with open(out, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(fix_text(text, uk=False))
+                downloaded.append(out)
         return downloaded
 
     def extract_transcript(self, soup):
@@ -382,7 +489,6 @@ class AmrutaDownloader:
         if not content:
             return None
 
-        # Remove all non-transcript elements
         for tag in content.find_all(["script", "style", "iframe"]):
             tag.decompose()
         for cls in [
@@ -427,19 +533,14 @@ class AmrutaDownloader:
             ws = r"[^\S\n]+" if el.name in HEADINGS else r"\s+"
             raw = re.sub(ws, " ", raw)
             raw = raw.replace(BR, "\n")
-            # Trim each line and drop empties
             block_lines = [ln.strip() for ln in raw.split("\n")]
             block_text = "\n".join(ln for ln in block_lines if ln)
             if block_text:
-                # Blank line after heading to separate header from body
                 if prev_was_heading and el.name not in HEADINGS:
                     lines.append("")
                 lines.append(block_text)
             prev_was_heading = el.name in HEADINGS
 
-        # Deduplicate: amruta.org sometimes has duplicate paragraph blocks
-        # in the HTML. Remove consecutive runs of paragraphs that are
-        # exact copies of earlier paragraphs.
         lines = self._deduplicate_paragraphs(lines)
 
         text = "\n".join(lines)
@@ -453,20 +554,17 @@ class AmrutaDownloader:
         verbatim later in the page. Detects runs of 3+ consecutive lines
         where each is an exact copy of an earlier line, and removes them.
         """
-        # Build index: line text → first occurrence index
         first_seen = {}
         for i, line in enumerate(lines):
             if line and line not in first_seen:
                 first_seen[line] = i
 
-        # Find duplicate runs: consecutive lines that all appeared earlier
         i = 0
         to_remove = set()
         while i < len(lines):
             if not lines[i] or lines[i] not in first_seen or first_seen[lines[i]] == i:
                 i += 1
                 continue
-            # This line is a duplicate — check how long the run is
             run_start = i
             while i < len(lines) and lines[i] and lines[i] in first_seen and first_seen[lines[i]] < run_start:
                 i += 1
@@ -497,6 +595,7 @@ class AmrutaDownloader:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         cmd = [
             "yt-dlp",
+            "--ignore-config",
             "--referer",
             "https://www.amruta.org/",
             "-o",
@@ -533,7 +632,7 @@ class AmrutaDownloader:
         videos = self.extract_video_labels(soup)
 
         if not videos:
-            print("  WARNING: No Vimeo videos found on page")
+            print("  WARNING: No videos found on page")
 
         location = self.extract_location(soup)
 
@@ -544,13 +643,15 @@ class AmrutaDownloader:
             "transcript_path": None,
         }
 
-        # Download SRTs per video
         if do_all or "srt" in what_set:
             for video in videos:
                 source_dir = os.path.join(talk_dir, video["slug"], "source")
                 os.makedirs(source_dir, exist_ok=True)
+                if not _is_vimeo(video):
+                    print(f"  No SRTs fetched for: {video['title']} (not a Vimeo video)")
+                    continue
                 print(f"  Downloading SRTs for: {video['title']}")
-                srt_files = self.download_vimeo_subs(video["vimeo_url"], source_dir)
+                srt_files = self.download_vimeo_subs(video["video_url"], source_dir)
                 video["srt_files"] = srt_files
                 for f in srt_files:
                     print(f"    Downloaded: {os.path.basename(f)}")
@@ -559,15 +660,26 @@ class AmrutaDownloader:
         # (process_single_url) so a single EN page fetch can drive transcript_en
         # while /uk/, /ru/, ... pages drive transcript_uk, transcript_ru, etc.
 
-        # Download videos
         if do_all or "video" in what_set:
             for video in videos:
                 source_dir = os.path.join(talk_dir, video["slug"], "source")
                 video_path = os.path.join(source_dir, "video.mp4")
+                if not _is_vimeo(video):
+                    print(f"  No video fetched for: {video['title']} (not a Vimeo video)")
+                    continue
                 print(f"  Downloading video: {video['title']}")
-                self.download_video(video["vimeo_url"], video_path)
+                self.download_video(video["video_url"], video_path)
 
         return result
+
+
+def _is_vimeo(video):
+    """True for a video this tool can fetch SRTs and media for.
+
+    Both go through yt-dlp against Vimeo's player. A YouTube video's captions
+    and media come from elsewhere, and a video with no link has neither.
+    """
+    return bool(_VIMEO_URL_RE.match(video.get("video_url") or ""))
 
 
 _LANG_MAP = {
@@ -615,21 +727,19 @@ def setup_talk(talk_dir, url, date, slug, title, location, videos):
         slug: talk slug
         title: talk title
         location: talk location (extracted from page header)
-        videos: list of {title, slug, vimeo_url} dicts
+        videos: list of {title, slug, video_url, media_urls} dicts, as
+            extract_video_labels returns them
     """
     os.makedirs(talk_dir, exist_ok=True)
 
-    # Create video subdirectories
     for video in videos:
         video_dir = os.path.join(talk_dir, video["slug"])
         os.makedirs(os.path.join(video_dir, "source"), exist_ok=True)
         os.makedirs(os.path.join(video_dir, "work"), exist_ok=True)
         os.makedirs(os.path.join(video_dir, "final"), exist_ok=True)
 
-    # Detect talk language from transcript header
     talk_lang, other_langs = _detect_talk_language(talk_dir)
 
-    # meta.yaml at talk root
     meta = {
         "title": title or slug,
         "date": date,
@@ -639,14 +749,20 @@ def setup_talk(talk_dir, url, date, slug, title, location, videos):
     }
     if other_langs:
         meta["other_languages"] = other_langs
-    # Links are stored obfuscated as video_ref (see tools/vimeo_codec.py) so
-    # private Vimeo URLs never appear as plaintext in the public repo.
+    # Links are stored obfuscated (see tools/vimeo_codec.py) so no Vimeo URL,
+    # YouTube, Drive or Bunny id appears as plaintext in the public repo:
+    # the video's own link as video_ref, a YouTube video's Bunny and Drive
+    # mirrors as media_refs. Only a YouTube video may carry mirrors (tools/schemas.py).
+    # Same output as buildMetaYaml in site/js/add_talk_data.js.
     meta_videos = []
     for v in videos:
         entry = {"slug": v["slug"], "title": v["title"]}
-        vimeo_url = v.get("vimeo_url", "")
-        if vimeo_url:
-            entry["video_ref"] = encode_video_ref(vimeo_url)
+        video_url = v.get("video_url", "")
+        if video_url:
+            entry["video_ref"] = encode_video_ref(video_url)
+            media_urls = v.get("media_urls") or []
+            if media_urls and decode_video_source(entry["video_ref"]).provider == "yt":
+                entry["media_refs"] = [encode_video_ref(u) for u in media_urls]
         meta_videos.append(entry)
     meta["videos"] = meta_videos
     meta_path = os.path.join(talk_dir, "meta.yaml")
@@ -727,7 +843,7 @@ def process_single_url(downloader, url, what, slug_override=None, langs=None):
     print(f"  Title: {result['title']}")
     print(f"  Videos: {len(result['videos'])}")
     for v in result["videos"]:
-        print(f"    - {v['slug']}: {v['vimeo_url']}")
+        print(f"    - {v['slug']}: {v['video_url'] or '(no link)'}")
     for lang, path in transcripts.items():
         print(f"  Transcript ({lang}): {path}")
 

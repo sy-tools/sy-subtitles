@@ -432,3 +432,89 @@ describe('placeholders (an edit row opened on a block and not typed into yet)', 
     assert.deepStrictEqual(loadSrtPlaceholders(TALK, VIDEO, 'en', s), {});
   });
 });
+
+describe('transcript review drafts: one key per language', () => {
+  const { transcriptReviewKey, draftLanguage, migrateLegacyTranscriptDraft } = require('../site/js/edit_store');
+  const LEGACY = 'review_' + TALK;
+  const UK_KEY = 'review_transcript_' + TALK + '_uk';
+  const EN_KEY = 'review_transcript_' + TALK + '_en';
+  const draft = (edits, marks) => JSON.stringify({ marks: marks || {}, edits: edits });
+  const read = (s, k) => JSON.parse(s.getItem(k));
+  const snapshot = (s) => JSON.stringify([...Array(s.length).keys()].map((i) => [s.key(i), s.getItem(s.key(i))]));
+
+  it('the key names the talk and the language', () => {
+    assert.strictEqual(transcriptReviewKey(TALK, 'uk'), UK_KEY);
+    assert.strictEqual(transcriptReviewKey(TALK, 'en'), EN_KEY);
+  });
+
+  it('a draft is in the language most of its edited letters are written in', () => {
+    assert.strictEqual(draftLanguage({ 0: 'Перший абзац, виправлений.', 3: 'Як сказано, Lord Jesus — це Христос.' }), 'uk');
+    assert.strictEqual(draftLanguage({ 0: 'Перший абзац, виправлений.', 1: 'OK' }), 'uk');
+    assert.strictEqual(draftLanguage({ 0: 'First paragraph, corrected.' }), 'en');
+    assert.strictEqual(draftLanguage({ 0: 'आज का विषय, Lord जीज़स क्राइस्ट' }), 'hi');
+    assert.strictEqual(draftLanguage({ 0: 'Перший абзац.', 1: '', 2: '45:35' }), 'uk');
+  });
+
+  it('a draft with no letters in its edits has no language', () => {
+    assert.strictEqual(draftLanguage({ 0: '', 1: '1979 — 42' }), null);
+    assert.strictEqual(draftLanguage({}), null);
+  });
+
+  it('moves a Ukrainian draft, with its marks, to the Ukrainian key', () => {
+    const value = draft({ 0: 'Перший абзац, виправлений.' }, { 0: 'перевірити' });
+    const s = memStorage({ [LEGACY]: value });
+    assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: true, lang: 'uk' });
+    assert.deepStrictEqual(read(s, UK_KEY), { marks: { 0: 'перевірити' }, edits: { 0: 'Перший абзац, виправлений.' } });
+    assert.strictEqual(s.getItem(LEGACY), null);
+    assert.strictEqual(s.getItem(EN_KEY), null);
+    assert.strictEqual(s.getItem(backupKeyFor(LEGACY)), value);
+  });
+
+  it('moves an English draft to the English key', () => {
+    const s = memStorage({ [LEGACY]: draft({ 1: 'Second paragraph, corrected.' }) });
+    assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: true, lang: 'en' });
+    assert.deepStrictEqual(read(s, EN_KEY).edits, { 1: 'Second paragraph, corrected.' });
+    assert.strictEqual(s.getItem(UK_KEY), null);
+  });
+
+  it('a draft whose edits name no language goes to the right column the talk was last reviewed in', () => {
+    const langs = JSON.stringify({ left: 'en', right: 'en' });
+    for (const value of [draft({}, { 2: 'note' }), draft({ 0: '', 1: '1979' }, { 2: 'note' })]) {
+      const s = memStorage({ [LEGACY]: value, ['sy_review_langs_' + TALK]: langs });
+      assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: true, lang: 'en' });
+      assert.deepStrictEqual(read(s, EN_KEY).marks, { 2: 'note' });
+      assert.strictEqual(s.getItem(LEGACY), null);
+    }
+  });
+
+  it('with no right column on record, such a draft goes to Ukrainian', () => {
+    const s = memStorage({ [LEGACY]: draft({}, { 2: 'note' }) });
+    assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: true, lang: 'uk' });
+    assert.deepStrictEqual(read(s, UK_KEY).marks, { 2: 'note' });
+  });
+
+  it('a draft already under the language key wins; the moved-over value is kept aside', () => {
+    const s = memStorage({
+      [LEGACY]: draft({ 0: 'Старий варіант.', 1: 'Другий абзац, виправлений.' }),
+      [UK_KEY]: draft({ 0: 'Новий варіант.' }),
+    });
+    migrateLegacyTranscriptDraft(TALK, s);
+    assert.deepStrictEqual(read(s, UK_KEY).edits, { 0: 'Новий варіант.', 1: 'Другий абзац, виправлений.' });
+    assert.deepStrictEqual(read(s, displacedKeyFor(UK_KEY)), { 0: 'Старий варіант.' });
+    assert.strictEqual(s.getItem(LEGACY), null);
+  });
+
+  it('runs once: a second pass changes nothing', () => {
+    const s = memStorage({ [LEGACY]: draft({ 0: 'Перший абзац, виправлений.' }) });
+    migrateLegacyTranscriptDraft(TALK, s);
+    const before = snapshot(s);
+    assert.deepStrictEqual(migrateLegacyTranscriptDraft(TALK, s), { migrated: false });
+    assert.strictEqual(snapshot(s), before);
+  });
+
+  it('a failed write leaves the old draft in place', () => {
+    const s = throwingStorage({ [LEGACY]: draft({ 0: 'Перший абзац, виправлений.' }) }, 1);
+    assert.strictEqual(migrateLegacyTranscriptDraft(TALK, s).migrated, false);
+    assert.ok(s.getItem(LEGACY));
+  });
+});

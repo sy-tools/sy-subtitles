@@ -4,6 +4,7 @@ const {
   isOperator, operatorStageOf, OPERATOR_FILTERS, matchesOperatorFilter,
   countOperatorStages, gmailLinkFromComments, packageFiles,
   pipelineDone, talkPhase, operatorStep, maySpendLlm, restoreWaiting, takeQaOffered,
+  backToQaOffered,
 } = require('../site/js/operator');
 
 const ROLES = { operators: [{ login: 'SlavaSubotskiy', id: 11644864 }] };
@@ -44,7 +45,22 @@ describe('operatorStageOf', () => {
 describe('operator filters', () => {
   it('lists the chips in order', () => {
     assert.deepStrictEqual(OPERATOR_FILTERS, ['op-all', 'op-new', 'op-pipeline', 'op-translator',
-      'op-review', 'op-qa', 'op-ready', 'op-delivered']);
+      'op-review', 'op-qa', 'op-ready', 'op-delivered', 'op-attention']);
+  });
+  it('"needs attention" lists the talks whose EN source check needs a person, at any step', () => {
+    ['new', 'translator', 'delivered', null].forEach((s) =>
+      assert.strictEqual(matchesOperatorFilter(s, 'op-attention', 'attention'), true, String(s)));
+    ['clean', 'failed', 'pending', null, undefined].forEach((c) =>
+      assert.strictEqual(matchesOperatorFilter('new', 'op-attention', c), false, String(c)));
+  });
+  it('the step chips ignore the check', () => {
+    assert.strictEqual(matchesOperatorFilter('new', 'op-new', 'attention'), true);
+    assert.strictEqual(matchesOperatorFilter('qa', 'op-new', 'attention'), false);
+  });
+  it('counts the talks that need attention beside the steps', () => {
+    var c = countOperatorStages(['new', 'qa', null], ['attention', 'clean', 'attention']);
+    assert.strictEqual(c.attention, 2);
+    assert.strictEqual(c.all, 2);
   });
   it('"all" is the operator\'s own work: not the translator\'s, not what was sent', () => {
     ['new', 'pipeline', 'review', 'qa', 'ready'].forEach((s) =>
@@ -60,7 +76,7 @@ describe('operator filters', () => {
   });
   it('counts steps', () => {
     assert.deepStrictEqual(countOperatorStages(['new', 'pipeline', 'translator', 'translator', 'qa', 'ready', 'delivered', null, 'review']),
-      { all: 5, new: 1, pipeline: 1, translator: 2, review: 1, qa: 1, ready: 1, delivered: 1 });
+      { all: 5, new: 1, pipeline: 1, translator: 2, review: 1, qa: 1, ready: 1, delivered: 1, attention: 0 });
   });
 });
 
@@ -119,6 +135,7 @@ describe('operatorStep — the operator chips', () => {
   });
   it('new without any artifact, pipeline with some', () => {
     assert.strictEqual(operatorStep(null, NONE), 'new');
+    assert.strictEqual(operatorStep(null, { nWhisper: 1, nVideos: 1 }), 'new', 'a talk with only whisper is still new');
     assert.strictEqual(operatorStep(st({ operator_stage: 'pipeline', issue_number: null }), NONE), 'new');
     assert.strictEqual(operatorStep(null, PART), 'pipeline');
   });
@@ -199,6 +216,22 @@ describe('takeQaOffered', () => {
   });
 });
 
+describe('backToQaOffered', () => {
+  it('offers it on a sent card and on a packaged one, with their Operator issue', () => {
+    assert.strictEqual(backToQaOffered('delivered', { operator_stage: 'delivered', operator_issue: 5 }), true);
+    assert.strictEqual(backToQaOffered('ready', { operator_stage: 'ready', operator_issue: 5 }), true);
+  });
+  it('does not offer it without an Operator issue', () => {
+    assert.strictEqual(backToQaOffered('delivered', { operator_stage: 'delivered' }), false);
+    assert.strictEqual(backToQaOffered('delivered', null), false);
+  });
+  it('does not offer it at any other stage', () => {
+    ['pipeline', 'translator', 'review', 'qa'].forEach((s) => {
+      assert.strictEqual(backToQaOffered(s, { operator_stage: s, operator_issue: 5 }), false, s);
+    });
+  });
+});
+
 describe('restoreWaiting', () => {
   const MAX = 15 * 60 * 1000;
   const NOW = 1_800_000_000_000;
@@ -208,6 +241,10 @@ describe('restoreWaiting', () => {
   });
   it('keeps a wait for a take from the translator', () => {
     const stored = { [TALK]: { stage: 'translator', since: NOW - 60_000, issue: 1301 } };
+    assert.deepStrictEqual(restoreWaiting(stored, NOW, MAX), stored);
+  });
+  it('keeps a wait for a sent talk going back to QA', () => {
+    const stored = { [TALK]: { stage: 'delivered', since: NOW - 60_000, issue: 1279 } };
     assert.deepStrictEqual(restoreWaiting(stored, NOW, MAX), stored);
   });
   it('drops a wait older than the window, as the live poll would', () => {

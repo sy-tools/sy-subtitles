@@ -93,10 +93,8 @@ def verify_build(talk_dir: Path, video_slug: str, snapshot: Path) -> None:
     if not numbering_ok:
         _fail("verify build: non-sequential block numbering")
 
-    # Tolerances are deliberate: dry-run replay isn't byte-for-byte, it is
-    # "nothing regressed wildly". Small, consistent drifts (±2% blocks,
-    # ±1 CPS avg) reflect environment noise or mode-specific LLM paths,
-    # not bugs. A true regression blows past these easily.
+    # Deliberately loose: a dry-run replay is not byte-for-byte, so small drifts are
+    # environment noise or mode-specific LLM paths; a true regression blows past them.
     drift: list[str] = []
     max_block_drift = max(3, round(baseline["n_blocks"] * 0.02))
     if abs(len(blocks) - baseline["n_blocks"]) > max_block_drift:

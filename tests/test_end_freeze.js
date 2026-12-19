@@ -3,6 +3,7 @@
 // Single source: site/js/end_freeze.js (loaded by the SPA, require'd here).
 const { test } = require('node:test');
 const assert = require('node:assert');
+const { pageWithOwnCode } = require('./spa_sources');
 const fs = require('fs');
 const path = require('path');
 
@@ -61,9 +62,23 @@ test('inert on a missing or malformed state', () => {
 
 // Wiring guards: the module must actually be loaded and used by the SPA.
 test('index.html loads end_freeze.js and calls endFreezeAction', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../site/index.html'), 'utf8');
+  const html = pageWithOwnCode();
   assert.ok(html.includes('<script src="js/end_freeze.js"></script>'),
     'index.html must load js/end_freeze.js');
   assert.ok(html.includes('endFreezeAction('),
     'index.html must call endFreezeAction from the overlay loop');
+});
+
+test('the threshold is the provider\'s: YouTube and Vimeo both freeze inside their own window', () => {
+  const { END_FREEZE_EPSILON_BY_PROVIDER } = require('../site/js/end_freeze.js');
+  ['vimeo', 'yt'].forEach((provider) => {
+    const eps = END_FREEZE_EPSILON_BY_PROVIDER[provider];
+    assert.ok(eps > 0, provider);
+    assert.strictEqual(endFreezeAction(state({ provider, sec: DUR - eps })), 'freeze', provider);
+    assert.strictEqual(endFreezeAction(state({ provider, sec: DUR - eps - 0.01 })), null, provider);
+  });
+});
+
+test('an unknown provider keeps the default threshold', () => {
+  assert.strictEqual(endFreezeAction(state({ provider: 'other', sec: DUR - END_FREEZE_EPSILON_SEC })), 'freeze');
 });

@@ -89,7 +89,7 @@ class TestWhisperRunExecutesConfig:
                         seg(1.5, 3.0, "Real speech here.", [word(1.5, 2.0, "Real "), word(2.0, 3.0, "speech")]),
                     ]
                 )
-                info = types.SimpleNamespace(language="en")
+                info = types.SimpleNamespace(language="en", duration=4.2567)
                 return segments, info
 
         fake = types.ModuleType("faster_whisper")
@@ -107,8 +107,11 @@ class TestWhisperRunExecutesConfig:
         assert kwargs["word_timestamps"] is True
         assert kwargs["language"] == "en"
         assert kwargs["hallucination_silence_threshold"] > 0
-        assert kwargs["repetition_penalty"] > 1
         assert kwargs["vad_parameters"]["min_silence_duration_ms"] > 0
+
+    def test_words_a_speaker_repeats_are_not_penalised(self, run):
+        kwargs, _init, _out = run
+        assert kwargs.get("repetition_penalty", 1.0) == 1.0
 
     def test_model_instantiated_from_faster_whisper(self, run):
         _kwargs, init, _out = run
@@ -124,6 +127,12 @@ class TestWhisperRunExecutesConfig:
             {"start": 2.0, "end": 3.0, "word": "speech"},
         ]
         assert out["language"] == "en"
+
+    def test_output_records_the_media_duration(self, run):
+        """The decoded audio length is the media's real end — the build caps
+        the last subtitle with it (issue #1303), so it must reach the file."""
+        _kwargs, _init, out = run
+        assert out["duration"] == 4.257
 
 
 class TestHallucinationOnRealData:

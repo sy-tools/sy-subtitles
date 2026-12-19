@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/Guru-Puja-Talk-Cosmic-Consciousness/final/uk.srt
+  Transcript: talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/transcript_uk.txt
+  EN SRT: talks/1986-07-06_Guru-Puja-Cosmic-Consciousness/Guru-Puja-Talk-Cosmic-Consciousness/final/en.srt
+  SRT blocks: 466
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 466
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 466
+  CPS: avg=7.3, median=6.6, max=16.8
+  CPS > target: 8 (1.7%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=49.1, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 2
+  Duration > max: 11
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #395: CPS=16.8 (61ch/3.6s) "Інакше ми не можемо з цим боротися, коли перебуваємо в ньому..."
+    #343: CPS=16.5 (59ch/3.6s) "Людям доводилося казати: «Матінко, Ти зіпсувала цю людину»."
+    #339: CPS=16.4 (69ch/4.2s) "Ви милі з кимось, ви добрі до цієї людини, ви даєте йому тро..."
+    #231: CPS=16.0 (53ch/3.3s) "бо Я не вимагаю багато чого з того, що вимагала вона."
+    #340: CPS=15.9 (84ch/5.3s) "або даєте щось іще, а потім кажуть: «Підіть-но, прийдіть і п..."
+    #212: CPS=15.5 (30ch/1.9s) "Тож вони хочуть проголошувати,"
+    #366: CPS=15.3 (83ch/5.4s) "Тож усі такі проблеми, якщо ви не можете з ними впоратися, в..."
+    #241: CPS=15.1 (82ch/5.4s) "коли ви хотіли зібрати гроші – тобто Я ніколи не просила буд..."
+    #135: CPS=15.0 (45ch/3.0s) "можливо, вислухають нас, але завтра забудуть."
+    #205: CPS=15.0 (83ch/5.5s) "але в них є багато ґуру, ось Папа – ще один жахливий фальшив..."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 7.3 (target ≤15.0)
+  CPS > 15.0: 8 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 2 blocks
+  Duration > 21000ms: 11 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

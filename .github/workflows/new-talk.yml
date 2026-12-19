@@ -3,7 +3,7 @@ run-name: "New talk: ${{ github.event.pull_request.title }}"
 
 # The setup commit is pushed with GITHUB_TOKEN and `[skip ci]`: GitHub would
 # otherwise hold its pull_request runs (this workflow and CI) at "Approve and
-# run" (#1216). CI is dispatched onto the branch instead — see "Commit".
+# run". CI is dispatched onto the branch instead — see "Commit".
 
 on:
   pull_request:
@@ -18,24 +18,34 @@ permissions:
   actions: write
 
 jobs:
-  # ── Detect new meta.yaml files ──────────────────────────────────
-  detect:
+  # One job: a second one was a second runner to queue for and a second
+  # checkout, for a detection step that takes no time at all.
+  setup:
     runs-on: ubuntu-latest
     if: github.event.action == 'opened' || github.event.action == 'synchronize'
-    outputs:
-      has_new: ${{ steps.detect.outputs.has_new }}
-      metas: ${{ steps.detect.outputs.metas }}
     env:
       PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
 
-      - name: Install pyyaml
-        run: pip install pyyaml
+      # No pip cache: this runs on pull_request only, so a cache it saves is
+      # scoped to its own PR and no later talk could read it, while a miss
+      # falls back to the newest main cache by prefix (the speech-model lane's,
+      # ~250 MB). The install itself is ~5 s.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      # Python packages only. No apt: it once held this job for 6m39s on a
+      # stalled mirror, to install ffmpeg for a vtt→srt conversion that
+      # tools.download now does itself.
+      - name: Install dependencies
+        run: pip install -r requirements.txt
 
       - name: Detect new talks
         id: detect
@@ -87,7 +97,10 @@ jobs:
                       try:
                           validate_video_slug(video.get("slug", ""))
                           if video.get("video_ref"):
-                              validate_video_ref(video["video_ref"])
+                              # Vimeo and YouTube are what the setup job
+                              # below can fetch EN subtitles for. Drive is
+                              # a download mirror, never the video itself.
+                              validate_video_ref(video["video_ref"], allowed=("vimeo", "yt"))
                       except InvalidWorkflowInput as e:
                           die(f"{meta_path}: {e}")
 
@@ -98,30 +111,21 @@ jobs:
                   out.write(f"metas={json.dumps(new_metas)}\n")
           PYEOF
 
-  # ── Setup: transcript, dirs, EN SRT, label ──────────────────────
-  setup:
-    needs: detect
-    if: needs.detect.outputs.has_new == 'true'
-    runs-on: ubuntu-latest
-    env:
-      NEW_METAS: ${{ needs.detect.outputs.metas }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.head_ref }}
-          fetch-depth: 0
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
-      - name: Install dependencies
+      # Merged, a second talk for one page is translated and built all over
+      # again. Compared with main as it is now, not the PR's base: the page's
+      # talk may have landed after this branch was cut.
+      - name: Refuse a talk whose amruta.org page already has one
+        if: steps.detect.outputs.has_new == 'true'
+        env:
+          METAS: ${{ steps.detect.outputs.metas }}
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install -r requirements.txt 'yt-dlp[default,curl-cffi]'
+          mapfile -t metas < <(jq -r '.[]' <<<"$METAS")
+          python3 -m tools.amruta_url --against origin/main "${metas[@]}"
 
       - name: Process new talks
+        if: steps.detect.outputs.has_new == 'true'
+        env:
+          NEW_METAS: ${{ steps.detect.outputs.metas }}
         run: |
           python3 << 'PYEOF'
           import base64
@@ -132,8 +136,9 @@ jobs:
 
           import yaml
 
+          from tools import amruta_captions
           from tools.download import AmrutaDownloader
-          from tools.vimeo_codec import decode_video_ref
+          from tools.vimeo_codec import decode_video_source
 
           metas = json.loads(os.environ["NEW_METAS"])
           downloader = AmrutaDownloader()
@@ -150,7 +155,12 @@ jobs:
 
               dirty = False  # track if meta.yaml needs rewriting
 
-              # 1. Clean amruta_url: strip query params
+              # The SPA's mark that holds the PR's auto-merge until this job
+              # has run (tests/test_talks_set_up.py). Cleared here, the commit
+              # below is the first one whose gate can pass.
+              if meta.pop("new_talk_setup", None) is not None:
+                  dirty = True
+
               url = meta.get("amruta_url", "")
               if url:
                   parsed = urlparse(url)
@@ -160,13 +170,12 @@ jobs:
                       dirty = True
                       print(f"  Cleaned URL: {url} → {clean_url}")
 
-              # 2. Extract transcript from base64, prepend header
               b64 = meta.get("transcript_en_base64", "").strip()
               if b64:
                   try:
                       body = base64.b64decode(b64).decode("utf-8")
 
-                      # Build header matching download.py format:
+                      # download.py's header, e.g.
                       # "8 May 1988\nSahasrara Puja\nFregene (Italy)\nTalk Language: English | ..."
                       from datetime import datetime
                       date_str = datetime.strptime(meta["date"], "%Y-%m-%d").strftime("%-d %B %Y")
@@ -179,11 +188,9 @@ jobs:
                           header += f"{location}\n"
                       header += f"Talk Language: {lang_name} | Transcript ({lang_name})\n"
 
-                      # Normalize: collapse 3+ newlines to single paragraph break
                       import re as _re
                       body = _re.sub(r'\n{3,}', '\n', body)
 
-                      # Only prepend if header not already present
                       if "Talk Language:" not in body[:500]:
                           transcript = header + "\n" + body
                       else:
@@ -198,13 +205,11 @@ jobs:
                   except Exception as e:
                       print(f"  WARN: Failed to decode transcript: {e}")
 
-              # 3. Rewrite meta.yaml if changed
               if dirty:
                   with open(meta_path, "w") as f:
                       yaml.dump(meta, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
                   print("  Updated meta.yaml")
 
-              # 4. Create video directories
               for video in meta.get("videos", []):
                   slug = video["slug"]
                   for subdir in ["source", "work", "final"]:
@@ -215,11 +220,14 @@ jobs:
                               pass
                   print(f"  Created dirs: {slug}")
 
-              # 5. Download EN subtitles (Vimeo first, then YouTube search)
               for video in meta.get("videos", []):
                   slug = video["slug"]
                   video_ref = video.get("video_ref", "")
-                  vimeo_url = decode_video_ref(video_ref) if video_ref else ""
+                  source = decode_video_source(video_ref) if video_ref else None
+                  if source and source.provider == "yt":
+                      # Before any line about this video: the runner then
+                      # redacts the id from everything the job logs after.
+                      print(f"::add-mask::{source.id}", flush=True)
                   source_dir = os.path.join(talk_dir, slug, "source")
                   en_srt = os.path.join(source_dir, "en.srt")
 
@@ -227,11 +235,28 @@ jobs:
                       print(f"  {slug}: en.srt exists — skip")
                       continue
 
-                  if not vimeo_url:
+                  if source is None:
                       print(f"  {slug}: no video_ref — skip SRT")
                       continue
 
-                  # Use download.py's proven download method
+                  if source.provider == "yt":
+                      # The repository is filled daily, so "not yet" is an
+                      # ordinary answer; subtitle-pipeline.yml asks again.
+                      try:
+                          if amruta_captions.fetch_en_srt(source.id, en_srt):
+                              print(f"  {slug}: saved en.srt from amruta captions")
+                          else:
+                              print(f"  {slug}: no EN captions published yet")
+                      except Exception as e:
+                          # The type only: the message can carry the URL.
+                          print(f"  {slug}: captions fetch failed: {type(e).__name__}")
+                      continue
+
+                  if source.provider != "vimeo":
+                      print(f"  {slug}: {source.provider} is not a video provider — skip SRT")
+                      continue
+
+                  vimeo_url = source.watch_url
                   print(f"  Downloading EN SRT for {slug}")
                   try:
                       srt_files = downloader.download_vimeo_subs(vimeo_url, source_dir)
@@ -243,7 +268,21 @@ jobs:
                       print(f"  {slug}: Vimeo SRT failed: {e}")
           PYEOF
 
+      # This commit never meets the pre-commit hook, and amruta.org text
+      # carries U+00A0 (#2035): left in, it turns the hygiene test red on main
+      # for every PR after it. Same fixer as the hook, over the whole talk.
+      - name: Normalize the talk text
+        if: steps.detect.outputs.has_new == 'true'
+        env:
+          NEW_METAS: ${{ steps.detect.outputs.metas }}
+        run: |
+          python -c 'import json, os; print("\n".join(os.path.dirname(m) for m in json.loads(os.environ["NEW_METAS"])))' \
+            | while read -r dir; do
+                find "$dir" -type f -print0 | xargs -0 python -m tools.text_normalize --fix
+              done
+
       - name: Commit
+        if: steps.detect.outputs.has_new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.head_ref }}
@@ -253,8 +292,8 @@ jobs:
           git add talks/
           git diff --cached --quiet && { echo "No changes to commit"; exit 0; }
           # [skip ci]: a GITHUB_TOKEN push gets its pull_request runs held for
-          # a maintainer's approval (#1216) — this workflow and CI alike.
-          # Skipping them keeps the PR free of runs nobody will approve.
+          # a maintainer's approval, this workflow and CI alike; skipping them
+          # keeps the PR free of runs nobody will approve.
           git commit -m "Setup new talk: extract transcript, create dirs, download SRT [skip ci]"
           git pull --rebase
           git push
@@ -264,6 +303,7 @@ jobs:
           gh workflow run ci.yml --ref "$HEAD_REF"
 
       - name: Add new-talk label
+        if: steps.detect.outputs.has_new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

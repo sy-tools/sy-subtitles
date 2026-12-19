@@ -1,13 +1,8 @@
-// Service-worker routing decision — which caching strategy a request gets.
-// Single source: loaded by the worker via importScripts('js/sw_routing.js') in
-// site/sw.js AND required by the Node test suite (tests/test_sw_routing.js) — no
-// inline mirror, so the worker and the tests can never drift.
-//
-// The strategy mechanics (networkFirst/cacheFirst, which touch caches+fetch) stay
-// in sw.js; only the pure decision lives here, because that is where the bugs are
-// (host-vs-substring matching, the navigation URL forms).
+// Service-worker routing decision — which caching strategy a request gets, and
+// when a network-first request stops waiting for the network. The strategy
+// mechanics stay in sw.js; only the pure decisions live here.
 
-// Versioned CDN bundles and static images — safe to serve cache-first.
+// Vimeo's player API and static images — safe to serve cache-first.
 //
 // The two hunspell files are here for their size: 9 MB that changes only when
 // the dictionary is re-vendored. Re-fetching them each session, for a feature
@@ -16,7 +11,6 @@
 // it grows with every talk added, and must keep revalidating or a translator is
 // underlined for vocabulary the project has already accepted.
 var IMMUTABLE_PATTERNS = [
-  'cdn.jsdelivr.net',
   'player.vimeo.com/api',
   '/icon.png',
   '/dict/uk_UA.aff',
@@ -28,10 +22,8 @@ function isImmutable(url) {
 }
 
 function isApiOrRaw(url) {
-  // Match on the actual host, not a substring: "https://evil.com/?x=api.github.com"
-  // must not be treated as a GitHub API/raw request. Both hosts are used bare by
-  // the app and have no subdomain form in GitHub's infrastructure, so exact match
-  // is correct for both.
+  // The actual host, not a substring: "https://evil.com/?x=api.github.com"
+  // must not match. Neither host has a subdomain form, so exact match is right.
   try {
     var h = new URL(url).hostname;
     return h === 'api.github.com' || h === 'raw.githubusercontent.com';
@@ -41,13 +33,10 @@ function isApiOrRaw(url) {
 }
 
 function isApiHost(url) {
-  // The whole GitHub REST API host (the Trees manifest, the branch list), as
-  // opposed to raw content. Routed network-only so the worker NEVER caches it:
-  // offline, the app's fetch then genuinely fails and falls back to its own
-  // localStorage manifest while flagging staleness — which is what surfaces the
-  // "offline" badge. If the SW cached the Trees response instead, the app would
-  // get a cached 200 and wrongly believe it is online (navigator.onLine is
-  // unreliable when the link is up but the internet is not).
+  // Routed network-only so the worker NEVER caches it: offline, the app's
+  // fetch must genuinely fail so it falls back to its own manifest and shows
+  // the "offline" badge. A cached 200 would make it believe it is online
+  // (navigator.onLine is unreliable when the link is up but the internet is not).
   try {
     return new URL(url).hostname === 'api.github.com';
   } catch (e) {
@@ -55,18 +44,38 @@ function isApiHost(url) {
   }
 }
 
+// The deploy's version.json (js/shell_version.js) is never cached: offline it
+// has nothing to say, and a cached copy could name an older deploy than the
+// page that asks, which would then reload toward it.
+function isDeployedVersion(url) {
+  try {
+    return /\/version\.json$/.test(new URL(url).pathname) && !isApiOrRaw(url);
+  } catch (e) {
+    return false;
+  }
+}
+
+// The YouTube player: the IFrame API is a loader for a versioned player
+// script it names itself, so a cached copy pins an old player — and offline
+// there is no video to play anyway. Never cached.
+var YOUTUBE_HOSTS = ['www.youtube.com', 'youtube.com', 's.ytimg.com'];
+
+function isYouTubeHost(url) {
+  try {
+    return YOUTUBE_HOSTS.indexOf(new URL(url).hostname) !== -1;
+  } catch (e) {
+    return false;
+  }
+}
+
 function isNavigation(url) {
-  // The HTML document: directory root, index.html, or a hash deep-link.
   return url.endsWith('/') || url.endsWith('/index.html') || url.indexOf('sy-subtitles/#') !== -1;
 }
 
-// Repo content is fetched with a ?v=<blob sha> tag (final/<lang>.srt,
-// transcript_<lang>.txt, source/<lang>.srt, review-status.json, and each talk's
-// meta.yaml): the URL is content-addressed, so its bytes never change. A
-// non-empty v param marks such an immutable-by-URL resource. The Trees API
-// (?recursive=1) carries no v, and neither does a file read from the branch
-// because the manifest commit is unknown (js/manifest_fetch.js rawFileUrl):
-// those stay network-first.
+// Repo content is fetched with a ?v=<blob sha> tag, which marks the URL as
+// content-addressed. On raw.githubusercontent that holds only for a
+// commit-pinned path (see below). A file read from the branch because the
+// manifest commit is unknown (js/manifest_fetch.js rawFileUrl) carries no v.
 function hasImmutableVersion(url) {
   try {
     return !!new URL(url).searchParams.get('v');
@@ -106,39 +115,190 @@ function cacheKeyFor(url) {
   return u.toString();
 }
 
-// The single source of truth for the fetch handler's branch.
-//  - the GitHub Trees API → network-only: never cached, so offline the app sees a
-//    real failure and shows its cached-manifest + offline badge (checked FIRST).
-//  - sha-pinned content (?v=) → cache-first: instant offline + zero redundant
-//    refetch; a new build changes the sha → the URL, so a cache miss on the new
-//    key still fetches fresh. Wins over the raw network-first.
-//  - navigation + raw without a version or not pinned to a commit (a branch
-//    read, meta.yaml's included) → network-first (prefer fresh, fall back to
-//    cache offline).
-//  - truly-immutable CDN/static assets → cache-first.
-//  - everything else (app js/css, the Vimeo iframe) → network-first.
+// The deploy stamps the page's own css/ and js/ with ?shell=<version>
+// (tools/stamp_shell_assets.py) so a fresh page never runs on files cached
+// before it. The stamp is the shell version (tools/compute_shell_version.sh): a
+// hash of the page and of every file the deploy stamps, so a URL with its
+// stamp names one set of bytes for good. Pages does not hold it to that: it
+// has only its latest deploy, and answers an older stamp with newer bytes. The
+// one who asks by an older stamp is a page that old, out of some cache, and
+// for it nobody has the right bytes any more.
+var SHELL_VERSION = /^[0-9a-f]{12}$/;
+
+function shellVersionOf(url) {
+  try {
+    var v = new URL(url).searchParams.get('shell') || '';
+    return SHELL_VERSION.test(v) ? v : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+// Which cached copy may answer a network-first request. `asked` is the
+// request's stamp ('' for none); `when` is where the request stands:
+//   'first'  — before the network is asked,
+//   'silent' — the network has taken the request and not answered in time,
+//   'failed' — the request failed, which is all a worker sees of being offline.
+// The answer is 'none', 'own' (the copy kept under the request's very URL) or
+// 'any' (failing that, a copy of the same file under any query).
+//
+// An unstamped request is plain network-first. A stamped one is answered with
+// its own deploy's bytes or by the network: another deploy's copy, handed over
+// merely because the link was slow, is a new page on an old script — what the
+// stamp exists to prevent. Its own copy needs no network at all, and has to
+// skip it: Pages serves only the latest deploy, so a page that came from the
+// cache would otherwise be given newer scripts than itself. Once the request
+// fails, any copy still beats none.
+function copyAnswering(asked, when) {
+  if (when === 'failed') return 'any';
+  if (!asked) return when === 'silent' ? 'any' : 'none';
+  return 'own';
+}
+
+// The app page is one file, whatever query or hash a navigation carries (a
+// sign-in return, ?branch=): a static host ignores both. `pageUrls` are its
+// names, './' and 'index.html', as absolute URLs.
+function isPageUrl(url, pageUrls) {
+  try {
+    var u = new URL(url);
+    u.search = '';
+    u.hash = '';
+    return pageUrls.indexOf(u.href) !== -1;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Stamped files are kept under their stamps, so two deploys' files lie side by
+// side while the newer one loads. Whether `url` is a stamped file that the
+// page now kept, naming `pageFiles`, has no use for.
+function outlivedShellFile(url, pageFiles) {
+  return !!shellVersionOf(url) && pageFiles.indexOf(url) === -1;
+}
+
+// A page the network has answered with is kept only once every stamped file it
+// names (`files`) is in the cache. Which are in is learnt by reading the cache
+// (beginRead … endRead, given one boolean per file) and by counting files in
+// as they are written (came).
+//
+// came() says when the count is complete; the cache is then read once more
+// before the page is taken as whole, and that read has the last word: a file
+// counted in may have been dropped since, by this worker clearing up after an
+// earlier page or by one installing over the same cache. A file written while
+// a read runs may have been looked for a moment too early, so it is taken as
+// in whatever that read found.
+function arrivalOf(files) {
+  var missing = files.slice();
+  var cameDuringRead = null;
+  return {
+    files: files,
+    beginRead: function () { cameDuringRead = []; },
+    endRead: function (present) {
+      var came = cameDuringRead;
+      cameDuringRead = null;
+      missing = files.filter(function (url, i) { return !present[i] && came.indexOf(url) === -1; });
+      return missing.length === 0;
+    },
+    came: function (url) {
+      if (cameDuringRead) { cameDuringRead.push(url); return false; }
+      var at = missing.indexOf(url);
+      if (at === -1) return false;
+      missing.splice(at, 1);
+      return missing.length === 0;
+    },
+  };
+}
+
+// The stamps a deployed page carries, as { 'js/x.js': version }. Mirrors
+// OWN_ASSET in tools/stamp_shell_assets.py; tests/test_sw_routing.js runs the
+// two against each other.
+var STAMPED_ASSET = /(?:href|src)="((?:css|js)\/[\w.-]+\.(?:css|js))\?shell=([0-9a-f]{12})"/g;
+
+function shellStampsIn(html) {
+  var stamps = {};
+  var m;
+  STAMPED_ASSET.lastIndex = 0;
+  while ((m = STAMPED_ASSET.exec(html)) !== null) stamps[m[1]] = m[2];
+  return stamps;
+}
+
 function pickStrategy(url) {
-  // MUST stay ahead of the isApiOrRaw branch below: isApiOrRaw still matches
-  // api.github.com too, so removing this check would silently route the API
-  // network-first again and reintroduce the offline-shadowing bug (a cached
-  // 200 making the app believe it is online).
-  if (isApiHost(url)) return 'network-only';
+  // MUST stay ahead of the isApiOrRaw branch below, which matches
+  // api.github.com too and would route the API network-first (see isApiHost).
+  if (isApiHost(url) || isYouTubeHost(url) || isDeployedVersion(url)) return 'network-only';
   if (hasImmutableVersion(url) && (!isApiOrRaw(url) || isCommitPinnedRaw(url))) return 'cache-first';
   if (isNavigation(url) || isApiOrRaw(url)) return 'network-first';
   if (isImmutable(url)) return 'cache-first';
   return 'network-first';
 }
 
+// Media never goes through the worker: with a worker in the middle of a
+// <video>'s range requests, Chrome's next seek after a few minutes paused dies
+// with "data source error". The Cache API cannot store a 206 either.
+var MEDIA_DESTINATIONS = ['video', 'audio'];
+
+function bypassesWorker(destination, rangeHeader) {
+  return MEDIA_DESTINATIONS.indexOf(destination) !== -1 || !!rangeHeader;
+}
+
+// A network can take a request and never answer it: a phone with signal and no
+// data, a café Wi-Fi that has lost its uplink. Nothing fails, so fetch() never
+// settles and a page waiting on a parser-blocking script never boots. Past
+// `timeoutMs` without an answer the cached copy is given instead; with no copy
+// there is nothing better to give, so the wait goes on. The timer stops at the
+// answer — fetch() settles on the headers (in Firefox, on the body's first
+// byte) — so a slow download is never cut.
+// The network is not abandoned: whatever it answers later still reaches the
+// caller's own .then, which is where the cache gets refreshed.
+//
+// network: the fetch() promise. cached(why): a promise of the cached copy or of
+// undefined, asked with 'silent' when the timer runs out and with 'failed' when
+// the network does — a copy may be fit for one and not the other (copyAnswering).
+// Resolves to undefined when the network failed and nothing is cached.
+function answerInTime(network, cached, timeoutMs, timer) {
+  var t = timer || {
+    set: function (fn, ms) { return setTimeout(fn, ms); },
+    clear: function (h) { clearTimeout(h); },
+  };
+  function lookup(why) {
+    return Promise.resolve(why).then(cached).catch(function () { return undefined; });
+  }
+  return new Promise(function (resolve) {
+    var answered = false;
+    var handle;
+    function answer(response) {
+      if (answered) return;
+      answered = true;
+      t.clear(handle);
+      resolve(response);
+    }
+    handle = t.set(function () {
+      lookup('silent').then(function (hit) { if (hit) answer(hit); });
+    }, timeoutMs);
+    network.then(answer, function () { lookup('failed').then(answer); });
+  });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    bypassesWorker: bypassesWorker,
     IMMUTABLE_PATTERNS: IMMUTABLE_PATTERNS,
     isImmutable: isImmutable,
     isApiOrRaw: isApiOrRaw,
     isApiHost: isApiHost,
+    isYouTubeHost: isYouTubeHost,
+    isDeployedVersion: isDeployedVersion,
     isNavigation: isNavigation,
     hasImmutableVersion: hasImmutableVersion,
     isCommitPinnedRaw: isCommitPinnedRaw,
     cacheKeyFor: cacheKeyFor,
+    shellVersionOf: shellVersionOf,
+    copyAnswering: copyAnswering,
+    isPageUrl: isPageUrl,
+    outlivedShellFile: outlivedShellFile,
+    arrivalOf: arrivalOf,
+    shellStampsIn: shellStampsIn,
     pickStrategy: pickStrategy,
+    answerInTime: answerInTime,
   };
 }

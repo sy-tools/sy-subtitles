@@ -49,20 +49,14 @@ def test_ci_runs_on_every_pull_request() -> None:
     )
 
 
-def test_ci_runs_when_a_draft_is_marked_ready() -> None:
-    """`ready_for_review` is not in the default activity types.
-
-    Every open PR in this repository is a draft (the SPA's edit auto-sync works
-    there), and flipping one to ready pushes no commit. With only the default
-    types — opened, synchronize, reopened — that transition produces no run, so
-    `gate` never reports and the PR is unmergeable with nothing left to nudge
-    it. Requiring a check makes this the difference between "not ready yet" and
-    "permanently stuck". sync-subtitles.yml opts in for the same reason.
-    """
+def test_marking_a_draft_ready_does_not_run_the_same_commit_again() -> None:
+    """Flipping a draft to ready pushes no commit, and the commit it points at
+    already has its run: the trigger has no path filter, so every push to a
+    draft — the SPA's edit auto-sync included — gets one. A run on the flip
+    would test the same code a second time, in every lane."""
     pr = _triggers()["pull_request"] or {}
-    assert "ready_for_review" in (pr.get("types") or []), (
-        "a draft marked ready must produce a run, or its required check never arrives"
-    )
+    assert "paths" not in pr, "a filtered push can go without a run, and then the flip is the only one left"
+    assert set(pr.get("types") or []) == {"opened", "synchronize", "reopened"}
 
 
 def test_the_path_list_lives_in_exactly_one_place() -> None:
@@ -164,6 +158,116 @@ def test_the_e2e_lane_renders_with_libass_and_refuses_to_skip_without_it() -> No
     assert str(pytest_step.get("env", {}).get("REQUIRE_LIBASS")) == "1"
 
 
+def _e2e_pytest_step() -> dict:
+    steps = _load()["jobs"]["test-e2e"]["steps"]
+    return next(step for step in steps if step.get("run", "").startswith("pytest"))
+
+
+def test_the_e2e_lane_runs_in_chromium_firefox_and_webkit() -> None:
+    """Users watch in all three (WebKit is every browser on an iPhone); an
+    engine the lane skips is one a defect ships in."""
+    job = _load()["jobs"]["test-e2e"]
+    assert sorted({row["browser"] for row in _e2e_rows()}) == ["chromium", "firefox", "webkit"]
+    assert _e2e_pytest_step()["env"]["SY_E2E_BROWSER"] == "${{ matrix.browser }}"
+    runs = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "playwright install ${{ matrix.browser }}" in runs.replace(" --only-shell", ""), (
+        "each shard installs the engine it runs in"
+    )
+
+
+def _mobile_pytest_step() -> dict:
+    steps = _load()["jobs"]["test-e2e-mobile"]["steps"]
+    return next(step for step in steps if step.get("run", "").startswith("pytest"))
+
+
+def test_the_mobile_lane_runs_as_an_iphone_in_webkit_and_as_a_pixel_in_chromium() -> None:
+    """Every iPhone browser is WebKit and Android's are Blink: a phone the lane
+    leaves out is one a layout that only breaks on a phone ships to."""
+    job = _load()["jobs"]["test-e2e-mobile"]
+    profiles = {p["profile"]: (p["browser"], p["device"]) for p in job["strategy"]["matrix"]["include"]}
+    assert profiles == {"webkit-mobile": ("webkit", "iphone"), "chromium-mobile": ("chromium", "pixel")}
+    assert profiles.keys() == {f"{browser}-mobile" for browser, _ in profiles.values()}, (
+        "conftest files a mobile defect under the profile named after its engine"
+    )
+    env = _mobile_pytest_step()["env"]
+    assert env["SY_E2E_BROWSER"] == "${{ matrix.browser }}"
+    assert env["SY_E2E_DEVICE"] == "${{ matrix.device }}"
+    runs = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "playwright install ${{ matrix.browser }}" in runs.replace(" --only-shell", "")
+
+
+def test_the_mobile_lane_runs_the_mobile_tests_alone() -> None:
+    """Desktop tests (a hover, a keyboard, a 1280px window) say nothing on a
+    phone."""
+    run = _mobile_pytest_step()["run"]
+    assert re.search(r"-m mobile(\s|$)", run), run
+
+
+def test_every_mobile_test_runs_once_per_phone() -> None:
+    """A profile's `shards` that drifts from its rows either drops tests or runs
+    some twice, silently (the same holds the desktop lanes to their rows)."""
+    assert "--shard=${{ matrix.shard }}/${{ matrix.shards }}" in _mobile_pytest_step()["run"]
+    by_profile = {}
+    for row in _load()["jobs"]["test-e2e-mobile"]["strategy"]["matrix"]["include"]:
+        by_profile.setdefault(row["profile"], []).append(row)
+    for profile, rows in by_profile.items():
+        assert {row["shards"] for row in rows} == {len(rows)}, f"{profile}: {len(rows)} rows, counts {rows}"
+        assert sorted(row["shard"] for row in rows) == list(range(len(rows))), profile
+
+
+def test_the_iphone_lane_is_cut_in_two() -> None:
+    """The iPhone set alone was the longest job of a run once the desktop lanes
+    were cut by measured time; the Pixel's runs in half its time."""
+    rows = _load()["jobs"]["test-e2e-mobile"]["strategy"]["matrix"]["include"]
+    counts = {row["profile"]: row["shards"] for row in rows}
+    assert counts == {"webkit-mobile": 2, "chromium-mobile": 1}
+
+
+def _e2e_rows() -> list:
+    matrix = _load()["jobs"]["test-e2e"]["strategy"]["matrix"]
+    assert set(matrix) == {"include"}, "a key beside `include` would multiply every row by its values"
+    return matrix["include"]
+
+
+def test_every_e2e_test_runs_once_per_browser() -> None:
+    """--shard=INDEX/COUNT (tests/conftest.py) deals the tests by COUNT: a
+    count that drifts from an engine's rows either drops tests or runs some
+    twice, silently. Each engine has its own count, set by what its tests cost."""
+    assert "--shard=${{ matrix.shard }}/${{ matrix.shards }}" in _e2e_pytest_step()["run"]
+    by_engine = {}
+    for row in _e2e_rows():
+        by_engine.setdefault(row["browser"], []).append(row)
+    for engine, rows in by_engine.items():
+        assert {row["shards"] for row in rows} == {len(rows)}, f"{engine}: {len(rows)} rows, counts {rows}"
+        assert sorted(row["shard"] for row in rows) == list(range(len(rows))), engine
+
+
+def _e2e_marker_by_engine() -> dict:
+    """The -m expression each engine's desktop lane runs, read off its step."""
+    run = _e2e_pytest_step()["run"]
+    m = re.search(r"-m \"\$\{\{ matrix\.browser == 'firefox' && '([^']+)' \|\| '([^']+)' \}\}\"", run)
+    assert m, f"the e2e lane does not pick its marker by engine: {run}"
+    return {row["browser"]: m.group(1) if row["browser"] == "firefox" else m.group(2) for row in _e2e_rows()}
+
+
+def test_a_desktop_lane_leaves_the_mobile_tests_to_its_engines_phone() -> None:
+    """A `mobile` test runs again as a phone in the mobile lane of the same
+    engine, where it is the iPhone or Pixel itself rather than a shape of
+    one: in that engine's desktop lane it would run a second time."""
+    phones = {p["browser"] for p in _load()["jobs"]["test-e2e-mobile"]["strategy"]["matrix"]["include"]}
+    markers = _e2e_marker_by_engine()
+    for engine in phones:
+        assert markers[engine] == "e2e and not mobile", engine
+
+
+def test_firefox_still_runs_the_mobile_tests() -> None:
+    """Playwright emulates no mobile Firefox, so its desktop lane is the only
+    place the `mobile` tests ever run in Gecko."""
+    phones = {p["browser"] for p in _load()["jobs"]["test-e2e-mobile"]["strategy"]["matrix"]["include"]}
+    assert "firefox" not in phones
+    assert _e2e_marker_by_engine()["firefox"] == "e2e"
+
+
 SYNC_WORKFLOW = WORKFLOW.parent / "sync-subtitles.yml"
 
 
@@ -236,3 +340,29 @@ def test_every_bot_push_onto_a_pr_branch_dispatches_ci(name: str) -> None:
         )
         assert step.get("env", {}).get("GH_TOKEN"), f"{name} step {step.get('name')!r} dispatches without GH_TOKEN"
     assert workflow["permissions"].get("actions") == "write", f"{name}: dispatching a workflow needs `actions: write`"
+
+
+def test_a_dispatched_run_marks_gate_pending_as_soon_as_it_starts() -> None:
+    """#2035, #1893, #1493: bot-pushed PRs were force-merged mid-run.
+
+    The verdict status above arrives only when the gate job ends, several
+    minutes after the dispatch. Until then the PR shows `gate` as "Expected —
+    waiting for status to be reported" with no run behind it (the dispatched
+    suite is not associated with the PR), which reads as stuck — so the PR was
+    merged past the required check while the real run was still going, and on
+    #2035 that run then failed. A `pending` status posted by the very first
+    job tells the PR a run is in progress and links to it, and auto-merge
+    waits for the verdict instead of a human overriding it.
+    """
+    jobs = _load()["jobs"]
+    first = jobs["changes"]
+    assert "needs" not in first, "the pending status must come from a job that starts immediately"
+    assert first.get("permissions", {}).get("statuses") == "write", "posting a commit status needs `statuses: write`"
+    assert first.get("permissions", {}).get("contents") == "read", (
+        "job permissions replace the workflow's: keep `contents: read`"
+    )
+    step = first["steps"][0]
+    assert "workflow_dispatch" in step.get("if", ""), "only a dispatched run lacks a PR-visible check"
+    run = step.get("run", "")
+    assert "/statuses/" in run and "context=gate" in run and "state=pending" in run
+    assert "target_url" in run, "link the status to the run, or the PR still shows nothing to follow"

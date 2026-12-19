@@ -22,7 +22,7 @@ from tools.optimize_srt import (
     split_blocks_by_size,
     tag_anchors,
 )
-from tools.srt_utils import parse_srt
+from tools.srt_utils import ms_to_time, parse_srt, write_srt
 
 # --- find_best_split_point ---
 
@@ -251,6 +251,58 @@ def test_optimize_idempotent_with_small_max_duration(tmp_path):
     assert key == key2
 
 
+def _spans_after_one_run_and_two(tmp_path, blocks):
+    src, out1, out2 = (tmp_path / name for name in ("in.srt", "out1.srt", "out2.srt"))
+    write_srt(blocks, str(src))
+    optimize(srt_path=str(src), json_path=None, output_path=str(out1))
+    optimize(srt_path=str(out1), json_path=None, output_path=str(out2))
+    return tuple([(b["start_ms"], b["end_ms"]) for b in parse_srt(str(out))] for out in (out1, out2))
+
+
+def test_optimize_hands_on_the_reading_time_chaining_adds(tmp_path):
+    """Time a block gains after Phase 7 goes to a neighbour that still needs it.
+
+    The second block is extended to its reading time, which leaves 191ms
+    before the third; chaining closes that to 80ms, so the second block ends
+    up 111ms longer than it needs, beside a first block still above target
+    CPS. Left there, the next run's Phase 7 moves 31ms of it across, and the
+    output is not a fixed point.
+    """
+    one_run, two_runs = _spans_after_one_run_and_two(
+        tmp_path,
+        [
+            {"start_ms": 0, "end_ms": 1200, "text": "a" * 20},
+            {"start_ms": 1280, "end_ms": 2480, "text": "b" * 22},
+            {"start_ms": 2937, "end_ms": 4137, "text": "c" * 20},
+        ],
+    )
+
+    assert one_run == two_runs
+    assert one_run[0] == (0, 1231)
+
+
+def test_optimize_hands_on_the_reading_time_a_late_merge_frees(tmp_path):
+    """A merge after Phase 7 frees reading time as well.
+
+    Phase 7 leaves the twelve-character block at its floor, short enough for
+    the late merge to join it to the block before it. The merged block needs
+    less than the two did apart — no minimum duration for the short one, no
+    gap between them — while the second block is still above target CPS.
+    """
+    one_run, two_runs = _spans_after_one_run_and_two(
+        tmp_path,
+        [
+            {"start_ms": 0, "end_ms": 4200, "text": "a" * 84},
+            {"start_ms": 4280, "end_ms": 8480, "text": "b" * 84},
+            {"start_ms": 8560, "end_ms": 11227, "text": "c" * 40},
+            {"start_ms": 11307, "end_ms": 14627, "text": "d" * 12},
+        ],
+    )
+
+    assert one_run == two_runs
+    assert one_run[1] == (5680, 10934)
+
+
 # --- trim_blocks_to_speech (silence guard) ---
 
 
@@ -440,6 +492,45 @@ def test_cascade_redistribute_hard_max_rescue_uses_dense_donors():
     ]
     result = cascade_redistribute(blocks, config, [])
     assert all(_cps(b) <= config.hard_max_cps for b in result), [round(_cps(b), 1) for b in result]
+
+
+def _back_to_back_on_their_anchors(texts_and_durations, gap_ms=80):
+    blocks, start = [], 0
+    for idx, (text, dur) in enumerate(texts_and_durations, 1):
+        blocks.append({"idx": idx, "start_ms": start, "end_ms": start + dur, "text": text, "anchor_ms": start})
+        start += dur + gap_ms
+    return blocks
+
+
+def test_cascade_redistribute_hard_max_rescue_reaches_past_a_long_saturated_run():
+    budget_too_tight_for_the_gentle_tier = OptimizeConfig(max_drift_ms=1)
+    saturated_at_rescue_level = ("x" * 38, 2000)
+    slack_eleven_blocks_away = ("z" * 20, 6000)
+    blocks = _back_to_back_on_their_anchors(
+        [saturated_at_rescue_level] * 10
+        + [("y" * 60, 2000)]
+        + [saturated_at_rescue_level] * 10
+        + [slack_eleven_blocks_away]
+    )
+    recipient_at_30_cps = blocks[10]
+
+    cascade_redistribute(blocks, budget_too_tight_for_the_gentle_tier, [])
+
+    assert _cps(recipient_at_30_cps) <= 20.0
+    assert all(_cps(b) <= 20.0 for b in blocks), [round(_cps(b), 1) for b in blocks]
+
+
+def test_cascade_redistribute_hard_max_rescue_leaves_a_run_alone_once_no_block_is_over_the_ceiling():
+    budget_too_tight_for_the_gentle_tier = OptimizeConfig(max_drift_ms=1)
+    saturated_at_rescue_level = ("x" * 38, 2000)
+    blocks = _back_to_back_on_their_anchors(
+        [saturated_at_rescue_level] * 10 + [("y" * 40, 2000)] + [saturated_at_rescue_level] * 10 + [("z" * 20, 6000)]
+    )
+    before = [(b["start_ms"], b["end_ms"]) for b in blocks]
+
+    cascade_redistribute(blocks, budget_too_tight_for_the_gentle_tier, [])
+
+    assert [(b["start_ms"], b["end_ms"]) for b in blocks] == before
 
 
 def test_cascade_redistribute_leaves_soft_blocks_untouched():
@@ -655,6 +746,21 @@ def test_optimize_readability_holds_every_anchored_block_inside_the_budget():
     assert all(abs(b["start_ms"] - b["anchor_ms"]) <= 1000 for b in result if "anchor_ms" in b)
 
 
+def test_optimize_holds_every_anchored_block_inside_the_budget_after_chaining(tmp_path):
+    config = OptimizeConfig(max_drift_ms=1000, skip_duration_split=True, skip_cps_split=True)
+    crowded = [{"idx": i, "start_ms": i * 2000, "end_ms": i * 2000 + 1500, "text": "x" * 70} for i in range(1, 12)]
+    src, timecodes, out = tmp_path / "in.srt", tmp_path / "timecodes.txt", tmp_path / "out.srt"
+    write_srt(crowded, str(src))
+    timecodes.write_text(
+        "".join(f"#{b['idx']} | {ms_to_time(b['start_ms'])} | {ms_to_time(b['end_ms'])}\n" for b in crowded),
+        encoding="utf-8",
+    )
+
+    optimize(srt_path=str(src), json_path=None, output_path=str(out), config=config, anchors_path=str(timecodes))
+
+    assert all(abs(b["start_ms"] - a["start_ms"]) <= 1000 for b, a in zip(parse_srt(str(out)), crowded, strict=True))
+
+
 # --- CLI entry point ---
 
 
@@ -678,3 +784,37 @@ def test_main_optimizes_srt_file(monkeypatch, tmp_path):
     blocks = parse_srt(str(out))
     assert len(blocks) >= 1
     assert all(b["start_ms"] < b["end_ms"] for b in blocks)
+
+
+def test_optimize_never_extends_the_last_block_past_media_end(tmp_path):
+    """Issue #1303: the CPS extension may not carry the last subtitle past
+    the end of the video (whisper.json's recorded duration) — and the result
+    must stay a fixed point of optimize()."""
+    text = "Це останнє речення промови, і воно досить довге для читання."
+    src = tmp_path / "in.srt"
+    src.write_text(f"1\n00:00:10,000 --> 00:00:12,000\n{text}\n\n", encoding="utf-8")
+    whisper = tmp_path / "whisper.json"
+    whisper.write_text(
+        json.dumps({"segments": [{"start": 10.0, "end": 12.0, "text": "x"}], "duration": 13.0}), encoding="utf-8"
+    )
+    out1 = tmp_path / "out1.srt"
+    out2 = tmp_path / "out2.srt"
+    optimize(srt_path=str(src), json_path=str(whisper), output_path=str(out1))
+    optimize(srt_path=str(out1), json_path=str(whisper), output_path=str(out2))
+
+    built = parse_srt(str(out1))
+    assert built[-1]["end_ms"] <= 13000
+    key = [(b["start_ms"], b["end_ms"], b["text"]) for b in built]
+    assert key == [(b["start_ms"], b["end_ms"], b["text"]) for b in parse_srt(str(out2))]
+
+
+def test_optimize_clamps_a_last_block_that_arrives_past_media_end(tmp_path):
+    src = tmp_path / "in.srt"
+    src.write_text("1\n00:00:10,000 --> 00:00:15,000\nОстаннє речення.\n\n", encoding="utf-8")
+    whisper = tmp_path / "whisper.json"
+    whisper.write_text(
+        json.dumps({"segments": [{"start": 10.0, "end": 12.0, "text": "x"}], "duration": 13.0}), encoding="utf-8"
+    )
+    out = tmp_path / "out.srt"
+    optimize(srt_path=str(src), json_path=str(whisper), output_path=str(out))
+    assert parse_srt(str(out))[-1]["end_ms"] == 13000

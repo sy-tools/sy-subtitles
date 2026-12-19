@@ -63,5 +63,5 @@ def test_index_html_has_gate_hash_placeholder():
     """The deploy workflow seds this exact line; if it ever changes, the deploy
     silently ships an empty (disabled) gate. Pin the sed target."""
     idx = (Path(__file__).parent.parent / "site" / "index.html").read_text()
-    assert "var APP_GATE_HASH = '';" in idx
+    assert '<meta name="sy-gate-hash" content="">' in idx
     assert "js/passphrase_gate.js" in idx

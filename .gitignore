@@ -63,3 +63,9 @@ Thumbs.db
 .dev.vars
 workers/oauth-exchange/.wrangler/
 node_modules/
+
+# Share-link pages: written into the site at deploy (tools/share_pages.py)
+site/s/
+
+# Glossary bench results (tools/glossary_bench.py): local, per run
+bench/results/
