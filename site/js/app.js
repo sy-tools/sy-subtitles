@@ -2770,7 +2770,7 @@ function layOutCues(probe, texts) {
 
 // The talk's words, each cue on one unbroken line at BELOW_METRICS_PX: laid
 // out once per talk and font, so a new size needs the browser only for the
-// few cues they leave in doubt (belowLineCandidates).
+// few cues they leave in doubt (lineCandidates, js/talk_lines.js).
 var BELOW_METRICS_PX = 100;
 var _belowMetrics = { key: '', metrics: null };
 function belowCueMetrics(container, texts) {
@@ -2793,7 +2793,7 @@ var _belowLinesCache = { key: '', lines: 0 };
 function measureBelowLines(container, texts, textW, fontPx) {
   var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
   if (_belowLinesCache.key === key) return _belowLinesCache.lines;
-  var bounds = belowLineCandidates(belowCueMetrics(container, texts), fontPx, textW, BELOW_METRICS_PX);
+  var bounds = lineCandidates(belowCueMetrics(container, texts), fontPx, textW, BELOW_METRICS_PX);
   var lines = bounds.floor;
   if (bounds.candidates.length) {
     var probe = belowProbe(container, 'fs-below-probe', 'fs-below-probe');
@@ -2802,7 +2802,7 @@ function measureBelowLines(container, texts, textW, fontPx) {
     var cues = layOutCues(probe, bounds.candidates.map(function(i) { return texts[i]; }));
     var heights = Array.prototype.map.call(cues, function(c) { return c.getBoundingClientRect().height; });
     probe.textContent = '';
-    lines = Math.max(lines, belowLinesFromHeights(heights, fontPx, BURN_GEOMETRY));
+    lines = Math.max(lines, linesFromHeights(heights, fontPx, BURN_GEOMETRY));
   }
   _belowLinesCache = { key: key, lines: lines };
   return lines;
