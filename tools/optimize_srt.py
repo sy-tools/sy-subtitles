@@ -1010,7 +1010,7 @@ def _cascade_pass(
     return blocks, redistributed
 
 
-def cascade_redistribute(blocks, config, report):
+def cascade_redistribute(blocks, config, report, phase="Phase 7", rescue_leaves_drift_budget=True):
     """Steal time from neighbor blocks (up to 8 blocks away) to reduce CPS.
 
     Two tiers:
@@ -1029,6 +1029,11 @@ def cascade_redistribute(blocks, config, report):
        rescue level and the slack lies beyond it. The radius doubles until no
        block is left over the ceiling, so a violator the first pass fixes is
        fixed exactly as before, and only one it could not fix reaches further.
+
+    Leaving the budget is safe only where Phase 9 still runs after: it pulls
+    what the rescue moved back inside, wherever the hard ceiling allows. A
+    call after Phase 9 passes ``rescue_leaves_drift_budget=False``, since
+    nothing would pull its moves back.
     """
     blocks, redistributed = _cascade_pass(blocks, config, config.target_cps, config.target_cps)
 
@@ -1038,7 +1043,12 @@ def cascade_redistribute(blocks, config, report):
         radius = _CASCADE_SEARCH_RADIUS
         while True:
             blocks, count = _cascade_pass(
-                blocks, config, config.hard_max_cps, rescue_level, honour_drift_budget=False, search_radius=radius
+                blocks,
+                config,
+                config.hard_max_cps,
+                rescue_level,
+                honour_drift_budget=not rescue_leaves_drift_budget,
+                search_radius=radius,
             )
             rescued += count
             if radius >= len(blocks) or all(_block_cps(b) <= config.hard_max_cps for b in blocks):
@@ -1046,9 +1056,9 @@ def cascade_redistribute(blocks, config, report):
             radius *= 2
 
     if redistributed:
-        report.append(f"  Phase 7 - Cascade time redistribution: {redistributed}")
+        report.append(f"  {phase} - Cascade time redistribution: {redistributed}")
     if rescued:
-        report.append(f"  Phase 7 - Hard-max rescue redistribution: {rescued}")
+        report.append(f"  {phase} - Hard-max rescue redistribution: {rescued}")
 
     return blocks
 
@@ -1470,6 +1480,11 @@ def optimize(srt_path, json_path, output_path, report_path=None, config=None, uk
     blocks, late_merged = merge_short_blocks(blocks, config, _whisper_word_intervals(whisper_segments))
     if late_merged:
         report.append(f"  Post-chain short-block merge (idempotency): {late_merged}")
+
+    # Chaining and the late merge lengthen blocks after Phase 7 has levelled
+    # reading time. A neighbour still above target CPS would be handed that
+    # time by the next run's Phase 7, so it is handed over in this one.
+    blocks = cascade_redistribute(blocks, config, report, phase="Post-chain", rescue_leaves_drift_budget=False)
 
     final_validation(original_blocks, blocks, config, report)
 
