@@ -280,18 +280,18 @@ _FULL_COUNT = """(scale) => {
     const font = parseFloat(view.style.getPropertyValue('--fs-below-font'));
     const textW = container.clientWidth - 2 * parseFloat(view.style.getPropertyValue('--fs-below-side'));
     const probe = document.createElement('div');
-    probe.className = 'fs-below-probe';
+    probe.className = 'talk-probe';
     probe.style.width = textW + 'px';
     probe.style.fontSize = font + 'px';
     container.appendChild(probe);
-    belowCueTexts().forEach(text => {
+    talkCueTexts().forEach(text => {
         const cue = document.createElement('div');
         fillFullscreenSubtitle(cue, text);
         probe.appendChild(cue);
     });
     const heights = Array.from(probe.children, c => c.getBoundingClientRect().height);
     probe.remove();
-    return {band: Number(view.dataset.belowLines), full: belowLinesFromHeights(heights, font, BURN_GEOMETRY)};
+    return {band: Number(view.dataset.belowLines), full: linesFromHeights(heights, font, BURN_GEOMETRY)};
 }"""
 
 
@@ -305,25 +305,27 @@ def test_the_band_counts_the_lines_every_cue_laid_out_would(page, vw, vh):  # no
 
 def test_a_new_size_lays_out_only_the_cues_that_can_be_the_longest(page):  # noqa: F811
     # A drag of the size line asks for a new size every frame: laying the whole
-    # talk out each time froze the page.
+    # talk out each time froze the page. Small steps near 1 leave no cue in
+    # doubt, so the sweep ends on a size that does: the watch must see a few.
     _enter_below(page, 1280, 800)
     laid_out = page.evaluate(
         """() => {
             let added = 0;
             const watch = new MutationObserver(list => list.forEach(m => {
-                if (m.target.id === 'fs-below-probe') added += m.addedNodes.length;
+                if (m.target.id === 'talk-probe') added += m.addedNodes.length;
             }));
             watch.observe(document.querySelector('#view-preview .player-container'), {childList: true, subtree: true});
-            for (const scale of [1.01, 1.02, 1.03, 1.04, 1.05]) {
+            for (const scale of [1.01, 1.02, 1.03, 1.04, 1.05, 0.5]) {
                 document.documentElement.style.setProperty('--fs-below-scale', String(scale));
                 layoutBelowBand();
             }
             const records = watch.takeRecords();
-            records.forEach(m => { if (m.target.id === 'fs-below-probe') added += m.addedNodes.length; });
+            records.forEach(m => { if (m.target.id === 'talk-probe') added += m.addedNodes.length; });
             watch.disconnect();
             return added;
         }"""
     )
+    assert laid_out > 0, "the probe id the watch filters on must be the one measureTalkLines writes"
     assert laid_out < 5 * len(CUES) / 10, laid_out
 
 
@@ -361,11 +363,11 @@ def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
     kept, fresh = page.evaluate(
         """() => {
             const container = document.querySelector('#view-preview .player-container');
-            const texts = belowCueTexts();
-            const kept = belowCueMetrics(container, texts)[0].words;
+            const texts = talkCueTexts();
+            const kept = talkCueMetrics(container, texts)[0].words;
             const probe = document.createElement('div');
-            probe.className = 'fs-below-probe fs-below-probe--unbroken';
-            probe.style.fontSize = BELOW_METRICS_PX + 'px';
+            probe.className = 'talk-probe talk-probe--unbroken';
+            probe.style.fontSize = TALK_METRICS_PX + 'px';
             container.appendChild(probe);
             const cue = document.createElement('div');
             fillFullscreenSubtitle(cue, texts[0]);

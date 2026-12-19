@@ -1434,9 +1434,9 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    a stroke icon of a picture with lines of text under it. */
 .controls .fs-below-btn { display: inline-flex; align-items: center; justify-content: center; padding: 5px; }
 .fs-below-btn svg { width: 19px; height: 19px; display: block; }
-/* layoutBelowBand lays cues out here to count their lines: the band's own
-   type, at the band's text width, out of sight. Unbroken, it measures words. */
-.fs-below-probe {
+/* Cues are laid out here to count the talk's lines: the subtitle face, at the
+   text width asked for, out of sight. Unbroken, it measures words. */
+.talk-probe {
   position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none;
   font-family: var(--f-subtitle);
   line-height: var(--fs-line-advance);
@@ -1446,8 +1446,8 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   text-rendering: geometricPrecision;
   text-align: center;
 }
-.fs-below-probe .fs-word { white-space: nowrap; }
-.fs-below-probe--unbroken { white-space: nowrap; width: max-content; }
+.talk-probe .fs-word { white-space: nowrap; }
+.talk-probe--unbroken { white-space: nowrap; width: max-content; }
 /* Off the picture, the grip has no face to keep clear of: the strip is the
    band's whole top edge, the grip a line along all of it. The strip hangs
    inside the band, never over the video, whose control bar would lose clicks

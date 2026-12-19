@@ -2729,10 +2729,12 @@ SPA.resumePlayer = function() {
 
 // --- Fullscreen, subtitles below the video (js/fs_below_layout.js) ---
 // The band's height is the talk's tallest cue at the current font, so the
-// video above it holds still from cue to cue. Lines are counted in the browser,
-// laid out by the same fillFullscreenSubtitle the band draws with, because only
-// the page's own text layout knows where its lines break.
-function belowCueTexts() {
+// video above it holds still from cue to cue.
+
+// The talk's line count: the most lines any cue takes at a font and width,
+// laid out by the same fillFullscreenSubtitle every subtitle layout draws with,
+// because only the page's own text layout knows where its lines break.
+function talkCueTexts() {
   var subs = (previewState && previewState.subtitles) || [];
   var lang = previewState.srtLang || 'uk';
   var edits = (previewState.edits && previewState.edits[lang]) || {};
@@ -2744,7 +2746,7 @@ function belowCueTexts() {
   return texts;
 }
 
-function belowProbe(container, id, className) {
+function talkProbe(container, id, className) {
   var probe = document.getElementById(id);
   if (!probe) {
     probe = document.createElement('div');
@@ -2768,16 +2770,16 @@ function layOutCues(probe, texts) {
   return probe.children;
 }
 
-// The talk's words, each cue on one unbroken line at BELOW_METRICS_PX: laid
+// The talk's words, each cue on one unbroken line at TALK_METRICS_PX: laid
 // out once per talk and font, so a new size needs the browser only for the
 // few cues they leave in doubt (lineCandidates, js/talk_lines.js).
-var BELOW_METRICS_PX = 100;
-var _belowMetrics = { key: '', metrics: null };
-function belowCueMetrics(container, texts) {
+var TALK_METRICS_PX = 100;
+var _talkMetrics = { key: '', metrics: null };
+function talkCueMetrics(container, texts) {
   var key = fontsLanded + '\n' + texts.join('\n');
-  if (_belowMetrics.key === key) return _belowMetrics.metrics;
-  var probe = belowProbe(container, 'fs-below-metrics', 'fs-below-probe fs-below-probe--unbroken');
-  probe.style.fontSize = BELOW_METRICS_PX + 'px';
+  if (_talkMetrics.key === key) return _talkMetrics.metrics;
+  var probe = talkProbe(container, 'talk-metrics', 'talk-probe talk-probe--unbroken');
+  probe.style.fontSize = TALK_METRICS_PX + 'px';
   var metrics = Array.prototype.map.call(layOutCues(probe, texts), function(cue) {
     var words = Array.prototype.map.call(cue.querySelectorAll('.fs-word'), function(w) { return w.getBoundingClientRect().width; });
     var whole = cue.firstChild ? cue.firstChild.getBoundingClientRect().width : 0;
@@ -2785,18 +2787,18 @@ function belowCueMetrics(container, texts) {
     return { words: words, space: words.length > 1 ? (whole - inWords) / (words.length - 1) : 0 };
   });
   probe.textContent = '';
-  _belowMetrics = { key: key, metrics: metrics };
+  _talkMetrics = { key: key, metrics: metrics };
   return metrics;
 }
 
-var _belowLinesCache = { key: '', lines: 0 };
-function measureBelowLines(container, texts, textW, fontPx) {
+var _talkLinesCache = { key: '', lines: 0 };
+function measureTalkLines(container, texts, textW, fontPx) {
   var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
-  if (_belowLinesCache.key === key) return _belowLinesCache.lines;
-  var bounds = lineCandidates(belowCueMetrics(container, texts), fontPx, textW, BELOW_METRICS_PX);
+  if (_talkLinesCache.key === key) return _talkLinesCache.lines;
+  var bounds = lineCandidates(talkCueMetrics(container, texts), fontPx, textW, TALK_METRICS_PX);
   var lines = bounds.floor;
   if (bounds.candidates.length) {
-    var probe = belowProbe(container, 'fs-below-probe', 'fs-below-probe');
+    var probe = talkProbe(container, 'talk-probe', 'talk-probe');
     probe.style.width = textW + 'px';
     probe.style.fontSize = fontPx + 'px';
     var cues = layOutCues(probe, bounds.candidates.map(function(i) { return texts[i]; }));
@@ -2804,7 +2806,7 @@ function measureBelowLines(container, texts, textW, fontPx) {
     probe.textContent = '';
     lines = Math.max(lines, linesFromHeights(heights, fontPx, BURN_GEOMETRY));
   }
-  _belowLinesCache = { key: key, lines: lines };
+  _talkLinesCache = { key: key, lines: lines };
   return lines;
 }
 
@@ -2820,9 +2822,9 @@ function layoutBelowBand() {
   var W = container.clientWidth, H = container.clientHeight;
   if (!W || !H) return;
   var g = BURN_GEOMETRY;
-  var texts = belowCueTexts();
+  var texts = talkCueTexts();
   var band = belowLayout(W, H, belowStoredScale(), function(fontPx, textW) {
-    return texts.length ? measureBelowLines(container, texts, textW, fontPx) : null;
+    return texts.length ? measureTalkLines(container, texts, textW, fontPx) : null;
   }, g);
   var props = belowBandProps(band.lines, band.font, W, g);
   Object.keys(props).forEach(function(name) { view.style.setProperty(name, props[name]); });
