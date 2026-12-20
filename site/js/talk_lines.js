@@ -52,10 +52,10 @@
     var floor = 1, most = [];
     for (var i = 0; i < metrics.length; i++) {
       var cue = metrics[i];
-      // A word wider than the line breaks inside itself wherever a layout lets
-      // it, which no count over whole words sees: only the browser can say.
       if (!cue.words.length) { most.push(Infinity); continue; }
       floor = Math.max(floor, wrapped(cue, -1));
+      // A word wider than the line breaks inside itself wherever a layout lets
+      // it, which no count over whole words sees: only the browser can say.
       most.push(overWide(cue) ? Infinity : wrapped(cue, 1));
     }
     var candidates = [];

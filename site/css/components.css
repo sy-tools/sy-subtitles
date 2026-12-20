@@ -1415,10 +1415,10 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   /* Belt-and-braces: a soft shadow keeps letters legible even if the
      gradient ever sits over a near-white frame. */
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);
-  /* In fullscreen the overlay must size from its content — NEVER from the
-     preview-mode resize var, which is sized for the embedded player, not the
-     video. Otherwise a two-line subtitle overflows below the frame. Capped at
-     the frame, as the burned band is. */
+  /* In fullscreen the overlay must size from its content — NEVER from a
+     height set for the embedded player, which is not sized for the video.
+     Otherwise a two-line subtitle overflows below the frame. Capped at the
+     frame, as the burned band is. */
   height: auto !important;
   max-height: var(--fs-video-h);
   overflow: hidden;

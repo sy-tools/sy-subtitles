@@ -367,8 +367,10 @@ function burnWords(text) {
   return String(text == null ? '' : text).split(/\s+/).filter(Boolean);
 }
 
-// Each word in a no-break box, joined by plain spaces. All in one wrapper: the
-// band is a flex container, and loose words would each become a flex item that
+// Each word in its own box, joined by plain spaces, so a line breaks only
+// between words: the fullscreen band and the embedded block both draw it, and
+// components.css says how each lays a word out. All in one wrapper: the band
+// is a flex container, and loose words would each become a flex item that
 // never wraps.
 function fillFullscreenSubtitle(el, text) {
   var doc = el.ownerDocument;
