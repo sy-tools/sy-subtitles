@@ -1018,6 +1018,16 @@ describe('fullscreen subtitle handle', () => {
     assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
   });
 
+  it('switching from the below layout to the overlay ends sizing', () => {
+    const { page } = fsPage();
+    const mo = page.observers.mutation[0];
+    page.preview.classList.add('fs-mode');
+    page.preview.setAttribute('data-fs-layout', 'below'); mo.cb();
+    page.preview.setAttribute('data-subs-sizing', '1');
+    page.preview.removeAttribute('data-fs-layout'); mo.cb();
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
   it('a class change outside fullscreen leaves an embedded sizing alone', () => {
     // An embedded handle sizes outside fullscreen; this observer must not end it.
     const { page } = fsPage();

@@ -244,13 +244,18 @@ function createPreviewResizers(deps) {
     // switch below) gets no pointerup on this handle's terms, so the size line
     // is dropped here. Only on leaving: an embedded handle sizes outside
     // fullscreen. It goes first, as the embedded restore must not run under a
-    // sizing that is over.
+    // sizing that is over. The way back from below drops it too: a below key
+    // hold would otherwise show the overlay's line at a height no press of
+    // that layout has measured.
     let wasFs = view.classList.contains('fs-mode');
+    let wasBelow = wasFs && view.getAttribute('data-fs-layout') === 'below';
     new win.MutationObserver(() => {
       const fs = view.classList.contains('fs-mode');
-      if (fs ? isBelow() : wasFs) view.removeAttribute('data-subs-sizing');
+      const below = fs && isBelow();
+      if (fs ? below || wasBelow : wasFs) view.removeAttribute('data-subs-sizing');
       if (!fs) maybeInstallResize();
       wasFs = fs;
+      wasBelow = below;
     }).observe(view, { attributes: true, attributeFilter: ['class', 'data-fs-layout'] });
 
     let drag = null;
