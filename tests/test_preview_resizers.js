@@ -1017,6 +1017,17 @@ describe('drag handle: sizing state', () => {
     assert.strictEqual(sizing(page), null);
   });
 
+  it('a key pressed during a drag keeps sizing past the release until its own hold ends', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    press(page.fsHandle, 500);
+    key(page.fsHandle, 'ArrowUp');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), '1');
+    runTimers(page, 1000);
+    assert.strictEqual(sizing(page), null);
+  });
+
   it('a key whose measure throws still ends sizing after the hold, and lets the error through', () => {
     const { page } = fsPage();
     page.deps.fsTalkBand = () => { throw new Error('measure failed'); };

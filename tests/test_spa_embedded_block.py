@@ -380,3 +380,46 @@ def test_the_styleguide_example_holds_its_cue_like_a_tuned_block(served_site, br
     assert r["content"] <= r["block"] + 0.5, r
     assert r["block"] >= r["twoLines"] - 0.5, r
     assert r["drawn"] == pytest.approx(r["block"], abs=1), r
+
+
+def test_a_line_count_made_in_one_mode_is_not_reused_in_the_other(page):  # noqa: F811
+    # Same cues, width and letters: only the word box rules differ, and an
+    # over-wide word breaks inside itself only outside fullscreen.
+    _embedded(page, 1280, 800, "150", cues=[OVERWIDE])
+    r = page.evaluate(
+        """(texts) => {
+            const vp = document.getElementById('view-preview');
+            const container = document.getElementById('subtitle-overlay').parentNode;
+            const fresh = () => { _talkLinesCache = {key: '', lines: 0}; return measureTalkLines(container, texts, 200, 32); };
+            const embedded = fresh();
+            vp.classList.add('fs-mode');
+            const fsAfterEmbedded = measureTalkLines(container, texts, 200, 32);
+            const fs = fresh();
+            vp.classList.remove('fs-mode');
+            const embeddedAfterFs = measureTalkLines(container, texts, 200, 32);
+            return {embedded, fsAfterEmbedded, fs, embeddedAfterFs};
+        }""",
+        [OVERWIDE],
+    )
+    assert r["embedded"] != r["fs"], r
+    assert r["fsAfterEmbedded"] == r["fs"], r
+    assert r["embeddedAfterFs"] == r["embedded"], r
+
+
+def test_an_untouched_block_is_not_laid_out_on_an_edit(page):  # noqa: F811
+    # A keystroke in the edit list ends in updateClearBtn: an untouched viewer
+    # must not pay for the talk's count on each one.
+    _embedded(page, 1280, 800, None)
+    calls = page.evaluate(
+        """(text) => {
+            let calls = 0;
+            const real = layoutEmbeddedBlock;
+            window.layoutEmbeddedBlock = function() { calls++; return real.apply(this, arguments); };
+            previewState.edits = {uk: {0: text}};
+            updateClearBtn();
+            window.layoutEmbeddedBlock = real;
+            return calls;
+        }""",
+        CUES[0] + " і ще",
+    )
+    assert calls == 0
