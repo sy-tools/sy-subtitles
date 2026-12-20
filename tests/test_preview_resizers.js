@@ -151,6 +151,7 @@ function fakePage(opts = {}) {
     addEventListener: winEv.addEventListener,
     removeEventListener: winEv.removeEventListener,
     setTimeout: (fn, ms) => { page.timers.push({ fn, ms }); return page.timers.length; },
+    clearTimeout: (id) => { const t = page.timers[id - 1]; if (t) t.cleared = true; },
     getComputedStyle: (el) => ({
       getPropertyValue: (name) => el.style.getPropertyValue(name),
       fontSize: el.computedFontSize,
@@ -167,7 +168,10 @@ function fakePage(opts = {}) {
     storage,
     talkKey: () => previewTalkKey(env.hash),
     t: i18n.t,
+    fsTalkBand: () => { page.fsTalkCalls++; return page.talkLines; },
   };
+  page.talkLines = opts.talkLines || 0;
+  page.fsTalkCalls = 0;
   page.css = (name) => root.style.getPropertyValue(name);
   page.byId = (id) => document.getElementById(id);
   return page;
@@ -206,6 +210,10 @@ function installed(opts) {
   const r = buildFromFakes(page);
   r.maybeInstallResize();
   return { page, r };
+}
+
+function runTimers(page, ms) {
+  page.timers.filter((t) => t.ms === ms && !t.cleared && !t.ran).forEach((t) => { t.ran = true; t.fn(); });
 }
 
 function press(handle, clientY, extra = {}) {
@@ -726,15 +734,82 @@ describe('subtitle handle', () => {
   });
 });
 
+function fsPage(opts = {}) {
+  const page = fakePage(Object.assign({ withFsHandle: true, overlayHeight: 120 }, opts));
+  page.container.rect = { left: 0, top: 0, width: 1920, height: 1080 };
+  page.preview.style.setProperty('--preview-aspect', '16 / 9');
+  const r = buildFromFakes(page);
+  r.start();
+  return { page, r };
+}
+
+describe('drag handle: sizing state', () => {
+  const sizing = (page) => page.preview.getAttribute('data-subs-sizing');
+
+  it('a press turns sizing on and the release turns it off', () => {
+    const { page } = fsPage();
+    press(page.fsHandle, 500);
+    assert.strictEqual(sizing(page), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a cancelled pointer ends sizing too', () => {
+    const { page } = fsPage();
+    press(page.fsHandle, 500);
+    page.winEv.dispatch('pointercancel');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('ArrowUp and ArrowDown hold sizing for 1000ms after the last key', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    key(page.fsHandle, 'ArrowUp');
+    assert.strictEqual(sizing(page), '1');
+    const first = page.timers.filter((t) => t.ms === 1000);
+    assert.strictEqual(first.length, 1);
+    key(page.fsHandle, 'ArrowDown');
+    assert.strictEqual(first[0].cleared, true, 'a second key restarts the hold');
+    runTimers(page, 1000);
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a press cancels a pending key timer, and one that fires anyway leaves the held drag sizing', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    key(page.fsHandle, 'ArrowUp');
+    const timer = page.timers.find((t) => t.ms === 1000);
+    press(page.fsHandle, 500);
+    assert.strictEqual(timer.cleared, true);
+    timer.fn(); // a browser that ran it already
+    assert.strictEqual(sizing(page), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('Tab, Space, Enter and ArrowLeft neither size nor measure', () => {
+    const { page } = fsPage();
+    for (const k of ['Tab', ' ', 'Enter', 'ArrowLeft']) {
+      assert.strictEqual(key(page.fsHandle, k), false, k + ' is left to the browser');
+    }
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.fsTalkCalls, 0);
+    assert.deepStrictEqual(page.timers.filter((t) => t.ms === 1000), []);
+  });
+
+  it('the player handle never sizes', () => {
+    const { page } = installed({ overlayHeight: 100 });
+    const h = page.byId('preview-player-resize');
+    press(h, 300);
+    assert.strictEqual(sizing(page), null);
+    page.winEv.dispatch('pointerup');
+    key(h, 'ArrowDown');
+    assert.strictEqual(sizing(page), null);
+    assert.deepStrictEqual(page.timers.filter((t) => t.ms === 1000), []);
+  });
+});
+
 describe('fullscreen subtitle handle', () => {
-  function fsPage(opts = {}) {
-    const page = fakePage(Object.assign({ withFsHandle: true, overlayHeight: 120 }, opts));
-    page.container.rect = { left: 0, top: 0, width: 1920, height: 1080 };
-    page.preview.style.setProperty('--preview-aspect', '16 / 9');
-    const r = buildFromFakes(page);
-    r.start();
-    return { page, r };
-  }
 
   it('adopts the markup element as a separator whose ArrowUp grows', () => {
     const { page } = fsPage();

@@ -14,7 +14,8 @@ function previewTalkKey(hash) {
 
 // deps:
 //   document, window — the page; the window gives the pointer, hashchange and
-//     resize events, innerHeight, setTimeout, getComputedStyle and the observers.
+//     resize events, innerHeight, setTimeout, clearTimeout, getComputedStyle and
+//     the observers.
 //   storage — a localStorage, or null where the browser refuses one: every
 //     read and write is guarded, and a refusal leaves the defaults.
 //   talkKey() — the current talk key, previewTalkKey() of the hash.
@@ -27,6 +28,9 @@ function createPreviewResizers(deps) {
 
   const PREVIEW_PLAYER_MIN = 18, PREVIEW_PLAYER_MAX = 88, PREVIEW_PLAYER_DEF = 54; // vh
   const PREVIEW_SUBS_MIN_PX = 60, PREVIEW_SUBS_MAX_PX = 720, PREVIEW_SUBS_DEF_PX = 120;
+  // An arrow key has no release to end sizing on, so the size line stays this
+  // long after the last one, long enough to be read between presses.
+  const SIZING_KEY_HOLD_MS = 1000;
 
   const keyPlayer = () => 'sy.preview_player.'   + deps.talkKey();
   const keySubs   = () => 'sy.preview_subs_h.'   + deps.talkKey();
@@ -90,7 +94,9 @@ function createPreviewResizers(deps) {
 
   // `el` adopts an element already in the markup instead of creating one.
   // `upGrows` is for a handle on a TOP edge, where ArrowUp enlarges.
-  function makeDragHandle({id, className, titleKey, onMove, onCommit, onReset, el, upGrows}) {
+  // `sizing` marks #view-preview with data-subs-sizing while the handle is held
+  // or keyed, which is what shows the talk's tallest block in CSS.
+  function makeDragHandle({id, className, titleKey, onMove, onCommit, onReset, el, upGrows, sizing}) {
     const h = el || doc.createElement('div');
     h.id = id;
     h.className = className;
@@ -100,8 +106,23 @@ function createPreviewResizers(deps) {
     t(titleKey).paintAttr(h, 'title');
     h.tabIndex = 0;
     let pid = null, startY = 0, startVal = 0, cur = 0, moved = false;
+    let keyTimer = null;
+    const startSizing = () => {
+      if (!sizing) return;
+      if (keyTimer !== null) { win.clearTimeout(keyTimer); keyTimer = null; }
+      const vp = doc.getElementById('view-preview');
+      if (vp) vp.setAttribute('data-subs-sizing', '1');
+    };
+    const endSizing = () => {
+      if (!sizing) return;
+      const vp = doc.getElementById('view-preview');
+      if (vp) vp.removeAttribute('data-subs-sizing');
+    };
     h.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
+      // Before getStart: the press measures the talk, and what it measures
+      // belongs to the sizing it starts.
+      startSizing();
       startY = e.clientY;
       startVal = onMove.getStart();
       cur = startVal;
@@ -120,6 +141,7 @@ function createPreviewResizers(deps) {
         // A press that never moved applied nothing, so it stores nothing:
         // the start value is what the overlay measures, not what was chosen.
         if (moved) onCommit(cur);
+        endSizing();
         win.removeEventListener('pointermove', mv);
         win.removeEventListener('pointerup', up);
         win.removeEventListener('pointercancel', up);
@@ -130,10 +152,17 @@ function createPreviewResizers(deps) {
       e.preventDefault();
     });
     h.addEventListener('keydown', e => {
+      // getStart measures the talk; Tab or Space on the focused grip must
+      // neither pay for that nor show the size line.
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      startSizing();
       const step = (e.shiftKey ? onMove.bigStep : onMove.smallStep) * (upGrows ? -1 : 1);
       let v = onMove.getStart();
-      if (e.key === 'ArrowUp')   { v = onMove.clamp(v - step); onMove.apply(v); onCommit(v); e.preventDefault(); }
-      if (e.key === 'ArrowDown') { v = onMove.clamp(v + step); onMove.apply(v); onCommit(v); e.preventDefault(); }
+      v = onMove.clamp(e.key === 'ArrowUp' ? v - step : v + step);
+      onMove.apply(v); onCommit(v); e.preventDefault();
+      if (sizing) {
+        keyTimer = win.setTimeout(() => { keyTimer = null; if (pid === null) endSizing(); }, SIZING_KEY_HOLD_MS);
+      }
     });
     if (onReset) h.addEventListener('dblclick', () => { onReset(); });
     return h;
@@ -260,6 +289,7 @@ function createPreviewResizers(deps) {
       className: 'fs-subs-resize',
       titleKey: 'preview.resize_subs',
       upGrows: true,
+      sizing: true,
       onMove: {
         getStart: beginDrag,
         compute: (_start, dy) => drag.below
