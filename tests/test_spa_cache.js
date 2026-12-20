@@ -1465,6 +1465,13 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
       .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
   });
 
+  it('styleguide shows the embedded subtitle block and its handle, drawn by the real fill', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    ['id="embedded-subtitle-block"', 'class="preview-subs-resize"', 'id="subtitle-overlay"',
+      '<script src="js/burn_video.js"></script>', 'fillFullscreenSubtitle(']
+      .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+  });
+
   it('the video link field is not labelled "Vimeo URL"', () => {
     assert.ok(html.includes("t('add.video_url')"), 'dynamic row should use t(add.video_url)');
     assert.deepStrictEqual(sourcesMentioning('add.vimeo_url'), [], 'stale add.vimeo_url key');

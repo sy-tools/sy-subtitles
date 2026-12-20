@@ -1047,6 +1047,24 @@ which beside the download arrow would read as its opposite.</p>
 
 <section class="sg-group" aria-label="Player and fullscreen">
 
+<details class="sg-section" id="embedded-subtitle-block" open>
+<summary><h2>Embedded subtitle block</h2></summary>
+<p style="color:var(--fg4)">The subtitles under the video outside fullscreen (<code>#subtitle-overlay</code>),
+in the subtitle face for every viewer, laid out in word boxes: a line breaks only at a space, never after a
+hyphen inside a word, and a word wider than the line breaks inside itself rather than spill past the block.
+Under it, the handle (<code>.preview-subs-resize</code>) sets the letter size: down enlarges, up shrinks, a
+double click resets. Untouched, the block takes each cue's own height. Once the handle has been used, the
+block holds the talk's tallest cue at that size, so the list under the video stays still from cue to cue, and
+a shorter cue is centred in it. Shown here tuned, holding a two-line block.</p>
+<div id="view-preview" data-subs-tuned="1" style="--preview-subs-scale: 1">
+  <div class="player-container" style="margin: 0">
+    <div id="subtitle-overlay"></div>
+    <div class="preview-subs-resize" role="separator" aria-orientation="horizontal" tabindex="0"
+         aria-label="Drag to resize the subtitles"></div>
+  </div>
+</div>
+</details>
+
 <details class="sg-section" id="fullscreen-scale-handle" open>
 <summary><h2>Fullscreen scale handle</h2></summary>
 <p style="color:var(--fg4)">A strip just over the text of the fullscreen subtitle band, dragged
@@ -1311,6 +1329,22 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 </main>
 </div>
 
+<script src="js/burn_geometry.js"></script>
+<script src="js/burn_below.js"></script>
+<script src="js/burn_video.js"></script>
+<script>
+(function () {
+  // Filled by the page's own fill, then held at two lines of its own letters,
+  // as layoutEmbeddedBlock would hold a talk whose tallest cue takes two.
+  var overlay = document.getElementById('subtitle-overlay');
+  fillFullscreenSubtitle(overlay, 'Шрі Матаджі каже, що Кундаліні піднімається сама');
+  var cs = getComputedStyle(overlay);
+  var font = parseFloat(cs.fontSize);
+  var h = parseFloat(cs.paddingTop) + 2 * BURN_GEOMETRY.lineAdvance * font + parseFloat(cs.paddingBottom)
+    + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  document.getElementById('view-preview').style.setProperty('--preview-subs-block-h', Math.ceil(h) + 'px');
+})();
+</script>
 <script src="js/styleguide_nav.js"></script>
 <script>
   StyleguideNav.init(window);
