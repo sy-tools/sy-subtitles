@@ -7892,6 +7892,39 @@ class TestSubtitleOverlaySize:
             f"box stayed {result['h']}px after the drag laid the block out at {result['block']}px"
         )
 
+    def test_a_bare_press_keeps_the_gap_hold_of_an_untouched_block(self, server, page):
+        """The press measures what the block would take once tuned, and that
+        layout releases the gap's inline height. A press that never moves (a
+        click, a tap, half a double click) must leave the box as it was, or
+        the list under it jumps until the next cue."""
+        self._goto_preview(server, page)
+        page.wait_for_function(
+            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
+            timeout=10000,
+        )
+        result = page.evaluate(
+            """() => {
+              const overlay = document.getElementById('subtitle-overlay');
+              const handle = document.getElementById('preview-subs-resize');
+              const state = () => ({
+                pin: overlay.style.getPropertyValue('height'),
+                prio: overlay.style.getPropertyPriority('height'),
+                h: overlay.offsetHeight,
+              });
+              const before = state();
+              const ptr = (type) => new PointerEvent(type, { button: 0, clientY: 500, pointerId: 1, bubbles: true });
+              handle.dispatchEvent(ptr('pointerdown'));
+              window.dispatchEvent(ptr('pointerup'));
+              return {
+                before,
+                after: state(),
+                tuned: document.getElementById('view-preview').getAttribute('data-subs-tuned'),
+              };
+            }"""
+        )
+        assert result["tuned"] is None, f"a bare press tuned the block: {result}"
+        assert result["after"] == result["before"], f"a bare press moved the gap hold: {result}"
+
     def test_handle_double_click_resets_scale_and_tuned(self, server, page):
         """Double-clicking the handle triggers onReset, which must wipe
         --preview-subs-scale and data-subs-tuned. A future refactor that

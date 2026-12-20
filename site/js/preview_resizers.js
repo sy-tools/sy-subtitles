@@ -475,8 +475,10 @@ function createPreviewResizers(deps) {
           // What the block would take once tuned at value 100, the 32px it
           // draws now. Set and taken back within this handler, so nothing
           // paints in between: a press that never moves must leave the block
-          // untouched.
+          // untouched. That includes the gap hold, which the layout releases.
           const blockH = view.style.getPropertyValue(CSS_BLOCK_H);
+          const holdH = overlay.style.getPropertyValue('height');
+          const holdPrio = overlay.style.getPropertyPriority('height');
           view.setAttribute('data-subs-tuned', '1');
           root.setProperty(CSS_SUBS_SCALE, String(100 / PREVIEW_SUBS_DEF_PX));
           try { measured = embeddedTalkLines(); } finally {
@@ -484,6 +486,7 @@ function createPreviewResizers(deps) {
             root.removeProperty(CSS_SUBS_SCALE);
             if (blockH) view.style.setProperty(CSS_BLOCK_H, blockH);
             else view.style.removeProperty(CSS_BLOCK_H);
+            if (holdH) overlay.style.setProperty('height', holdH, holdPrio);
           }
         }
         drag = { start, range, lines: Math.max(1, measured || 0), moved: false };

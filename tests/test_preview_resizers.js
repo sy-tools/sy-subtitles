@@ -28,13 +28,15 @@ const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true
 
 function fakeStyle() {
   const map = new Map();
+  const priority = new Map();
   const writes = [];
   return {
     map,
     writes,
-    setProperty(name, value) { writes.push(name); map.set(name, String(value)); },
-    removeProperty(name) { map.delete(name); },
+    setProperty(name, value, prio) { writes.push(name); map.set(name, String(value)); priority.set(name, prio || ''); },
+    removeProperty(name) { map.delete(name); priority.delete(name); },
     getPropertyValue(name) { return map.has(name) ? map.get(name) : ''; },
+    getPropertyPriority(name) { return priority.get(name) || ''; },
   };
 }
 
@@ -811,6 +813,21 @@ describe('subtitle handle', () => {
     page.winEv.dispatch('pointerup');
     assert.deepStrictEqual([...page.storage.map.keys()].filter((k) => k.startsWith('sy.preview_subs_h.')), []);
     assert.strictEqual(page.css('--preview-subs-h'), '');
+  });
+
+  it('a bare press keeps the height the gap between cues holds', () => {
+    let page;
+    ({ page } = installed({
+      overlayHeight: 111,
+      // The real layout ends by releasing the gap hold.
+      embeddedTalkLines: () => { page.overlay.style.removeProperty('height'); return 2; },
+    }));
+    page.overlay.style.setProperty('height', '111px', 'important');
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.overlay.style.getPropertyValue('height'), '111px');
+    assert.strictEqual(page.overlay.style.getPropertyPriority('height'), 'important');
   });
 
   it('every applied size change lays the block out', () => {
