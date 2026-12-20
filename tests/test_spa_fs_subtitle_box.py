@@ -500,7 +500,10 @@ def test_the_scale_handle_is_fullscreen_only(page):
 def test_dragging_the_edge_moves_it_with_the_pointer(page, dy):
     """Held to a cue that stays on one line. A cue that rewraps under the drag
     gains or loses a whole line at once, and no font size puts the edge inside
-    that jump — the handle then follows the font, not the pointer."""
+    that jump — the handle then follows the font, not the pointer. No cues are
+    loaded here, so the slope is the band's own; with a talk loaded the size
+    line follows the hand instead
+    (test_the_size_line_follows_the_hand_and_jumps_on_a_rewrap)."""
     _measure(page, 1280, 800, "16 / 9")
     page.evaluate("() => { document.getElementById('subtitle-overlay').textContent = 'Так.'; }")
     _settle(page)
@@ -510,6 +513,152 @@ def test_dragging_the_edge_moves_it_with_the_pointer(page, dy):
     assert after["band"]["top"] - before["band"]["top"] == pytest.approx(dy, abs=1.5)
     assert (after["font"] > before["font"]) == (dy < 0)
     _assert_grip_sits_over_the_text(after)
+
+
+# --- The size line: the talk's tallest block, shown while the band is sized ---
+
+
+def _load_cues(page, texts):
+    page.evaluate(
+        "(t) => { previewState.subtitles = t.map((text) => ({ text })); previewState.srtLang = 'uk'; previewState.edits = {}; }",
+        texts,
+    )
+
+
+def _size_line(page):
+    return page.evaluate(
+        """() => {
+            const vp = document.getElementById('view-preview');
+            const el = document.getElementById('fs-subs-max');
+            const ov = document.getElementById('subtitle-overlay');
+            const r = el ? el.getBoundingClientRect() : null;
+            const cs = getComputedStyle(ov);
+            return {
+                sizing: vp.getAttribute('data-subs-sizing'),
+                display: el ? getComputedStyle(el).display : null,
+                top: r && r.top, height: r && r.height, left: r && r.left,
+                width: r && r.width, bottom: r && r.bottom,
+                font: parseFloat(cs.fontSize),
+                padTop: parseFloat(cs.paddingTop), padBottom: parseFloat(cs.paddingBottom),
+                overlayBg: cs.backgroundImage,
+                maxH: document.querySelector('.player-container').style.getPropertyValue('--fs-max-h'),
+            };
+        }"""
+    )
+
+
+def _natural_height(page, text):
+    """The band's own height holding `text` at the font now drawn."""
+    return page.evaluate(
+        """(text) => {
+            const ov = document.getElementById('subtitle-overlay');
+            fillFullscreenSubtitle(ov, text);
+            ov.style.removeProperty('height');
+            const h = ov.offsetHeight;
+            ov.textContent = 'Так.';
+            return h;
+        }""",
+        text,
+    )
+
+
+def _press_grip_with_a_talk(page, cues):
+    page.evaluate("() => { document.getElementById('subtitle-overlay').textContent = 'Так.'; }")
+    _load_cues(page, cues)
+    _settle(page)
+    s = _handle_state(page)
+    x, y = s["handle"]["left"] + s["handle"]["width"] / 2, s["handle"]["mid"]
+    page.mouse.move(x, y)
+    page.mouse.down()
+    _settle(page)
+    return s, x, y
+
+
+def test_a_press_shows_the_size_line_at_the_talks_tallest_block_across_the_video(page):
+    _measure(page, 1280, 800, "4 / 3")  # pillarboxed: the line stops at the picture
+    s, _, _ = _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    held = _size_line(page)
+    natural = _natural_height(page, CUES[0])
+    page.mouse.up()
+    _settle(page)
+    after = _size_line(page)
+    assert held["sizing"] == "1" and held["display"] != "none"
+    assert held["overlayBg"] == "none", "the two gradients must not stack"
+    assert held["left"] == pytest.approx(s["band"]["left"], abs=0.6)
+    assert held["width"] == pytest.approx(s["band"]["width"], abs=0.6)
+    assert held["height"] == pytest.approx(natural, abs=1.5)
+    assert after["sizing"] is None and after["display"] == "none"
+    assert "gradient" in after["overlayBg"]
+
+
+def test_the_size_line_follows_the_hand_and_jumps_on_a_rewrap(page):
+    """The slope is held from the press, so the line stays under the hand until
+    the talk's tallest cue takes one more line, then jumps exactly that line."""
+    _measure(page, 1280, 800, "16 / 9")
+    ceiling = 0.12 * _box(1280, 800, 16 / 9)["height"]
+    _, x, y = _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    records = [(0, _size_line(page), _natural_height(page, CUES[0]))]
+    for dy in range(-12, -361, -12):
+        page.mouse.move(x, y + dy)
+        _settle(page)
+        line = _size_line(page)
+        if line["font"] >= ceiling - 0.5:
+            break
+        records.append((dy, line, _natural_height(page, CUES[0])))
+    page.mouse.up()
+    _settle(page)
+    assert _size_line(page)["display"] == "none"
+
+    def lines(line):
+        return round((line["height"] - line["padTop"] - line["padBottom"]) / (LINE_ADVANCE * line["font"]))
+
+    for dy, line, natural in records:
+        assert line["height"] == pytest.approx(natural, abs=1.5), dy
+    n0 = lines(records[0][1])
+    rewrapped = False
+    for (dy0, a, _), (dy1, b, _) in zip(records, records[1:], strict=False):
+        if lines(a) == n0 and lines(b) == n0:
+            assert b["top"] - a["top"] == pytest.approx(dy1 - dy0, abs=1.5), (dy0, dy1)
+        elif lines(a) == n0 and lines(b) == n0 + 1:
+            jump = (b["top"] - a["top"]) - (dy1 - dy0)
+            assert jump == pytest.approx(-LINE_ADVANCE * b["font"], abs=1.5), (dy0, dy1)
+            rewrapped = True
+            break
+    assert rewrapped, "no rewrap seen: pick a longer cue"
+
+
+def test_the_hit_strip_stays_its_size_while_sizing(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    s = _handle_state(page)
+    line = _size_line(page)
+    hit = page.evaluate("([x, y]) => document.elementFromPoint(x, y).id", [640, s["handle"]["mid"]])
+    on_line = page.evaluate("([x, y]) => document.elementFromPoint(x, y).id", [640, line["top"] + 2])
+    page.mouse.up()
+    assert s["handle"]["width"] < s["band"]["width"] / 8
+    assert hit != "fs-subs-resize"
+    assert on_line != "fs-subs-max", "the line takes no presses"
+
+
+def test_the_size_line_recounts_when_the_subtitle_face_lands_mid_drag(page):
+    """A cold phone can press before the subtitle face is in: the count runs in
+    the fallback face, and the line must move the moment the face lands."""
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так."])
+    before = _size_line(page)["maxH"]
+    # What the landed face would change, without the page re-measuring on its own.
+    _load_cues(page, ["Так.", CUES[0]])
+    page.evaluate(
+        """() => {
+            const face = new FontFace('SY Size Line Test', 'url(fonts/SYSubtitleSerif-Regular.ttf)');
+            document.fonts.add(face);
+            return face.load().then(() => new Promise(r => setTimeout(r)));
+        }"""
+    )
+    after = _size_line(page)
+    page.mouse.up()
+    assert before and after["maxH"]
+    assert float(after["maxH"].removesuffix("px")) > float(before.removesuffix("px")) + 10
 
 
 def test_a_drag_is_stored_as_the_embedded_handles_own_value(page):
