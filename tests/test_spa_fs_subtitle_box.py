@@ -661,6 +661,45 @@ def test_the_size_line_recounts_when_the_subtitle_face_lands_mid_drag(page):
     assert float(after["maxH"].removesuffix("px")) > float(before.removesuffix("px")) + 10
 
 
+def test_a_resize_while_held_re_lays_the_size_line_at_the_new_video(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    before = _size_line(page)
+    page.set_viewport_size({"width": 900, "height": 800})
+    _settle(page)
+    after = _size_line(page)
+    natural = _natural_height(page, CUES[0])
+    page.mouse.up()
+    assert after["font"] < before["font"] - 1, "the narrower video must draw a smaller font"
+    assert float(after["maxH"].removesuffix("px")) == pytest.approx(natural, abs=1.5)
+
+
+def test_with_no_cues_the_size_line_stands_at_the_band_not_a_previous_talks_block(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    assert _size_line(page)["maxH"], "the first talk wrote its block"
+    page.mouse.up()
+    _settle(page)
+    _press_grip_with_a_talk(page, [])
+    held = _size_line(page)
+    band = page.evaluate("() => document.getElementById('subtitle-overlay').offsetHeight")
+    page.mouse.up()
+    assert held["display"] == "block"
+    assert held["maxH"] == ""
+    assert held["height"] == pytest.approx(band, abs=1.5)
+
+
+def test_the_grip_hides_while_the_size_line_shows(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    # The grip eases its opacity, so the held value is waited for, not read.
+    page.wait_for_function(
+        "() => getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'",
+        timeout=3000,
+    )
+    page.mouse.up()
+
+
 def test_a_drag_is_stored_as_the_embedded_handles_own_value(page):
     """One scale, two handles: what fullscreen stores must be what the embedded
     handle reads back (a height in px, 120 px = 1x), or the next visit and the
