@@ -20,6 +20,8 @@ function previewTalkKey(hash) {
 //     read and write is guarded, and a refusal leaves the defaults.
 //   talkKey() — the current talk key, previewTalkKey() of the hash.
 //   t(key) — the i18n message for a key.
+//   fsTalkBand() — the talk's tallest block in lines at the fullscreen band's
+//     current font, 0 with no cues; it also places the size line (app.js).
 function createPreviewResizers(deps) {
   const doc = deps.document;
   const win = deps.window;
@@ -234,9 +236,18 @@ function createPreviewResizers(deps) {
     // layout's limit, which only that layout can measure. Leaving fullscreen
     // re-applies it — a native exit resizes the window and gets there anyway,
     // the CSS-only one does not.
+    // A finger still on the grip when the overlay layout goes (an exit, or the
+    // switch below) gets no pointerup on this handle's terms, so the size line
+    // is dropped here. Only on leaving: an embedded handle sizes outside
+    // fullscreen. It goes first, as the embedded restore must not run under a
+    // sizing that is over.
+    let wasFs = view.classList.contains('fs-mode');
     new win.MutationObserver(() => {
-      if (!view.classList.contains('fs-mode')) maybeInstallResize();
-    }).observe(view, { attributes: true, attributeFilter: ['class'] });
+      const fs = view.classList.contains('fs-mode');
+      if (fs ? isBelow() : wasFs) view.removeAttribute('data-subs-sizing');
+      if (!fs) maybeInstallResize();
+      wasFs = fs;
+    }).observe(view, { attributes: true, attributeFilter: ['class', 'data-fs-layout'] });
 
     let drag = null;
     const toPx = scale => scale * PREVIEW_SUBS_DEF_PX;
@@ -275,7 +286,11 @@ function createPreviewResizers(deps) {
       drag = {
         // Where the font really is: a stored scale past the range draws at its end.
         startScale: clamp(range.min, isFinite(stored) ? stored : 1, range.max),
-        lines: fsBandLines(overlay.offsetHeight, parseFloat(win.getComputedStyle(overlay).fontSize), videoH, BURN_GEOMETRY),
+        // The size line is the talk's tallest block, so it is what follows
+        // the hand; a band on screen taller still (a count the fallback face
+        // got short) keeps its own edge under it.
+        lines: Math.max(deps.fsTalkBand(),
+          fsBandLines(overlay.offsetHeight, parseFloat(win.getComputedStyle(overlay).fontSize), videoH, BURN_GEOMETRY)),
         videoW, videoH, range,
         geometry: BURN_GEOMETRY,
         scaleMin: PREVIEW_SUBS_SCALE_MIN, scaleMax: PREVIEW_SUBS_SCALE_MAX,
@@ -301,7 +316,8 @@ function createPreviewResizers(deps) {
           const start = drag.below ? drag.startScale : toPx(drag.startScale);
           if (!drag.moved && v === start) return;
           drag.moved = true;
-          if (drag.below) applyBelowScale(v); else applySubsPx(v);
+          if (drag.below) applyBelowScale(v);
+          else { applySubsPx(v); deps.fsTalkBand(); }
         },
         clamp: v => drag.below
           ? clamp(drag.range.min, v, drag.range.max)
