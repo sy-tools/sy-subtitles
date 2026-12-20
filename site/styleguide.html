@@ -1055,8 +1055,7 @@ hyphen inside a word, and a word wider than the line breaks inside itself rather
 Under it, the handle (<code>.preview-subs-resize</code>) sets the letter size: down enlarges, up shrinks, a
 double click resets. Untouched, the block takes each cue's own height. Once the handle has been used, the
 block holds the talk's tallest cue at that size, so the list under the video stays still from cue to cue, and
-a shorter cue is centred in it. Shown here tuned, holding a two-line block, or the cue's own height where a
-narrow screen wraps it onto more.</p>
+a shorter cue is centred in it. Shown here tuned, holding a two-line block.</p>
 <div id="view-preview" data-subs-tuned="1" style="--preview-subs-scale: 1">
   <div class="player-container" style="margin: 0">
     <div id="subtitle-overlay"></div>
@@ -1337,23 +1336,17 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 (function () {
   // Filled by the page's own fill, then held at two lines of its own letters,
   // as layoutEmbeddedBlock would hold a talk whose tallest cue takes two. A
-  // narrow screen wraps this cue onto more, and a tuned block never holds
-  // less than its tallest cue, so then it holds the cue's own height.
-  var view = document.getElementById('view-preview');
+  // cue short enough for two lines on a phone: a longer one would outgrow
+  // the block there, which a tuned block never lets a cue do. Measured once,
+  // at load: a height changed later moves the scroll a link to a section
+  // has already set.
   var overlay = document.getElementById('subtitle-overlay');
-  fillFullscreenSubtitle(overlay, 'Шрі Матаджі каже, що Кундаліні піднімається сама');
-  function hold() {
-    view.style.removeProperty('--preview-subs-block-h');
-    var cs = getComputedStyle(overlay);
-    var font = parseFloat(cs.fontSize);
-    var twoLines = parseFloat(cs.paddingTop) + 2 * BURN_GEOMETRY.lineAdvance * font + parseFloat(cs.paddingBottom)
-      + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
-    var h = Math.max(twoLines, overlay.getBoundingClientRect().height);
-    view.style.setProperty('--preview-subs-block-h', Math.ceil(h) + 'px');
-  }
-  hold();
-  // Measured in the fallback face until the subtitle face lands.
-  if (document.fonts) document.fonts.ready.then(hold);
+  fillFullscreenSubtitle(overlay, 'Кундаліні піднімається сама');
+  var cs = getComputedStyle(overlay);
+  var font = parseFloat(cs.fontSize);
+  var h = parseFloat(cs.paddingTop) + 2 * BURN_GEOMETRY.lineAdvance * font + parseFloat(cs.paddingBottom)
+    + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  document.getElementById('view-preview').style.setProperty('--preview-subs-block-h', Math.ceil(h) + 'px');
 })();
 </script>
 <script src="js/styleguide_nav.js"></script>

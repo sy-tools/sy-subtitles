@@ -354,7 +354,7 @@ def test_the_handle_tops_out_where_the_drawn_letters_stop_growing(page, vw):  # 
     assert got["applied"] == pytest.approx(got["top"], abs=1e-6), got
 
 
-@pytest.mark.parametrize("vw", [1280, 420])
+@pytest.mark.parametrize("vw", [1280, 420, 390])
 def test_the_styleguide_example_holds_its_cue_like_a_tuned_block(served_site, browser, vw):  # noqa: F811
     ctx = browser.new_context(viewport={"width": vw, "height": 900})
     try:
