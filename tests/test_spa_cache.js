@@ -1477,8 +1477,9 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
 
   it('the styleguide loads each script once', () => {
     var guide = fs.readFileSync('site/styleguide.html', 'utf8');
-    var srcs = (guide.match(/<script src="[^"]+"><\/script>/g) || []);
-    var twice = srcs.filter(function (tag, i) { return srcs.indexOf(tag) !== i; });
+    var srcs = Array.from(guide.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), function (m) { return m[1]; });
+    assert.ok(srcs.length > 0, 'the styleguide loads scripts');
+    var twice = srcs.filter(function (src, i) { return srcs.indexOf(src) !== i; });
     assert.deepStrictEqual(twice, []);
   });
 
