@@ -122,11 +122,11 @@ function createPreviewResizers(deps) {
     };
     h.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
-      // Before getStart: the press measures the talk, and what it measures
-      // belongs to the sizing it starts.
       startSizing();
       startY = e.clientY;
-      startVal = onMove.getStart();
+      // No release would ever come for a press that failed to start, so the
+      // size line would stay until the next one.
+      try { startVal = onMove.getStart(); } catch (err) { endSizing(); throw err; }
       cur = startVal;
       moved = false;
       pid = e.pointerId;
@@ -147,10 +147,14 @@ function createPreviewResizers(deps) {
         win.removeEventListener('pointermove', mv);
         win.removeEventListener('pointerup', up);
         win.removeEventListener('pointercancel', up);
+        h.removeEventListener('lostpointercapture', up);
       };
       win.addEventListener('pointermove', mv);
       win.addEventListener('pointerup', up);
       win.addEventListener('pointercancel', up);
+      // A capture taken away (the handle detached, the browser reclaiming the
+      // pointer) is a release that sends neither pointerup nor pointercancel.
+      h.addEventListener('lostpointercapture', up);
       e.preventDefault();
     });
     h.addEventListener('keydown', e => {

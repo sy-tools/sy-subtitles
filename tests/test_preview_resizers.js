@@ -765,6 +765,24 @@ describe('drag handle: sizing state', () => {
     assert.strictEqual(sizing(page), null);
   });
 
+  it('a lost pointer capture ends sizing and the drag', () => {
+    const { page } = fsPage();
+    press(page.fsHandle, 500);
+    page.fsHandle.dispatch('lostpointercapture');
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.fsHandle.classList.contains('dragging'), false);
+    assert.strictEqual(page.winEv.count('pointermove'), 0);
+    assert.strictEqual(page.fsHandle.listenerCount('lostpointercapture'), 0);
+  });
+
+  it('a press whose measure throws ends sizing and lets the error through', () => {
+    const { page } = fsPage();
+    page.deps.fsTalkBand = () => { throw new Error('measure failed'); };
+    assert.throws(() => press(page.fsHandle, 500), /measure failed/);
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.winEv.count('pointermove'), 0);
+  });
+
   it('ArrowUp and ArrowDown hold sizing for 1000ms after the last key', () => {
     const { page } = fsPage();
     page.root.style.setProperty('--preview-subs-scale', '1');
