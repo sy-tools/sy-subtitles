@@ -275,3 +275,25 @@ def test_the_block_follows_its_own_width_without_a_window_resize(page):  # noqa:
     real = _tallest_real(page)
     assert block > wide, (block, wide)
     assert real <= block <= real + 1, (block, real)
+
+
+@pytest.mark.parametrize(
+    ("vw", "stored"),
+    [(1280, "75"), (1280, "100"), (1280, "186"), (1280, "300"), (960, "150"), (960, "400"), (390, "75"), (390, "200")],
+)
+def test_the_drawn_letters_are_what_the_js_twin_says(page, vw, stored):  # noqa: F811
+    # The handle's range and slope are worked out from embeddedLetterPx, while
+    # the block is drawn by the CSS rule it copies: the two must agree.
+    _embedded(page, vw, 800, stored)
+    got = page.evaluate(
+        """(stored) => {
+            const container = document.querySelector('#view-preview .player-container');
+            const cqw = container.getBoundingClientRect().width;
+            return {
+                drawn: parseFloat(getComputedStyle(document.getElementById('subtitle-overlay')).fontSize),
+                twin: embeddedLetterPx(Number(stored), cqw),
+            };
+        }""",
+        stored,
+    )
+    assert got["drawn"] == pytest.approx(got["twin"], abs=0.02), got
