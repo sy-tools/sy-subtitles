@@ -766,6 +766,21 @@ describe('Theme: CSS variable completeness', () => {
     }
   });
 
+  it('the tuned letters are 0.32 x the stored value, held to the width with a 32px floor', () => {
+    var rules = components.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(rules.includes(
+      'clamp(24px, min(calc(38.4px * var(--preview-subs-scale, 1)), max(32px, calc((100cqw - 48px) / 15.3))), 198px)'));
+  });
+
+  it('only the embedded block lets an over-wide word break inside itself', () => {
+    var rules = components.replace(/\/\*[\s\S]*?\*\//g, '');
+    var sels = (rules.match(/[^{}]*\{[^{}]*overflow-wrap:\s*anywhere[^{}]*\}/g) || [])
+      .filter(s => s.split('{')[0].includes('.fs-word'));
+    assert.ok(sels.length > 0, 'expected an overflow-wrap: anywhere word rule');
+    for (var s of sels) for (var one of s.split('{')[0].split(','))
+      assert.ok(one.includes(':not(.fs-mode)'), 'must exclude fullscreen: ' + one.trim());
+  });
+
   it('light palette (warm paper) is the :root default', () => {
     assert.ok(/--bg:\s*#FAF6EE/.test(css), 'light --bg (#FAF6EE) missing');
     assert.ok(/--fg:\s*#221E18/.test(css), 'light --fg (#221E18) missing');
@@ -1448,6 +1463,24 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
     var guide = fs.readFileSync('site/styleguide.html', 'utf8');
     ['class="talk-nav"', 'class="talk-nav__switch"', 'class="talk-nav__amruta"', 'aria-current="page"']
       .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+  });
+
+  it('styleguide shows the embedded subtitle block and its handle, drawn by the real fill', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    ['id="embedded-subtitle-block"', 'class="preview-subs-resize"', 'id="subtitle-overlay"',
+      'fillFullscreenSubtitle(overlay']
+      .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+    var loaded = guide.indexOf('<script src="js/burn_video.js"></script>');
+    assert.ok(loaded !== -1 && loaded < guide.indexOf('fillFullscreenSubtitle(overlay'),
+      'the real fill is loaded before the block is drawn by it');
+  });
+
+  it('the styleguide loads each script once', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    var srcs = Array.from(guide.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), function (m) { return m[1]; });
+    assert.ok(srcs.length > 0, 'the styleguide loads scripts');
+    var twice = srcs.filter(function (src, i) { return srcs.indexOf(src) !== i; });
+    assert.deepStrictEqual(twice, []);
   });
 
   it('the video link field is not labelled "Vimeo URL"', () => {

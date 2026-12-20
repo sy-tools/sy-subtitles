@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const { loadedScripts, loadedScriptPaths, sourcesMentioning } = require('./spa_sources');
 const { fsScaleBand, fsBandLines, fsScaleForDrag } = require('../site/js/fs_subs_scale');
 const BURN_GEOMETRY = require('../site/js/burn_geometry');
+const LA = BURN_GEOMETRY.lineAdvance;
 
 // The preview's resize handles (js/preview_resizers.js). The module defines
 // createPreviewResizers(deps); js/preview_resizers_init.js makes the one
@@ -18,20 +19,24 @@ const INSTANCE = 'js/preview_resizers_init.js';
 const SITE = path.join(__dirname, '..', 'site');
 const SRC = fs.readFileSync(path.join(SITE, MODULE), 'utf8');
 const HTML = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
-const { createPreviewResizers, previewTalkKey } = require('../site/js/preview_resizers');
+const {
+  createPreviewResizers, previewTalkKey, embeddedLetterPx, embeddedValueRange, embeddedValueForDrag,
+} = require('../site/js/preview_resizers');
 const { create: createI18n } = require('../site/js/i18n_msg');
 const { I18N, PLURALS } = require('../site/js/i18n_strings');
 const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
 
 function fakeStyle() {
   const map = new Map();
+  const priority = new Map();
   const writes = [];
   return {
     map,
     writes,
-    setProperty(name, value) { writes.push(name); map.set(name, String(value)); },
-    removeProperty(name) { map.delete(name); },
+    setProperty(name, value, prio) { writes.push(name); map.set(name, String(value)); priority.set(name, prio || ''); },
+    removeProperty(name) { map.delete(name); priority.delete(name); },
     getPropertyValue(name) { return map.has(name) ? map.get(name) : ''; },
+    getPropertyPriority(name) { return priority.get(name) || ''; },
   };
 }
 
@@ -104,11 +109,15 @@ function fakePage(opts = {}) {
   const root = fakeEl(page, { tagName: 'HTML' });
   const body = fakeEl(page, { tagName: 'BODY' });
   const preview = opts.withPreview === false ? null : fakeEl(page, { id: 'view-preview' });
-  const container = fakeEl(page, { id: 'player-container' });
+  const overlayWidth = opts.overlayWidth === undefined ? 960 : opts.overlayWidth;
+  const container = fakeEl(page, {
+    id: 'player-container',
+    clientWidth: opts.containerWidth === undefined ? overlayWidth : opts.containerWidth,
+  });
   const wrap = fakeEl(page, { className: 'video-wrap' });
   const overlay = fakeEl(page, {
     id: 'subtitle-overlay',
-    clientWidth: opts.overlayWidth === undefined ? 960 : opts.overlayWidth,
+    clientWidth: overlayWidth,
     offsetHeight: opts.overlayHeight === undefined ? 100 : opts.overlayHeight,
     computedFontSize: '40px',
   });
@@ -170,6 +179,7 @@ function fakePage(opts = {}) {
     t: i18n.t,
     fsTalkBand: () => { page.fsTalkCalls++; return page.talkLines; },
   };
+  if (opts.embeddedTalkLines) page.deps.embeddedTalkLines = opts.embeddedTalkLines;
   page.talkLines = opts.talkLines || 0;
   page.fsTalkCalls = 0;
   page.css = (name) => root.style.getPropertyValue(name);
@@ -225,9 +235,58 @@ function key(handle, k, shiftKey = false) {
   return prevented;
 }
 
+describe('embedded letters', () => {
+  // components.css before the letters were a scale of the stored value.
+  const today = (stored, w) => {
+    const wf = Math.max(24, (w - 48) / 15.3);
+    const h = Math.min(stored, Math.max(60, Math.min(Math.ceil(wf / 0.32) + 40, 720)));
+    return Math.max(24, Math.min(Math.min(h * 0.32, (w - 48) / 15.3), 198));
+  };
+  it('equal today\'s 0.32 x value wherever today reached 32px (container 538..960)', () => {
+    for (let w = 538; w <= 960; w += 0.5)
+      for (let v = 60; v <= 720; v += 0.5)
+        assert.ok(Math.abs(embeddedLetterPx(v, w) - today(v, w)) < 1e-9, `${v}@${w}`);
+  });
+  it('a phone narrower than today\'s reach gets 24..32px instead of 24px only', () => {
+    assert.strictEqual(today(720, 390), 24);
+    assert.strictEqual(embeddedLetterPx(75, 390), 24);
+    assert.strictEqual(embeddedLetterPx(100, 390), 32);
+    assert.strictEqual(embeddedLetterPx(720, 390), 32);
+    for (let w = 0; w < 538; w++) for (let v = 60; v <= 720; v++)
+      assert.ok(embeddedLetterPx(v, w) >= today(v, w));
+  });
+  it('an untouched block\'s 32px is value 100 at every width', () => {
+    for (const w of [0, 390, 538, 960]) assert.strictEqual(embeddedLetterPx(100, w), 32);
+  });
+  it('the range is what moves the letters', () => {
+    assert.deepStrictEqual(embeddedValueRange(960), { min: 75, max: 186.27450980392155 });
+    assert.deepStrictEqual(embeddedValueRange(0), { min: 75, max: 100 });
+    assert.deepStrictEqual(embeddedValueRange(1920), { min: 75, max: 382.35294117647055 });
+    assert.deepStrictEqual(embeddedValueRange(4000), { min: 75, max: 480 });
+  });
+  it('a drag moves the value by dy over the block\'s lines', () => {
+    const range = { min: 75, max: 400 };
+    assert.strictEqual(embeddedValueForDrag({ startValue: 100, dy: 50, lines: 2, lineAdvance: 1.325, range }), 158.96226415094338);
+    assert.strictEqual(embeddedValueForDrag({ startValue: 100, dy: -1000, lines: 2, lineAdvance: 1.325, range }), 75);
+  });
+});
+
 describe('preview resizers: wiring', () => {
   it(INSTANCE + ' hands the talk band to app.js, read when called', () => {
     assert.match(instanceScript(), /fsTalkBand:\s*function\(\)\s*\{\s*return layoutFsTalkBand\(\);\s*\}/);
+  });
+
+  it('the instance hands the embedded block\'s layout to the module', () => {
+    assert.match(instanceScript(), /embeddedTalkLines:\s*function\(\)\s*\{\s*return layoutEmbeddedBlock\(\);/);
+  });
+
+  it('restoring a stored size lays the block out', () => {
+    const seen = [];
+    let page;
+    const spy = () => { seen.push(page.css('--preview-subs-scale')); return 2; };
+    page = fakePage({ storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '150' }), embeddedTalkLines: spy });
+    buildFromFakes(page).maybeInstallResize();
+    assert.deepStrictEqual(seen, ['1.25']);
   });
 
   it('index.html loads the module as a classic script', () => {
@@ -523,13 +582,14 @@ describe('stored player height', () => {
   });
 });
 
-describe('stored subtitle height', () => {
-  // Overlay 960px wide: font limit (960-48)/15.3 -> height ceil(f/0.32)+40 = 227.
+describe('stored subtitle size', () => {
+  // Overlay 960px wide: past embeddedValueRange(960).max the letters stop moving.
+  const MAX960 = embeddedValueRange(960).max;
   const cases = [
-    ['240', '227px', '2'],
+    ['240', MAX960 + 'px', '2'],
     ['150', '150px', '1.25'],
     ['10', '60px', '0.5'],
-    ['1000', '227px', '4'],
+    ['1000', MAX960 + 'px', '4'],
     ['abc', '120px', '1'],
     ['', '120px', '1'],
   ];
@@ -542,11 +602,16 @@ describe('stored subtitle height', () => {
     });
   }
 
-  it('the height limit follows the overlay width, within 60..720', () => {
+  it('the value limit is where the letters stop moving', () => {
     const at = (w) => installed({ overlayWidth: w, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '1000' }) }).page.css('--preview-subs-h');
-    assert.strictEqual(at(0), '115px');      // font floor 24px -> 24/0.32 + 40
-    assert.strictEqual(at(1920), '423px');
-    assert.strictEqual(at(4000), '720px');
+    assert.strictEqual(at(0), '100px');
+    assert.strictEqual(at(1920), '382.35294117647055px');
+    assert.strictEqual(at(4000), '480px');
+  });
+
+  it('the value limit is taken at the container width the CSS letters read, not the bordered overlay', () => {
+    const { page } = installed({ overlayWidth: 958, containerWidth: 960, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '1000' }) });
+    assert.strictEqual(page.css('--preview-subs-h'), embeddedValueRange(960).max + 'px');
   });
 });
 
@@ -672,34 +737,40 @@ describe('player handle', () => {
 });
 
 describe('subtitle handle', () => {
-  it('drags in px from the live overlay height and stores the result on release', () => {
-    const { page } = installed({ overlayHeight: 100 });
+  const MAX960 = embeddedValueRange(960).max;
+  const lines = (n) => () => n;
+  const STORED = 'sy.preview_subs_h.' + KEY;
+
+  it('an untouched block starts at 100 (32px) and is tuned by the first move', () => {
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
     const h = page.byId('preview-subs-resize');
     press(h, 300);
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+    assert.strictEqual(page.css('--preview-subs-scale'), '');
     page.winEv.dispatch('pointermove', { clientY: 350 });
-    assert.strictEqual(page.css('--preview-subs-h'), '150px');
-    assert.strictEqual(page.css('--preview-subs-scale'), '1.25');
+    assert.strictEqual(page.css('--preview-subs-h'), String(100 + 50 / (0.32 * LA * 2)) + 'px');
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
     page.winEv.dispatch('pointerup');
-    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '150');
+    assert.strictEqual(page.storage.getItem(STORED), String(158.96226415094338));
   });
 
-  it('clamps to 60px and to the width-limited height', () => {
-    const { page } = installed({ overlayHeight: 100 });
+  it('clamps to 75 and to the width-limited value', () => {
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
     const h = page.byId('preview-subs-resize');
     press(h, 0);
     page.winEv.dispatch('pointermove', { clientY: 1000 });
-    assert.strictEqual(page.css('--preview-subs-h'), '227px');
+    assert.strictEqual(page.css('--preview-subs-h'), MAX960 + 'px');
     page.winEv.dispatch('pointermove', { clientY: -1000 });
-    assert.strictEqual(page.css('--preview-subs-h'), '60px');
+    assert.strictEqual(page.css('--preview-subs-h'), '75px');
   });
 
   it('a drag releases the height the gap between cues holds, so the box takes the new one at once', () => {
-    const { page } = installed({ overlayHeight: 71 });
+    const { page } = installed({ overlayHeight: 71, embeddedTalkLines: lines(3) });
     page.overlay.style.setProperty('height', '71px', 'important');
     const h = page.byId('preview-subs-resize');
     press(h, 300);
     page.winEv.dispatch('pointermove', { clientY: 400 });
-    assert.strictEqual(page.css('--preview-subs-h'), '171px');
+    assert.strictEqual(page.css('--preview-subs-h'), String(100 + 100 / (0.32 * LA * 3)) + 'px');
     assert.strictEqual(page.overlay.style.getPropertyValue('height'), '');
   });
 
@@ -710,21 +781,158 @@ describe('subtitle handle', () => {
     assert.strictEqual(page.overlay.style.getPropertyValue('height'), '');
   });
 
-  it('with an overlay of no height, starts from the stored value', () => {
-    const { page } = installed({ overlayHeight: 0, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '200' }) });
+  it('a tuned block starts from its applied value', () => {
+    const { page } = installed({ overlayHeight: 0, embeddedTalkLines: lines(2), storage: fakeStorage({ [STORED]: '150' }) });
     const h = page.byId('preview-subs-resize');
     press(h, 0);
     page.winEv.dispatch('pointermove', { clientY: 10 });
-    assert.strictEqual(page.css('--preview-subs-h'), '210px');
+    assert.strictEqual(page.css('--preview-subs-h'), '161.79245283018867px');
   });
 
-  it('arrow keys step 12px (32px with Shift)', () => {
+  it('arrow keys step 12 (32 with Shift) from the applied value', () => {
     const { page } = installed({ overlayHeight: 100 });
     const h = page.byId('preview-subs-resize');
     key(h, 'ArrowDown');
-    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '112');
+    assert.strictEqual(page.storage.getItem(STORED), '112');
     key(h, 'ArrowUp', true);
-    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '68');
+    assert.strictEqual(page.storage.getItem(STORED), '80');
+  });
+
+  it('the lines are held from the press', () => {
+    let n = 2;
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: () => { const was = n; n = 5; return was; } });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 350 });
+    assert.strictEqual(page.css('--preview-subs-h'), String(100 + 50 / (0.32 * LA * 2)) + 'px');
+  });
+
+  it('the would-be tuned geometry is measured at the press and leaves no trace', () => {
+    const seen = [];
+    let page;
+    ({ page } = installed({
+      overlayHeight: 100,
+      embeddedTalkLines: () => { seen.push([page.preview.getAttribute('data-subs-tuned'), page.css('--preview-subs-scale')]); return 2; },
+    }));
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    assert.deepStrictEqual(seen, [['1', String(100 / 120)]]);
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+    assert.strictEqual(page.css('--preview-subs-scale'), '');
+    page.winEv.dispatch('pointerup');
+    assert.deepStrictEqual([...page.storage.map.keys()].filter((k) => k.startsWith('sy.preview_subs_h.')), []);
+    assert.strictEqual(page.css('--preview-subs-h'), '');
+  });
+
+  it('a bare press keeps the height the gap between cues holds', () => {
+    let page;
+    ({ page } = installed({
+      overlayHeight: 111,
+      // The real layout ends by releasing the gap hold.
+      embeddedTalkLines: () => { page.overlay.style.removeProperty('height'); return 2; },
+    }));
+    page.overlay.style.setProperty('height', '111px', 'important');
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.overlay.style.getPropertyValue('height'), '111px');
+    assert.strictEqual(page.overlay.style.getPropertyPriority('height'), 'important');
+  });
+
+  it('every applied size change lays the block out', () => {
+    let calls = 0;
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: () => { calls++; return 2; } });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    assert.strictEqual(calls, 1);
+    page.winEv.dispatch('pointermove', { clientY: 310 });
+    page.winEv.dispatch('pointermove', { clientY: 320 });
+    assert.strictEqual(calls, 3);
+  });
+
+  it('a resize mid-drag does not un-tune the block', () => {
+    const { page, r } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 350 });
+    const applied = page.css('--preview-subs-h');
+    r.maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    assert.strictEqual(page.css('--preview-subs-h'), applied);
+    page.winEv.dispatch('pointerup');
+    r.maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    assert.strictEqual(page.css('--preview-subs-h'), applied);
+  });
+
+  it('a held grip is what keeps the restore off, not the sizing attribute', () => {
+    const { page, r } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    page.preview.setAttribute('data-subs-sizing', '1');
+    page.storage.setItem(STORED, '90');
+    r.maybeInstallResize();
+    assert.strictEqual(page.css('--preview-subs-scale'), '0.75');
+  });
+
+  it('an arrow key, then another video within the hold, restores that video\'s own size', () => {
+    const B = 'sy.preview_subs_h.1990-01-01_talk.other';
+    const { page, r } = installed({ embeddedTalkLines: lines(2), storage: fakeStorage({ [STORED]: '150', [B]: '90' }) });
+    key(page.byId('preview-subs-resize'), 'ArrowDown');
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), '1');
+    page.env.hash = '#/preview/1990-01-01_talk/other';
+    r.maybeInstallResize();
+    assert.strictEqual(page.css('--preview-subs-scale'), '0.75');
+    assert.strictEqual(page.css('--preview-subs-h'), '90px');
+    runTimers(page, 1000);
+    assert.strictEqual(page.css('--preview-subs-scale'), '0.75');
+  });
+
+  it('a key on a block with nothing stored before it keeps what the key stored', () => {
+    const { page, r } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    key(page.byId('preview-subs-resize'), 'ArrowDown');
+    r.maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    assert.strictEqual(page.css('--preview-subs-h'), '112px');
+  });
+
+  it('the press-time measure takes back the block height it wrote', () => {
+    let page;
+    ({ page } = installed({
+      overlayHeight: 100,
+      embeddedTalkLines: () => { page.preview.style.setProperty('--preview-subs-block-h', '99px'); return 2; },
+    }));
+    press(page.byId('preview-subs-resize'), 300);
+    assert.strictEqual(page.preview.style.getPropertyValue('--preview-subs-block-h'), '');
+    page.preview.style.setProperty('--preview-subs-block-h', '70px');
+    page.winEv.dispatch('pointerup');
+    press(page.byId('preview-subs-resize'), 300);
+    assert.strictEqual(page.preview.style.getPropertyValue('--preview-subs-block-h'), '70px');
+  });
+
+  it('the embedded handle is a sizing handle', () => {
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
+  it('a stored value past the range starts the drag at the range edge and stores only on a move', () => {
+    const { page } = installed({ embeddedTalkLines: lines(2), storage: fakeStorage({ [STORED]: '300' }) });
+    assert.strictEqual(page.css('--preview-subs-h'), MAX960 + 'px');
+    assert.strictEqual(page.css('--preview-subs-scale'), '2.5');
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 310 });
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.storage.getItem(STORED), '300');
+    assert.strictEqual(page.css('--preview-subs-scale'), '2.5');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 250 });
+    page.winEv.dispatch('pointerup');
+    const want = MAX960 - 50 / (0.32 * LA * 2);
+    assert.strictEqual(page.storage.getItem(STORED), String(want));
+    assert.strictEqual(page.css('--preview-subs-h'), want + 'px');
   });
 
   it('a double click forgets the subtitle layout', () => {
@@ -805,6 +1013,57 @@ describe('drag handle: sizing state', () => {
     assert.strictEqual(timer.cleared, true);
     timer.fn(); // a browser that ran it already
     assert.strictEqual(sizing(page), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a key pressed during a drag keeps sizing past the release until its own hold ends', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    press(page.fsHandle, 500);
+    key(page.fsHandle, 'ArrowUp');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), '1');
+    runTimers(page, 1000);
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a key whose measure throws still ends sizing after the hold, and lets the error through', () => {
+    const { page } = fsPage();
+    page.deps.fsTalkBand = () => { throw new Error('measure failed'); };
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    assert.throws(() => key(page.fsHandle, 'ArrowUp'), /measure failed/);
+    assert.strictEqual(page.timers.filter((t) => t.ms === 1000 && !t.cleared).length, 1);
+    runTimers(page, 1000);
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('entering fullscreen within an embedded key\'s hold drops sizing', () => {
+    const { page, r } = fsPage({ embeddedTalkLines: () => 2 });
+    r.maybeInstallResize();
+    key(page.byId('preview-subs-resize'), 'ArrowDown');
+    assert.strictEqual(sizing(page), '1');
+    page.preview.classList.add('fs-mode'); page.observers.mutation[0].cb();
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.timers.filter((t) => t.ms === 1000 && !t.cleared && !t.ran).length, 0,
+      'no hold left to end a later sizing');
+  });
+
+  it('a fullscreen key\'s hold never ends an embedded drag begun after it', () => {
+    const { page, r } = fsPage({ embeddedTalkLines: () => 2 });
+    const mo = page.observers.mutation[0];
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    page.preview.classList.add('fs-mode'); mo.cb();
+    key(page.fsHandle, 'ArrowUp');
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 350 });
+    const applied = page.css('--preview-subs-h');
+    page.timers.filter((t) => t.ms === 1000 && !t.ran).forEach((t) => { t.ran = true; t.fn(); });
+    assert.strictEqual(sizing(page), '1');
+    r.maybeInstallResize();
+    assert.strictEqual(page.css('--preview-subs-h'), applied);
     page.winEv.dispatch('pointerup');
     assert.strictEqual(sizing(page), null);
   });
@@ -990,6 +1249,34 @@ describe('fullscreen subtitle handle', () => {
     press(page.fsHandle, 500);
     page.preview.classList.remove('fs-mode'); mo.cb();
     assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
+  it('leaving fullscreen mid-drag restores and lays out the embedded block', () => {
+    let calls = 0;
+    const { page } = fsPage({
+      embeddedTalkLines: () => { calls++; return 2; },
+      storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '300' }),
+    });
+    const mo = page.observers.mutation[0];
+    page.preview.classList.add('fs-mode'); mo.cb();
+    press(page.fsHandle, 500);
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    assert.ok(calls > 0, 'the embedded block was laid out');
+    assert.strictEqual(page.css('--preview-subs-h'), embeddedValueRange(960).max + 'px');
+  });
+
+  it('a fullscreen drag carried on past the exit lays the embedded block out at each move', () => {
+    let calls = 0;
+    const { page } = fsPage({ embeddedTalkLines: () => { calls++; return 2; } });
+    const mo = page.observers.mutation[0];
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    page.preview.classList.add('fs-mode'); mo.cb();
+    press(page.fsHandle, 500);
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    const atExit = calls;
+    page.winEv.dispatch('pointermove', { clientY: 450 });
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    assert.strictEqual(calls, atExit + 2);
   });
 
   it('leaving fullscreen drops sizing before the embedded layout is re-installed', () => {

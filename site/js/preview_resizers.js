@@ -1,5 +1,5 @@
-// The preview screen's resize handles: player height, embedded subtitle height,
-// and the top edge of the fullscreen subtitle band.
+// The preview screen's resize handles: player height, embedded subtitle letter
+// size, and the top edge of the fullscreen subtitle band.
 //
 // js/preview_resizers_init.js makes the one instance at the top of <body>, before the markup it
 // measures exists — hence start()'s DOMContentLoaded wait, and
@@ -12,6 +12,34 @@ function previewTalkKey(hash) {
   return m ? m[1] + '.' + m[2] : '__default';
 }
 
+// The embedded block's letters from the stored value, as components.css draws
+// them: 0.32px of letter per px of value (38.4px x the scale, value 120 being
+// scale 1), held to what the overlay's width allows but never below 32px for
+// it, so a phone still has 24..32px to choose from.
+const EMBEDDED_LETTER_PER_VALUE = 0.32;
+const EMBEDDED_LETTER_MIN = 24, EMBEDDED_LETTER_MAX = 198;
+function embeddedWidthLetterPx(containerW) {
+  return Math.max(32, (containerW - 48) / 15.3);
+}
+function embeddedLetterPx(value, containerW) {
+  // The scale's own 0.5..4 is value 60..480. Written as 0.32 x value, as a
+  // stored value has always drawn: 38.4 x (value / 120) can land an ulp short.
+  const letters = EMBEDDED_LETTER_PER_VALUE * Math.max(60, Math.min(480, value));
+  return Math.max(EMBEDDED_LETTER_MIN,
+    Math.min(Math.min(letters, embeddedWidthLetterPx(containerW)), EMBEDDED_LETTER_MAX));
+}
+// The values that move the letters: past `max` the width holds them.
+function embeddedValueRange(containerW) {
+  const top = Math.min(EMBEDDED_LETTER_MAX, embeddedWidthLetterPx(containerW)) / EMBEDDED_LETTER_PER_VALUE;
+  return { min: EMBEDDED_LETTER_MIN / EMBEDDED_LETTER_PER_VALUE, max: Math.min(480, top) };
+}
+// The block is `lines` lines tall, so the hand moves its bottom edge by
+// lines x lineAdvance x the letter change: the value follows the hand.
+function embeddedValueForDrag({ startValue, dy, lines, lineAdvance, range }) {
+  const v = startValue + dy / (EMBEDDED_LETTER_PER_VALUE * lineAdvance * lines);
+  return Math.max(range.min, Math.min(range.max, v));
+}
+
 // deps:
 //   document, window — the page; the window gives the pointer, hashchange and
 //     resize events, innerHeight, setTimeout, clearTimeout, getComputedStyle and
@@ -22,11 +50,15 @@ function previewTalkKey(hash) {
 //   t(key) — the i18n message for a key.
 //   fsTalkBand() — the talk's tallest block in lines at the fullscreen band's
 //     current font, 0 with no cues; it also places the size line (app.js).
+//   embeddedTalkLines() — the same for the embedded block at its current
+//     letters, 0 with no cues or untuned; it also writes the block's height
+//     (app.js). Optional.
 function createPreviewResizers(deps) {
   const doc = deps.document;
   const win = deps.window;
   const storage = deps.storage;
   const t = deps.t;
+  const embeddedTalkLines = deps.embeddedTalkLines || (() => 0);
 
   const PREVIEW_PLAYER_MIN = 18, PREVIEW_PLAYER_MAX = 88, PREVIEW_PLAYER_DEF = 54; // vh
   const PREVIEW_SUBS_MIN_PX = 60, PREVIEW_SUBS_MAX_PX = 720, PREVIEW_SUBS_DEF_PX = 120;
@@ -42,6 +74,7 @@ function createPreviewResizers(deps) {
   const CSS_PLAYER_H = '--preview-player-h';
   const CSS_SUBS_H = '--preview-subs-h';
   const CSS_SUBS_SCALE = '--preview-subs-scale';
+  const CSS_BLOCK_H = '--preview-subs-block-h';
 
   function loadNum(k, def, min, max) {
     try {
@@ -62,8 +95,9 @@ function createPreviewResizers(deps) {
   const PREVIEW_SUBS_SCALE_MAX = 4;
   let _lastSubsH = NaN, _lastSubsScale = NaN;
   // `scaleFromPx` is the value the scale is read from when it is not `v`: the
-  // embedded overlay's height is held to what its own width allows, and that
-  // limit must not reach the scale fullscreen and the burn draw with.
+  // embedded value is held to what the overlay's width lets the letters
+  // reach, and that limit must not reach the scale fullscreen and the burn
+  // draw with.
   function applySubsPx(v, scaleFromPx) {
     // "NaNpx" would make the fullscreen band's font-size (which multiplies by
     // the scale) invalid, and it would drop to the inherited size.
@@ -82,16 +116,37 @@ function createPreviewResizers(deps) {
     if (vp && vp.getAttribute('data-subs-tuned') !== '1') vp.setAttribute('data-subs-tuned', '1');
   }
 
-  // The max useful subtitle height is whatever lets the font grow to the
-  // width-limited ceiling — pulling higher just adds whitespace.
-  function computeSubsMaxPx() {
+  // One sizing for both subtitle handles, as there is one attribute: a key's
+  // hold on one handle must not end a press on the other, nor outlast the
+  // layout it was measured in.
+  const heldGrips = new Set();
+  let sizingTimer = null;
+  function setSizing(on) {
+    const vp = doc.getElementById('view-preview');
+    if (!vp) return;
+    if (on) vp.setAttribute('data-subs-sizing', '1');
+    else vp.removeAttribute('data-subs-sizing');
+  }
+  function clearSizingTimer() {
+    if (sizingTimer !== null) { win.clearTimeout(sizingTimer); sizingTimer = null; }
+  }
+  function holdSizing(grip) { clearSizingTimer(); heldGrips.add(grip); setSizing(true); }
+  function releaseSizing(grip) {
+    heldGrips.delete(grip);
+    if (!heldGrips.size && sizingTimer === null) setSizing(false);
+  }
+  function keySizing() { clearSizingTimer(); setSizing(true); }
+  function keySizingDone() {
+    clearSizingTimer();
+    sizingTimer = win.setTimeout(() => { sizingTimer = null; if (!heldGrips.size) setSizing(false); }, SIZING_KEY_HOLD_MS);
+  }
+  function dropSizing() { clearSizingTimer(); setSizing(false); }
+
+  // The values that move the embedded letters. The CSS letters read the
+  // container's width (100cqw); the overlay is 2px narrower, its borders.
+  function embeddedRange() {
     const overlay = doc.getElementById('subtitle-overlay');
-    const w = overlay ? overlay.clientWidth : 960;
-    // width_term = (w - padding 48) / 15.3  (see CSS)
-    const widthFont = Math.max(24, (w - 48) / 15.3);
-    // height_term = h * 0.32 → h = font / 0.32; add padding + small buffer.
-    const h = Math.ceil(widthFont / 0.32) + 40;
-    return clamp(PREVIEW_SUBS_MIN_PX, h, PREVIEW_SUBS_MAX_PX);
+    return embeddedValueRange(overlay && overlay.parentNode ? overlay.parentNode.clientWidth : 960);
   }
 
   // `el` adopts an element already in the markup instead of creating one.
@@ -108,18 +163,8 @@ function createPreviewResizers(deps) {
     t(titleKey).paintAttr(h, 'title');
     h.tabIndex = 0;
     let pid = null, startY = 0, startVal = 0, cur = 0, moved = false;
-    let keyTimer = null;
-    const startSizing = () => {
-      if (!sizing) return;
-      if (keyTimer !== null) { win.clearTimeout(keyTimer); keyTimer = null; }
-      const vp = doc.getElementById('view-preview');
-      if (vp) vp.setAttribute('data-subs-sizing', '1');
-    };
-    const endSizing = () => {
-      if (!sizing) return;
-      const vp = doc.getElementById('view-preview');
-      if (vp) vp.removeAttribute('data-subs-sizing');
-    };
+    const startSizing = () => { if (sizing) holdSizing(h); };
+    const endSizing = () => { if (sizing) releaseSizing(h); };
     h.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       startSizing();
@@ -161,13 +206,16 @@ function createPreviewResizers(deps) {
       // getStart measures the talk; Tab or Space on the focused grip must
       // neither pay for that nor show the size line.
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-      startSizing();
-      const step = (e.shiftKey ? onMove.bigStep : onMove.smallStep) * (upGrows ? -1 : 1);
-      let v = onMove.getStart();
-      v = onMove.clamp(e.key === 'ArrowUp' ? v - step : v + step);
-      onMove.apply(v); onCommit(v); e.preventDefault();
-      if (sizing) {
-        keyTimer = win.setTimeout(() => { keyTimer = null; if (pid === null) endSizing(); }, SIZING_KEY_HOLD_MS);
+      if (sizing) keySizing();
+      // A key has no release, so only the hold can end its sizing: it is set
+      // however the key went.
+      try {
+        const step = (e.shiftKey ? onMove.bigStep : onMove.smallStep) * (upGrows ? -1 : 1);
+        let v = onMove.getStart();
+        v = onMove.clamp(e.key === 'ArrowUp' ? v - step : v + step);
+        onMove.apply(v); onCommit(v); e.preventDefault();
+      } finally {
+        if (sizing) keySizingDone();
       }
     });
     if (onReset) h.addEventListener('dblclick', () => { onReset(); });
@@ -222,7 +270,7 @@ function createPreviewResizers(deps) {
   }
 
   // Fullscreen: the band's top edge is a second handle on the SAME value the
-  // embedded handle stores (a height in px, PREVIEW_SUBS_DEF_PX = 1x), so the
+  // embedded handle stores (px of value, PREVIEW_SUBS_DEF_PX = 1x), so the
   // next visit, the embedded overlay and the burn all read one scale.
   function installFsSubsHandle() {
     const el = doc.getElementById('fs-subs-resize');
@@ -236,23 +284,22 @@ function createPreviewResizers(deps) {
     new win.ResizeObserver(() => {
       container.style.setProperty('--fs-band-h', overlay.offsetHeight + 'px');
     }).observe(overlay);
-    // The drag writes the embedded overlay's height without the embedded
-    // layout's limit, which only that layout can measure. Leaving fullscreen
+    // The drag writes the embedded value without the embedded layout's
+    // limit, which only that layout can measure. Leaving fullscreen
     // re-applies it — a native exit resizes the window and gets there anyway,
     // the CSS-only one does not.
-    // A finger still on the grip when the overlay layout goes (an exit, or the
-    // switch below) gets no pointerup on this handle's terms, so the size line
-    // is dropped here. Only on leaving: an embedded handle sizes outside
-    // fullscreen. It goes first, as the embedded restore must not run under a
-    // sizing that is over. The way back from below drops it too: a below key
-    // hold would otherwise show the overlay's line at a height no press of
-    // that layout has measured.
+    // Sizing measured in one layout means nothing in the next, so every
+    // change of layout drops it — into fullscreen and out, to below and back —
+    // a finger still on a grip included, which gets no pointerup on that
+    // layout's terms. A class change within a layout leaves it: an embedded
+    // handle sizes outside fullscreen. It goes first, as the embedded restore
+    // must not run under a sizing that is over.
     let wasFs = view.classList.contains('fs-mode');
     let wasBelow = wasFs && view.getAttribute('data-fs-layout') === 'below';
     new win.MutationObserver(() => {
       const fs = view.classList.contains('fs-mode');
       const below = fs && isBelow();
-      if (fs ? below || wasBelow : wasFs) view.removeAttribute('data-subs-sizing');
+      if (fs !== wasFs || below || wasBelow) dropSizing();
       if (!fs) maybeInstallResize();
       wasFs = fs;
       wasBelow = below;
@@ -326,7 +373,9 @@ function createPreviewResizers(deps) {
           if (!drag.moved && v === start) return;
           drag.moved = true;
           if (drag.below) applyBelowScale(v);
-          else { applySubsPx(v); deps.fsTalkBand(); }
+          // A drag held through the exit goes on drawing the embedded block,
+          // whose height only a layout of its own follows (a no-op in fullscreen).
+          else { applySubsPx(v); deps.fsTalkBand(); embeddedTalkLines(); }
         },
         clamp: v => drag.below
           ? clamp(drag.range.min, v, drag.range.max)
@@ -410,39 +459,86 @@ function createPreviewResizers(deps) {
     }
 
     if (!doc.getElementById('preview-subs-resize')) {
+      const view = doc.getElementById('view-preview');
+      const root = doc.documentElement.style;
+      const { BURN_GEOMETRY } = fsDragLib();
+      // The handle moves the letters; the block follows at the talk's line
+      // count, held from the press as the slope the value moves at.
+      let drag = null;
+      const beginDrag = () => {
+        const range = embeddedRange();
+        const tuned = !!view && view.getAttribute('data-subs-tuned') === '1';
+        const applied = parseFloat(root.getPropertyValue(CSS_SUBS_H));
+        const start = tuned && isFinite(applied) ? clamp(range.min, applied, range.max) : 100;
+        let measured;
+        if (tuned || !view) measured = embeddedTalkLines();
+        else {
+          // What the block would take once tuned at value 100, the 32px it
+          // draws now. Set and taken back within this handler, so nothing
+          // paints in between: a press that never moves must leave the block
+          // untouched. That includes the gap hold, which the layout releases.
+          const blockH = view.style.getPropertyValue(CSS_BLOCK_H);
+          const holdH = overlay.style.getPropertyValue('height');
+          const holdPrio = overlay.style.getPropertyPriority('height');
+          view.setAttribute('data-subs-tuned', '1');
+          root.setProperty(CSS_SUBS_SCALE, String(100 / PREVIEW_SUBS_DEF_PX));
+          try { measured = embeddedTalkLines(); } finally {
+            view.removeAttribute('data-subs-tuned');
+            root.removeProperty(CSS_SUBS_SCALE);
+            if (blockH) view.style.setProperty(CSS_BLOCK_H, blockH);
+            else view.style.removeProperty(CSS_BLOCK_H);
+            if (holdH) overlay.style.setProperty('height', holdH, holdPrio);
+          }
+        }
+        drag = { start, range, lines: Math.max(1, measured || 0), moved: false };
+        return start;
+      };
       const h = makeDragHandle({
         id: 'preview-subs-resize',
         className: 'preview-subs-resize',
         titleKey: 'preview.resize_subs',
+        sizing: true,
         onMove: {
-          getStart: () => {
-            // The live height, so a first drag starts from what is drawn
-            // even before any CSS var is set.
-            const h = overlay.offsetHeight;
-            const max = computeSubsMaxPx();
-            return clamp(PREVIEW_SUBS_MIN_PX, h || loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, max), max);
+          getStart: beginDrag,
+          compute: (_start, dy) => embeddedValueForDrag({
+            startValue: drag.start, dy, lines: drag.lines, lineAdvance: BURN_GEOMETRY.lineAdvance, range: drag.range,
+          }),
+          // A press that never left its spot must change nothing: applying a
+          // value is what tunes the block.
+          apply: v => {
+            if (!drag.moved && v === drag.start) return;
+            drag.moved = true;
+            // In a gap between cues the render loop holds the box at its last
+            // height with an `important` inline height, which outranks the
+            // block's own until the next cue releases it.
+            overlay.style.removeProperty('height');
+            applySubsPx(v);
+            embeddedTalkLines();
           },
-          compute: (start, dy) => clamp(PREVIEW_SUBS_MIN_PX, start + dy, computeSubsMaxPx()),
-          // In a gap between cues the render loop holds the box at its last
-          // height with an `important` inline height, which outranks the
-          // chosen one until the next cue releases it.
-          apply: v => { overlay.style.removeProperty('height'); applySubsPx(v); },
-          clamp: v => clamp(PREVIEW_SUBS_MIN_PX, v, computeSubsMaxPx()),
+          clamp: v => { const range = embeddedRange(); return clamp(range.min, v, range.max); },
+          // In value px: 12 is 3.84px of letters.
           smallStep: 12, bigStep: 32,
         },
-        onCommit: v => saveNum(keySubs(), v),
+        onCommit: v => { if (drag.moved) saveNum(keySubs(), v); },
         onReset: resetSubsScale,
       });
       overlay.parentNode.insertBefore(h, overlay.nextSibling);
     }
 
-    // Subs only if the user set a height before; otherwise the overlay keeps
-    // its auto height.
+    // Subs only if the user set a size before; otherwise the overlay keeps
+    // its default letters and its auto height.
     applyPlayerVh(loadNum(keyPlayer(), PREVIEW_PLAYER_DEF, PREVIEW_PLAYER_MIN, PREVIEW_PLAYER_MAX));
+    // A grip held through a resize (a phone turned mid-drag) keeps what it
+    // has applied: re-applying the stored value would snap it back, and the
+    // un-tune branch would drop a first drag that has stored nothing yet. Only
+    // a held pointer has: a key stores at once, so after one the restore is
+    // the value it stored, or the next video's own.
+    if (heldGrips.has(doc.getElementById('preview-subs-resize'))) return;
     const savedSubs = (() => { try { return storage.getItem(keySubs()); } catch(_) { return null; } })();
     if (savedSubs != null) {
       const stored = loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, PREVIEW_SUBS_MAX_PX);
-      applySubsPx(Math.min(stored, computeSubsMaxPx()), stored);
+      applySubsPx(Math.min(stored, embeddedRange().max), stored);
+      embeddedTalkLines();
     } else {
       const vp = doc.getElementById('view-preview');
       if (vp) vp.removeAttribute('data-subs-tuned');
@@ -473,5 +569,7 @@ function createPreviewResizers(deps) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { createPreviewResizers, previewTalkKey };
+  module.exports = {
+    createPreviewResizers, previewTalkKey, embeddedLetterPx, embeddedValueRange, embeddedValueForDrag,
+  };
 }

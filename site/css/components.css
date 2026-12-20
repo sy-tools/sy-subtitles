@@ -418,7 +418,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 #subtitle-overlay {
   position: relative; width: 100%; min-height: 60px; padding: 12px 16px;
   background: var(--overlay-bg); color: #fff; font-size: 40px;
-  line-height: 1.4; text-align: center; border-radius: 0 0 4px 4px;
+  text-align: center; border-radius: 0 0 4px 4px;
   /* box-sizing so the JS-pinned height (offsetHeight, a border-box value) is
      interpreted consistently across modes. The hold through gaps is an inline
      `height` with `important` priority (see the render loop): only that beats
@@ -909,11 +909,18 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   font-weight: 500;
 }
 
-/* Subtitle overlay */
+/* Subtitle overlay: the subtitle face and line advance for every viewer,
+   with none of the page's own tracking or feature flags — the settings the
+   talk's line counter (.talk-probe) lays cues out in, so a count it makes is
+   what this block draws. */
 #subtitle-overlay {
-  font-family: var(--f-serif);
+  font-family: var(--f-subtitle);
   font-weight: 400;
-  letter-spacing: -0.005em;
+  line-height: var(--fs-line-advance);
+  letter-spacing: normal;
+  font-feature-settings: normal;
+  font-kerning: normal;
+  text-rendering: geometricPrecision;
   font-size: 32px;
 }
 
@@ -1231,16 +1238,18 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
 /* The line is the edge being moved, so the grip would be a second one. */
 #view-preview.fs-mode:not([data-fs-layout="below"])[data-subs-sizing] .fs-subs-resize::before { opacity: 0; }
 
-/* Tunable subtitle overlay height. By default auto-height, 40px text (24px on
-   mobile). Once the user has dragged the handle (setting --preview-subs-h),
-   the block grows to that height AND the font scales to match. */
+/* The embedded subtitle block. By default it takes each cue's own height, at
+   32px. Once the handle has been used (data-subs-tuned, set
+   by applySubsPx) the handle sets the letter size, and the block holds the
+   height of the talk's tallest cue at that size (--preview-subs-block-h,
+   written by layoutEmbeddedBlock in app.js), so the list under it holds still
+   from cue to cue. */
 #view-preview #subtitle-overlay {
   min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px 16px;
-  /* 40px unless JS has populated the var. */
 }
 /* So the subtitle block can base its font-size off the real available width. */
 #view-preview .player-container { container-type: inline-size; }
@@ -1249,30 +1258,18 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    calc(length/length): a browser without that support would leave the
    fullscreen band's font-size, which multiplies by it, invalid. */
 
-/* Only once a custom height is set do we enable the scaling behavior — in the
-   embedded player only: fullscreen has its own band (below), and this rule
-   would otherwise tie its specificity and win or lose on source order alone. */
+/* Only once the handle has been used — and in the embedded player only:
+   fullscreen has its own band (below), and this rule would otherwise tie its
+   specificity and win or lose on source order alone. */
 #view-preview:not(.fs-mode)[data-subs-tuned="1"] #subtitle-overlay {
-  height: var(--preview-subs-h);
-  overflow: hidden;
-  /* Font sizing is constrained by BOTH block height AND block width.
-     Subtitles wrap across lines, so the width term assumes ~28 chars per
-     line (56 chars total across two lines). Fraunces ≈ 0.55em avg char
-     width → 1em ≈ w / (28 × 0.55) ≈ w / 15.3.
-     The height factor 0.32 leaves vertical room for up to 3 wrapped
-     lines (3 × line-height 1.2 + ~32px padding ≈ block height / 0.32). */
-  font-size: clamp(
-    24px,
-    min(
-      calc(var(--preview-subs-h, 120px) * 0.32),
-      calc((100cqw - 48px) / 15.3)
-    ),
-    198px
-  );
-  line-height: 1.2;
+  min-height: var(--preview-subs-block-h, auto);
+  /* 0.32px of letter per px of the stored value: 38.4px x the scale, value
+     120 being scale 1 (embeddedLetterPx in js/preview_resizers.js is this
+     rule in JS). Held to the width — about 28 characters a line, as
+     1em ~ w / (28 x 0.55) = w / 15.3 — but that cap never goes below 32px,
+     so a phone keeps 24..32px to choose from. */
+  font-size: clamp(24px, min(calc(38.4px * var(--preview-subs-scale, 1)), max(32px, calc((100cqw - 48px) / 15.3))), 198px);
   padding: 16px 24px;
-  white-space: normal;
-  word-wrap: break-word;
 }
 
 /* ==== Sticky top zone in the preview view ====
@@ -1418,10 +1415,10 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   /* Belt-and-braces: a soft shadow keeps letters legible even if the
      gradient ever sits over a near-white frame. */
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);
-  /* In fullscreen the overlay must size from its content — NEVER from the
-     preview-mode resize var, which is sized for the embedded player, not the
-     video. Otherwise a two-line subtitle overflows below the frame. Capped at
-     the frame, as the burned band is. */
+  /* In fullscreen the overlay must size from its content — NEVER from a
+     height set for the embedded player, which is not sized for the video.
+     Otherwise a two-line subtitle overflows below the frame. Capped at the
+     frame, as the burned band is. */
   height: auto !important;
   max-height: var(--fs-video-h);
   overflow: hidden;
@@ -1446,6 +1443,17 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    only places a line may break — the burner's text.split() — never after a
    hyphen or a dash inside a word. */
 #view-preview.fs-mode #subtitle-overlay .fs-word { white-space: nowrap; }
+/* Outside fullscreen a word is an atomic box, so it stays whole while it fits
+   — breaks fall only between boxes — and one wider than the line is held to
+   the line and breaks inside itself rather than spill past the block. The
+   probe that counts the block's lines lays words out the same way. */
+#view-preview:not(.fs-mode) #subtitle-overlay .fs-word,
+#view-preview:not(.fs-mode) .talk-probe:not(.talk-probe--unbroken) .fs-word {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* Fullscreen, subtitles below the video (layoutBelowBand in index.html writes
    every --fs-below-* on #view-preview): the video keeps the screen above the
    band, the band spans the screen under it and leaves the picture alone. Its

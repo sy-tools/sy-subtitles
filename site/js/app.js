@@ -453,6 +453,11 @@ function loadSubtitleLang(lang) {
       s.srtLang = lang;
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
+      // The block's layout is not the SRT's: a fault there must not read as
+      // a failed fetch, nor keep the edit list from rendering.
+      if (s === previewState) {
+        try { layoutEmbeddedBlockIfStale(); } catch (err) { console.error('[SPA] subtitle block layout:', err); }
+      }
       return true;
     })
     .catch(function(err) {
@@ -1563,6 +1568,7 @@ function watchFontFaces() {
       // The size line was counted in the fallback face; a held drag would
       // otherwise keep it there until the next move.
       if (fsSizing()) layoutFsTalkBand();
+      layoutEmbeddedBlockIfStale();
     }, function() {});
   });
 }
@@ -2087,9 +2093,9 @@ function showPreview(talkId, videoSlug, watch) {
     ? (watch.share ? t('fmt.value', { v: watch.title }) : t('page.title_watch', { title: watch.title, page: t('watch.title') }))
     : t('page.title_preview', { title: video ? video.title : videoSlug }));
 
-  // Only the fullscreen band draws in the subtitle face, so nothing else makes
-  // the browser fetch it: load it with the preview, not when fullscreen first
-  // lays a cue out in the fallback.
+  // The browser fetches a face only once some text is drawn in it, and the
+  // subtitle block is empty until the first cue: load it with the preview,
+  // so that cue and the talk's line count are not laid out in the fallback.
   if (document.fonts) {
     var subtitleFace = getComputedStyle(document.documentElement).getPropertyValue('--f-subtitle');
     document.fonts.load('1em ' + subtitleFace).catch(function() {});
@@ -2118,6 +2124,9 @@ function showPreview(talkId, videoSlug, watch) {
     var previewView = document.getElementById('view-preview');
     if (playerSrc) previewView.dataset.provider = video.source.provider;
     else delete previewView.dataset.provider;
+    // The last video's tallest cue is no measure of this one's.
+    previewView.style.removeProperty('--preview-subs-block-h');
+    _embeddedLaidOut = '';
   }
 
   var availLangs = (talk && talk._srtLangs && talk._srtLangs[videoSlug]) || ['uk'];
@@ -2221,6 +2230,9 @@ function showPreview(talkId, videoSlug, watch) {
   // rather than waiting for the 400ms timer, which can lose the race against a
   // slow page load.
   if (window.maybeInstallResize) window.maybeInstallResize();
+  // The watch page's track and a preview with no player are already here, and
+  // no render loop lays the block out.
+  layoutEmbeddedBlockIfStale();
 
   // previewState (video + srtLang) is now set — re-key the sync engine onto
   // this video's SRT target (shared with review-SRT). route()'s own call ran
@@ -2304,10 +2316,11 @@ function showPreview(talkId, videoSlug, watch) {
         overlayEl.style.removeProperty('height');
         if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
       } else {
-        // Embedded: release to the natural content (auto-expand) or the user's
-        // resized height (var) — instant, no transition, per design.
+        // Embedded: release to the natural content (auto-expand) or the
+        // tuned block's height — instant, no transition, per design. In word
+        // boxes too, so it breaks where the talk's line count says it does.
         overlayEl.style.removeProperty('height');
-        overlayEl.textContent = text;
+        fillFullscreenSubtitle(overlayEl, text);
       }
       previewState.lastText = text;
     }
@@ -2776,29 +2789,48 @@ function layOutCues(probe, texts) {
 }
 
 // The talk's words, each cue on one unbroken line at TALK_METRICS_PX: laid
-// out once per talk and font, so a new size needs the browser only for the
-// few cues they leave in doubt (lineCandidates, js/talk_lines.js).
+// out once per cue text and font, so a new size needs the browser only for
+// the few cues they leave in doubt (lineCandidates, js/talk_lines.js), and an
+// edit only for the cue it changed: every keystroke in the edit list recounts
+// a tuned block.
 var TALK_METRICS_PX = 100;
-var _talkMetrics = { key: '', metrics: null };
+var _talkMetrics = { key: '', metrics: null, fonts: null, byText: new Map() };
 function talkCueMetrics(container, texts) {
   var key = fontsLanded + '\n' + texts.join('\n');
   if (_talkMetrics.key === key) return _talkMetrics.metrics;
-  var probe = talkProbe(container, 'talk-metrics', 'talk-probe talk-probe--unbroken');
-  probe.style.fontSize = TALK_METRICS_PX + 'px';
-  var metrics = Array.prototype.map.call(layOutCues(probe, texts), function(cue) {
-    var words = Array.prototype.map.call(cue.querySelectorAll('.fs-word'), function(w) { return w.getBoundingClientRect().width; });
-    var whole = cue.firstChild ? cue.firstChild.getBoundingClientRect().width : 0;
-    var inWords = words.reduce(function(a, b) { return a + b; }, 0);
-    return { words: words, space: words.length > 1 ? (whole - inWords) / (words.length - 1) : 0 };
+  var known = _talkMetrics.fonts === fontsLanded ? _talkMetrics.byText : new Map();
+  var fresh = texts.filter(function(text) { return !known.has(text); });
+  var laid = {};
+  if (fresh.length) {
+    var probe = talkProbe(container, 'talk-metrics', 'talk-probe talk-probe--unbroken');
+    probe.style.fontSize = TALK_METRICS_PX + 'px';
+    Array.prototype.forEach.call(layOutCues(probe, fresh), function(cue, i) {
+      var words = Array.prototype.map.call(cue.querySelectorAll('.fs-word'), function(w) { return w.getBoundingClientRect().width; });
+      var whole = cue.firstChild ? cue.firstChild.getBoundingClientRect().width : 0;
+      var inWords = words.reduce(function(a, b) { return a + b; }, 0);
+      laid[i] = { words: words, space: words.length > 1 ? (whole - inWords) / (words.length - 1) : 0 };
+    });
+    probe.textContent = '';
+  }
+  // Rebuilt from this talk's texts alone, so the store never outgrows one talk.
+  var byText = new Map();
+  fresh.forEach(function(text, i) { byText.set(text, laid[i]); });
+  var metrics = texts.map(function(text) {
+    var m = byText.get(text) || known.get(text);
+    byText.set(text, m);
+    return m;
   });
-  probe.textContent = '';
-  _talkMetrics = { key: key, metrics: metrics };
+  _talkMetrics = { key: key, metrics: metrics, fonts: fontsLanded, byText: byText };
   return metrics;
 }
 
 var _talkLinesCache = { key: '', lines: 0 };
 function measureTalkLines(container, texts, textW, fontPx) {
-  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
+  // The probe's words break differently in and out of fullscreen (the word
+  // box rules in components.css), so a count is only good in the mode it was
+  // made in.
+  var fsMode = container.closest('#view-preview.fs-mode') ? 'f' : 'e';
+  var key = fsMode + textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
   if (_talkLinesCache.key === key) return _talkLinesCache.lines;
   var bounds = lineCandidates(talkCueMetrics(container, texts), fontPx, textW, TALK_METRICS_PX);
   var lines = bounds.floor;
@@ -2925,6 +2957,69 @@ function layoutBelowBandIfStale() {
   _belowLaidOut = key;
   layoutBelowBand();
 }
+
+// --- The embedded subtitle block, once tuned ---
+// Writes --preview-subs-block-h on #view-preview: the talk's tallest cue at
+// the block's own letters, so the list under the video holds still from cue
+// to cue. The render loop never writes it, so it is laid out wherever what it
+// is measured from changes. Returns the talk's line count, which the embedded
+// handle reads as its slope (js/preview_resizers.js, embeddedTalkLines).
+function layoutEmbeddedBlock() {
+  var view = document.getElementById('view-preview');
+  var overlay = document.getElementById('subtitle-overlay');
+  if (!view || !overlay || view.classList.contains('fs-mode') || !overlay.clientWidth) return 0;
+  var texts = view.getAttribute('data-subs-tuned') === '1' ? talkCueTexts() : [];
+  if (!texts.length) { view.style.removeProperty('--preview-subs-block-h'); return 0; }
+  var cs = getComputedStyle(overlay);
+  var font = parseFloat(cs.fontSize);
+  // The unrounded width: clientWidth can round up past the text box, and a
+  // probe wider than the box counts one line short of what a cue takes.
+  var textW = overlay.getBoundingClientRect().width
+    - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+  var lines = measureTalkLines(overlay.parentNode, texts, textW, font);
+  var h = parseFloat(cs.paddingTop) + lines * BURN_GEOMETRY.lineAdvance * font + parseFloat(cs.paddingBottom)
+    + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  view.style.setProperty('--preview-subs-block-h', Math.ceil(h) + 'px');
+  // A gap's hold is the last cue's height, taller than the block once the
+  // block shrinks under it, and only the next cue would let it go: the tuned
+  // block's own height is what a gap holds anyway.
+  overlay.style.removeProperty('height');
+  return lines;
+}
+
+var _embeddedLaidOut = '';
+function layoutEmbeddedBlockIfStale() {
+  var view = document.getElementById('view-preview');
+  var overlay = document.getElementById('subtitle-overlay');
+  // An untouched block has no height of its own: a keystroke in the edit
+  // list must not pay for the talk's count.
+  if (!view || !overlay || view.getAttribute('data-subs-tuned') !== '1') { _embeddedLaidOut = ''; return; }
+  if (view.classList.contains('fs-mode')) return;
+  var key = overlay.clientWidth
+    + '*' + document.documentElement.style.getPropertyValue('--preview-subs-scale') + '#' + fontsLanded
+    + '|' + previewState.talkId + '/' + previewState.videoSlug + '|' + (previewState.srtLang || 'uk')
+    + '|' + talkCueTexts().join('\n');
+  if (key === _embeddedLaidOut) return;
+  _embeddedLaidOut = key;
+  layoutEmbeddedBlock();
+}
+window.addEventListener('resize', layoutEmbeddedBlockIfStale);
+// The block's own width can change with no window resize: a classic scrollbar
+// appearing once the list renders narrows it. Its height changes with every
+// cue, which only the width can make stale.
+function observeEmbeddedBlockWidth() {
+  var overlay = document.getElementById('subtitle-overlay');
+  if (!overlay || !window.ResizeObserver) return;
+  var lastW = -1;
+  new ResizeObserver(function() {
+    if (overlay.clientWidth === lastW) return;
+    lastW = overlay.clientWidth;
+    layoutEmbeddedBlockIfStale();
+  }).observe(overlay);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observeEmbeddedBlockWidth);
+else observeEmbeddedBlockWidth();
 
 // True between the synchronous .fs-mode add and the requestFullscreen
 // promise resolving — used by syncFsMode to avoid clearing our class on
@@ -4070,8 +4165,10 @@ function updateClearBtn() {
   // clear-all, remote merge) — and those edits decide whether the export
   // control may render at all (pending edits wait for the sync), so it is
   // repainted here too. Marker-only changes take the call as well; it is
-  // idempotent and cheap.
+  // idempotent and cheap. So is the tuned embedded block's height, which an
+  // edit can lengthen or shorten.
   updateExportUi();
+  layoutEmbeddedBlockIfStale();
   var btn = document.getElementById('btn-clear-all');
   if (!btn) return;
   var n = 0;

@@ -1469,7 +1469,7 @@ class TestFullscreenMode:
 
     # --- The size line (#fs-subs-max) against the real render loop ---
     # Each drag runs inside one evaluate, as in
-    # test_dragged_box_takes_the_new_height_at_once_in_a_gap: a boot timer
+    # test_dragged_block_takes_the_talks_height_at_once_in_a_gap: a boot timer
     # landing between real mouse steps would otherwise move what is measured.
 
     _DRAG_AND_RELEASE = """() => {
@@ -7504,6 +7504,24 @@ class TestSubtitleOverlaySize:
         # the deterministic signal that ensurePreviewResizers finished.
         page.wait_for_selector("#preview-subs-resize", timeout=10000)
 
+    def test_an_untouched_block_draws_the_cue_in_the_subtitle_face_with_word_boxes(self, server, page):
+        self._goto_preview(server, page)
+        _seek_with_srt(page, 2)
+        r = page.evaluate(
+            """() => { const o = document.getElementById('subtitle-overlay'); const cs = getComputedStyle(o);
+            return {words: [...o.querySelectorAll('.fs-word')].map(w => w.textContent), family: cs.fontFamily,
+                    font: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight), pad: [cs.paddingTop, cs.paddingLeft],
+                    tracking: cs.letterSpacing, text: o.textContent}; }"""
+        )
+        assert r["words"] == ["Перший", "субтитр"]
+        assert r["text"] == "Перший субтитр"
+        # Chromium quotes the family name, Firefox and WebKit do not.
+        assert r["family"].split(",")[0].strip().strip('"') == "SY Subtitle Serif"
+        assert r["font"] == 32
+        assert r["lh"] == pytest.approx(32 * 1.325, abs=0.1)
+        assert r["pad"] == ["12px", "16px"]
+        assert r["tracking"] == "normal"
+
     def test_width_bound_uses_15_3_divisor(self, server, page):
         """The width-bound font is `(cqw - 48px) / 15.3`. On a wide enough
         container the realized font must hit that bound (within rounding)."""
@@ -7512,7 +7530,7 @@ class TestSubtitleOverlaySize:
             """() => {
               const overlay = document.getElementById('subtitle-overlay');
               overlay.textContent = 'Перший субтитр';
-              document.documentElement.style.setProperty('--preview-subs-h', '720px');
+              document.documentElement.style.setProperty('--preview-subs-scale', '4');
               const vp = document.getElementById('view-preview');
               vp.setAttribute('data-subs-tuned', '1');
               const cqw = overlay.parentElement.clientWidth;
@@ -7533,19 +7551,36 @@ class TestSubtitleOverlaySize:
         font_px = page.evaluate(
             """() => {
               const overlay = document.getElementById('subtitle-overlay');
-              document.documentElement.style.setProperty('--preview-subs-h', '60px');
+              document.documentElement.style.setProperty('--preview-subs-scale', '0.5');
               const vp = document.getElementById('view-preview');
               vp.setAttribute('data-subs-tuned', '1');
               return parseFloat(getComputedStyle(overlay).fontSize);
             }"""
         )
-        assert font_px >= 24, f"Subtitle font fell below 24px floor: {font_px}px"
+        assert font_px == 24, f"Subtitle font should sit on the 24px floor: {font_px}px"
+
+    def test_a_tuned_block_is_as_tall_as_the_block_height_property(self, server, page):
+        self._goto_preview(server, page)
+        r = page.evaluate(
+            """() => {
+              const overlay = document.getElementById('subtitle-overlay');
+              const vp = document.getElementById('view-preview');
+              document.documentElement.style.setProperty('--preview-subs-scale', '1');
+              vp.setAttribute('data-subs-tuned', '1');
+              vp.style.setProperty('--preview-subs-block-h', '300px');
+              overlay.style.removeProperty('height');
+              fillFullscreenSubtitle(overlay, 'Так.');
+              return {h: overlay.offsetHeight, scroll: overlay.scrollHeight, client: overlay.clientHeight};
+            }"""
+        )
+        assert r["h"] == 300, r
+        assert r["scroll"] <= r["client"], r
 
     def test_fs_mode_font_follows_subs_handle(self, server, page):
         """Fullscreen overlay must scale with the embedded resize handle:
-        dragging the subs taller in preview should also enlarge fullscreen
-        subtitles. The scale is set by JS (applySubsPx), not derived from
-        --preview-subs-h via CSS calc — so the test must set both vars."""
+        larger letters in preview should also enlarge fullscreen subtitles.
+        The scale is written by JS (applySubsPx) next to the value, not
+        derived from it in CSS — so the test must set both vars."""
         self._goto_preview(server, page)
         result = page.evaluate(
             """() => {
@@ -7650,16 +7685,14 @@ class TestSubtitleOverlaySize:
         which sets --preview-subs-scale via JS) and read the resulting subtitle
         overlay font size.
 
-        The tune and the fullscreen toggle run in ONE evaluate. Two separate
-        evaluates leave an event-loop gap between them, and the preview boot's
-        pending `setTimeout(maybeInstallResize, 50)` chain could fire in that
-        gap — still in EMBEDDED mode — re-applying the just-persisted height
-        through computeSubsMaxPx's narrow embedded clamp (~115px on this
-        layout), silently shrinking the scale the probe just set; entering
-        fullscreen then locked the shrunken value in (maybeInstallResize is
-        gated on `!fs-mode`), the long-standing `big=59.6 < baseline=64`
-        flake. With no gap the stray timer can only fire after .fs-mode is on,
-        where it is gated out."""
+        The tune and the fullscreen toggle run in ONE evaluate, so the preview
+        boot's pending `setTimeout(maybeInstallResize, 50)` chain cannot fire
+        between them in EMBEDDED mode. It once re-applied the just-persisted
+        value through the embedded width limit and shrank the scale with it,
+        the `big=59.6 < baseline=64` flake. The restore now reads the scale
+        from the stored value (applySubsPx's second argument); with no gap the
+        probe does not depend on that either, as maybeInstallResize is gated
+        on `!fs-mode`."""
         if drag_to_h is not None:
             page.evaluate(
                 f"(h) => {{ const setHandle = {self._SET_HANDLE_JS}; setHandle(h); SPA.toggleFullscreen(); }}",
@@ -7825,14 +7858,14 @@ class TestSubtitleOverlaySize:
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4] clamp"
 
-    def test_dragged_box_takes_the_new_height_at_once_in_a_gap(self, server, page):
+    def test_dragged_block_takes_the_talks_height_at_once_in_a_gap(self, server, page):
         """Paused before the first cue, the render loop holds the empty box at
         its last height (inline `height` !important). Dragging the handle must
-        show the new height right away, not at the next cue.
+        show the talk's height right away, not at the next cue.
 
-        The drag runs in ONE evaluate: with real mouse steps the boot's 400ms
-        maybeInstallResize fallback could land between the last move and the
-        release, before anything is stored, and untune the box mid-drag."""
+        The drag runs in ONE evaluate: the boot's 400ms maybeInstallResize
+        fallback no longer untunes a held drag (it skips the restore while a
+        grip is held), but one evaluate keeps what is measured free of it."""
         self._goto_preview(server, page)
         page.wait_for_function(
             "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
@@ -7850,14 +7883,47 @@ class TestSubtitleOverlaySize:
               return {
                 before,
                 h: overlay.offsetHeight,
-                chosen: parseFloat(document.documentElement.style.getPropertyValue('--preview-subs-h')),
+                block: parseFloat(document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h')),
               };
             }"""
         )
-        assert result["chosen"] > result["before"], f"drag did not choose a taller box: {result}"
-        assert result["h"] == result["chosen"], (
-            f"box stayed {result['h']}px after the drag chose {result['chosen']}px (was {result['before']}px)"
+        assert result["h"] > result["before"], f"drag did not grow the block: {result}"
+        assert abs(result["h"] - result["block"]) <= 1, (
+            f"box stayed {result['h']}px after the drag laid the block out at {result['block']}px"
         )
+
+    def test_a_bare_press_keeps_the_gap_hold_of_an_untouched_block(self, server, page):
+        """The press measures what the block would take once tuned, and that
+        layout releases the gap's inline height. A press that never moves (a
+        click, a tap, half a double click) must leave the box as it was, or
+        the list under it jumps until the next cue."""
+        self._goto_preview(server, page)
+        page.wait_for_function(
+            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
+            timeout=10000,
+        )
+        result = page.evaluate(
+            """() => {
+              const overlay = document.getElementById('subtitle-overlay');
+              const handle = document.getElementById('preview-subs-resize');
+              const state = () => ({
+                pin: overlay.style.getPropertyValue('height'),
+                prio: overlay.style.getPropertyPriority('height'),
+                h: overlay.offsetHeight,
+              });
+              const before = state();
+              const ptr = (type) => new PointerEvent(type, { button: 0, clientY: 500, pointerId: 1, bubbles: true });
+              handle.dispatchEvent(ptr('pointerdown'));
+              window.dispatchEvent(ptr('pointerup'));
+              return {
+                before,
+                after: state(),
+                tuned: document.getElementById('view-preview').getAttribute('data-subs-tuned'),
+              };
+            }"""
+        )
+        assert result["tuned"] is None, f"a bare press tuned the block: {result}"
+        assert result["after"] == result["before"], f"a bare press moved the gap hold: {result}"
 
     def test_handle_double_click_resets_scale_and_tuned(self, server, page):
         """Double-clicking the handle triggers onReset, which must wipe
@@ -7880,9 +7946,9 @@ class TestSubtitleOverlaySize:
             f"Test setup failed — drag didn't tune the overlay: {before}"
         )
         handle.dblclick()
-        # --preview-subs-h falls back to its :root default (120px) after
-        # removeProperty, that's by design — only data-subs-tuned and the
-        # scale var are user-set state we need to wipe.
+        # --preview-subs-h has no default: no CSS reads it, it only records the
+        # applied value. data-subs-tuned and the scale var are the user-set
+        # state a reset must wipe.
         after = page.evaluate(
             """() => ({
               tuned: document.getElementById('view-preview').getAttribute('data-subs-tuned'),
@@ -7921,6 +7987,60 @@ class TestSubtitleOverlaySize:
         assert result["scale"] != "", f"Reload didn't re-apply --preview-subs-scale via applySubsPx: {result}"
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4]"
+        # Any path may have laid it out first: the restore, the font or the cues.
+        page.wait_for_function(
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h') !== ''"
+        )
+        block = page.evaluate(
+            """() => ({
+              prop: parseFloat(document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h')),
+              drawn: document.getElementById('subtitle-overlay').offsetHeight,
+            })"""
+        )
+        assert block["prop"] == pytest.approx(block["drawn"], abs=1), block
+
+    @pytest.mark.parametrize("mode", ["edit", "marker"])
+    def test_cues_landing_after_the_restore_lay_the_tuned_block_out(self, server, page, mode):
+        """On a slow connection the SRT lands after the restore, the resizer
+        timer and the font have all run on no cues: the render loop never
+        writes the block's height, so the cues' arrival is what must."""
+        page.add_init_script("localStorage.setItem('sy.preview_subs_h.2001-01-01_Test-Talk.Test-Video', '150')")
+        held = []
+        page.route("**/raw.githubusercontent.com/**/uk.srt", lambda route: held.append(route))
+        self._goto_preview(server, page)
+        if mode == "marker":
+            page.click('.preview-mode-toggle [data-mode="marker"]')
+        page.evaluate("() => document.fonts.load('32px \"SY Subtitle Serif\"', 'Яґ').then(() => document.fonts.ready)")
+        # Past the resizers' 400 ms timer, so nothing but the cues is left.
+        page.wait_for_timeout(600)
+        before = page.evaluate(
+            """() => ({tuned: document.getElementById('view-preview').getAttribute('data-subs-tuned'),
+                      prop: document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h'),
+                      cues: (previewState.subtitles || []).length})"""
+        )
+        assert held, "the SRT request was never made"
+        assert before == {"tuned": "1", "prop": "", "cues": 0}, before
+        for route in held:
+            route.fulfill(status=200, content_type="text/plain", body=SAMPLE_SRT)
+        subtitles_loaded(page)
+        page.wait_for_function(
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h') !== ''"
+        )
+
+    def test_a_block_layout_that_throws_is_not_an_srt_failure(self, server, page):
+        """The cues landed; a fault in laying out the block under them must not
+        report the SRT as failed, nor keep the edit list from rendering."""
+        self._goto_preview(server, page)
+        self._wait_for_handle(page)
+        result = page.evaluate(
+            """async () => {
+              window.layoutEmbeddedBlockIfStale = () => { throw new Error('layout'); };
+              const ok = await loadSubtitleLang(previewState.srtLang || 'uk');
+              return {ok, overlay: document.getElementById('subtitle-overlay').textContent};
+            }"""
+        )
+        assert result["ok"] is True, result
+        assert "error" not in result["overlay"].lower() and "could not" not in result["overlay"].lower(), result
 
     def test_fs_mode_font_cap_holds_on_short_viewport(self, server, page):
         """The burn's ceiling (FONT_RATIO_MAX of the video height) must pin
