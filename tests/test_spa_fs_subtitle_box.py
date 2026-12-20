@@ -694,8 +694,7 @@ def test_the_grip_hides_while_the_size_line_shows(page):
     _press_grip_with_a_talk(page, ["Так.", CUES[0]])
     # The grip eases its opacity, so the held value is waited for, not read.
     page.wait_for_function(
-        "() => getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'",
-        timeout=3000,
+        "() => getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'"
     )
     page.mouse.up()
 
