@@ -80,6 +80,19 @@ describe('lineCandidates', () => {
     assert.deepStrictEqual(r.candidates, [0]);
   });
 
+  it('a cue holding a word wider than the line is always laid out for real', () => {
+    // The embedded block breaks such a word inside itself, so the greedy
+    // count over whole words can say one line where the browser draws more.
+    const metrics = [{ words: [500], space: 10 }, { words: [100, 100], space: 10 }];
+    const r = T.lineCandidates(metrics, 100, 400, 100);
+    assert.strictEqual(r.floor, 1);
+    assert.deepStrictEqual(r.candidates, [0]);
+  });
+
+  it('a word that fits stays out of the candidates as before', () => {
+    assert.deepStrictEqual(T.lineCandidates([{ words: [390], space: 10 }], 100, 1000, 100).candidates, []);
+  });
+
   it('gives the most lines of the talk, whatever the true widths within the slack', () => {
     // A cheap deterministic generator: the property must hold for every talk,
     // not for the one a seed happened to draw.

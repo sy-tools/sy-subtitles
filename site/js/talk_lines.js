@@ -46,12 +46,17 @@
         cue.words.map(function (w) { return w * k * (1 + grow * WIDTH_SLACK); }),
         Math.max(0, cue.space + grow * slackSpace) * k, textW);
     };
+    var overWide = function (cue) {
+      return cue.words.some(function (w) { return w * k * (1 + WIDTH_SLACK) > textW; });
+    };
     var floor = 1, most = [];
     for (var i = 0; i < metrics.length; i++) {
       var cue = metrics[i];
+      // A word wider than the line breaks inside itself wherever a layout lets
+      // it, which no count over whole words sees: only the browser can say.
       if (!cue.words.length) { most.push(Infinity); continue; }
       floor = Math.max(floor, wrapped(cue, -1));
-      most.push(wrapped(cue, 1));
+      most.push(overWide(cue) ? Infinity : wrapped(cue, 1));
     }
     var candidates = [];
     for (var j = 0; j < most.length; j++) if (most[j] > floor) candidates.push(j);
