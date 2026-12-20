@@ -766,6 +766,15 @@ describe('Theme: CSS variable completeness', () => {
     }
   });
 
+  it('only the embedded block lets an over-wide word break inside itself', () => {
+    var rules = components.replace(/\/\*[\s\S]*?\*\//g, '');
+    var sels = (rules.match(/[^{}]*\{[^{}]*overflow-wrap:\s*anywhere[^{}]*\}/g) || [])
+      .filter(s => s.split('{')[0].includes('.fs-word'));
+    assert.ok(sels.length > 0, 'expected an overflow-wrap: anywhere word rule');
+    for (var s of sels) for (var one of s.split('{')[0].split(','))
+      assert.ok(one.includes(':not(.fs-mode)'), 'must exclude fullscreen: ' + one.trim());
+  });
+
   it('light palette (warm paper) is the :root default', () => {
     assert.ok(/--bg:\s*#FAF6EE/.test(css), 'light --bg (#FAF6EE) missing');
     assert.ok(/--fg:\s*#221E18/.test(css), 'light --fg (#221E18) missing');

@@ -7504,6 +7504,23 @@ class TestSubtitleOverlaySize:
         # the deterministic signal that ensurePreviewResizers finished.
         page.wait_for_selector("#preview-subs-resize", timeout=10000)
 
+    def test_an_untouched_block_draws_the_cue_in_the_subtitle_face_with_word_boxes(self, server, page):
+        self._goto_preview(server, page)
+        _seek_with_srt(page, 2)
+        r = page.evaluate(
+            """() => { const o = document.getElementById('subtitle-overlay'); const cs = getComputedStyle(o);
+            return {words: [...o.querySelectorAll('.fs-word')].map(w => w.textContent), family: cs.fontFamily,
+                    font: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight), pad: [cs.paddingTop, cs.paddingLeft],
+                    tracking: cs.letterSpacing, text: o.textContent}; }"""
+        )
+        assert r["words"] == ["Перший", "субтитр"]
+        assert r["text"] == "Перший субтитр"
+        assert r["family"].startswith('"SY Subtitle Serif"')
+        assert r["font"] == 32
+        assert r["lh"] == pytest.approx(32 * 1.325, abs=0.1)
+        assert r["pad"] == ["12px", "16px"]
+        assert r["tracking"] == "normal"
+
     def test_width_bound_uses_15_3_divisor(self, server, page):
         """The width-bound font is `(cqw - 48px) / 15.3`. On a wide enough
         container the realized font must hit that bound (within rounding)."""

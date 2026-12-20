@@ -2087,9 +2087,9 @@ function showPreview(talkId, videoSlug, watch) {
     ? (watch.share ? t('fmt.value', { v: watch.title }) : t('page.title_watch', { title: watch.title, page: t('watch.title') }))
     : t('page.title_preview', { title: video ? video.title : videoSlug }));
 
-  // Only the fullscreen band draws in the subtitle face, so nothing else makes
-  // the browser fetch it: load it with the preview, not when fullscreen first
-  // lays a cue out in the fallback.
+  // The browser fetches a face only once some text is drawn in it, and the
+  // subtitle block is empty until the first cue: load it with the preview,
+  // so that cue and the talk's line count are not laid out in the fallback.
   if (document.fonts) {
     var subtitleFace = getComputedStyle(document.documentElement).getPropertyValue('--f-subtitle');
     document.fonts.load('1em ' + subtitleFace).catch(function() {});
@@ -2304,10 +2304,11 @@ function showPreview(talkId, videoSlug, watch) {
         overlayEl.style.removeProperty('height');
         if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
       } else {
-        // Embedded: release to the natural content (auto-expand) or the user's
-        // resized height (var) — instant, no transition, per design.
+        // Embedded: release to the natural content (auto-expand) or the
+        // tuned block's height — instant, no transition, per design. In word
+        // boxes too, so it breaks where the talk's line count says it does.
         overlayEl.style.removeProperty('height');
-        overlayEl.textContent = text;
+        fillFullscreenSubtitle(overlayEl, text);
       }
       previewState.lastText = text;
     }
@@ -2798,7 +2799,11 @@ function talkCueMetrics(container, texts) {
 
 var _talkLinesCache = { key: '', lines: 0 };
 function measureTalkLines(container, texts, textW, fontPx) {
-  var key = textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
+  // The probe's words break differently in and out of fullscreen (the word
+  // box rules in components.css), so a count is only good in the mode it was
+  // made in.
+  var fsMode = container.closest('#view-preview.fs-mode') ? 'f' : 'e';
+  var key = fsMode + textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
   if (_talkLinesCache.key === key) return _talkLinesCache.lines;
   var bounds = lineCandidates(talkCueMetrics(container, texts), fontPx, textW, TALK_METRICS_PX);
   var lines = bounds.floor;

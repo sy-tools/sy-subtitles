@@ -418,7 +418,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 #subtitle-overlay {
   position: relative; width: 100%; min-height: 60px; padding: 12px 16px;
   background: var(--overlay-bg); color: #fff; font-size: 40px;
-  line-height: 1.4; text-align: center; border-radius: 0 0 4px 4px;
+  text-align: center; border-radius: 0 0 4px 4px;
   /* box-sizing so the JS-pinned height (offsetHeight, a border-box value) is
      interpreted consistently across modes. The hold through gaps is an inline
      `height` with `important` priority (see the render loop): only that beats
@@ -909,11 +909,18 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   font-weight: 500;
 }
 
-/* Subtitle overlay */
+/* Subtitle overlay: the subtitle face and line advance for every viewer,
+   with none of the page's own tracking or feature flags — the settings the
+   talk's line counter (.talk-probe) lays cues out in, so a count it makes is
+   what this block draws. */
 #subtitle-overlay {
-  font-family: var(--f-serif);
+  font-family: var(--f-subtitle);
   font-weight: 400;
-  letter-spacing: -0.005em;
+  line-height: var(--fs-line-advance);
+  letter-spacing: normal;
+  font-feature-settings: normal;
+  font-kerning: normal;
+  text-rendering: geometricPrecision;
   font-size: 32px;
 }
 
@@ -1446,6 +1453,17 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    only places a line may break — the burner's text.split() — never after a
    hyphen or a dash inside a word. */
 #view-preview.fs-mode #subtitle-overlay .fs-word { white-space: nowrap; }
+/* Outside fullscreen a word is an atomic box, so it stays whole while it fits
+   — breaks fall only between boxes — and one wider than the line is held to
+   the line and breaks inside itself rather than spill past the block. The
+   probe that counts the block's lines lays words out the same way. */
+#view-preview:not(.fs-mode) #subtitle-overlay .fs-word,
+#view-preview:not(.fs-mode) .talk-probe:not(.talk-probe--unbroken) .fs-word {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* Fullscreen, subtitles below the video (layoutBelowBand in index.html writes
    every --fs-below-* on #view-preview): the video keeps the screen above the
    band, the band spans the screen under it and leaves the picture alone. Its
