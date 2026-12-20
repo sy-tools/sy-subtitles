@@ -7515,7 +7515,8 @@ class TestSubtitleOverlaySize:
         )
         assert r["words"] == ["Перший", "субтитр"]
         assert r["text"] == "Перший субтитр"
-        assert r["family"].startswith('"SY Subtitle Serif"')
+        # Chromium quotes the family name, Firefox and WebKit do not.
+        assert r["family"].split(",")[0].strip().strip('"') == "SY Subtitle Serif"
         assert r["font"] == 32
         assert r["lh"] == pytest.approx(32 * 1.325, abs=0.1)
         assert r["pad"] == ["12px", "16px"]
