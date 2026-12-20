@@ -7987,8 +7987,7 @@ class TestSubtitleOverlaySize:
         assert result["scale"] != "", f"Reload didn't re-apply --preview-subs-scale via applySubsPx: {result}"
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4]"
-        # The render loop never writes the block's height: cues landing from
-        # loadSubtitleLang must lay it out on their own.
+        # Any path may have laid it out first: the restore, the font or the cues.
         page.wait_for_function(
             "() => document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h') !== ''"
         )
@@ -7999,6 +7998,34 @@ class TestSubtitleOverlaySize:
             })"""
         )
         assert block["prop"] == pytest.approx(block["drawn"], abs=1), block
+
+    @pytest.mark.parametrize("mode", ["edit", "marker"])
+    def test_cues_landing_after_the_restore_lay_the_tuned_block_out(self, server, page, mode):
+        """On a slow connection the SRT lands after the restore, the resizer
+        timer and the font have all run on no cues: the render loop never
+        writes the block's height, so the cues' arrival is what must."""
+        page.add_init_script("localStorage.setItem('sy.preview_subs_h.2001-01-01_Test-Talk.Test-Video', '150')")
+        held = []
+        page.route("**/raw.githubusercontent.com/**/uk.srt", lambda route: held.append(route))
+        self._goto_preview(server, page)
+        if mode == "marker":
+            page.click('.preview-mode-toggle [data-mode="marker"]')
+        page.evaluate("() => document.fonts.load('32px \"SY Subtitle Serif\"', 'Яґ').then(() => document.fonts.ready)")
+        # Past the resizers' 400 ms timer, so nothing but the cues is left.
+        page.wait_for_timeout(600)
+        before = page.evaluate(
+            """() => ({tuned: document.getElementById('view-preview').getAttribute('data-subs-tuned'),
+                      prop: document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h'),
+                      cues: (previewState.subtitles || []).length})"""
+        )
+        assert held, "the SRT request was never made"
+        assert before == {"tuned": "1", "prop": "", "cues": 0}, before
+        for route in held:
+            route.fulfill(status=200, content_type="text/plain", body=SAMPLE_SRT)
+        subtitles_loaded(page)
+        page.wait_for_function(
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h') !== ''"
+        )
 
     def test_a_block_layout_that_throws_is_not_an_srt_failure(self, server, page):
         """The cues landed; a fault in laying out the block under them must not
