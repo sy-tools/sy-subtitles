@@ -8000,6 +8000,21 @@ class TestSubtitleOverlaySize:
         )
         assert block["prop"] == pytest.approx(block["drawn"], abs=1), block
 
+    def test_a_block_layout_that_throws_is_not_an_srt_failure(self, server, page):
+        """The cues landed; a fault in laying out the block under them must not
+        report the SRT as failed, nor keep the edit list from rendering."""
+        self._goto_preview(server, page)
+        self._wait_for_handle(page)
+        result = page.evaluate(
+            """async () => {
+              window.layoutEmbeddedBlockIfStale = () => { throw new Error('layout'); };
+              const ok = await loadSubtitleLang(previewState.srtLang || 'uk');
+              return {ok, overlay: document.getElementById('subtitle-overlay').textContent};
+            }"""
+        )
+        assert result["ok"] is True, result
+        assert "error" not in result["overlay"].lower() and "could not" not in result["overlay"].lower(), result
+
     def test_fs_mode_font_cap_holds_on_short_viewport(self, server, page):
         """The burn's ceiling (FONT_RATIO_MAX of the video height) must pin
         the fs-mode font even with the handle dragged to its largest

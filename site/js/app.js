@@ -453,7 +453,11 @@ function loadSubtitleLang(lang) {
       s.srtLang = lang;
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
-      if (s === previewState) layoutEmbeddedBlockIfStale();
+      // The block's layout is not the SRT's: a fault there must not read as
+      // a failed fetch, nor keep the edit list from rendering.
+      if (s === previewState) {
+        try { layoutEmbeddedBlockIfStale(); } catch (err) { console.error('[SPA] subtitle block layout:', err); }
+      }
       return true;
     })
     .catch(function(err) {
