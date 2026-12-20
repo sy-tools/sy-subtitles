@@ -145,3 +145,10 @@ def test_every_section_ships_open():
     # their section is folded).
     closed = [s.attrs.get("id") for s in _sections() if "open" not in s.attrs]
     assert not closed, f"sections folded in the source: {closed}"
+
+
+def test_the_fullscreen_size_line_has_its_catalog_entry():
+    section = _one((s for s in _sections() if s.attrs.get("id") == "fullscreen-size-line"), "#fullscreen-size-line")
+    assert any("fs-subs-max" in n.classes for n in section.descendants()), (
+        "the size line's section shows no .fs-subs-max rendered by the real CSS"
+    )
