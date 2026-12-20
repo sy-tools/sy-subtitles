@@ -337,3 +337,18 @@ def test_the_drawn_letters_are_what_the_js_twin_says(page, vw, stored):  # noqa:
         stored,
     )
     assert got["drawn"] == pytest.approx(got["twin"], abs=0.02), got
+
+
+@pytest.mark.parametrize("vw", [1280, pytest.param(390, marks=pytest.mark.mobile)])
+def test_the_handle_tops_out_where_the_drawn_letters_stop_growing(page, vw):  # noqa: F811
+    _embedded(page, vw, 800, "1000")
+    got = page.evaluate(
+        """() => {
+            const container = document.querySelector('#view-preview .player-container');
+            return {
+                applied: parseFloat(document.documentElement.style.getPropertyValue('--preview-subs-h')),
+                top: embeddedValueRange(container.getBoundingClientRect().width).max,
+            };
+        }"""
+    )
+    assert got["applied"] == pytest.approx(got["top"], abs=1e-6), got

@@ -109,11 +109,15 @@ function fakePage(opts = {}) {
   const root = fakeEl(page, { tagName: 'HTML' });
   const body = fakeEl(page, { tagName: 'BODY' });
   const preview = opts.withPreview === false ? null : fakeEl(page, { id: 'view-preview' });
-  const container = fakeEl(page, { id: 'player-container' });
+  const overlayWidth = opts.overlayWidth === undefined ? 960 : opts.overlayWidth;
+  const container = fakeEl(page, {
+    id: 'player-container',
+    clientWidth: opts.containerWidth === undefined ? overlayWidth : opts.containerWidth,
+  });
   const wrap = fakeEl(page, { className: 'video-wrap' });
   const overlay = fakeEl(page, {
     id: 'subtitle-overlay',
-    clientWidth: opts.overlayWidth === undefined ? 960 : opts.overlayWidth,
+    clientWidth: overlayWidth,
     offsetHeight: opts.overlayHeight === undefined ? 100 : opts.overlayHeight,
     computedFontSize: '40px',
   });
@@ -603,6 +607,11 @@ describe('stored subtitle size', () => {
     assert.strictEqual(at(0), '100px');
     assert.strictEqual(at(1920), '382.35294117647055px');
     assert.strictEqual(at(4000), '480px');
+  });
+
+  it('the value limit is taken at the container width the CSS letters read, not the bordered overlay', () => {
+    const { page } = installed({ overlayWidth: 958, containerWidth: 960, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '1000' }) });
+    assert.strictEqual(page.css('--preview-subs-h'), embeddedValueRange(960).max + 'px');
   });
 });
 

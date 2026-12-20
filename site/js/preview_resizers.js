@@ -142,10 +142,11 @@ function createPreviewResizers(deps) {
   }
   function dropSizing() { clearSizingTimer(); setSizing(false); }
 
-  // The values that move the embedded letters at the overlay's width.
+  // The values that move the embedded letters. The CSS letters read the
+  // container's width (100cqw); the overlay is 2px narrower, its borders.
   function embeddedRange() {
     const overlay = doc.getElementById('subtitle-overlay');
-    return embeddedValueRange(overlay ? overlay.clientWidth : 960);
+    return embeddedValueRange(overlay && overlay.parentNode ? overlay.parentNode.clientWidth : 960);
   }
 
   // `el` adopts an element already in the markup instead of creating one.
