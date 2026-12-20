@@ -74,6 +74,7 @@ function createPreviewResizers(deps) {
   const CSS_PLAYER_H = '--preview-player-h';
   const CSS_SUBS_H = '--preview-subs-h';
   const CSS_SUBS_SCALE = '--preview-subs-scale';
+  const CSS_BLOCK_H = '--preview-subs-block-h';
 
   function loadNum(k, def, min, max) {
     try {
@@ -114,6 +115,32 @@ function createPreviewResizers(deps) {
     if (vp && vp.getAttribute('data-subs-tuned') !== '1') vp.setAttribute('data-subs-tuned', '1');
   }
 
+  // One sizing for both subtitle handles, as there is one attribute: a key's
+  // hold on one handle must not end a press on the other, nor outlast the
+  // layout it was measured in.
+  const heldGrips = new Set();
+  let sizingTimer = null;
+  function setSizing(on) {
+    const vp = doc.getElementById('view-preview');
+    if (!vp) return;
+    if (on) vp.setAttribute('data-subs-sizing', '1');
+    else vp.removeAttribute('data-subs-sizing');
+  }
+  function clearSizingTimer() {
+    if (sizingTimer !== null) { win.clearTimeout(sizingTimer); sizingTimer = null; }
+  }
+  function holdSizing(grip) { clearSizingTimer(); heldGrips.add(grip); setSizing(true); }
+  function releaseSizing(grip) {
+    heldGrips.delete(grip);
+    if (!heldGrips.size && sizingTimer === null) setSizing(false);
+  }
+  function keySizing() { clearSizingTimer(); setSizing(true); }
+  function keySizingDone() {
+    clearSizingTimer();
+    sizingTimer = win.setTimeout(() => { sizingTimer = null; if (!heldGrips.size) setSizing(false); }, SIZING_KEY_HOLD_MS);
+  }
+  function dropSizing() { clearSizingTimer(); setSizing(false); }
+
   // The values that move the embedded letters at the overlay's width.
   function embeddedRange() {
     const overlay = doc.getElementById('subtitle-overlay');
@@ -134,18 +161,8 @@ function createPreviewResizers(deps) {
     t(titleKey).paintAttr(h, 'title');
     h.tabIndex = 0;
     let pid = null, startY = 0, startVal = 0, cur = 0, moved = false;
-    let keyTimer = null;
-    const startSizing = () => {
-      if (!sizing) return;
-      if (keyTimer !== null) { win.clearTimeout(keyTimer); keyTimer = null; }
-      const vp = doc.getElementById('view-preview');
-      if (vp) vp.setAttribute('data-subs-sizing', '1');
-    };
-    const endSizing = () => {
-      if (!sizing) return;
-      const vp = doc.getElementById('view-preview');
-      if (vp) vp.removeAttribute('data-subs-sizing');
-    };
+    const startSizing = () => { if (sizing) holdSizing(h); };
+    const endSizing = () => { if (sizing) releaseSizing(h); };
     h.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       startSizing();
@@ -187,13 +204,16 @@ function createPreviewResizers(deps) {
       // getStart measures the talk; Tab or Space on the focused grip must
       // neither pay for that nor show the size line.
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-      startSizing();
-      const step = (e.shiftKey ? onMove.bigStep : onMove.smallStep) * (upGrows ? -1 : 1);
-      let v = onMove.getStart();
-      v = onMove.clamp(e.key === 'ArrowUp' ? v - step : v + step);
-      onMove.apply(v); onCommit(v); e.preventDefault();
-      if (sizing) {
-        keyTimer = win.setTimeout(() => { keyTimer = null; if (pid === null) endSizing(); }, SIZING_KEY_HOLD_MS);
+      if (sizing) keySizing();
+      // A key has no release, so only the hold can end its sizing: it is set
+      // however the key went.
+      try {
+        const step = (e.shiftKey ? onMove.bigStep : onMove.smallStep) * (upGrows ? -1 : 1);
+        let v = onMove.getStart();
+        v = onMove.clamp(e.key === 'ArrowUp' ? v - step : v + step);
+        onMove.apply(v); onCommit(v); e.preventDefault();
+      } finally {
+        if (sizing) keySizingDone();
       }
     });
     if (onReset) h.addEventListener('dblclick', () => { onReset(); });
@@ -266,19 +286,18 @@ function createPreviewResizers(deps) {
     // layout's limit, which only that layout can measure. Leaving fullscreen
     // re-applies it — a native exit resizes the window and gets there anyway,
     // the CSS-only one does not.
-    // A finger still on the grip when the overlay layout goes (an exit, or the
-    // switch below) gets no pointerup on this handle's terms, so the size line
-    // is dropped here. Only on leaving: an embedded handle sizes outside
-    // fullscreen. It goes first, as the embedded restore must not run under a
-    // sizing that is over. The way back from below drops it too: a below key
-    // hold would otherwise show the overlay's line at a height no press of
-    // that layout has measured.
+    // Sizing measured in one layout means nothing in the next, so every
+    // change of layout drops it — into fullscreen and out, to below and back —
+    // a finger still on a grip included, which gets no pointerup on that
+    // layout's terms. A class change within a layout leaves it: an embedded
+    // handle sizes outside fullscreen. It goes first, as the embedded restore
+    // must not run under a sizing that is over.
     let wasFs = view.classList.contains('fs-mode');
     let wasBelow = wasFs && view.getAttribute('data-fs-layout') === 'below';
     new win.MutationObserver(() => {
       const fs = view.classList.contains('fs-mode');
       const below = fs && isBelow();
-      if (fs ? below || wasBelow : wasFs) view.removeAttribute('data-subs-sizing');
+      if (fs !== wasFs || below || wasBelow) dropSizing();
       if (!fs) maybeInstallResize();
       wasFs = fs;
       wasBelow = below;
@@ -352,7 +371,9 @@ function createPreviewResizers(deps) {
           if (!drag.moved && v === start) return;
           drag.moved = true;
           if (drag.below) applyBelowScale(v);
-          else { applySubsPx(v); deps.fsTalkBand(); }
+          // A drag held through the exit goes on drawing the embedded block,
+          // whose height only a layout of its own follows (a no-op in fullscreen).
+          else { applySubsPx(v); deps.fsTalkBand(); embeddedTalkLines(); }
         },
         clamp: v => drag.below
           ? clamp(drag.range.min, v, drag.range.max)
@@ -454,11 +475,14 @@ function createPreviewResizers(deps) {
           // draws now. Set and taken back within this handler, so nothing
           // paints in between: a press that never moves must leave the block
           // untouched.
+          const blockH = view.style.getPropertyValue(CSS_BLOCK_H);
           view.setAttribute('data-subs-tuned', '1');
           root.setProperty(CSS_SUBS_SCALE, String(100 / PREVIEW_SUBS_DEF_PX));
           try { measured = embeddedTalkLines(); } finally {
             view.removeAttribute('data-subs-tuned');
             root.removeProperty(CSS_SUBS_SCALE);
+            if (blockH) view.style.setProperty(CSS_BLOCK_H, blockH);
+            else view.style.removeProperty(CSS_BLOCK_H);
           }
         }
         drag = { start, range, lines: Math.max(1, measured || 0), moved: false };
@@ -499,11 +523,12 @@ function createPreviewResizers(deps) {
     // Subs only if the user set a height before; otherwise the overlay keeps
     // its auto height.
     applyPlayerVh(loadNum(keyPlayer(), PREVIEW_PLAYER_DEF, PREVIEW_PLAYER_MIN, PREVIEW_PLAYER_MAX));
-    // A handle held through a resize (a phone turned mid-drag) keeps what it
+    // A grip held through a resize (a phone turned mid-drag) keeps what it
     // has applied: re-applying the stored value would snap it back, and the
-    // un-tune branch would drop a first drag that has stored nothing yet.
-    const vpNow = doc.getElementById('view-preview');
-    if (vpNow && vpNow.hasAttribute('data-subs-sizing')) return;
+    // un-tune branch would drop a first drag that has stored nothing yet. Only
+    // a held pointer has: a key stores at once, so after one the restore is
+    // the value it stored, or the next video's own.
+    if (heldGrips.has(doc.getElementById('preview-subs-resize'))) return;
     const savedSubs = (() => { try { return storage.getItem(keySubs()); } catch(_) { return null; } })();
     if (savedSubs != null) {
       const stored = loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, PREVIEW_SUBS_MAX_PX);

@@ -830,13 +830,56 @@ describe('subtitle handle', () => {
     press(h, 300);
     page.winEv.dispatch('pointermove', { clientY: 350 });
     const applied = page.css('--preview-subs-h');
-    page.preview.setAttribute('data-subs-sizing', '1');
     r.maybeInstallResize();
     assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
     assert.strictEqual(page.css('--preview-subs-h'), applied);
-    page.preview.removeAttribute('data-subs-sizing');
+    page.winEv.dispatch('pointerup');
     r.maybeInstallResize();
-    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    assert.strictEqual(page.css('--preview-subs-h'), applied);
+  });
+
+  it('a held grip is what keeps the restore off, not the sizing attribute', () => {
+    const { page, r } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    page.preview.setAttribute('data-subs-sizing', '1');
+    page.storage.setItem(STORED, '90');
+    r.maybeInstallResize();
+    assert.strictEqual(page.css('--preview-subs-scale'), '0.75');
+  });
+
+  it('an arrow key, then another video within the hold, restores that video\'s own size', () => {
+    const B = 'sy.preview_subs_h.1990-01-01_talk.other';
+    const { page, r } = installed({ embeddedTalkLines: lines(2), storage: fakeStorage({ [STORED]: '150', [B]: '90' }) });
+    key(page.byId('preview-subs-resize'), 'ArrowDown');
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), '1');
+    page.env.hash = '#/preview/1990-01-01_talk/other';
+    r.maybeInstallResize();
+    assert.strictEqual(page.css('--preview-subs-scale'), '0.75');
+    assert.strictEqual(page.css('--preview-subs-h'), '90px');
+    runTimers(page, 1000);
+    assert.strictEqual(page.css('--preview-subs-scale'), '0.75');
+  });
+
+  it('a key on a block with nothing stored before it keeps what the key stored', () => {
+    const { page, r } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    key(page.byId('preview-subs-resize'), 'ArrowDown');
+    r.maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    assert.strictEqual(page.css('--preview-subs-h'), '112px');
+  });
+
+  it('the press-time measure takes back the block height it wrote', () => {
+    let page;
+    ({ page } = installed({
+      overlayHeight: 100,
+      embeddedTalkLines: () => { page.preview.style.setProperty('--preview-subs-block-h', '99px'); return 2; },
+    }));
+    press(page.byId('preview-subs-resize'), 300);
+    assert.strictEqual(page.preview.style.getPropertyValue('--preview-subs-block-h'), '');
+    page.preview.style.setProperty('--preview-subs-block-h', '70px');
+    page.winEv.dispatch('pointerup');
+    press(page.byId('preview-subs-resize'), 300);
+    assert.strictEqual(page.preview.style.getPropertyValue('--preview-subs-block-h'), '70px');
   });
 
   it('the embedded handle is a sizing handle', () => {
@@ -944,6 +987,46 @@ describe('drag handle: sizing state', () => {
     assert.strictEqual(timer.cleared, true);
     timer.fn(); // a browser that ran it already
     assert.strictEqual(sizing(page), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a key whose measure throws still ends sizing after the hold, and lets the error through', () => {
+    const { page } = fsPage();
+    page.deps.fsTalkBand = () => { throw new Error('measure failed'); };
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    assert.throws(() => key(page.fsHandle, 'ArrowUp'), /measure failed/);
+    assert.strictEqual(page.timers.filter((t) => t.ms === 1000 && !t.cleared).length, 1);
+    runTimers(page, 1000);
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('entering fullscreen within an embedded key\'s hold drops sizing', () => {
+    const { page, r } = fsPage({ embeddedTalkLines: () => 2 });
+    r.maybeInstallResize();
+    key(page.byId('preview-subs-resize'), 'ArrowDown');
+    assert.strictEqual(sizing(page), '1');
+    page.preview.classList.add('fs-mode'); page.observers.mutation[0].cb();
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.timers.filter((t) => t.ms === 1000 && !t.cleared && !t.ran).length, 0,
+      'no hold left to end a later sizing');
+  });
+
+  it('a fullscreen key\'s hold never ends an embedded drag begun after it', () => {
+    const { page, r } = fsPage({ embeddedTalkLines: () => 2 });
+    const mo = page.observers.mutation[0];
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    page.preview.classList.add('fs-mode'); mo.cb();
+    key(page.fsHandle, 'ArrowUp');
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 350 });
+    const applied = page.css('--preview-subs-h');
+    page.timers.filter((t) => t.ms === 1000 && !t.ran).forEach((t) => { t.ran = true; t.fn(); });
+    assert.strictEqual(sizing(page), '1');
+    r.maybeInstallResize();
+    assert.strictEqual(page.css('--preview-subs-h'), applied);
     page.winEv.dispatch('pointerup');
     assert.strictEqual(sizing(page), null);
   });
@@ -1143,6 +1226,20 @@ describe('fullscreen subtitle handle', () => {
     page.preview.classList.remove('fs-mode'); mo.cb();
     assert.ok(calls > 0, 'the embedded block was laid out');
     assert.strictEqual(page.css('--preview-subs-h'), embeddedValueRange(960).max + 'px');
+  });
+
+  it('a fullscreen drag carried on past the exit lays the embedded block out at each move', () => {
+    let calls = 0;
+    const { page } = fsPage({ embeddedTalkLines: () => { calls++; return 2; } });
+    const mo = page.observers.mutation[0];
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    page.preview.classList.add('fs-mode'); mo.cb();
+    press(page.fsHandle, 500);
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    const atExit = calls;
+    page.winEv.dispatch('pointermove', { clientY: 450 });
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    assert.strictEqual(calls, atExit + 2);
   });
 
   it('leaving fullscreen drops sizing before the embedded layout is re-installed', () => {
