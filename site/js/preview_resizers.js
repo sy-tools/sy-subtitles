@@ -269,7 +269,7 @@ function createPreviewResizers(deps) {
   }
 
   // Fullscreen: the band's top edge is a second handle on the SAME value the
-  // embedded handle stores (a height in px, PREVIEW_SUBS_DEF_PX = 1x), so the
+  // embedded handle stores (px of value, PREVIEW_SUBS_DEF_PX = 1x), so the
   // next visit, the embedded overlay and the burn all read one scale.
   function installFsSubsHandle() {
     const el = doc.getElementById('fs-subs-resize');
@@ -283,8 +283,8 @@ function createPreviewResizers(deps) {
     new win.ResizeObserver(() => {
       container.style.setProperty('--fs-band-h', overlay.offsetHeight + 'px');
     }).observe(overlay);
-    // The drag writes the embedded overlay's height without the embedded
-    // layout's limit, which only that layout can measure. Leaving fullscreen
+    // The drag writes the embedded value without the embedded layout's
+    // limit, which only that layout can measure. Leaving fullscreen
     // re-applies it — a native exit resizes the window and gets there anyway,
     // the CSS-only one does not.
     // Sizing measured in one layout means nothing in the next, so every
@@ -524,8 +524,8 @@ function createPreviewResizers(deps) {
       overlay.parentNode.insertBefore(h, overlay.nextSibling);
     }
 
-    // Subs only if the user set a height before; otherwise the overlay keeps
-    // its auto height.
+    // Subs only if the user set a size before; otherwise the overlay keeps
+    // its default letters and its auto height.
     applyPlayerVh(loadNum(keyPlayer(), PREVIEW_PLAYER_DEF, PREVIEW_PLAYER_MIN, PREVIEW_PLAYER_MAX));
     // A grip held through a resize (a phone turned mid-drag) keeps what it
     // has applied: re-applying the stored value would snap it back, and the

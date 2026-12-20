@@ -7864,8 +7864,8 @@ class TestSubtitleOverlaySize:
         show the talk's height right away, not at the next cue.
 
         The drag runs in ONE evaluate: the boot's 400ms maybeInstallResize
-        fallback no longer untunes a held drag (it skips the restore while
-        sizing), but one evaluate keeps what is measured free of it."""
+        fallback no longer untunes a held drag (it skips the restore while a
+        grip is held), but one evaluate keeps what is measured free of it."""
         self._goto_preview(server, page)
         page.wait_for_function(
             "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",

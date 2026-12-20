@@ -578,7 +578,7 @@ describe('stored player height', () => {
   });
 });
 
-describe('stored subtitle height', () => {
+describe('stored subtitle size', () => {
   // Overlay 960px wide: past embeddedValueRange(960).max the letters stop moving.
   const MAX960 = embeddedValueRange(960).max;
   const cases = [
