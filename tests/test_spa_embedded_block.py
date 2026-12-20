@@ -352,3 +352,31 @@ def test_the_handle_tops_out_where_the_drawn_letters_stop_growing(page, vw):  # 
         }"""
     )
     assert got["applied"] == pytest.approx(got["top"], abs=1e-6), got
+
+
+@pytest.mark.parametrize("vw", [1280, 420])
+def test_the_styleguide_example_holds_its_cue_like_a_tuned_block(served_site, browser, vw):  # noqa: F811
+    ctx = browser.new_context(viewport={"width": vw, "height": 900})
+    try:
+        pg = ctx.new_page()
+        pg.goto(served_site.replace("index.html", "styleguide.html"))
+        pg.wait_for_load_state("load")
+        r = pg.evaluate(
+            """async () => {
+                await document.fonts.ready;
+                const vp = document.getElementById('view-preview');
+                const ov = document.getElementById('subtitle-overlay');
+                const cs = getComputedStyle(ov);
+                const box = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
+                    + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+                return {block: parseFloat(vp.style.getPropertyValue('--preview-subs-block-h')),
+                        drawn: ov.offsetHeight,
+                        content: ov.querySelector('.fs-text').getBoundingClientRect().height + box,
+                        twoLines: box + 2 * BURN_GEOMETRY.lineAdvance * parseFloat(cs.fontSize)};
+            }"""
+        )
+    finally:
+        ctx.close()
+    assert r["content"] <= r["block"] + 0.5, r
+    assert r["block"] >= r["twoLines"] - 0.5, r
+    assert r["drawn"] == pytest.approx(r["block"], abs=1), r
