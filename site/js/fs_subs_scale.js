@@ -44,10 +44,11 @@
   // picture. A count it cannot use leaves it at the band.
   // b: {lines, fontPx, padTop, padBottom, bandH, videoH}
   function fsMaxBandPx(b, g) {
+    var band = isFinite(b.bandH) ? b.bandH : 0;
     var block = isFinite(b.lines) && b.lines >= 1
       ? b.padTop + b.lines * g.lineAdvance * b.fontPx + b.padBottom
-      : b.bandH;
-    return Math.min(Math.max(block, b.bandH), b.videoH);
+      : band;
+    return Math.min(Math.max(block, band), isFinite(b.videoH) ? b.videoH : Infinity);
   }
 
   var api = {

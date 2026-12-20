@@ -113,4 +113,8 @@ describe('fsMaxBandPx', () => {
     assert.strictEqual(at({ lines: NaN }), 120);
     assert.strictEqual(at({ lines: 0 }), 120);
   });
+  it('a video height or band it cannot read is no limit, never NaN', () => {
+    assert.strictEqual(at({ videoH: NaN }), 275);
+    assert.strictEqual(at({ bandH: NaN }), 275);
+  });
 });
