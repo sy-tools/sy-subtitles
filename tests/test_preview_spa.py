@@ -1467,6 +1467,121 @@ class TestFullscreenMode:
         assert got["aspect"] == "640 / 480"
         assert got["width"] == pytest.approx(720 * 4 / 3, abs=1)
 
+    # --- The size line (#fs-subs-max) against the real render loop ---
+    # Each drag runs inside one evaluate, as in
+    # test_dragged_box_takes_the_new_height_at_once_in_a_gap: a boot timer
+    # landing between real mouse steps would otherwise move what is measured.
+
+    _DRAG_AND_RELEASE = """() => {
+        const vp = document.getElementById('view-preview');
+        const handle = document.getElementById('fs-subs-resize');
+        const ov = document.getElementById('subtitle-overlay');
+        const layer = document.getElementById('fs-subs-max');
+        const read = () => ({
+          sizing: vp.getAttribute('data-subs-sizing'),
+          layer: getComputedStyle(layer).display,
+          bg: getComputedStyle(ov).backgroundImage,
+        });
+        const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
+        handle.dispatchEvent(ptr('pointerdown', 500));
+        for (let y = 490; y >= 440; y -= 10) window.dispatchEvent(ptr('pointermove', y));
+        const held = read();
+        window.dispatchEvent(ptr('pointerup', 440));
+        return { held, after: read() };
+    }"""
+
+    def _sizing_attr(self, page):
+        return page.evaluate("document.getElementById('view-preview').getAttribute('data-subs-sizing')")
+
+    def test_release_while_paused_in_a_gap_leaves_the_ordinary_band(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        player_settled(page)
+        drawn_at(page, 2)
+        fs_band_settled(page)
+        drawn_at(page, 5.5)
+        overlay_transitions_done(page)
+        before = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
+        r = page.evaluate(self._DRAG_AND_RELEASE)
+        assert r["held"] == {"sizing": "1", "layer": "block", "bg": "none"}
+        assert r["after"]["sizing"] is None and r["after"]["layer"] == "none"
+        assert "gradient" in r["after"]["bg"]
+        overlay_transitions_done(page)
+        assert abs(page.evaluate("document.getElementById('subtitle-overlay').offsetHeight") - before) <= 1
+
+    def test_release_while_paused_on_a_cue_leaves_the_ordinary_band(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        player_settled(page)
+        drawn_at(page, 2)
+        fs_band_settled(page)
+        r = page.evaluate(self._DRAG_AND_RELEASE)
+        assert r["held"] == {"sizing": "1", "layer": "block", "bg": "none"}
+        overlay_pin_matches_text(page)
+        overlay_transitions_done(page)
+        assert r["after"]["sizing"] is None and r["after"]["layer"] == "none"
+        assert "gradient" in r["after"]["bg"]
+
+    def test_a_key_then_a_press_keeps_the_size_line_through_the_drag(self, server, page):
+        """The key's hold runs out while the hand is still down: the drag owns
+        the size line from the press, not the key's timer."""
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        r = page.evaluate("""async () => {
+            const vp = document.getElementById('view-preview');
+            const handle = document.getElementById('fs-subs-resize');
+            const attr = () => vp.getAttribute('data-subs-sizing');
+            handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+            const keyed = attr();
+            handle.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 500, pointerId: 1, bubbles: true }));
+            await new Promise((res) => setTimeout(res, 1300));
+            const held = attr();
+            window.dispatchEvent(new PointerEvent('pointerup', { button: 0, clientY: 500, pointerId: 1, bubbles: true }));
+            return { keyed, held, after: attr() };
+        }""")
+        assert r == {"keyed": "1", "held": "1", "after": None}
+
+    def test_arrow_keys_hold_the_size_line_for_a_second(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        # Both reads in the page: its timers run in deadline order, so the
+        # 600 ms one lands before the hold's 1000 ms however slow the runner.
+        r = page.evaluate("""async () => {
+            const vp = document.getElementById('view-preview');
+            const handle = document.getElementById('fs-subs-resize');
+            handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+            const keyed = vp.getAttribute('data-subs-sizing');
+            await new Promise((res) => setTimeout(res, 600));
+            return { keyed, still: vp.getAttribute('data-subs-sizing') };
+        }""")
+        assert r == {"keyed": "1", "still": "1"}
+        page.wait_for_function("() => !document.getElementById('view-preview').hasAttribute('data-subs-sizing')")
+
+    def test_tab_and_space_on_the_handle_show_no_size_line(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        page.focus("#fs-subs-resize")
+        page.keyboard.press("Space")
+        page.focus("#fs-subs-resize")
+        page.keyboard.press("Tab")
+        assert self._sizing_attr(page) is None
+        assert page.evaluate("document.querySelector('.player-container').style.getPropertyValue('--fs-max-h')") == ""
+
+    def test_leaving_fullscreen_mid_drag_ends_the_size_line(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        attr = page.evaluate("""async () => {
+            const vp = document.getElementById('view-preview');
+            const handle = document.getElementById('fs-subs-resize');
+            handle.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 500, pointerId: 1, bubbles: true }));
+            vp.classList.remove('fs-mode');
+            await new Promise((res) => setTimeout(res));
+            const attr = vp.getAttribute('data-subs-sizing');
+            window.dispatchEvent(new PointerEvent('pointerup', { button: 0, clientY: 500, pointerId: 1, bubbles: true }));
+            return attr;
+        }""")
+        assert attr is None
+
     def test_switching_videos_never_falls_back_to_16_9_in_between(self, server, page):
         """The embedded player is boxed in --preview-aspect too: dropping it
         while the next video's shape is still on its way snaps a 4:3 player to
