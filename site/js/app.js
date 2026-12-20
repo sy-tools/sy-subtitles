@@ -2785,23 +2785,38 @@ function layOutCues(probe, texts) {
 }
 
 // The talk's words, each cue on one unbroken line at TALK_METRICS_PX: laid
-// out once per talk and font, so a new size needs the browser only for the
-// few cues they leave in doubt (lineCandidates, js/talk_lines.js).
+// out once per cue text and font, so a new size needs the browser only for
+// the few cues they leave in doubt (lineCandidates, js/talk_lines.js), and an
+// edit only for the cue it changed: every keystroke in the edit list recounts
+// a tuned block.
 var TALK_METRICS_PX = 100;
-var _talkMetrics = { key: '', metrics: null };
+var _talkMetrics = { key: '', metrics: null, fonts: null, byText: new Map() };
 function talkCueMetrics(container, texts) {
   var key = fontsLanded + '\n' + texts.join('\n');
   if (_talkMetrics.key === key) return _talkMetrics.metrics;
-  var probe = talkProbe(container, 'talk-metrics', 'talk-probe talk-probe--unbroken');
-  probe.style.fontSize = TALK_METRICS_PX + 'px';
-  var metrics = Array.prototype.map.call(layOutCues(probe, texts), function(cue) {
-    var words = Array.prototype.map.call(cue.querySelectorAll('.fs-word'), function(w) { return w.getBoundingClientRect().width; });
-    var whole = cue.firstChild ? cue.firstChild.getBoundingClientRect().width : 0;
-    var inWords = words.reduce(function(a, b) { return a + b; }, 0);
-    return { words: words, space: words.length > 1 ? (whole - inWords) / (words.length - 1) : 0 };
+  var known = _talkMetrics.fonts === fontsLanded ? _talkMetrics.byText : new Map();
+  var fresh = texts.filter(function(text) { return !known.has(text); });
+  var laid = {};
+  if (fresh.length) {
+    var probe = talkProbe(container, 'talk-metrics', 'talk-probe talk-probe--unbroken');
+    probe.style.fontSize = TALK_METRICS_PX + 'px';
+    Array.prototype.forEach.call(layOutCues(probe, fresh), function(cue, i) {
+      var words = Array.prototype.map.call(cue.querySelectorAll('.fs-word'), function(w) { return w.getBoundingClientRect().width; });
+      var whole = cue.firstChild ? cue.firstChild.getBoundingClientRect().width : 0;
+      var inWords = words.reduce(function(a, b) { return a + b; }, 0);
+      laid[i] = { words: words, space: words.length > 1 ? (whole - inWords) / (words.length - 1) : 0 };
+    });
+    probe.textContent = '';
+  }
+  // Rebuilt from this talk's texts alone, so the store never outgrows one talk.
+  var byText = new Map();
+  fresh.forEach(function(text, i) { byText.set(text, laid[i]); });
+  var metrics = texts.map(function(text) {
+    var m = byText.get(text) || known.get(text);
+    byText.set(text, m);
+    return m;
   });
-  probe.textContent = '';
-  _talkMetrics = { key: key, metrics: metrics };
+  _talkMetrics = { key: key, metrics: metrics, fonts: fontsLanded, byText: byText };
   return metrics;
 }
 

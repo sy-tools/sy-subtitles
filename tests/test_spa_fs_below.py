@@ -329,6 +329,32 @@ def test_a_new_size_lays_out_only_the_cues_that_can_be_the_longest(page):  # noq
     assert laid_out < 5 * len(CUES) / 10, laid_out
 
 
+def test_an_edited_cue_lays_out_only_its_own_words(page):  # noqa: F811
+    # Every keystroke in the edit list recounts a tuned block's lines, and the
+    # words of a whole talk cost tens of milliseconds a key on a laptop.
+    _enter_below(page, 1280, 800)
+    got = page.evaluate(
+        """() => {
+            const container = document.querySelector('#view-preview .player-container');
+            const texts = talkCueTexts();
+            talkCueMetrics(container, texts);
+            let added = 0;
+            const watch = new MutationObserver(list => list.forEach(m => {
+                if (m.target.id === 'talk-metrics') added += m.addedNodes.length;
+            }));
+            watch.observe(container, {childList: true, subtree: true});
+            const edited = texts.slice();
+            edited[1] = edited[1] + ' так';
+            const metrics = talkCueMetrics(container, edited);
+            watch.takeRecords().forEach(m => { if (m.target.id === 'talk-metrics') added += m.addedNodes.length; });
+            watch.disconnect();
+            return {added, cues: metrics.length, words: metrics[1].words.length, was: talkCueMetrics(container, texts)[1].words.length};
+        }"""
+    )
+    assert got["added"] == 1, got
+    assert got["words"] == got["was"] + 1, got
+
+
 def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
     # The page's other fonts can still be loading when the subtitle face lands,
     # so no "all fonts done" event says the words measured so far were the
