@@ -2824,8 +2824,10 @@ function fsSizing() {
 }
 
 // Writes --fs-max-h on the player container and returns the talk's line
-// count; 0, writing nothing, outside the overlay layout. The drag reads the
-// count as its slope (js/preview_resizers.js, fsTalkBand).
+// count, which the drag reads as its slope (js/preview_resizers.js,
+// fsTalkBand). It returns 0 when there is nothing to count: with no cues it
+// removes the property, so the layer falls back to the band on screen; outside
+// the overlay layout, or with a band it cannot measure, it leaves it as it was.
 function layoutFsTalkBand() {
   var view = document.getElementById('view-preview');
   if (!view || !view.classList.contains('fs-mode') || view.getAttribute('data-fs-layout') === 'below') return 0;
@@ -2841,9 +2843,15 @@ function layoutFsTalkBand() {
   var textW = overlay.getBoundingClientRect().width - padL - padR;
   if (!(font > 0) || !(textW > 0)) return 0;
   var lines = measureTalkLines(container, texts, textW, font);
+  // The floor is the cue laid out at this font, not overlay.offsetHeight: the
+  // render loop pins that at the previous font, and in a gap never re-measures
+  // it, so a shrinking line would stay behind the hand. A gap has nothing to
+  // keep the line above.
+  var text = overlay.firstElementChild;
+  var drawnH = text ? padTop + text.getBoundingClientRect().height + padBottom : 0;
   container.style.setProperty('--fs-max-h', fsMaxBandPx({
     lines: lines, fontPx: font, padTop: padTop, padBottom: padBottom,
-    bandH: overlay.offsetHeight, videoH: parseFloat(cs.maxHeight),
+    bandH: drawnH, videoH: parseFloat(cs.maxHeight),
   }, BURN_GEOMETRY) + 'px');
   return lines;
 }

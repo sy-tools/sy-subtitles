@@ -1582,6 +1582,94 @@ class TestFullscreenMode:
         }""")
         assert attr is None
 
+    # Shrinking, because the render loop's pin still holds the previous font's
+    # band. Both fixture cues take one line, so the one on screen is the
+    # talk's tallest.
+
+    _TALLEST_NATURAL = """() => {
+        const ov = document.getElementById('subtitle-overlay');
+        const keep = [...ov.childNodes];
+        const held = ov.style.getPropertyValue('height');
+        const priority = ov.style.getPropertyPriority('height');
+        let max = 0;
+        for (const text of talkCueTexts()) {
+            fillFullscreenSubtitle(ov, text);
+            ov.style.removeProperty('height');
+            max = Math.max(max, ov.offsetHeight);
+        }
+        ov.replaceChildren(...keep);
+        if (held) ov.style.setProperty('height', held, priority);
+        return max;
+    }"""
+
+    _DRAG_DOWN_AND_READ = (
+        """() => {
+        const tallest = """
+        + _TALLEST_NATURAL
+        + """;
+        const handle = document.getElementById('fs-subs-resize');
+        const ov = document.getElementById('subtitle-overlay');
+        const font = () => parseFloat(getComputedStyle(ov).fontSize);
+        const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
+        const before = font();
+        handle.dispatchEvent(ptr('pointerdown', 500));
+        for (let y = 510; y <= 560; y += 10) window.dispatchEvent(ptr('pointermove', y));
+        const r = {
+          before, after: font(), tallest: tallest(),
+          maxH: parseFloat(document.querySelector('.player-container').style.getPropertyValue('--fs-max-h')),
+        };
+        window.dispatchEvent(ptr('pointerup', 560));
+        return r;
+    }"""
+    )
+
+    def test_dragging_down_on_a_cue_brings_the_size_line_down_with_the_font(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        player_settled(page)
+        drawn_at(page, 2)
+        fs_band_settled(page)
+        r = page.evaluate(self._DRAG_DOWN_AND_READ)
+        assert r["after"] < r["before"], "the drag must shrink the font"
+        assert r["maxH"] == pytest.approx(r["tallest"], abs=1.5)
+
+    def test_dragging_down_in_a_gap_brings_the_size_line_down_with_the_font(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        player_settled(page)
+        drawn_at(page, 2)
+        fs_band_settled(page)
+        drawn_at(page, 5.5)
+        overlay_transitions_done(page)
+        r = page.evaluate(self._DRAG_DOWN_AND_READ)
+        assert r["after"] < r["before"], "the drag must shrink the font"
+        assert r["maxH"] == pytest.approx(r["tallest"], abs=1.5)
+
+    def test_arrow_down_brings_the_size_line_down_with_the_font(self, server, page):
+        self._goto_preview(server, page)
+        self._enter_fs(page)
+        player_settled(page)
+        drawn_at(page, 2)
+        fs_band_settled(page)
+        r = page.evaluate(
+            """() => {
+            const tallest = """
+            + self._TALLEST_NATURAL
+            + """;
+            const handle = document.getElementById('fs-subs-resize');
+            const ov = document.getElementById('subtitle-overlay');
+            const font = () => parseFloat(getComputedStyle(ov).fontSize);
+            const before = font();
+            handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true }));
+            return {
+              before, after: font(), tallest: tallest(),
+              maxH: parseFloat(document.querySelector('.player-container').style.getPropertyValue('--fs-max-h')),
+            };
+        }"""
+        )
+        assert r["after"] < r["before"], "the key must shrink the font"
+        assert r["maxH"] == pytest.approx(r["tallest"], abs=1.5)
+
     def test_switching_videos_never_falls_back_to_16_9_in_between(self, server, page):
         """The embedded player is boxed in --preview-aspect too: dropping it
         while the next video's shape is still on its way snaps a 4:3 player to
