@@ -1468,8 +1468,18 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
   it('styleguide shows the embedded subtitle block and its handle, drawn by the real fill', () => {
     var guide = fs.readFileSync('site/styleguide.html', 'utf8');
     ['id="embedded-subtitle-block"', 'class="preview-subs-resize"', 'id="subtitle-overlay"',
-      '<script src="js/burn_video.js"></script>', 'fillFullscreenSubtitle(']
+      'fillFullscreenSubtitle(overlay']
       .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+    var loaded = guide.indexOf('<script src="js/burn_video.js"></script>');
+    assert.ok(loaded !== -1 && loaded < guide.indexOf('fillFullscreenSubtitle(overlay'),
+      'the real fill is loaded before the block is drawn by it');
+  });
+
+  it('the styleguide loads each script once', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    var srcs = (guide.match(/<script src="[^"]+"><\/script>/g) || []);
+    var twice = srcs.filter(function (tag, i) { return srcs.indexOf(tag) !== i; });
+    assert.deepStrictEqual(twice, []);
   });
 
   it('the video link field is not labelled "Vimeo URL"', () => {
