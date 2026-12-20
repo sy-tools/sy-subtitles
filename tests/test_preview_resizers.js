@@ -18,7 +18,9 @@ const INSTANCE = 'js/preview_resizers_init.js';
 const SITE = path.join(__dirname, '..', 'site');
 const SRC = fs.readFileSync(path.join(SITE, MODULE), 'utf8');
 const HTML = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
-const { createPreviewResizers, previewTalkKey } = require('../site/js/preview_resizers');
+const {
+  createPreviewResizers, previewTalkKey, embeddedLetterPx, embeddedValueRange, embeddedValueForDrag,
+} = require('../site/js/preview_resizers');
 const { create: createI18n } = require('../site/js/i18n_msg');
 const { I18N, PLURALS } = require('../site/js/i18n_strings');
 const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
@@ -224,6 +226,42 @@ function key(handle, k, shiftKey = false) {
   handle.dispatch('keydown', { key: k, shiftKey, preventDefault() { prevented = true; } });
   return prevented;
 }
+
+describe('embedded letters', () => {
+  // components.css before the letters were a scale of the stored value.
+  const today = (stored, w) => {
+    const wf = Math.max(24, (w - 48) / 15.3);
+    const h = Math.min(stored, Math.max(60, Math.min(Math.ceil(wf / 0.32) + 40, 720)));
+    return Math.max(24, Math.min(Math.min(h * 0.32, (w - 48) / 15.3), 198));
+  };
+  it('equal today\'s 0.32 x value wherever today reached 32px (container 538..960)', () => {
+    for (let w = 538; w <= 960; w += 0.5)
+      for (let v = 60; v <= 720; v += 0.5)
+        assert.ok(Math.abs(embeddedLetterPx(v, w) - today(v, w)) < 1e-9, `${v}@${w}`);
+  });
+  it('a phone narrower than today\'s reach gets 24..32px instead of 24px only', () => {
+    assert.strictEqual(today(720, 390), 24);
+    assert.strictEqual(embeddedLetterPx(75, 390), 24);
+    assert.strictEqual(embeddedLetterPx(100, 390), 32);
+    assert.strictEqual(embeddedLetterPx(720, 390), 32);
+    for (let w = 0; w < 538; w++) for (let v = 60; v <= 720; v++)
+      assert.ok(embeddedLetterPx(v, w) >= today(v, w));
+  });
+  it('an untouched block\'s 32px is value 100 at every width', () => {
+    for (const w of [0, 390, 538, 960]) assert.strictEqual(embeddedLetterPx(100, w), 32);
+  });
+  it('the range is what moves the letters', () => {
+    assert.deepStrictEqual(embeddedValueRange(960), { min: 75, max: 186.27450980392155 });
+    assert.deepStrictEqual(embeddedValueRange(0), { min: 75, max: 100 });
+    assert.deepStrictEqual(embeddedValueRange(1920), { min: 75, max: 382.35294117647055 });
+    assert.deepStrictEqual(embeddedValueRange(4000), { min: 75, max: 480 });
+  });
+  it('a drag moves the value by dy over the block\'s lines', () => {
+    const range = { min: 75, max: 400 };
+    assert.strictEqual(embeddedValueForDrag({ startValue: 100, dy: 50, lines: 2, lineAdvance: 1.325, range }), 158.96226415094338);
+    assert.strictEqual(embeddedValueForDrag({ startValue: 100, dy: -1000, lines: 2, lineAdvance: 1.325, range }), 75);
+  });
+});
 
 describe('preview resizers: wiring', () => {
   it(INSTANCE + ' hands the talk band to app.js, read when called', () => {

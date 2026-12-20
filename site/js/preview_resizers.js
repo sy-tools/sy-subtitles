@@ -12,6 +12,34 @@ function previewTalkKey(hash) {
   return m ? m[1] + '.' + m[2] : '__default';
 }
 
+// The embedded block's letters from the stored value, as components.css draws
+// them: 0.32px of letter per px of value (38.4px x the scale, value 120 being
+// scale 1), held to what the overlay's width allows but never below 32px for
+// it, so a phone still has 24..32px to choose from.
+const EMBEDDED_LETTER_PER_VALUE = 0.32;
+const EMBEDDED_LETTER_MIN = 24, EMBEDDED_LETTER_MAX = 198;
+function embeddedWidthLetterPx(containerW) {
+  return Math.max(32, (containerW - 48) / 15.3);
+}
+function embeddedLetterPx(value, containerW) {
+  // The scale's own 0.5..4 is value 60..480. Written as 0.32 x value, as a
+  // stored value has always drawn: 38.4 x (value / 120) can land an ulp short.
+  const letters = EMBEDDED_LETTER_PER_VALUE * Math.max(60, Math.min(480, value));
+  return Math.max(EMBEDDED_LETTER_MIN,
+    Math.min(Math.min(letters, embeddedWidthLetterPx(containerW)), EMBEDDED_LETTER_MAX));
+}
+// The values that move the letters: past `max` the width holds them.
+function embeddedValueRange(containerW) {
+  const top = Math.min(EMBEDDED_LETTER_MAX, embeddedWidthLetterPx(containerW)) / EMBEDDED_LETTER_PER_VALUE;
+  return { min: EMBEDDED_LETTER_MIN / EMBEDDED_LETTER_PER_VALUE, max: Math.min(480, top) };
+}
+// The block is `lines` lines tall, so the hand moves its bottom edge by
+// lines x lineAdvance x the letter change: the value follows the hand.
+function embeddedValueForDrag({ startValue, dy, lines, lineAdvance, range }) {
+  const v = startValue + dy / (EMBEDDED_LETTER_PER_VALUE * lineAdvance * lines);
+  return Math.max(range.min, Math.min(range.max, v));
+}
+
 // deps:
 //   document, window — the page; the window gives the pointer, hashchange and
 //     resize events, innerHeight, setTimeout, clearTimeout, getComputedStyle and
@@ -473,5 +501,7 @@ function createPreviewResizers(deps) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { createPreviewResizers, previewTalkKey };
+  module.exports = {
+    createPreviewResizers, previewTalkKey, embeddedLetterPx, embeddedValueRange, embeddedValueForDrag,
+  };
 }
