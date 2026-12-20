@@ -648,12 +648,12 @@ def test_fullscreen_text_kerns_as_the_burn_does(page):
     """The burn kerns the whole line, pairs with a space included. Firefox
     applies those only when kerning is set explicitly; under `auto` its lines
     run wider and break early in a face that has them. The overlay and the
-    below-video band's line counter both set it."""
+    talk's line counter both set it."""
     kerning = page.evaluate(
         """() => {
           document.getElementById('view-preview').classList.add('fs-mode');
           const probe = document.createElement('div');
-          probe.className = 'fs-below-probe';
+          probe.className = 'talk-probe';
           document.body.appendChild(probe);
           const k = (el) => getComputedStyle(el).fontKerning;
           return [k(document.getElementById('subtitle-overlay')), k(probe)];
