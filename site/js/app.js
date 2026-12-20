@@ -453,6 +453,7 @@ function loadSubtitleLang(lang) {
       s.srtLang = lang;
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
+      if (s === previewState) layoutEmbeddedBlockIfStale();
       return true;
     })
     .catch(function(err) {
@@ -1563,6 +1564,7 @@ function watchFontFaces() {
       // The size line was counted in the fallback face; a held drag would
       // otherwise keep it there until the next move.
       if (fsSizing()) layoutFsTalkBand();
+      layoutEmbeddedBlockIfStale();
     }, function() {});
   });
 }
@@ -2118,6 +2120,9 @@ function showPreview(talkId, videoSlug, watch) {
     var previewView = document.getElementById('view-preview');
     if (playerSrc) previewView.dataset.provider = video.source.provider;
     else delete previewView.dataset.provider;
+    // The last video's tallest cue is no measure of this one's.
+    previewView.style.removeProperty('--preview-subs-block-h');
+    _embeddedLaidOut = '';
   }
 
   var availLangs = (talk && talk._srtLangs && talk._srtLangs[videoSlug]) || ['uk'];
@@ -2221,6 +2226,9 @@ function showPreview(talkId, videoSlug, watch) {
   // rather than waiting for the 400ms timer, which can lose the race against a
   // slow page load.
   if (window.maybeInstallResize) window.maybeInstallResize();
+  // The watch page's track and a preview with no player are already here, and
+  // no render loop lays the block out.
+  layoutEmbeddedBlockIfStale();
 
   // previewState (video + srtLang) is now set — re-key the sync engine onto
   // this video's SRT target (shared with review-SRT). route()'s own call ran
@@ -2930,6 +2938,46 @@ function layoutBelowBandIfStale() {
   _belowLaidOut = key;
   layoutBelowBand();
 }
+
+// --- The embedded subtitle block, once tuned ---
+// Writes --preview-subs-block-h on #view-preview: the talk's tallest cue at
+// the block's own letters, so the list under the video holds still from cue
+// to cue. The render loop never writes it, so it is laid out wherever what it
+// is measured from changes. Returns the talk's line count, which the embedded
+// handle reads as its slope (js/preview_resizers.js, embeddedTalkLines).
+function layoutEmbeddedBlock() {
+  var view = document.getElementById('view-preview');
+  var overlay = document.getElementById('subtitle-overlay');
+  if (!view || !overlay || view.classList.contains('fs-mode') || !overlay.clientWidth) return 0;
+  var texts = view.getAttribute('data-subs-tuned') === '1' ? talkCueTexts() : [];
+  if (!texts.length) { view.style.removeProperty('--preview-subs-block-h'); return 0; }
+  var cs = getComputedStyle(overlay);
+  var font = parseFloat(cs.fontSize);
+  var padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight);
+  var lines = measureTalkLines(overlay.parentNode, texts, overlay.clientWidth - padL - padR, font);
+  var h = parseFloat(cs.paddingTop) + lines * BURN_GEOMETRY.lineAdvance * font + parseFloat(cs.paddingBottom)
+    + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  view.style.setProperty('--preview-subs-block-h', Math.ceil(h) + 'px');
+  return lines;
+}
+
+var _embeddedLaidOut = '';
+function layoutEmbeddedBlockIfStale() {
+  var view = document.getElementById('view-preview');
+  var overlay = document.getElementById('subtitle-overlay');
+  // An untouched block has no height of its own: a keystroke in the edit
+  // list must not pay for the talk's count.
+  if (!view || !overlay || view.getAttribute('data-subs-tuned') !== '1') { _embeddedLaidOut = ''; return; }
+  if (view.classList.contains('fs-mode')) return;
+  var key = overlay.clientWidth
+    + '*' + document.documentElement.style.getPropertyValue('--preview-subs-scale') + '#' + fontsLanded
+    + '|' + previewState.talkId + '/' + previewState.videoSlug + '|' + (previewState.srtLang || 'uk')
+    + '|' + talkCueTexts().join('\n');
+  if (key === _embeddedLaidOut) return;
+  _embeddedLaidOut = key;
+  layoutEmbeddedBlock();
+}
+window.addEventListener('resize', layoutEmbeddedBlockIfStale);
 
 // True between the synchronous .fs-mode add and the requestFullscreen
 // promise resolving — used by syncFsMode to avoid clearing our class on
@@ -4075,8 +4123,10 @@ function updateClearBtn() {
   // clear-all, remote merge) — and those edits decide whether the export
   // control may render at all (pending edits wait for the sync), so it is
   // repainted here too. Marker-only changes take the call as well; it is
-  // idempotent and cheap.
+  // idempotent and cheap. So is the tuned embedded block's height, which an
+  // edit can lengthen or shorten.
   updateExportUi();
+  layoutEmbeddedBlockIfStale();
   var btn = document.getElementById('btn-clear-all');
   if (!btn) return;
   var n = 0;

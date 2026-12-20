@@ -50,11 +50,15 @@ function embeddedValueForDrag({ startValue, dy, lines, lineAdvance, range }) {
 //   t(key) — the i18n message for a key.
 //   fsTalkBand() — the talk's tallest block in lines at the fullscreen band's
 //     current font, 0 with no cues; it also places the size line (app.js).
+//   embeddedTalkLines() — the same for the embedded block at its current
+//     letters, 0 with no cues or untuned; it also writes the block's height
+//     (app.js). Optional.
 function createPreviewResizers(deps) {
   const doc = deps.document;
   const win = deps.window;
   const storage = deps.storage;
   const t = deps.t;
+  const embeddedTalkLines = deps.embeddedTalkLines || (() => 0);
 
   const PREVIEW_PLAYER_MIN = 18, PREVIEW_PLAYER_MAX = 88, PREVIEW_PLAYER_DEF = 54; // vh
   const PREVIEW_SUBS_MIN_PX = 60, PREVIEW_SUBS_MAX_PX = 720, PREVIEW_SUBS_DEF_PX = 120;
@@ -471,6 +475,7 @@ function createPreviewResizers(deps) {
     if (savedSubs != null) {
       const stored = loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, PREVIEW_SUBS_MAX_PX);
       applySubsPx(Math.min(stored, computeSubsMaxPx()), stored);
+      embeddedTalkLines();
     } else {
       const vp = doc.getElementById('view-preview');
       if (vp) vp.removeAttribute('data-subs-tuned');

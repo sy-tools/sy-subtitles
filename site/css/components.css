@@ -1239,7 +1239,7 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
 #view-preview.fs-mode:not([data-fs-layout="below"])[data-subs-sizing] .fs-subs-resize::before { opacity: 0; }
 
 /* The embedded subtitle block. By default it takes each cue's own height, at
-   32px (24px on mobile). Once the handle has been used (data-subs-tuned, set
+   32px. Once the handle has been used (data-subs-tuned, set
    by applySubsPx) the handle sets the letter size, and the block holds the
    height of the talk's tallest cue at that size (--preview-subs-block-h,
    written by layoutEmbeddedBlock in app.js), so the list under it holds still

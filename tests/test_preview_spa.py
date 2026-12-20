@@ -7955,6 +7955,18 @@ class TestSubtitleOverlaySize:
         assert result["scale"] != "", f"Reload didn't re-apply --preview-subs-scale via applySubsPx: {result}"
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4]"
+        # The render loop never writes the block's height: cues landing from
+        # loadSubtitleLang must lay it out on their own.
+        page.wait_for_function(
+            "() => document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h') !== ''"
+        )
+        block = page.evaluate(
+            """() => ({
+              prop: parseFloat(document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h')),
+              drawn: document.getElementById('subtitle-overlay').offsetHeight,
+            })"""
+        )
+        assert block["prop"] == pytest.approx(block["drawn"], abs=1), block
 
     def test_fs_mode_font_cap_holds_on_short_viewport(self, server, page):
         """The burn's ceiling (FONT_RATIO_MAX of the video height) must pin

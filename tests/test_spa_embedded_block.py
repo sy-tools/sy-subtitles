@@ -1,0 +1,192 @@
+"""The embedded subtitle block under the video, outside fullscreen.
+
+Once its handle has been used, the block holds the height of the talk's
+tallest cue at the chosen letters, so the list under the video holds still
+from cue to cue; untouched, it takes each cue's own height. The count comes
+from the same probe the fullscreen layouts use, so only a real browser can
+say whether what it counted is what the block draws.
+"""
+
+import pytest
+
+from tests.test_spa_fs_subtitle_box import CUES, _settle, page, served_site  # noqa: F401 — fixtures
+
+pytestmark = pytest.mark.e2e
+
+# The longest word in the corpus: wider than a phone's line at any size.
+OVERWIDE = "Слава Сахаджа-йоґа-Шрі-Матаджі-Нірмала"
+TALK = [*CUES, OVERWIDE]
+STORED_KEY = "sy.preview_subs_h.__default"
+
+
+def _embedded(pg, vw, vh, stored, cues=TALK, wait_font=True):
+    """Embedded preview of `cues`, the stored size applied by the real maybeInstallResize."""
+    pg.set_viewport_size({"width": vw, "height": vh})
+    pg.evaluate(
+        """async ({cues, stored, key, waitFont}) => {
+            const vp = document.getElementById('view-preview');
+            previewState = {talkId: 't', videoSlug: 'v', subtitles: cues.map(text => ({text})),
+                            srtLang: 'uk', edits: {}};
+            vp.classList.add('active');
+            vp.classList.remove('fs-mode');
+            if (stored === null) localStorage.removeItem(key); else localStorage.setItem(key, stored);
+            window.maybeInstallResize();
+            if (waitFont) await document.fonts.load('32px "SY Subtitle Serif"', 'Яґ');
+            layoutEmbeddedBlockIfStale();
+        }""",
+        {"cues": cues, "stored": stored, "key": STORED_KEY, "waitFont": wait_font},
+    )
+    _settle(pg)
+
+
+def _block_h(pg):
+    return pg.evaluate(
+        "parseFloat(document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h'))"
+    )
+
+
+def _tallest_real(pg, cues=TALK):
+    """Each cue drawn in the block itself with min-height lifted: the most it takes."""
+    return pg.evaluate(
+        """(cues) => {
+            const ov = document.getElementById('subtitle-overlay');
+            ov.style.removeProperty('height');
+            ov.style.setProperty('min-height', '0', 'important');
+            let most = 0;
+            for (const text of cues) {
+                fillFullscreenSubtitle(ov, text);
+                most = Math.max(most, ov.offsetHeight);
+            }
+            ov.style.removeProperty('min-height');
+            ov.textContent = '';
+            return most;
+        }""",
+        cues,
+    )
+
+
+@pytest.mark.parametrize(
+    ("vw", "vh", "stored"),
+    [
+        (1280, 800, "100"),
+        (1280, 800, "186"),
+        (1600, 900, "150"),
+        (1600, 900, "75"),
+        pytest.param(390, 844, "100", marks=pytest.mark.mobile),
+        pytest.param(390, 844, "75", marks=pytest.mark.mobile),
+    ],
+)
+def test_a_tuned_block_holds_the_tallest_cues_real_height(page, vw, vh, stored):  # noqa: F811
+    _embedded(page, vw, vh, stored)
+    block = _block_h(page)
+    real = _tallest_real(page)
+    assert real <= block <= real + 1, (block, real)
+
+
+def test_an_overwide_word_breaks_inside_the_block_and_is_counted(page):  # noqa: F811
+    _embedded(page, 390, 844, "100", cues=[OVERWIDE])
+    r = page.evaluate(
+        """(text) => {
+            const ov = document.getElementById('subtitle-overlay');
+            ov.style.removeProperty('height');
+            fillFullscreenSubtitle(ov, text);
+            const font = parseFloat(getComputedStyle(ov).fontSize);
+            const word = ov.querySelectorAll('.fs-word')[1];
+            return {scrollW: ov.scrollWidth, clientW: ov.clientWidth, h: ov.offsetHeight,
+                    wordLines: Math.round(word.getBoundingClientRect().height / (font * BURN_GEOMETRY.lineAdvance))};
+        }""",
+        OVERWIDE,
+    )
+    assert r["wordLines"] > 1, r
+    assert r["scrollW"] <= r["clientW"], r
+    assert r["h"] <= _block_h(page), r
+
+
+def test_the_list_under_the_video_holds_still_between_cues(page):  # noqa: F811
+    _embedded(page, 1280, 800, "150")
+    tops = page.evaluate(
+        """(texts) => {
+            const ov = document.getElementById('subtitle-overlay');
+            const list = document.querySelector('#view-preview .preview-list');
+            return texts.map(text => {
+                if (text) fillFullscreenSubtitle(ov, text); else ov.textContent = '';
+                return list.getBoundingClientRect().top;
+            });
+        }""",
+        [CUES[0], "Так.", "", CUES[-1]],
+    )
+    assert max(tops) - min(tops) < 0.6, tops
+
+
+def test_an_untouched_block_has_no_height_of_its_own(page):  # noqa: F811
+    _embedded(page, 1280, 800, None)
+    r = page.evaluate(
+        """(long) => {
+            const vp = document.getElementById('view-preview');
+            const ov = document.getElementById('subtitle-overlay');
+            fillFullscreenSubtitle(ov, 'Так.');
+            const short = ov.offsetHeight;
+            fillFullscreenSubtitle(ov, long);
+            return {prop: vp.style.getPropertyValue('--preview-subs-block-h'), short, long: ov.offsetHeight};
+        }""",
+        CUES[0],
+    )
+    assert r["prop"] == ""
+    assert r["short"] < r["long"], r
+
+
+def test_an_edit_that_lengthens_a_cue_grows_the_block(page):  # noqa: F811
+    _embedded(page, 1280, 800, "150", cues=["Так."])
+    before = _block_h(page)
+    page.evaluate("(text) => { previewState.edits = {uk: {0: text}}; updateClearBtn(); }", CUES[0])
+    assert _block_h(page) > before
+
+
+def test_the_block_bails_in_fullscreen_and_at_zero_width(page):  # noqa: F811
+    _embedded(page, 1280, 800, "150")
+    before = page.evaluate("document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h')")
+    assert before != ""
+    r = page.evaluate(
+        """() => {
+            const vp = document.getElementById('view-preview');
+            const read = () => vp.style.getPropertyValue('--preview-subs-block-h');
+            vp.classList.add('fs-mode');
+            const inFs = [layoutEmbeddedBlock(), read()];
+            vp.classList.remove('fs-mode');
+            const container = vp.querySelector('.player-container');
+            container.style.display = 'none';
+            const hidden = [layoutEmbeddedBlock(), read()];
+            container.style.removeProperty('display');
+            return {inFs, hidden};
+        }"""
+    )
+    assert r["inFs"] == [0, before]
+    assert r["hidden"] == [0, before]
+
+
+def test_the_block_relays_out_when_the_subtitle_face_lands(page):  # noqa: F811
+    held = []
+    page.route("**/fonts/SYSubtitleSerif-Regular.ttf", lambda route: held.append(route))
+    _embedded(page, 1280, 800, "150", wait_font=False)
+    assert held, "the block's first layout must have asked for the subtitle face"
+    page.evaluate(
+        """() => {
+            window.__laidOutAt = [];
+            // Not layoutEmbeddedBlock: the resizers' 400ms fallback calls that
+            // anyway, and would hide a font path that never fires.
+            const real = layoutEmbeddedBlockIfStale;
+            window.layoutEmbeddedBlockIfStale = function() {
+                window.__laidOutAt.push(fontsLanded);
+                return real.apply(this, arguments);
+            };
+        }"""
+    )
+    landed_before = page.evaluate("fontsLanded")
+    for route in held:
+        route.continue_()
+    page.unroute("**/fonts/SYSubtitleSerif-Regular.ttf")
+    page.evaluate("() => document.fonts.load('32px \"SY Subtitle Serif\"', 'Яґ')")
+    page.wait_for_function("(n) => window.__laidOutAt.some(f => f > n)", arg=landed_before)
+    block = _block_h(page)
+    real = _tallest_real(page)
+    assert real <= block <= real + 1, (block, real)

@@ -172,6 +172,7 @@ function fakePage(opts = {}) {
     t: i18n.t,
     fsTalkBand: () => { page.fsTalkCalls++; return page.talkLines; },
   };
+  if (opts.embeddedTalkLines) page.deps.embeddedTalkLines = opts.embeddedTalkLines;
   page.talkLines = opts.talkLines || 0;
   page.fsTalkCalls = 0;
   page.css = (name) => root.style.getPropertyValue(name);
@@ -266,6 +267,19 @@ describe('embedded letters', () => {
 describe('preview resizers: wiring', () => {
   it(INSTANCE + ' hands the talk band to app.js, read when called', () => {
     assert.match(instanceScript(), /fsTalkBand:\s*function\(\)\s*\{\s*return layoutFsTalkBand\(\);\s*\}/);
+  });
+
+  it('the instance hands the embedded block\'s layout to the module', () => {
+    assert.match(instanceScript(), /embeddedTalkLines:\s*function\(\)\s*\{\s*return layoutEmbeddedBlock\(\);/);
+  });
+
+  it('restoring a stored size lays the block out', () => {
+    const seen = [];
+    let page;
+    const spy = () => { seen.push(page.css('--preview-subs-scale')); return 2; };
+    page = fakePage({ storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '150' }), embeddedTalkLines: spy });
+    buildFromFakes(page).maybeInstallResize();
+    assert.deepStrictEqual(seen, ['1.25']);
   });
 
   it('index.html loads the module as a classic script', () => {

@@ -223,3 +223,12 @@ def test_a_reload_resumes_where_it_was_left_not_where_youtube_was(server, page):
     page.reload()
     page.wait_for_function("() => window._vimeoPlayer && window._vimeoPlayer._currentTime > 0")
     assert abs(page.evaluate("window._vimeoPlayer._currentTime") - 300) < 1
+
+
+def test_a_stored_size_holds_the_watch_pages_block_at_its_tallest_cue(server, page):  # noqa: F811
+    page.add_init_script("localStorage.setItem('sy.preview_subs_h.__default', '150')")
+    _handover(server, page)
+    page.wait_for_function(
+        "() => document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h') !== ''"
+    )
+    assert page.evaluate("document.getElementById('view-preview').getAttribute('data-subs-tuned')") == "1"
