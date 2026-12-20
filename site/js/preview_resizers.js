@@ -1,5 +1,5 @@
-// The preview screen's resize handles: player height, embedded subtitle height,
-// and the top edge of the fullscreen subtitle band.
+// The preview screen's resize handles: player height, embedded subtitle letter
+// size, and the top edge of the fullscreen subtitle band.
 //
 // js/preview_resizers_init.js makes the one instance at the top of <body>, before the markup it
 // measures exists — hence start()'s DOMContentLoaded wait, and
@@ -114,16 +114,10 @@ function createPreviewResizers(deps) {
     if (vp && vp.getAttribute('data-subs-tuned') !== '1') vp.setAttribute('data-subs-tuned', '1');
   }
 
-  // The max useful subtitle height is whatever lets the font grow to the
-  // width-limited ceiling — pulling higher just adds whitespace.
-  function computeSubsMaxPx() {
+  // The values that move the embedded letters at the overlay's width.
+  function embeddedRange() {
     const overlay = doc.getElementById('subtitle-overlay');
-    const w = overlay ? overlay.clientWidth : 960;
-    // width_term = (w - padding 48) / 15.3  (see CSS)
-    const widthFont = Math.max(24, (w - 48) / 15.3);
-    // height_term = h * 0.32 → h = font / 0.32; add padding + small buffer.
-    const h = Math.ceil(widthFont / 0.32) + 40;
-    return clamp(PREVIEW_SUBS_MIN_PX, h, PREVIEW_SUBS_MAX_PX);
+    return embeddedValueRange(overlay ? overlay.clientWidth : 960);
   }
 
   // `el` adopts an element already in the markup instead of creating one.
@@ -442,27 +436,61 @@ function createPreviewResizers(deps) {
     }
 
     if (!doc.getElementById('preview-subs-resize')) {
+      const view = doc.getElementById('view-preview');
+      const root = doc.documentElement.style;
+      const { BURN_GEOMETRY } = fsDragLib();
+      // The handle moves the letters; the block follows at the talk's line
+      // count, held from the press as the slope the value moves at.
+      let drag = null;
+      const beginDrag = () => {
+        const range = embeddedRange();
+        const tuned = !!view && view.getAttribute('data-subs-tuned') === '1';
+        const applied = parseFloat(root.getPropertyValue(CSS_SUBS_H));
+        const start = tuned && isFinite(applied) ? clamp(range.min, applied, range.max) : 100;
+        let measured;
+        if (tuned || !view) measured = embeddedTalkLines();
+        else {
+          // What the block would take once tuned at value 100, the 32px it
+          // draws now. Set and taken back within this handler, so nothing
+          // paints in between: a press that never moves must leave the block
+          // untouched.
+          view.setAttribute('data-subs-tuned', '1');
+          root.setProperty(CSS_SUBS_SCALE, String(100 / PREVIEW_SUBS_DEF_PX));
+          try { measured = embeddedTalkLines(); } finally {
+            view.removeAttribute('data-subs-tuned');
+            root.removeProperty(CSS_SUBS_SCALE);
+          }
+        }
+        drag = { start, range, lines: Math.max(1, measured || 0), moved: false };
+        return start;
+      };
       const h = makeDragHandle({
         id: 'preview-subs-resize',
         className: 'preview-subs-resize',
         titleKey: 'preview.resize_subs',
+        sizing: true,
         onMove: {
-          getStart: () => {
-            // The live height, so a first drag starts from what is drawn
-            // even before any CSS var is set.
-            const h = overlay.offsetHeight;
-            const max = computeSubsMaxPx();
-            return clamp(PREVIEW_SUBS_MIN_PX, h || loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, max), max);
+          getStart: beginDrag,
+          compute: (_start, dy) => embeddedValueForDrag({
+            startValue: drag.start, dy, lines: drag.lines, lineAdvance: BURN_GEOMETRY.lineAdvance, range: drag.range,
+          }),
+          // A press that never left its spot must change nothing: applying a
+          // value is what tunes the block.
+          apply: v => {
+            if (!drag.moved && v === drag.start) return;
+            drag.moved = true;
+            // In a gap between cues the render loop holds the box at its last
+            // height with an `important` inline height, which outranks the
+            // block's own until the next cue releases it.
+            overlay.style.removeProperty('height');
+            applySubsPx(v);
+            embeddedTalkLines();
           },
-          compute: (start, dy) => clamp(PREVIEW_SUBS_MIN_PX, start + dy, computeSubsMaxPx()),
-          // In a gap between cues the render loop holds the box at its last
-          // height with an `important` inline height, which outranks the
-          // chosen one until the next cue releases it.
-          apply: v => { overlay.style.removeProperty('height'); applySubsPx(v); },
-          clamp: v => clamp(PREVIEW_SUBS_MIN_PX, v, computeSubsMaxPx()),
+          clamp: v => { const range = embeddedRange(); return clamp(range.min, v, range.max); },
+          // In value px: 12 is 3.84px of letters.
           smallStep: 12, bigStep: 32,
         },
-        onCommit: v => saveNum(keySubs(), v),
+        onCommit: v => { if (drag.moved) saveNum(keySubs(), v); },
         onReset: resetSubsScale,
       });
       overlay.parentNode.insertBefore(h, overlay.nextSibling);
@@ -471,10 +499,15 @@ function createPreviewResizers(deps) {
     // Subs only if the user set a height before; otherwise the overlay keeps
     // its auto height.
     applyPlayerVh(loadNum(keyPlayer(), PREVIEW_PLAYER_DEF, PREVIEW_PLAYER_MIN, PREVIEW_PLAYER_MAX));
+    // A handle held through a resize (a phone turned mid-drag) keeps what it
+    // has applied: re-applying the stored value would snap it back, and the
+    // un-tune branch would drop a first drag that has stored nothing yet.
+    const vpNow = doc.getElementById('view-preview');
+    if (vpNow && vpNow.hasAttribute('data-subs-sizing')) return;
     const savedSubs = (() => { try { return storage.getItem(keySubs()); } catch(_) { return null; } })();
     if (savedSubs != null) {
       const stored = loadNum(keySubs(), PREVIEW_SUBS_DEF_PX, PREVIEW_SUBS_MIN_PX, PREVIEW_SUBS_MAX_PX);
-      applySubsPx(Math.min(stored, computeSubsMaxPx()), stored);
+      applySubsPx(Math.min(stored, embeddedRange().max), stored);
       embeddedTalkLines();
     } else {
       const vp = doc.getElementById('view-preview');

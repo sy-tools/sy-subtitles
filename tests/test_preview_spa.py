@@ -1469,7 +1469,7 @@ class TestFullscreenMode:
 
     # --- The size line (#fs-subs-max) against the real render loop ---
     # Each drag runs inside one evaluate, as in
-    # test_dragged_box_takes_the_new_height_at_once_in_a_gap: a boot timer
+    # test_dragged_block_takes_the_talks_height_at_once_in_a_gap: a boot timer
     # landing between real mouse steps would otherwise move what is measured.
 
     _DRAG_AND_RELEASE = """() => {
@@ -7859,14 +7859,14 @@ class TestSubtitleOverlaySize:
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4] clamp"
 
-    def test_dragged_box_takes_the_new_height_at_once_in_a_gap(self, server, page):
+    def test_dragged_block_takes_the_talks_height_at_once_in_a_gap(self, server, page):
         """Paused before the first cue, the render loop holds the empty box at
         its last height (inline `height` !important). Dragging the handle must
-        show the new height right away, not at the next cue.
+        show the talk's height right away, not at the next cue.
 
-        The drag runs in ONE evaluate: with real mouse steps the boot's 400ms
-        maybeInstallResize fallback could land between the last move and the
-        release, before anything is stored, and untune the box mid-drag."""
+        The drag runs in ONE evaluate: the boot's 400ms maybeInstallResize
+        fallback no longer untunes a held drag (it skips the restore while
+        sizing), but one evaluate keeps what is measured free of it."""
         self._goto_preview(server, page)
         page.wait_for_function(
             "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
@@ -7884,13 +7884,13 @@ class TestSubtitleOverlaySize:
               return {
                 before,
                 h: overlay.offsetHeight,
-                chosen: parseFloat(document.documentElement.style.getPropertyValue('--preview-subs-h')),
+                block: parseFloat(document.getElementById('view-preview').style.getPropertyValue('--preview-subs-block-h')),
               };
             }"""
         )
-        assert result["chosen"] > result["before"], f"drag did not choose a taller box: {result}"
-        assert result["h"] == result["chosen"], (
-            f"box stayed {result['h']}px after the drag chose {result['chosen']}px (was {result['before']}px)"
+        assert result["h"] > result["before"], f"drag did not grow the block: {result}"
+        assert abs(result["h"] - result["block"]) <= 1, (
+            f"box stayed {result['h']}px after the drag laid the block out at {result['block']}px"
         )
 
     def test_handle_double_click_resets_scale_and_tuned(self, server, page):

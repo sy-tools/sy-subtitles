@@ -190,3 +190,33 @@ def test_the_block_relays_out_when_the_subtitle_face_lands(page):  # noqa: F811
     block = _block_h(page)
     real = _tallest_real(page)
     assert real <= block <= real + 1, (block, real)
+
+
+@pytest.mark.mobile
+def test_a_phone_width_changes_the_letters(page):  # noqa: F811
+    _embedded(page, 390, 844, None)
+    font = "parseFloat(getComputedStyle(document.getElementById('subtitle-overlay')).fontSize)"
+    page.locator("#preview-subs-resize").focus()
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")
+    assert page.evaluate(font) == pytest.approx(0.32 * 76, abs=0.05)
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate(font) == pytest.approx(0.32 * 88, abs=0.05)
+
+
+def test_the_first_drag_jumps_to_the_talks_height(page):  # noqa: F811
+    _embedded(page, 1280, 800, None)
+    tuned = page.evaluate(
+        """() => {
+            const handle = document.getElementById('preview-subs-resize');
+            const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
+            handle.dispatchEvent(ptr('pointerdown', 500));
+            for (let dy = 10; dy <= 40; dy += 10) window.dispatchEvent(ptr('pointermove', 500 + dy));
+            window.dispatchEvent(ptr('pointerup', 540));
+            return document.getElementById('view-preview').getAttribute('data-subs-tuned');
+        }"""
+    )
+    assert tuned == "1"
+    block = _block_h(page)
+    real = _tallest_real(page)
+    assert real <= block <= real + 1, (block, real)

@@ -818,6 +818,7 @@ def test_a_press_on_the_embedded_handle_stores_nothing(page):
     page.mouse.down()
     page.mouse.up()
     assert _handle_state(page)["stored"] is None
+    assert page.evaluate("document.getElementById('view-preview').getAttribute('data-subs-tuned')") is None
 
 
 def test_both_subtitle_handles_say_a_double_click_resets(page):

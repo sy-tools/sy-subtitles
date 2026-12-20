@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const { loadedScripts, loadedScriptPaths, sourcesMentioning } = require('./spa_sources');
 const { fsScaleBand, fsBandLines, fsScaleForDrag } = require('../site/js/fs_subs_scale');
 const BURN_GEOMETRY = require('../site/js/burn_geometry');
+const LA = BURN_GEOMETRY.lineAdvance;
 
 // The preview's resize handles (js/preview_resizers.js). The module defines
 // createPreviewResizers(deps); js/preview_resizers_init.js makes the one
@@ -576,12 +577,13 @@ describe('stored player height', () => {
 });
 
 describe('stored subtitle height', () => {
-  // Overlay 960px wide: font limit (960-48)/15.3 -> height ceil(f/0.32)+40 = 227.
+  // Overlay 960px wide: past embeddedValueRange(960).max the letters stop moving.
+  const MAX960 = embeddedValueRange(960).max;
   const cases = [
-    ['240', '227px', '2'],
+    ['240', MAX960 + 'px', '2'],
     ['150', '150px', '1.25'],
     ['10', '60px', '0.5'],
-    ['1000', '227px', '4'],
+    ['1000', MAX960 + 'px', '4'],
     ['abc', '120px', '1'],
     ['', '120px', '1'],
   ];
@@ -594,11 +596,11 @@ describe('stored subtitle height', () => {
     });
   }
 
-  it('the height limit follows the overlay width, within 60..720', () => {
+  it('the value limit is where the letters stop moving', () => {
     const at = (w) => installed({ overlayWidth: w, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '1000' }) }).page.css('--preview-subs-h');
-    assert.strictEqual(at(0), '115px');      // font floor 24px -> 24/0.32 + 40
-    assert.strictEqual(at(1920), '423px');
-    assert.strictEqual(at(4000), '720px');
+    assert.strictEqual(at(0), '100px');
+    assert.strictEqual(at(1920), '382.35294117647055px');
+    assert.strictEqual(at(4000), '480px');
   });
 });
 
@@ -724,34 +726,40 @@ describe('player handle', () => {
 });
 
 describe('subtitle handle', () => {
-  it('drags in px from the live overlay height and stores the result on release', () => {
-    const { page } = installed({ overlayHeight: 100 });
+  const MAX960 = embeddedValueRange(960).max;
+  const lines = (n) => () => n;
+  const STORED = 'sy.preview_subs_h.' + KEY;
+
+  it('an untouched block starts at 100 (32px) and is tuned by the first move', () => {
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
     const h = page.byId('preview-subs-resize');
     press(h, 300);
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+    assert.strictEqual(page.css('--preview-subs-scale'), '');
     page.winEv.dispatch('pointermove', { clientY: 350 });
-    assert.strictEqual(page.css('--preview-subs-h'), '150px');
-    assert.strictEqual(page.css('--preview-subs-scale'), '1.25');
+    assert.strictEqual(page.css('--preview-subs-h'), String(100 + 50 / (0.32 * LA * 2)) + 'px');
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
     page.winEv.dispatch('pointerup');
-    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '150');
+    assert.strictEqual(page.storage.getItem(STORED), String(158.96226415094338));
   });
 
-  it('clamps to 60px and to the width-limited height', () => {
-    const { page } = installed({ overlayHeight: 100 });
+  it('clamps to 75 and to the width-limited value', () => {
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
     const h = page.byId('preview-subs-resize');
     press(h, 0);
     page.winEv.dispatch('pointermove', { clientY: 1000 });
-    assert.strictEqual(page.css('--preview-subs-h'), '227px');
+    assert.strictEqual(page.css('--preview-subs-h'), MAX960 + 'px');
     page.winEv.dispatch('pointermove', { clientY: -1000 });
-    assert.strictEqual(page.css('--preview-subs-h'), '60px');
+    assert.strictEqual(page.css('--preview-subs-h'), '75px');
   });
 
   it('a drag releases the height the gap between cues holds, so the box takes the new one at once', () => {
-    const { page } = installed({ overlayHeight: 71 });
+    const { page } = installed({ overlayHeight: 71, embeddedTalkLines: lines(3) });
     page.overlay.style.setProperty('height', '71px', 'important');
     const h = page.byId('preview-subs-resize');
     press(h, 300);
     page.winEv.dispatch('pointermove', { clientY: 400 });
-    assert.strictEqual(page.css('--preview-subs-h'), '171px');
+    assert.strictEqual(page.css('--preview-subs-h'), String(100 + 100 / (0.32 * LA * 3)) + 'px');
     assert.strictEqual(page.overlay.style.getPropertyValue('height'), '');
   });
 
@@ -762,21 +770,100 @@ describe('subtitle handle', () => {
     assert.strictEqual(page.overlay.style.getPropertyValue('height'), '');
   });
 
-  it('with an overlay of no height, starts from the stored value', () => {
-    const { page } = installed({ overlayHeight: 0, storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '200' }) });
+  it('a tuned block starts from its applied value', () => {
+    const { page } = installed({ overlayHeight: 0, embeddedTalkLines: lines(2), storage: fakeStorage({ [STORED]: '150' }) });
     const h = page.byId('preview-subs-resize');
     press(h, 0);
     page.winEv.dispatch('pointermove', { clientY: 10 });
-    assert.strictEqual(page.css('--preview-subs-h'), '210px');
+    assert.strictEqual(page.css('--preview-subs-h'), '161.79245283018867px');
   });
 
-  it('arrow keys step 12px (32px with Shift)', () => {
+  it('arrow keys step 12 (32 with Shift) from the applied value', () => {
     const { page } = installed({ overlayHeight: 100 });
     const h = page.byId('preview-subs-resize');
     key(h, 'ArrowDown');
-    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '112');
+    assert.strictEqual(page.storage.getItem(STORED), '112');
     key(h, 'ArrowUp', true);
-    assert.strictEqual(page.storage.getItem('sy.preview_subs_h.' + KEY), '68');
+    assert.strictEqual(page.storage.getItem(STORED), '80');
+  });
+
+  it('the lines are held from the press', () => {
+    let n = 2;
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: () => { const was = n; n = 5; return was; } });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 350 });
+    assert.strictEqual(page.css('--preview-subs-h'), String(100 + 50 / (0.32 * LA * 2)) + 'px');
+  });
+
+  it('the would-be tuned geometry is measured at the press and leaves no trace', () => {
+    const seen = [];
+    let page;
+    ({ page } = installed({
+      overlayHeight: 100,
+      embeddedTalkLines: () => { seen.push([page.preview.getAttribute('data-subs-tuned'), page.css('--preview-subs-scale')]); return 2; },
+    }));
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    assert.deepStrictEqual(seen, [['1', String(100 / 120)]]);
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+    assert.strictEqual(page.css('--preview-subs-scale'), '');
+    page.winEv.dispatch('pointerup');
+    assert.deepStrictEqual([...page.storage.map.keys()].filter((k) => k.startsWith('sy.preview_subs_h.')), []);
+    assert.strictEqual(page.css('--preview-subs-h'), '');
+  });
+
+  it('every applied size change lays the block out', () => {
+    let calls = 0;
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: () => { calls++; return 2; } });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    assert.strictEqual(calls, 1);
+    page.winEv.dispatch('pointermove', { clientY: 310 });
+    page.winEv.dispatch('pointermove', { clientY: 320 });
+    assert.strictEqual(calls, 3);
+  });
+
+  it('a resize mid-drag does not un-tune the block', () => {
+    const { page, r } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 350 });
+    const applied = page.css('--preview-subs-h');
+    page.preview.setAttribute('data-subs-sizing', '1');
+    r.maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), '1');
+    assert.strictEqual(page.css('--preview-subs-h'), applied);
+    page.preview.removeAttribute('data-subs-sizing');
+    r.maybeInstallResize();
+    assert.strictEqual(page.preview.getAttribute('data-subs-tuned'), null);
+  });
+
+  it('the embedded handle is a sizing handle', () => {
+    const { page } = installed({ overlayHeight: 100, embeddedTalkLines: lines(2) });
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
+  it('a stored value past the range starts the drag at the range edge and stores only on a move', () => {
+    const { page } = installed({ embeddedTalkLines: lines(2), storage: fakeStorage({ [STORED]: '300' }) });
+    assert.strictEqual(page.css('--preview-subs-h'), MAX960 + 'px');
+    assert.strictEqual(page.css('--preview-subs-scale'), '2.5');
+    const h = page.byId('preview-subs-resize');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 310 });
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(page.storage.getItem(STORED), '300');
+    assert.strictEqual(page.css('--preview-subs-scale'), '2.5');
+    press(h, 300);
+    page.winEv.dispatch('pointermove', { clientY: 250 });
+    page.winEv.dispatch('pointerup');
+    const want = MAX960 - 50 / (0.32 * LA * 2);
+    assert.strictEqual(page.storage.getItem(STORED), String(want));
+    assert.strictEqual(page.css('--preview-subs-h'), want + 'px');
   });
 
   it('a double click forgets the subtitle layout', () => {
@@ -1042,6 +1129,20 @@ describe('fullscreen subtitle handle', () => {
     press(page.fsHandle, 500);
     page.preview.classList.remove('fs-mode'); mo.cb();
     assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
+  it('leaving fullscreen mid-drag restores and lays out the embedded block', () => {
+    let calls = 0;
+    const { page } = fsPage({
+      embeddedTalkLines: () => { calls++; return 2; },
+      storage: fakeStorage({ ['sy.preview_subs_h.' + KEY]: '300' }),
+    });
+    const mo = page.observers.mutation[0];
+    page.preview.classList.add('fs-mode'); mo.cb();
+    press(page.fsHandle, 500);
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    assert.ok(calls > 0, 'the embedded block was laid out');
+    assert.strictEqual(page.css('--preview-subs-h'), embeddedValueRange(960).max + 'px');
   });
 
   it('leaving fullscreen drops sizing before the embedded layout is re-installed', () => {
