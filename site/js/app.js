@@ -2953,11 +2953,19 @@ function layoutEmbeddedBlock() {
   if (!texts.length) { view.style.removeProperty('--preview-subs-block-h'); return 0; }
   var cs = getComputedStyle(overlay);
   var font = parseFloat(cs.fontSize);
-  var padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight);
-  var lines = measureTalkLines(overlay.parentNode, texts, overlay.clientWidth - padL - padR, font);
+  // The unrounded width: clientWidth can round up past the text box, and a
+  // probe wider than the box counts one line short of what a cue takes.
+  var textW = overlay.getBoundingClientRect().width
+    - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+  var lines = measureTalkLines(overlay.parentNode, texts, textW, font);
   var h = parseFloat(cs.paddingTop) + lines * BURN_GEOMETRY.lineAdvance * font + parseFloat(cs.paddingBottom)
     + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
   view.style.setProperty('--preview-subs-block-h', Math.ceil(h) + 'px');
+  // A gap's hold is the last cue's height, taller than the block once the
+  // block shrinks under it, and only the next cue would let it go: the tuned
+  // block's own height is what a gap holds anyway.
+  overlay.style.removeProperty('height');
   return lines;
 }
 

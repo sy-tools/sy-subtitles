@@ -220,3 +220,41 @@ def test_the_first_drag_jumps_to_the_talks_height(page):  # noqa: F811
     block = _block_h(page)
     real = _tallest_real(page)
     assert real <= block <= real + 1, (block, real)
+
+
+def test_a_layout_lets_go_of_a_gap_hold_taller_than_the_block(page):  # noqa: F811
+    _embedded(page, 1280, 800, "150")
+    r = page.evaluate(
+        """() => {
+            const ov = document.getElementById('subtitle-overlay');
+            ov.textContent = '';
+            ov.style.setProperty('height', '500px', 'important');
+            layoutEmbeddedBlock();
+            return {pin: ov.style.getPropertyValue('height'), h: ov.offsetHeight};
+        }"""
+    )
+    assert r["pin"] == "", r
+    assert abs(r["h"] - _block_h(page)) <= 1, r
+
+
+def test_the_probe_is_as_wide_as_the_text_box_at_a_fractional_width(page):  # noqa: F811
+    _embedded(page, 1280, 800, "150")
+    r = page.evaluate(
+        """() => {
+            const ov = document.getElementById('subtitle-overlay');
+            ov.style.width = '700.6px';
+            const seen = [];
+            const real = measureTalkLines;
+            window.measureTalkLines = function(container, texts, textW) {
+                seen.push(textW);
+                return real.apply(this, arguments);
+            };
+            try { layoutEmbeddedBlock(); } finally { window.measureTalkLines = real; }
+            const cs = getComputedStyle(ov);
+            const box = ov.getBoundingClientRect().width
+                - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+                - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+            return {seen, box};
+        }"""
+    )
+    assert r["seen"] == [pytest.approx(r["box"], abs=1e-3)], r
