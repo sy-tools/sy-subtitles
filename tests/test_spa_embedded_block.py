@@ -102,6 +102,46 @@ def test_an_overwide_word_breaks_inside_the_block_and_is_counted(page):  # noqa:
     assert r["h"] <= _block_h(page), r
 
 
+HYPHENATED_CUE = "Тоді вони прийшли до Сахаджа-йоґи-Шрі-Матаджі і сказали так"
+
+
+def test_a_hyphenated_word_that_fits_is_never_broken_after_its_hyphen(page):  # noqa: F811
+    # The burn breaks only at spaces; a browser left to itself also breaks
+    # after a hyphen, which would put a line on screen the burn never draws.
+    _embedded(page, 1280, 800, "100", cues=[HYPHENATED_CUE])
+    r = page.evaluate(
+        """(text) => {
+            const ov = document.getElementById('subtitle-overlay');
+            ov.style.removeProperty('height');
+            const font = parseFloat(getComputedStyle(ov).fontSize);
+            const probe = document.createElement('span');
+            probe.style.cssText = 'white-space: nowrap; position: absolute; visibility: hidden';
+            probe.textContent = text.split(' ').find(x => x.includes('-'));
+            ov.appendChild(probe);
+            const natural = probe.getBoundingClientRect().width;
+            probe.remove();
+            const broken = [];
+            let wrappedAtLineStart = 0;
+            for (let w = 700; w >= 200; w -= 7) {
+                ov.style.width = w + 'px';
+                fillFullscreenSubtitle(ov, text);
+                const words = [...ov.querySelectorAll('.fs-word')];
+                const word = words.find(x => x.textContent.includes('-'));
+                const cs = getComputedStyle(ov);
+                const textW = ov.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                const lines = Math.round(word.getBoundingClientRect().height / (font * BURN_GEOMETRY.lineAdvance));
+                if (word.getBoundingClientRect().top > words[0].getBoundingClientRect().top) wrappedAtLineStart++;
+                if (lines > 1 && natural <= textW) broken.push({w, lines, natural, textW});
+            }
+            ov.style.removeProperty('width');
+            return {broken, wrappedAtLineStart};
+        }""",
+        HYPHENATED_CUE,
+    )
+    assert r["wrappedAtLineStart"] > 0, r
+    assert r["broken"] == [], r
+
+
 def test_the_list_under_the_video_holds_still_between_cues(page):  # noqa: F811
     _embedded(page, 1280, 800, "150")
     tops = page.evaluate(
