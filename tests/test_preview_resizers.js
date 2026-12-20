@@ -151,6 +151,7 @@ function fakePage(opts = {}) {
     addEventListener: winEv.addEventListener,
     removeEventListener: winEv.removeEventListener,
     setTimeout: (fn, ms) => { page.timers.push({ fn, ms }); return page.timers.length; },
+    clearTimeout: (id) => { const t = page.timers[id - 1]; if (t) t.cleared = true; },
     getComputedStyle: (el) => ({
       getPropertyValue: (name) => el.style.getPropertyValue(name),
       fontSize: el.computedFontSize,
@@ -167,7 +168,10 @@ function fakePage(opts = {}) {
     storage,
     talkKey: () => previewTalkKey(env.hash),
     t: i18n.t,
+    fsTalkBand: () => { page.fsTalkCalls++; return page.talkLines; },
   };
+  page.talkLines = opts.talkLines || 0;
+  page.fsTalkCalls = 0;
   page.css = (name) => root.style.getPropertyValue(name);
   page.byId = (id) => document.getElementById(id);
   return page;
@@ -208,6 +212,10 @@ function installed(opts) {
   return { page, r };
 }
 
+function runTimers(page, ms) {
+  page.timers.filter((t) => t.ms === ms && !t.cleared && !t.ran).forEach((t) => { t.ran = true; t.fn(); });
+}
+
 function press(handle, clientY, extra = {}) {
   handle.dispatch('pointerdown', Object.assign({ button: 0, clientY, pointerId: 7, preventDefault() {} }, extra));
 }
@@ -218,6 +226,10 @@ function key(handle, k, shiftKey = false) {
 }
 
 describe('preview resizers: wiring', () => {
+  it(INSTANCE + ' hands the talk band to app.js, read when called', () => {
+    assert.match(instanceScript(), /fsTalkBand:\s*function\(\)\s*\{\s*return layoutFsTalkBand\(\);\s*\}/);
+  });
+
   it('index.html loads the module as a classic script', () => {
     assert.ok(loadedScripts().some((s) => s.name === MODULE), 'index.html must load ' + MODULE);
     assert.match(HTML, /<script src="js\/preview_resizers\.js"><\/script>/,
@@ -726,15 +738,100 @@ describe('subtitle handle', () => {
   });
 });
 
+function fsPage(opts = {}) {
+  const page = fakePage(Object.assign({ withFsHandle: true, overlayHeight: 120 }, opts));
+  page.container.rect = { left: 0, top: 0, width: 1920, height: 1080 };
+  page.preview.style.setProperty('--preview-aspect', '16 / 9');
+  const r = buildFromFakes(page);
+  r.start();
+  return { page, r };
+}
+
+describe('drag handle: sizing state', () => {
+  const sizing = (page) => page.preview.getAttribute('data-subs-sizing');
+
+  it('a press turns sizing on and the release turns it off', () => {
+    const { page } = fsPage();
+    press(page.fsHandle, 500);
+    assert.strictEqual(sizing(page), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a cancelled pointer ends sizing too', () => {
+    const { page } = fsPage();
+    press(page.fsHandle, 500);
+    page.winEv.dispatch('pointercancel');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a lost pointer capture ends sizing and the drag', () => {
+    const { page } = fsPage();
+    press(page.fsHandle, 500);
+    page.fsHandle.dispatch('lostpointercapture');
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.fsHandle.classList.contains('dragging'), false);
+    assert.strictEqual(page.winEv.count('pointermove'), 0);
+    assert.strictEqual(page.fsHandle.listenerCount('lostpointercapture'), 0);
+  });
+
+  it('a press whose measure throws ends sizing and lets the error through', () => {
+    const { page } = fsPage();
+    page.deps.fsTalkBand = () => { throw new Error('measure failed'); };
+    assert.throws(() => press(page.fsHandle, 500), /measure failed/);
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.winEv.count('pointermove'), 0);
+  });
+
+  it('ArrowUp and ArrowDown hold sizing for 1000ms after the last key', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    key(page.fsHandle, 'ArrowUp');
+    assert.strictEqual(sizing(page), '1');
+    const first = page.timers.filter((t) => t.ms === 1000);
+    assert.strictEqual(first.length, 1);
+    key(page.fsHandle, 'ArrowDown');
+    assert.strictEqual(first[0].cleared, true, 'a second key restarts the hold');
+    runTimers(page, 1000);
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('a press cancels a pending key timer, and one that fires anyway leaves the held drag sizing', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    key(page.fsHandle, 'ArrowUp');
+    const timer = page.timers.find((t) => t.ms === 1000);
+    press(page.fsHandle, 500);
+    assert.strictEqual(timer.cleared, true);
+    timer.fn(); // a browser that ran it already
+    assert.strictEqual(sizing(page), '1');
+    page.winEv.dispatch('pointerup');
+    assert.strictEqual(sizing(page), null);
+  });
+
+  it('Tab, Space, Enter and ArrowLeft neither size nor measure', () => {
+    const { page } = fsPage();
+    for (const k of ['Tab', ' ', 'Enter', 'ArrowLeft']) {
+      assert.strictEqual(key(page.fsHandle, k), false, k + ' is left to the browser');
+    }
+    assert.strictEqual(sizing(page), null);
+    assert.strictEqual(page.fsTalkCalls, 0);
+    assert.deepStrictEqual(page.timers.filter((t) => t.ms === 1000), []);
+  });
+
+  it('the player handle never sizes', () => {
+    const { page } = installed({ overlayHeight: 100 });
+    const h = page.byId('preview-player-resize');
+    press(h, 300);
+    assert.strictEqual(sizing(page), null);
+    page.winEv.dispatch('pointerup');
+    key(h, 'ArrowDown');
+    assert.strictEqual(sizing(page), null);
+    assert.deepStrictEqual(page.timers.filter((t) => t.ms === 1000), []);
+  });
+});
+
 describe('fullscreen subtitle handle', () => {
-  function fsPage(opts = {}) {
-    const page = fakePage(Object.assign({ withFsHandle: true, overlayHeight: 120 }, opts));
-    page.container.rect = { left: 0, top: 0, width: 1920, height: 1080 };
-    page.preview.style.setProperty('--preview-aspect', '16 / 9');
-    const r = buildFromFakes(page);
-    r.start();
-    return { page, r };
-  }
 
   it('adopts the markup element as a separator whose ArrowUp grows', () => {
     const { page } = fsPage();
@@ -760,7 +857,7 @@ describe('fullscreen subtitle handle', () => {
     const { page } = fsPage();
     const mo = page.observers.mutation[0];
     assert.strictEqual(mo.target, page.preview);
-    assert.strictEqual(JSON.stringify(mo.options), JSON.stringify({ attributes: true, attributeFilter: ['class'] }));
+    assert.strictEqual(JSON.stringify(mo.options), JSON.stringify({ attributes: true, attributeFilter: ['class', 'data-fs-layout'] }));
     page.preview.classList.add('fs-mode');
     mo.cb();
     assert.strictEqual(page.byId('preview-player-resize'), null);
@@ -838,6 +935,105 @@ describe('fullscreen subtitle handle', () => {
     page.fsHandle.dispatch('dblclick');
     assert.strictEqual(page.css('--preview-subs-scale'), '1');
     assert.strictEqual(storage.getItem('sy.preview_subs_h.__default'), '200');
+  });
+
+  it('a press measures the talk band once, every applied move again', () => {
+    const { page } = fsPage();
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    press(page.fsHandle, 500);
+    assert.strictEqual(page.fsTalkCalls, 1);
+    page.winEv.dispatch('pointermove', { clientY: 490 });
+    page.winEv.dispatch('pointermove', { clientY: 480 });
+    assert.strictEqual(page.fsTalkCalls, 3);
+  });
+
+  it('the slope is the talk\'s tallest block, held from the press', () => {
+    const { page } = fsPage({ talkLines: 3 });
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    press(page.fsHandle, 500);
+    page.talkLines = 5; // a rewrap mid-drag must not change the slope
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    const range = fsScaleBand(1920, 1080, BURN_GEOMETRY, 0.5, 4);
+    const at = (lines) => fsScaleForDrag({ startScale: 1, dyUp: 100, videoW: 1920, videoH: 1080, range,
+      geometry: BURN_GEOMETRY, lines, scaleMin: 0.5, scaleMax: 4 });
+    assert.notStrictEqual(at(3), at(1));
+    assert.strictEqual(page.css('--preview-subs-h'), at(3) * 120 + 'px');
+  });
+
+  it('a band on screen taller than the count keeps its own slope', () => {
+    const { page } = fsPage({ talkLines: 1, overlayHeight: 116 + 3 * 1.325 * 40 });
+    page.root.style.setProperty('--preview-subs-scale', '1');
+    press(page.fsHandle, 500);
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    const range = fsScaleBand(1920, 1080, BURN_GEOMETRY, 0.5, 4);
+    const want = fsScaleForDrag({ startScale: 1, dyUp: 100, videoW: 1920, videoH: 1080, range,
+      geometry: BURN_GEOMETRY, lines: 3, scaleMin: 0.5, scaleMax: 4 });
+    assert.strictEqual(page.css('--preview-subs-h'), want * 120 + 'px');
+  });
+
+  it('in the below layout neither the press nor a move measures the talk band', () => {
+    const { page } = fsPage();
+    page.preview.classList.add('fs-mode');
+    page.preview.setAttribute('data-fs-layout', 'below');
+    page.preview.dataset = { belowLines: '2' };
+    Object.assign(page.container, { clientWidth: 1920, clientHeight: 1080 });
+    press(page.fsHandle, 500);
+    page.winEv.dispatch('pointermove', { clientY: 400 });
+    assert.ok(page.css('--fs-below-scale'), 'the below drag applied a scale');
+    assert.strictEqual(page.fsTalkCalls, 0);
+  });
+
+  it('leaving fullscreen mid-drag ends sizing', () => {
+    const { page } = fsPage();
+    const mo = page.observers.mutation[0];
+    page.preview.classList.add('fs-mode'); mo.cb();
+    press(page.fsHandle, 500);
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
+  it('leaving fullscreen drops sizing before the embedded layout is re-installed', () => {
+    // The embedded restore must not run under a sizing that is already over.
+    const { page } = fsPage();
+    const mo = page.observers.mutation[0];
+    page.preview.classList.add('fs-mode'); mo.cb();
+    press(page.fsHandle, 500);
+    let sizingAtInstall;
+    const wrapCreate = page.document.createElement;
+    page.document.createElement = (tag) => {
+      if (sizingAtInstall === undefined) sizingAtInstall = page.preview.getAttribute('data-subs-sizing');
+      return wrapCreate(tag);
+    };
+    page.preview.classList.remove('fs-mode'); mo.cb();
+    assert.ok(page.byId('preview-player-resize'), 'the embedded handles were installed');
+    assert.strictEqual(sizingAtInstall, null);
+  });
+
+  it('switching to the below layout ends sizing', () => {
+    const { page } = fsPage();
+    const mo = page.observers.mutation[0];
+    page.preview.classList.add('fs-mode'); mo.cb();
+    press(page.fsHandle, 500);
+    page.preview.setAttribute('data-fs-layout', 'below'); mo.cb();
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
+  it('switching from the below layout to the overlay ends sizing', () => {
+    const { page } = fsPage();
+    const mo = page.observers.mutation[0];
+    page.preview.classList.add('fs-mode');
+    page.preview.setAttribute('data-fs-layout', 'below'); mo.cb();
+    page.preview.setAttribute('data-subs-sizing', '1');
+    page.preview.removeAttribute('data-fs-layout'); mo.cb();
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), null);
+  });
+
+  it('a class change outside fullscreen leaves an embedded sizing alone', () => {
+    // An embedded handle sizes outside fullscreen; this observer must not end it.
+    const { page } = fsPage();
+    page.preview.setAttribute('data-subs-sizing', '1');
+    page.preview.classList.add('active'); page.observers.mutation[0].cb();
+    assert.strictEqual(page.preview.getAttribute('data-subs-sizing'), '1');
   });
 
   it('without its markup, nothing is adopted or observed', () => {

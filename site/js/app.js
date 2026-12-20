@@ -1558,7 +1558,12 @@ function watchFontFaces() {
   document.fonts.forEach(function(face) {
     if (_fontsWatched.has(face)) return;
     _fontsWatched.add(face);
-    face.loaded.then(function() { fontsLanded++; }, function() {});
+    face.loaded.then(function() {
+      fontsLanded++;
+      // The size line was counted in the fallback face; a held drag would
+      // otherwise keep it there until the next move.
+      if (fsSizing()) layoutFsTalkBand();
+    }, function() {});
   });
 }
 if (document.fonts) {
@@ -2809,6 +2814,50 @@ function measureTalkLines(container, texts, textW, fontPx) {
   _talkLinesCache = { key: key, lines: lines };
   return lines;
 }
+
+// --- Fullscreen overlay: the size line (#fs-subs-max) ---
+// While the band is sized, the talk's tallest block at the current font
+// stands behind it, so the size is chosen for every cue, not the one shown.
+function fsSizing() {
+  var view = document.getElementById('view-preview');
+  return !!(view && view.hasAttribute('data-subs-sizing'));
+}
+
+// Writes --fs-max-h on the player container and returns the talk's line
+// count, which the drag reads as its slope (js/preview_resizers.js,
+// fsTalkBand). It returns 0 when there is nothing to count: with no cues it
+// removes the property, so the layer falls back to the band on screen; outside
+// the overlay layout, or with a band it cannot measure, it leaves it as it was.
+function layoutFsTalkBand() {
+  var view = document.getElementById('view-preview');
+  if (!view || !view.classList.contains('fs-mode') || view.getAttribute('data-fs-layout') === 'below') return 0;
+  var container = view.querySelector('.player-container');
+  var overlay = document.getElementById('subtitle-overlay');
+  if (!container || !overlay) return 0;
+  var texts = talkCueTexts();
+  if (!texts.length) { container.style.removeProperty('--fs-max-h'); return 0; }
+  var cs = getComputedStyle(overlay);
+  var font = parseFloat(cs.fontSize);
+  var padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight);
+  var padTop = parseFloat(cs.paddingTop), padBottom = parseFloat(cs.paddingBottom);
+  var textW = overlay.getBoundingClientRect().width - padL - padR;
+  if (!(font > 0) || !(textW > 0)) return 0;
+  var lines = measureTalkLines(container, texts, textW, font);
+  // The floor is the cue laid out at this font, not overlay.offsetHeight: the
+  // render loop pins that at the previous font, and in a gap never re-measures
+  // it, so a shrinking line would stay behind the hand. A gap has nothing to
+  // keep the line above.
+  var text = overlay.firstElementChild;
+  var drawnH = text ? padTop + text.getBoundingClientRect().height + padBottom : 0;
+  container.style.setProperty('--fs-max-h', fsMaxBandPx({
+    lines: lines, fontPx: font, padTop: padTop, padBottom: padBottom,
+    bandH: drawnH, videoH: parseFloat(cs.maxHeight),
+  }, BURN_GEOMETRY) + 'px');
+  return lines;
+}
+// A held drag outlives a window resize or rotation: the line is re-laid at
+// the new video box instead of waiting for the next move.
+window.addEventListener('resize', function() { if (fsSizing()) layoutFsTalkBand(); });
 
 function belowStoredScale() {
   var v = parseFloat(document.documentElement.style.getPropertyValue('--fs-below-scale'));

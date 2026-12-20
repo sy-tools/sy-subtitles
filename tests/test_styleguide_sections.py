@@ -145,3 +145,12 @@ def test_every_section_ships_open():
     # their section is folded).
     closed = [s.attrs.get("id") for s in _sections() if "open" not in s.attrs]
     assert not closed, f"sections folded in the source: {closed}"
+
+
+def test_the_fullscreen_tallest_block_line_has_its_catalog_entry():
+    section = _one(
+        (s for s in _sections() if s.attrs.get("id") == "fullscreen-tallest-block"), "#fullscreen-tallest-block"
+    )
+    assert any("fs-subs-max" in n.classes for n in section.descendants()), (
+        "the tallest-block line's section shows no .fs-subs-max rendered by the real CSS"
+    )

@@ -14,11 +14,14 @@ function previewTalkKey(hash) {
 
 // deps:
 //   document, window — the page; the window gives the pointer, hashchange and
-//     resize events, innerHeight, setTimeout, getComputedStyle and the observers.
+//     resize events, innerHeight, setTimeout, clearTimeout, getComputedStyle and
+//     the observers.
 //   storage — a localStorage, or null where the browser refuses one: every
 //     read and write is guarded, and a refusal leaves the defaults.
 //   talkKey() — the current talk key, previewTalkKey() of the hash.
 //   t(key) — the i18n message for a key.
+//   fsTalkBand() — the talk's tallest block in lines at the fullscreen band's
+//     current font, 0 with no cues; it also places the size line (app.js).
 function createPreviewResizers(deps) {
   const doc = deps.document;
   const win = deps.window;
@@ -27,6 +30,9 @@ function createPreviewResizers(deps) {
 
   const PREVIEW_PLAYER_MIN = 18, PREVIEW_PLAYER_MAX = 88, PREVIEW_PLAYER_DEF = 54; // vh
   const PREVIEW_SUBS_MIN_PX = 60, PREVIEW_SUBS_MAX_PX = 720, PREVIEW_SUBS_DEF_PX = 120;
+  // An arrow key has no release to end sizing on, so the size line stays this
+  // long after the last one, long enough to be read between presses.
+  const SIZING_KEY_HOLD_MS = 1000;
 
   const keyPlayer = () => 'sy.preview_player.'   + deps.talkKey();
   const keySubs   = () => 'sy.preview_subs_h.'   + deps.talkKey();
@@ -90,7 +96,9 @@ function createPreviewResizers(deps) {
 
   // `el` adopts an element already in the markup instead of creating one.
   // `upGrows` is for a handle on a TOP edge, where ArrowUp enlarges.
-  function makeDragHandle({id, className, titleKey, onMove, onCommit, onReset, el, upGrows}) {
+  // `sizing` marks #view-preview with data-subs-sizing while the handle is held
+  // or keyed, which is what shows the talk's tallest block in CSS.
+  function makeDragHandle({id, className, titleKey, onMove, onCommit, onReset, el, upGrows, sizing}) {
     const h = el || doc.createElement('div');
     h.id = id;
     h.className = className;
@@ -100,10 +108,25 @@ function createPreviewResizers(deps) {
     t(titleKey).paintAttr(h, 'title');
     h.tabIndex = 0;
     let pid = null, startY = 0, startVal = 0, cur = 0, moved = false;
+    let keyTimer = null;
+    const startSizing = () => {
+      if (!sizing) return;
+      if (keyTimer !== null) { win.clearTimeout(keyTimer); keyTimer = null; }
+      const vp = doc.getElementById('view-preview');
+      if (vp) vp.setAttribute('data-subs-sizing', '1');
+    };
+    const endSizing = () => {
+      if (!sizing) return;
+      const vp = doc.getElementById('view-preview');
+      if (vp) vp.removeAttribute('data-subs-sizing');
+    };
     h.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
+      startSizing();
       startY = e.clientY;
-      startVal = onMove.getStart();
+      // No release would ever come for a press that failed to start, so the
+      // size line would stay until the next one.
+      try { startVal = onMove.getStart(); } catch (err) { endSizing(); throw err; }
       cur = startVal;
       moved = false;
       pid = e.pointerId;
@@ -120,20 +143,32 @@ function createPreviewResizers(deps) {
         // A press that never moved applied nothing, so it stores nothing:
         // the start value is what the overlay measures, not what was chosen.
         if (moved) onCommit(cur);
+        endSizing();
         win.removeEventListener('pointermove', mv);
         win.removeEventListener('pointerup', up);
         win.removeEventListener('pointercancel', up);
+        h.removeEventListener('lostpointercapture', up);
       };
       win.addEventListener('pointermove', mv);
       win.addEventListener('pointerup', up);
       win.addEventListener('pointercancel', up);
+      // A capture taken away (the handle detached, the browser reclaiming the
+      // pointer) is a release that sends neither pointerup nor pointercancel.
+      h.addEventListener('lostpointercapture', up);
       e.preventDefault();
     });
     h.addEventListener('keydown', e => {
+      // getStart measures the talk; Tab or Space on the focused grip must
+      // neither pay for that nor show the size line.
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      startSizing();
       const step = (e.shiftKey ? onMove.bigStep : onMove.smallStep) * (upGrows ? -1 : 1);
       let v = onMove.getStart();
-      if (e.key === 'ArrowUp')   { v = onMove.clamp(v - step); onMove.apply(v); onCommit(v); e.preventDefault(); }
-      if (e.key === 'ArrowDown') { v = onMove.clamp(v + step); onMove.apply(v); onCommit(v); e.preventDefault(); }
+      v = onMove.clamp(e.key === 'ArrowUp' ? v - step : v + step);
+      onMove.apply(v); onCommit(v); e.preventDefault();
+      if (sizing) {
+        keyTimer = win.setTimeout(() => { keyTimer = null; if (pid === null) endSizing(); }, SIZING_KEY_HOLD_MS);
+      }
     });
     if (onReset) h.addEventListener('dblclick', () => { onReset(); });
     return h;
@@ -205,9 +240,23 @@ function createPreviewResizers(deps) {
     // layout's limit, which only that layout can measure. Leaving fullscreen
     // re-applies it — a native exit resizes the window and gets there anyway,
     // the CSS-only one does not.
+    // A finger still on the grip when the overlay layout goes (an exit, or the
+    // switch below) gets no pointerup on this handle's terms, so the size line
+    // is dropped here. Only on leaving: an embedded handle sizes outside
+    // fullscreen. It goes first, as the embedded restore must not run under a
+    // sizing that is over. The way back from below drops it too: a below key
+    // hold would otherwise show the overlay's line at a height no press of
+    // that layout has measured.
+    let wasFs = view.classList.contains('fs-mode');
+    let wasBelow = wasFs && view.getAttribute('data-fs-layout') === 'below';
     new win.MutationObserver(() => {
-      if (!view.classList.contains('fs-mode')) maybeInstallResize();
-    }).observe(view, { attributes: true, attributeFilter: ['class'] });
+      const fs = view.classList.contains('fs-mode');
+      const below = fs && isBelow();
+      if (fs ? below || wasBelow : wasFs) view.removeAttribute('data-subs-sizing');
+      if (!fs) maybeInstallResize();
+      wasFs = fs;
+      wasBelow = below;
+    }).observe(view, { attributes: true, attributeFilter: ['class', 'data-fs-layout'] });
 
     let drag = null;
     const toPx = scale => scale * PREVIEW_SUBS_DEF_PX;
@@ -246,7 +295,11 @@ function createPreviewResizers(deps) {
       drag = {
         // Where the font really is: a stored scale past the range draws at its end.
         startScale: clamp(range.min, isFinite(stored) ? stored : 1, range.max),
-        lines: fsBandLines(overlay.offsetHeight, parseFloat(win.getComputedStyle(overlay).fontSize), videoH, BURN_GEOMETRY),
+        // The size line is the talk's tallest block, so it is what follows
+        // the hand; a band on screen taller still (a count the fallback face
+        // got short) keeps its own edge under it.
+        lines: Math.max(deps.fsTalkBand(),
+          fsBandLines(overlay.offsetHeight, parseFloat(win.getComputedStyle(overlay).fontSize), videoH, BURN_GEOMETRY)),
         videoW, videoH, range,
         geometry: BURN_GEOMETRY,
         scaleMin: PREVIEW_SUBS_SCALE_MIN, scaleMax: PREVIEW_SUBS_SCALE_MAX,
@@ -260,6 +313,7 @@ function createPreviewResizers(deps) {
       className: 'fs-subs-resize',
       titleKey: 'preview.resize_subs',
       upGrows: true,
+      sizing: true,
       onMove: {
         getStart: beginDrag,
         compute: (_start, dy) => drag.below
@@ -271,7 +325,8 @@ function createPreviewResizers(deps) {
           const start = drag.below ? drag.startScale : toPx(drag.startScale);
           if (!drag.moved && v === start) return;
           drag.moved = true;
-          if (drag.below) applyBelowScale(v); else applySubsPx(v);
+          if (drag.below) applyBelowScale(v);
+          else { applySubsPx(v); deps.fsTalkBand(); }
         },
         clamp: v => drag.below
           ? clamp(drag.range.min, v, drag.range.max)

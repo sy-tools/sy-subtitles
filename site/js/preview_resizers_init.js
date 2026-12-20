@@ -9,6 +9,8 @@
     storage: storage,
     talkKey: function() { return previewTalkKey(location.hash); },
     t: function(key, args) { return t(key, args); },
+    // Defined by js/app.js, which loads later; read only once a press is made.
+    fsTalkBand: function() { return layoutFsTalkBand(); },
   });
   resizers.start();
   window.maybeInstallResize = resizers.maybeInstallResize;
