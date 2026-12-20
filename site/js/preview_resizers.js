@@ -95,8 +95,9 @@ function createPreviewResizers(deps) {
   const PREVIEW_SUBS_SCALE_MAX = 4;
   let _lastSubsH = NaN, _lastSubsScale = NaN;
   // `scaleFromPx` is the value the scale is read from when it is not `v`: the
-  // embedded overlay's height is held to what its own width allows, and that
-  // limit must not reach the scale fullscreen and the burn draw with.
+  // embedded value is held to what the overlay's width lets the letters
+  // reach, and that limit must not reach the scale fullscreen and the burn
+  // draw with.
   function applySubsPx(v, scaleFromPx) {
     // "NaNpx" would make the fullscreen band's font-size (which multiplies by
     // the scale) invalid, and it would drop to the inherited size.

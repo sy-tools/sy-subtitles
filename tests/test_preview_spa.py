@@ -7578,9 +7578,9 @@ class TestSubtitleOverlaySize:
 
     def test_fs_mode_font_follows_subs_handle(self, server, page):
         """Fullscreen overlay must scale with the embedded resize handle:
-        dragging the subs taller in preview should also enlarge fullscreen
-        subtitles. The scale is set by JS (applySubsPx), not derived from
-        --preview-subs-h via CSS calc — so the test must set both vars."""
+        larger letters in preview should also enlarge fullscreen subtitles.
+        The scale is written by JS (applySubsPx) next to the value, not
+        derived from it in CSS — so the test must set both vars."""
         self._goto_preview(server, page)
         result = page.evaluate(
             """() => {
@@ -7685,16 +7685,14 @@ class TestSubtitleOverlaySize:
         which sets --preview-subs-scale via JS) and read the resulting subtitle
         overlay font size.
 
-        The tune and the fullscreen toggle run in ONE evaluate. Two separate
-        evaluates leave an event-loop gap between them, and the preview boot's
-        pending `setTimeout(maybeInstallResize, 50)` chain could fire in that
-        gap — still in EMBEDDED mode — re-applying the just-persisted height
-        through computeSubsMaxPx's narrow embedded clamp (~115px on this
-        layout), silently shrinking the scale the probe just set; entering
-        fullscreen then locked the shrunken value in (maybeInstallResize is
-        gated on `!fs-mode`), the long-standing `big=59.6 < baseline=64`
-        flake. With no gap the stray timer can only fire after .fs-mode is on,
-        where it is gated out."""
+        The tune and the fullscreen toggle run in ONE evaluate, so the preview
+        boot's pending `setTimeout(maybeInstallResize, 50)` chain cannot fire
+        between them in EMBEDDED mode. It once re-applied the just-persisted
+        value through the embedded width limit and shrank the scale with it,
+        the `big=59.6 < baseline=64` flake. The restore now reads the scale
+        from the stored value (applySubsPx's second argument); with no gap the
+        probe does not depend on that either, as maybeInstallResize is gated
+        on `!fs-mode`."""
         if drag_to_h is not None:
             page.evaluate(
                 f"(h) => {{ const setHandle = {self._SET_HANDLE_JS}; setHandle(h); SPA.toggleFullscreen(); }}",

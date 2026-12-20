@@ -9,7 +9,7 @@
     storage: storage,
     talkKey: function() { return previewTalkKey(location.hash); },
     t: function(key, args) { return t(key, args); },
-    // Defined by js/app.js, which loads later; read only once a press is made.
+    // Defined by js/app.js, which loads later; read only when called, by when it exists.
     fsTalkBand: function() { return layoutFsTalkBand(); },
     embeddedTalkLines: function() { return layoutEmbeddedBlock(); },
   });

@@ -1258,8 +1258,9 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    calc(length/length): a browser without that support would leave the
    fullscreen band's font-size, which multiplies by it, invalid. */
 
-/* Only once the handle has been used — and in the embedded player only: fullscreen has its own band (below), and this rule
-   would otherwise tie its specificity and win or lose on source order alone. */
+/* Only once the handle has been used — and in the embedded player only:
+   fullscreen has its own band (below), and this rule would otherwise tie its
+   specificity and win or lose on source order alone. */
 #view-preview:not(.fs-mode)[data-subs-tuned="1"] #subtitle-overlay {
   min-height: var(--preview-subs-block-h, auto);
   /* 0.32px of letter per px of the stored value: 38.4px x the scale, value
