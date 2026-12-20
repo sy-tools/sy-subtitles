@@ -3001,6 +3001,21 @@ function layoutEmbeddedBlockIfStale() {
   layoutEmbeddedBlock();
 }
 window.addEventListener('resize', layoutEmbeddedBlockIfStale);
+// The block's own width can change with no window resize: a classic scrollbar
+// appearing once the list renders narrows it. Its height changes with every
+// cue, which only the width can make stale.
+function observeEmbeddedBlockWidth() {
+  var overlay = document.getElementById('subtitle-overlay');
+  if (!overlay || !window.ResizeObserver) return;
+  var lastW = -1;
+  new ResizeObserver(function() {
+    if (overlay.clientWidth === lastW) return;
+    lastW = overlay.clientWidth;
+    layoutEmbeddedBlockIfStale();
+  }).observe(overlay);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observeEmbeddedBlockWidth);
+else observeEmbeddedBlockWidth();
 
 // True between the synchronous .fs-mode add and the requestFullscreen
 // promise resolving — used by syncFsMode to avoid clearing our class on

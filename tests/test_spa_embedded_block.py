@@ -258,3 +258,20 @@ def test_the_probe_is_as_wide_as_the_text_box_at_a_fractional_width(page):  # no
         }"""
     )
     assert r["seen"] == [pytest.approx(r["box"], abs=1e-3)], r
+
+
+def test_the_block_follows_its_own_width_without_a_window_resize(page):  # noqa: F811
+    # A classic scrollbar appearing once the list renders narrows the block
+    # and fires no window resize.
+    _embedded(page, 1280, 800, "150")
+    wide = _block_h(page)
+    page.evaluate(
+        """() => new Promise(resolve => {
+            document.getElementById('subtitle-overlay').style.width = '420px';
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+        })"""
+    )
+    block = _block_h(page)
+    real = _tallest_real(page)
+    assert block > wide, (block, wide)
+    assert real <= block <= real + 1, (block, real)
