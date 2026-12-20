@@ -39,10 +39,22 @@
     return clamp(band.min, start + fontDelta / baseFontPx(drag.videoW, g), band.max);
   }
 
+  // The size line stands where the talk's tallest block would reach at the
+  // current font: never under the band already on screen, never over the
+  // picture. A count it cannot use leaves it at the band.
+  // b: {lines, fontPx, padTop, padBottom, bandH, videoH}
+  function fsMaxBandPx(b, g) {
+    var block = isFinite(b.lines) && b.lines >= 1
+      ? b.padTop + b.lines * g.lineAdvance * b.fontPx + b.padBottom
+      : b.bandH;
+    return Math.min(Math.max(block, b.bandH), b.videoH);
+  }
+
   var api = {
     fsScaleBand: fsScaleBand,
     fsBandLines: fsBandLines,
     fsScaleForDrag: fsScaleForDrag,
+    fsMaxBandPx: fsMaxBandPx,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.keys(api).forEach(function (name) { root[name] = api[name]; });
