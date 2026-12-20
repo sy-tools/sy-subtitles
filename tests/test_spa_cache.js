@@ -766,6 +766,12 @@ describe('Theme: CSS variable completeness', () => {
     }
   });
 
+  it('the tuned letters are 0.32 x the stored value, held to the width with a 32px floor', () => {
+    var rules = components.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(rules.includes(
+      'clamp(24px, min(calc(38.4px * var(--preview-subs-scale, 1)), max(32px, calc((100cqw - 48px) / 15.3))), 198px)'));
+  });
+
   it('only the embedded block lets an over-wide word break inside itself', () => {
     var rules = components.replace(/\/\*[\s\S]*?\*\//g, '');
     var sels = (rules.match(/[^{}]*\{[^{}]*overflow-wrap:\s*anywhere[^{}]*\}/g) || [])

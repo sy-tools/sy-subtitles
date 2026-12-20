@@ -7529,7 +7529,7 @@ class TestSubtitleOverlaySize:
             """() => {
               const overlay = document.getElementById('subtitle-overlay');
               overlay.textContent = 'Перший субтитр';
-              document.documentElement.style.setProperty('--preview-subs-h', '720px');
+              document.documentElement.style.setProperty('--preview-subs-scale', '4');
               const vp = document.getElementById('view-preview');
               vp.setAttribute('data-subs-tuned', '1');
               const cqw = overlay.parentElement.clientWidth;
@@ -7550,13 +7550,30 @@ class TestSubtitleOverlaySize:
         font_px = page.evaluate(
             """() => {
               const overlay = document.getElementById('subtitle-overlay');
-              document.documentElement.style.setProperty('--preview-subs-h', '60px');
+              document.documentElement.style.setProperty('--preview-subs-scale', '0.5');
               const vp = document.getElementById('view-preview');
               vp.setAttribute('data-subs-tuned', '1');
               return parseFloat(getComputedStyle(overlay).fontSize);
             }"""
         )
-        assert font_px >= 24, f"Subtitle font fell below 24px floor: {font_px}px"
+        assert font_px == 24, f"Subtitle font should sit on the 24px floor: {font_px}px"
+
+    def test_a_tuned_block_is_as_tall_as_the_block_height_property(self, server, page):
+        self._goto_preview(server, page)
+        r = page.evaluate(
+            """() => {
+              const overlay = document.getElementById('subtitle-overlay');
+              const vp = document.getElementById('view-preview');
+              document.documentElement.style.setProperty('--preview-subs-scale', '1');
+              vp.setAttribute('data-subs-tuned', '1');
+              vp.style.setProperty('--preview-subs-block-h', '300px');
+              overlay.style.removeProperty('height');
+              fillFullscreenSubtitle(overlay, 'Так.');
+              return {h: overlay.offsetHeight, scroll: overlay.scrollHeight, client: overlay.clientHeight};
+            }"""
+        )
+        assert r["h"] == 300, r
+        assert r["scroll"] <= r["client"], r
 
     def test_fs_mode_font_follows_subs_handle(self, server, page):
         """Fullscreen overlay must scale with the embedded resize handle:
@@ -7897,9 +7914,9 @@ class TestSubtitleOverlaySize:
             f"Test setup failed — drag didn't tune the overlay: {before}"
         )
         handle.dblclick()
-        # --preview-subs-h falls back to its :root default (120px) after
-        # removeProperty, that's by design — only data-subs-tuned and the
-        # scale var are user-set state we need to wipe.
+        # --preview-subs-h has no default: no CSS reads it, it only records the
+        # applied value. data-subs-tuned and the scale var are the user-set
+        # state a reset must wipe.
         after = page.evaluate(
             """() => ({
               tuned: document.getElementById('view-preview').getAttribute('data-subs-tuned'),

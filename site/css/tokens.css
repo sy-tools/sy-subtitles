@@ -208,7 +208,6 @@
   --freshness-h: 30px;
   --sync-player-h: 25vh;
   --preview-player-h: 54vh;
-  --preview-subs-h: 120px;
 }
 @media (max-width: 768px) { :root { --sync-player-h: 22vh; } }
 
