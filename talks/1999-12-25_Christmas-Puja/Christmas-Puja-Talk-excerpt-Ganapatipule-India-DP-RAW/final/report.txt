@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1999-12-25_Christmas-Puja/Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW/final/uk.srt
+  Transcript: talks/1999-12-25_Christmas-Puja/transcript_uk.txt
+  EN SRT: talks/1999-12-25_Christmas-Puja/Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW/source/en.srt
+  SRT blocks: 273
+  EN SRT blocks: 274
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:00:01,405 — 00:26:40,880
+  SRT range:       00:00:01,405 — 00:26:42,880
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 273
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 273
+  CPS: avg=9.9, median=9.7, max=15.0
+  CPS > target: 0 (0.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=51.6, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #76: CPS=15.0 (18ch/1.2s) "Я сказала: «Чому?»"
+    #238: CPS=15.0 (73ch/4.9s) "І цього разу Я була в Бомбеї, якісь маленькі-маленькі дівчат..."
+    #234: CPS=15.0 (61ch/4.1s) "Нині вони зображають Христа схожим на хворого на туберкульоз..."
+    #135: CPS=15.0 (55ch/3.7s) "якщо ви прочитаєте про їхнє життя, ви будете здивовані."
+    #176: CPS=15.0 (52ch/3.5s) "У деяких із них написано, що ви маєте шукати своє Я,"
+    #29: CPS=15.0 (49ch/3.3s) "Але ніхто не міг її побачити, у цьому й проблема."
+    #124: CPS=15.0 (74ch/4.9s) "Ті люди, які займаються чорною магією і всім таким, вони теж..."
+    #235: CPS=15.0 (37ch/2.5s) "тобто просто щоб жебракувати, знаєте."
+    #102: CPS=15.0 (71ch/4.7s) "Тепер Я говорила з ними, і вони сказали: «Ні, ці люди лише н..."
+    #204: CPS=15.0 (78ch/5.2s) "що Він зробив – уся Його робота прекрасно описана в [розпові..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 273
+  EN SRT blocks: 274
+  Ratio UK/EN: 1.00 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.9 (target ≤15.0)
+  CPS > 15.0: 0 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
