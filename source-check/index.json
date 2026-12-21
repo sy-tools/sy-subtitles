@@ -2443,22 +2443,24 @@
    "verdict": "attention"
   },
   "1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T12:09:49Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 90
    },
    "inputs": {
     "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja-Talk-Express-Christ-In-Your-Life/source/en.srt": "0a65ea2c7bf37d20e9355bc1c9622a44901038af",
+    "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja-Talk-Express-Christ-In-Your-Life/source/whisper.json": "dcaa5e77f1b496baa546d35c1e27baefbda440d7",
     "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja/source/en.srt": "d0500dfb013d3f2bb86302043a3ea9f41c666800",
+    "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja/source/whisper.json": "d4980781ea9d043e1b46ac2bb2b6adaa7f043ae1",
     "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/meta.yaml": "1f80ba6882a93ba8eeacd39a1eb90a7a77bfafb7",
     "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/transcript_en.txt": "bc363a86ad4d1a766ec8900faff98c81f4d45d5e"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1993-03-21_Birthday-Puja-Satya-Yuga": {
    "computed_at": "2026-11-29T10:04:18Z",
@@ -3517,5 +3519,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T12:02:29Z"
+ "updated_at": "2026-12-21T12:09:49Z"
 }
