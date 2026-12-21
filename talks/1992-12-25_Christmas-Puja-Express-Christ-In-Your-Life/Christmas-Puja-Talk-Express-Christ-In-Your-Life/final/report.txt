@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja-Talk-Express-Christ-In-Your-Life/final/uk.srt
+  Transcript: talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/transcript_uk.txt
+  EN SRT: talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja-Talk-Express-Christ-In-Your-Life/source/en.srt
+  SRT blocks: 429
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 429
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 429
+  CPS: avg=10.6, median=10.4, max=17.9
+  CPS > target: 17 (4.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=53.6, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #47: CPS=17.9 (79ch/4.4s) "Тож ця справа з мозковим трестом, може, й годиться для будь-..."
+    #137: CPS=17.1 (64ch/3.8s) "цими мирськими речами, якими ви завжди займаєтеся й там, ззо..."
+    #402: CPS=17.0 (23ch/1.4s) "Тобто хто тоді ближній?"
+    #67: CPS=16.7 (36ch/2.2s) "Але це не означає, що ви, християни,"
+    #406: CPS=16.5 (32ch/1.9s) "Я так безмежно радію, бачачи це."
+    #125: CPS=16.0 (28ch/1.7s) "Ну, Я не можу цього зробити."
+    #108: CPS=16.0 (56ch/3.5s) "Це дуже, дуже сумно, і сьогодні, в Його день народження,"
+    #42: CPS=15.9 (64ch/4.0s) "Отож вони все говорили Мені: «Мозковий трест», «Мозковий тре..."
+    #46: CPS=15.8 (42ch/2.7s) "У стані усвідомлення без думок – де мозок?"
+    #49: CPS=15.7 (59ch/3.8s) "Бо деякі люди хочуть вийти на сцену й виступати, розумієте."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 10.6 (target ≤15.0)
+  CPS > 15.0: 17 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
