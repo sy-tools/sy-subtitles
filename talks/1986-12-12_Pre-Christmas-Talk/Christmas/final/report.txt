@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1986-12-12_Pre-Christmas-Talk/Christmas/final/uk.srt
+  Transcript: talks/1986-12-12_Pre-Christmas-Talk/transcript_uk.txt
+  Whisper: talks/1986-12-12_Pre-Christmas-Talk/Christmas/source/whisper.json
+  SRT blocks: 353
+  Whisper segments: 724
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 1: Text preservation
+============================================================
+  Transcript chars: 18482
+  SRT chars: 18482
+  Exact normalized match: OK
+  Transcript words: 3102
+  SRT words: 3102
+  Word-level match: OK
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs whisper)
+============================================================
+  whisper range: 00:00:03,790 — 01:11:06,780
+  SRT range:       00:00:00,000 — 00:29:17,520
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 353
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 353
+  CPS: avg=11.9, median=12.5, max=20.0
+  CPS > target: 26 (7.4%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=51.4, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #2: CPS=20.0 (54ch/2.7s) "(Імовірно, правильна дата – 1987.11.12 або 1988.11.12)"
+    #99: CPS=20.0 (47ch/2.4s) "та навіть в Індії сьогодні, дівчина, «Каньяка»,"
+    #189: CPS=20.0 (83ch/4.2s) "Не ображатися, не впадати в зневіру, це все нерозбірливо (по..."
+    #190: CPS=20.0 (38ch/1.9s) "в нерозбірливо (затоці/певний спосіб)."
+    #98: CPS=18.5 (36ch/1.9s) "[Сміється] Але в ті часи, розумієте,"
+    #148: CPS=18.4 (71ch/3.9s) "І нерозбірливо (зв’язати намети) для іншого боку, а потім за..."
+    #163: CPS=17.5 (82ch/4.7s) "вони дуже – е-е – дорослі люди, дуже зрілі люди, вам сподоба..."
+    #191: CPS=16.1 (56ch/3.5s) "Тепер, щоб виявити Мою любов до людей, які зробили щось,"
+    #96: CPS=16.1 (83ch/5.2s) "що це не жінка, вони кажуть, що це дівчина) Нині й 80-річну ..."
+    #188: CPS=15.6 (60ch/3.8s) "тобто нерозбірливо (що ви) всі зовсім нічого не вистраждали."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 11.9 (target ≤15.0)
+  CPS > 15.0: 26 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
