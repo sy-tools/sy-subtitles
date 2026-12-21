@@ -1,34 +1,70 @@
 {
  "talk_id": "1996-12-25_Christmas-Puja-The-Mothers-Culture",
- "verdict": "failed",
- "reasons": [
-  "Christmas-Puja-Talk-The-Mothers-Culture: no whisper",
-  "Christmas-Puja: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Christmas-Puja-Talk-The-Mothers-Culture",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Christmas-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 4005710,
+   "text": "They believe in buying the most expensive sari: You see My conditions.",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "line": 6,
+   "line_end": 8,
+   "at_ms": 4246,
+   "text": "S H R I M A T A J I N I R M A L A D E V I Christmas Puja Ganapatipule (India), 25 December 1996",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 2875266,
+   "text": "then, -> them,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/meta.yaml": "b63598d1ff94116db0bcbb804a3d0ec8b9746c2d",
   "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/transcript_en.txt": "c0d94c2e5c2c7ceb4981e53fad8ea54cf0827d59",
   "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja-Talk-The-Mothers-Culture/source/en.srt": "58c4b94f643d9b254c14888d206e8419e0424676",
-  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja/source/en.srt": "7d8dbe7d451b35793ad7b799e41d5e260e6e7955"
+  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja-Talk-The-Mothers-Culture/source/whisper.json": "bf16fba5d8735c7d2b51621c0dfa20793be5fd30",
+  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja/source/en.srt": "7d8dbe7d451b35793ad7b799e41d5e260e6e7955",
+  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja/source/whisper.json": "8df640239c195541db11352f32e295a376334ff3"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 1,
   "not_in_transcript": 0,
   "order": 0,
-  "not_in_subtitles": 0,
-  "wording": 0
+  "not_in_subtitles": 1,
+  "wording": 1
  }
 }
