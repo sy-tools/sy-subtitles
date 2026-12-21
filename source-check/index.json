@@ -394,22 +394,24 @@
    "verdict": "attention"
   },
   "1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T11:54:57Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 4
    },
    "inputs": {
     "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja-Talk-You-Have-To-Be-Peaceful/source/en.srt": "166f12cb02aca5b9d64828f50526a01df698921b",
+    "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja-Talk-You-Have-To-Be-Peaceful/source/whisper.json": "2e37cffd3e5d61f8d7865eda4bc9fff7378a6fb7",
     "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja/source/en.srt": "b7516e3ed8c94ed096138af5da8364a50ead4149",
+    "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja/source/whisper.json": "f7873122116a48fd7aa72e66ca7fc0bba15ceb2e",
     "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/meta.yaml": "2a4b090ab0bf882e602fd6b1d89cddb115305b31",
     "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/transcript_en.txt": "e67fd88be231c2303bfd41b3eaa9a802a1820d59"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3509,5 +3511,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T11:51:30Z"
+ "updated_at": "2026-12-21T11:54:57Z"
 }
