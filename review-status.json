@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-21T11:05:27.217445+00:00",
+  "updated_at": "2026-12-21T11:07:15.358833+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1504,6 +1504,15 @@
       "operator_stage": "pipeline",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2278
+    },
+    "1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T11:06:12Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2281
     }
   }
 }
