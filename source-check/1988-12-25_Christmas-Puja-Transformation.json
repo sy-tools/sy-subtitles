@@ -1,34 +1,58 @@
 {
  "talk_id": "1988-12-25_Christmas-Puja-Transformation",
- "verdict": "failed",
- "reasons": [
-  "Christmas-Puja-Talk-English-Marathi: no whisper",
-  "Christmas-Puja: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Christmas-Puja-Talk-English-Marathi",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Christmas-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_subtitles",
+   "video": "Christmas-Puja-Talk-English-Marathi",
+   "line": 44,
+   "line_end": 45,
+   "at_ms": 1877230,
+   "text": "I’m getting vibrations from you, that means you all have agreed to what I’m saying. May God bless you all.",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_subtitles",
+   "video": "Christmas-Puja",
+   "line": 44,
+   "line_end": 45,
+   "at_ms": 2058840,
+   "text": "I’m getting vibrations from you, that means you all have agreed to what I’m saying. May God bless you all.",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1988-12-25_Christmas-Puja-Transformation/meta.yaml": "c244d1e9c5c3bb8cc732edaace30478d99f754b4",
   "talks/1988-12-25_Christmas-Puja-Transformation/transcript_en.txt": "96c509766afc79fc981710b43ad47b178ace01b9",
   "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja-Talk-English-Marathi/source/en.srt": "d234a4061782998b892a1c2ce6df9aa5767693e2",
-  "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja/source/en.srt": "4650fd512127f8139dac4e44aede5da7a1f4dfdd"
+  "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja-Talk-English-Marathi/source/whisper.json": "b98ad0d407dc22c9be27fb23792daed49762bae0",
+  "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja/source/en.srt": "4650fd512127f8139dac4e44aede5da7a1f4dfdd",
+  "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja/source/whisper.json": "972ef6d4a0a845bab8af5daf8e095c656f5ef9dc"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
-  "not_in_subtitles": 0,
+  "not_in_subtitles": 2,
   "wording": 0
  }
 }

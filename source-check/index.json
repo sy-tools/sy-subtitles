@@ -1693,9 +1693,9 @@
    "verdict": "attention"
   },
   "1988-12-25_Christmas-Puja-Transformation": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T12:27:35Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 2,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
@@ -1703,12 +1703,14 @@
    },
    "inputs": {
     "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja-Talk-English-Marathi/source/en.srt": "d234a4061782998b892a1c2ce6df9aa5767693e2",
+    "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja-Talk-English-Marathi/source/whisper.json": "b98ad0d407dc22c9be27fb23792daed49762bae0",
     "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja/source/en.srt": "4650fd512127f8139dac4e44aede5da7a1f4dfdd",
+    "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja/source/whisper.json": "972ef6d4a0a845bab8af5daf8e095c656f5ef9dc",
     "talks/1988-12-25_Christmas-Puja-Transformation/meta.yaml": "c244d1e9c5c3bb8cc732edaace30478d99f754b4",
     "talks/1988-12-25_Christmas-Puja-Transformation/transcript_en.txt": "96c509766afc79fc981710b43ad47b178ace01b9"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3523,5 +3525,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T12:26:17Z"
+ "updated_at": "2026-12-21T12:27:35Z"
 }
