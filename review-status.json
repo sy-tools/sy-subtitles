@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-21T13:10:34.807574+00:00",
+  "updated_at": "2026-12-21T14:36:22.253982+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1603,6 +1603,33 @@
       "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2296
+    },
+    "1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T14:35:48Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2345
+    },
+    "1995-12-25_Christmas-Puja-Conditionings-and-Ego": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T14:35:06Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2344
+    },
+    "1996-12-25_Christmas-Puja-The-Mothers-Culture": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T14:34:44Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2343
     }
   }
 }
