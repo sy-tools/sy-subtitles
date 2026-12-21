@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-21T18:14:40.249448+00:00",
+  "updated_at": "2026-12-21T20:49:57.985169+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1643,9 +1643,9 @@
     "2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies": {
       "status": "pending",
       "reviewer": null,
-      "issue_number": null,
-      "updated_at": "2026-12-21T18:14:07Z",
-      "operator_stage": "pipeline",
+      "issue_number": 2371,
+      "updated_at": "2026-12-21T20:49:34Z",
+      "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2367
     }
