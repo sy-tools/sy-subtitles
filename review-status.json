@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-21T13:02:55.818812+00:00",
+  "updated_at": "2026-12-21T13:10:34.807574+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1526,9 +1526,9 @@
     "1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities": {
       "status": "pending",
       "reviewer": null,
-      "issue_number": null,
-      "updated_at": "2026-12-21T11:10:11Z",
-      "operator_stage": "pipeline",
+      "issue_number": 2336,
+      "updated_at": "2026-12-21T13:10:09Z",
+      "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2286
     },
