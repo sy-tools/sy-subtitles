@@ -1,0 +1,34 @@
+{
+ "talk_id": "1989-12-25_Christmas-Puja-You-Have-Christ-Before-You",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk-English-Marathi: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk-English-Marathi",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/meta.yaml": "c6cc1f91d13120db714b9ebaf06ba8b0fbacf8ee",
+  "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/transcript_en.txt": "7ccd97bf27704ca96d22540b4322a4cf1b5421ac",
+  "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja-Talk-English-Marathi/source/en.srt": "64102310b29f34ad2a4fc5c6a6e10b0f77c0630f",
+  "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja/source/en.srt": "139ca2d21a434cb700d25e9f892c1f9ebdfb7b16"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

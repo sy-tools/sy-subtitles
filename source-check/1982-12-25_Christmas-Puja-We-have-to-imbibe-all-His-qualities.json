@@ -1,0 +1,40 @@
+{
+ "talk_id": "1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Pune-NITL-RAW: no EN subtitles and no whisper",
+  "Christmas-Puja-Talk: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Pune-NITL-RAW",
+   "srt": null,
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/meta.yaml": "7faadee1258a7942a1876ad34ea401d35d3c6714",
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/transcript_en.txt": "6cf71b243f86c9645708ef3971f944ca56574544",
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Talk/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2",
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

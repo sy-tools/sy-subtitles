@@ -1,0 +1,34 @@
+{
+ "talk_id": "1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk-Express-Christ-In-Your-Life: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk-Express-Christ-In-Your-Life",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/meta.yaml": "1f80ba6882a93ba8eeacd39a1eb90a7a77bfafb7",
+  "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/transcript_en.txt": "bc363a86ad4d1a766ec8900faff98c81f4d45d5e",
+  "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja-Talk-Express-Christ-In-Your-Life/source/en.srt": "0a65ea2c7bf37d20e9355bc1c9622a44901038af",
+  "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja/source/en.srt": "d0500dfb013d3f2bb86302043a3ea9f41c666800"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

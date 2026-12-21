@@ -1,0 +1,25 @@
+{
+ "talk_id": "1986-12-12_Pre-Christmas-Talk",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Christmas",
+   "srt": null,
+   "whisper": true
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1986-12-12_Pre-Christmas-Talk/meta.yaml": "351132c431e4f2a75b1f8975d9a40b0b6e955b61",
+  "talks/1986-12-12_Pre-Christmas-Talk/transcript_en.txt": "9e3b62fb262f891ca975555ac043107d7c67f4ef",
+  "talks/1986-12-12_Pre-Christmas-Talk/Christmas/source/whisper.json": "15bf06b25ba5c92b43d0b2d712ec428b0c8d4d42"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

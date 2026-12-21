@@ -1,0 +1,34 @@
+{
+ "talk_id": "1994-12-27_Christmas-Puja-Recognition",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1994-12-27_Christmas-Puja-Recognition/meta.yaml": "bbc5caf3c06c77497bedc49160464a927d468930",
+  "talks/1994-12-27_Christmas-Puja-Recognition/transcript_en.txt": "b73ff937456c4457ae2a05585568c64da226d7d1",
+  "talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja-Talk/source/en.srt": "0334c1c17173b34e373567a37e9e4bd179d4c8d5",
+  "talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja/source/en.srt": "9da11a0cb475eee84787e8be600c056d827db9f1"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

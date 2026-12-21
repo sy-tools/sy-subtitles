@@ -1,0 +1,34 @@
+{
+ "talk_id": "1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk-You-Have-To-Be-Peaceful: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk-You-Have-To-Be-Peaceful",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/meta.yaml": "2a4b090ab0bf882e602fd6b1d89cddb115305b31",
+  "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/transcript_en.txt": "e67fd88be231c2303bfd41b3eaa9a802a1820d59",
+  "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja-Talk-You-Have-To-Be-Peaceful/source/en.srt": "166f12cb02aca5b9d64828f50526a01df698921b",
+  "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja/source/en.srt": "b7516e3ed8c94ed096138af5da8364a50ead4149"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "talk_id": "1990-12-25_Christmas-Puja-and-Evening-Program",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1990-12-25_Christmas-Puja-and-Evening-Program/meta.yaml": "cc835a286346691487e1e40ba2d8d5bf32284821",
+  "talks/1990-12-25_Christmas-Puja-and-Evening-Program/transcript_en.txt": "7edb924e96c2fccf63c762b5fec95e2e0b8799ee",
+  "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja-Talk/source/en.srt": "aaede558b98ec8d5cc6b71962c0a2412ef924018",
+  "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja/source/en.srt": "f4184db575aa3f3918a6d66b89a5505810161509"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

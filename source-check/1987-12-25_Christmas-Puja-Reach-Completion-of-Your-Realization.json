@@ -1,0 +1,34 @@
+{
+ "talk_id": "1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk-Marathi-English: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk-Marathi-English",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/meta.yaml": "6f3b325e7235ba2def1a6b0ca5ab24c97c6f423f",
+  "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/transcript_en.txt": "363682c0abe2092f05374976aa24f839de6c022d",
+  "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja-Talk-Marathi-English/source/en.srt": "a18b1f042d8548c9b5a30c60e05faffb4e1dee9a",
+  "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja/source/en.srt": "754157e01446b52081e8fd891009c15cda4c009c"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "talk_id": "1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/meta.yaml": "1da16ecc3fd37b7ef46b0ff5d542c6f82169d8cd",
+  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/transcript_en.txt": "78979f93efd401e29635697657da8ff4346aa510",
+  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja-Talk/source/en.srt": "b435cfda53a6cf82e1d14c22bd9b0c874ef281eb",
+  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja/source/en.srt": "251d3fc8788f55e015e6c8fdd25274070cace692"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

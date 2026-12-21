@@ -393,6 +393,24 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja-Talk-You-Have-To-Be-Peaceful/source/en.srt": "166f12cb02aca5b9d64828f50526a01df698921b",
+    "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja/source/en.srt": "b7516e3ed8c94ed096138af5da8364a50ead4149",
+    "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/meta.yaml": "2a4b090ab0bf882e602fd6b1d89cddb115305b31",
+    "talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/transcript_en.txt": "e67fd88be231c2303bfd41b3eaa9a802a1820d59"
+   },
+   "no_srt": [],
+   "verdict": "failed"
+  },
   "1982-04-11_Easter-Puja-and-Havan-The-Creation-of-Lord-Jesus": {
    "computed_at": "2026-11-29T07:50:15Z",
    "counts": {
@@ -692,6 +710,26 @@
    },
    "no_srt": [],
    "verdict": "attention"
+  },
+  "1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Talk/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2",
+    "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2",
+    "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/meta.yaml": "7faadee1258a7942a1876ad34ea401d35d3c6714",
+    "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/transcript_en.txt": "6cf71b243f86c9645708ef3971f944ca56574544"
+   },
+   "no_srt": [
+    "Christmas-Puja-Pune-NITL-RAW"
+   ],
+   "verdict": "failed"
   },
   "1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1314,6 +1352,25 @@
    ],
    "verdict": "attention"
   },
+  "1986-12-12_Pre-Christmas-Talk": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1986-12-12_Pre-Christmas-Talk/Christmas/source/whisper.json": "15bf06b25ba5c92b43d0b2d712ec428b0c8d4d42",
+    "talks/1986-12-12_Pre-Christmas-Talk/meta.yaml": "351132c431e4f2a75b1f8975d9a40b0b6e955b61",
+    "talks/1986-12-12_Pre-Christmas-Talk/transcript_en.txt": "9e3b62fb262f891ca975555ac043107d7c67f4ef"
+   },
+   "no_srt": [
+    "Christmas"
+   ],
+   "verdict": "clean"
+  },
   "1986-12-25_Christmas-Puja": {
    "computed_at": "2026-12-04T21:09:00Z",
    "counts": {
@@ -1471,6 +1528,24 @@
    "no_srt": [],
    "verdict": "clean"
   },
+  "1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja-Talk-Marathi-English/source/en.srt": "a18b1f042d8548c9b5a30c60e05faffb4e1dee9a",
+    "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja/source/en.srt": "754157e01446b52081e8fd891009c15cda4c009c",
+    "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/meta.yaml": "6f3b325e7235ba2def1a6b0ca5ab24c97c6f423f",
+    "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/transcript_en.txt": "363682c0abe2092f05374976aa24f839de6c022d"
+   },
+   "no_srt": [],
+   "verdict": "failed"
+  },
   "1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ": {
    "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
@@ -1612,6 +1687,24 @@
    },
    "no_srt": [],
    "verdict": "attention"
+  },
+  "1988-12-25_Christmas-Puja-Transformation": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja-Talk-English-Marathi/source/en.srt": "d234a4061782998b892a1c2ce6df9aa5767693e2",
+    "talks/1988-12-25_Christmas-Puja-Transformation/Christmas-Puja/source/en.srt": "4650fd512127f8139dac4e44aede5da7a1f4dfdd",
+    "talks/1988-12-25_Christmas-Puja-Transformation/meta.yaml": "c244d1e9c5c3bb8cc732edaace30478d99f754b4",
+    "talks/1988-12-25_Christmas-Puja-Transformation/transcript_en.txt": "96c509766afc79fc981710b43ad47b178ace01b9"
+   },
+   "no_srt": [],
+   "verdict": "failed"
   },
   "1989-05-06_Sahasrara-Puja-Jump-Into-the-Ocean-of-Joy": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -1814,6 +1907,24 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1989-12-25_Christmas-Puja-You-Have-Christ-Before-You": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja-Talk-English-Marathi/source/en.srt": "64102310b29f34ad2a4fc5c6a6e10b0f77c0630f",
+    "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja/source/en.srt": "139ca2d21a434cb700d25e9f892c1f9ebdfb7b16",
+    "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/meta.yaml": "c6cc1f91d13120db714b9ebaf06ba8b0fbacf8ee",
+    "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/transcript_en.txt": "7ccd97bf27704ca96d22540b4322a4cf1b5421ac"
+   },
+   "no_srt": [],
+   "verdict": "failed"
+  },
   "1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups": {
    "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
@@ -1930,6 +2041,24 @@
    },
    "no_srt": [],
    "verdict": "clean"
+  },
+  "1990-12-25_Christmas-Puja-and-Evening-Program": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja-Talk/source/en.srt": "aaede558b98ec8d5cc6b71962c0a2412ef924018",
+    "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja/source/en.srt": "f4184db575aa3f3918a6d66b89a5505810161509",
+    "talks/1990-12-25_Christmas-Puja-and-Evening-Program/meta.yaml": "cc835a286346691487e1e40ba2d8d5bf32284821",
+    "talks/1990-12-25_Christmas-Puja-and-Evening-Program/transcript_en.txt": "7edb924e96c2fccf63c762b5fec95e2e0b8799ee"
+   },
+   "no_srt": [],
+   "verdict": "failed"
   },
   "1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2090,6 +2219,24 @@
    },
    "no_srt": [],
    "verdict": "clean"
+  },
+  "1991-12-24_Christmas-Puja": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1991-12-24_Christmas-Puja/Christmas-Puja-Talk/source/en.srt": "53e3259a8f94489f2882ec3fb8ea51997db36699",
+    "talks/1991-12-24_Christmas-Puja/Christmas-Puja/source/en.srt": "dcef8a592b7623db96ad210bd36a1c8a156d0b80",
+    "talks/1991-12-24_Christmas-Puja/meta.yaml": "94ef3b56ab3cb548079990bb63836c17a4761e73",
+    "talks/1991-12-24_Christmas-Puja/transcript_en.txt": "177f44feee37e2912a98fbb9a29e3fb1d72e2f79"
+   },
+   "no_srt": [],
+   "verdict": "failed"
   },
   "1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -2291,6 +2438,24 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja-Talk-Express-Christ-In-Your-Life/source/en.srt": "0a65ea2c7bf37d20e9355bc1c9622a44901038af",
+    "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja/source/en.srt": "d0500dfb013d3f2bb86302043a3ea9f41c666800",
+    "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/meta.yaml": "1f80ba6882a93ba8eeacd39a1eb90a7a77bfafb7",
+    "talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/transcript_en.txt": "bc363a86ad4d1a766ec8900faff98c81f4d45d5e"
+   },
+   "no_srt": [],
+   "verdict": "failed"
+  },
   "1993-03-21_Birthday-Puja-Satya-Yuga": {
    "computed_at": "2026-11-29T10:04:18Z",
    "counts": {
@@ -2475,6 +2640,24 @@
    "no_srt": [],
    "verdict": "attention"
   },
+  "1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja-Talk/source/en.srt": "b435cfda53a6cf82e1d14c22bd9b0c874ef281eb",
+    "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja/source/en.srt": "251d3fc8788f55e015e6c8fdd25274070cace692",
+    "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/meta.yaml": "1da16ecc3fd37b7ef46b0ff5d542c6f82169d8cd",
+    "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/transcript_en.txt": "78979f93efd401e29635697657da8ff4346aa510"
+   },
+   "no_srt": [],
+   "verdict": "failed"
+  },
   "1994-03-14_Mahashivaratri-Puja-Surrender": {
    "computed_at": "2026-11-29T09:27:36Z",
    "counts": {
@@ -2514,6 +2697,24 @@
    },
    "no_srt": [],
    "verdict": "clean"
+  },
+  "1994-12-27_Christmas-Puja-Recognition": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 0,
+    "order": 0,
+    "wording": 0
+   },
+   "inputs": {
+    "talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja-Talk/source/en.srt": "0334c1c17173b34e373567a37e9e4bd179d4c8d5",
+    "talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja/source/en.srt": "9da11a0cb475eee84787e8be600c056d827db9f1",
+    "talks/1994-12-27_Christmas-Puja-Recognition/meta.yaml": "bbc5caf3c06c77497bedc49160464a927d468930",
+    "talks/1994-12-27_Christmas-Puja-Recognition/transcript_en.txt": "b73ff937456c4457ae2a05585568c64da226d7d1"
+   },
+   "no_srt": [],
+   "verdict": "failed"
   },
   "1995-02-19_Arrival-Talk": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3206,6 +3407,29 @@
    "no_srt": [],
    "verdict": "clean"
   },
+  "2002-12-25_Christmas-Puja": {
+   "computed_at": "2026-12-21T11:51:30Z",
+   "counts": {
+    "not_in_subtitles": 0,
+    "not_in_transcript": 0,
+    "not_in_video": 1,
+    "order": 0,
+    "wording": 68
+   },
+   "inputs": {
+    "talks/2002-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/source/whisper.json": "d5f1edd7315503ae63d5da0a32c5942ab8d8a9d8",
+    "talks/2002-12-25_Christmas-Puja/Christmas-Puja-Talk/source/en.srt": "3bb050ae00f6c3991d258ef1a20b2f4fe8929bf8",
+    "talks/2002-12-25_Christmas-Puja/Christmas-Puja-Talk/source/whisper.json": "c11460dd4fb346d074385f2e76aff209e5840f42",
+    "talks/2002-12-25_Christmas-Puja/Vaitarna-and-Ganapatipule-impressions/source/en.srt": "c93c219b60dde7d80f4c82a52b5b5dde9308c60b",
+    "talks/2002-12-25_Christmas-Puja/Vaitarna-and-Ganapatipule-impressions/source/whisper.json": "ae3e2d5bcd7fab21bd1ef446216724e0479de31e",
+    "talks/2002-12-25_Christmas-Puja/meta.yaml": "709be8b0ddb7451b731d9ed0fc333ef04ae69d51",
+    "talks/2002-12-25_Christmas-Puja/transcript_en.txt": "4ecefe347cbf9878c8745df989ac3d2650dc6486"
+   },
+   "no_srt": [
+    "Christmas-Puja-Ganapatipule-NITL-RAW"
+   ],
+   "verdict": "attention"
+  },
   "2003-12-25_Christmas-Puja": {
    "computed_at": "2026-12-05T11:17:24Z",
    "counts": {
@@ -3285,5 +3509,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-19T20:20:43Z"
+ "updated_at": "2026-12-21T11:51:30Z"
 }
