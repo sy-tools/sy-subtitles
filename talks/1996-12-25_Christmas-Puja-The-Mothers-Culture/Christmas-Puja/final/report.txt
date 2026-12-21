@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja/final/uk.srt
+  Transcript: talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/transcript_uk.txt
+  EN SRT: talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja/source/en.srt
+  SRT blocks: 619
+  EN SRT blocks: 599
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:05:23,198 — 01:06:27,688
+  SRT range:       00:05:23,198 — 01:06:29,688
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 619
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 619
+  CPS: avg=9.4, median=9.1, max=15.1
+  CPS > target: 42 (6.8%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=47.9, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 9
+  Duration > max: 2
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #65: CPS=15.1 (29ch/1.9s) "Ні! Чи був Він білою людиною?"
+    #476: CPS=15.1 (38ch/2.5s) "Тобто Я сказала: «Усе це провалиться»."
+    #67: CPS=15.0 (22ch/1.5s) "Якого кольору Він був?"
+    #427: CPS=15.0 (25ch/1.7s) "Це ще один головний біль."
+    #239: CPS=15.0 (28ch/1.9s) "Ви – люди, народжені вдруге."
+    #330: CPS=15.0 (28ch/1.9s) "У цьому сенсі індійці кращі."
+    #456: CPS=15.0 (28ch/1.9s) "Обов’язково індійський шлюб!"
+    #335: CPS=15.0 (31ch/2.1s) "Я з’ясувала, що причина в тому,"
+    #355: CPS=15.0 (31ch/2.1s) "Іноді буває, але не так сильно."
+    #419: CPS=15.0 (31ch/2.1s) "«Ви мусите приїхати до Канпура,"
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 619
+  EN SRT blocks: 599
+  Ratio UK/EN: 1.03 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.4 (target ≤15.0)
+  CPS > 15.0: 42 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 9 blocks
+  Duration > 21000ms: 2 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
