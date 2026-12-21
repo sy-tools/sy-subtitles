@@ -1,18 +1,52 @@
 # EN source check: 2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies
 
-**failed** — the check could not be made:
-
-- Christmas-Puja-Ganapatipule-India-NITL-RAW: no EN subtitles and no whisper
-- Christmas-Puja-Talk-Ganapatipule-India-DP-RAW: no EN subtitles and no whisper
-- Christmas-Puja-Talk: no whisper
-- Christmas-Puja: no EN subtitles and no whisper
-- Christmas-Puja-2: no whisper
+**attention** — 1 finding needs a person: 1 not in video.
 
 ## Sources read
 
 - `transcript_en.txt`
-- `Christmas-Puja-Ganapatipule-India-NITL-RAW`: neither EN subtitles nor whisper
-- `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW`: neither EN subtitles nor whisper
-- `Christmas-Puja-Talk`: `source/en.srt`, without whisper
-- `Christmas-Puja`: neither EN subtitles nor whisper
-- `Christmas-Puja-2`: `source/en.srt`, without whisper
+- `Christmas-Puja-Ganapatipule-India-NITL-RAW`: no EN subtitles — checked against whisper alone, so speech missing from the transcript and passages missing from the subtitles cannot be judged
+- `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW`: no EN subtitles — checked against whisper alone, so speech missing from the transcript and passages missing from the subtitles cannot be judged
+- `Christmas-Puja-Talk`: `source/en.srt` and whisper
+- `Christmas-Puja`: no EN subtitles — checked against whisper alone, so speech missing from the transcript and passages missing from the subtitles cannot be judged
+- `Christmas-Puja-2`: `source/en.srt` and whisper
+
+## Not in video (1)
+
+A passage of the transcript that no video of the talk carries.
+
+Ways out:
+
+- The transcript is wrong: correct `transcript_en.txt` in place.
+- Whisper is wrong, where it is the only witness: re-run whisper for the video (`whisper.yml` has `force`).
+- The difference is legitimate, such as an editorial line: declare it in `meta.yaml` with the fragment under the finding, and give the reason.
+
+**Lines 37–46** · looked for in `Christmas-Puja-Talk` at 37:59 · witness: whisper
+
+> “He Prema Murta Jagi Ale” (short Marathi conversation). Shri Mataji: “He Prema Murta Jagi Ale. Prema Murti” Sahaja Yogis: “Bolo Shri Bhagavati Mataji Shri Nirmala Devi Ki! Jai!” Shri Mataji: “May…
+
+Whisper is the only witness here, and it does not hear everything that is spoken.
+
+<details>
+<summary>Declare as known</summary>
+
+```yaml
+source_check:
+  accept:
+  - kind: not_in_video
+    text: '“He Prema Murta Jagi Ale” (short Marathi conversation). Shri Mataji: “He Prema Murta Jagi Ale. Prema Murti” Sahaja Yogis: “Bolo Shri Bhagavati Mataji Shri Nirmala Devi Ki! Jai!” Shri Mataji: “May…'
+    reason: ''
+```
+
+</details>
+
+<details>
+<summary>Wording (5) — listed only, does not decide the verdict</summary>
+
+- line 27 · `Christmas-Puja-Talk` at 30:24 · Realisation, -> realization,
+- line 27 · `Christmas-Puja-Talk` at 30:24 · Realisation. -> realization.
+- line 24 · `Christmas-Puja-2` at 35:17 · colour -> color
+- line 27 · `Christmas-Puja-2` at 38:44 · Realisation, -> realization,
+- line 27 · `Christmas-Puja-2` at 38:49 · Realisation. -> realization.
+
+</details>
