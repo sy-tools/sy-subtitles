@@ -2227,7 +2227,7 @@
    "verdict": "clean"
   },
   "1991-12-24_Christmas-Puja": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T12:26:17Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -2237,12 +2237,14 @@
    },
    "inputs": {
     "talks/1991-12-24_Christmas-Puja/Christmas-Puja-Talk/source/en.srt": "53e3259a8f94489f2882ec3fb8ea51997db36699",
+    "talks/1991-12-24_Christmas-Puja/Christmas-Puja-Talk/source/whisper.json": "719e4ce77d4e61c25caf0cfc1090308e0c247a1a",
     "talks/1991-12-24_Christmas-Puja/Christmas-Puja/source/en.srt": "dcef8a592b7623db96ad210bd36a1c8a156d0b80",
+    "talks/1991-12-24_Christmas-Puja/Christmas-Puja/source/whisper.json": "ac904b616b32e075204e738d3e4b689c9119ac62",
     "talks/1991-12-24_Christmas-Puja/meta.yaml": "94ef3b56ab3cb548079990bb63836c17a4761e73",
     "talks/1991-12-24_Christmas-Puja/transcript_en.txt": "177f44feee37e2912a98fbb9a29e3fb1d72e2f79"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1991-12-29_Shri-Lakshmi-Puja-Sea-is-your-grandfather": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3521,5 +3523,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T12:11:16Z"
+ "updated_at": "2026-12-21T12:26:17Z"
 }
