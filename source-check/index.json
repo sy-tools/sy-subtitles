@@ -1531,7 +1531,7 @@
    "verdict": "clean"
   },
   "1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T11:57:13Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
@@ -1541,12 +1541,14 @@
    },
    "inputs": {
     "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja-Talk-Marathi-English/source/en.srt": "a18b1f042d8548c9b5a30c60e05faffb4e1dee9a",
+    "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja-Talk-Marathi-English/source/whisper.json": "1a3611d96a856fd3a2dc73564758fec1306558bc",
     "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja/source/en.srt": "754157e01446b52081e8fd891009c15cda4c009c",
+    "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/Christmas-Puja/source/whisper.json": "bf52cfb2c2b378c95bbf25b33ab456b55a5a3628",
     "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/meta.yaml": "6f3b325e7235ba2def1a6b0ca5ab24c97c6f423f",
     "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/transcript_en.txt": "363682c0abe2092f05374976aa24f839de6c022d"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1988-04-03_Easter-Puja-You-have-to-be-strong-like-Christ": {
    "computed_at": "2026-11-29T09:27:36Z",
@@ -2643,22 +2645,24 @@
    "verdict": "attention"
   },
   "1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T11:57:13Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 7
    },
    "inputs": {
     "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja-Talk/source/en.srt": "b435cfda53a6cf82e1d14c22bd9b0c874ef281eb",
+    "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja-Talk/source/whisper.json": "dece43acf29e694bbd3ccb796b984a4c4dd33f1b",
     "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja/source/en.srt": "251d3fc8788f55e015e6c8fdd25274070cace692",
+    "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja/source/whisper.json": "c7b16be6d8d328ce72878920a7573db4ecd184bf",
     "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/meta.yaml": "1da16ecc3fd37b7ef46b0ff5d542c6f82169d8cd",
     "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/transcript_en.txt": "78979f93efd401e29635697657da8ff4346aa510"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "clean"
   },
   "1994-03-14_Mahashivaratri-Puja-Surrender": {
    "computed_at": "2026-11-29T09:27:36Z",
@@ -3511,5 +3515,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T11:54:57Z"
+ "updated_at": "2026-12-21T11:57:13Z"
 }

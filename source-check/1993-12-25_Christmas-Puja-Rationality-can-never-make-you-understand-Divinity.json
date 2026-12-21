@@ -1,34 +1,118 @@
 {
  "talk_id": "1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity",
- "verdict": "failed",
- "reasons": [
-  "Christmas-Puja-Talk: no whisper",
-  "Christmas-Puja: no whisper"
- ],
+ "verdict": "clean",
+ "reasons": [],
  "videos": [
   {
    "slug": "Christmas-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Christmas-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 234834,
+   "text": "airplane, -> aeroplane,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 523041,
+   "text": "[Archbishop of] Durham -> Dharam",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1066000,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1671458,
+   "text": "tongue’s -> tongues,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 235830,
+   "text": "airplane, -> aeroplane,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1067000,
+   "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1672450,
+   "text": "tongue’s -> tongues,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/meta.yaml": "1da16ecc3fd37b7ef46b0ff5d542c6f82169d8cd",
   "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/transcript_en.txt": "78979f93efd401e29635697657da8ff4346aa510",
   "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja-Talk/source/en.srt": "b435cfda53a6cf82e1d14c22bd9b0c874ef281eb",
-  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja/source/en.srt": "251d3fc8788f55e015e6c8fdd25274070cace692"
+  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja-Talk/source/whisper.json": "dece43acf29e694bbd3ccb796b984a4c4dd33f1b",
+  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja/source/en.srt": "251d3fc8788f55e015e6c8fdd25274070cace692",
+  "talks/1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity/Christmas-Puja/source/whisper.json": "c7b16be6d8d328ce72878920a7573db4ecd184bf"
  },
  "counts": {
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 7
  }
 }
