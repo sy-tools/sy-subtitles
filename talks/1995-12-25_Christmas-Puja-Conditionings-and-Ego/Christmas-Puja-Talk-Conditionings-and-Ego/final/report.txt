@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja-Talk-Conditionings-and-Ego/final/uk.srt
+  Transcript: talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/transcript_uk.txt
+  EN SRT: talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja-Talk-Conditionings-and-Ego/source/en.srt
+  SRT blocks: 874
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 874
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 874
+  CPS: avg=10.4, median=10.2, max=24.5
+  CPS > target: 78 (8.9%)
+  CPS > hard max: 6 (0.7%)
+  CPL: avg=48.3, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 3
+  Duration > max: 1
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #158: CPS=24.5 (61ch/2.5s) "в Індії, яка є такою спекотною, спекотною, спекотною країною..."
+    #435: CPS=21.6 (50ch/2.3s) "Він сказав: «Сиди, я хочу бачити, як ти там сидиш."
+    #842: CPS=20.7 (36ch/1.7s) "Стільки всього такого вже ставалося,"
+    #693: CPS=20.4 (46ch/2.2s) "Принаймні ви повинні мати добру обумовленість."
+    #629: CPS=20.4 (51ch/2.5s) "Особливо на Заході, Я бачила, вони реагують на все."
+    #776: CPS=20.0 (44ch/2.2s) "Тобто це зробив сам Рафаель, чи – Я не знаю."
+    #29: CPS=20.0 (80ch/4.0s) "і якщо ви їм скажете: «Навіщо ви це робите?» [Вони кажуть:] ..."
+    #762: CPS=20.0 (62ch/3.1s) "Я сказала: «Нехай. Якщо Шіва хоче пити, нехай Він п’є молоко..."
+    #91: CPS=20.0 (53ch/2.7s) "Але єдине – він не може зустрічатися з іншими людьми."
+    #155: CPS=20.0 (39ch/2.0s) "Гаразд, одягайтеся, як вам подобається."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 10.4 (target ≤15.0)
+  CPS > 15.0: 78 blocks
+  CPS > 20.0: 6 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 3 blocks
+  Duration > 21000ms: 1 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
