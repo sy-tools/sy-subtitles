@@ -1,0 +1,52 @@
+{
+ "talk_id": "2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Ganapatipule-India-NITL-RAW: no EN subtitles and no whisper",
+  "Christmas-Puja-Talk-Ganapatipule-India-DP-RAW: no EN subtitles and no whisper",
+  "Christmas-Puja-Talk: no whisper",
+  "Christmas-Puja: no EN subtitles and no whisper",
+  "Christmas-Puja-2: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Ganapatipule-India-NITL-RAW",
+   "srt": null,
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja-Talk-Ganapatipule-India-DP-RAW",
+   "srt": null,
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": null,
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja-2",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/meta.yaml": "f37878c55544a1c25455b8384dfc343ea1e3da27",
+  "talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/transcript_en.txt": "42850c7c37dcbe9ae37e2ede39a9eec5d1f26175",
+  "talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-Talk/source/en.srt": "77834a2797601e653fc11ad04bfaff89e5a097c0",
+  "talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-2/source/en.srt": "c5883dbc208a2c2e49161af4e38612acd5c0d28e"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}
