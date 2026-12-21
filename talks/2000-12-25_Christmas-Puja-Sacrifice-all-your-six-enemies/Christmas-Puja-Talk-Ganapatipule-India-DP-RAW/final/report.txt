@@ -1,0 +1,77 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-Talk-Ganapatipule-India-DP-RAW/final/uk.srt
+  Transcript: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/transcript_uk.txt
+  Whisper: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-Talk-Ganapatipule-India-DP-RAW/source/whisper.json
+  SRT blocks: 350
+  Whisper segments: 313
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs whisper)
+============================================================
+  whisper range: 00:00:01,780 — 00:38:06,610
+  SRT range:       00:00:01,780 — 00:38:08,610
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 350
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 350
+  CPS: avg=9.2, median=9.0, max=15.0
+  CPS > target: 2 (0.6%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=52.1, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 1
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #91: CPS=15.0 (62ch/4.1s) "то мучитимете самих себе, бо інша людина собі спокійно сидит..."
+    #37: CPS=15.0 (77ch/5.1s) "Можливо, алкоголь уживали деякі високопоставлені люди, а так..."
+    #38: CPS=15.0 (54ch/3.6s) "Тепер навіть простих людей можна побачити за випивкою."
+    #263: CPS=15.0 (58ch/3.9s) "Тоді вони скажуть: «О, Мати сказала нам, що я дуже милий»."
+    #64: CPS=15.0 (49ch/3.3s) "Він [така людина] постійно одержимий цією думкою,"
+    #235: CPS=15.0 (49ch/3.3s) "Що б не трапилося на його шляху, воно це приймає."
+    #43: CPS=15.0 (40ch/2.7s) "Алкоголь виготовляють у Римській церкві."
+    #160: CPS=15.0 (37ch/2.5s) "Вони можуть образитися через будь-що,"
+    #97: CPS=15.0 (68ch/4.5s) "Але щоб досягти цієї «атма таттви», необхідне пробудження Ку..."
+    #32: CPS=15.0 (62ch/4.1s) "Алкоголь настільки поширений, але було б несправедливо казат..."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.2 (target ≤15.0)
+  CPS > 15.0: 2 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 1 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

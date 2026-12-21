@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-Talk/final/uk.srt
+  Transcript: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/transcript_uk.txt
+  EN SRT: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-Talk/source/en.srt
+  SRT blocks: 227
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 227
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 227
+  CPS: avg=9.7, median=9.5, max=17.0
+  CPS > target: 3 (1.3%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=52.8, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 1
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #210: CPS=17.0 (80ch/4.7s) "Ті, хто називає себе християнами, і ті, хто називає себе вел..."
+    #203: CPS=15.7 (80ch/5.1s) "пожертвувавши Своїм життям, – це найвеличніше послання, і ми..."
+    #40: CPS=15.2 (52ch/3.4s) "якісь вищі люди, і з ними слід поводитися [належно],"
+    #141: CPS=15.0 (58ch/3.9s) "Тоді вони скажуть: «О, Мати сказала нам, що я дуже милий»."
+    #65: CPS=15.0 (78ch/5.2s) "Це ознака того, що він [така людина] ще не сахаджа йоґ, йому..."
+    #142: CPS=15.0 (22ch/1.5s) "Це дуже проблематично."
+    #131: CPS=15.0 (60ch/4.0s) "Але проблема в тому, що вони насолоджуються своєю ненавистю,"
+    #144: CPS=15.0 (60ch/4.0s) "Я знаю, що воно в них є, але Я не знаю, як із ним упоратися."
+    #18: CPS=15.0 (44ch/2.9s) "вам доведеться певним чином принести жертву."
+    #64: CPS=15.0 (55ch/3.7s) "іноді починають кричати, гніватися й погано поводитися."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 9.7 (target ≤15.0)
+  CPS > 15.0: 3 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 1 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
