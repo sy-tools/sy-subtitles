@@ -1,0 +1,40 @@
+{
+ "talk_id": "1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Ganapatipule-India-DP-RAW: no whisper",
+  "Christmas-Puja-Ganapatipule-NITL-RAW: no EN subtitles and no whisper",
+  "Christmas-Puja-Talk-Ganapatipule-India-DP-RAW: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Ganapatipule-India-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja-Ganapatipule-NITL-RAW",
+   "srt": null,
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja-Talk-Ganapatipule-India-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined/meta.yaml": "a364204e6b5a302fc6b7f54ba87a45241fedb9f0",
+  "talks/1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined/transcript_en.txt": "826d3eee709519f65b068169acc758856ddbe4db",
+  "talks/1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined/Christmas-Puja-Ganapatipule-India-DP-RAW/source/en.srt": "558beace397c29d46437c06c789464735c537e36",
+  "talks/1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined/Christmas-Puja-Talk-Ganapatipule-India-DP-RAW/source/en.srt": "9ce7cf0c0fa5e742fbc15bd138bfa382b973c19b"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

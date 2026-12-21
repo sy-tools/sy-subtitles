@@ -1,0 +1,34 @@
+{
+ "talk_id": "1995-12-25_Christmas-Puja-Conditionings-and-Ego",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk-Conditionings-and-Ego: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk-Conditionings-and-Ego",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/meta.yaml": "6a60410e1a5389b3e6338e7145630686d0cbb5a6",
+  "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/transcript_en.txt": "164d4a3b00a41646ca1192e6765bddaf9c3df2b4",
+  "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja-Talk-Conditionings-and-Ego/source/en.srt": "6bbc69730b05b02b9b54cb9d1d8b950ecd2faade",
+  "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja/source/en.srt": "4b55ca67fd2db8e03837040bf4c78a19f880b8f9"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}

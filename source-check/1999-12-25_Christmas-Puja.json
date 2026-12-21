@@ -1,0 +1,149 @@
+{
+ "talk_id": "1999-12-25_Christmas-Puja",
+ "verdict": "clean",
+ "reasons": [],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Christmas-Puja-Talk",
+   "srt": "source/en.srt",
+   "whisper": true
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": true
+  }
+ ],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 209099,
+   "text": "Maharastra -> Maharashtra",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1156437,
+   "text": "that. -> it.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1466580,
+   "text": "has -> that's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 209522,
+   "text": "Maharastra -> Maharashtra",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 1704975,
+   "text": "that. -> it.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2081439,
+   "text": "has -> that's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 602754,
+   "text": "Maharastra -> Maharashtra",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2098207,
+   "text": "that. -> it.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 2474671,
+   "text": "has -> that's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
+ "inputs": {
+  "talks/1999-12-25_Christmas-Puja/meta.yaml": "cbc5ef6be087e927125921b1899e01824d1906f2",
+  "talks/1999-12-25_Christmas-Puja/transcript_en.txt": "0fead1a2f110e32440b10b94968e4f45383a6c69",
+  "talks/1999-12-25_Christmas-Puja/Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW/source/en.srt": "0b7bce59285a071df0818b38fbb53d0f97654f74",
+  "talks/1999-12-25_Christmas-Puja/Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW/source/whisper.json": "a4c07fa8953f4b406a2233ea77c8b66e1c6a3f96",
+  "talks/1999-12-25_Christmas-Puja/Christmas-Puja-Talk/source/en.srt": "a2f95522f2bd6dedd5f3736dcbe38c16470449ab",
+  "talks/1999-12-25_Christmas-Puja/Christmas-Puja-Talk/source/whisper.json": "334003302a4fcadb50ebb28ae72cb6fcbd5be874",
+  "talks/1999-12-25_Christmas-Puja/Christmas-Puja/source/en.srt": "3a6886f8f8a3c22bd6a46aaf898b48d41c7a7ffd",
+  "talks/1999-12-25_Christmas-Puja/Christmas-Puja/source/whisper.json": "e262846a44fef3ef6d5d77d24a3520da8e92a98d"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 9
+ }
+}

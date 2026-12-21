@@ -1,0 +1,34 @@
+{
+ "talk_id": "1996-12-25_Christmas-Puja-The-Mothers-Culture",
+ "verdict": "failed",
+ "reasons": [
+  "Christmas-Puja-Talk-The-Mothers-Culture: no whisper",
+  "Christmas-Puja: no whisper"
+ ],
+ "videos": [
+  {
+   "slug": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "srt": "source/en.srt",
+   "whisper": false
+  },
+  {
+   "slug": "Christmas-Puja",
+   "srt": "source/en.srt",
+   "whisper": false
+  }
+ ],
+ "findings": [],
+ "inputs": {
+  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/meta.yaml": "b63598d1ff94116db0bcbb804a3d0ec8b9746c2d",
+  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/transcript_en.txt": "c0d94c2e5c2c7ceb4981e53fad8ea54cf0827d59",
+  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja-Talk-The-Mothers-Culture/source/en.srt": "58c4b94f643d9b254c14888d206e8419e0424676",
+  "talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja/source/en.srt": "7d8dbe7d451b35793ad7b799e41d5e260e6e7955"
+ },
+ "counts": {
+  "not_in_video": 0,
+  "not_in_transcript": 0,
+  "order": 0,
+  "not_in_subtitles": 0,
+  "wording": 0
+ }
+}
