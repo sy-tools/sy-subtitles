@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-21T11:23:38.295250+00:00",
+  "updated_at": "2026-12-21T11:27:15.659867+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1585,6 +1585,24 @@
       "operator_stage": "pipeline",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2294
+    },
+    "1994-12-27_Christmas-Puja-Recognition": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T11:24:57Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2297
+    },
+    "1993-12-25_Christmas-Puja-Rationality-can-never-make-you-understand-Divinity": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T11:24:40Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2296
     }
   }
 }
