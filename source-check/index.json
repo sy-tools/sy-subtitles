@@ -1912,22 +1912,24 @@
    "verdict": "attention"
   },
   "1989-12-25_Christmas-Puja-You-Have-Christ-Before-You": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T12:11:16Z",
    "counts": {
-    "not_in_subtitles": 0,
+    "not_in_subtitles": 2,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 38
    },
    "inputs": {
     "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja-Talk-English-Marathi/source/en.srt": "64102310b29f34ad2a4fc5c6a6e10b0f77c0630f",
+    "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja-Talk-English-Marathi/source/whisper.json": "10634d5ca7ce5f0d273462dd616180cd3050e112",
     "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja/source/en.srt": "139ca2d21a434cb700d25e9f892c1f9ebdfb7b16",
+    "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja/source/whisper.json": "c7a14470f9a1220405089789b346bda7789f22e6",
     "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/meta.yaml": "c6cc1f91d13120db714b9ebaf06ba8b0fbacf8ee",
     "talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/transcript_en.txt": "7ccd97bf27704ca96d22540b4322a4cf1b5421ac"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1990-03-20_Eve-of-Birthday-Puja-Talk-to-Sahaja-Yogis-Dont-create-groups": {
    "computed_at": "2026-11-29T09:27:36Z",
@@ -3519,5 +3521,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T12:09:49Z"
+ "updated_at": "2026-12-21T12:11:16Z"
 }
