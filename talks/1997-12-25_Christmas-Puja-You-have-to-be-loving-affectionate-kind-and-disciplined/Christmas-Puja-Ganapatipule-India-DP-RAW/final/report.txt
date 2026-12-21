@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined/Christmas-Puja-Ganapatipule-India-DP-RAW/final/uk.srt
+  Transcript: talks/1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined/transcript_uk.txt
+  EN SRT: talks/1997-12-25_Christmas-Puja-You-have-to-be-loving-affectionate-kind-and-disciplined/Christmas-Puja-Ganapatipule-India-DP-RAW/source/en.srt
+  SRT blocks: 646
+  EN SRT blocks: 970
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:04:44,079 — 01:04:28,253
+  SRT range:       00:04:44,079 — 01:04:30,253
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 646
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 646
+  CPS: avg=9.9, median=9.6, max=15.0
+  CPS > target: 2 (0.3%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=48.1, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #409: CPS=15.0 (79ch/5.3s) "Те саме в нас тут (ринкові ятки за воротами землі Сахаджа Йо..."
+    #608: CPS=15.0 (42ch/2.8s) "Я не думаю, що ви зможете вивчити маратхі."
+    #581: CPS=15.0 (82ch/5.5s) "Якщо ви поїдете до Америки, Я не розумію їхньої англійської ..."
+    #274: CPS=15.0 (70ch/4.7s) "Якщо ви не вмієте любити, тоді на кілька днів вийдіть із Сах..."
+    #167: CPS=15.0 (67ch/4.5s) "жінки, яких називають «ЧЕРНИЦЯМИ», були повінчані з Ісусом Х..."
+    #619: CPS=15.0 (64ch/4.3s) "Але Я не просила б вас вивчати мову маратхі, вона не така ле..."
+    #102: CPS=15.0 (61ch/4.1s) "Після того в нас було стільки зустрічей, Я нічого не сказала..."
+    #495: CPS=15.0 (58ch/3.9s) "А якщо вам треба когось засудити, ви повинні сказати Мені."
+    #339: CPS=15.0 (55ch/3.7s) "Що може бути величнішим, ніж бути добрим сахаджа йоґом?"
+    #424: CPS=15.0 (55ch/3.7s) "Навіщо вам ходити до цих крамниць, Я не можу зрозуміти."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 646
+  EN SRT blocks: 970
+  Ratio UK/EN: 0.67 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.9 (target ≤15.0)
+  CPS > 15.0: 2 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
