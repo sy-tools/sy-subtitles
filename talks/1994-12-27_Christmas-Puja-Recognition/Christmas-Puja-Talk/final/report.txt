@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja-Talk/final/uk.srt
+  Transcript: talks/1994-12-27_Christmas-Puja-Recognition/transcript_uk.txt
+  EN SRT: talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja-Talk/source/en.srt
+  SRT blocks: 594
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 594
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 594
+  CPS: avg=11.2, median=10.8, max=34.9
+  CPS > target: 81 (13.6%)
+  CPS > hard max: 15 (2.5%)
+  CPL: avg=51.2, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 14
+  Duration > max: 2
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #246: CPS=34.9 (40ch/1.1s) "З ними поводяться просто як із собаками."
+    #396: CPS=31.5 (47ch/1.5s) "Тепер Я бачу, що вони приклеєні до своїх дітей."
+    #581: CPS=28.1 (39ch/1.4s) "Тож що ми робимо, щоб порадувати інших?"
+    #582: CPS=26.6 (35ch/1.3s) "Ви маєте бути приємною особистістю."
+    #481: CPS=26.5 (44ch/1.7s) "Якщо хтось каже «англійська», то він пропав."
+    #79: CPS=26.0 (73ch/2.8s) "Коли ви перебуваєте в стані усвідомлення без думок, Аґія мож..."
+    #173: CPS=24.8 (42ch/1.7s) "Я не зважаю на багато що, Я кажу: «Гаразд."
+    #441: CPS=23.7 (28ch/1.2s) "Ви не хочете ділитися нічим."
+    #308: CPS=22.5 (62ch/2.8s) "тоді в Сахаджа Йозі ви ні до чого не дійдете, бо тоді ви зно..."
+    #56: CPS=22.0 (45ch/2.0s) "Не знаю, що ви можете перейняти з Його життя."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 11.2 (target ≤15.0)
+  CPS > 15.0: 81 blocks
+  CPS > 20.0: 15 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 14 blocks
+  Duration > 21000ms: 2 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
