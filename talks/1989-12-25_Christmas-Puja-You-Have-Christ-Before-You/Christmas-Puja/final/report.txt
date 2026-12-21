@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja/final/uk.srt
+  Transcript: talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/transcript_uk.txt
+  EN SRT: talks/1989-12-25_Christmas-Puja-You-Have-Christ-Before-You/Christmas-Puja/source/en.srt
+  SRT blocks: 164
+  EN SRT blocks: 167
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:03:05,071 — 00:19:54,654
+  SRT range:       00:03:05,071 — 00:19:56,654
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 164
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 164
+  CPS: avg=9.6, median=9.3, max=15.0
+  CPS > target: 2 (1.2%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=54.0, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #82: CPS=15.0 (61ch/4.1s) "немає нікого такого, щоб, припустімо, коли [шлюб] закінчився..."
+    #87: CPS=15.0 (82ch/5.5s) "своїх дружин, зруйнують своїх чоловіків, зруйнують Сахаджа Й..."
+    #99: CPS=15.0 (55ch/3.7s) "приймете саньясу, не пройшовши через це подружнє життя,"
+    #86: CPS=15.0 (83ch/5.5s) "Вони не можуть мати в собі тієї тапасьї, і вони так сильно з..."
+    #48: CPS=15.0 (71ch/4.7s) "Я думаю, це... вони не мають на це жодних підстав, вони не м..."
+    #144: CPS=15.0 (65ch/4.3s) "Ви думаєте, що досягли багато, бо тепер у вас є влаштована с..."
+    #127: CPS=15.0 (62ch/4.1s) "Але Я не кажу, щоб ви не одружувалися, ви мусите одружуватис..."
+    #108: CPS=15.0 (56ch/3.7s) "Щойно ви починаєте здіймати навколо цього більше галасу,"
+    #81: CPS=15.0 (53ch/3.5s) "«Таке сталося з моїм шлюбом»; вони мусять одружитися;"
+    #116: CPS=15.0 (78ch/5.2s) "Вони завжди приходять: «Моя дружина, знаєте, вона така, а се..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 164
+  EN SRT blocks: 167
+  Ratio UK/EN: 0.98 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.6 (target ≤15.0)
+  CPS > 15.0: 2 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
