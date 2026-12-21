@@ -2051,22 +2051,24 @@
    "verdict": "clean"
   },
   "1990-12-25_Christmas-Puja-and-Evening-Program": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T12:35:07Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 8,
     "order": 0,
-    "wording": 0
+    "wording": 28
    },
    "inputs": {
     "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja-Talk/source/en.srt": "aaede558b98ec8d5cc6b71962c0a2412ef924018",
+    "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja-Talk/source/whisper.json": "a63da3b0077571735d59af5d7e3667acaa4348fc",
     "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja/source/en.srt": "f4184db575aa3f3918a6d66b89a5505810161509",
+    "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja/source/whisper.json": "c2b92026f527815536b529408901d31ad5070ae8",
     "talks/1990-12-25_Christmas-Puja-and-Evening-Program/meta.yaml": "cc835a286346691487e1e40ba2d8d5bf32284821",
     "talks/1990-12-25_Christmas-Puja-and-Evening-Program/transcript_en.txt": "7edb924e96c2fccf63c762b5fec95e2e0b8799ee"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1991-02-16_Mahashivaratri-Puja-Four-Nadis-of-the-Heart": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3525,5 +3527,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T12:27:35Z"
+ "updated_at": "2026-12-21T12:35:07Z"
 }
