@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/2002-12-25_Christmas-Puja/Christmas-Puja-Talk/final/uk.srt
+  Transcript: talks/2002-12-25_Christmas-Puja/transcript_uk.txt
+  EN SRT: talks/2002-12-25_Christmas-Puja/Christmas-Puja-Talk/source/en.srt
+  SRT blocks: 330
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 330
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 330
+  CPS: avg=8.2, median=7.8, max=15.0
+  CPS > target: 0 (0.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=51.5, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 2
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #168: CPS=15.0 (58ch/3.9s) "що вони будуть сахаджа йоґами, – вони не можуть ними бути."
+    #18: CPS=15.0 (52ch/3.5s) "як ті, яких ви бачили багато, коли їздите околицями."
+    #304: CPS=15.0 (52ch/3.5s) "Заробляти гроші на Сахаджа Йозі, можете собі уявити?"
+    #266: CPS=15.0 (77ch/5.1s) "які добре поживилися на Сахаджа Йозі, і вони намагалися завд..."
+    #173: CPS=15.0 (74ch/4.9s) "Сьогодні день, щоб святкувати Його день народження з дуже ве..."
+    #148: CPS=15.0 (28ch/1.9s) "кому потрібна ваша допомога;"
+    #302: CPS=15.0 (53ch/3.5s) "Вони всі будуть зруйновані, усі такі люди, Я це знаю."
+    #142: CPS=15.0 (51ch/3.4s) "найчастіше в мусульманських штатах, [там] найгірше."
+    #167: CPS=15.0 (45ch/3.0s) "Я знаю, що вони не сахаджа йоґи, не очікуйте,"
+    #135: CPS=15.0 (42ch/2.8s) "І вони це зробили, вони справді заплатили;"
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 8.2 (target ≤15.0)
+  CPS > 15.0: 0 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 2 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
