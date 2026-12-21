@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-21T11:18:28.138973+00:00",
+  "updated_at": "2026-12-21T11:19:37.143054+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1549,6 +1549,24 @@
       "operator_stage": "pipeline",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2290
+    },
+    "1990-12-25_Christmas-Puja-and-Evening-Program": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T11:18:55Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2293
+    },
+    "1989-12-25_Christmas-Puja-You-Have-Christ-Before-You": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-21T11:18:22Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2292
     }
   }
 }
