@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1991-12-24_Christmas-Puja/Christmas-Puja/final/uk.srt
+  Transcript: talks/1991-12-24_Christmas-Puja/transcript_uk.txt
+  EN SRT: talks/1991-12-24_Christmas-Puja/Christmas-Puja/source/en.srt
+  SRT blocks: 398
+  EN SRT blocks: 413
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:04:48,682 — 00:36:29,522
+  SRT range:       00:04:48,682 — 00:36:31,522
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 398
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 398
+  CPS: avg=11.8, median=12.4, max=17.2
+  CPS > target: 13 (3.3%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=51.7, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #311: CPS=17.2 (82ch/4.8s) "Але людині, яка каже: «Він має займатися Сахаджа Йоґою», – ї..."
+    #310: CPS=15.6 (42ch/2.7s) "У такої людини немає часу на Сахаджа Йоґу."
+    #314: CPS=15.2 (28ch/1.8s) "Стільки всього відбувається."
+    #306: CPS=15.0 (40ch/2.7s) "Сахаджа Йоґу можна поширити дуже широко."
+    #175: CPS=15.0 (67ch/4.5s) "Ви підносите Богові гірлянду, а потім знову виносите її і пр..."
+    #309: CPS=15.0 (35ch/2.3s) "«О тій годині ви маєте зробити те»."
+    #396: CPS=15.0 (82ch/5.5s) "Але найкраще в цьому те, що сьогодні в нас день народження Х..."
+    #395: CPS=15.0 (47ch/3.1s) "і Я сподіваюся, що ви зможете насолодитися нею."
+    #301: CPS=15.0 (50ch/3.3s) "Коли Пуджа має відбутися, тоді вона й відбудеться."
+    #308: CPS=15.0 (53ch/3.5s) "Вона постійно думає: «О цій годині я маю зробити це»,"
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 398
+  EN SRT blocks: 413
+  Ratio UK/EN: 0.96 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 11.8 (target ≤15.0)
+  CPS > 15.0: 13 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
