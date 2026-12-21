@@ -714,24 +714,27 @@
    "verdict": "attention"
   },
   "1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities": {
-   "computed_at": "2026-12-21T11:51:30Z",
+   "computed_at": "2026-12-21T12:53:37Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 5,
     "order": 0,
-    "wording": 0
+    "wording": 28
    },
    "inputs": {
+    "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Pune-NITL-RAW/source/whisper.json": "20a65b5f811b95f337fd0e7f4ba8bd9e5ceb974b",
     "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Talk/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2",
+    "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Talk/source/whisper.json": "030f77c28b870e790ca617f05b82ef566651cea1",
     "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2",
+    "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/whisper.json": "a4ba793838dbccdac223769ae872216432384a9f",
     "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/meta.yaml": "7faadee1258a7942a1876ad34ea401d35d3c6714",
     "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/transcript_en.txt": "6cf71b243f86c9645708ef3971f944ca56574544"
    },
    "no_srt": [
     "Christmas-Puja-Pune-NITL-RAW"
    ],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3527,5 +3530,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T12:35:07Z"
+ "updated_at": "2026-12-21T12:53:37Z"
 }

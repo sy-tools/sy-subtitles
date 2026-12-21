@@ -1,40 +1,436 @@
 {
  "talk_id": "1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities",
- "verdict": "failed",
- "reasons": [
-  "Christmas-Puja-Pune-NITL-RAW: no EN subtitles and no whisper",
-  "Christmas-Puja-Talk: no whisper",
-  "Christmas-Puja: no whisper"
- ],
+ "verdict": "attention",
+ "reasons": [],
  "videos": [
   {
    "slug": "Christmas-Puja-Pune-NITL-RAW",
    "srt": null,
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Christmas-Puja-Talk",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   },
   {
    "slug": "Christmas-Puja",
    "srt": "source/en.srt",
-   "whisper": false
+   "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "not_in_video",
+   "video": "Christmas-Puja-Pune-NITL-RAW",
+   "line": 41,
+   "line_end": 44,
+   "at_ms": 1550920,
+   "text": "You see, shivayoge Mokshada ekadashi, what else do you want. Did you understand? Today’s day is such a great day very auspicious. 26:58 Puja continues 30:12 We have done Europe, alright.",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Christmas-Puja-Pune-NITL-RAW",
+   "line": 45,
+   "line_end": 49,
+   "at_ms": 1824340,
+   "text": "30:46 Puja continues. 32:50 in Marathi Distribute the water everywhere around all the corners. 33:40 in Marathi Give him the translation to read (the Australian) where is he. Woran or anyone.",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Christmas-Puja-Pune-NITL-RAW",
+   "line": 50,
+   "line_end": 54,
+   "at_ms": 2020670,
+   "text": "35:00 in Marathi Now he will say, now give him, 2-3 persons can read. You can also read with them. 58:14 After this now, gregoir has got some names, could you please, no you haven’t got. A yogi: 108",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Christmas-Puja-Pune-NITL-RAW",
+   "line": 55,
+   "line_end": 59,
+   "at_ms": 3498460,
+   "text": "them A yogi: 108 In Marathi: Shri Mataji: You say the names. You hold this; you hold this, see to it that your hand doesn’t go inside. Now take the yoghurt. In the last sugar. Give everyone, the…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "not_in_video",
+   "video": "Christmas-Puja-Pune-NITL-RAW",
+   "line": 86,
+   "line_end": 91,
+   "at_ms": 6279430,
+   "text": "the puja of Mother will not be complete. 2:02:58 in Marathi Is the Mr. Jadhav here who wanted to play the music? He was going to play shehnai what happened. Mr. Mane what happened, we had asked for…",
+   "witness": "whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 432705,
+   "text": "he’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 687944,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 693906,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 767217,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 793138,
+   "text": "alright. -> all right.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 815422,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 815422,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 822753,
+   "text": "Christ -> Christ's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 847093,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 849852,
+   "text": "that -> and",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 915287,
+   "text": "Poona -> Pune,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 942964,
+   "text": "cast, -> caste,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 982452,
+   "text": "materialist -> materialists",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 989710,
+   "text": "see -> sees,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1152785,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 432705,
+   "text": "he’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 687944,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 767217,
+   "text": "a -> the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 793138,
+   "text": "alright. -> all right.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 796248,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 815422,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 815422,
+   "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 847093,
+   "text": "the -> a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 849852,
+   "text": "that -> and",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 942964,
+   "text": "cast, -> caste,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 982452,
+   "text": "materialist -> materialists",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 989710,
+   "text": "see -> sees,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1152785,
+   "text": "it is -> it's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/meta.yaml": "7faadee1258a7942a1876ad34ea401d35d3c6714",
   "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/transcript_en.txt": "6cf71b243f86c9645708ef3971f944ca56574544",
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Pune-NITL-RAW/source/whisper.json": "20a65b5f811b95f337fd0e7f4ba8bd9e5ceb974b",
   "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Talk/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2",
-  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2"
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja-Talk/source/whisper.json": "030f77c28b870e790ca617f05b82ef566651cea1",
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/en.srt": "9c74a1e571972e3d51b45b2b19f1958abfe35db2",
+  "talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/whisper.json": "a4ba793838dbccdac223769ae872216432384a9f"
  },
  "counts": {
-  "not_in_video": 0,
+  "not_in_video": 5,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 28
  }
 }
