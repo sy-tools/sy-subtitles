@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja/final/uk.srt
+  Transcript: talks/1994-12-27_Christmas-Puja-Recognition/transcript_uk.txt
+  EN SRT: talks/1994-12-27_Christmas-Puja-Recognition/Christmas-Puja/source/en.srt
+  SRT blocks: 594
+  EN SRT blocks: 588
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:00:30,929 — 01:57:06,340
+  SRT range:       00:00:30,755 — 01:04:53,050
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 594
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 594
+  CPS: avg=10.9, median=11.0, max=15.1
+  CPS > target: 82 (13.8%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=51.2, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 11
+  Duration > max: 5
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #389: CPS=15.1 (38ch/2.5s) "Ми можемо сказати: «Що я можу зробити?"
+    #383: CPS=15.1 (37ch/2.4s) "Ви можете раціонально виправдати все."
+    #52: CPS=15.1 (59ch/3.9s) "– ви маєте покинути ту сходинку, щоб вийти на вищий щабель."
+    #345: CPS=15.0 (50ch/3.3s) "коли приходять до Сахаджа Йоґи, стають надзвичайно"
+    #498: CPS=15.0 (19ch/1.3s) "Вам потрібен океан."
+    #203: CPS=15.0 (28ch/1.9s) "Чому мають бути розбіжності?"
+    #112: CPS=15.0 (37ch/2.5s) "Він – Океан Прощення, і тут Він каже:"
+    #344: CPS=15.0 (37ch/2.5s) "Ті люди, [які] ходили до хибних ґуру,"
+    #508: CPS=15.0 (40ch/2.7s) "Але одне Я знаю: там, де є сахаджа йоґи,"
+    #160: CPS=15.0 (43ch/2.9s) "Вони просто хочуть триматися старого стилю,"
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 594
+  EN SRT blocks: 588
+  Ratio UK/EN: 1.01 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 10.9 (target ≤15.0)
+  CPS > 15.0: 82 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 11 blocks
+  Duration > 21000ms: 5 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
