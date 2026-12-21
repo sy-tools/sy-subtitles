@@ -2837,22 +2837,24 @@
    "verdict": "clean"
   },
   "1995-12-25_Christmas-Puja-Conditionings-and-Ego": {
-   "computed_at": "2026-12-21T15:00:04Z",
+   "computed_at": "2026-12-21T15:34:55Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 0,
+    "not_in_video": 1,
     "order": 0,
-    "wording": 0
+    "wording": 170
    },
    "inputs": {
     "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja-Talk-Conditionings-and-Ego/source/en.srt": "6bbc69730b05b02b9b54cb9d1d8b950ecd2faade",
+    "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja-Talk-Conditionings-and-Ego/source/whisper.json": "794b15fe8adc9021ff6dbaa3028ade4b5946fa84",
     "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja/source/en.srt": "4b55ca67fd2db8e03837040bf4c78a19f880b8f9",
+    "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja/source/whisper.json": "328c1af64f8e7ba3144886b69b5fa85622680313",
     "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/meta.yaml": "6a60410e1a5389b3e6338e7145630686d0cbb5a6",
     "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/transcript_en.txt": "164d4a3b00a41646ca1192e6765bddaf9c3df2b4"
    },
    "no_srt": [],
-   "verdict": "failed"
+   "verdict": "attention"
   },
   "1996-05-05_Sahasrara-Puja-You-must-feel-responsible-but-be-humble": {
    "computed_at": "2026-11-29T09:27:36Z",
@@ -3610,5 +3612,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T15:15:21Z"
+ "updated_at": "2026-12-21T15:34:55Z"
 }
