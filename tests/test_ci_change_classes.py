@@ -79,6 +79,7 @@ CODE_CHANGES = [
     ".github/workflows/ci.yml",
     ".github/claude/agent-settings.json",
     ".github/scripts/bot-pr.sh",
+    "workers/oauth-exchange/package-lock.json",
     ".github/scripts/sync-review-status.py",
 ]
 

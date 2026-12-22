@@ -1,0 +1,7 @@
+{
+  "name": "sy-subtitles-oauth",
+  "private": true,
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

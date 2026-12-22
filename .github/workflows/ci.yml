@@ -99,6 +99,8 @@ jobs:
             '.github/scripts/'
             # the LLM agents' settings, held by tests/test_llm_agent_sandbox.py
             '.github/claude/'
+            # the OAuth worker and its npm lock, held by tests/ as well
+            'workers/'
           )
 
           # The shipped-data guards must run when only talk data changes. The
