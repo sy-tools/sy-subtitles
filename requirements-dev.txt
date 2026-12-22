@@ -6,6 +6,6 @@ pytest-cov>=7.1
 coverage>=7.16.2
 ruff>=0.17.5
 pre-commit>=4.7.0
-playwright>=1.63.0
+playwright>=1.66.0
 hypothesis>=6.170.43
 fonttools>=4.69.1
