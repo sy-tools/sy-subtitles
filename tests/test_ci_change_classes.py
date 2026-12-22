@@ -77,6 +77,7 @@ CODE_CHANGES = [
     "ruff.toml",
     ".pre-commit-config.yaml",
     ".github/workflows/ci.yml",
+    ".github/claude/agent-settings.json",
     ".github/scripts/bot-pr.sh",
     ".github/scripts/sync-review-status.py",
 ]
@@ -296,3 +297,20 @@ def test_the_talk_read_patterns_recognise_a_real_read() -> None:
         assert _JS_TALK_READ.search(line), line
     for line in ('"talks": {', '{"path": "talks/2001-01-01_Test-Talk/meta.yaml", "type": "blob"},'):
         assert not _PY_TALK_READ.search(line), line
+
+
+@pytest.mark.parametrize(
+    "path, runs",
+    [
+        (".github/claude/agent-settings.json", "true"),
+        (".github/workflows/subtitle-pipeline.yml", "true"),
+        (".github/scripts/agent_sandbox_check.py", "true"),
+        ("tools/optimize_srt.py", "false"),
+    ],
+)
+def test_the_agent_sandbox_is_tried_when_what_builds_it_changes(two_commits, tmp_path, path, runs):  # noqa: F811
+    """A CLI bump arrives as a new action pin in subtitle-pipeline.yml, and two of
+    them changed what the sandbox holds without a word."""
+    repo, base, head = two_commits(path)
+    assert _detect(repo, tmp_path, "pull_request", base, head)["sandbox"] == runs
+    assert _jobs()["test-agent-sandbox"]["if"] == "needs.changes.outputs.sandbox == 'true'"

@@ -351,8 +351,10 @@ list of commands: a command allowlist that lets python run allows everything.
 
 - **Nothing worth stealing.** The LLM jobs hold only a read-only job token,
   handed to claude-code-action so it mints no write-scoped App token.
-  `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` removes the OAuth and Actions tokens
-  from the agent's environment. The OAuth token is set only on the steps
+  `sandbox.credentials` in the agent's settings removes the OAuth and job
+  tokens from its environment. (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` does that
+  too, but with it the CLI drops the sandbox's read-only file system and
+  hidden paths, so it stays off.) The OAuth token is set only on the steps
   that use it — the action, the check that it resolved, the journal's
   redaction — never in a workflow- or job-level `env`, where every other
   step (installs, the commit job) would hold it too.
@@ -375,6 +377,14 @@ list of commands: a command allowlist that lets python run allows everything.
   that restore fail, so the steps that run even after a failure wait for
   it, and the journal is written by a copy of its tool taken before any
   agent ran.
+
+The sandbox is Claude Code's, so a new release can change what it holds, and
+the pipeline would stay green: with the scrub on, one release could not start
+a single command, and a later one let the agent write outside the checkout. ci.yml's
+`test-agent-sandbox` lane therefore runs the pipeline's own fence step and
+agent flags with the CLI version the pinned action installs, on every change
+of the pin, the pipeline or the settings
+(`.github/scripts/agent_sandbox_check.py`).
 
 On the runner's Ubuntu the sandbox's seccomp socket filter cannot start
 (anthropics/sandbox-runtime#428, #429), hence `allowAllUnixSockets` and IPC

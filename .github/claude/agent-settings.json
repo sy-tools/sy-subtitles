@@ -15,6 +15,22 @@
         "/tmp/dotnet-diagnostic-*",
         "/tmp/clr-debug-pipe-*"
       ]
+    },
+    "credentials": {
+      "envVars": [
+        { "name": "ANTHROPIC_API_KEY", "mode": "deny" },
+        { "name": "CLAUDE_CODE_OAUTH_TOKEN", "mode": "deny" },
+        { "name": "CLAUDE_CODE_MESSAGING_TOKEN", "mode": "deny" },
+        { "name": "GITHUB_TOKEN", "mode": "deny" },
+        { "name": "GH_TOKEN", "mode": "deny" },
+        { "name": "OVERRIDE_GITHUB_TOKEN", "mode": "deny" },
+        { "name": "DEFAULT_WORKFLOW_TOKEN", "mode": "deny" },
+        { "name": "ALL_INPUTS", "mode": "deny" },
+        { "name": "SSH_SIGNING_KEY", "mode": "deny" },
+        { "name": "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "mode": "deny" },
+        { "name": "ACTIONS_ID_TOKEN_REQUEST_URL", "mode": "deny" },
+        { "name": "ACTIONS_RUNTIME_TOKEN", "mode": "deny" }
+      ]
     }
   },
   "permissions": {

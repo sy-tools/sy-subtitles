@@ -9,8 +9,11 @@ What holds the agent in, and why each piece is needed:
 - The settings that turn the sandbox on also hold the rule that allows Bash.
   In -p mode Claude Code skips a settings file it cannot validate, silently;
   skipped together, the agent is left with no shell, not an unsandboxed one.
-- CLAUDE_CODE_SUBPROCESS_ENV_SCRUB takes the OAuth and Actions tokens out of
-  the agent's environment, so there is nothing to write into an output.
+- sandbox.credentials takes the OAuth and job tokens out of the agent's
+  environment, so there is nothing to write into an output. Not
+  CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: with it the CLI does not apply the
+  sandbox's read-only file system or denyRead, and the agent can rewrite the
+  copies the undo step restores from (measured, CLI 2.1.345).
 - The checkout itself is writable, and the steps after the agent run code and
   read data from it outside the sandbox, with network and secrets. So .git
   and the talk are copied aside before the agent and put back after it; only
@@ -28,6 +31,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+
+from tests.test_agent_sandbox_check import check
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "subtitle-pipeline.yml"
@@ -98,8 +103,10 @@ def test_llm_step_reads_its_settings_from_outside_the_checkout(job_name, index, 
 
 
 @pytest.mark.parametrize("job_name,index,step", LLM_STEPS, ids=IDS)
-def test_llm_step_scrubs_tokens_from_the_agent_shell(job_name, index, step):
-    assert step.get("env", {}).get("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") == "1"
+def test_llm_step_leaves_the_scrub_off(job_name, index, step):
+    # the action turns it on by itself for allowed_non_write_users
+    assert "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB" not in WORKFLOW.read_text(encoding="utf-8")
+    assert "allowed_non_write_users" not in step["with"]
 
 
 def test_sandbox_settings_are_exactly_these():
@@ -115,6 +122,7 @@ def test_sandbox_settings_are_exactly_these():
         "allowUnsandboxedCommands": False,
         "network": {"allowedDomains": [], "strictAllowlist": True, "allowAllUnixSockets": True},
         "filesystem": {"denyRead": ["/run", "/tmp/dotnet-diagnostic-*", "/tmp/clr-debug-pipe-*"]},
+        "credentials": {"envVars": [{"name": name, "mode": "deny"} for name in check.SECRETS]},
     }
 
 
