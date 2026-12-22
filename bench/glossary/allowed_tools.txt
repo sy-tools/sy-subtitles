@@ -1,12 +1,11 @@
-# Tools the translator agent may use in a bench run, instead of
-# --dangerously-skip-permissions. No network, no interpreters, no git.
+# Tools the translator agent may use in a bench run, in place of
+# CI's sandbox. No network, no interpreters, no git.
 # File writes come from --permission-mode acceptEdits, which allows them inside
 # the working tree and refuses them outside it. Never list Write or Edit here:
 # an unscoped rule lets the agent write anywhere on the machine (probed).
+# Reads of the working tree need no rule either, and a bare Read, Glob or Grep
+# would open the whole machine. No sed: its w command writes to any path.
 # Every run records permission denials: grow this list from evidence.
-Read
-Glob
-Grep
 Bash(cat:*)
 Bash(grep:*)
 Bash(wc:*)
@@ -14,4 +13,3 @@ Bash(ls:*)
 Bash(head:*)
 Bash(tail:*)
 Bash(diff:*)
-Bash(sed -n:*)

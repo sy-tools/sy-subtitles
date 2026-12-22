@@ -255,7 +255,9 @@ talk and the agent settings are identical (checked by fingerprint, so changed
 checks are fine: saved translations are rescored).
 
 A variant is a ref's glossary, its translate prompt and the translate step of
-its workflow – the model and the agent's flags. So a pipeline change (another
+its workflow – the model, `--effort`, `--max-turns` and `--setting-sources`. The
+bench sets every other flag itself and refuses a ref that brings one it does not
+know, since a flag can run commands on your machine. So a pipeline change (another
 effort, a narrower `--setting-sources`) is compared the same way as a glossary
 change: a branch that changes only the workflow, against the one it came from.
 Such a change alters the request itself, so its base runs fresh, alongside the
@@ -265,6 +267,6 @@ Runs are isolated from your own Claude setup: with `CLAUDE_CODE_OAUTH_TOKEN`
 set (`claude setup-token`) a fresh config dir, otherwise your login with
 project settings only – a variant whose workflow names the user source drops it
 there, since in CI that source is an empty runner home. Permissions come from
-`bench/glossary/allowed_tools.txt` instead of `--dangerously-skip-permissions`. Results land in `bench/results/`
+`bench/glossary/allowed_tools.txt`, in place of CI's sandbox. Results land in `bench/results/`
 (gitignored). A rule-changing glossary PR adds its cases: cases the base ref
 lacks are scored as "new rule", the rest as "control".

@@ -228,7 +228,7 @@ def render_report(ctx: ReportContext) -> str:
     ]
     if ctx.mode == "full":
         sections.append("## Judge\n\n" + "\n".join(_judge(ctx)))
-    allow = "allowlist (bench/glossary/allowed_tools.txt)" if ctx.allowlist else "CI flags as-is"
+    allow = "allowlist (bench/glossary/allowed_tools.txt)" if ctx.allowlist else "none (permission checks skipped)"
     sections.append(
         "## Isolation\n\n"
         f"- mode: {ctx.isolation} ({'fresh config dir, OAuth token' if ctx.isolation == 'token' else 'owner login, project settings only; ~/.claude/CLAUDE.md still loads'})\n"

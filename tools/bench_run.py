@@ -1,13 +1,14 @@
 """Glossary bench runner: the real translator agent, isolated, via `claude -p`.
 
-Model and flags come from the CI translate step, so the bench runs what CI
-runs. Isolation:
+The model, effort, turn limit and setting sources come from the CI translate
+step; every other flag is the bench's own, because that step is read from the
+ref under test, which may be anyone's branch. Isolation:
 - with ``CLAUDE_CODE_OAUTH_TOKEN`` set: a fresh, empty ``CLAUDE_CONFIG_DIR``,
   like a CI runner;
 - without it: the owner's login, project settings only (no user hooks,
   plugins or MCP), and the report says so.
 
-Instead of ``--dangerously-skip-permissions`` the bench passes an allowlist
+Instead of CI's sandbox the bench passes an allowlist
 and a fixed toolset, so an agent on the owner's machine gets the file tools and
 the shell commands translation needs, nothing that spawns agents, schedules or
 reaches the network. See docs/glossary-bench-design.md.
@@ -38,6 +39,15 @@ TRANSLATE_STEP = "Translate to Ukrainian"
 SKIP = "--dangerously-skip-permissions"
 SOURCES = "--setting-sources"
 TRANSLATE_TOOLS = "Read,Write,Edit,Glob,Grep,Bash"
+# The ref under test supplies these, by value. Any other flag of its translate step is
+# either the bench's own to set or refused: --settings or --mcp-config from a ref would
+# run that ref's commands on the owner's machine.
+REF_FLAGS = {
+    "--max-turns": re.compile(r"\d{1,4}"),
+    "--effort": re.compile(r"low|medium|high|xhigh|max"),
+    SOURCES: re.compile(r"(user|project)(,(user|project))*"),
+}
+CI_ONLY_FLAGS = ("--settings", "--permission-mode", "--tools")
 Exec = Callable[..., subprocess.CompletedProcess]
 
 
@@ -90,17 +100,35 @@ def parse_ci_settings(text: str) -> CiSettings:
         for step in job.get("steps", []):
             if step.get("name") == TRANSLATE_STEP:
                 raw = re.sub(r"--model\s+\$\{\{[^}]*\}\}", "", step["with"]["claude_args"])
-                return CiSettings(default.group(1), shlex.split(raw))
+                return CiSettings(default.group(1), _ref_args(raw))
     raise ValueError(f"step {TRANSLATE_STEP!r} not found")
 
 
+def _ref_args(raw: str) -> list[str]:
+    # an expression holds spaces: left in place it would split into stray arguments
+    args = iter(shlex.split(re.sub(r"\$\{\{[^}]*\}\}", "EXPR", raw)))
+    kept = []
+    for flag in args:
+        if flag == SKIP:
+            continue
+        if flag not in REF_FLAGS and flag not in CI_ONLY_FLAGS:
+            raise ValueError(f"claude_args of {TRANSLATE_STEP!r}: the bench does not take {flag!r} from a ref")
+        value = next(args, "")
+        if flag in CI_ONLY_FLAGS:
+            continue
+        if not REF_FLAGS[flag].fullmatch(value):
+            raise ValueError(f"claude_args of {TRANSLATE_STEP!r}: bad value for {flag}: {value!r}")
+        kept += [flag, value]
+    return kept
+
+
 def permission_args(args: list[str], allowed: list[str] | None) -> list[str]:
-    """CI args with the blanket permission skip swapped for an allowlist."""
+    """The ref's args with the bench's own permission flags."""
     if allowed is None:
-        return list(args)
+        return [*args, SKIP]
     # acceptEdits lets the agent write inside its working tree (the prompt writes
     # the translation with a bash heredoc); everything off the list is denied.
-    return [a for a in args if a != SKIP] + ["--permission-mode", "acceptEdits", "--allowedTools", ",".join(allowed)]
+    return [*args, "--permission-mode", "acceptEdits", "--allowedTools", ",".join(allowed)]
 
 
 def load_allowlist(path: Path) -> list[str]:

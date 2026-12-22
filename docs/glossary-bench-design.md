@@ -63,8 +63,8 @@ encyclopedic context entries, and any later glossary edit.
 - **Isolated like a CI runner** (builder's call; CI wins over "the owner's
   setup"): the run loads the project `CLAUDE.md` but none of the owner's user-level
   setup – no `~/.claude/CLAUDE.md`, plugins, MCP servers (e.g. write-capable Slack
-  tools), hooks or auto-memory. This matters for safety too: the CI flags skip
-  permission prompts. Auth: the owner's local login if it survives the isolation,
+  tools), hooks or auto-memory. This matters for safety too: the ref under test may
+  be anyone's branch. Auth: the owner's local login if it survives the isolation,
   otherwise a `CLAUDE_CODE_OAUTH_TOKEN` in the environment. The runner prints the
   isolation it used into the report so runs from different setups are comparable.
 - The translator prompt is **extracted from the variant ref's `subtitle-pipeline.yml`
@@ -163,7 +163,8 @@ Per variant and run:
    `git checkout <ref> -- glossary/`; the prompt is taken from `<ref>`'s workflow.
 2. Write the synthetic talk.
 3. Run `claude -p "<extracted prompt>" --output-format stream-json --verbose`
-   with the model/effort/max-turns/permission flags from the workflow, cwd = worktree.
+   with the model, effort, max-turns and setting sources from the workflow, cwd = worktree;
+   the bench sets every other flag and refuses a ref that brings an unknown one.
 4. Save: the output transcript, the stream (tool calls), the final result record
    (`total_cost_usd`, `usage`, `num_turns`, `duration_ms`).
 5. Remove the worktree.
