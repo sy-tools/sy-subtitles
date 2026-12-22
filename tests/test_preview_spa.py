@@ -8898,6 +8898,9 @@ class TestPreferencesMenu:
         must not drag the caret across the page to the gear."""
         goto_spa(page, server)
         page.click("#prefs-btn")
+        # The toolbar is hidden until the talks load, and page.focus does not wait
+        # for that: on a hidden input it does nothing.
+        page.wait_for_selector("#search-input")
         # A click focuses the gear everywhere but in WebKit on macOS, so a focus
         # call that did nothing would leave the gear compared with itself.
         page.focus("#search-input")
