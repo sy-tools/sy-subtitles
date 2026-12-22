@@ -21,7 +21,7 @@ function sourceCheckUrl(rawRoot) {
 }
 
 function sourceCheckJsonUrl(rawRoot, talkId) {
-  return rawRoot + '/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + talkId + '.json';
+  return rawRoot + '/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + encodeURIComponent(talkId) + '.json';
 }
 
 function sourceCheckReportUrl(repo, talkId) {

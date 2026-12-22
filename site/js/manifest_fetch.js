@@ -62,9 +62,18 @@ function isCommitSha(commit) {
 // from before the push, and ?v=<full blob sha> lets the service worker cache
 // it once per content (a short prefix is unsafe across commits). A branch read
 // carries no version: its CDN copy may lag a push by minutes.
+//
+// The path is encoded by segment and may not climb: the service worker keeps the
+// answer under the blob sha without checking the bytes, so a path that left the
+// commit would put another file's text under a real file's key.
 function rawFileUrl(rawRoot, commit, branch, path, blobSha) {
-  if (!isCommitSha(commit)) return rawRoot + '/' + branch.split('/').map(encodeURIComponent).join('/') + '/' + path;
-  return rawRoot + '/' + commit + '/' + path + (blobSha ? '?v=' + blobSha : '');
+  var segments = path.split('/');
+  segments.forEach(function (s) {
+    if (s === '.' || s === '..') throw new Error('Refusing a "' + s + '" segment in a repository path: ' + path);
+  });
+  var encoded = segments.map(encodeURIComponent).join('/');
+  if (!isCommitSha(commit)) return rawRoot + '/' + branch.split('/').map(encodeURIComponent).join('/') + '/' + encoded;
+  return rawRoot + '/' + commit + '/' + encoded + (blobSha ? '?v=' + blobSha : '');
 }
 
 // A phone on a cellular link loses a request now and then, and WebKit reports

@@ -519,7 +519,8 @@ function route() {
   // Soft passphrase gate: a gated route reached while locked (e.g. a pasted
   // deep link) redirects to the index and prompts there; only a correct
   // passphrase proceeds to the original target.
-  if (hash.startsWith('/preview/') || hash.startsWith('/review/')) {
+  var talkTarget = talkHashTarget(hash);
+  if (talkTarget) {
     if (!gateAllowed()) {
       var target = hash;
       if (previewState && previewState.player) { try { previewState.player.pause(); } catch(e) {} }
@@ -542,28 +543,26 @@ function route() {
   var sharing = ShareLink.isShareHash('#' + hash);
   if (!sharing) leaveShareMode();
 
-  if (hash.startsWith('/preview/')) {
-    var parts = hash.split('/'); // ['', 'preview', talk_id, video_slug]
+  if (talkTarget && talkTarget.view === 'preview') {
     document.getElementById('view-preview').classList.add('active');
     ensureManifest().then(function() {
-      var target = manifest && manifest.talks.find(function(t) { return t.id === parts[2]; });
+      var target = manifest && manifest.talks.find(function(t) { return t.id === talkTarget.talkId; });
       var redirect = previewRedirect(target);
       if (redirect) {
         showToast(t('preview.text_only'), 4000);
         location.replace(redirect);
         return;
       }
-      showPreview(parts[2], parts[3]);
+      showPreview(talkTarget.talkId, talkTarget.videoSlug);
     }).catch(function() {
-      showPreview(parts[2], parts[3]); // Still try without manifest
+      showPreview(talkTarget.talkId, talkTarget.videoSlug); // Still try without manifest
     });
-  } else if (hash.startsWith('/review/')) {
-    var reviewId = hash.split('/')[2].split('?')[0];
+  } else if (talkTarget && talkTarget.view === 'review') {
     document.getElementById('view-review').classList.add('active');
     ensureManifest().then(function() {
-      showReview(reviewId);
+      showReview(talkTarget.talkId);
     }).catch(function() {
-      showReview(reviewId);
+      showReview(talkTarget.talkId);
     });
   } else if (sharing) {
     showShare('#' + hash);
@@ -5612,10 +5611,8 @@ function paintSyncChip(prefix, status) {
 }
 
 function currentSyncTalkId() {
-  var hash = location.hash.slice(1) || '/';
-  if (hash.indexOf('/review/') === 0) return hash.split('/')[2].split('?')[0];
-  if (hash.indexOf('/preview/') === 0) return hash.split('/')[2];
-  return null;
+  var target = talkHashTarget(location.hash.slice(1));
+  return target && target.talkId;
 }
 
 // The file-scoped sync target of the currently open view: the preview and the

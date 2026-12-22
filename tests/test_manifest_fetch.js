@@ -155,6 +155,20 @@ describe('rawFileUrl — content is read at the manifest commit, never at the br
     assert.strictEqual(rawFileUrl(ROOT, '', 'feat/a b', 'talks/x/meta.yaml'), ROOT + '/feat/a%20b/talks/x/meta.yaml');
     assert.strictEqual(rawFileUrl(ROOT, '', 'a?b', 'p'), ROOT + '/a%3Fb/p');
   });
+  it('encodes each segment of the path, so none can end it or climb out of the commit', () => {
+    [C, ''].forEach(function (commit) {
+      const base = ROOT + '/' + (commit || 'main') + '/';
+      const url = rawFileUrl(ROOT, commit, 'main', 'talks/..\\..\\evil/a?v=1#/uk.srt', '');
+      assert.strictEqual(url, base + 'talks/..%5C..%5Cevil/a%3Fv%3D1%23/uk.srt');
+      assert.strictEqual(new URL(url).href, url);
+    });
+  });
+  it('refuses a path with a "." or ".." segment', () => {
+    ['talks/../x', './x', 'talks/x/..'].forEach(function (path) {
+      assert.throws(function () { rawFileUrl(ROOT, C, 'main', path, ''); }, /segment/);
+      assert.throws(function () { rawFileUrl(ROOT, '', 'main', path, ''); }, /segment/);
+    });
+  });
 });
 
 describe('isCommitSha — whether a read can be pinned', () => {
