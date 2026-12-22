@@ -195,15 +195,20 @@ def test_every_view_has_a_phone_route():
 # `hash.startsWith('/x/')` or `hash === '/x'`, in either quote. The leading slash
 # keeps the empty-hash checks out.
 _ROUTER_BRANCH = re.compile(r"""\bhash\s*(?:\.startsWith\(\s*|={2,3}\s*)(['"])(/[^'"]*)\1""")
+# `talkTarget.view === 'x'`: a /x/{talk} link, parsed by talkHashTarget (js/talk_slug.js).
+_TALK_BRANCH = re.compile(r"""\btalkTarget\.view\s*={2,3}\s*(['"])(\w+)\1""")
 
 
 def _router_branches(route_body):
-    return {match.group(2) for match in _ROUTER_BRANCH.finditer(route_body)}
+    return {match.group(2) for match in _ROUTER_BRANCH.finditer(route_body)} | {
+        f"/{match.group(2)}/" for match in _TALK_BRANCH.finditer(route_body)
+    }
 
 
 def test_the_router_guard_reads_a_branch_by_prefix_or_by_exact_match():
     body = """
-      if (hash.startsWith('/preview/') || hash.startsWith("/review/")) {}
+      if (talkTarget && talkTarget.view === 'preview') {}
+      else if (hash.startsWith("/review/")) {}
       else if (hash === '/watch') {}
       else if (hash == "/about") {}
       if (location.hash && location.hash !== '') {}

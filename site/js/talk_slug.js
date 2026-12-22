@@ -30,6 +30,28 @@ function slugify(text) {
 // is never a dot or a dash: "..", "-rf" defeat path safety.
 var VIDEO_SLUG_RE = new RegExp('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,' + (SLUG_MAX_LEN - 1) + '}$');
 
+// A folder name of the repo as a link may carry it: one path segment. Looser than
+// the talk id pattern, because the corpus has a folder that is not {date}_{slug}.
+var FOLDER_NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
+
+// The talk a #/preview/{talk}/{video} or #/review/{talk} link opens, or null.
+// Anyone can write a link and the ids go into file URLs, where the browser takes
+// a backslash for a slash: "..\" would climb into another repository.
+function talkHashTarget(hash) {
+  var m = /^\/(preview|review)\/([^\/]*)(?:\/(.*))?$/.exec(hash);
+  if (!m) return null;
+  var talkId = m[2].split('?')[0];
+  // What follows a review's talk is its mode (#/review/{talk}/findings), not an id.
+  var videoSlug = m[1] === 'preview' ? (m[3] || '').split('?')[0] : '';
+  if (!FOLDER_NAME_RE.test(talkId) || (videoSlug && !FOLDER_NAME_RE.test(videoSlug))) return null;
+  return { view: m[1], talkId: talkId, videoSlug: videoSlug };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { slugify: slugify, SLUG_MAX_LEN: SLUG_MAX_LEN, VIDEO_SLUG_RE: VIDEO_SLUG_RE };
+  module.exports = {
+    slugify: slugify,
+    SLUG_MAX_LEN: SLUG_MAX_LEN,
+    VIDEO_SLUG_RE: VIDEO_SLUG_RE,
+    talkHashTarget: talkHashTarget,
+  };
 }
