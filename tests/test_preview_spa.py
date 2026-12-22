@@ -8898,18 +8898,14 @@ class TestPreferencesMenu:
         must not drag the caret across the page to the gear."""
         goto_spa(page, server)
         page.click("#prefs-btn")
-        outside = page.evaluate(
-            """() => {
-                const el = document.querySelector('a[href]:not(#prefs-menu a)');
-                if (!el) return null;
-                if (!el.id) el.id = 'zz-outside-link';
-                el.focus();
-                return document.activeElement.id;
-            }"""
-        )
-        assert outside, "no focusable element outside the menu to test with"
+        # A click focuses the gear everywhere but in WebKit on macOS, so a focus
+        # call that did nothing would leave the gear compared with itself.
+        page.focus("#search-input")
+        assert page.evaluate("document.activeElement.id") == "search-input"
+        assert page.locator("#prefs-menu").is_visible(), "the menu must still be open for Escape to close"
         page.keyboard.press("Escape")
-        assert page.evaluate("document.activeElement.id") == outside
+        assert page.locator("#prefs-menu").is_hidden()
+        assert page.evaluate("document.activeElement.id") == "search-input"
 
     def test_the_flag_sits_before_the_gear(self, server, page):
         page.add_init_script("localStorage.setItem('sy_expert_mode', '1');")
