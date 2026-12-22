@@ -257,7 +257,13 @@ def cmd_run(args) -> int:
         return 2
     allowed = None if args.no_allowlist else load_allowlist(repo / ALLOWLIST_REL)
     # the judge is the bench's own, the same for both sides whatever each side's agent runs with
-    head = parse_ci_settings((repo / WORKFLOW_REL).read_text(encoding="utf-8"))
+    refs = {"base": args.base, "candidate": args.candidate}
+    try:
+        head = parse_ci_settings((repo / WORKFLOW_REL).read_text(encoding="utf-8"))
+        settings = {side: _ref_settings(repo, refs[side], allowed) for side in SIDES}
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     text, cases_from = _cases_text(repo, args.candidate)
     cases = parse_cases(text)
     if args.mode == "cheap":
@@ -271,9 +277,7 @@ def cmd_run(args) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "cases.yaml").write_text(text, encoding="utf-8")
     env_base = dict(os.environ)
-    refs = {"base": args.base, "candidate": args.candidate}
     fps = {side: fingerprint(repo, refs[side]) for side in SIDES}
-    settings = {side: _ref_settings(repo, refs[side], allowed) for side in SIDES}
     iso_mode = isolation(env_base, out)[0]
     run_fps = {side: _run_fingerprint(cases, args.mode, settings[side], iso_mode) for side in SIDES}
     reused, reused_info = _reusable_runs(args.reuse_base or (), run_fps["base"], fps["base"])
@@ -393,7 +397,11 @@ def main(argv: list[str] | None = None) -> int:
         "--jobs", type=_positive_int, help="agents in flight at once (default: every run of both variants at once)"
     )
     run.add_argument("--out", help="results dir (default: bench/results/<timestamp>-<mode>)")
-    run.add_argument("--no-allowlist", action="store_true", help="use the CI permission flags as-is")
+    run.add_argument(
+        "--no-allowlist",
+        action="store_true",
+        help="skip permission checks: the agent may run any command on this machine",
+    )
     run.add_argument(
         "--reuse-base",
         action="append",

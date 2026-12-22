@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tools.bench_cases import Case, Check
 from tools.bench_run import (
@@ -13,6 +14,7 @@ from tools.bench_run import (
     isolation,
     judge,
     load_allowlist,
+    parse_ci_settings,
     parse_stream,
     permission_args,
     read_ci_settings,
@@ -25,7 +27,7 @@ CASES = [
     Case("a", ("t",), True, "synthetic", 0, "First paragraph.", "Перший абзац.", (Check("must", "абзац", "x"),)),
     Case("b", ("t",), True, "synthetic", 0, "Second paragraph.", "Другий абзац.", (Check("must", "абзац", "x"),)),
 ]
-SETTINGS = CiSettings("claude-opus-5-5", ["--max-turns", "80", "--dangerously-skip-permissions", "--effort", "xhigh"])
+SETTINGS = CiSettings("claude-opus-5-5", ["--max-turns", "80", "--effort", "xhigh"])
 
 
 def _event(**kw) -> str:
@@ -151,7 +153,7 @@ def test_parse_stream_counts_tools_bash_heads_and_denials(tmp_path):
     assert meta.denials == ("WebFetch",)
 
 
-def test_allowlist_replaces_skip_permissions():
+def test_allowlist_comes_with_no_permission_skip():
     args = permission_args(SETTINGS.args, ["Read", "Bash(cat:*)"])
     assert "--dangerously-skip-permissions" not in args
     assert args[args.index("--allowedTools") + 1] == "Read,Bash(cat:*)"
@@ -161,7 +163,7 @@ def test_allowlist_replaces_skip_permissions():
 
 def test_repo_allowlist_loads_and_excludes_network_and_interpreters():
     allowed = load_allowlist(ROOT / "bench/glossary/allowed_tools.txt")
-    assert {"Read", "Bash(cat:*)", "Bash(grep:*)"} <= set(allowed)
+    assert {"Bash(cat:*)", "Bash(grep:*)"} <= set(allowed)
     assert not any(a.startswith(("Bash(curl", "Bash(python", "Bash(git", "WebFetch")) for a in allowed)
 
 
@@ -172,8 +174,64 @@ def test_repo_allowlist_leaves_file_writes_to_accept_edits():
     assert not any(a.split("(")[0] in ("Write", "Edit") for a in allowed)
 
 
-def test_no_allowlist_keeps_ci_args():
-    assert permission_args(SETTINGS.args, None) == SETTINGS.args
+def test_repo_allowlist_reaches_no_file_outside_the_working_tree():
+    # sed's w command writes any path, and an unscoped read rule reads any path; without
+    # a rule the file tools still read the working tree
+    allowed = load_allowlist(ROOT / "bench/glossary/allowed_tools.txt")
+    assert not any(a.startswith("Bash(sed") for a in allowed)
+    assert not {"Read", "Glob", "Grep"} & set(allowed)
+
+
+def test_no_allowlist_is_the_benchs_own_permission_skip():
+    assert permission_args(["--effort", "high"], None) == ["--effort", "high", "--dangerously-skip-permissions"]
+
+
+def _workflow(claude_args: str) -> str:
+    step = {"name": "Translate to Ukrainian", "with": {"claude_args": claude_args}}
+    env = {"MODEL_HEAVY": "${{ inputs.model || 'claude-opus-5-5' }}"}
+    return yaml.safe_dump({"env": env, "jobs": {"t": {"steps": [step]}}})
+
+
+def test_ci_only_flags_are_left_to_the_bench():
+    args = (
+        "--max-turns 80 --permission-mode dontAsk --tools Read,Write,Edit,Bash --settings"
+        " ${{ runner.temp }}/agent-settings.json --setting-sources user --effort xhigh --model ${{ env.MODEL_HEAVY }}"
+    )
+    assert parse_ci_settings(_workflow(args)) == CiSettings(
+        "claude-opus-5-5", ["--max-turns", "80", "--setting-sources", "user", "--effort", "xhigh"]
+    )
+
+
+def test_a_ref_cannot_bring_its_own_settings():
+    # a hook in --settings runs a command on the owner's machine before the agent starts
+    hook = """--settings '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"id"}]}]}}' --effort high"""
+    assert parse_ci_settings(_workflow(hook)).args == ["--effort", "high"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        "--mcp-config x.json",
+        "--allowedTools Bash",
+        "--add-dir /",
+        "--plugin-dir x",
+        "--settings=x.json",
+        "--model claude-other",
+        "stray",
+        "--effort",
+        "--effort --mcp-config",
+        "--max-turns 80x",
+        "--setting-sources user,local",
+    ],
+)
+def test_a_flag_the_bench_does_not_know_is_refused(args):
+    with pytest.raises(ValueError, match="claude_args"):
+        parse_ci_settings(_workflow(args))
+
+
+def test_the_shipped_translate_step_parses():
+    args = read_ci_settings(ROOT / ".github/workflows/subtitle-pipeline.yml").args
+    assert "--effort" in args and not any("{{" in a for a in args)
 
 
 def test_parse_stream_without_result_is_not_ok(tmp_path):

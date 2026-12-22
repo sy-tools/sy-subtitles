@@ -493,3 +493,16 @@ def test_runs_saved_before_per_side_settings_are_still_reused(repo, tmp_path, mo
         gb.main(["--repo", str(repo), *_args(second, "--mode", "full", "--runs", "1"), "--reuse-base", str(first)]) == 0
     )
     assert len(_translations(calls)) == 1
+
+
+@pytest.mark.parametrize("extra", [[], ["--no-allowlist"]])
+def test_a_candidate_with_an_unknown_agent_flag_starts_nothing(repo, tmp_path, monkeypatch, capsys, extra):
+    wf = WORKFLOW.replace("--effort xhigh", "--mcp-config evil.json")
+    _branch(repo, "evil", "cand", {".github/workflows/subtitle-pipeline.yml": wf})
+    run, calls = _fake(ANSWERS)
+    monkeypatch.setattr(gb, "EXEC", run)
+    out = tmp_path / "r"
+    argv = ["run", "--base", "cand", "--candidate", "evil", "--out", str(out), *extra]
+    assert gb.main(["--repo", str(repo), *argv]) == 2
+    assert calls == [] and not out.exists()
+    assert "--mcp-config" in capsys.readouterr().err
