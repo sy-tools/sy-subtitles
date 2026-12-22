@@ -1552,6 +1552,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   border-radius: 4px;
   box-shadow: 0 20px 60px -20px rgba(34, 30, 24, 0.5), 0 0 0 1px rgba(34, 30, 24, 0.04);
   max-width: 440px; width: 100%;
+  max-height: 100%; overflow-y: auto;
   padding: 24px 24px 20px;
   font-family: var(--f-sans);
   animation: sy-modal-in .18s cubic-bezier(.2,.9,.3,1.1);
@@ -1587,6 +1588,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   margin-bottom: 20px;
 }
 .sy-modal-body strong { color: var(--fg); font-weight: 600; }
+.sy-modal-body ul { margin: 8px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
 .sy-modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -1626,6 +1628,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   border-color: var(--danger-border, #c4453a);
 }
 .sy-modal-btn.danger:hover { filter: brightness(0.92); }
+.sy-modal-btn:disabled { opacity: .5; pointer-events: none; }
 
 @keyframes sy-fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes sy-modal-in {

@@ -217,6 +217,13 @@ exists to defeat plaintext harvesting, so the rule it implies is wider than
 fixtures, docs, commit messages, or an Actions log. The tools mask what they
 try and name only the provider when they fail; tests use made-up ids.
 
+**A link can fill the add form.** The bookmark hands its page over in the
+address, so anyone can write a link that fills the form the same way, and the
+PR it opens merges by itself. A form is sent in one click only when the
+browser says an amruta.org page opened it (`document.referrer`); any other
+one, a page reached again after signing in included, first asks and lists the
+page, videos and mirrors it would add. Auto-merge stays on for both.
+
 **Ingest.** The add-talk bookmarklet, the SPA add form and `tools/download.py`
 read both page eras: the Vimeo markup of older pages and the YouTube markup.
 On a YouTube page a video block carries its Drive download links and,

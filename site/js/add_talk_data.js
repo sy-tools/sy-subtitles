@@ -83,6 +83,14 @@ function isAmrutaUrl(u) {
   }
 }
 
+// Whether the add form's payload came from the bookmark (js/bookmarklet.js) on an
+// amruta.org page, as far as the browser can tell. Anyone can write a link that
+// fills the same form. opened: the page's hash and document.referrer at load —
+// the referrer outlives a hash change, so a later hash is not vouched for.
+function isBookmarkHandOver(hash, opened) {
+  return hash === opened.hash && /^https:/.test(opened.referrer) && isAmrutaUrl(opened.referrer);
+}
+
 var AMRUTA_DATE_PATH = [/^[0-9]{4}$/, /^[0-9]{2}$/, /^[0-9]{2}$/];
 // amruta serves a translation under a language segment: /uk/..., /pt-br/...
 var AMRUTA_LANG_SEGMENT = /^[a-z]{2}(-[a-z]{2,4})?$/;
@@ -209,8 +217,9 @@ function yamlStr(s) {
 }
 
 // Free-text scalars are single-quoted so a colon in a title cannot break the
-// YAML. Slugs, URLs, date and language are constrained formats and stay
-// unquoted to match existing meta.yaml files.
+// YAML, and the page's URL so a line separator in it cannot start a key of its
+// own. Slugs, date and language are constrained formats and stay unquoted to
+// match existing meta.yaml files.
 //
 // fields: { title, date, location?, amruta_url?, language,
 //           videos?: [{ slug, title, url, mediaUrls?, sync? }],
@@ -220,7 +229,7 @@ function buildMetaYaml(fields) {
   var yaml = "title: " + yamlStr(f.title) + "\n";
   yaml += "date: '" + (f.date || '') + "'\n";
   if (f.location) yaml += "location: " + yamlStr(f.location) + "\n";
-  if (f.amruta_url) yaml += "amruta_url: " + f.amruta_url + "\n";
+  if (f.amruta_url) yaml += "amruta_url: " + yamlStr(f.amruta_url) + "\n";
   yaml += "language: " + (f.language || '') + "\n";
   var videos = f.videos || [];
   if (videos.length) {
@@ -308,6 +317,7 @@ if (typeof module !== 'undefined' && module.exports) {
     addTalkPrBody: addTalkPrBody,
     parseAddTalkHash: parseAddTalkHash,
     isAmrutaUrl: isAmrutaUrl,
+    isBookmarkHandOver: isBookmarkHandOver,
     amrutaTalkKey: amrutaTalkKey,
     talkFromSameAmrutaPage: talkFromSameAmrutaPage,
     buildMetaYaml: buildMetaYaml,

@@ -224,7 +224,7 @@ describe('buildMetaYaml — YAML-safe quoting', () => {
     });
     assert.match(yaml, /^date: '1993-07-04'$/m);
     assert.match(yaml, /^language: en$/m);
-    assert.match(yaml, /^amruta_url: https:\/\/www\.amruta\.org\/x\/$/m);
+    assert.match(yaml, /^amruta_url: 'https:\/\/www\.amruta\.org\/x\/'$/m);
     assert.match(yaml, /^videos:$/m);
     assert.match(yaml, /^- slug: A$/m);
     // The link is stored obfuscated as video_ref — no plaintext vimeo anywhere.
@@ -699,6 +699,26 @@ describe('syncRolesAcceptable — what tools/video_roles.py accepts', () => {
   });
   it('accepts a talk that declares nothing (a lone video)', () => {
     assert.strictEqual(syncRolesAcceptable([]), true);
+  });
+});
+
+describe('isBookmarkHandOver', () => {
+  const { isBookmarkHandOver } = require('../site/js/add_talk_data.js');
+  const hash = '#/add?data=x';
+
+  it('trusts the hash the page was opened with, from an amruta.org page', () => {
+    assert.equal(isBookmarkHandOver(hash, { hash, referrer: 'https://www.amruta.org/' }), true);
+  });
+
+  it('trusts no other site, look-alike, plain http or missing referrer', () => {
+    for (const referrer of ['', 'https://evil.example/', 'https://amruta.org.evil.example/', 'http://www.amruta.org/']) {
+      assert.equal(isBookmarkHandOver(hash, { hash, referrer }), false, referrer);
+    }
+  });
+
+  it('does not trust a link followed later in a page the bookmark opened', () => {
+    // document.referrer outlives a hash change
+    assert.equal(isBookmarkHandOver('#/add?data=y', { hash, referrer: 'https://www.amruta.org/' }), false);
   });
 });
 

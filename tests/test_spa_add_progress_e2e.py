@@ -119,7 +119,7 @@ def test_submit_turns_the_form_into_progress(server, browser):  # noqa: F811
     pg.route("**/api.github.com/graphql", lambda r: _json(r, {"data": {}}))
     _github(pg, merged=False, patches=patches)
     payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/talk/"})
-    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}", referer="https://www.amruta.org/")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
     pg.click("#add-form button[type='submit']")
     view = _progress(pg)
