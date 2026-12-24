@@ -9513,13 +9513,24 @@ class TestTypoHints:
     """
 
     REVIEW_UK = "#/review/2001-01-01_Test-Talk"
+    REVIEW_EN = "#/review/2001-01-01_Test-Talk?left=uk&right=en"
+
+    def _requests_for_the_dictionary(self, page):
+        """What the page fetches of it from here on, filled as it goes."""
+        asked = []
+
+        def note(route):
+            asked.append(route.request.url)
+            route.continue_()
+
+        page.route("**/dict/**", note)
+        return asked
 
     @pytest.fixture(autouse=True)
     def own_words(self, page):
         page.route("**/dict/words_uk.txt", lambda r: r.fulfill(status=200, content_type="text/plain", body="ґрантхі\n"))
 
     def _open_editor_with_hints_on(self, page, server, lang=None):
-        page.add_init_script("localStorage.setItem('sy_typo_hints', '1');")
         if lang:
             page.add_init_script(f"localStorage.setItem('sy_lang', '{lang}');")
         goto_spa(page, server, self.REVIEW_UK)
@@ -9630,15 +9641,67 @@ class TestTypoHints:
         page.evaluate("SPA.toggleTypoHints()")
 
         assert page.evaluate("CSS.highlights.has('sy-typo')") is False
-        assert page.evaluate("localStorage.getItem('sy_typo_hints')") is None
+        assert page.evaluate("localStorage.getItem('sy_typo_hints')") == "0"
 
-    def test_nothing_is_painted_until_the_preference_is_on(self, server, page):
+    def test_switched_off_the_hints_paint_nothing_and_fetch_nothing(self, server, page):
+        asked = self._requests_for_the_dictionary(page)
+        page.add_init_script("localStorage.setItem('sy_typo_hints', '0');")
         goto_spa(page, server, self.REVIEW_UK)
         page.wait_for_selector(".cell.uk .cell-text", timeout=10000)
         self._type_into_first_cell(page, "ваші відрації слабшають", wait_for_paint=False)
         page.wait_for_timeout(600)
 
         assert page.evaluate("CSS.highlights.has('sy-typo')") is False
+        assert asked == []
+
+    def test_a_viewer_fetches_no_dictionary_until_a_line_is_opened_for_editing(self, server, page):
+        """The hints are on for everyone, and most people never edit: the
+        megabyte and a half is for the first text there is to judge."""
+        asked = self._requests_for_the_dictionary(page)
+        goto_spa(page, server, "#/")
+        page.wait_for_selector(".talk-item", timeout=10000)
+        page.wait_for_timeout(600)
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        page.wait_for_selector("#mock-player", state="visible", timeout=10000)
+        _seek_with_srt(page, 2)
+        page.wait_for_timeout(600)
+        assert asked == []
+
+        page.click('.preview-mode-toggle [data-mode="edit"]')
+        page.click("#btn-mark")
+        page.wait_for_selector(".edit-item .edited")
+        self._edit_then_wait_for_repaint(
+            page,
+            """() => {
+              const el = document.querySelector('.edit-item .edited');
+              el.textContent = 'ваші відрації слабшають';
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }""",
+        )
+
+        assert self._painted_words(page) == ["відрації"]
+        assert sorted(url.rsplit("/", 1)[-1] for url in asked) == ["uk_UA.dawg", "words_uk.txt"]
+
+    def test_a_column_in_another_language_is_not_judged(self, server, page):
+        """The review's right column can be English or Hindi. The dictionary is
+        Ukrainian: nothing there is its business, so it is not fetched either."""
+        asked = self._requests_for_the_dictionary(page)
+        goto_spa(page, server, self.REVIEW_EN)
+        page.wait_for_selector(".cell.uk .cell-text", timeout=10000)
+        self._type_into_first_cell(page, "ваші відрації слабшають", wait_for_paint=False)
+        page.wait_for_timeout(600)
+
+        assert asked == []
+        assert page.evaluate("(CSS.highlights.get('sy-typo') || new Set()).size") == 0
+
+    def test_a_browser_that_cannot_paint_the_hints_shows_them_off(self, server, page):
+        page.add_init_script("window.Highlight = undefined;")
+        self._open_editor_with_hints_on(page, server)
+        page.click("#prefs-btn")
+
+        switch = page.locator("#prefs-typo")
+        assert switch.is_disabled()
+        assert not switch.is_checked()
 
     def test_a_mixed_script_word_is_marked_apart_from_an_unknown_one(self, server, page):
         """The two hints mean different things. An unknown word is a suggestion
@@ -9972,21 +10035,60 @@ class TestTypoHints:
         # stale offsets describe in the NEW text.
         assert "ваші від" not in result["painted"], f"stale offsets landed on the new text: {result}"
 
+    def _open_editor_with_the_dictionary_out_of_reach(self, page, server, name="uk_UA.dawg"):
+        """One 503, as a deploy or a tunnel gives it. The returned list, once
+        emptied, lets the next request through."""
+        broken = [True]
+        page.route(
+            f"**/dict/{name}",
+            lambda r: r.fulfill(status=503, body="Service unavailable") if broken else r.fallback(),
+        )
+        self._open_editor_with_hints_on(page, server)
+        page.wait_for_function("() => typoFailed", timeout=15000)
+        return broken
+
     @pytest.mark.parametrize("name", ["uk_UA.dawg", "words_uk.txt"])
-    def test_a_dictionary_that_never_loads_turns_the_switch_back_off(self, server, page, name):
-        """The worker stops when the dictionary cannot be fetched, but the
-        preference and the switch went on saying the feature was running. That
-        is the same lie in the other direction: the user's next click reads as
-        "turn it off", so there is no way to retry."""
-        page.route(f"**/dict/{name}*", lambda r: r.fulfill(status=404, body="Not found"))
-        page.add_init_script("localStorage.setItem('sy_typo_hints', '1');")
-        goto_spa(page, server, self.REVIEW_UK)
-        page.wait_for_selector(".cell.uk .cell-text", timeout=10000)
-        page.wait_for_function("() => typoWorker === null", timeout=15000)
+    def test_a_dictionary_that_never_loads_turns_the_switch_off_but_not_the_preference(self, server, page, name):
+        """The switch says what is true: nothing is judging, and a click on it
+        is a click to try again. The preference is another matter: stored as
+        off, one failed request would end the hints for good."""
+        broken = self._open_editor_with_the_dictionary_out_of_reach(page, server, name)
 
         assert page.evaluate("localStorage.getItem('sy_typo_hints')") is None
         page.click("#prefs-btn")
-        assert page.evaluate("document.getElementById('prefs-typo').checked") is False
+        assert not page.locator("#prefs-typo").is_checked()
+
+        broken.clear()
+        page.click("#prefs-menu label:has(#prefs-typo)")
+        assert page.locator("#prefs-typo").is_checked()
+        self._type_into_first_cell(page, "ваші відрації слабшають")
+        assert self._painted_words(page) == ["відрації"]
+        assert page.evaluate("localStorage.getItem('sy_typo_hints')") is None
+
+    def test_a_dictionary_that_failed_is_asked_for_again_on_the_next_screen(self, server, page):
+        broken = self._open_editor_with_the_dictionary_out_of_reach(page, server)
+
+        broken.clear()
+        page.evaluate("location.hash = '#/'")
+        page.wait_for_selector(".talk-item", timeout=10000)
+        page.evaluate("(hash) => { location.hash = hash; }", self.REVIEW_UK)
+        page.wait_for_selector(".cell.uk .cell-text", timeout=10000)
+        self._type_into_first_cell(page, "ваші відрації слабшають")
+
+        assert self._painted_words(page) == ["відрації"]
+
+    def test_a_worker_already_stopped_cannot_stop_the_next_one(self, server, page):
+        """Its script may be refused after it was stopped, and the event still comes."""
+        self._open_editor_with_hints_on(page, server)
+        page.wait_for_function("() => typoWorker")
+        page.evaluate("""() => {
+          const stopped = typoWorker;
+          SPA.toggleTypoHints();
+          SPA.toggleTypoHints();
+          stopped.dispatchEvent(new ErrorEvent('error', { message: 'its script did not arrive' }));
+        }""")
+
+        assert page.evaluate("typoHintsOn()")
 
 
 class TestFooterBuildStamp:

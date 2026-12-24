@@ -123,9 +123,10 @@ var SHELL_ASSETS = [
 ];
 
 // Scripts that load inside the typo-hints Worker rather than through a <script>
-// tag, so the shell lockstep above cannot see them. Left uncached, switching the
-// hints on while offline starts a worker whose script 404s and dies quietly.
-// The 2 MB dictionary is deliberately absent: the hints are opt-in, not boot.
+// tag, so the shell lockstep above cannot see them. Left uncached, text opened for
+// editing while offline starts a worker whose script 404s and dies quietly.
+// The 2 MB dictionary is deliberately absent: only text to edit needs it, and most
+// visits open none.
 var WORKER_ASSETS = ['js/typo_worker.js', 'js/typo_dictionary.js'];
 
 self.addEventListener('install', function(e) {

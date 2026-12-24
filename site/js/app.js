@@ -3681,8 +3681,9 @@ document.addEventListener('focusout', function(e) {
 
 // === Typo hints ===
 // Underlines words that neither a Ukrainian dictionary nor this project's own
-// vocabulary knows. Both live in a worker (js/typo_worker.js), started only
-// when the preference is on and terminated when it goes off.
+// vocabulary knows. Both live in a worker (js/typo_worker.js), started by the
+// first text there is to judge: the hints are on for everyone, and whoever only
+// watches must not pay for the dictionary. It is terminated when they go off.
 //
 // Nothing here touches the DOM. The CSS Custom Highlight API paints ranges
 // over the text as it stands, so the caret, the undo stack and the innerText
@@ -3709,9 +3710,12 @@ function typoHintsSupported() {
 // class the review grid puts on the whole cell once it has been edited. Asking
 // for contenteditable as well keeps the state class out — otherwise a cell and
 // the field inside it both answer, and the word underneath is painted twice.
+//
+// Ukrainian fields only: the review's right column can hold another language.
 function typoFields() {
-  return Array.prototype.slice.call(
-    document.querySelectorAll('.cell-text[contenteditable], .edited[contenteditable]')
+  return Array.prototype.filter.call(
+    document.querySelectorAll('.cell-text[contenteditable], .edited[contenteditable]'),
+    function(el) { return editFieldLang(el) === 'uk'; }
   );
 }
 
@@ -3870,7 +3874,7 @@ function typoMarkAt(x, y) {
 // in milliseconds, so there is nothing to gain from tracking which cell changed
 // and a great deal of stale-element bookkeeping to lose.
 function scheduleTypoScan() {
-  if (!typoWorker) return;
+  if (!typoObserver) return;
   clearTimeout(typoScanTimer);
   typoScanTimer = setTimeout(function() {
     var fields = typoFields();
@@ -3879,6 +3883,8 @@ function scheduleTypoScan() {
     // previous screen still paint, and the tip goes on explaining text that has
     // been removed.
     if (!fields.length) { clearTypoHints(); return; }
+    // It asks for this scan again once it is ready.
+    if (!typoWorker) { startTypoWorker(); return; }
     typoSeq++;
     typoFieldsInFlight = fields;
     // textContent, not innerText: the spans come back as offsets and are turned
@@ -3900,19 +3906,23 @@ function typoTextIsUnchanged() {
   return true;
 }
 
-// The dictionary never arrived, or the worker died carrying it. Stopping is not
-// enough: left switched on, the preference claims a feature that is not
-// running, and the user's next click reads as "turn it off" rather than as a
-// retry. The switch has to say what is true.
+// The dictionary never arrived, or the worker died carrying it. Never stored:
+// one failed request would then leave the hints off for good. But the switch
+// goes off with them, because it has to say what is true: a click on it is then
+// a click to try again. The next screen tries again by itself.
+var typoFailed = false;
 function typoWorkerFailed(why) {
   console.warn('typo hints: ' + why);
-  stopTypoWorker();
-  writePref(localStorage, 'typoHints', false);
+  typoFailed = true;
+  stopTypoHints();
   renderPrefsMenu();
 }
 
+function typoHintsOn() {
+  return typoHintsSupported() && !typoFailed && readPref(localStorage, 'typoHints');
+}
+
 function startTypoWorker() {
-  if (typoWorker || !typoHintsSupported()) return;
   typoWorker = new Worker('js/typo_worker.js');
   // A worker that died, its script unreachable offline, otherwise stays a
   // live-looking object that swallows every scan.
@@ -3937,24 +3947,36 @@ function startTypoWorker() {
     paintTypoHints(typoFieldsInFlight, msg.spans);
     typoPaintedSeq = msg.seq;
   };
+}
+
+function startTypoHints() {
+  if (typoObserver || !typoHintsOn()) return;
   typoObserver = new MutationObserver(scheduleTypoScan);
   ['review-grid', 'edit-list'].forEach(function(id) {
     var host = document.getElementById(id);
     if (host) typoObserver.observe(host, { childList: true, subtree: true });
   });
+  scheduleTypoScan();
 }
 
-function stopTypoWorker() {
+function stopTypoHints() {
   if (typoObserver) { typoObserver.disconnect(); typoObserver = null; }
-  if (typoWorker) { typoWorker.terminate(); typoWorker = null; }
+  if (typoWorker) {
+    // What went wrong with it before this can still be reported after it, and
+    // would stop the worker that follows.
+    typoWorker.onmessage = typoWorker.onerror = null;
+    typoWorker.terminate();
+    typoWorker = null;
+  }
   clearTimeout(typoScanTimer);
   clearTypoHints();
 }
 
 SPA.toggleTypoHints = function() {
-  var on = !readPref(localStorage, 'typoHints');
+  var on = !typoHintsOn();
+  typoFailed = false;
   writePref(localStorage, 'typoHints', on);
-  if (on) startTypoWorker(); else stopTypoWorker();
+  if (on) startTypoHints(); else stopTypoHints();
   renderPrefsMenu();
 };
 
@@ -3985,6 +4007,12 @@ document.addEventListener('mouseout', function(e) {
 // first: by the time this asks, the marks it measures are the ones the reader
 // can actually see, and a hidden cell yields no rectangles to be over.
 window.addEventListener('hashchange', refreshTypoTip);
+window.addEventListener('hashchange', function() {
+  if (!typoFailed) return;
+  typoFailed = false;
+  startTypoHints();
+  renderPrefsMenu();
+});
 
 // The list is rebuilt whenever the marker sync merges (seconds after a mark,
 // while its comment is still being typed), so a comment field that had focus
@@ -8138,10 +8166,10 @@ function renderPrefsMenu() {
   // contradict each other after an out-of-band change, and the next click moved
   // expert mode the opposite way from what the switch showed.
   //
-  // The typo switch has no such second painter: storage is its only source.
+  // The typo switch has no such second painter: typoHintsOn() is its only source.
   var typo = document.getElementById('prefs-typo');
   if (typo) {
-    typo.checked = readPref(localStorage, 'typoHints');
+    typo.checked = typoHintsOn();
     // The browser has to be able to paint the hints at all. Saying so beats
     // offering a switch that silently does nothing.
     typo.disabled = !typoHintsSupported();
@@ -8702,22 +8730,7 @@ function applyExpertMode() {
 }
 applyExpertMode();
 
-// Resume typo hints for someone who left them on. The worker downloads a
-// dictionary of 1.4 MB, so this is deliberately NOT part of boot: it is
-// deferred until the page is otherwise idle, and the editor is usable the whole
-// time it loads.
-// The two schedulers take incompatible second arguments — an options object vs
-// a delay — so they are called apart rather than through one reference. The
-// preference is read AGAIN when the callback runs: the user can reach the menu
-// inside that window, and starting a worker they just switched off would leave
-// hints painted under a switch that says otherwise.
-if (readPref(localStorage, 'typoHints')) {
-  var resumeTypoHints = function() {
-    if (readPref(localStorage, 'typoHints')) startTypoWorker();
-  };
-  if (window.requestIdleCallback) window.requestIdleCallback(resumeTypoHints, { timeout: 2000 });
-  else window.setTimeout(resumeTypoHints, 1);
-}
+startTypoHints();
 
 // Reflect an offline-at-load state in the freshness bar immediately, before any
 // manifest fetch resolves.

@@ -894,8 +894,9 @@ language, an impossible span — before anything is dispatched.
 
 ### Typo hints
 
-A preference (the gear menu) underlines words that neither a general Ukrainian
-dictionary nor this project's own vocabulary knows, live in the subtitle editor.
+Words that neither a general Ukrainian dictionary nor this project's own
+vocabulary knows are underlined, live in the subtitle editor: for everyone, with
+a switch in the gear menu.
 Neither source alone is usable here: the dictionary flags every transliterated
 term (`Ґрантхі`, `абхішека`), and a bare corpus without morphology flags every
 inflected form. Their intersection is what makes the hints quiet enough to leave
@@ -904,6 +905,11 @@ genuine, where the dictionary alone gave 55. Across the whole approved corpus �
 1.3M word tokens in 268 files — it flags 32 occurrences of 7 words, and every
 one is a real defect: `Mати`, `Toм`, `Aле`, `iндивідуально` and the like, whose
 first letter is Latin. Nothing else in the corpus is flagged at all.
+
+That last figure says little about a new talk, since the list is built from the
+corpus itself. Judged without the words that only it has, a talk gets 12 marks
+(the median of 182): names, places, mantras and the odd real slip. They last
+until `wordlist-refresh.yml` takes the talk's words in, right after it lands.
 
 Both sides ask their own question of the same word. The dictionary is asked
 about it AS WRITTEN (it holds `Лакшмі`, not `лакшмі`, and keys its apostrophes
@@ -966,11 +972,14 @@ only, so a Latin letter can never become vocabulary.
   talks and the glossary by `tools/build_wordlist.py`. It stays a file of its own:
   it grows with every talk, and inside the graph each growth would send every
   translator the whole dictionary again
-- `site/js/typo_worker.js` — holds both, off the main thread and only while the
-  preference is on. It keeps the dictionary itself, in a cache of its own that
-  outlives the service worker's versions, and the service worker lets that one
-  request through: Firefox stops a service worker 30 s into an answer, and a
-  download it hands over dies with it — on a slow link, every one of them
+- `site/js/typo_worker.js` — holds both, off the main thread. The first Ukrainian
+  text there is to edit starts it, so a viewer fetches none of this. A dictionary
+  that could not be fetched turns the hints off until the next screen, never in
+  storage: one failed request would then end them for good. It keeps the
+  dictionary itself, in a cache of its own that outlives the service worker's
+  versions, and the service worker lets that one request through: Firefox stops a
+  service worker 30 s into an answer, and a download it hands over dies with it —
+  on a slow link, every one of them
 - `site/js/typo_hints.js` — which words to flag (pure; twin of the tokenizer in
   `tools/build_wordlist.py`, pinned by `tests/fixtures/wordlist_normalization_cases.json`)
 
