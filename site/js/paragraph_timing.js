@@ -1,5 +1,5 @@
-// Transcript-mode video sync: which stretch of the video each transcript
-// paragraph is spoken in.
+// Transcript-mode video sync: where in the transcript each subtitle block is
+// said, and so which stretch of the video each paragraph is spoken in.
 //
 // The subtitles are cut out of the transcript, so a block's text is a verbatim
 // run of it — while a paragraph need not be in the subtitles at all (a title
@@ -11,37 +11,38 @@
 (function (root) {
   'use strict';
 
+  function wordsOf(s) {
+    return Array.from(String(s || '').matchAll(/[\p{L}\p{N}]+/gu));
+  }
+
   function normalize(s) {
-    return String(s || '')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    return wordsOf(s).map(function(word) { return word[0].toLowerCase(); }).join(' ');
   }
 
   // The paragraphs as one string, every word fenced by single spaces — so a
-  // text searched as ' text ' can only be found on whole words.
+  // text searched as ' text ' can only be found on whole words. `words` keeps
+  // where each one starts in that string, and where it stands in its paragraph
+  // as written.
   function flattenParagraphs(paragraphs) {
     var text = ' ';
-    var starts = [];
-    var owners = [];
-    for (var p = 0; p < paragraphs.length; p++) {
-      var words = normalize(paragraphs[p]);
-      if (!words) continue;
-      starts.push(text.length);
-      owners.push(p);
-      text += words + ' ';
-    }
-    return { text: text, starts: starts, owners: owners };
+    var words = [];
+    paragraphs.forEach(function(paragraph, p) {
+      wordsOf(paragraph).forEach(function(word) {
+        words.push({ at: text.length, para: p, from: word.index, to: word.index + word[0].length });
+        text += word[0].toLowerCase() + ' ';
+      });
+    });
+    return { text: text, words: words };
   }
 
-  function paragraphAt(flat, pos) {
-    var lo = 0, hi = flat.starts.length - 1;
+  // The index of the word that holds the character at `pos`.
+  function wordAt(flat, pos) {
+    var lo = 0, hi = flat.words.length - 1;
     while (lo < hi) {
       var mid = (lo + hi + 1) >> 1;
-      if (flat.starts[mid] <= pos) lo = mid; else hi = mid - 1;
+      if (flat.words[mid].at <= pos) lo = mid; else hi = mid - 1;
     }
-    return flat.owners[lo];
+    return lo;
   }
 
   function indexesOfLongestStrictlyIncreasingRun(values) {
@@ -182,9 +183,9 @@
   // same, so the run's words are paired with the transcript's words beside
   // them. Shared words alone prove nothing — any two stretches of a talk share
   // some — so a run counts only if most of its words pair up, and a block in
-  // it only if most of its own do; the block then goes to the paragraphs that
-  // hold those words.
-  function pairLeftoversWithParagraphs(flat, texts, at, give) {
+  // it only if most of its own do; the block then stands, in each paragraph
+  // that holds any of those words, from the first of them to the last.
+  function placeLeftovers(flat, texts, at, places) {
     unplacedRuns(flat, texts, at).forEach(function(run) {
       var ours = [];
       var owner = [];
@@ -208,9 +209,38 @@
       });
       if (paired * 2 <= ours.length) return;
       owner.forEach(function(b, w) {
-        if (pairs[w] !== -1 && found[b] * 2 > total[b]) give(paragraphAt(flat, theirs.at[pairs[w]]), b);
+        if (pairs[w] !== -1 && found[b] * 2 > total[b]) reach(flat, places[b], wordAt(flat, theirs.at[pairs[w]]));
       });
     });
+  }
+
+  // A place is the stretch of words a block takes in each paragraph it has any
+  // in: this extends it to the next one.
+  function reach(flat, place, word) {
+    var para = flat.words[word].para;
+    var stretch = place[place.length - 1];
+    if (stretch && stretch.para === para) stretch.last = word;
+    else place.push({ para: para, first: word, last: word });
+  }
+
+  // For each block, its place, empty where it has none.
+  function placeBlocks(flat, srtBlocks) {
+    var texts = srtBlocks.map(function(block) { return normalize(block.text); });
+    // Where each block's text starts in the flattened transcript, or -1.
+    var at = texts.map(function() { return -1; });
+    if (flat.words.length) {
+      placeUniqueTexts(flat, texts, at);
+      placeNextToPlaced(flat, texts, at);
+    }
+    var places = texts.map(function(text, b) {
+      var place = [];
+      if (at[b] === -1) return place;
+      var last = wordAt(flat, at[b] + text.length - 1);
+      for (var word = wordAt(flat, at[b]); word <= last; word++) reach(flat, place, word);
+      return place;
+    });
+    if (flat.words.length) placeLeftovers(flat, texts, at, places);
+    return places;
   }
 
   // Returns an array the same length as `paragraphs`: `{startMs, endMs}` — from
@@ -221,31 +251,53 @@
   function matchParagraphsToSrt(paragraphs, srtBlocks) {
     var flat = flattenParagraphs(paragraphs);
     var results = paragraphs.map(function() { return null; });
-    if (!flat.starts.length) return results;
-
-    function give(p, b) {
+    placeBlocks(flat, srtBlocks).forEach(function(place, b) {
       var block = srtBlocks[b];
-      var span = results[p];
-      if (!span) { results[p] = { startMs: block.startMs, endMs: block.endMs }; return; }
-      span.startMs = Math.min(span.startMs, block.startMs);
-      span.endMs = Math.max(span.endMs, block.endMs);
-    }
-
-    var texts = srtBlocks.map(function(block) { return normalize(block.text); });
-    // Where each block's text starts in the flattened transcript, or -1.
-    var at = texts.map(function() { return -1; });
-    placeUniqueTexts(flat, texts, at);
-    placeNextToPlaced(flat, texts, at);
-    for (var b = 0; b < srtBlocks.length; b++) {
-      if (at[b] === -1) continue;
-      var lastPara = paragraphAt(flat, at[b] + texts[b].length - 1);
-      for (var p = paragraphAt(flat, at[b]); p <= lastPara; p++) give(p, b);
-    }
-    pairLeftoversWithParagraphs(flat, texts, at, give);
+      place.forEach(function(stretch) {
+        var p = stretch.para;
+        var span = results[p] || (results[p] = { startMs: block.startMs, endMs: block.endMs });
+        span.startMs = Math.min(span.startMs, block.startMs);
+        span.endMs = Math.max(span.endMs, block.endMs);
+      });
+    });
     return results;
   }
 
-  var api = { matchParagraphsToSrt: matchParagraphsToSrt };
+  // A mark that stops short of a comma or a closing quote looks broken.
+  var TOUCHING = /[^\s\p{L}\p{N}]/u;
+
+  // For each block, the characters it is said at: `{para, from, to}`, one per
+  // paragraph it runs through, none where it has no place.
+  function placeSubtitles(paragraphs, srtBlocks) {
+    var flat = flattenParagraphs(paragraphs);
+    return placeBlocks(flat, srtBlocks).map(function(place) {
+      return place.map(function(stretch) {
+        var text = paragraphs[stretch.para];
+        var from = flat.words[stretch.first].from, to = flat.words[stretch.last].to;
+        while (from > 0 && TOUCHING.test(text[from - 1])) from--;
+        while (to < text.length && TOUCHING.test(text[to])) to++;
+        return { para: stretch.para, from: from, to: to };
+      });
+    });
+  }
+
+  // The last words often trail the subtitle off the screen, so a block is being
+  // said for this long after it ends, unless the next has started. Past that
+  // nobody is saying it, however long the music or the silence before the next.
+  var TRAIL_MS = 2000;
+
+  // The index of the block being said at `ms`, or -1.
+  function spokenBlockAt(srtBlocks, ms) {
+    var next = srtBlocks.findIndex(function(block) { return block.startMs > ms; });
+    var last = (next === -1 ? srtBlocks.length : next) - 1;
+    return last !== -1 && ms < srtBlocks[last].endMs + TRAIL_MS ? last : -1;
+  }
+
+  var api = {
+    matchParagraphsToSrt: matchParagraphsToSrt,
+    placeSubtitles: placeSubtitles,
+    spokenBlockAt: spokenBlockAt,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.keys(api).forEach(function (name) { root[name] = api[name]; });
 })(typeof window !== 'undefined' ? window : this);

@@ -16,6 +16,9 @@
 //   alignedRows() — that screen's aligned rows: the same array until the app
 //     replaces it, since the per-side filter is cached on its identity.
 //   manifestTalks() — the manifest's talks, or null before it has loaded.
+//   markSpoken(ms) — marks the words being said at that time in the grid, or
+//     takes the mark off for null. Returns the Range of them in the translation,
+//     or null where it has none.
 //   t(key) — the i18n message for a key.
 //   showToast(message) — takes that message.
 //   createVideoPlayer(iframe, source), attachPoster(container, player, source,
@@ -184,6 +187,7 @@ function createSyncPlayer(deps) {
       try { state.player.pause(); } catch (_) {}
       try { state.player.destroy(); } catch (_) {}
     }
+    deps.markSpoken(null);
     clearMount();
     var grid = doc.getElementById('review-grid');
     if (grid && gridClickHandler) grid.removeEventListener('click', gridClickHandler);
@@ -403,6 +407,7 @@ function createSyncPlayer(deps) {
     if (!state) return;
     if (bar) bar.setAttribute('hidden', '');
     state.open = false;
+    markSpokenNow();
     if (state.player) { try { state.player.pause(); } catch (_) {} }
     updateToggleBtn();
     persistNow();
@@ -420,9 +425,14 @@ function createSyncPlayer(deps) {
       var row = filteredRows('uk')[state.currentIdx];
       if (row && row.uk) {
         var target = findCellByMs('uk', row.uk.startMs);
-        if (target) scrollRowIntoView(target);
+        if (target) followRow(target, markSpokenNow());
       }
     }
+  }
+
+  // A timeupdate can still come after the bar has closed.
+  function markSpokenNow() {
+    return deps.markSpoken(state.open ? state.lastTime : null);
   }
 
   function filteredRows(side) {
@@ -454,14 +464,16 @@ function createSyncPlayer(deps) {
   function onTimeUpdate(data) {
     if (!state) return;
     state.lastTime = Math.round((data && data.seconds || 0) * 1000);
+    var said = markSpokenNow();
     var ukIdx = binarySearchByMs(filteredRows('uk'), state.lastTime, 'uk');
-    if (ukIdx !== state.currentIdx) highlightUkRow(ukIdx);
+    if (ukIdx !== state.currentIdx) highlightUkRow(ukIdx, said);
+    else if (said) keepInSight(said);
     var enIdx = binarySearchByMs(filteredRows('en'), state.lastTime, 'en');
     if (enIdx !== state.currentEnIdx) highlightEnRow(enIdx);
     throttledPersist();
   }
 
-  function highlightUkRow(idx) {
+  function highlightUkRow(idx, said) {
     clearCurrentCell('uk');
     state.currentIdx = idx;
     if (idx < 0) return;
@@ -471,7 +483,7 @@ function createSyncPlayer(deps) {
     if (target) {
       target.classList.add('current');
       // Scroll is driven by the UK row (primary edit target); EN follows.
-      if (!state.followPaused) scrollRowIntoView(target);
+      if (!state.followPaused) followRow(target, said);
     }
   }
 
@@ -490,22 +502,44 @@ function createSyncPlayer(deps) {
     if (prev) prev.classList.remove('current');
   }
 
-  function scrollRowIntoView(el) {
+  // What the page shows below the bar. bar.bottom, not bar.height, because
+  // sticky headers sit above the bar.
+  function roomUnderBar() {
+    var top = bar && !bar.hasAttribute('hidden') ? bar.getBoundingClientRect().bottom : 0;
+    return { top: top, height: Math.max(1, win.innerHeight - top) };
+  }
+
+  // In a row taller than the room, common on a phone, the middle of the row is
+  // not where the voice is.
+  function followRow(cell, said) {
+    var tall = cell.getBoundingClientRect().height > roomUnderBar().height;
+    scrollIntoRoom(said && tall ? said : cell);
+  }
+
+  function keepInSight(said) {
+    if (state.followPaused || state.isAutoScrolling) return;
+    var room = roomUnderBar();
+    var rect = said.getBoundingClientRect();
+    if (rect.top >= room.top && rect.bottom <= room.top + room.height) return;
+    // Words taller than the room stick out of it wherever they are. A scroll
+    // that moves nothing ends in no scrollend, and its guard would take the
+    // viewer's own scroll for this one, over and over.
+    if (Math.abs(scrollTargetFor(rect, room) - win.scrollY) < 1) return;
+    scrollIntoRoom(said);
+  }
+
+  // Not scrollIntoView({block:'center'}): that centers in the whole viewport
+  // and leaves the row behind the sticky bars. An ABSOLUTE target is idempotent
+  // across mid-animation re-entries.
+  function scrollTargetFor(rect, room) {
+    return Math.max(0, rect.top + rect.height / 2 + win.scrollY - (room.top + room.height / 2));
+  }
+
+  // `el` is a cell, or a Range of words in one.
+  function scrollIntoRoom(el) {
     // So onWindowScroll doesn't misread auto-scroll as user intent.
     state.isAutoScrolling = true;
-    // Not scrollIntoView({block:'center'}): that centers in the whole viewport
-    // and leaves the row behind the sticky bars. An ABSOLUTE target (idempotent
-    // across mid-animation re-entries) centers it in the area BELOW the bar;
-    // bar.bottom, not bar.height, because sticky headers sit above the bar.
-    var barBottom = 0;
-    if (bar && !bar.hasAttribute('hidden')) {
-      barBottom = bar.getBoundingClientRect().bottom;
-    }
-    var rect = el.getBoundingClientRect();
-    var absRowCenter = rect.top + rect.height / 2 + win.scrollY;
-    var visibleH = Math.max(1, win.innerHeight - barBottom);
-    var targetViewportCenter = barBottom + visibleH / 2;
-    var targetScrollY = Math.max(0, absRowCenter - targetViewportCenter);
+    var targetScrollY = scrollTargetFor(el.getBoundingClientRect(), roomUnderBar());
     try { win.scrollTo({ top: targetScrollY, behavior: 'smooth' }); }
     catch (e) { win.scrollTo(0, targetScrollY); }
     // scrollend releases the guard exactly; the timeout covers browsers
@@ -639,6 +673,7 @@ function createSyncPlayer(deps) {
     if (!state) return;
     clearCurrentCell('uk');
     clearCurrentCell('en');
+    deps.markSpoken(null);
     state.currentIdx = null;
     state.currentEnIdx = null;
   }

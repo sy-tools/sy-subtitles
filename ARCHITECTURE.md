@@ -947,6 +947,28 @@ Painting goes through the CSS Custom Highlight API, so the text is decorated
 where it stands — no wrapper element, and therefore no disturbance to the caret,
 the undo stack, or the text the edit store saves.
 
+### The words being said
+
+With a video open over the transcript review, the subtitle block being said is
+marked where it stands in both columns, inside the paragraph that has the
+`current` edge: a paragraph runs for minutes, and its edge alone leaves the
+place in it to be found by ear.
+
+The subtitles are cut out of the transcript, so a block's text is a verbatim run
+of it, and `placeSubtitles` (`site/js/paragraph_timing.js`) finds it by the same
+matching that gives the paragraphs their times. Each column is marked by the
+subtitles in its own language — `final/uk.srt` on the right, the file
+`resolveReviewSourceSrt` names on the left — so nothing is aligned across the
+languages, and the two marks need not hold the same clause. In the corpus 99.8%
+of the Ukrainian blocks and 98.3% of the English ones have a place; the others
+mark nothing.
+
+The place is looked up in the text the cells hold at that moment, not in the
+files, so edits, reverts and a redrawn grid need no bookkeeping. The mark is
+painted the way the typo hints are, and under them. In a paragraph taller than
+the room under the video, Follow keeps the marked words in sight, not the
+middle of the paragraph.
+
 ### Video tutorials
 
 The tutorials are not this repository's: `sy-tools/sy-help` holds their

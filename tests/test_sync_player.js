@@ -164,7 +164,7 @@ function fakePlayer(opts = {}) {
 }
 
 function fakePage(opts = {}) {
-  const page = { timers: [], rafs: [], scrolls: [], toasts: [], warnings: [], players: [], made: [], posters: [] };
+  const page = { timers: [], rafs: [], scrolls: [], toasts: [], warnings: [], players: [], made: [], posters: [], marked: [] };
   const root = fakeEl({ tagName: 'HTML' });
   const body = fakeEl({ tagName: 'BODY' });
   const btn = fakeEl({ id: 'btn-sync-player', tagName: 'BUTTON' });
@@ -231,6 +231,7 @@ function fakePage(opts = {}) {
     talk: opts.talk === undefined ? talk() : opts.talk,
     rows: opts.rows === undefined ? ROWS : opts.rows,
     manifestTalks: opts.manifestTalks === undefined ? null : opts.manifestTalks,
+    said: null,
   };
   Object.assign(page, { root, body, btn, bar, mount, handle, grid, cells, document, window, storage, env, docEv, winEv });
   page.deps = {
@@ -240,6 +241,7 @@ function fakePage(opts = {}) {
     reviewTalk: () => env.talk,
     alignedRows: () => env.rows,
     manifestTalks: () => env.manifestTalks,
+    markSpoken: (ms) => { page.marked.push(ms); return ms === null ? null : env.said; },
     t: i18n.t,
     // What a toast says is its message: the key is what the test names.
     showToast: (msg) => page.toasts.push(msg.key),
@@ -305,6 +307,11 @@ function keydown(target, key, extra = {}) {
 
 function timeupdate(page, seconds) {
   page.player().emit('timeupdate', { seconds });
+}
+
+// Words on the screen, as a Range of them answers.
+function words(top, height = 20) {
+  return { getBoundingClientRect: () => ({ top, height, bottom: top + height }) };
 }
 
 function currentCell(page, side) {
@@ -930,6 +937,29 @@ describe('playback and the grid highlight', () => {
     assert.strictEqual(page.scrolls.length, 1);
   });
 
+  it('has the words being said marked at every timeupdate', () => {
+    const { page } = opened();
+    timeupdate(page, 1.0);
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.marked, [1000, 1250]);
+  });
+
+  it('has the mark taken off when the bar closes, and a timeupdate already under way does not bring it back', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    sp.hide();
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.marked, [1000, null, null]);
+  });
+
+  it('has the mark taken off when the grid is redrawn and when the screen is left', () => {
+    const { page, sp } = opened();
+    sp.invalidateHighlight();
+    assert.deepStrictEqual(page.marked, [null]);
+    sp.destroy();
+    assert.deepStrictEqual(page.marked, [null, null]);
+  });
+
   it('marks nothing before the first row', () => {
     const { page } = opened();
     timeupdate(page, 0.5);
@@ -1029,6 +1059,94 @@ describe('Follow', () => {
     page.runRafs();
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), true, "after that, a scroll is the viewer's");
+  });
+
+  it('in a row taller than the room under the bar, centres the words being said', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 900 };
+    page.env.said = words(560);
+    timeupdate(page, 1.0);
+    // The words' centre 570 + scrollY 100; the room's 540 -> scroll to 130.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 130, behavior: 'smooth' }]]);
+  });
+
+  it('in a row that fits, centres the row', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 500 };
+    page.env.said = words(510);
+    timeupdate(page, 1.0);
+    // The row's centre 750 + 100 -> 310.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 310, behavior: 'smooth' }]]);
+  });
+
+  it('in a tall row whose words have no place, centres the row', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 900 };
+    timeupdate(page, 1.0);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 510, behavior: 'smooth' }]]);
+  });
+
+  it('brings the words being said back into the room once they leave it, and not before', () => {
+    const { page } = opened();
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('scrollend');
+    page.scrolls.length = 0;
+    // The room is 280..800.
+    page.env.said = words(280);
+    timeupdate(page, 1.25);
+    page.env.said = words(780);
+    timeupdate(page, 1.5);
+    assert.deepStrictEqual(page.scrolls, [], 'in the room, edge to edge');
+    page.env.said = words(790);
+    timeupdate(page, 1.75);
+    page.winEv.dispatch('scrollend');
+    page.env.said = words(270);
+    timeupdate(page, 2);
+    // Centres 800 and 280, + scrollY 100, - the room's 540.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 360, behavior: 'smooth' }], [{ top: 0, behavior: 'smooth' }]]);
+  });
+
+  it('does not chase them while its own scroll is still running', () => {
+    const { page } = opened();
+    page.env.said = words(790);
+    timeupdate(page, 1.0);
+    timeupdate(page, 1.25);
+    assert.strictEqual(page.scrolls.length, 1, 'the row, whose scroll has not ended');
+  });
+
+  it('nor while the viewer has scrolled away', () => {
+    const { page } = opened();
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('scrollend');
+    page.winEv.dispatch('scroll');
+    page.env.said = words(2000);
+    timeupdate(page, 1.25);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('words taller than the room are centred once: a scroll that moves nothing would hold on to the page', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('scrollend');
+    page.scrolls.length = 0;
+    // Centre 540, as the room's own.
+    page.env.said = words(240, 600);
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.scrolls, []);
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true, "the viewer's scroll is still theirs");
+  });
+
+  it('play in a tall row goes back to the words being said', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 900 };
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('scrollend');
+    page.winEv.dispatch('scroll');
+    page.scrolls.length = 0;
+    page.env.said = words(1100);
+    page.player().emit('play');
+    assert.deepStrictEqual(page.scrolls, [[{ top: 670, behavior: 'smooth' }]]);
   });
 
   it('a scroll while closed changes nothing', () => {

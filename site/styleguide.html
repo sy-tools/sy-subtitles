@@ -820,6 +820,35 @@ minutes, the page's own lag in firing an auto-start it was open for (<code>pipel
 
 <section class="sg-group" aria-label="Editing">
 
+<details class="sg-section" id="spoken-words" open>
+<summary><h2>The words being said</h2></summary>
+<p>In the transcript review with the video open: the subtitle block being said, marked where it
+stands in each column (<code>::highlight(sy-spoken)</code>), inside the paragraph
+<code>.current</code> gives its edge to. Painted like the hints below, so nothing in the text
+changes, and under them: a typo in the sentence keeps its underline. The marked words take the
+translation's ink in both columns, since the source column's paler one falls under AA on the
+tint.</p>
+<div class="sg-row" style="display:block">
+  <div class="cell en current"><span class="cell-source" id="sg-spoken-en">It is a state. It is not a status, because status is external. You have to become that.</span></div>
+  <div class="cell uk current"><div class="cell-text" id="sg-spoken-uk">Це стан. Це не статус, бо статус – зовнішнє. Ви маєте стати цим.</div></div>
+</div>
+<script>
+  (function () {
+    if (!window.CSS || !CSS.highlights || typeof Highlight === 'undefined') return;
+    var mark = new Highlight();
+    mark.priority = -1;
+    [['sg-spoken-en', 15, 62], ['sg-spoken-uk', 9, 44]].forEach(function (s) {
+      var node = document.getElementById(s[0]).firstChild;
+      var r = document.createRange();
+      r.setStart(node, s[1]);
+      r.setEnd(node, s[2]);
+      mark.add(r);
+    });
+    CSS.highlights.set('sy-spoken', mark);
+  })();
+</script>
+</details>
+
 <details class="sg-section" id="typo-hints" open>
 <summary><h2>Typo hints</h2></summary>
 <p>A word neither the Ukrainian dictionary nor the project's own vocabulary knows
@@ -1824,7 +1853,7 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
   }
   function renderSwatches() {
     swatches('sw-neutral', ['--bg','--bg2','--bg3','--bg4','--bg5','--fg','--fg2','--fg3','--fg4','--fg5','--fg6','--border','--border2','--border3']);
-    swatches('sw-accent', ['--link','--accent-green','--accent-orange','--accent-red','--accent-purple','--sync-progress','--stat-active-bg','--mark-bg','--aura','--aura-core']);
+    swatches('sw-accent', ['--link','--accent-green','--accent-orange','--accent-red','--accent-purple','--sync-progress','--stat-active-bg','--mark-bg','--spoken-bg','--aura','--aura-core']);
     swatches('sw-semantic', ['--primary-bg','--primary-border','--primary-fg','--issue-bg','--issue-border','--issue-fg','--danger-bg','--danger-border','--danger-fg','--cell-hover','--cell-edit-bg','--cell-edited-bg']);
   }
   renderSwatches();

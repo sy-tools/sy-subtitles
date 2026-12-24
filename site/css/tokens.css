@@ -154,6 +154,7 @@
   --issue-fg:     #7A4A1E;
 
   --mark-bg: rgba(198, 138, 42, 0.14);
+  --spoken-bg: rgba(138, 74, 46, 0.15);   /* the words being said, a tint of --link */
 
   --danger-bg:     #F2DCD2;
   --danger-border: #C08070;
@@ -226,7 +227,7 @@
     --stat-active-bg: #2B2418;
     --primary-bg: #223020; --primary-border: #6C8448; --primary-fg: #BFD29A;
     --issue-bg: #2E241A; --issue-border: #A67744; --issue-fg: #E0B478;
-    --mark-bg: rgba(227, 151, 112, 0.14);
+    --mark-bg: rgba(227, 151, 112, 0.14); --spoken-bg: rgba(227, 151, 112, 0.17);
     --danger-bg: #2E1F1A; --danger-border: #9E5848; --danger-fg: #E8A48E;
     --cell-hover: #221E18; --cell-edit-bg: #1F2A1C; --cell-edited-bg: #2A2518;
     --player-letterbox: #000;
@@ -248,7 +249,7 @@
   --stat-active-bg: #2B2418;
   --primary-bg: #223020; --primary-border: #6C8448; --primary-fg: #BFD29A;
   --issue-bg: #2E241A; --issue-border: #A67744; --issue-fg: #E0B478;
-  --mark-bg: rgba(227, 151, 112, 0.14);
+  --mark-bg: rgba(227, 151, 112, 0.14); --spoken-bg: rgba(227, 151, 112, 0.17);
   --danger-bg: #2E1F1A; --danger-border: #9E5848; --danger-fg: #E8A48E;
   --cell-hover: #221E18; --cell-edit-bg: #1F2A1C; --cell-edited-bg: #2A2518;
   --player-letterbox: #000;

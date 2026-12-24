@@ -3707,7 +3707,7 @@ function typoFields() {
 
 // A Range over characters [start, end) of `el`'s text, walking its text nodes:
 // contenteditable splits one visible line into several nodes as it is edited.
-function typoRange(el, start, end) {
+function textRange(el, start, end) {
   var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   var range = document.createRange();
   var pos = 0;
@@ -3736,7 +3736,7 @@ function paintTypoHints(fields, spansPerField) {
     var spans = spansPerField[i] || [];
     for (var j = 0; j < spans.length; j++) {
       var span = spans[j];
-      var r = typoRange(fields[i], span.start, span.end);
+      var r = textRange(fields[i], span.start, span.end);
       if (!r) continue;
       // `latin` rides along only on a hit that names a Latin letter — the one
       // kind of flag that carries a diagnosis rather than just an absence from
@@ -3747,7 +3747,7 @@ function paintTypoHints(fields, spansPerField) {
         // And the letters themselves: `T` and `Т` are the same shape, so only a mark
         // sitting ON the letter shows which one is Latin.
         span.latin.forEach(function(l) {
-          var lr = typoRange(fields[i], span.start + l.at, span.start + l.at + 1);
+          var lr = textRange(fields[i], span.start + l.at, span.start + l.at + 1);
           if (lr) letters.push(lr);
         });
       } else {
@@ -4644,6 +4644,8 @@ SPA.openTranscriptVideo = function(videoSlug) {
     reviewState.paragraphTimings = timings;
     reviewState.videoSlug = videoSlug;
     applyTranscriptTimings(timings);
+    reviewState.spoken = { uk: spokenColumn('.cell.uk .cell-text', blocks) };
+    loadSpokenSource(talk, videoSlug, loadToken);
     localStorage.setItem(transcriptVideoStorageKey(reviewState.talkId), videoSlug);
     SyncPlayer.init(reviewState.talkId, videoSlug, takeReviewStartMs(videoSlug));
     SyncPlayer.show();
@@ -4692,6 +4694,64 @@ function applyTranscriptTimings(timings) {
     if (enLabels[j]) enLabels[j].textContent = labelText;
     if (ukLabels[j]) ukLabels[j].textContent = labelText;
   }
+}
+
+// --- The words being said ---------------------------------------------------
+// With a video open over the transcripts, the subtitle block being said is
+// marked where it stands in each column, by the subtitles in that column's own
+// language. Painted the way the typo hints are, so the cells' DOM, the caret
+// and the text the editor saves are left exactly as they were.
+var spokenMark = typeof Highlight === 'undefined' ? null : new Highlight();
+if (spokenMark) {
+  // Under the typo hints, which have to stay readable on it.
+  spokenMark.priority = -1;
+  CSS.highlights.set('sy-spoken', spokenMark);
+}
+
+// A column's cells and its subtitles; answers with the Ranges of what is being
+// said in it at `ms`. The places are looked up in the text the cells hold now:
+// an edit moves whatever follows it, and a redrawn grid has other nodes.
+function spokenColumn(selector, blocks) {
+  var texts = [];
+  var places = [];
+  return function(ms) {
+    var fields = Array.from(document.querySelectorAll(selector));
+    var now = fields.map(function(el) { return el.textContent; });
+    if (now.length !== texts.length || now.some(function(text, i) { return text !== texts[i]; })) {
+      texts = now;
+      places = placeSubtitles(texts, blocks);
+    }
+    return (places[spokenBlockAt(blocks, ms)] || []).map(function(span) {
+      return textRange(fields[span.para], span.from, span.to);
+    });
+  };
+}
+
+// Nothing waits for these: without them the left column goes unmarked.
+function loadSpokenSource(talk, videoSlug, loadToken) {
+  var lang = reviewState.leftLang;
+  if (!hasReviewSourceSrt(talk, videoSlug, lang)) return;
+  var srt = resolveReviewSourceSrt(talk, videoSlug, lang);
+  fetchRepoRead(rawPin('talks/' + reviewState.talkId + '/' + srt.relPath, srt.sha)).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function(text) {
+    if (!isCurrentLoad(reviewState, loadToken)) return;
+    reviewState.spoken.en = spokenColumn('.cell.en .cell-source', parseSRT(text));
+  }).catch(function(err) { console.warn('no subtitles for the left column:', err); });
+}
+
+// js/sync_player.js calls this with the player's time, or with null once there
+// is nothing to mark. Returns the last of the translation's Ranges: a block that
+// runs into the next paragraph is followed there.
+function markSpoken(ms) {
+  var columns = (ms !== null && reviewState.mode === 'transcript' && reviewState.spoken) || {};
+  var uk = columns.uk ? columns.uk(ms) : [];
+  if (spokenMark) {
+    spokenMark.clear();
+    uk.concat(columns.en ? columns.en(ms) : []).forEach(function(range) { spokenMark.add(range); });
+  }
+  return uk[uk.length - 1] || null;
 }
 
 // --- Findings mode (js/source_check_findings.js) ----------------------------
@@ -5269,7 +5329,7 @@ function renderReviewTranscript(grid) {
     var leftLbl = cellLabel(label);
     var leftDiv = document.createElement('div');
     leftDiv.className = 'cell en';
-    leftDiv.innerHTML = leftLbl.html + esc(left);
+    leftDiv.innerHTML = leftLbl.html + '<span class="cell-source">' + esc(left) + '</span>';
 
     var rightLbl = cellLabel(label);
     var rightDiv = document.createElement('div');

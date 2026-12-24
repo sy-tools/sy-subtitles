@@ -32,6 +32,13 @@ function reviewSourceSrtLangs(talk, videoSlug) {
   return langs.length ? langs.sort() : ['en'];
 }
 
+// Whether there is a file to fetch: reviewSourceSrtLangs names a language even
+// for a video with none, so that the column has one.
+function hasReviewSourceSrt(talk, videoSlug, lang) {
+  return _videoLangs(talk && talk._srcSrtLangs, videoSlug)
+    .concat(_correctedSourceLangs(talk, videoSlug)).indexOf(lang) !== -1;
+}
+
 // The sha is taken from the same directory as the path: rawPin addresses the
 // blob by it, so a sha borrowed from the other copy would serve the wrong file.
 function resolveReviewSourceSrt(talk, videoSlug, lang) {
@@ -49,6 +56,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     REVIEW_TARGET_LANG: REVIEW_TARGET_LANG,
     reviewSourceSrtLangs: reviewSourceSrtLangs,
+    hasReviewSourceSrt: hasReviewSourceSrt,
     resolveReviewSourceSrt: resolveReviewSourceSrt
   };
 }
