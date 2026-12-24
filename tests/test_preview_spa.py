@@ -562,6 +562,20 @@ def set_subtitle_scale(page, scale):
     )
 
 
+def set_block_scale(page, scale):
+    """The size of the block under the video, as its handle leaves it: stored,
+    and applied by the app's own pass over the store. That pass comes again
+    400 ms into a page and after every resize, and a size set past the store
+    goes with it."""
+    page.evaluate(
+        """(value) => {
+            localStorage.setItem('sy.preview_subs_h.' + previewTalkKey(location.hash), value);
+            maybeInstallResize();
+        }""",
+        str(round(120 * scale)),
+    )
+
+
 def set_below_scale(page, scale):
     """The size of the band below the video, as the handle along its top edge writes it."""
     page.evaluate("(scale) => document.documentElement.style.setProperty('--fs-below-scale', String(scale))", scale)
@@ -921,13 +935,13 @@ class TestPreviewView:
         # The handle under the block sizes its letters: at full size the cue
         # takes two lines of this block, smaller it takes one.
         self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
-        set_subtitle_scale(page, 1)
+        set_block_scale(page, 1)
         drawn_at(page, 2)
         assert drawn_lines(page) == self.EVEN
-        set_subtitle_scale(page, 0.7)
+        set_block_scale(page, 0.7)
         drawn_at(page, 2)
         assert drawn_lines(page) == [self.LONE_LAST_WORD]
-        set_subtitle_scale(page, 1)
+        set_block_scale(page, 1)
         drawn_at(page, 2)
         assert drawn_lines(page) == self.EVEN
 
@@ -936,7 +950,7 @@ class TestPreviewView:
         # setting the lines even must leave their number as it was.
         self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
         page.evaluate("document.getElementById('subtitle-overlay').style.setProperty('min-height', '0', 'important')")
-        set_subtitle_scale(page, 1)
+        set_block_scale(page, 1)
         drawn_at(page, 2)
         assert drawn_lines(page) == self.EVEN
         got = page.evaluate("""() => {
