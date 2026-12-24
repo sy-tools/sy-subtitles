@@ -7,12 +7,15 @@ dispatch, and injects the GitHub App credentials as Worker secrets from the
 readable from any branch).
 """
 
+import json
+import re
 from pathlib import Path
 
 import yaml
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 WF = WORKFLOWS / "deploy-worker.yml"
+WORKER = WORKFLOWS.parents[1] / "workers" / "oauth-exchange"
 
 
 def _load():
@@ -73,3 +76,33 @@ def test_worker_secrets_come_from_secrets_not_inline() -> None:
 def test_minimal_permissions() -> None:
     data = _load()
     assert data["permissions"] == {"contents": "read"}
+
+
+def test_wrangler_comes_from_the_lock_and_never_beside_the_secrets() -> None:
+    """Left to itself the action runs `npm i wrangler@4` in the step that holds
+    all four secrets. It uses an installed wrangler when no version is asked for."""
+    steps = _load()["jobs"]["deploy"]["steps"]
+    deploy = next(i for i, s in enumerate(steps) if "wrangler-action" in str(s.get("uses", "")))
+    assert "wranglerVersion" not in steps[deploy]["with"]
+    install = next(s for s in steps[:deploy] if "npm" in s.get("run", ""))
+    # --ignore-scripts: a dependency's install script is code nobody pinned a use for
+    assert install["run"].split("&&")[0].strip() == "npm ci --ignore-scripts"
+    assert install["working-directory"] == steps[deploy]["with"]["workingDirectory"]
+    assert "env" not in install and "secrets" not in str(install)
+
+
+def test_the_worker_lock_pins_wrangler_with_hashes() -> None:
+    package = json.loads((WORKER / "package.json").read_text(encoding="utf-8"))
+    lock = json.loads((WORKER / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    assert list(package["devDependencies"]) == ["wrangler"] and package["private"] is True
+    assert re.fullmatch(r"4\.\d+\.\d+", package["devDependencies"]["wrangler"])
+    assert lock["node_modules/wrangler"]["version"] == package["devDependencies"]["wrangler"]
+    for name, entry in lock.items():
+        if name:
+            assert entry["resolved"].startswith("https://registry.npmjs.org/"), name
+            assert entry["integrity"].startswith("sha512-"), name
+
+
+def test_dependabot_bumps_the_worker_lock() -> None:
+    updates = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))["updates"]
+    assert "/workers/oauth-exchange" in [u["directory"] for u in updates if u["package-ecosystem"] == "npm"]

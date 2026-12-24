@@ -4,6 +4,7 @@ Every secret lives in an environment, and requirements.txt holds floors only,
 so a malicious release of anything it pulls in would run beside the Claude
 token or the bot App key. The media jobs and CI lanes keep the floors: they
 hold no secret, and yt-dlp has to be fresh the day a provider breaks it.
+new-talk.yml has a lock of its own, yt-dlp included: it can push to the repo.
 """
 
 import ast
@@ -23,6 +24,16 @@ LOCK_IN = ROOT / "requirements-secret-jobs.in"
 LOCK = ROOT / "requirements-secret-jobs.txt"
 # --only-binary: a source build fetches its build backend without any hash check.
 LOCK_INSTALL = "pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt"
+
+# new-talk.yml holds no secret but a token that writes to the repo, and imports
+# the downloader on top of what the lock above has.
+NEW_TALK_IN = ROOT / "requirements-new-talk.in"
+NEW_TALK_LOCK = ROOT / "requirements-new-talk.txt"
+NEW_TALK_INSTALL = LOCK_INSTALL.replace(LOCK.name, NEW_TALK_LOCK.name)
+LOCKS = [
+    pytest.param(LOCK_IN, LOCK, id="secret-jobs"),
+    pytest.param(NEW_TALK_IN, NEW_TALK_LOCK, id="new-talk"),
+]
 
 PIP_INSTALL = re.compile(r"\bpip3?\s+install\b")
 
@@ -81,10 +92,15 @@ def test_a_secret_job_installs_only_from_the_hash_lock(wf, job_id, job):
     assert [line for line in _install_lines(job) if line != LOCK_INSTALL] == []
 
 
-def _lock_entries() -> dict[str, tuple[str, list[str]]]:
+def test_new_talk_installs_only_from_its_hash_lock():
+    lines = [line for wf, _, job in _jobs() if wf == "new-talk.yml" for line in _install_lines(job)]
+    assert lines == [NEW_TALK_INSTALL]
+
+
+def _lock_entries(lock: Path) -> dict[str, tuple[str, list[str]]]:
     entries: dict[str, tuple[str, list[str]]] = {}
     current = None
-    for raw in LOCK.read_text(encoding="utf-8").splitlines():
+    for raw in lock.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
@@ -99,36 +115,40 @@ def _lock_entries() -> dict[str, tuple[str, list[str]]]:
     return entries
 
 
-def _lock_inputs() -> list[Requirement]:
-    lines = [line.split("#")[0].strip() for line in LOCK_IN.read_text(encoding="utf-8").splitlines()]
+def _lock_inputs(lock_in: Path) -> list[Requirement]:
+    lines = [line.split("#")[0].strip() for line in lock_in.read_text(encoding="utf-8").splitlines()]
     return [Requirement(line) for line in lines if line]
 
 
-def test_the_lock_is_compiled_by_pip_compile_with_hashes():
+@pytest.mark.parametrize(("lock_in", "lock"), LOCKS)
+def test_the_lock_is_compiled_by_pip_compile_with_hashes(lock_in, lock):
     # Dependabot recompiles a .txt only when its header names pip-compile,
     # and keeps the hashes only when the command it records asked for them.
-    header = LOCK.read_text(encoding="utf-8")
+    header = lock.read_text(encoding="utf-8")
     assert "pip-compile" in header
     assert "--generate-hashes" in header
-    assert LOCK_IN.name in header
+    assert lock_in.name in header
 
 
-def test_every_locked_package_is_pinned_with_hashes():
-    entries = _lock_entries()
+@pytest.mark.parametrize(("lock_in", "lock"), LOCKS)
+def test_every_locked_package_is_pinned_with_hashes(lock_in, lock):
+    entries = _lock_entries(lock)
     assert entries
     for name, (_version, hashes) in entries.items():
         assert hashes and all(h.startswith("sha256:") for h in hashes), name
 
 
-def test_the_lock_satisfies_its_input():
-    entries = _lock_entries()
-    for req in _lock_inputs():
+@pytest.mark.parametrize(("lock_in", "lock"), LOCKS)
+def test_the_lock_satisfies_its_input(lock_in, lock):
+    entries = _lock_entries(lock)
+    for req in _lock_inputs(lock_in):
         name = canonicalize_name(req.name)
-        assert name in entries, f"{req.name} is in {LOCK_IN.name} but not in {LOCK.name}: re-run pip-compile"
+        assert name in entries, f"{req.name} is in {lock_in.name} but not in {lock.name}: re-run pip-compile"
         assert req.specifier.contains(entries[name][0], prereleases=True), f"{req} vs locked {entries[name][0]}"
 
 
-def test_the_lock_input_is_tested_by_ci():
+@pytest.mark.parametrize(("lock_in", "lock"), LOCKS)
+def test_the_lock_input_is_tested_by_ci(lock_in, lock):
     # The CI lanes install requirements.txt, so a package only the lock knows
     # would reach production untested.
     floors = {
@@ -136,7 +156,7 @@ def test_the_lock_input_is_tested_by_ci():
         for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     }
-    assert {canonicalize_name(r.name) for r in _lock_inputs()} <= floors
+    assert {canonicalize_name(r.name) for r in _lock_inputs(lock_in)} <= floors
 
 
 def _tools_closure(start: set[str]) -> set[str]:
@@ -170,9 +190,21 @@ def _top_level_imports(source: str) -> set[str]:
     }
 
 
-def test_the_lock_holds_every_package_the_secret_jobs_import():
-    run_text = "\n".join(run for _, _, job in _secret_jobs() for run in _runs(job))
+def _new_talk_jobs():
+    return [(wf, job_id, job) for wf, job_id, job in _jobs() if wf == "new-talk.yml"]
+
+
+@pytest.mark.parametrize(
+    ("lock", "jobs"),
+    [
+        pytest.param(LOCK, _secret_jobs(), id="secret-jobs"),
+        pytest.param(NEW_TALK_LOCK, _new_talk_jobs(), id="new-talk"),
+    ],
+)
+def test_the_lock_holds_every_package_its_jobs_import(lock, jobs):
+    run_text = "\n".join(run for _, _, job in jobs for run in _runs(job))
     modules = set(re.findall(r"-m tools\.(\w+)", run_text)) | set(re.findall(r"from tools\.(\w+) import", run_text))
+    modules |= set(re.findall(r"from tools import (\w+)", run_text))
     # build-timecodes only prints this command for a person to run at home.
     modules -= {"local_whisper"}
     imported = set().union(
@@ -185,4 +217,4 @@ def test_the_lock_holds_every_package_the_secret_jobs_import():
     dists = packages_distributions()
     needed = {canonicalize_name(d) for name in third_party for d in dists.get(name, [])}
     assert needed, "the trace found nothing: the secret jobs import yaml at least"
-    assert needed <= set(_lock_entries()), f"imported by a secret job but not in {LOCK.name}"
+    assert needed <= set(_lock_entries(lock)), f"imported by its jobs but not in {lock.name}"

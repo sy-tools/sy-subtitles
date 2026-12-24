@@ -1,0 +1,16 @@
+# What new-talk.yml imports. It runs on a page's text and a video site's answers
+# with a token that can push to the repo, so it installs requirements-new-talk.txt,
+# hash-locked, instead of the floors in requirements.txt. A yt-dlp a week behind
+# costs it only the EN SRT of a Vimeo video, which it already does without when
+# the download fails.
+#
+# Regenerate on Python 3.12 (the runners'), with the command the .txt header
+# records; Dependabot re-runs it on its weekly pip updates:
+#   pip-compile --allow-unsafe --generate-hashes --no-emit-index-url \
+#     --output-file=requirements-new-talk.txt --strip-extras requirements-new-talk.in
+# Floors match requirements.txt, which the CI lanes test with.
+pyyaml>=6.0.5
+requests>=2.34.2
+beautifulsoup4>=4.15.0
+python-dotenv>=1.2.4
+yt-dlp[default,curl-cffi]>=2026.11.23

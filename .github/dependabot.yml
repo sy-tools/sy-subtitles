@@ -38,3 +38,16 @@ updates:
       - python
     commit-message:
       prefix: chore(pip)
+
+  # wrangler, which deploys the OAuth worker. A merge redeploys it.
+  - package-ecosystem: npm
+    directory: /workers/oauth-exchange
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Kyiv
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore(npm)

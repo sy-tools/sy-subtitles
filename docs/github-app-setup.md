@@ -125,6 +125,7 @@ Run the Worker locally instead of deploying:
 ```bash
 cd workers/oauth-exchange
 cp .dev.vars.example .dev.vars       # fill in the real Iv1.… id + secret
+npm ci --ignore-scripts               # the locked wrangler CI deploys with
 npx wrangler dev                      # serves http://localhost:8787
 ```
 
