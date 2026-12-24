@@ -4,17 +4,17 @@
 
 // Vimeo's player API and static images — safe to serve cache-first.
 //
-// The two hunspell files are here for their size: 9 MB that changes only when
-// the dictionary is re-vendored. Re-fetching them each session, for a feature
-// the user has already switched on, is the one cost that would make the typo
-// hints not worth having. Their companion words_uk.txt is deliberately absent —
-// it grows with every talk added, and must keep revalidating or a translator is
-// underlined for vocabulary the project has already accepted.
+// The typo hints' dictionary is here for its size: 2 MB that change only when
+// it is built anew, which Pages would send again after every deploy, each one
+// giving every file a new ETag. A dictionary built anew reaches a browser that
+// has the old one only with a new CACHE_VERSION in sw.js. Its companion
+// words_uk.txt is deliberately absent — it grows with every talk added, and must
+// keep revalidating or a translator is underlined for vocabulary the project has
+// already accepted.
 var IMMUTABLE_PATTERNS = [
   'player.vimeo.com/api',
   '/icon.png',
-  '/dict/uk_UA.aff',
-  '/dict/uk_UA.dic',
+  '/dict/uk_UA.dawg',
 ];
 
 function isImmutable(url) {

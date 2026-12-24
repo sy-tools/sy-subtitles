@@ -35,11 +35,11 @@ describe('the sources of the real page', () => {
     const onDisk = fs.readdirSync(path.join(SITE, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f);
     const loaded = loadedScripts().map((s) => s.name);
     assert.deepStrictEqual(loaded.filter((name) => !onDisk.includes(name)), [], 'a tag names a file that is not there');
-    // Not loaded by a tag: a worker, the service worker's router and the
-    // bookmarklet run in scopes of their own, and the styleguide's navigation
-    // is loaded by styleguide.html alone.
+    // Not loaded by a tag: a worker and the dictionary it opens, the service
+    // worker's router and the bookmarklet run in scopes of their own, and the
+    // styleguide's navigation is loaded by styleguide.html alone.
     assert.deepStrictEqual(onDisk.filter((name) => !loaded.includes(name)).sort(),
-      ['js/bookmarklet.js', 'js/styleguide_nav.js', 'js/sw_routing.js', 'js/typo_worker.js'],
+      ['js/bookmarklet.js', 'js/styleguide_nav.js', 'js/sw_routing.js', 'js/typo_dictionary.js', 'js/typo_worker.js'],
       'a site/js file the page does not load is outside every source guard: load it, or list it here');
   });
 

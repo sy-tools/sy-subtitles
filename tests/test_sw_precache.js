@@ -95,14 +95,17 @@ describe('SW shell precache', () => {
     for (const font of fonts) assert.ok(assets.includes(font), `SHELL_ASSETS must precache '${font}'`);
   });
 
-  it('precaches the scripts the typo worker imports', () => {
+  it('precaches the typo worker and exactly the scripts it imports', () => {
     // These load inside a Worker, so no <script src> tag names them and the
     // shell lockstep above cannot. Left uncached, switching the hints on while
     // offline starts a worker whose script 404s: it dies silently, and every
     // later scan is posted into a corpse. The dictionary itself is deliberately
-    // NOT here — 9 MB has no business in an install-time precache.
-    const worker = swArray('WORKER_ASSETS');
-    assert.deepStrictEqual(worker.sort(), ['js/typo_worker.js', 'js/vendor/typo.js']);
+    // NOT here — whoever never edits has no use for its 2 MB.
+    const worker = fs.readFileSync('site/js/typo_worker.js', 'utf8');
+    const imported = [.../importScripts\(([^)]*)\)/.exec(worker)[1].matchAll(/'([^']+)'/g)].map((m) => 'js/' + m[1]);
+    assert.ok(imported.includes('js/typo_hints.js'), 'read the import list');
+    const notInShell = ['js/typo_worker.js', ...imported].filter((script) => !shellAssets().includes(script));
+    assert.deepStrictEqual(swArray('WORKER_ASSETS').sort(), notInShell.sort());
   });
 
   it('precaches exactly the css index.html links (no drift)', () => {

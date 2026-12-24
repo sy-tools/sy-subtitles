@@ -1,6 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const { findUnknownWords, isKnownWith } = require('../site/js/typo_hints');
+const { openDictionary } = require('../site/js/typo_dictionary');
 
 // The real composition, over a wordlist standing in for the shipped one and a
 // dictionary that knows nothing. Built this way rather than as a bare set so
@@ -388,25 +389,22 @@ describe('isKnownWith', () => {
 
 // Against the real dictionary -------------------------------------------------
 //
-// Everything above judges words through a stand-in oracle, and the e2e serves a
-// six-word dictionary — which is exactly how a case bug once shipped that
-// underlined `Ісус`, `Христос`, `Крішна` and `Лакшмі`, 610 forms of this
-// material's own vocabulary. This asks the real dictionary and the real shipped
-// list, through the real composition. Its twin in tests/test_build_wordlist.py
-// puts the same table to the builder, so the two halves cannot drift apart.
+// Everything above judges words through a stand-in oracle — which is exactly
+// how a case bug once shipped that underlined `Ісус`, `Христос`, `Крішна` and
+// `Лакшмі`, 610 forms of this material's own vocabulary. This asks the real
+// dictionary and the real shipped list, through the real composition. Its twin
+// in tests/test_build_wordlist.py puts the same table to the builder, so the two
+// halves cannot drift apart.
 //
 // The table itself lives in tests/fixtures/typo_oracle_cases.json, read by both
 // twins — copied into each file, it could drift, which is the one thing this
 // pair exists to prevent.
-//
-// Loading 9 MB of hunspell costs a few seconds; it runs once for the file.
 describe('the real dictionary and the shipped list', () => {
-  const Typo = require('../site/js/vendor/typo.js');
   const dictDir = path.join(__dirname, '..', 'site', 'dict');
-  const read = (f) => fs.readFileSync(path.join(dictDir, f), 'utf8');
-  const dictionary = new Typo('uk_UA', read('uk_UA.aff'), read('uk_UA.dic'), {});
-  const shipped = new Set(read('words_uk.txt').split('\n').filter(Boolean));
-  const known = isKnownWith(shipped, (w) => dictionary.check(w));
+  const read = (f) => fs.readFileSync(path.join(dictDir, f));
+  const { spells } = openDictionary(new Uint8Array(read('uk_UA.dawg')).buffer);
+  const shipped = new Set(read('words_uk.txt').toString('utf8').split('\n').filter(Boolean));
+  const known = isKnownWith(shipped, spells);
 
   const ORACLE_CASES = JSON.parse(
     fs.readFileSync(path.join(__dirname, 'fixtures', 'typo_oracle_cases.json'), 'utf8')

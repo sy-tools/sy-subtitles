@@ -9017,32 +9017,13 @@ class TestTypoHints:
     """Words neither a Ukrainian dictionary nor this project's own vocabulary
     knows get a wavy underline while the translator types.
 
-    The dictionary is served in miniature here: the real one is 9 MB and costs
-    seconds to parse, and none of that is what these tests are about. The rest
-    of the chain is real — the worker, the module inside it, the message round
-    trip and the painting.
+    The whole chain is real: the shipped dictionary and wordlist, the worker,
+    the message round trip and the painting.
     """
 
     REVIEW_UK = "#/review/2001-01-01_Test-Talk"
 
-    # The "dictionary" spells the words a test types deliberately, plus the
-    # fixture's own paragraphs — the hints judge every visible cell, so leaving
-    # those unknown would bury each assertion under the rest of the grid.
-    # `ґрантхі` is in no Ukrainian dictionary and comes from the project's list.
-    AFF = "SET UTF-8\n"
-    DIC = "6\nваші\nслабшають\nперший\nдругий\nабзац\nмова\n"
-    OWN_WORDS = "ґрантхі\n"
-
-    def _serve_small_dictionary(self, page):
-        page.route("**/dict/uk_UA.aff", lambda r: r.fulfill(status=200, content_type="text/plain", body=self.AFF))
-        page.route("**/dict/uk_UA.dic", lambda r: r.fulfill(status=200, content_type="text/plain", body=self.DIC))
-        page.route(
-            "**/dict/words_uk.txt",
-            lambda r: r.fulfill(status=200, content_type="text/plain", body=self.OWN_WORDS),
-        )
-
     def _open_editor_with_hints_on(self, page, server, lang=None):
-        self._serve_small_dictionary(page)
         page.add_init_script("localStorage.setItem('sy_typo_hints', '1');")
         if lang:
             page.add_init_script(f"localStorage.setItem('sy_lang', '{lang}');")
@@ -9157,7 +9138,6 @@ class TestTypoHints:
         assert page.evaluate("localStorage.getItem('sy_typo_hints')") is None
 
     def test_nothing_is_painted_until_the_preference_is_on(self, server, page):
-        self._serve_small_dictionary(page)
         goto_spa(page, server, self.REVIEW_UK)
         page.wait_for_selector(".cell.uk .cell-text", timeout=10000)
         self._type_into_first_cell(page, "ваші відрації слабшають", wait_for_paint=False)
@@ -9502,8 +9482,7 @@ class TestTypoHints:
         preference and the switch went on saying the feature was running. That
         is the same lie in the other direction: the user's next click reads as
         "turn it off", so there is no way to retry."""
-        self._serve_small_dictionary(page)
-        page.route("**/dict/uk_UA.dic", lambda r: r.fulfill(status=404, body=""))
+        page.route("**/dict/uk_UA.dawg", lambda r: r.fulfill(status=404, body=""))
         page.add_init_script("localStorage.setItem('sy_typo_hints', '1');")
         goto_spa(page, server, self.REVIEW_UK)
         page.wait_for_selector(".cell.uk .cell-text", timeout=10000)

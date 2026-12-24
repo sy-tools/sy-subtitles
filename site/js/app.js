@@ -3670,8 +3670,7 @@ document.addEventListener('focusout', function(e) {
 
 // === Typo hints ===
 // Underlines words that neither a Ukrainian dictionary nor this project's own
-// vocabulary knows. Both live in a worker (js/typo_worker.js) because parsing
-// the dictionary costs seconds and hundreds of megabytes; it is started only
+// vocabulary knows. Both live in a worker (js/typo_worker.js), started only
 // when the preference is on and terminated when it goes off.
 //
 // Nothing here touches the DOM. The CSS Custom Highlight API paints ranges
@@ -3904,8 +3903,8 @@ function typoWorkerFailed(why) {
 function startTypoWorker() {
   if (typoWorker || !typoHintsSupported()) return;
   typoWorker = new Worker('js/typo_worker.js');
-  // A worker that died — its script unreachable offline, or the parse killed for
-  // memory — otherwise stays a live-looking object that swallows every scan.
+  // A worker that died, its script unreachable offline, otherwise stays a
+  // live-looking object that swallows every scan.
   typoWorker.onerror = function(e) {
     typoWorkerFailed('worker failed — ' + ((e && e.message) || e));
   };
@@ -8692,8 +8691,8 @@ function applyExpertMode() {
 }
 applyExpertMode();
 
-// Resume typo hints for someone who left them on. The worker downloads and
-// parses a 1.5 MB dictionary, so this is deliberately NOT part of boot: it is
+// Resume typo hints for someone who left them on. The worker downloads a
+// dictionary of 1.4 MB, so this is deliberately NOT part of boot: it is
 // deferred until the page is otherwise idle, and the editor is usable the whole
 // time it loads.
 // The two schedulers take incompatible second arguments — an options object vs

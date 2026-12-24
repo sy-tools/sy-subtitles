@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 30;
+var CACHE_VERSION = 31;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this
@@ -125,8 +125,8 @@ var SHELL_ASSETS = [
 // Scripts that load inside the typo-hints Worker rather than through a <script>
 // tag, so the shell lockstep above cannot see them. Left uncached, switching the
 // hints on while offline starts a worker whose script 404s and dies quietly.
-// The 9 MB dictionary is deliberately absent: the hints are opt-in, not boot.
-var WORKER_ASSETS = ['js/typo_worker.js', 'js/vendor/typo.js'];
+// The 2 MB dictionary is deliberately absent: the hints are opt-in, not boot.
+var WORKER_ASSETS = ['js/typo_worker.js', 'js/typo_dictionary.js'];
 
 self.addEventListener('install', function(e) {
   // Not gated on the precache: a single failed asset (a 404, a quota error, a
