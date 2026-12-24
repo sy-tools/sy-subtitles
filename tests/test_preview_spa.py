@@ -534,6 +534,23 @@ def drawn_lines(page):
     }""")
 
 
+def widest_line_past_its_box(page):
+    """How far the cue's widest line runs past the text box it stands in, in px: negative while it is inside."""
+    return page.evaluate("""() => {
+        const ov = document.getElementById('subtitle-overlay');
+        const cs = getComputedStyle(ov);
+        const box = ov.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+            - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+        let widest = 0, top = null, left = 0;
+        for (const word of ov.querySelectorAll('.fs-word')) {
+            const r = word.getBoundingClientRect();
+            if (top === null || r.top - top > r.height / 2) { top = r.top; left = r.left; }
+            widest = Math.max(widest, r.right - left);
+        }
+        return widest - box;
+    }""")
+
+
 def set_subtitle_scale(page, scale):
     page.evaluate(
         """(scale) => {
@@ -542,6 +559,11 @@ def set_subtitle_scale(page, scale):
         }""",
         scale,
     )
+
+
+def set_below_scale(page, scale):
+    """The size of the band below the video, as the handle along its top edge writes it."""
+    page.evaluate("(scale) => document.documentElement.style.setProperty('--fs-below-scale', String(scale))", scale)
 
 
 def overlay_transitions_done(page):
@@ -815,6 +837,153 @@ class TestPreviewView:
         assert drawn_lines(page) == [self.LONE_LAST_WORD]
         set_subtitle_scale(page, 1)
         drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+
+    def test_the_band_below_the_video_sets_the_lines_anew_when_its_letters_are_sized(self, server, page):
+        # The band has a size of its own, which is no part of the overlay
+        # layout's box. Smaller, the cue fits one line; back at full size it is
+        # two again, and even; larger, the two still stand inside the band.
+        self._fullscreen_cue(server, page, self.LONE_LAST_WORD, layout="below")
+        set_below_scale(page, 0.6)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        set_below_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        set_below_scale(page, 1.6)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        assert widest_line_past_its_box(page) <= 0.5
+
+    def test_the_frame_preview_sets_the_lines_anew_for_each_frame(self, server, page):
+        # A frame gives the band another shape with the window as it was: this
+        # cue fits one line of the wide frame, takes three of the upright one,
+        # and two of this screen's own.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        page.evaluate("SPA.openFramePreview()")
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        for frame, lines in (
+            ("20:9", [self.LONE_LAST_WORD]),
+            ("9:16", ["ваш розум сам є", "творінням цих", "елементів, розумієте."]),
+            ("screen", self.EVEN),
+        ):
+            page.locator(f'#fs-frame-chips .fs-frame-chip[data-frame="{frame}"]').click()
+            drawn_at(page, 2)
+            assert drawn_lines(page) == lines, frame
+            assert widest_line_past_its_box(page) <= 0.5, frame
+
+    def _embedded_cue(self, server, page, text, width):
+        page.set_viewport_size({"width": width, "height": 800})
+        self._goto_preview(server, page)
+        player_settled(page)
+        page.evaluate(
+            """async (text) => {
+                previewState.subtitles[0].text = text;
+                await document.fonts.load('16px "SY Subtitle Serif"', text);
+            }""",
+            text,
+        )
+        drawn_at(page, 2)
+
+    def test_the_block_under_the_video_sets_a_cues_lines_even(self, server, page):
+        # Outside fullscreen too: at this width the browser's own wrap leaves
+        # the last word alone on the second line.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        assert drawn_lines(page) == self.EVEN
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == self.LONE_LAST_WORD
+
+    def test_the_block_under_the_video_sets_the_lines_anew_when_the_window_changes(self, server, page):
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        page.set_viewport_size({"width": 1280, "height": 800})
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        page.set_viewport_size({"width": 760, "height": 800})
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+
+    def test_the_block_under_the_video_sets_the_lines_anew_when_its_own_width_changes(self, server, page):
+        # With no window resize: a scrollbar coming or going narrows the block
+        # as this does.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        page.evaluate("document.querySelector('#view-preview .player-container').style.maxWidth = '760px'")
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+
+    def test_the_block_under_the_video_sets_the_lines_anew_when_its_letters_are_sized(self, server, page):
+        # The handle under the block sizes its letters: at full size the cue
+        # takes two lines of this block, smaller it takes one.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        set_subtitle_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        set_subtitle_scale(page, 0.7)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        set_subtitle_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+
+    def test_the_block_under_the_video_keeps_its_height_once_the_lines_are_set(self, server, page):
+        # The tuned block's height is counted from the browser's own wrap, and
+        # setting the lines even must leave their number as it was.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        page.evaluate("document.getElementById('subtitle-overlay').style.setProperty('min-height', '0', 'important')")
+        set_subtitle_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        got = page.evaluate("""() => {
+            const ov = document.getElementById('subtitle-overlay');
+            const even = ov.offsetHeight;
+            fillFullscreenSubtitle(ov, ov.textContent);
+            return {even, wrapped: ov.offsetHeight};
+        }""")
+        assert got["even"] == got["wrapped"]
+
+    @pytest.mark.mobile
+    def test_the_block_under_the_video_holds_a_word_wider_than_its_line(self, server, page):
+        # Outside fullscreen such a word breaks inside itself rather than run
+        # past the block, and must go on doing so in a cue whose lines are set.
+        word = "Сахаджа-йоґа-Шрі-Матаджі-Нірмала"
+        self._embedded_cue(server, page, word + " ваш розум сам є творінням", 390)
+        got = page.evaluate("""() => {
+            const ov = document.getElementById('subtitle-overlay');
+            const font = parseFloat(getComputedStyle(ov).fontSize);
+            const first = ov.querySelector('.fs-word');
+            const box = ov.getBoundingClientRect();
+            return {
+                wordLines: Math.round(first.getBoundingClientRect().height / (font * BURN_GEOMETRY.lineAdvance)),
+                set: ov.querySelector('.fs-text').classList.contains('fs-text--set'),
+                spills: [...ov.querySelectorAll('.fs-word')].some((w) => {
+                    const r = w.getBoundingClientRect();
+                    return r.left < box.left - 0.5 || r.right > box.right + 0.5;
+                }),
+            };
+        }""")
+        assert got == {"wordLines": 2, "set": True, "spills": False}
+        assert drawn_lines(page) == [word, "ваш розум сам", "є творінням"]
+
+    def test_the_block_under_the_video_sets_the_lines_anew_when_the_subtitle_face_lands(self, server, page):
+        # The lines are set by the face's own widths, so a cue drawn before the
+        # face landed stands in breaks counted for letters it is not drawn in.
+        held = []
+        page.route("**/fonts/SYSubtitleSerif-Regular.ttf", lambda route: held.append(route))
+        page.set_viewport_size({"width": 760, "height": 800})
+        self._goto_preview(server, page)
+        player_settled(page)
+        page.evaluate("(text) => { previewState.subtitles[0].text = text; }", self.LONE_LAST_WORD)
+        drawn_at(page, 2)
+        assert held, "the preview must have asked for the subtitle face"
+        page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn = 'in the fallback'")
+        landed = page.evaluate("fontsLanded")
+        for route in held:
+            route.continue_()
+        page.unroute("**/fonts/SYSubtitleSerif-Regular.ttf")
+        page.evaluate("(text) => document.fonts.load('32px \"SY Subtitle Serif\"', text)", self.LONE_LAST_WORD)
+        page.wait_for_function("(n) => fontsLanded > n", arg=landed)
+        drawn_at(page, 2)
+        assert page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn") is None
         assert drawn_lines(page) == self.EVEN
 
     def test_overlay_fullscreen_repins_when_the_video_shape_lands(self, server, page):
