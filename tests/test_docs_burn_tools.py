@@ -79,3 +79,27 @@ def test_architecture_explains_why_the_gate_steps_exist():
     section = section[: section.index("\n## ")]
     assert "render_gate" in section
     assert "step" in section.lower()
+
+
+def test_the_docs_say_one_module_breaks_the_lines_for_the_page_and_the_burn():
+    """A session that finds JS deciding something a Python tool needs writes the Python twin.
+
+    That is how the rest of the repo shares logic, and here it would be wrong:
+    the burn runs the page's own file so that the two cannot part. Both
+    documents have to say so, or the twin gets written.
+    """
+    tree = _read("ARCHITECTURE.md")
+    tree = tree[tree.index("├── tools/") : tree.index("├── site/")]
+    assert "balance_lines.py" in tree
+
+    section = _read("ARCHITECTURE.md")
+    section = section[section.index("### burn-subtitles.yml") :]
+    section = section[: section.index("\n## ")]
+    assert "site/js/balance_lines.js" in section
+    assert "node" in section
+
+    index = _read("CLAUDE.md")
+    entry = index[index.index("- `balance_lines`") :]
+    entry = entry[: entry.index("\n- `", 1)]
+    assert "node" in entry
+    assert "site/js/balance_lines.js" in entry

@@ -36,10 +36,13 @@ def _enter_below(pg, vw, vh, cues=CUES, aspect="16 / 9", provider=None):
 
 
 def _show(pg, text):
+    """A cue in the band as the render loop puts it there: filled, then set even."""
     pg.evaluate(
         """(text) => {
             const ov = document.getElementById('subtitle-overlay');
-            if (text) fillFullscreenSubtitle(ov, text); else ov.textContent = '';
+            if (!text) { ov.textContent = ''; return; }
+            fillFullscreenSubtitle(ov, text);
+            BalanceLines.balanceSubtitle(ov);
         }""",
         text,
     )

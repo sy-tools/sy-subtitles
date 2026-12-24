@@ -30,6 +30,7 @@ from pathlib import Path
 
 import pytest
 
+from tools.balance_lines import balance_cues
 from tools.burn_subtitles import (
     DEFAULT_FONT_FILE,
     LINE_ADVANCE,
@@ -292,6 +293,13 @@ def test_embedded_tuned_subtitles_keep_their_own_padding(page):
 
 def _browser_lines(page, vw, vh, aspect, texts, scale=None):
     """Lay each text out in the fullscreen band and read back its lines."""
+    return _lay_out(page, vw, vh, aspect, texts, scale)["wrapped"]
+
+
+def _lay_out(page, vw, vh, aspect, texts, scale=None):
+    """Each text in the fullscreen band, as the render loop puts it there: its
+    lines as the browser wrapped them, then as they stand once set even, with
+    how far the widest of those runs past the text box and the box itself."""
     page.set_viewport_size({"width": vw, "height": vh})
     return page.evaluate(
         """async ({aspect, texts, family, scale}) => {
@@ -308,19 +316,31 @@ def _browser_lines(page, vw, vh, aspect, texts, scale=None):
             }
             ov.textContent = 'x';
             await document.fonts.load(getComputedStyle(ov).fontSize + ' "' + family + '"');
-            const out = [];
+            const cs = getComputedStyle(ov);
+            const textWidth = ov.getBoundingClientRect().width
+                - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            const drawn = () => {
+                const lines = [];
+                let top = null, left = 0, widest = 0;
+                for (const w of ov.querySelectorAll('.fs-word')) {
+                    const box = w.getBoundingClientRect();
+                    const t = Math.round(box.top);
+                    if (top === null || Math.abs(t - top) > 2) { lines.push(w.textContent); top = t; left = box.left; }
+                    else lines[lines.length - 1] += ' ' + w.textContent;
+                    widest = Math.max(widest, box.right - left);
+                }
+                return {lines, widest};
+            };
+            const out = {wrapped: [], even: [], spill: [], textWidth, fontPx: parseFloat(cs.fontSize)};
             for (const text of texts) {
                 ov.style.removeProperty('height');
-                // The app's own fill (the render loop calls the same function).
+                // The app's own fill and set (the render loop calls the same two).
                 fillFullscreenSubtitle(ov, text);
-                const lines = [];
-                let top = null;
-                for (const w of ov.querySelectorAll('.fs-word')) {
-                    const t = Math.round(w.getBoundingClientRect().top);
-                    if (top === null || Math.abs(t - top) > 2) { lines.push(w.textContent); top = t; }
-                    else lines[lines.length - 1] += ' ' + w.textContent;
-                }
-                out.push(lines);
+                out.wrapped.push(drawn().lines);
+                const moved = BalanceLines.balanceSubtitle(ov);
+                const set = drawn();
+                out.even.push(set.lines);
+                out.spill.push(moved ? set.widest - textWidth : 0);
             }
             return out;
         }""",
@@ -391,6 +411,129 @@ def test_fullscreen_breaks_lines_where_the_burn_does(page, vw, vh, aspect, ar, s
     judged = [(b, s, _tie_slack(b, s, measure, limit)) for b, s in zip(burned, shown, strict=True) if b != s]
     mismatched = [(b, s, round(slack, 3)) for b, s, slack in judged if abs(slack) >= TIE_PX]
     assert not mismatched, f"{len(mismatched)} of {len(CUES)} cues break differently: {mismatched[:3]}"
+
+
+# The coarsest grid a browser snaps a length to: Firefox's app unit. It rounds
+# the font size to it as well, which Chromium and WebKit leave alone.
+SUBPIXEL = 1 / 60
+
+
+@pytest.mark.parametrize(
+    ("vw", "vh", "aspect", "ar"),
+    [
+        (1440, 1080, "4 / 3", 4 / 3),
+        (1920, 1080, "16 / 9", 16 / 9),
+        (844, 390, "16 / 9", 16 / 9),  # a phone on its side: the smallest font, the coarsest snapping
+    ],
+)
+@pytest.mark.parametrize("scale", [None, 0.6, 1.5])
+def test_fullscreen_sets_lines_even_where_the_burn_does(page, vw, vh, aspect, ar, scale):
+    """The breaks are moved on both sides by one module (site/js/balance_lines.js,
+    which the burn runs under node), so all that can part them is what each
+    hands it: the lines its own wrap made, and how wide a line may be. The
+    wraps are held together by the test above. This holds the width — the page
+    reads it off the box and the font it draws with, the burn computes it from
+    the frame — and that the page then draws the very lines the module chose."""
+    box = _box(vw, vh, ar)
+    width, height = box["width"], box["height"]
+    ratio = page.evaluate(
+        "(g) => measureBurnRatios(g).font_ratio",
+        {"videoWidth": width, "videoHeight": height, "subsScale": scale or 1},
+    )
+    font_px = css_font_px(ratio, height)
+    measure = text_measurer(DEFAULT_FONT_FILE, font_px)
+    wrapped = [wrap_text(t, measure, wrap_width_for(width)) for t in CUES]
+    shown = _lay_out(page, vw, vh, aspect, CUES, scale)
+
+    burn_limit, page_limit = page.evaluate(
+        "(boxes) => boxes.map(([w, f]) => BalanceLines.limitUnits(w, f))",
+        [[wrap_width_for(width) * WRAP_SAFETY, font_px], [shown["textWidth"], shown["fontPx"]]],
+    )
+    # A unit is a thousandth of the font's size. What the page draws with is
+    # snapped to the browser's grid: the font by half a step at the most, the
+    # box by half a step at each of the three lengths it is read from.
+    snapped = burn_limit * (SUBPIXEL / 2 / font_px + 3 * SUBPIXEL / 2 / shown["textWidth"])
+    assert abs(page_limit - burn_limit) <= snapped + 1, (page_limit, burn_limit, snapped)
+
+    burned = balance_cues(wrapped, shown["textWidth"], shown["fontPx"])
+    same_wrap = [i for i, lines in enumerate(wrapped) if lines == shown["wrapped"][i]]
+    moved = [i for i in same_wrap if burned[i] != wrapped[i]]
+    assert len(moved) > len(CUES) // 10, "the cues must be long enough for breaks to move, or this proves nothing"
+    differ = [(burned[i], shown["even"][i]) for i in same_wrap if burned[i] != shown["even"][i]]
+    assert not differ, f"{len(differ)} of {len(same_wrap)} cues are set differently: {differ[:3]}"
+    # Set lines never wrap again (.fs-text--set), so one wider than the text
+    # box would run into the band's side padding instead.
+    spilled = [(round(s, 3), shown["even"][i]) for i, s in enumerate(shown["spill"]) if s > TIE_PX]
+    assert not spilled, f"{len(spilled)} cues have a line wider than the text box: {spilled[:3]}"
+
+
+def test_lines_that_are_set_do_not_wrap_again(page):
+    """The burn draws the breaks it is given and no other (ASS `\\N`, WrapStyle
+    2). A browser would add one wherever a line came out wider than its box —
+    by a hair of glyph rounding, on some platform — and the cue would grow a
+    line the burned video does not have."""
+    page.set_viewport_size({"width": 1920, "height": 1080})
+    lines = page.evaluate(
+        """async ({text, family}) => {
+            const vp = document.getElementById('view-preview');
+            const ov = document.getElementById('subtitle-overlay');
+            vp.classList.add('active', 'fs-mode');
+            vp.style.setProperty('--preview-aspect', '16 / 9');
+            ov.textContent = 'x';
+            await document.fonts.load(getComputedStyle(ov).fontSize + ' "' + family + '"');
+            fillFullscreenSubtitle(ov, text);
+            BalanceLines.balanceSubtitle(ov);
+            const tops = () => new Set([...ov.querySelectorAll('.fs-word')].map((w) => Math.round(w.getBoundingClientRect().top))).size;
+            const set = tops();
+            const first = ov.querySelector('.fs-word').parentNode;
+            const widest = Math.max(...[...ov.querySelectorAll('.fs-word')].map((w) => w.getBoundingClientRect().right))
+                - first.getBoundingClientRect().left;
+            // A text box a tenth narrower than the cue's widest line.
+            const cs = getComputedStyle(ov);
+            const box = ov.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            ov.style.setProperty('padding-right', (parseFloat(cs.paddingRight) + box - widest * 0.9) + 'px', 'important');
+            return {set, narrowed: tops()};
+        }""",
+        {"text": "ваш розум сам є творінням цих елементів, розумієте.", "family": SUBTITLE_FAMILY},
+    )
+    assert lines == {"set": 2, "narrowed": 2}
+
+
+@pytest.mark.parametrize("vw", [1280, 390])
+def test_the_styleguide_shows_one_cue_as_wrapped_and_as_set(served_site, browser, vw):
+    ctx = browser.new_context(viewport={"width": vw, "height": 900})
+    try:
+        pg = ctx.new_page()
+        pg.goto(served_site.replace("index.html", "styleguide.html"))
+        pg.wait_for_load_state("load")
+        r = pg.evaluate(
+            """async () => {
+                await document.fonts.ready;
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                const read = (id) => {
+                    const el = document.getElementById(id);
+                    const lines = [];
+                    let top = null;
+                    for (const w of el.querySelectorAll('.fs-word')) {
+                        const box = w.getBoundingClientRect();
+                        if (top === null || box.top - top > box.height / 2) { lines.push(w.textContent); top = box.top; }
+                        else lines[lines.length - 1] += ' ' + w.textContent;
+                    }
+                    return {lines, set: el.querySelector('.fs-text').classList.contains('fs-text--set'),
+                            spills: el.scrollWidth > el.clientWidth + 1,
+                            face: getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/"/g, '')};
+                };
+                return {wrapped: read('sg-lines-wrapped'), set: read('sg-lines-set'),
+                        pageSpills: document.documentElement.scrollWidth > document.documentElement.clientWidth};
+            }"""
+        )
+    finally:
+        ctx.close()
+    assert r["wrapped"]["lines"] == ["Не знаючи цього, ви не можете пізнати", "Бога."]
+    assert r["set"]["lines"] == ["Не знаючи цього,", "ви не можете пізнати Бога."]
+    assert (r["wrapped"]["set"], r["set"]["set"]) == (False, True)
+    assert r["set"]["face"] == r["wrapped"]["face"] == SUBTITLE_FAMILY
+    assert not (r["wrapped"]["spills"] or r["set"]["spills"] or r["pageSpills"]), r
 
 
 def test_fullscreen_draws_the_burn_font_with_its_line_advance(page):

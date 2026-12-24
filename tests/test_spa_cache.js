@@ -3030,6 +3030,13 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
     assert.strictEqual(errors.length, 0, 'Hardcoded toast messages: ' + errors.join(', '));
   });
 
+  function withCyrillic(strings) {
+    return strings.filter(function(s) { return /[Ѐ-ӿ]/.test(s); });
+  }
+  var BALANCE_RULES = require('../site/js/balance_lines').RULES;
+  var BALANCE_RULE_WORDS = withCyrillic(BALANCE_RULES.weakEnd.concat(BALANCE_RULES.noStart));
+  var SUBTITLE_FACE_LETTERS = withCyrillic(Object.keys(require('../site/js/subtitle_advances').glyphs));
+
   // Cyrillic that is data, not interface text: the exact literals, by file. A
   // new string in the same file is therefore still caught.
   var CYRILLIC_DATA = {
@@ -3049,6 +3056,13 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
     'js/help_videos.js': ['Оновлення на '],
     // A quoted example inside a comment, which the scan reads as code.
     'js/burn_video.js': ['Нью-', 'Йорка'],
+    // The words Ukrainian typography keeps off the end of a subtitle line or
+    // its start. Read from the rules themselves, so tuning a list changes
+    // nothing here and any other string in that file is still caught.
+    'js/balance_lines.js': BALANCE_RULE_WORDS,
+    // The subtitle face's own letters, each the key of its width. Read from
+    // the table, which tools/derive_subtitle_font.py writes.
+    'js/subtitle_advances.js': SUBTITLE_FACE_LETTERS,
   };
 
   // { name: [literal, …] } for every app script holding a Cyrillic literal.

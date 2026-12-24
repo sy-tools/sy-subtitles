@@ -10,10 +10,17 @@ No CSS setting moves any of it, so the pairs are taken out of the font, the one
 file screen and burn share: then every engine sets the same widths.
 
 The OFL reserves "PT Serif" for ParaType's own cut, so the result is renamed.
+
+The face's advances are written beside it (site/js/subtitle_advances.js): the
+page and the burn choose where a subtitle's lines break from those numbers
+(site/js/balance_lines.js), so a face replaced without them would have its
+lines set by the old one's widths.
 """
 
 import argparse
 import copy
+import json
+import unicodedata
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -21,6 +28,7 @@ from fontTools.ttLib import TTFont
 from .burn_subtitles import DEFAULT_FONT_FILE, DEFAULT_FONT_NAME
 
 ORIGINAL_FONT_FILE = str(Path(__file__).resolve().parents[1] / "fonts-src" / "PT_Serif-Web-Regular.ttf")
+ADVANCES_FILE = str(Path(__file__).resolve().parents[1] / "site" / "js" / "subtitle_advances.js")
 POSTSCRIPT_NAME = "SYSubtitleSerif-Regular"
 
 # A pair whose first glyph is one of these, or whose second is one of those,
@@ -160,16 +168,67 @@ def _values(record):
     )
 
 
+def advance_table(font):
+    """Each character's advance in `font`, in font units, and the space's.
+
+    No space is listed: a line is split into words on its spaces, so none is
+    ever looked up.
+    """
+    cmap, hmtx = font.getBestCmap(), font["hmtx"]
+    return {
+        "unitsPerEm": font["head"].unitsPerEm,
+        "space": hmtx[cmap[ord(" ")]][0],
+        "glyphs": {
+            chr(code): hmtx[name][0] for code, name in sorted(cmap.items()) if code > 32 and not chr(code).isspace()
+        },
+    }
+
+
+# What a reader cannot see on its own: controls, format characters, separators
+# and the marks that only modify the character before them. The app's sources
+# write these as escapes and everything else as itself
+# (tests/test_spa_no_escaped_visible_text.py).
+_UNSEEN = ("Cc", "Cf", "Zs", "Zl", "Zp", "Mn", "Me")
+
+
+def _as_the_app_writes_text(literal):
+    return "".join(f"\\u{ord(ch):04x}" if unicodedata.category(ch) in _UNSEEN else ch for ch in literal)
+
+
+def advances_js(table):
+    """The text of site/js/subtitle_advances.js for `table`.
+
+    The face maps characters that draw nothing (a soft hyphen, combining
+    marks). Those are written as escapes: raw, they are what a text-hygiene
+    pass folds or deletes, and the table would lose them unnoticed.
+    """
+    literal = _as_the_app_writes_text(json.dumps(table, separators=(",", ":"), ensure_ascii=False))
+    return (
+        "// Each character's advance in the subtitle face (fonts/), in font units.\n"
+        "// js/balance_lines.js chooses where a subtitle's lines break from these\n"
+        "// numbers, on the page and in the burn alike, so neither measures text and\n"
+        "// both choose the same break.\n"
+        "// Written by tools/derive_subtitle_font.py; never edited by hand.\n"
+        f"var SUBTITLE_ADVANCES = {literal};\n"
+        "\n"
+        "if (typeof module !== 'undefined' && module.exports) module.exports = SUBTITLE_ADVANCES;\n"
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Derive the subtitle face from PT Serif: no kerning pair across a seam WebKit "
-        "lays out apart, family renamed. Run it after replacing the vendored original."
+        "lays out apart, family renamed. Writes the face's advance table with it. Run it after "
+        "replacing the vendored original."
     )
     parser.add_argument("--source", default=ORIGINAL_FONT_FILE, help="the untouched PT Serif TTF")
     parser.add_argument("--output", default=DEFAULT_FONT_FILE, help="where the subtitle face is written")
+    parser.add_argument("--advances", default=ADVANCES_FILE, help="where the face's advance table is written")
     args = parser.parse_args(argv)
     # The timestamp is kept so that the same source derives the same file.
-    derive(TTFont(args.source, recalcTimestamp=False)).save(args.output)
+    font = derive(TTFont(args.source, recalcTimestamp=False))
+    font.save(args.output)
+    Path(args.advances).write_text(advances_js(advance_table(font)), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -35,6 +35,10 @@ def half_em_measurer(_font_file, font_px):
     return lambda text: len(text) * font_px * 0.5
 
 
+def as_wrapped(cues, _text_width, _font_px):
+    return cues
+
+
 def cue(start, end, text, idx=1):
     return {"idx": idx, "start_ms": start, "end_ms": end, "text": text}
 
@@ -65,6 +69,28 @@ class TestBelowDocument:
     def test_the_script_is_as_large_as_the_frame_not_the_picture(self):
         doc = self._doc()
         assert "PlayResX: 1138" in doc and "PlayResY: 640" in doc
+
+    def test_a_cues_breaks_are_moved_as_the_page_moves_them(self):
+        measure = burn_subtitles.text_measurer(burn_subtitles.DEFAULT_FONT_FILE, PLAN.font_px)
+        text = "ваш розум сам є творінням цих елементів, розумієте."
+        assert burn_subtitles.wrap_text(text, measure, burn_subtitles.wrap_width_for(PLAN.width)) == [
+            "ваш розум сам є творінням цих елементів,",
+            "розумієте.",
+        ]
+        doc = self._doc([cue(0, 2000, text)], measure=measure)
+        assert _dialogues(doc)[0].endswith(",,ваш розум сам є творінням\\Nцих елементів, розумієте.")
+
+    def test_the_line_is_held_to_the_bands_own_width_and_font(self, monkeypatch):
+        seen = {}
+
+        def record(cues, text_width, font_px):
+            seen.update(text_width=text_width, font_px=font_px)
+            return cues
+
+        monkeypatch.setattr(burn_subtitles, "balance_cues", record)
+        self._doc()
+        assert seen["text_width"] == pytest.approx(burn_subtitles.wrap_width_for(PLAN.width) * WRAP_SAFETY)
+        assert seen["font_px"] == PLAN.font_px
 
     def test_the_text_is_flat_ink_with_no_outline_or_shadow(self):
         style = self._style_fields()
@@ -183,6 +209,7 @@ class TestMain:
             return subprocess.CompletedProcess(cmd, 0, "", "")
 
         monkeypatch.setattr(burn_subtitles, "text_measurer", half_em_measurer)
+        monkeypatch.setattr(burn_subtitles, "balance_cues", as_wrapped)
         monkeypatch.setattr(burn_subtitles, "probe_dimensions", lambda _video: video)
         monkeypatch.setattr(burn_subtitles.subprocess, "run", fake_run)
         base = ["--srt", str(srt_path), "--video", "in.mp4", "--output", str(output), "--ass-out", str(ass_out)]
@@ -257,6 +284,7 @@ class TestMain:
             return subprocess.CompletedProcess(cmd, 0, "", "")
 
         monkeypatch.setattr(burn_subtitles, "text_measurer", recording_measurer)
+        monkeypatch.setattr(burn_subtitles, "balance_cues", as_wrapped)
         monkeypatch.setattr(burn_subtitles, "probe_dimensions", lambda _video: (640, 480))
         monkeypatch.setattr(burn_subtitles.subprocess, "run", fake_run)
         main(

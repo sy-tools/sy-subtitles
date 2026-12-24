@@ -257,7 +257,15 @@ that live nowhere else.
   `fonts-src/`. WebKit drops kerning across a space or a line-break point,
   which every other engine and the burn apply, so the derived face has none
   there; it is renamed because the OFL reserves the original's name. Rerun it
-  after replacing the original — never edit the shipped file by hand.
+  after replacing the original — never edit the shipped file by hand. It also
+  writes the face's advance widths for `balance_lines`, by the same rule.
+- `balance_lines` — where a burned cue's lines break once wrapped. It has no
+  logic of its own: it runs the page's `site/js/balance_lines.js` under node,
+  so the burned video breaks a cue where fullscreen does because one file
+  decides for both. **Do not write the Python twin**, and give it no fallback:
+  a second implementation agrees only on the cases someone thought to pin,
+  and a burn that quietly broke lines its own way is the defect this exists
+  to prevent. So the burn needs node and stops without it.
 - `text_export` — SRT → plain text.
 - `amruta_captions` — `source/en.srt` for a YouTube video, from amruta's
   public `captions_zip` repository (a Vimeo video gets its own from Vimeo).

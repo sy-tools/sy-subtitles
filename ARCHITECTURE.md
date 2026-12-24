@@ -73,6 +73,7 @@ sy-subtitles/
 │   ├── burn_clip.py                # A burn's clip: the one parser, cue re-basing, rendered span
 │   ├── burn_below.py               # The frame of a burn with the subtitles below the picture
 │   ├── burn_theme.py               # That burn's two colours, read from site/css/tokens.css
+│   ├── balance_lines.py            # Where a burn's lines break: runs site/js/balance_lines.js under node
 │   ├── build_map.py / build_srt.py # Subtitle builder (prepare → LLM → assemble)
 │   ├── builder_data.py             # Whisper / EN-SRT timing query interface
 │   ├── validate_subtitles.py       # SRT validation (text, CPS, overlaps, gaps)
@@ -696,6 +697,38 @@ whole talk's cues even for a clip, so a fragment looks like the same moment of
 the full video. A below render adds one field to its run name,
 `below-{W:H}-{theme}`, just before the request id; an overlay render does not,
 so a page still running an older shell keeps listing those.
+
+**One module says where a cue's lines break.** Both sides wrap a cue the same
+way first: the browser fills each line, and `wrap_text` does the same with the
+same font file. Filling leaves the last word of many cues alone on a line, so
+the breaks are then moved: as many lines as the wrap made, set even, with a
+break drawn to a comma or a sentence's end and kept off a preposition, a
+conjunction or a dash. That choice is `site/js/balance_lines.js`, and the burn
+runs that very file under node (`tools/balance_lines.py`) rather than a Python
+copy of it. Elsewhere in this repo logic shared by the page and a tool is a
+pair of twins held together by a fixture, which holds exactly the cases the
+fixture has; here every cue of every talk is a case, and the rules are ones
+that get tuned. So node is a dependency of the burn, the workflow sets it up,
+and without it the burn stops: it has no other way to break a line, on
+purpose. The module measures nothing. It is handed the lines a wrap made and
+how wide a line may be, and takes widths from a table of the face's own
+advances (`site/js/subtitle_advances.js`, written by
+`tools/derive_subtitle_font.py`), so the choice is whole-number arithmetic and
+comes out the same in every engine. It keeps the number of lines, so whatever
+is counted from the wrap alone — the band's height, the talk's tallest block —
+stays true. A cue it cannot vouch for keeps the wrap's breaks: one with a
+character the face lacks, or one no other layout of which fits by the table.
+Lines that are set never wrap again on either side (`.fs-text--set` on the
+page, `\N` under `WrapStyle: 2` in the burn). Two things can still part the
+two. A wrap within half a pixel of the limit parted them before as well, and
+now matters only where it changes the number of lines or the cue keeps the
+wrap's breaks. And the page reads its limit off the box and the font it draws
+with, which a browser snaps to its sub-pixel grid: Chromium and WebKit land
+within a thousandth of an em of the burn's limit, Firefox, which rounds the
+font size too, within a thousandth of the limit itself on a phone's small
+font. A break moves for it only where a line comes that close to the limit.
+Only fullscreen is set this way so far: the block under the video outside
+fullscreen breaks as the browser wraps it.
 
 **A render has 480 rows at the least.** The text is drawn into the frame's own
 pixels, so on a 320x240 source a letter came out some 17px tall and a player

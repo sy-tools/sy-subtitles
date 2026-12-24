@@ -589,6 +589,65 @@ class TestBuildAssDocument:
         assert doc.index("[Events]") < doc.index("Dialogue:")
 
 
+LONE_LAST_WORD = "ваш розум сам є творінням цих елементів, розумієте."
+DEFAULT_SIZE_1080P = 0.04 * 1920 / 1080
+
+
+def _lines_of_the_only_cue(doc):
+    event = next(ln for ln in doc.splitlines() if ln.startswith("Dialogue: 1,"))
+    return event.split(",", 9)[9].split("}", 1)[1].split("\\N")
+
+
+def as_wrapped(cues, _text_width, _font_px):
+    return cues
+
+
+class TestLinesAreSetEven:
+    """The breaks are the ones site/js/balance_lines.js chooses (tools.balance_lines)."""
+
+    def _doc(self, text, measure):
+        return build_ass_document(
+            [{"idx": 1, "start_ms": 0, "end_ms": 1000, "text": text}],
+            width=1920,
+            height=1080,
+            font_ratio=DEFAULT_SIZE_1080P,
+            padtop_ratio=0.0741,
+            padbot_ratio=0.0333,
+            measure=measure,
+        )
+
+    def test_a_lone_last_word_gets_company(self):
+        measure = text_measurer(DEFAULT_FONT_FILE, css_font_px(DEFAULT_SIZE_1080P, 1080))
+        assert wrap_text(LONE_LAST_WORD, measure, wrap_width_for(1920)) == [
+            "ваш розум сам є творінням цих елементів,",
+            "розумієте.",
+        ]
+        assert _lines_of_the_only_cue(self._doc(LONE_LAST_WORD, measure)) == [
+            "ваш розум сам є творінням",
+            "цих елементів, розумієте.",
+        ]
+
+    def test_the_band_stays_the_height_the_wrap_gave_it(self, monkeypatch):
+        measure = text_measurer(DEFAULT_FONT_FILE, css_font_px(DEFAULT_SIZE_1080P, 1080))
+        even = self._doc(LONE_LAST_WORD, measure)
+        monkeypatch.setattr(burn_subtitles, "balance_cues", as_wrapped)
+        greedy = self._doc(LONE_LAST_WORD, measure)
+        bands = [[ln for ln in doc.splitlines() if ln.startswith("Dialogue: 0,")] for doc in (even, greedy)]
+        assert bands[0] == bands[1]
+
+    def test_the_line_is_held_to_the_width_the_wrap_used_at_the_size_it_measured(self, monkeypatch):
+        seen = {}
+
+        def record(cues, text_width, font_px):
+            seen.update(text_width=text_width, font_px=font_px)
+            return cues
+
+        monkeypatch.setattr(burn_subtitles, "balance_cues", record)
+        self._doc(LONE_LAST_WORD, fake_measure)
+        assert seen["text_width"] == pytest.approx(wrap_width_for(1920) * WRAP_SAFETY)
+        assert seen["font_px"] == pytest.approx(css_font_px(DEFAULT_SIZE_1080P, 1080))
+
+
 def _event_times(doc):
     """(layer, start, end) per Dialogue line, in document order."""
     times = []
@@ -1073,6 +1132,7 @@ class TestMain:
             return subprocess.CompletedProcess(cmd, returncode, "", stderr)
 
         monkeypatch.setattr(burn_subtitles, "text_measurer", fake_measurer)
+        monkeypatch.setattr(burn_subtitles, "balance_cues", as_wrapped)
         monkeypatch.setattr(burn_subtitles, "probe_dimensions", lambda _video: video)
         monkeypatch.setattr(burn_subtitles.subprocess, "run", fake_run)
 

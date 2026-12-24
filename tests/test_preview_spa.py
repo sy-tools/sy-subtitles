@@ -520,6 +520,30 @@ def overlay_pin_matches_text(page):
     }""")
 
 
+def drawn_lines(page):
+    """The cue as it stands on screen: its word boxes, read line by line."""
+    return page.evaluate("""() => {
+        const lines = [];
+        let top = null;
+        for (const word of document.querySelectorAll('#subtitle-overlay .fs-word')) {
+            const box = word.getBoundingClientRect();
+            if (top === null || box.top - top > box.height / 2) { lines.push(word.textContent); top = box.top; }
+            else lines[lines.length - 1] += ' ' + word.textContent;
+        }
+        return lines;
+    }""")
+
+
+def set_subtitle_scale(page, scale):
+    page.evaluate(
+        """(scale) => {
+            document.getElementById('view-preview').setAttribute('data-subs-tuned', '1');
+            document.documentElement.style.setProperty('--preview-subs-scale', String(scale));
+        }""",
+        scale,
+    )
+
+
 def overlay_transitions_done(page):
     """The fullscreen band eases its height, and WebKit drawing no frame holds
     that clock still for as long as it likes."""
@@ -735,6 +759,63 @@ class TestPreviewView:
         }""")
         assert got["text"] == "Перший субтитр", "the subtitle must still be showing"
         assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
+
+    LONE_LAST_WORD = "ваш розум сам є творінням цих елементів, розумієте."
+    EVEN = ["ваш розум сам є творінням", "цих елементів, розумієте."]
+
+    def _fullscreen_cue(self, server, page, text, layout=None):
+        page.set_viewport_size({"width": 1920, "height": 1080})
+        self._goto_preview(server, page)
+        player_settled(page)
+        page.evaluate(
+            """async ({text, layout}) => {
+                const vp = document.getElementById('view-preview');
+                vp.classList.add('fs-mode');
+                if (layout) vp.setAttribute('data-fs-layout', layout);
+                vp.style.setProperty('--preview-aspect', '16 / 9');
+                previewState.subtitles[0].text = text;
+                await document.fonts.load('16px "SY Subtitle Serif"', text);
+            }""",
+            {"text": text, "layout": layout},
+        )
+        drawn_at(page, 2)
+
+    def test_overlay_fullscreen_sets_a_cues_lines_even(self, server, page):
+        # The browser fills a line before it starts the next, which leaves the
+        # last word of this cue alone on the second. The lines stay two and the
+        # break moves (BalanceLines, js/balance_lines.js) — where the burned
+        # video's moves too, since the burn runs the same file.
+        self._fullscreen_cue(server, page, self.LONE_LAST_WORD)
+        assert drawn_lines(page) == self.EVEN
+        got = page.evaluate("""() => {
+            const ov = document.getElementById('subtitle-overlay');
+            const pinned = parseFloat(ov.style.getPropertyValue('height'));
+            ov.style.removeProperty('height');
+            const natural = ov.offsetHeight;
+            return {pinned, natural, text: ov.textContent};
+        }""")
+        assert got["text"] == self.LONE_LAST_WORD
+        assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
+
+    def test_the_band_below_the_video_sets_a_cues_lines_even_too(self, server, page):
+        self._fullscreen_cue(server, page, self.LONE_LAST_WORD, layout="below")
+        assert drawn_lines(page) == self.EVEN
+        band = page.evaluate("""() => {
+            const ov = document.getElementById('subtitle-overlay');
+            return {scrolls: ov.scrollHeight > ov.clientHeight + 1, inline: ov.style.getPropertyValue('height')};
+        }""")
+        assert band == {"scrolls": False, "inline": ""}
+
+    def test_overlay_fullscreen_sets_the_lines_anew_when_the_text_box_changes(self, server, page):
+        # A break set for one width is wrong for another: at 0.6 of the size
+        # the cue fits one line, and back at full size it is two again.
+        self._fullscreen_cue(server, page, self.LONE_LAST_WORD)
+        set_subtitle_scale(page, 0.6)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        set_subtitle_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
 
     def test_overlay_fullscreen_repins_when_the_video_shape_lands(self, server, page):
         # The video's aspect can arrive (or change) with the window untouched:
