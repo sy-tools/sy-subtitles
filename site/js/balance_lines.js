@@ -3,9 +3,9 @@
 //
 // The page and the burned video must choose the same breaks, so one module
 // chooses for both: tools/balance_lines.py runs this very file under node.
-// For the same reason nothing here is measured. Widths are whole font units
-// from subtitle_advances.js, and all a layout hands over is where its lines
-// break and how wide a line may be.
+// For the same reason no width is measured to choose them. Widths are whole
+// font units from subtitle_advances.js, and all a layout hands over is where
+// its lines break and how wide a line may be.
 (function (root) {
   'use strict';
 
@@ -154,12 +154,20 @@
 
   function laidOutStarts(boxes) {
     var starts = [0];
-    var top = boxes[0].getBoundingClientRect().top;
+    var above = boxes[0].getBoundingClientRect();
     for (var i = 1; i < boxes.length; i++) {
       var box = boxes[i].getBoundingClientRect();
-      if (box.top - top > box.height / 2) { starts.push(i); top = box.top; }
+      // Of the two the one that is a row tall: a word wider than the line
+      // breaks inside its box outside fullscreen, and is several.
+      var row = Math.min(above.height, box.height);
+      if (box.top - above.top > row / 2) { starts.push(i); above = box; }
     }
     return starts;
+  }
+
+  function runsOut(el, boxes) {
+    var edge = el.getBoundingClientRect().right;
+    return boxes.some(function (box) { return box.getBoundingClientRect().right > edge; });
   }
 
   // `el` as fillFullscreenSubtitle (js/burn_video.js) leaves it, once the
@@ -180,13 +188,20 @@
     var even = balanceStarts(words, starts, limitUnits(width, parseFloat(style.fontSize)));
     if (even.join() === starts.join()) return false;
     // After the space, not in place of it: the block still reads as the cue.
-    even.slice(1).forEach(function (start) {
-      line.insertBefore(el.ownerDocument.createElement('br'), boxes[start]);
+    var breaks = even.slice(1).map(function (start) {
+      return line.insertBefore(el.ownerDocument.createElement('br'), boxes[start]);
     });
     // The breaks are set now, as the burn's are: the browser must not add one
     // where a line comes out a hair wider than the table counted.
+    var unset = line.className;
     line.className += ' fs-text--set';
-    return true;
+    // The table is the subtitle face's. Before the face lands, or for good
+    // where its fetch fails, the letters are a fallback's: Android's serif
+    // runs 8% wider, which takes a full line out of the block.
+    if (!runsOut(el, boxes)) return true;
+    breaks.forEach(function (node) { line.removeChild(node); });
+    line.className = unset;
+    return false;
   }
 
   var api = {

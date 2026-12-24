@@ -2296,9 +2296,12 @@ function showPreview(talkId, videoSlug, watch) {
     var box = overlayEl.getBoundingClientRect().width + ' ' + overlayStyle.fontSize
       + ' ' + overlayStyle.paddingTop + ' ' + overlayStyle.paddingRight
       + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + fontsLanded;
-    var boxChanged = box !== previewState.lastBox;
+    // With no cue there are no lines to set, and what stands in the block is
+    // not this loop's to write over: a height the size handle has let go of,
+    // the note of a failed fetch.
+    var cueBoxChanged = text !== '' && box !== previewState.lastBox;
     previewState.lastBox = box;
-    if (text !== previewState.lastText || modeChanged || boxChanged) {
+    if (text !== previewState.lastText || modeChanged || cueBoxChanged) {
       if (text === '') {
         // Entering a gap: pin the box to the height of the subtitle that is
         // still showing so the background holds through the 80ms pause instead
@@ -2319,9 +2322,9 @@ function showPreview(talkId, videoSlug, watch) {
         // Embedded and below the video: released to the block's own height
         // (the cue's, the tuned block's, the band's) — instant, per design.
         overlayEl.style.removeProperty('height');
-        // Over the video: an explicit measured px height every subtitle, so
-        // the change is px→px and the CSS height transition eases it
-        // (interpolating to/from `auto` is impossible).
+        // Over the video the cue's measured height is pinned, in px. (Meant
+        // for the CSS height transition, which never runs: measuring lets the
+        // height go, and a transition cannot start from `auto`.)
         if (fs && !fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
       }
       previewState.lastText = text;

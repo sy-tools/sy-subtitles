@@ -710,33 +710,38 @@ pair of twins held together by a fixture, which holds exactly the cases the
 fixture has; here every cue of every talk is a case, and the rules are ones
 that get tuned. So node is a dependency of the burn, the workflow sets it up,
 and without it the burn stops: it has no other way to break a line, on
-purpose. The module measures nothing. It is handed the lines a wrap made and
-how wide a line may be, and takes widths from a table of the face's own
-advances (`site/js/subtitle_advances.js`, written by
+purpose. No width is measured to choose them. The module is handed the lines a
+wrap made and how wide a line may be, and takes widths from a table of the
+face's own advances (`site/js/subtitle_advances.js`, written by
 `tools/derive_subtitle_font.py`), so the choice is whole-number arithmetic and
 comes out the same in every engine. It keeps the number of lines, so whatever
 is counted from the wrap alone — the band's height, the talk's tallest block —
 stays true. A cue it cannot vouch for keeps the wrap's breaks: one with a
 character the face lacks, or one no other layout of which fits by the table.
-Lines that are set never wrap again on either side (`.fs-text--set` on the
-page, `\N` under `WrapStyle: 2` in the burn). Two things can still part the
-two. A wrap within half a pixel of the limit parted them before as well, and
-now matters only where it changes the number of lines or the cue keeps the
-wrap's breaks. And the page reads its limit off the box and the font it draws
-with, which a browser snaps to its sub-pixel grid: Chromium and WebKit land
-within a thousandth of an em of the burn's limit, Firefox, which rounds the
-font size too, within a thousandth of the limit itself on a phone's small
-font. A break moves for it only where a line comes that close to the limit.
-The page sets a cue this way wherever it draws one: the block under the video,
-fullscreen over the video, the band below it, and that band boxed to a
-render's frame. A break set for one width is wrong for another, so the cue is
-drawn anew whenever its box changes — and the render loop reads that box off
-the block itself (its width, its letters, its padding) each frame, where it
-used to gather what moves the box: the window, the video's shape, the size
-handle. Every layout has causes of its own, and the list had missed the band
-below the video, whose size and frame are none of the overlay's; a cue there
-kept breaks set for the letters it had before. A box read off the block
-cannot miss a cause, and costs about a microsecond a frame.
+So does one whose set lines would run out of the block on the page. The table
+is the subtitle face's, and before the face lands, or for good where its fetch
+fails, the letters are a fallback's: Android's serif runs 8% wider. Lines that
+are set never wrap again on either side (`.fs-text--set` on the page, `\N`
+under `WrapStyle: 2` in the burn). Two things can still part the two. A wrap
+within half a pixel of the limit parted them before as well, and now matters
+only where it changes the number of lines or the cue keeps the wrap's breaks.
+And the page reads its limit off the box and the font it draws with, which a
+browser snaps to its sub-pixel grid: Chromium and WebKit land within a
+thousandth of an em of the burn's limit, Firefox, which rounds the font size
+too, within a thousandth of the limit itself on a phone's small font. A break
+moves for it only where a line comes that close to the limit. The page sets a
+cue this way wherever it draws one: the block under the video, fullscreen over
+the video, the band below it, and that band boxed to a render's frame. A break
+set for one width is wrong for another, so the cue is drawn anew whenever its
+box changes — and the render loop reads that box off the block itself (its
+width, its letters, its padding) each frame, where it used to gather what
+moves the box: the window, the video's shape, the size handle. Every layout
+has causes of its own, and the list had missed the band below the video, whose
+size and frame are none of the overlay's; a cue there kept breaks set for the
+letters it had before. Reading the box takes no such list, and costs about a
+microsecond a frame. Only a cue is drawn anew for it: between cues the block
+keeps what stands in it, a height the size handle has let go of or the note of
+a failed fetch.
 
 **A render has 480 rows at the least.** The text is drawn into the frame's own
 pixels, so on a 320x240 source a letter came out some 17px tall and a player

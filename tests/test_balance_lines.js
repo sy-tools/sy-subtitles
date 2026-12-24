@@ -258,7 +258,7 @@ describe('run under node, the module answers for the burn', () => {
   });
 });
 
-function laidOut(text, lineOfWord, box) {
+function laidOut(text, lineOfWord, box, rowsOfWord = () => 1) {
   const doc = { createElement: (tag) => ({ tag, className: '' }) };
   const line = {
     className: 'fs-text',
@@ -270,7 +270,7 @@ function laidOut(text, lineOfWord, box) {
     if (i) line.childNodes.push({ text: ' ' });
     line.childNodes.push({
       tag: 'span', className: 'fs-word', textContent: word,
-      getBoundingClientRect: () => ({ top: 100 + lineOfWord[i] * 50, height: 40 }),
+      getBoundingClientRect: () => ({ top: 100 + lineOfWord[i] * 50, height: 50 * rowsOfWord(word) }),
     });
   });
   const el = {
@@ -337,6 +337,15 @@ describe('balanceSubtitle sets the breaks of a subtitle the browser has laid out
     assert.strictEqual(balanceSubtitle(one.el), false);
     assert.strictEqual(shown(one.line).lines.length, 1);
     assert.strictEqual(balanceSubtitle({ firstElementChild: null }), false);
+  });
+
+  it('counts a line for a word that breaks inside itself, several rows tall, wherever it stands', () => {
+    const wide = 'Сахаджа-йоґа-Шрі-Матаджі-Нірмала-Деві-Сахаджа-йоґа';
+    assert.ok(textWidth(wide) > LIMIT);
+    const { el, line } = laidOut(`Так, ${wide} ${TEXT}`, [0, 1, 3, 3, 3, 3, 3, 3, 3, 4], BOX,
+      (word) => (word === wide ? 2 : 1));
+    assert.strictEqual(balanceSubtitle(el), true);
+    assert.deepStrictEqual(shown(line).lines, ['Так,', wide, 'ваш розум сам є творінням', 'цих елементів, розумієте.']);
   });
 
   it('a narrower box holds its lines to its own limit', () => {
