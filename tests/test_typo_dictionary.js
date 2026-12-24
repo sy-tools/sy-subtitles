@@ -49,6 +49,22 @@ describe('a dictionary built from a list of words', () => {
   });
 });
 
+describe('the forms taken from hunspell', () => {
+  const hunspell = (rules) => ({
+    flags: {}, compoundRules: [], dictionaryTable: new Map([['мова', null], ['мов', null]]), checkExact: () => true, ...rules,
+  });
+
+  it('are those it accepts as they are written', () => {
+    assert.deepStrictEqual(acceptedForms(hunspell({ checkExact: (form) => form === 'мова' })), ['мова']);
+  });
+
+  it('are refused where a list of them could not say what it accepts', () => {
+    assert.throws(() => acceptedForms(hunspell({ flags: { KEEPCASE: 'K' } })), /KEEPCASE/);
+    assert.throws(() => acceptedForms(hunspell({ flags: { COMPOUNDMIN: 3 }, compoundRules: [/а/] })), /compound rules/);
+    assert.doesNotThrow(() => acceptedForms(hunspell({ flags: { COMPOUNDMIN: 3 } })), 'a dictionary that names a minimum and has no rules');
+  });
+});
+
 describe('the case a word is written in', () => {
   const { spells } = dictionaryOf('вібрації', 'Індія', 'ООН');
 
@@ -73,10 +89,13 @@ describe('the case a word is written in', () => {
 describe('a file that is not a dictionary', () => {
   const real = buildDictionary(['мова', 'слово']);
   const bytesOf = (text) => new TextEncoder().encode(text).buffer;
+  const ofAnotherFormat = real.slice(0);
+  new Uint32Array(ofAnotherFormat, 0, 1)[0]++;
 
   for (const [what, buffer] of [
     ['an error page', bytesOf('<!doctype html><title>404</title><p>There is no such file here.')],
     ['an empty answer', new ArrayBuffer(0)],
+    ['a dictionary of another format', ofAnotherFormat],
     ['a dictionary cut short', real.slice(0, real.byteLength - 4)],
     ['a dictionary with something after it', new Uint8Array([...new Uint8Array(real), 0, 0, 0, 0]).buffer],
   ]) {
@@ -88,14 +107,19 @@ describe('a file that is not a dictionary', () => {
 describe('the shipped dictionary', () => {
   const site = path.join(__dirname, '..', 'site');
   const shipped = fs.readFileSync(path.join(site, 'dict', 'uk_UA.dawg'));
-  const { spells } = openDictionary(new Uint8Array(shipped).buffer);
+  const { holds, spells } = openDictionary(new Uint8Array(shipped).buffer);
   const hunspell = loadHunspell(site);
-  const forms = acceptedForms(hunspell);
+  const forms = [...hunspell.dictionaryTable.keys()];
 
   it('is what the builder makes of the vendored hunspell files', () => {
-    assert.ok(forms.length > 3e6, forms.length + ' forms');
-    assert.ok(shipped.equals(Buffer.from(buildDictionary(forms))),
+    assert.ok(shipped.equals(Buffer.from(buildDictionary(acceptedForms(hunspell)))),
       'site/dict/uk_UA.dawg is out of step: run node tools/build_typo_dictionary.js');
+  });
+
+  // Asked of hunspell's own list: one the builder dropped is in neither of its.
+  it('holds every form hunspell has, and none it refuses', () => {
+    assert.ok(forms.length > 3e6, forms.length + ' forms');
+    assert.deepStrictEqual(forms.filter((form) => holds(form) !== hunspell.checkExact(form)).slice(0, 10), []);
   });
 
   it('gives the answers hunspell gives, about words and about mistakes', () => {

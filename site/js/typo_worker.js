@@ -37,7 +37,9 @@ function fetchOk(url, init) {
 }
 
 Promise.all([
-  fetchOk('../dict/uk_UA.dawg').then(function (r) { return r.arrayBuffer(); }),
+  // The service worker keeps the first copy it is given, so that one must not be
+  // the last deploy's, which Pages lets the browser hold for ten minutes.
+  fetchOk('../dict/uk_UA.dawg', { cache: 'no-cache' }).then(function (r) { return r.arrayBuffer(); }),
   // The wordlist grows with every talk added, and it is small — always
   // revalidate so a translator is not underlined for vocabulary the project
   // has already accepted. Built by tools/build_wordlist.py.

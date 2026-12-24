@@ -102,7 +102,8 @@ describe('SW shell precache', () => {
     // later scan is posted into a corpse. The dictionary itself is deliberately
     // NOT here — whoever never edits has no use for its 2 MB.
     const worker = fs.readFileSync('site/js/typo_worker.js', 'utf8');
-    const imported = [.../importScripts\(([^)]*)\)/.exec(worker)[1].matchAll(/'([^']+)'/g)].map((m) => 'js/' + m[1]);
+    const imported = [...worker.matchAll(/importScripts\(([^)]*)\)/g)]
+      .flatMap((call) => [...call[1].matchAll(/'([^']+)'/g)]).map((m) => 'js/' + m[1]);
     assert.ok(imported.includes('js/typo_hints.js'), 'read the import list');
     const notInShell = ['js/typo_worker.js', ...imported].filter((script) => !shellAssets().includes(script));
     assert.deepStrictEqual(swArray('WORKER_ASSETS').sort(), notInShell.sort());

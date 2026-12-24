@@ -117,6 +117,24 @@ class TestServiceWorker:
         body = page.evaluate("async () => (await (await fetch('icon.png')).text())")
         assert body == "SENTINEL", f"icon.png was not served cache-first: {body[:80]!r}"
 
+    def test_a_page_that_answers_for_an_immutable_file_is_not_kept(self, server, page):  # noqa: F811
+        # What is kept for good is never asked for again, so one page of a proxy
+        # or a sign-in in place of the typo dictionary would end the hints there.
+        # A query makes the server's own page stand in: the routing goes by the
+        # name wherever it is in the URL.
+        _register_sw(page, server)
+        answered = page.evaluate(
+            """async () => {
+              const answer = await fetch('styleguide.html?for=/dict/uk_UA.dawg');
+              await answer.text();
+              return [answer.status, answer.headers.get('content-type')];
+            }"""
+        )
+        assert answered == [200, "text/html"]
+        page.evaluate("fetch('dict/uk_UA.dawg').then((r) => r.arrayBuffer())")
+        _wait_until_cached(page, "/dict/uk_UA.dawg")
+        assert page.evaluate(CACHED, [CACHE, "/styleguide.html?for=/dict/uk_UA.dawg"]) is False
+
     def test_navigation_is_network_first_over_stale_cache(self, server, page):  # noqa: F811
         _register_sw(page, server)
         # Seed a stale sentinel for index.html; network-first must prefer the

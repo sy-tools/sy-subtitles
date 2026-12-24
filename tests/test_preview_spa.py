@@ -9017,11 +9017,17 @@ class TestTypoHints:
     """Words neither a Ukrainian dictionary nor this project's own vocabulary
     knows get a wavy underline while the translator types.
 
-    The whole chain is real: the shipped dictionary and wordlist, the worker,
-    the message round trip and the painting.
+    The whole chain is real: the shipped dictionary, the worker, the message
+    round trip and the painting. Only the wordlist is a small one of their own:
+    the real one grows with every talk, in pull requests that carry it alone and
+    run no browser test.
     """
 
     REVIEW_UK = "#/review/2001-01-01_Test-Talk"
+
+    @pytest.fixture(autouse=True)
+    def own_words(self, page):
+        page.route("**/dict/words_uk.txt", lambda r: r.fulfill(status=200, content_type="text/plain", body="ґрантхі\n"))
 
     def _open_editor_with_hints_on(self, page, server, lang=None):
         page.add_init_script("localStorage.setItem('sy_typo_hints', '1');")
@@ -9477,12 +9483,13 @@ class TestTypoHints:
         # stale offsets describe in the NEW text.
         assert "ваші від" not in result["painted"], f"stale offsets landed on the new text: {result}"
 
-    def test_a_dictionary_that_never_loads_turns_the_switch_back_off(self, server, page):
+    @pytest.mark.parametrize("name", ["uk_UA.dawg", "words_uk.txt"])
+    def test_a_dictionary_that_never_loads_turns_the_switch_back_off(self, server, page, name):
         """The worker stops when the dictionary cannot be fetched, but the
         preference and the switch went on saying the feature was running. That
         is the same lie in the other direction: the user's next click reads as
         "turn it off", so there is no way to retry."""
-        page.route("**/dict/uk_UA.dawg", lambda r: r.fulfill(status=404, body=""))
+        page.route(f"**/dict/{name}", lambda r: r.fulfill(status=404, body="Not found"))
         page.add_init_script("localStorage.setItem('sy_typo_hints', '1');")
         goto_spa(page, server, self.REVIEW_UK)
         page.wait_for_selector(".cell.uk .cell-text", timeout=10000)

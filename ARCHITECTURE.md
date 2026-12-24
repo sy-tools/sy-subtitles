@@ -939,9 +939,9 @@ only, so a Latin letter can never become vocabulary.
 - `site/dict/uk_UA.dawg` — the 3.5 million word forms that dictionary accepts, as
   one graph of letters the page walks where it lies (`site/js/typo_dictionary.js`
   has the format). The page used to expand the hunspell files itself, with the
-  vendored typo.js, for 2–4 s and 0.4–1.2 GB on every start.
+  vendored typo.js, for 2.5–4.5 s and 0.4–1.1 GB on every start.
   `tools/build_typo_dictionary.js` does it once, ahead of time and with the same
-  typo.js, so what counts as a word is still decided in one place;
+  typo.js, so which forms are words is still decided in one place;
   `tests/test_typo_dictionary.js` rebuilds the file and compares the bytes
 - `site/dict/words_uk.txt` — only what that dictionary MISSES, built from the
   talks and the glossary by `tools/build_wordlist.py`. It stays a file of its own:

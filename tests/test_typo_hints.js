@@ -1,5 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const { findUnknownWords, isKnownWith } = require('../site/js/typo_hints');
 const { openDictionary } = require('../site/js/typo_dictionary');
 
@@ -8,6 +10,19 @@ const { openDictionary } = require('../site/js/typo_dictionary');
 // these tests exercise the same path the browser does — the words below are
 // judged exactly as the worker would judge them.
 const knows = (...words) => isKnownWith(new Set(words), () => false);
+
+describe('the worker', () => {
+  it('asks the server for both files, not the browser for a copy from the last deploy', () => {
+    const asked = {};
+    vm.runInNewContext(fs.readFileSync('site/js/typo_worker.js', 'utf8'), {
+      self: {},
+      importScripts() {},
+      fetch(url, init) { asked[url] = init && init.cache; return new Promise(() => {}); },
+    });
+
+    assert.deepStrictEqual(asked, { '../dict/uk_UA.dawg': 'no-cache', '../dict/words_uk.txt': 'no-cache' });
+  });
+});
 
 describe('findUnknownWords', () => {
   it('reports the span of a word the oracle does not know', () => {
@@ -231,7 +246,6 @@ describe('findUnknownWords — a Latin letter where a one-letter word belongs', 
 // tools/build_wordlist.py folds the shipped list; this module folds what the
 // user types before looking it up. Both read this fixture, so the two cannot
 // drift apart into a list keyed one way and queried another.
-const fs = require('fs');
 const path = require('path');
 const { normalizeWord } = require('../site/js/typo_hints');
 

@@ -320,7 +320,9 @@ function cacheFirst(request) {
   return caches.match(key).then(function(cached) {
     if (cached) return cached;
     return fetch(request).then(function(response) {
-      if (response.ok) {
+      // No file kept here is a page: one that answers for it is a proxy's or a
+      // sign-in's, and would go on answering, since nothing kept is asked for again.
+      if (response.ok && !/^text\/html/.test(response.headers.get('content-type'))) {
         var clone = response.clone();
         caches.open(CACHE_NAME).then(function(c) { c.put(key, clone); });
       }

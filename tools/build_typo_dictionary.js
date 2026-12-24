@@ -7,7 +7,7 @@
 // while the file is out of step.
 //
 // The hunspell files are expanded by the vendored typo.js, the checker the page
-// itself used to run, so what counts as a word is still decided in one place.
+// itself used to run, so which forms are words is still decided in one place.
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -110,4 +110,5 @@ if (require.main === module) {
   const file = path.join(SITE, 'dict', 'uk_UA.dawg');
   fs.writeFileSync(file, bytes);
   console.log(`${file}: ${forms.length} forms, ${bytes.length} bytes`);
+  console.log('Give site/sw.js a new CACHE_VERSION with it, or browsers keep the one they have.');
 }

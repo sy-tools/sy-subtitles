@@ -341,7 +341,7 @@ that live nowhere else.
   sorted file shared by every talk, so a talk's PR never carries it — parallel
   pipeline PRs would conflict on it. `wordlist-refresh.yml` rebuilds it on
   `main` once talk or glossary changes land.
-- `build_typo_dictionary.js` (node, the one tool that is not Python) — rebuild
+- `build_typo_dictionary.js` (run with node) — rebuild
   `site/dict/uk_UA.dawg`, the other half of what the typo hints check against,
   from the vendored hunspell files. Rerun it after replacing those, and give
   `site/sw.js` a new `CACHE_VERSION` with it, or browsers keep the old one.
