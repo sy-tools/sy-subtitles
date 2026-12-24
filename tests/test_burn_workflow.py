@@ -247,6 +247,18 @@ class TestSteps:
     def test_installs_ffmpeg(self):
         assert any("install -y ffmpeg" in run for run in _runs())
 
+    def test_sets_node_up_for_the_module_that_breaks_the_lines(self):
+        # tools.burn_subtitles moves each cue's breaks with the page's own
+        # site/js/balance_lines.js, run under node, and stops without it. The
+        # runner image happens to carry a node; the render must not hang on
+        # that. Unnamed, as every step outside the SPA's progress contract is.
+        node = [s for s in _steps() if str(s.get("uses", "")).startswith("actions/setup-node@")]
+        assert len(node) == 1
+        assert "name" not in node[0]
+        assert node[0]["with"]["node-version"]
+        names = [s.get("name") for s in _steps()]
+        assert _steps().index(node[0]) < names.index("Start render")
+
     def test_installs_yt_dlp_from_requirements(self):
         """yt-dlp comes from requirements.txt, which pins the impersonation extra.
 

@@ -12,6 +12,11 @@ Two layouts, as fullscreen has two. `over` draws the text on the picture,
 on a gradient band. `below` keeps the picture clear: the frame is extended
 (tools/burn_below.py) and the text sits in a flat band under it, in the
 interface theme's colours (tools/burn_theme.py).
+
+A cue is wrapped here as the browser wraps it (wrap_text), and its breaks are
+then moved by the very module fullscreen moves them with
+(tools/balance_lines.py runs site/js/balance_lines.js), so libass is handed
+the lines the preview showed and never wraps anything itself.
 """
 
 import argparse
@@ -24,6 +29,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .balance_lines import balance_cues
 from .burn_below import parse_frame, plan_frame, scale_for_font_ratio
 from .burn_clip import ClipError, parse_clip, rebase_cues, seconds_text
 from .burn_geometry import (
@@ -168,6 +174,18 @@ def wrap_text(text, measure, max_width):
             current = word
     lines.append(current)
     return lines
+
+
+def wrap_cues(texts, measure, max_width, font_px):
+    """Every cue's lines as fullscreen draws them.
+
+    Wrapped as the browser wraps (wrap_text), then the breaks are moved by the
+    module the page moves its own with (tools.balance_lines), which keeps the
+    number of lines: what is counted from the wrap alone stays true.
+    `measure` must be the measurer at `font_px`.
+    """
+    wrapped = [wrap_text(text, measure, max_width) for text in texts]
+    return balance_cues(wrapped, max_width * WRAP_SAFETY, font_px)
 
 
 # The size the measurer lays text out at before scaling to the real one. Large
@@ -405,8 +423,8 @@ def build_ass_document(
     visible = [(cue, text) for cue in cues if (text := escape_ass_text(cue["text"]))]
 
     lines = [build_ass_header(width, height, font_size, font_name, margin_h, margin_v)]
-    for i, (cue, text) in enumerate(visible):
-        wrapped = wrap_text(text, measure, wrap_width)
+    cue_lines = wrap_cues([text for _, text in visible], measure, wrap_width, css_font_px(font_ratio, height))
+    for i, ((cue, _), wrapped) in enumerate(zip(visible, cue_lines, strict=True)):
         band_top, band_height = band_geometry(height, font_size, len(wrapped), margin_v, padtop_px)
         # max(): a pathological overlapping SRT must not end the band before
         # its own text. The last band ends with its text — nothing to hold for.
@@ -469,14 +487,12 @@ def build_below_ass_document(cues, plan, measure, colour, font_name=DEFAULT_FONT
         f"8,{margin_h},{margin_h},{margin_top},1",
         *_EVENTS_OPENING,
     ]
-    wrap_width = wrap_width_for(plan.width)
-    for cue in cues:
-        text = escape_ass_text(cue["text"])
-        if not text:
-            continue
-        wrapped = "\\N".join(wrap_text(text, measure, wrap_width))
+    visible = [(cue, text) for cue in cues if (text := escape_ass_text(cue["text"]))]
+    cue_lines = wrap_cues([text for _, text in visible], measure, wrap_width_for(plan.width), plan.font_px)
+    for (cue, _), wrapped in zip(visible, cue_lines, strict=True):
+        text = "\\N".join(wrapped)
         lines.append(
-            f"Dialogue: 0,{ass_timestamp(cue['start_ms'])},{ass_timestamp(cue['end_ms'])},Default,,0,0,0,,{wrapped}"
+            f"Dialogue: 0,{ass_timestamp(cue['start_ms'])},{ass_timestamp(cue['end_ms'])},Default,,0,0,0,,{text}"
         )
     return "\n".join(lines) + "\n"
 

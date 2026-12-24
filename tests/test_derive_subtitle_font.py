@@ -4,11 +4,22 @@ Compared by content, not bytes: fontTools may pack GPOS differently from one
 release to the next, which changes no glyph position.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 from fontTools.ttLib import TTFont
 
 from tools.burn_subtitles import DEFAULT_FONT_FILE, DEFAULT_FONT_NAME
-from tools.derive_subtitle_font import ORIGINAL_FONT_FILE, derive, kerning_pairs, main
+from tools.derive_subtitle_font import (
+    ADVANCES_FILE,
+    ORIGINAL_FONT_FILE,
+    advance_table,
+    advances_js,
+    derive,
+    kerning_pairs,
+    main,
+)
 
 UNTOUCHED_TABLES = ("GSUB", "LTSH", "OS/2", "cvt ", "fpgm", "gasp", "glyf", "hdmx", "hhea", "hmtx", "loca")
 SEAM_LEFT = {"space", "uni00A0", "hyphen", "endash", "emdash", "ellipsis"}
@@ -75,5 +86,56 @@ def test_the_family_takes_the_name_the_stylesheet_already_uses(derived):
 
 def test_the_cli_writes_the_derived_face(tmp_path, derived):
     out = tmp_path / "face.ttf"
-    main(["--source", ORIGINAL_FONT_FILE, "--output", str(out)])
+    main(["--source", ORIGINAL_FONT_FILE, "--output", str(out), "--advances", str(tmp_path / "advances.js")])
     assert kerning_pairs(TTFont(out)) == kerning_pairs(derived)
+
+
+# --- The advance table (site/js/subtitle_advances.js) ---
+# Where a subtitle's lines break is chosen from these numbers on the page and
+# in the burn alike (site/js/balance_lines.js), so they must be the face's own.
+
+
+def test_the_shipped_advance_table_is_what_the_tool_writes_from_the_shipped_face(shipped):
+    assert Path(ADVANCES_FILE).read_text(encoding="utf-8") == advances_js(advance_table(shipped))
+
+
+def test_the_advance_table_is_the_faces_own_widths(shipped):
+    table = advance_table(shipped)
+    cmap, hmtx = shipped.getBestCmap(), shipped["hmtx"]
+    assert table["unitsPerEm"] == shipped["head"].unitsPerEm
+    assert table["space"] == hmtx[cmap[ord(" ")]][0]
+    for ch in "аїґЯ,.–—«»’A1":
+        assert table["glyphs"][ch] == hmtx[cmap[ord(ch)]][0], ch
+
+
+def test_the_advance_table_holds_no_space():
+    """A line is split into words on its spaces, so none is ever looked up;
+    one in the table would only say the face has a width for it."""
+    glyphs = advance_table(TTFont(DEFAULT_FONT_FILE))["glyphs"]
+    assert not [ch for ch in glyphs if ch.isspace() or ord(ch) < 33]
+    assert len(glyphs) > 600
+
+
+def test_the_table_is_written_as_the_repo_writes_text():
+    """A character a reader can see as itself, so the file can be read and
+    searched; one nobody can see as an escape, which a text-hygiene pass would
+    otherwise fold or delete (tests/test_spa_no_escaped_visible_text.py and
+    tests/test_text_hygiene.py hold the whole app to the same two rules)."""
+    soft_hyphen, acute = "\u00ad", "\u0301"
+    text = advances_js({"unitsPerEm": 1000, "space": 243, "glyphs": {"я": 500, soft_hyphen: 0, acute: 0, '"': 380}})
+    assert '"я":500' in text
+    assert '"\\u00ad":0' in text and soft_hyphen not in text
+    assert '"\\u0301":0' in text and acute not in text
+    assert '"\\"":380' in text
+
+
+def test_the_written_table_reads_back_as_the_table(shipped):
+    table = advance_table(shipped)
+    literal = advances_js(table).split("var SUBTITLE_ADVANCES = ", 1)[1].split(";\n", 1)[0]
+    assert json.loads(literal) == table
+
+
+def test_the_cli_writes_the_advance_table_of_the_face_it_derived(tmp_path, derived):
+    table = tmp_path / "advances.js"
+    main(["--source", ORIGINAL_FONT_FILE, "--output", str(tmp_path / "face.ttf"), "--advances", str(table)])
+    assert table.read_text(encoding="utf-8") == advances_js(advance_table(derived))

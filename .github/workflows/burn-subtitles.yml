@@ -116,6 +116,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Where a cue's lines break is chosen by the page's own module
+      # (site/js/balance_lines.js), which the renderer runs under node and
+      # stops without. The same node the JS tests run on (ci.yml).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
       # Deliberately unnamed: the SPA progress model keys off the named steps
       # below, so nothing named may sit between them.
       - uses: actions/cache@v6

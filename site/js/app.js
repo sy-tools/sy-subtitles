@@ -2310,8 +2310,12 @@ function showPreview(talkId, videoSlug, watch) {
         // change is px→px and the CSS height transition eases it (interpolating
         // to/from `auto` is impossible). Measure natural height, then pin it.
         // Laid out from the burner's words, so lines break only where the
-        // burned video's will (fillFullscreenSubtitle, js/burn_video.js).
+        // burned video's will (fillFullscreenSubtitle, js/burn_video.js), and
+        // then set even by the module the burn sets its own with. Filled anew
+        // on every change of the text box (`box` above), so a break set for
+        // one width never outlives it.
         fillFullscreenSubtitle(overlayEl, text);
+        BalanceLines.balanceSubtitle(overlayEl);
         overlayEl.style.removeProperty('height');
         if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
       } else {
