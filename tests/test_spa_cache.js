@@ -1243,7 +1243,7 @@ describe('Add Talk: buildMetaYaml', () => {
   it('includes location and amruta_url', () => {
     var yaml = buildMetaYaml({ title: 'T', date: '2001-01-01', location: 'Mumbai', url: 'https://amruta.org/test' });
     assert.ok(yaml.includes("location: 'Mumbai'"));
-    assert.ok(yaml.includes('amruta_url: https://amruta.org/test'));
+    assert.ok(yaml.includes("amruta_url: 'https://amruta.org/test'"));
   });
 
   it('includes videos', () => {
@@ -1716,7 +1716,7 @@ describe('Add Talk: real amruta.org page parsing', () => {
     assert.ok(yaml.includes("title: 'Sahasrara Puja: How it was decided'"));
     assert.ok(yaml.includes("date: '1988-05-08'"));
     assert.ok(yaml.includes("location: 'Fregene (Italy)'"));
-    assert.ok(yaml.includes('amruta_url: https://www.amruta.org/'));
+    assert.ok(yaml.includes("amruta_url: 'https://www.amruta.org/"));
     assert.ok(yaml.includes('language: en'));
     assert.ok(yaml.includes('videos:'));
     assert.ok(yaml.includes('- slug: Sahasrara-Puja'));

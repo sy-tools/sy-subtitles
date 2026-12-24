@@ -44,6 +44,7 @@ function deriveRepo(hostname, pathname, search) {
     }
   } catch (e) {}
 })();
+var openedWith = { hash: location.hash, referrer: document.referrer };
 var REPO = deriveRepo();
 function getBranchFromURL() {
   var params = new URLSearchParams(location.search);
@@ -156,7 +157,9 @@ var SPA = {};
 
 // ----- Styled confirm dialog + toast (instead of native confirm()/alert()) -----
 SPA.confirm = function(opts) {
-  // opts = { title, body, confirmLabel, cancelLabel, danger, singleButton }
+  // opts = { title, body, confirmLabel, cancelLabel, danger, singleButton, armAfter }
+  // armAfter: ms before it can be confirmed, so the click or key that raised it
+  // (or a page laid over the app) cannot also answer it.
   // singleButton hides Cancel (an informational dialog with no "reject" branch).
   // Test hook, never set in production: window.__spa_auto_info_confirm
   // auto-resolves singleButton dialogs so Playwright stubs for window.open keep
@@ -228,7 +231,7 @@ SPA.confirm = function(opts) {
     }
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); close(false); }
-      if (e.key === 'Enter')  { e.preventDefault(); close(true); }
+      if (e.key === 'Enter')  { e.preventDefault(); if (!okBtn.disabled) close(true); }
     }
     backdrop.addEventListener('click', function(e) {
       if (e.target === backdrop && !opts.singleButton) close(false);
@@ -237,7 +240,18 @@ SPA.confirm = function(opts) {
     if (cancelBtn) cancelBtn.addEventListener('click', function() { close(false); });
     okBtn.addEventListener('click', function() { close(true); });
     document.addEventListener('keydown', onKey, true);
-    setTimeout(function() { okBtn.focus(); }, 20);
+    if (opts.armAfter) {
+      okBtn.disabled = true;
+      modal.tabIndex = -1;
+      modal.focus();
+      setTimeout(function() {
+        okBtn.disabled = false;
+        // The reader is still at the top of a dialog taller than the screen.
+        if (document.activeElement === modal) okBtn.focus({ preventScroll: true });
+      }, opts.armAfter);
+    } else {
+      setTimeout(function() { okBtn.focus(); }, 20);
+    }
   });
 };
 
@@ -7380,6 +7394,7 @@ function showAddTalk(hash) {
   }
 
   var data = parsed.data;
+  addTalkFromLink = !isBookmarkHandOver(location.hash, openedWith);
   document.getElementById('add-form').style.display = 'block';
   if (data.t) document.getElementById('add-title').value = data.t;
   if (data.d) document.getElementById('add-date').value = data.d;
@@ -7552,6 +7567,8 @@ function updateAddPreview() {
   // The YAML submit sends is this variable, never the preview's text: what is
   // on screen while a build has failed is a message, not a file.
   addTalkYaml = built.ok ? built.yaml : null;
+  addTalkLinks = [url];
+  videos.forEach(function(v) { addTalkLinks = addTalkLinks.concat(v.url || [], v.mediaUrls); });
   addTalkBlockedBy = built.ok ? null : t(built.badVideos.length ? 'add.video_url_unsupported' : 'add.video_title_no_slug');
   paintText(document.getElementById('add-preview'), built.ok ? built.yaml : t('add.preview_blocked'));
   addTalkDuplicate = manifest ? talkFromSameAmrutaPage(manifest.talks, url) : null;
@@ -7598,6 +7615,21 @@ var addTalkBlockedBy = null;
 // The talk the form's amruta.org page already has, as last found by updateAddPreview.
 var addTalkDuplicate = null;
 var addTalkIndexPending = false;
+// Whether something other than the bookmark filled the form: submit then asks first.
+var addTalkFromLink = false;
+// The page, videos and mirrors the form would add, readable: meta.yaml encodes them.
+var addTalkLinks = [];
+
+function confirmAddTalkFromLink() {
+  return SPA.confirm({
+    title: t('add.link_title'),
+    body: t('add.link_body').html('p') + '<ul>' + addTalkLinks.filter(Boolean).map(function(link) {
+      return '<li>' + esc(link) + '</li>';
+    }).join('') + '</ul>',
+    confirmLabel: t('add.submit'),
+    armAfter: 1000,
+  });
+}
 
 // === Add-talk progress (logic and view: js/add_progress.js) ===
 // One talk at a time. When to ask GitHub, and what, is createProgressPoller's;
@@ -7996,37 +8028,46 @@ SPA.submitAddTalk = function() {
   var talkId = date + '_' + slug;
   var filename = 'talks/' + talkId + '/meta.yaml';
 
+  // The PR merges by itself, so a link someone sent must not get there on one click.
+  if (addTalkFromLink) {
+    confirmAddTalkFromLink().then(function(ok) { if (ok) send(); });
+  } else {
+    send();
+  }
+  return false;
+
   // Branch + commit + PR in one click; new-talk.yml then picks the PR up
   // exactly as a hand-made one.
-  var info = { title: title, date: date, location: document.getElementById('add-location').value.trim() };
-  withBusyButton(document.getElementById('add-submit'), 'add-talk', function(step) {
-    showAddCreating(info, 'branch');
-    return submitFilesPr(API, token, {
-      branch: makeBranchName('add-talk/' + talkId, user.login),
-      base: BRANCH,
-      files: [{ path: filename, content: yaml }],
-      commitMessage: 'Add ' + title,
-      prTitle: 'Add ' + title,
-      prBody: addTalkPrBody(url, talkId, spaIndexUrl()),
-      // Safe from the first second: the gate stays red until new-talk.yml
-      // has set the talk up (the meta's new_talk_setup mark).
-      autoMerge: 'SQUASH',
-      onStep: function(name) { step(name); showAddCreating(info, name); }
-    }).then(function(pr) {
-      if (pr.autoMerge === false) console.warn('Auto-merge not enabled:', pr.autoMergeError);
-      var hash = progressHash(talkId, pr.number);
-      history.replaceState(null, '', hash);
-      updatePullBody(API, token, pr.number, addTalkPrBody(url, talkId, spaIndexUrl(), spaIndexUrl() + hash))
-        .catch(function(e) { console.warn('PR body not updated:', e && e.message); });
-      showAddProgress({ talkId: talkId, pr: pr.number },
-        Object.assign({ autoMergeRefused: pr.autoMerge === false }, info));
-    }).catch(function(e) {
-      stopAddProgress();
-      document.getElementById('add-form').style.display = 'block';
-      ghWriteError(e);
+  function send() {
+    var info = { title: title, date: date, location: document.getElementById('add-location').value.trim() };
+    withBusyButton(document.getElementById('add-submit'), 'add-talk', function(step) {
+      showAddCreating(info, 'branch');
+      return submitFilesPr(API, token, {
+        branch: makeBranchName('add-talk/' + talkId, user.login),
+        base: BRANCH,
+        files: [{ path: filename, content: yaml }],
+        commitMessage: 'Add ' + title,
+        prTitle: 'Add ' + title,
+        prBody: addTalkPrBody(url, talkId, spaIndexUrl()),
+        // Safe from the first second: the gate stays red until new-talk.yml
+        // has set the talk up (the meta's new_talk_setup mark).
+        autoMerge: 'SQUASH',
+        onStep: function(name) { step(name); showAddCreating(info, name); }
+      }).then(function(pr) {
+        if (pr.autoMerge === false) console.warn('Auto-merge not enabled:', pr.autoMergeError);
+        var hash = progressHash(talkId, pr.number);
+        history.replaceState(null, '', hash);
+        updatePullBody(API, token, pr.number, addTalkPrBody(url, talkId, spaIndexUrl(), spaIndexUrl() + hash))
+          .catch(function(e) { console.warn('PR body not updated:', e && e.message); });
+        showAddProgress({ talkId: talkId, pr: pr.number },
+          Object.assign({ autoMergeRefused: pr.autoMerge === false }, info));
+      }).catch(function(e) {
+        stopAddProgress();
+        document.getElementById('add-form').style.display = 'block';
+        ghWriteError(e);
+      });
     });
-  });
-  return false;
+  }
 };
 
 // === Theme: auto / dark / light ===

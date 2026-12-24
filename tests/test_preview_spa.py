@@ -5122,7 +5122,9 @@ class TestAddTalkForm:
             data["tx"] = transcript
         encoded = quote(json.dumps(data), safe="")
         sign_in_as_writer(page)
-        page.goto(f"{server}{SPA_URL}#/add?data={encoded}")
+        page.goto(
+            f"{server}{SPA_URL}#/add?data={encoded}", referer="https://www.amruta.org/"
+        )  # as the bookmark opens it
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_function("() => addTalkIndexPending === false")
 
@@ -5140,7 +5142,7 @@ class TestAddTalkForm:
         assert "date: '2020-05-05'" in yaml_text
         # Free-text scalars are single-quoted so a colon can't corrupt the YAML.
         assert "location: 'Test City'" in yaml_text
-        assert "amruta_url: https://www.amruta.org/" in yaml_text
+        assert "amruta_url: 'https://www.amruta.org/" in yaml_text
         assert "language: en" in yaml_text
         assert "videos:" in yaml_text
         # Link stored obfuscated as video_ref — no plaintext vimeo in the preview.
@@ -5445,7 +5447,9 @@ class TestBookmarkletExtraction:
             "tx": "Some transcript.",
         }
         sign_in_as_writer(page)
-        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.goto(
+            f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}", referer="https://www.amruta.org/"
+        )
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_function("() => addTalkIndexPending === false")
         meta = yaml.safe_load(page.locator("#add-preview").text_content())
@@ -5482,7 +5486,9 @@ class TestBookmarkletExtraction:
             "tx": "Some transcript.",
         }
         sign_in_as_writer(page)
-        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.goto(
+            f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}", referer="https://www.amruta.org/"
+        )
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_function("() => addTalkIndexPending === false")
         preview = page.locator("#add-preview")
@@ -5533,7 +5539,9 @@ class TestBookmarkletExtraction:
             "tx": "Some transcript.",
         }
         sign_in_as_writer(page)
-        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.goto(
+            f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}", referer="https://www.amruta.org/"
+        )
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_timeout(200)  # let updateAddPreview run
         meta = yaml.safe_load(page.locator("#add-preview").text_content())
@@ -5554,7 +5562,9 @@ class TestBookmarkletExtraction:
             "tx": "Some transcript.",
         }
         sign_in_as_writer(page)
-        page.goto(f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}")
+        page.goto(
+            f"{server}{SPA_URL}#/add?data={quote(json.dumps(payload), safe='')}", referer="https://www.amruta.org/"
+        )
         page.wait_for_selector("#add-form", state="visible", timeout=5000)
         page.wait_for_timeout(200)  # let updateAddPreview run
         title_error = page.locator("#add-videos .add-video-title-error")

@@ -10,9 +10,10 @@ between two real sites, and a loopback app is refused by Chromium outright.
 
 import json
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 import pytest
+import yaml
 
 pytestmark = pytest.mark.e2e
 
@@ -51,6 +52,15 @@ def context(browser):
         " localStorage.setItem('sy_gh_token', 'gho_e2e');"
         " localStorage.setItem('sy_gh_user', JSON.stringify({login: 'tester', avatar_url: 'icon.png'})); }"
     )
+    # First, so the specific one below wins: the made-up token must not reach
+    # GitHub, whose 401 signs the page out.
+    ctx.route(
+        "**/api.github.com/**",
+        lambda route: route.fulfill(
+            status=200, content_type="application/json", body=json.dumps({"sha": "x", "tree": [], "truncated": False})
+        ),
+    )
+    ctx.route("**/raw.githubusercontent.com/**", lambda route: route.fulfill(status=404, body=""))
     ctx.route(
         "**/api.github.com/repos/*/*",
         lambda route: route.fulfill(
@@ -89,6 +99,97 @@ def test_the_bookmark_on_a_talk_page_opens_the_add_form_filled_from_it(context):
     app.wait_for_selector("#add-form", state="visible")
     assert app.input_value("#add-title") == TALK_TITLE
     assert app.input_value("#add-url") == TALK_URL
+
+
+# Stands in for the GitHub writes: what submit would send.
+CAPTURE = """() => {
+  window._submitted = [];
+  submitFilesPr = (api, token, opts) => { window._submitted.push(opts); return new Promise(() => {}); };
+}"""
+MIRROR = "1Syntheticdriveid00abcdefghijklmn"
+
+
+def _ready_to_submit(app):
+    app.wait_for_selector("#add-form", state="visible")
+    app.wait_for_function("() => !document.getElementById('add-submit').disabled")
+    app.evaluate(CAPTURE)
+
+
+def _open_link(context, **extra):
+    video = {"p": "yt", "id": "AbCdEfGhIjK", "gd": [MIRROR], "l": "A <b>Puja</b>"}
+    data = {"t": TALK_TITLE, "d": "2020-05-05", "u": TALK_URL, "v": [video], "tx": "Text.", **extra}
+    app = context.new_page()
+    app.goto(f"{APP}index.html#/add?data={quote(json.dumps(data), safe='')}")
+    _ready_to_submit(app)
+    return app
+
+
+def test_a_form_the_bookmark_opened_is_sent_in_one_click(context):
+    app = _press_bookmark_on(context, TALK_URL)
+    app.wait_for_selector("#add-form", state="visible")
+    app.fill("#add-date", "2020-05-05")
+    _ready_to_submit(app)
+    app.click("#add-submit")
+    app.wait_for_function("() => window._submitted.length === 1")
+    assert app.locator(".sy-modal").count() == 0
+
+
+def test_a_form_any_other_link_opened_asks_first_and_shows_what_it_brings(context):
+    app = _open_link(context)
+    app.click("#add-submit")
+    modal = app.locator(".sy-modal")
+    modal.wait_for(state="visible")
+    text = modal.inner_text()
+    # The mirrors reach meta.yaml encoded, so nowhere else can a person read them.
+    for link in (TALK_URL, "https://www.youtube.com/watch?v=AbCdEfGhIjK", MIRROR):
+        assert link in text
+    assert app.evaluate("window._submitted.length") == 0
+    app.locator(".sy-modal-btn:not(.primary)").click()
+    modal.wait_for(state="detached")
+    assert app.evaluate("window._submitted.length") == 0
+
+    app.click("#add-submit")
+    app.locator(".sy-modal-btn.primary").click()  # waits until the button is enabled
+    app.wait_for_function("() => window._submitted.length === 1")
+
+
+def test_the_question_cannot_be_answered_by_the_click_that_raised_it(context):
+    """A page can sit over the app and collect a double click, or a held Enter."""
+    app = _open_link(context)
+    at_once = app.evaluate(
+        """() => {
+          document.getElementById('add-form').requestSubmit();
+          const ok = document.querySelector('.sy-modal-btn.primary');
+          ok.click();
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          return { disabled: ok.disabled, open: !!document.querySelector('.sy-modal') };
+        }"""
+    )
+    assert at_once == {"disabled": True, "open": True}
+    app.wait_for_function("() => !document.querySelector('.sy-modal-btn.primary').disabled")
+    assert app.evaluate("window._submitted.length") == 0
+    assert app.evaluate("document.activeElement === document.querySelector('.sy-modal-btn.primary')")
+
+
+def test_a_long_question_is_read_from_its_top(context):
+    videos = [{"p": "yt", "id": "AbCdEfGhIjK", "gd": [MIRROR, MIRROR], "l": f"Puja {i}"} for i in range(6)]
+    app = _open_link(context, v=videos)
+    app.set_viewport_size({"width": 375, "height": 667})
+    app.evaluate("document.getElementById('add-form').requestSubmit()")
+    app.wait_for_function("() => !document.querySelector('.sy-modal-btn.primary').disabled")
+    box = app.evaluate(
+        "(({scrollTop, scrollHeight, clientHeight}) => [scrollTop, scrollHeight > clientHeight])"
+        "(document.querySelector('.sy-modal'))"
+    )
+    assert box == [0, True]
+    app.locator(".sy-modal-btn.primary").click()
+    app.wait_for_function("() => window._submitted.length === 1")
+
+
+def test_a_link_cannot_add_a_line_to_meta_yaml(context):
+    app = _open_link(context, u=TALK_URL + "\u2028subtitle_omit: [a]")
+    meta = yaml.safe_load(app.locator("#add-preview").text_content())
+    assert "subtitle_omit" not in meta
 
 
 def test_the_bookmark_elsewhere_opens_the_app_saying_it_is_the_wrong_site(context):

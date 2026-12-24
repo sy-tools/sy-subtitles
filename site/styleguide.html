@@ -698,6 +698,15 @@ the add-talk progress page's) wears <code>.btn--busy</code> with <code>aria-disa
   <a href="#" class="pipe-run pipe-run--cancelled">cancelled</a>
 </div>
 
+<h3>Confirm dialog that arms late (<code>.sy-modal</code>, <code>armAfter</code>)</h3>
+<p>For a question a stray or stolen click must not answer: the confirm button stays disabled for a moment
+after the dialog opens. A list in the body wraps long links.</p>
+<div class="sy-modal" style="position:relative;max-width:440px">
+  <h3 class="sy-modal-title">Add the talk from this link?</h3>
+  <div class="sy-modal-body"><p>This is what will be added:</p><ul><li>https://www.amruta.org/2001/01/01/a-talk-with-a-rather-long-page-address-that-has-to-wrap/</li></ul></div>
+  <div class="sy-modal-actions"><button type="button" class="sy-modal-btn">Cancel</button><button type="button" class="sy-modal-btn primary" disabled>Create PR</button></div>
+</div>
+
 <h3>Run pipeline form (<code>.pipe-form</code>)</h3>
 <p>Drawn inside the confirm dialog from the workflow's own <code>workflow_dispatch.inputs</code>
 (<code>pipelineFormHtml</code>): a boolean is a checkbox, a choice a select, anything else a text field.

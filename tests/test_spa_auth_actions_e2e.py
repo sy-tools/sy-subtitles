@@ -709,7 +709,7 @@ def test_add_talk_creates_pr_when_signed_in(server, browser):
 
     pg.route("**/api.github.com/graphql", automerge)
     payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/talk/"})
-    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}", referer="https://www.amruta.org/")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
     pg.click("#add-form button[type='submit']")
     pg.wait_for_function("() => location.hash === '#/add/progress/2002-02-02_Brand-New-Talk/9'", timeout=10000)
@@ -740,7 +740,7 @@ def test_add_talk_refuses_a_page_that_already_has_a_talk(server, browser):
     )
     same_page = "http://amruta.org/uk/2001/01/01/Test-Talk-London-2001/?lang=uk"
     payload = json.dumps({"t": "Another Title For It", "d": "2001-01-01", "u": same_page})
-    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}", referer="https://www.amruta.org/")
     pg.wait_for_selector("#add-duplicate", state="visible", timeout=10000)
 
     link = pg.locator("#add-duplicate a")
@@ -762,7 +762,7 @@ def test_add_talk_waits_for_the_index_before_it_can_submit(server, browser, inde
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED)
     pg.route("**/api.github.com/repos/**/git/trees/**", lambda r: held.append(r))
     payload = json.dumps({"t": "Brand New Talk", "d": "2002-02-02", "u": "https://www.amruta.org/2002/02/02/new/"})
-    pg.goto(f"{server}{SPA_URL}#/add?data={payload}")
+    pg.goto(f"{server}{SPA_URL}#/add?data={payload}", referer="https://www.amruta.org/")
     pg.wait_for_selector("#add-form", state="visible", timeout=10000)
     pg.wait_for_function("() => document.getElementById('add-preview').textContent.includes('Brand New Talk')")
 
