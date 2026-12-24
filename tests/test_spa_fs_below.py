@@ -298,9 +298,17 @@ _FULL_COUNT = """(scale) => {
 }"""
 
 
+# Text is drawn in the face a moment before the page hears that it landed, and
+# a count made between the two sets the fallback's words against cues laid out in
+# the face. The page asked for this promise first, so it has heard by then.
+_FACE_HEARD = """() => Promise.all(Array.from(document.fonts)
+    .filter(face => face.family.includes('SY Subtitle Serif')).map(face => face.loaded))"""
+
+
 @pytest.mark.parametrize(("vw", "vh"), [(1280, 800), (1600, 900), (844, 390)])
 def test_the_band_counts_the_lines_every_cue_laid_out_would(page, vw, vh):  # noqa: F811
     _enter_below(page, vw, vh)
+    page.evaluate(_FACE_HEARD)
     for scale in (0.5, 0.75, 0.9, 1, 1.1, 1.3, 1.7, 2.4, 3.2):
         got = page.evaluate(_FULL_COUNT, scale)
         assert got["band"] == got["full"], (scale, got)
