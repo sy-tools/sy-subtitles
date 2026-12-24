@@ -1372,11 +1372,10 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
     draw();
     window.addEventListener('resize', draw);
     el.closest('details').addEventListener('toggle', draw);
-    // The face's own arrival, not document.fonts.ready: `load` waits for the
-    // file, so this comes with it or within a few frames, while WebKit settles
-    // `ready` only later — and a link to a section is followed for the last
-    // time at `load` (js/styleguide_nav.js).
-    document.fonts.load('1em ' + getComputedStyle(el).fontFamily).then(draw, function () {});
+    // `load` waits for the face, and a link to a section is followed for the
+    // last time there, by a handler added after this one (js/styleguide_nav.js).
+    // A promise of the face can settle later, with the link already followed.
+    window.addEventListener('load', draw);
   }
 
   // Held at two lines of its own letters, as layoutEmbeddedBlock would hold a

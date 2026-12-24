@@ -44,11 +44,12 @@ LANDED = """(id) => {
   return top >= bar && top - bar <= 16;
 }"""
 
-# From `load` on, the sections in which an example's nodes were replaced. The
-# script also reaches the phone frames and the tab's first, empty page, which
-# hold no catalog.
+# Once the page's own `load` handlers are through, the last of which follows the
+# link, the sections in which an example's nodes were replaced. Asked for at
+# DOMContentLoaded, to come after them. The script also reaches the phone frames
+# and the tab's first, empty page, which hold no catalog.
 WATCH_WHAT_IS_DRAWN_AFTER_LOAD = """
-addEventListener('load', () => {
+addEventListener('DOMContentLoaded', () => addEventListener('load', () => {
   const catalog = document.querySelector('.sg-main');
   if (!catalog) return;
   const sections = new Set();
@@ -56,8 +57,10 @@ addEventListener('load', () => {
   const seen = new MutationObserver(note);
   seen.observe(catalog, {childList: true, subtree: true});
   window.drawnAfterLoad = () => { note(seen.takeRecords()); return [...sections]; };
-}, {once: true});
+}, {once: true}), {once: true});
 """
+FRAMES_IN = """() => [...document.querySelectorAll('iframe')]
+  .every((f) => f.contentDocument && f.contentDocument.readyState === 'complete')"""
 # Whatever waits on the fonts has run two frames after they are all in.
 DRAWN_AFTER_LOAD = """async () => {
   await document.fonts.ready;
@@ -119,18 +122,30 @@ def test_a_link_to_a_section_lands_on_it_and_lights_its_entry(desktop, server): 
         pg.wait_for_function("() => (document.querySelector('#sg-toc a[aria-current]') || {}).hash === '#export-menu'")
 
 
-def test_no_example_is_drawn_again_once_the_page_has_loaded(desktop, server):  # noqa: F811
+@pytest.mark.parametrize("face_comes_last", [False, True])
+def test_no_example_is_drawn_again_once_the_page_has_loaded(desktop, server, face_comes_last):  # noqa: F811
     """A link is followed for the last time at `load`, so that is when every example has to be in.
 
-    WebKit settles `document.fonts.ready` only after `load`. An example that
-    draws itself again from there replaces its nodes under a link already
-    followed, and the linked section then ends up four pixels off about one
-    visit in four: the phone frames are still being measured, and WebKit
+    A promise of the subtitle face settles after `load` where the face is the
+    last to come, and WebKit settles `document.fonts.ready` later still. An
+    example that draws itself again from there replaces its nodes under a link
+    already followed, and the linked section then ends up four pixels off about
+    one visit in four: the phone frames are still being measured, and WebKit
     stops holding the page to them.
     """
+    held = []
     desktop.add_init_script(WATCH_WHAT_IS_DRAWN_AFTER_LOAD)
-    with _catalog(desktop, server) as pg:
-        drawn = pg.evaluate(DRAWN_AFTER_LOAD)
+    if face_comes_last:
+        desktop.route("**/fonts/SYSubtitleSerif-Regular.ttf", lambda route: held.append(route))
+    pg = desktop.new_page()
+    pg.goto(f"{server}/styleguide.html", wait_until="domcontentloaded")
+    if face_comes_last:
+        pg.wait_for_function(FRAMES_IN)
+        assert held, "the catalog's examples must have asked for the subtitle face"
+        for route in held:
+            route.continue_()
+    pg.wait_for_function(READY)
+    drawn = pg.evaluate(DRAWN_AFTER_LOAD)
     assert drawn == [], f"drawn again after the page had loaded: {drawn}"
 
 
