@@ -1393,7 +1393,10 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
   draw();
   window.addEventListener('resize', draw);
   set.closest('details').addEventListener('toggle', draw);
-  document.fonts.ready.then(draw);
+  // The face's own arrival, which the page's `load` waits for. WebKit settles
+  // document.fonts.ready only after `load`, and by then a link to a section
+  // has been followed for the last time (js/styleguide_nav.js).
+  document.fonts.load('1em ' + getComputedStyle(set).fontFamily).then(draw, function () {});
 })();
 </script>
 <script src="js/styleguide_nav.js"></script>
