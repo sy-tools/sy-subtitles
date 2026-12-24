@@ -736,8 +736,10 @@ class TestPreviewView:
             "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
         page.set_viewport_size({"width": 390, "height": 844})
-        # Not a fixed sleep: the repin waits for the next animation frame, and
-        # Linux WebKit as an iPhone has held frames back for most of a second.
+        # Not a fixed sleep: the repin waits for the next animation frame. And
+        # not the five seconds most waits here take: Linux WebKit as an iPhone
+        # holds frames back after this resize, for longer than that on a
+        # runner with no compiled shaders yet.
         page.wait_for_function(
             """() => {
             const ov = document.getElementById('subtitle-overlay');
@@ -748,7 +750,6 @@ class TestPreviewView:
             ov.style.setProperty('height', held, priority);
             return Math.abs(parseFloat(held) - natural) <= 1;
         }""",
-            timeout=5000,
         )
         got = page.evaluate("""() => {
             const ov = document.getElementById('subtitle-overlay');
