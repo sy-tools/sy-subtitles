@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import E2E_BROWSER
 from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     SAMPLE_META,
     SpaServer,
@@ -396,7 +397,7 @@ class TestServiceWorkerOffline(_OwnOrigin):
         # detect offline and fall back to its localStorage manifest + show the
         # offline badge, instead of being fooled by a cached 200 (the shadowing the
         # earlier network-first behaviour caused). Even a pre-seeded cache entry is
-        # bypassed: network-only never consults the cache.
+        # bypassed: a network-only request never reaches the worker's cache.
         _register_sw(page, server)
         api = "https://api.github.com/git/trees/main?recursive=1"
         page.evaluate(
@@ -404,6 +405,9 @@ class TestServiceWorkerOffline(_OwnOrigin):
             " await c.put(u, new Response('SHOULD-NOT-BE-SERVED', {status: 200})); }",
             api,
         )
+        # The worker leaves the request to the page, whose mock answers even
+        # with the network gone.
+        page.unroute("**/api.github.com/**")
         self._go_offline(page)
         try:
             outcome = page.evaluate(
@@ -688,3 +692,29 @@ class TestServiceWorkerShellVersions(_OwnOrigin):
             ".filter((u) => /\\/(index\\.html)?(\\?.*)?$/.test(new URL(u).pathname + new URL(u).search))"
         )
         assert sorted(pages) == [f"{server}/", f"{server}/index.html"]
+
+
+@pytest.mark.skipif(E2E_BROWSER != "firefox", reason="only Firefox cuts a relayed body when it stops the worker")
+def test_a_download_outlives_the_idle_worker(spa_path, browser):  # noqa: F811
+    # Firefox stops a worker 30 s after its last event, and what that worker
+    # relays is cut with it; the prefs bring those 30 s down to one. The file is
+    # network-only by its name, as a render's download is by its host.
+    idle_ms = 1000
+    body = b'{"shell": "0123456789ab"}'
+    origin = SpaServer(spa_path)
+    origin.deploy("0123456789ab", {"/version.json": body})
+    origin.slow_body("/version.json", 4 * idle_ms / 1000)
+    impatient = browser.browser_type.launch(
+        firefox_user_prefs={
+            "dom.serviceWorkers.idle_timeout": idle_ms,
+            "dom.serviceWorkers.idle_extended_timeout": idle_ms,
+        }
+    )
+    try:
+        page = impatient.new_context(service_workers="allow").new_page()
+        _register_sw(page, origin.url)
+        got = page.evaluate("() => fetch('version.json').then((r) => r.text()).catch((e) => String(e))")
+        assert got == body.decode(), f"the download was cut: {got}"
+    finally:
+        impatient.close()
+        origin.down()

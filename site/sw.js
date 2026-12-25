@@ -333,10 +333,12 @@ self.addEventListener('fetch', function(e) {
   // Not calling respondWith hands the request back to the browser untouched.
   if (bypassesWorker(e.request.destination, e.request.headers.get('Range'))) return;
   var strategy = pickStrategy(e.request.url);
+  // Left to the browser too, never relayed as respondWith(fetch()): Firefox
+  // stops an idle worker after 30 s and cuts whatever body it is relaying, so
+  // a burned video's download died there with "Error in input stream".
+  if (strategy === 'network-only') return;
   if (strategy === 'cache-first') {
     e.respondWith(cacheFirst(e.request));
-  } else if (strategy === 'network-only') {
-    e.respondWith(fetch(e.request));
   } else {
     e.respondWith(networkFirst(e));
   }

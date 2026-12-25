@@ -248,6 +248,53 @@ describe('bypassesWorker — media is left to the browser', () => {
   });
 });
 
+describe('network-only requests never pass through the worker', () => {
+  // Firefox stops an idle worker about 30 s after its last event, and a body
+  // relayed by respondWith(fetch()) is cut with it: "Error in input stream" in
+  // the middle of a video download.
+  const vm = require('node:vm');
+
+  function answeredByWorker(url) {
+    const listeners = {};
+    const pending = new Promise(() => {});
+    const sandbox = {
+      URL,
+      console,
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      fetch: () => pending,
+      caches: { match: () => pending, open: () => pending },
+      self: {
+        location: { href: 'https://sy-tools.github.io/sy-subtitles/sw.js' },
+        addEventListener: (type, fn) => { listeners[type] = fn; },
+      },
+    };
+    vm.createContext(sandbox);
+    const site = path.join(__dirname, '..', 'site');
+    const run = (file) => vm.runInContext(fs.readFileSync(path.join(site, file), 'utf8'), sandbox);
+    sandbox.importScripts = (file) => run(file.split('?')[0]);
+    run('sw.js');
+    let answered = false;
+    listeners.fetch({
+      request: { url, destination: '', mode: 'cors', headers: { get: () => null } },
+      respondWith: () => { answered = true; },
+      waitUntil: () => {},
+    });
+    return answered;
+  }
+
+  it('leaves the API, a render download included, to the browser', () => {
+    assert.strictEqual(answeredByWorker('https://api.github.com/repos/o/r/actions/artifacts/1/zip'), false);
+    assert.strictEqual(answeredByWorker('https://www.youtube.com/iframe_api'), false);
+    assert.strictEqual(answeredByWorker('https://sy-tools.github.io/sy-subtitles/version.json?t=1'), false);
+  });
+
+  it('still answers what it may cache', () => {
+    assert.strictEqual(answeredByWorker('https://sy-tools.github.io/sy-subtitles/js/app.js'), true);
+    assert.strictEqual(answeredByWorker('https://sy-tools.github.io/sy-subtitles/icon.png'), true);
+  });
+});
+
 describe('YouTube player hosts — network-only', () => {
   // The IFrame API is a loader that pulls a versioned player script it names
   // itself; a cached copy would pin an old one, and a stale API breaks
