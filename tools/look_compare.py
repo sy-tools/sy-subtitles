@@ -22,7 +22,6 @@ import http.server
 import io
 import itertools
 import json
-import math
 import multiprocessing
 import subprocess
 import sys
@@ -149,17 +148,26 @@ def _at_rest(picture: bytes, shot: Shot) -> bytes:
     raise Restless
 
 
+def _by(side: str, do: Callable, *args):
+    """Does it, and what fails says which side it was."""
+    try:
+        return do(*args)
+    except (BrowserError, Restless) as error:
+        error.add_note(f"{side} the change")
+        raise
+
+
 def apart(
     was: Shot | None, now: Shot | None, until_ready: Callable[[], None] = lambda: None
 ) -> tuple[bytes | None, bytes | None] | None:
     """One picture as each side takes it, or None where they agree."""
-    before, after = was and was(), now and now()
+    before, after = was and _by("before", was), now and _by("after", now)
     if before is None or after is None:
         return before, after
     if not difference(before, after):
         return None
     until_ready()
-    before, after = _at_rest(before, was), _at_rest(after, now)
+    before, after = _by("before", _at_rest, before, was), _by("after", _at_rest, after, now)
     return (before, after) if difference(before, after) else None
 
 
@@ -323,6 +331,50 @@ SELECTS_IN_THEIR_FONT = """() => {
     style.display = display;
   }
 }"""
+# Where to scroll to for every row of the page to be in some picture: a window at a
+# time, or less where the bars that stay in it would hide a row both before and after.
+# One that sticks hides nothing while it is where it belongs on the page.
+PLACES = """(least) => {
+  const kind = (el) => getComputedStyle(el).position;
+  const bars = [...document.querySelectorAll('body *')].filter((el) => ['fixed', 'sticky'].includes(kind(el))
+    && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
+  const go = (top) => scrollTo({ top, behavior: 'instant' });
+  go(0);
+  const sticky = bars.filter((el) => kind(el) === 'sticky').map((el) => [el, el.style.position]);
+  sticky.forEach(([el]) => { el.style.position = 'static'; });
+  const homes = new Map(sticky.map(([el]) => [el, el.getBoundingClientRect().top]));
+  sticky.forEach(([el, own]) => { el.style.position = own; });
+  const shown = (at) => {
+    go(at);
+    const over = bars.map((el) => [el, el.getBoundingClientRect()])
+      .filter(([el, { top }]) => !homes.has(el) || Math.abs(at + top - homes.get(el)) > 0.5)
+      .map(([, box]) => box).sort((one, two) => one.top - two.top);
+    const rows = [];
+    let from = 0;
+    for (const { top, bottom } of [...over, { top: innerHeight }]) {
+      if (top > from) rows.push([at + from, at + top]);
+      from = Math.max(from, bottom);
+    }
+    return rows;
+  };
+  const last = document.documentElement.scrollHeight - innerHeight;
+  const places = [0];
+  let at = 0, step = innerHeight, seen = Math.max(0, ...shown(0).map(([, end]) => end));
+  while (at < last) {
+    const next = Math.min(at + step, last);
+    let reached = seen, isWhole = true;
+    for (const [start, end] of shown(next)) {
+      isWhole &&= start <= reached;
+      reached = Math.max(reached, end);
+    }
+    if (!isWhole && step > least) { step >>= 1; continue; }
+    if (reached > seen) places.push(next);
+    [at, seen] = [next, reached];
+  }
+  return places;
+}"""
+# Pixels. Through a smaller gap than this nobody reads a line.
+LEAST_STEP = 16
 # Fullscreen fades three seconds after the last touch, whether it has been shot
 # by then or not. So a timer of two or more never rings.
 LATER_MS = 2000
@@ -374,12 +426,9 @@ def _shots(page: Page, screen: Screen) -> dict[str, Shot]:
             f"{screen.name}: {part.get_attribute('id')}": functools.partial(_in_the_corner, page, part)
             for part in parts
         }
-    height, window = page.evaluate("[document.documentElement.scrollHeight, innerHeight]")
-    # Half a window at a time: the bars that stay at its top hide up to two fifths.
-    step = window // 2
-    further = 0 if screen.long else math.ceil((height - window) / step)
-    names = [screen.name, *(f"{screen.name}, part {n}" for n in range(2, further + 2))]
-    return {name: functools.partial(_further_down, page, n * step) for n, name in enumerate(names)}
+    places = [0] if screen.long else page.evaluate(PLACES, LEAST_STEP)
+    names = [screen.name, *(f"{screen.name}, part {n}" for n in range(2, len(places) + 1))]
+    return {name: functools.partial(_further_down, page, top) for name, top in zip(names, places, strict=True)}
 
 
 def _further_down(page: Page, top: int) -> bytes:
@@ -418,7 +467,11 @@ def compare_screen(
     """Twice, if it fails: now and then a loaded machine does not answer in time."""
     once = functools.partial(_compare_once, browser, github, before, after, screen, size, theme)
     look = once(is_last=False)
-    return once(is_last=True) if look.failures else look
+    if not look.failures:
+        return look
+    # Or a machine that needs it every time would look like a sound one.
+    print(*(f"Once more: {failure}" for failure in look.failures), sep="\n", file=sys.stderr, flush=True)
+    return once(is_last=True)
 
 
 def _compare_once(
@@ -427,14 +480,15 @@ def _compare_once(
     look = Look(browser.browser_type.name)
     side = functools.partial(opened, browser, github, screen=screen, size=size, theme=theme)
 
-    def failed(name: str, why: str) -> None:
-        look.failures.append(f"{name}, {size}, {theme}: {why}")
+    def failed(name: str, error: Exception, why: str) -> None:
+        where = ", ".join([name, size, theme, *getattr(error, "__notes__", [])])
+        look.failures.append(f"{where}: {why}")
 
     try:
         with contextlib.ExitStack() as tabs:
-            now = tabs.enter_context(side(base=after))
+            now = _by("after", tabs.enter_context, side(base=after))
             try:
-                was = tabs.enter_context(side(base=before))
+                was = _by("before", tabs.enter_context, side(base=before))
             except Unreachable:
                 if not is_last:
                     raise
@@ -453,10 +507,10 @@ def _compare_once(
                 try:
                     found = apart(was.get(name), now.get(name), until_ready)
                     look.changes += [Change(name, size, theme, *found)] if found else []
-                except Restless:
-                    failed(name, "never the same twice")
+                except Restless as error:
+                    failed(name, error, "never the same twice")
     except BrowserError as error:
-        failed(screen.name, error.message.splitlines()[0])
+        failed(screen.name, error, error.message.splitlines()[0])
     return look
 
 

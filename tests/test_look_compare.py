@@ -118,8 +118,8 @@ def compared(monkeypatch):
             side = {"before": before, "after": after}[base]
             if isinstance(side, Iterator):
                 side = next(side)
-            if isinstance(side, Exception):
-                raise side
+            if isinstance(side, BrowserError):
+                raise type(side)(side.message)
             yield {"list": side, "list, part 2": shots(RIGHT)}
 
         monkeypatch.setattr(look_compare, "opened", opened)
@@ -136,7 +136,8 @@ def test_what_differs_on_a_screen_is_told_and_what_does_not_is_only_counted(comp
 
 
 def test_a_picture_that_is_never_the_same_twice_is_named_and_the_others_are_compared(compared):
-    assert compared(restless(), shots(THIRD)) == (2, [], ["list, phone, dark: never the same twice"])
+    assert compared(restless(), shots(THIRD)) == (2, [], ["list, phone, dark, before the change: never the same twice"])
+    assert compared(shots(THIRD), restless()) == (2, [], ["list, phone, dark, after the change: never the same twice"])
 
 
 def test_a_screen_with_no_way_to_it_before_is_the_change_s_own(compared):
@@ -147,16 +148,19 @@ def test_a_screen_with_no_way_to_it_before_is_the_change_s_own(compared):
     )
 
 
+def late(message="Timeout 1ms exceeded.\nCall log"):
+    raise BrowserError(message)
+
+
 def test_but_not_one_that_was_reached_before_and_never_came_to_rest(compared):
-    assert compared(BrowserError("Timeout 1ms exceeded.\nCall log"), shots(RIGHT)) == (
-        0,
-        [],
-        ["list, phone, dark: Timeout 1ms exceeded."],
-    )
+    named = ["list, phone, dark, before the change: Timeout 1ms exceeded."]
+    assert compared(BrowserError("Timeout 1ms exceeded.\nCall log"), shots(RIGHT)) == (0, [], named)
+    assert compared(late, shots(RIGHT)) == (1, [], named)
 
 
 def test_a_screen_the_change_leaves_no_way_to_is_named(compared):
-    assert compared(shots(RIGHT), Unreachable("no such button")) == (0, [], ["list, phone, dark: no such button"])
+    named = ["list, phone, dark, after the change: no such button"]
+    assert compared(shots(RIGHT), Unreachable("no such button")) == (0, [], named)
 
 
 @pytest.mark.parametrize("failure", [BrowserError("Timeout 1ms exceeded."), Unreachable("no such button")])
@@ -168,6 +172,13 @@ def test_what_fails_on_either_side_is_tried_once_more(compared, failure):
 
 def test_and_so_is_a_picture_that_is_never_the_same_twice(compared):
     assert compared(iter([restless(), shots(RIGHT)]), iter([shots(THIRD), shots(RIGHT)])) == (2, [], [])
+
+
+def test_a_second_try_is_told_of_or_a_machine_that_needs_many_would_look_well(compared, capsys):
+    compared(shots(RIGHT), iter([Unreachable("no such button"), shots(RIGHT)]))
+    assert capsys.readouterr().err == "Once more: list, phone, dark, after the change: no such button\n"
+    compared(shots(RIGHT), shots(RIGHT))
+    assert capsys.readouterr().err == ""
 
 
 def git(root, *args):

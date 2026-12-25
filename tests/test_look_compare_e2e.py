@@ -281,22 +281,29 @@ def test_a_section_can_be_shot_again_after_the_others(browser, content):
     assert differ(*shoot_twice(browser, content, catalog, "phone")) == []
 
 
-@pytest.mark.parametrize(("windows", "is_long", "parts"), [(1, False, 1), (2.2, False, 4), (3, False, 5), (3, True, 1)])
-def test_a_page_is_shot_to_its_end_and_nothing_of_it_is_left_out(browser, content, windows, is_long, parts):
+def tall_page(windows, bar):
+    """So many windows of rows, each of its own green, and a bar as high as so many
+    hundredths of a window that stays in it: at its top, or at its bottom if below
+    nought. How many rows there are, and the way to the page."""
+    rows = round(windows * 10) - 2 - abs(bar) // 10
+
     def reach(page):
         page.evaluate(
-            """(windows) => {
+            """([rows, bar]) => {
               // A page made shorter for a moment, were it only by a select put away, leaves its
               // end. Browsers put it back by what it is anchored to, but not every time.
               document.documentElement.style.overflowAnchor = 'none';
               document.body.style.cssText = 'margin: 0; padding: 0; background: none';
               const row = (n) => `<div style="height: 10vh; background: rgb(0, ${n}, 0)"></div>`;
+              const theBar = `<div style="height: ${Math.abs(bar)}vh; width: 100%; background: blue; z-index: 2;
+                position: ${bar < 100 ? 'sticky' : 'fixed'}; ${bar < 0 ? 'bottom' : 'top'}: 0"></div>`;
               document.body.innerHTML = '<select style="display: block; height: 20vh"></select>'
-                + '<div style="height: 40vh; position: sticky; top: 0; background: blue"></div>'
-                + Array.from({ length: windows * 10 - 6 }, (_, n) => row(n + 1)).join('');
+                + '<div style="position: fixed; inset: 0; z-index: 3; opacity: 0"></div>'
+                + `${bar > 0 ? theBar : ''}<main>${Array.from({ length: rows }, (_, n) => row(n + 1)).join('')}</main>`
+                + (bar < 0 ? theBar : '');
               // As an app does that draws what comes into sight a moment later.
-              const last = document.body.lastChild, { background } = last.style;
-              if (windows > 1) last.style.background = 'red';
+              const last = document.querySelector('main').lastChild, { background } = last.style;
+              if (document.body.scrollHeight > innerHeight) last.style.background = 'red';
               addEventListener('scroll', () => {
                 let frames = 8;
                 (function step() {
@@ -304,17 +311,45 @@ def test_a_page_is_shot_to_its_end_and_nothing_of_it_is_left_out(browser, conten
                   else last.style.background = scrollY ? background : 'red';
                 })();
               }); }""",
-            windows,
+            [rows, bar],
         )
 
+    return rows, reach
+
+
+@pytest.mark.parametrize(
+    ("windows", "bar", "is_long", "parts"),
+    [
+        (1, 40, False, 1),
+        (3, 0, False, 3),
+        (2.2, 40, False, 4),
+        (3, 40, False, 5),
+        (3, 40, True, 1),
+        pytest.param(2.2, 80, False, 11, id="a bar over most of the window"),
+        pytest.param(2.2, -40, False, 4, id="a bar at the bottom"),
+        pytest.param(3, 100, False, 1, id="a layer over all of it"),
+    ],
+)
+def test_a_page_is_shot_to_its_end_and_nothing_of_it_is_left_out(browser, content, windows, bar, is_long, parts):
+    rows, reach = tall_page(windows, bar)
     once, again = shoot_twice(browser, content, look_screens.Screen("page", "", reach, long=is_long))
-    assert list(once) == ["page", *(f"page, part {n}" for n in range(2, 6))][:parts]
+    assert list(once) == ["page", *(f"page, part {n}" for n in range(2, parts + 1))]
     assert differ(once, again) == []
     seen = set()
     for png in once.values():
         image = Image.open(io.BytesIO(png)).convert("RGB")
         seen |= {green for red, green, blue in map(image.getpixel, ((700, y) for y in range(900))) if not red + blue}
-    assert seen == set(range(1, 5 if is_long else round(windows * 10) - 5))
+    assert seen == set(range(1, 0 if bar == 100 else 5 if is_long else rows + 1))
+
+
+def test_a_bar_that_leaves_less_than_a_line_does_not_make_pictures_without_end(browser, content):
+    _, reach = tall_page(2.2, 99)
+    screen = look_screens.Screen("page", "", reach)
+    with (
+        look_compare.served(SITE) as base,
+        look_compare.opened(browser, look_compare.GitHub(content), base, screen, "desktop", "light") as shots,
+    ):
+        assert len(shots) < 100
 
 
 def test_and_as_wide_as_on_the_page(browser, content):
@@ -333,7 +368,7 @@ def test_and_as_wide_as_on_the_page(browser, content):
 def test_a_screen_that_is_not_reached_is_named_and_the_others_are_still_compared(content, copied_site):
     add_to(copied_site / "js" / "app.js", "\nSPA.confirm = undefined;")
     look = compare(SITE, copied_site, content, "dialog", "fullscreen")
-    assert [failure.split(":")[0] for failure in look.failures] == ["dialog, desktop, dark"]
+    assert [failure.split(":")[0] for failure in look.failures] == ["dialog, desktop, dark, after the change"]
     assert (look.pictures, look.changes) == (1, [])
 
 
