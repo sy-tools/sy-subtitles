@@ -99,7 +99,8 @@ def test_a_screen_that_never_comes_out_the_same_twice_is_no_difference():
 
 def test_two_that_differ_are_shot_again_only_when_both_are_ready():
     ready = []
-    assert apart(lambda: RIGHT if ready else OTHER, shots(RIGHT), lambda: ready.append(True)) is None
+    still_apart = apart(lambda: RIGHT if ready else OTHER, shots(RIGHT), lambda: ready.append(True))
+    assert still_apart is None
 
 
 def test_a_picture_only_one_side_has_is_a_difference():
