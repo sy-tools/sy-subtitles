@@ -150,20 +150,45 @@ def test_a_page_a_script_is_still_at_work_on_is_waited_for(browser, content):
         assert page.evaluate("document.body.style.width") == "0px"
 
 
+def with_a_late_font(page):
+    """The page's `added` brings one that is 300 ms on its way."""
+
+    def answer(route):
+        page.wait_for_timeout(300)
+        route.fulfill(path=SITE / "fonts" / "Inter-normal-latin.woff2")
+
+    page.route("**/own.woff2", answer)
+    page.evaluate("""() => {
+      window.added = (font) => { document.fonts.add(font); return font.load(); };
+      window.own = new FontFace('Own', 'url(own.woff2)');
+      // As it is in WebKit on a loaded machine, with a font still on its way.
+      Object.defineProperty(document.fonts, 'ready', { value: Promise.resolve() });
+    }""")
+
+
+def test_a_font_on_its_way_is_waited_for_and_what_a_script_does_once_it_came(browser, content):
+    context = look_compare._context(browser, look_compare.GitHub(content), "desktop", "light")
+    with look_compare.served(SITE) as base, closing(context):
+        page = context.new_page()
+        page.goto(f"{base}/styleguide.html")
+        with_a_late_font(page)
+        page.evaluate("""() => {
+          let frames = 5;
+          const step = () => { if (frames--) requestAnimationFrame(step); else document.body.style.width = '10px'; };
+          added(own).then(step);
+        }""")
+        page.wait_for_function(look_compare.SETTLED)
+        assert page.evaluate("[own.status, document.body.style.width]") == ["loaded", "10px"]
+
+
 def test_a_select_looks_the_same_whenever_its_font_comes(browser, content):
     """Laid out in other letters first, one in Chromium keeps their place for its text."""
 
     def reach(page, is_late):
-        def answer(route):
-            page.wait_for_timeout(300)
-            route.fulfill(path=SITE / "fonts" / "Inter-normal-latin.woff2")
-
-        page.route("**/own.woff2", answer)
+        with_a_late_font(page)
         page.evaluate(
             """async (isLate) => {
-              const added = (font) => { document.fonts.add(font); return font.load(); };
               await added(new FontFace('Tall', 'url(fonts/Inter-normal-latin.woff2)', { ascentOverride: '130%' }));
-              const own = new FontFace('Own', 'url(own.woff2)');
               if (!isLate) await added(own);
               document.body.innerHTML = '<select style="font: 14px Own, Tall"><option>Text</option></select>';
               document.body.offsetHeight;
@@ -306,10 +331,10 @@ def test_and_as_wide_as_on_the_page(browser, content):
 
 
 def test_a_screen_that_is_not_reached_is_named_and_the_others_are_still_compared(content, copied_site):
-    add_to(copied_site / "css" / "components.css", "#prefs-btn { display: none; }")
-    look = compare(SITE, copied_site, content, "preferences", "dialog")
-    assert [failure.split(":")[0] for failure in look.failures] == ["preferences, desktop, dark"]
-    assert [change.screen for change in look.changes] == ["dialog"]
+    add_to(copied_site / "js" / "app.js", "\nSPA.confirm = undefined;")
+    look = compare(SITE, copied_site, content, "dialog", "fullscreen")
+    assert [failure.split(":")[0] for failure in look.failures] == ["dialog, desktop, dark"]
+    assert (look.pictures, look.changes) == (1, [])
 
 
 def test_a_section_the_change_takes_away_is_told(browser, content, copied_site):

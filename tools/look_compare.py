@@ -292,24 +292,11 @@ IN_THE_CORNER = """(part) => {
   for (let at = part; at !== document.body; at = at.parentElement) at.style.zIndex = 2147483647;
   return { x: 0, y: 0, width: Math.floor(width) + 2 * margin, height: Math.floor(height) + 2 * margin };
 }"""
-# In Chromium the text of a select that was there before its font keeps the place it
-# had in the fallback, until the select is laid out anew. Once, and before the page
-# is scrolled: one that is shorter for a moment leaves its end.
-SELECTS_IN_THEIR_FONT = """() => document.fonts.ready.then(() => {
-  for (const { style, parentElement } of document.querySelectorAll('select')) {
-    const { display } = style;
-    style.display = 'none';
-    parentElement.offsetHeight;
-    style.display = display;
-  }
-  return true;
-})"""
 # Without these waits two shots of one and the same screen differ: in WebKit by a
 # font or a picture still on its way, or by what a script measures once the font
 # is there; in Firefox by a pixel up or down in what lies under a dialog still
 # fading in.
-SETTLED = """() => document.fonts.ready
-  .then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))))
+SETTLED = """() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))
   .then(() => Promise.all(document.getAnimations()
     .filter((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity)
     .map((a) => a.finished.catch(() => {}))))
@@ -318,11 +305,24 @@ SETTLED = """() => document.fonts.ready
     const changes = new MutationObserver(() => { still = 0; });
     changes.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
     requestAnimationFrame(function look() {
+      // Not `document.fonts.ready`: in WebKit it now and then comes before the last font.
+      if ([...document.fonts].some((font) => font.status === 'loading')) still = 0;
       if (++still < 10) return requestAnimationFrame(look);
       changes.disconnect();
       done(true);
     });
   }))"""
+# In Chromium the text of a select that was there before its font keeps the place it
+# had in the fallback, until the select is laid out anew. Once, and before the page
+# is scrolled: one that is shorter for a moment leaves its end.
+SELECTS_IN_THEIR_FONT = """() => {
+  for (const { style, parentElement } of document.querySelectorAll('select')) {
+    const { display } = style;
+    style.display = 'none';
+    parentElement.offsetHeight;
+    style.display = display;
+  }
+}"""
 # Fullscreen fades three seconds after the last touch, whether it has been shot
 # by then or not. So a timer of two or more never rings.
 LATER_MS = 2000
@@ -362,8 +362,8 @@ def opened(
             screen.reach(page)
         except BrowserError as error:
             raise Unreachable(error.message) from error
-        page.wait_for_function(SELECTS_IN_THEIR_FONT)
         page.wait_for_function(SETTLED)
+        page.evaluate(SELECTS_IN_THEIR_FONT)
         yield _shots(page, screen)
 
 
@@ -415,6 +415,15 @@ class Job:
 def compare_screen(
     browser: Browser, github: GitHub, before: str, after: str, screen: Screen, size: str, theme: str
 ) -> Look:
+    """Twice, if it fails: now and then a loaded machine does not answer in time."""
+    once = functools.partial(_compare_once, browser, github, before, after, screen, size, theme)
+    look = once(is_last=False)
+    return once(is_last=True) if look.failures else look
+
+
+def _compare_once(
+    browser: Browser, github: GitHub, before: str, after: str, screen: Screen, size: str, theme: str, is_last: bool
+) -> Look:
     look = Look(browser.browser_type.name)
     side = functools.partial(opened, browser, github, screen=screen, size=size, theme=theme)
 
@@ -427,6 +436,8 @@ def compare_screen(
             try:
                 was = tabs.enter_context(side(base=before))
             except Unreachable:
+                if not is_last:
+                    raise
                 # The screen is one the change brings, or has a new way to it.
                 was = {}
             # The other side is older: a timer may have rung there and not yet here.

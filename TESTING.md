@@ -94,7 +94,9 @@ Not shot, so "0 differ" says nothing of them:
   `tools/look_screens.py`;
 - a page whose fonts and pictures are still on their way, and the one a share
   link names before the app opens;
-- where in the style catalog a bar sticks.
+- where in the style catalog a bar sticks;
+- on a pull request, a shift of less than a pixel: Chromium on Linux rounds what
+  a Mac shows.
 
 `tests/test_look_compare_e2e.py` holds that every screen can still be reached on
 a desktop. A change that moves a button the tool presses fails there, and is

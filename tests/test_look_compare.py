@@ -11,6 +11,7 @@ import socket
 import struct
 import subprocess
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, call
 from urllib.parse import urlsplit
@@ -108,12 +109,15 @@ def test_a_picture_only_one_side_has_is_a_difference():
 
 @pytest.fixture
 def compared(monkeypatch):
-    """What is said of a screen each side of which comes out as told, or fails to."""
+    """What is said of a screen each side of which comes out as told, or fails to. An
+    iterator tells it for each time the side is opened."""
 
     def run(before, after):
         @contextlib.contextmanager
         def opened(_browser, _github, base, **_where):
             side = {"before": before, "after": after}[base]
+            if isinstance(side, Iterator):
+                side = next(side)
             if isinstance(side, Exception):
                 raise side
             yield {"list": side, "list, part 2": shots(RIGHT)}
@@ -127,7 +131,8 @@ def compared(monkeypatch):
 
 
 def test_what_differs_on_a_screen_is_told_and_what_does_not_is_only_counted(compared):
-    assert compared(shots(RIGHT), shots(OTHER)) == (2, [("list", "")], [])
+    once = iter([shots(RIGHT)]), iter([shots(OTHER)])
+    assert compared(*once) == (2, [("list", "")], [])
 
 
 def test_a_picture_that_is_never_the_same_twice_is_named_and_the_others_are_compared(compared):
@@ -152,6 +157,17 @@ def test_but_not_one_that_was_reached_before_and_never_came_to_rest(compared):
 
 def test_a_screen_the_change_leaves_no_way_to_is_named(compared):
     assert compared(shots(RIGHT), Unreachable("no such button")) == (0, [], ["list, phone, dark: no such button"])
+
+
+@pytest.mark.parametrize("failure", [BrowserError("Timeout 1ms exceeded."), Unreachable("no such button")])
+def test_what_fails_on_either_side_is_tried_once_more(compared, failure):
+    """Now and then a loaded machine does not answer in time."""
+    assert compared(iter([failure, shots(RIGHT)]), shots(RIGHT)) == (2, [], [])
+    assert compared(shots(RIGHT), iter([failure, shots(RIGHT)])) == (2, [], [])
+
+
+def test_and_so_is_a_picture_that_is_never_the_same_twice(compared):
+    assert compared(iter([restless(), shots(RIGHT)]), iter([shots(THIRD), shots(RIGHT)])) == (2, [], [])
 
 
 def git(root, *args):
