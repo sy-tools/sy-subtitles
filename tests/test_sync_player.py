@@ -633,7 +633,12 @@ class TestResumeFollow:
         assert not page.evaluate(in_view)
 
         # Resume Follow by playing the video — pause→play event resumes follow.
-        page.evaluate("window._vimeoPlayer.play()")
+        # With the scroll above told of by then, the row waits for the page to
+        # rest, and is brought back at the next time a playing video tells.
+        page.evaluate("""() => {
+            _vimeoPlayer.play();
+            setInterval(() => _vimeoPlayer._setTime(6.25), 100);
+        }""")
         page.wait_for_function(in_view, timeout=RENDER_WAIT_MS)
         assert not page.evaluate("SyncPlayer._isFollowPaused()")
 
