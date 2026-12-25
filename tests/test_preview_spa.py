@@ -10144,6 +10144,22 @@ class TestTypoHints:
 
         assert self._painted_words(page) == ["відрації"]
 
+    def test_a_line_captured_in_fullscreen_is_judged(self, server, page):
+        # Its list is hidden there, and nothing is drawn anew on the way out.
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        page.wait_for_selector("#mock-player", state="visible", timeout=10000)
+        _seek_with_srt(page, 2)
+        page.click('.preview-mode-toggle [data-mode="edit"]')
+        page.keyboard.press("f")
+        page.wait_for_selector("#view-preview.fs-mode")
+        page.keyboard.press("m")
+        page.wait_for_selector(".edit-item .edited", state="attached")
+        page.wait_for_timeout(600)
+        page.keyboard.press("f")
+        page.wait_for_selector(".edit-item .edited")
+
+        page.wait_for_function("() => typoPaintedSeq > 0", timeout=15000)
+
     def test_a_worker_already_stopped_cannot_stop_the_next_one(self, server, page):
         """Its script may be refused after it was stopped, and the event still comes."""
         self._open_editor_with_hints_on(page, server)

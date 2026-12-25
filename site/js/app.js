@@ -3886,7 +3886,7 @@ function scheduleTypoScan() {
     if (!typoWorker) {
       // A review left for another screen stays in the page. The worker asks for
       // this scan again once it is ready.
-      if (fields.some(function(el) { return el.getClientRects().length; })) startTypoWorker();
+      if (fields.some(function(el) { return el.closest('.view.active'); })) startTypoWorker();
       return;
     }
     typoSeq++;
