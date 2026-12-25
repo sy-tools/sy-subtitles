@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 30;
+var CACHE_VERSION = 31;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this
@@ -125,8 +125,8 @@ var SHELL_ASSETS = [
 // Scripts that load inside the typo-hints Worker rather than through a <script>
 // tag, so the shell lockstep above cannot see them. Left uncached, switching the
 // hints on while offline starts a worker whose script 404s and dies quietly.
-// The 9 MB dictionary is deliberately absent: the hints are opt-in, not boot.
-var WORKER_ASSETS = ['js/typo_worker.js', 'js/vendor/typo.js'];
+// The 2 MB dictionary is deliberately absent: the hints are opt-in, not boot.
+var WORKER_ASSETS = ['js/typo_worker.js', 'js/typo_dictionary.js'];
 
 self.addEventListener('install', function(e) {
   // Not gated on the precache: a single failed asset (a 404, a quota error, a
@@ -199,7 +199,8 @@ self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return k !== CACHE_NAME; })
+        // The other one that stays is the typo hints' (js/typo_worker.js).
+        keys.filter(function(k) { return k !== CACHE_NAME && k !== 'sy-typo-dictionary'; })
             .map(function(k) { return caches.delete(k); })
       );
     })
@@ -331,7 +332,7 @@ function cacheFirst(request) {
 
 self.addEventListener('fetch', function(e) {
   // Not calling respondWith hands the request back to the browser untouched.
-  if (bypassesWorker(e.request.destination, e.request.headers.get('Range'))) return;
+  if (bypassesWorker(e.request.url, e.request.destination, e.request.headers.get('Range'))) return;
   var strategy = pickStrategy(e.request.url);
   // Left to the browser too, never relayed as respondWith(fetch()): Firefox
   // stops an idle worker after 30 s and cuts whatever body it is relaying, so

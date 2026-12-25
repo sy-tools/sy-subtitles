@@ -1,8 +1,5 @@
-// The dictionary lives here, off the main thread.
-//
-// Parsing the Ukrainian hunspell dictionary costs ~4 seconds and ~290 MB —
-// four seconds of frozen editor on the main thread. The main thread terminates
-// the worker when the hints preference goes off; that gives the memory back.
+// The dictionary lives here, off the main thread, and so does the judging: a
+// whole talk at a time, while the user types.
 //
 // Protocol:
 //   in   { seq, texts }       every visible field, in order
@@ -17,11 +14,7 @@
 // `seq` is echoed back so the main thread can drop a reply that arrives after
 // the user has typed on — its offsets would no longer describe the screen.
 
-importScripts('vendor/typo.js', 'typo_hints.js');
-
-var dictionary = null;
-// Built by tools/build_wordlist.py.
-var ownWords = null;
+importScripts('typo_dictionary.js', 'typo_hints.js');
 
 var isKnown = null;
 
@@ -34,30 +27,63 @@ self.onmessage = function (e) {
   });
 };
 
-// A failed request must not be read as text: an error page parses into a
-// dictionary that knows nothing, and every Cyrillic word in the talk would then
-// be underlined — a confident, entirely wrong answer, which is worse than none.
-function fetchText(url, init) {
+// An error page read as the wordlist would know nothing, and the project's own
+// vocabulary would then be underlined all over the talk. A proxy's or a
+// sign-in's page is sent as a good answer.
+function fetchOk(url, init) {
   return fetch(url, init).then(function (r) {
-    if (!r.ok) throw new Error(r.status + ' ' + url);
-    return r.text();
+    if (!r.ok || /^text\/html/.test(r.headers.get('content-type'))) throw new Error(r.status + ' ' + url);
+    return r;
   });
 }
 
+// The version is the file's own (tools/build_typo_dictionary.js writes it here),
+// so a dictionary built anew is another address, and not the one kept.
+var DICTIONARY = '../dict/uk_UA.dawg?v=dbf51cae24ad';
+
+// Kept here, past the service worker (bypassesWorker, js/sw_routing.js). Firefox
+// stops that one 30 s into an answer, and the download it hands over with it: on
+// a slow link the dictionary would never come.
+var KEPT_IN = 'sy-typo-dictionary';
+
+function keptDictionary() {
+  return caches.open(KEPT_IN)
+    .then(function (cache) { return cache.match(DICTIONARY); })
+    .then(function (kept) { return kept.arrayBuffer(); })
+    .then(openDictionary);
+}
+
+function fetchedDictionary() {
+  // Asked only when none is kept. A page that came in its place may have allowed
+  // the browser to hold it, and would be given again.
+  return fetchOk(DICTIONARY, { cache: 'no-cache' }).then(function (r) { return r.arrayBuffer(); }).then(function (bytes) {
+    var dictionary = openDictionary(bytes);
+    keepDictionary(bytes);
+    return dictionary;
+  });
+}
+
+// Nobody waits for it, and where the browser will not keep it (a private window,
+// a full disk) the hints work all the same.
+function keepDictionary(bytes) {
+  Promise.resolve()
+    .then(function () { return caches.delete(KEPT_IN); })
+    .then(function () { return caches.open(KEPT_IN); })
+    .then(function (cache) { return cache.put(DICTIONARY, new Response(bytes)); })
+    .catch(function () {});
+}
+
 Promise.all([
-  // The dictionary never changes, so let the HTTP cache hold it: re-parsing is
-  // the expensive part, re-downloading 9 MB on every session would be worse.
-  fetchText('../dict/uk_UA.aff'),
-  fetchText('../dict/uk_UA.dic'),
+  // None kept, one of a format before, or no such storage at all: fetch it.
+  Promise.resolve().then(keptDictionary).catch(fetchedDictionary),
   // The wordlist grows with every talk added, and it is small — always
   // revalidate so a translator is not underlined for vocabulary the project
-  // has already accepted.
-  fetchText('../dict/words_uk.txt', { cache: 'no-cache' }),
+  // has already accepted. Built by tools/build_wordlist.py.
+  fetchOk('../dict/words_uk.txt', { cache: 'no-cache' }).then(function (r) { return r.text(); }),
 ])
   .then(function (parts) {
-    dictionary = new Typo('uk_UA', parts[0], parts[1], {});
-    ownWords = new Set(parts[2].split('\n').filter(Boolean));
-    isKnown = isKnownWith(ownWords, function (w) { return dictionary.check(w); });
+    var ownWords = new Set(parts[1].split('\n').filter(Boolean));
+    isKnown = isKnownWith(ownWords, parts[0].spells);
     self.postMessage({ ready: true });
   })
   .catch(function (err) {

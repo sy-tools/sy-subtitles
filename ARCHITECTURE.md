@@ -955,10 +955,22 @@ words. The wordlist needs nothing for it: the builder reads Ukrainian words
 only, so a Latin letter can never become vocabulary.
 
 - `site/dict/uk_UA.{aff,dic}` — vendored hunspell dictionary (MPL 1.1, `dict_uk`)
+- `site/dict/uk_UA.dawg` — the 3.5 million word forms that dictionary accepts, as
+  one graph of letters the page walks where it lies (`site/js/typo_dictionary.js`
+  has the format). The page used to expand the hunspell files itself, with the
+  vendored typo.js, for 2.5–4.5 s and 0.4–1.1 GB on every start.
+  `tools/build_typo_dictionary.js` does it once, ahead of time and with the same
+  typo.js, so which forms are words is still decided in one place;
+  `tests/test_typo_dictionary.js` rebuilds the file and compares the bytes
 - `site/dict/words_uk.txt` — only what that dictionary MISSES, built from the
-  talks and the glossary by `tools/build_wordlist.py`
-- `site/js/typo_worker.js` — holds both; parsing the dictionary costs ~4 s and
-  ~290 MB, so it runs off the main thread and only while the preference is on
+  talks and the glossary by `tools/build_wordlist.py`. It stays a file of its own:
+  it grows with every talk, and inside the graph each growth would send every
+  translator the whole dictionary again
+- `site/js/typo_worker.js` — holds both, off the main thread and only while the
+  preference is on. It keeps the dictionary itself, in a cache of its own that
+  outlives the service worker's versions, and the service worker lets that one
+  request through: Firefox stops a service worker 30 s into an answer, and a
+  download it hands over dies with it — on a slow link, every one of them
 - `site/js/typo_hints.js` — which words to flag (pure; twin of the tokenizer in
   `tools/build_wordlist.py`, pinned by `tests/fixtures/wordlist_normalization_cases.json`)
 

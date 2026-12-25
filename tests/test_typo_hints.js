@@ -1,12 +1,102 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const { findUnknownWords, isKnownWith } = require('../site/js/typo_hints');
+const { openDictionary } = require('../site/js/typo_dictionary');
+const { buildDictionary } = require('../tools/build_typo_dictionary');
 
 // The real composition, over a wordlist standing in for the shipped one and a
 // dictionary that knows nothing. Built this way rather than as a bare set so
 // these tests exercise the same path the browser does — the words below are
 // judged exactly as the worker would judge them.
 const knows = (...words) => isKnownWith(new Set(words), () => false);
+
+describe('the worker', () => {
+  const WORDS = '../dict/words_uk.txt';
+  const PAGE = () => new Response('<!doctype html>Sign in', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+  // Run over what a browser gives it. `disk` is what it keeps from one start to
+  // the next, null where the browser keeps nothing.
+  async function start(disk, answers) {
+    const asked = {};
+    const open = async (name) => {
+      const files = disk.get(name) || disk.set(name, new Map()).get(name);
+      return {
+        match: async (url) => files.get(url) && files.get(url).clone(),
+        put: async (url, answer) => { files.set(url, answer); },
+      };
+    };
+    const said = await new Promise((resolve) => {
+      vm.runInNewContext(fs.readFileSync('site/js/typo_worker.js', 'utf8'), {
+        self: { postMessage: (message) => resolve({ ...message }) },
+        importScripts() {},
+        ...(disk && { caches: { open, delete: async (name) => disk.delete(name) } }),
+        fetch(url, init) {
+          const name = url.split('?')[0];
+          asked[name] = init && init.cache;
+          return Promise.resolve(answers[name]());
+        },
+        Response, Promise, Set, openDictionary, isKnownWith, findUnknownWords,
+      });
+    });
+    // What it keeps, it keeps after saying it is ready.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { asked: Object.keys(asked).sort(), said, cacheOf: asked };
+  }
+
+  const DICTIONARY = '../dict/uk_UA.dawg';
+  const dictionary = () => new Response(buildDictionary(['мова']));
+  const good = { [DICTIONARY]: dictionary, [WORDS]: () => new Response('ґрантхі\n') };
+  const keptIn = (disk) => [...disk.values()].flatMap((files) => [...files.keys()]);
+
+  it('fetches the dictionary once, and the wordlist of every deploy', async () => {
+    const disk = new Map();
+    const first = await start(disk, good);
+    const second = await start(disk, good);
+
+    assert.deepStrictEqual([first.said, second.said], [{ ready: true }, { ready: true }]);
+    assert.deepStrictEqual([first.asked, second.asked], [[DICTIONARY, WORDS], [WORDS]]);
+    assert.strictEqual(second.cacheOf[WORDS], 'no-cache', 'not a copy the browser holds from the last one');
+  });
+
+  it('drops the dictionary it kept once another is asked for', async () => {
+    const disk = new Map([['sy-typo-dictionary', new Map([[DICTIONARY + '?v=of-another', dictionary()]])]]);
+    const { asked, said } = await start(disk, good);
+
+    assert.deepStrictEqual([said, asked], [{ ready: true }, [DICTIONARY, WORDS]]);
+    assert.strictEqual(keptIn(disk).length, 1);
+    assert.doesNotMatch(keptIn(disk)[0], /of-another/);
+  });
+
+  it('starts where the browser keeps nothing, and where what it kept is no dictionary', async () => {
+    assert.deepStrictEqual((await start(null, good)).said, { ready: true });
+
+    const disk = new Map();
+    await start(disk, good);
+    for (const files of disk.values()) for (const url of files.keys()) files.set(url, new Response('of a format before'));
+    const { asked, said } = await start(disk, good);
+
+    assert.deepStrictEqual([said, asked], [{ ready: true }, [DICTIONARY, WORDS]]);
+  });
+
+  it('keeps nothing but a dictionary', async () => {
+    const disk = new Map();
+    const { said, cacheOf } = await start(disk, { ...good, [DICTIONARY]: PAGE });
+
+    assert.match(said.failed, /dawg|not a dictionary/);
+    assert.deepStrictEqual(keptIn(disk), []);
+    assert.strictEqual(cacheOf[DICTIONARY], 'no-cache', 'the browser may hold that page, and would give it again');
+  });
+
+  it('gives up over a page that answers for the wordlist', async () => {
+    // Read as a list it knows nothing, and the project's own words are
+    // underlined all over the talk.
+    const { said } = await start(new Map(), { ...good, [WORDS]: PAGE });
+
+    assert.match(said.failed, /words_uk/);
+  });
+});
 
 describe('findUnknownWords', () => {
   it('reports the span of a word the oracle does not know', () => {
@@ -230,7 +320,6 @@ describe('findUnknownWords — a Latin letter where a one-letter word belongs', 
 // tools/build_wordlist.py folds the shipped list; this module folds what the
 // user types before looking it up. Both read this fixture, so the two cannot
 // drift apart into a list keyed one way and queried another.
-const fs = require('fs');
 const path = require('path');
 const { normalizeWord } = require('../site/js/typo_hints');
 
@@ -388,25 +477,22 @@ describe('isKnownWith', () => {
 
 // Against the real dictionary -------------------------------------------------
 //
-// Everything above judges words through a stand-in oracle, and the e2e serves a
-// six-word dictionary — which is exactly how a case bug once shipped that
-// underlined `Ісус`, `Христос`, `Крішна` and `Лакшмі`, 610 forms of this
-// material's own vocabulary. This asks the real dictionary and the real shipped
-// list, through the real composition. Its twin in tests/test_build_wordlist.py
-// puts the same table to the builder, so the two halves cannot drift apart.
+// Everything above judges words through a stand-in oracle — which is exactly
+// how a case bug once shipped that underlined `Ісус`, `Христос`, `Крішна` and
+// `Лакшмі`, 610 forms of this material's own vocabulary. This asks the real
+// dictionary and the real shipped list, through the real composition. Its twin
+// in tests/test_build_wordlist.py puts the same table to the builder, so the two
+// halves cannot drift apart.
 //
 // The table itself lives in tests/fixtures/typo_oracle_cases.json, read by both
 // twins — copied into each file, it could drift, which is the one thing this
 // pair exists to prevent.
-//
-// Loading 9 MB of hunspell costs a few seconds; it runs once for the file.
 describe('the real dictionary and the shipped list', () => {
-  const Typo = require('../site/js/vendor/typo.js');
   const dictDir = path.join(__dirname, '..', 'site', 'dict');
-  const read = (f) => fs.readFileSync(path.join(dictDir, f), 'utf8');
-  const dictionary = new Typo('uk_UA', read('uk_UA.aff'), read('uk_UA.dic'), {});
-  const shipped = new Set(read('words_uk.txt').split('\n').filter(Boolean));
-  const known = isKnownWith(shipped, (w) => dictionary.check(w));
+  const read = (f) => fs.readFileSync(path.join(dictDir, f));
+  const { spells } = openDictionary(new Uint8Array(read('uk_UA.dawg')).buffer);
+  const shipped = new Set(read('words_uk.txt').toString('utf8').split('\n').filter(Boolean));
+  const known = isKnownWith(shipped, spells);
 
   const ORACLE_CASES = JSON.parse(
     fs.readFileSync(path.join(__dirname, 'fixtures', 'typo_oracle_cases.json'), 'utf8')
