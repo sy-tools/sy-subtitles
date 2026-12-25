@@ -409,7 +409,8 @@ that live nowhere else.
 - `visitor_list` — what a visit without a sign-in needs for the talk list,
   written into the site at deploy: every `meta.yaml` in one file, each under
   git's own sha, and the tree for when GitHub's API refuses (it answers an
-  address 60 times an hour).
+  address 60 times an hour). Also the names the list's search finds a talk by
+  besides its card.
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.

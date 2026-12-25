@@ -1,22 +1,28 @@
-"""What GitHub would answer the talk list with, written into the site at deploy.
+"""What the talk list reads beside the page, written into the site at deploy.
 
 Without a sign-in the list costs a visitor two calls to GitHub's API and one
 read per talk, and the API answers an address 60 times an hour: a phone carrier
 puts many people behind one address, and a refused first visit had no list at
-all. The page reads these instead (`loadManifest` in site/js/app.js):
+all. The page reads the first two instead (`loadManifest` in site/js/app.js):
 
 - `repo/metas.json`: every talk's meta.yaml under the git sha of its bytes. The
   page asks for the sha the tree names, so an old copy can lack a talk's text
   but never give a wrong one.
 - `repo/tree.json`: the talks' files as the Trees API lists them. Read only when
   the API refuses the page and no newer list is kept from an earlier visit.
+- `repo/talks.json`: a talk's title and place in Ukrainian, which only its
+  transcript has, and its place in English: what the list's search finds it by
+  besides the title on its card (site/js/talk_search.js).
 """
 
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
+
+import yaml
 
 
 def blob_sha(data: bytes) -> str:
@@ -46,10 +52,28 @@ def tree(talks: Path) -> dict:
     }
 
 
+# Date, title, place, language: the four lines a transcript begins with.
+_HEADER = re.compile(r"[^\n]*\n(?P<title_uk>[^\n]*)\n(?P<place_uk>[^\n]*)\nМова промови:")
+
+
+def _header(transcript: Path) -> dict[str, str]:
+    found = transcript.exists() and _HEADER.match(transcript.read_text(encoding="utf-8"))
+    return found.groupdict() if found else {}
+
+
+def details(talks: Path) -> dict[str, dict[str, str]]:
+    known = {}
+    for meta in sorted(talks.glob("*/meta.yaml")):
+        place_en = (yaml.safe_load(meta.read_text(encoding="utf-8")) or {}).get("location")
+        said = {**_header(meta.parent / "transcript_uk.txt"), "place_en": place_en}
+        known[meta.parent.name] = {field: str(text).strip() for field, text in said.items() if text}
+    return {talk: said for talk, said in known.items() if said}
+
+
 def build(talks: Path, site: Path) -> None:
     out = site / "repo"
     out.mkdir(exist_ok=True)
-    for name, content in {"metas": metas(talks), "tree": tree(talks)}.items():
+    for name, content in {"metas": metas(talks), "tree": tree(talks), "talks": details(talks)}.items():
         (out / f"{name}.json").write_text(
             json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
         )

@@ -621,8 +621,8 @@ function fetchRepoRead(url, init) {
   });
 }
 
-// What GitHub would answer, as the deploy left it beside the page
-// (tools/visitor_list.py), or null: only a deploy has the files.
+// What the deploy left beside the page (tools/visitor_list.py), or null: only
+// a deploy has the files.
 function deployedAnswer(name) {
   if (!APP_DEPLOY_COMMIT) return Promise.resolve(null);
   return fetchRepoRead('repo/' + name, { cache: 'no-cache' })
@@ -816,12 +816,12 @@ function hydrateManifestMeta(m, metas) {
 // old names so saved filters and ?f= links still land on a chip.
 var EXPERT_PHASE_STATUS = { 'operator': 'in-progress', 'needs-review': 'ready-for-review', 'in-review': 'in-review', 'sent': 'approved' };
 
-function computeStats(talks, statuses, query) {
+function computeStats(talks, statuses, find) {
   var total = { talks: 0, needs_review: 0, in_review: 0, approved: 0, pending: 0, mine: 0 };
   var filtered = { talks: 0, needs_review: 0, in_review: 0, approved: 0, pending: 0, mine: 0 };
   var authLogin = (ghWriteUser() || {}).login || null;
   talks.forEach(function(t) {
-    var matchesSearch = talkMatchesQuery(t, query);
+    var matchesSearch = find(t);
     var st = statuses[t.id] || null;
     var stages = getPipelineStages(t, st);
     var status = expertMode ? EXPERT_PHASE_STATUS[talkPhase(st, stages)] : getOverallStatus(stages, st);
@@ -848,17 +848,39 @@ function computeStats(talks, statuses, query) {
   return { total: total, filtered: filtered };
 }
 
+// What the deploy knows of each talk besides its card, for the search
+// (js/talk_search.js): null while it is on its way, {} where the page has none.
+var talkDetails = null;
+var talkDetailsAsked = false;
+
+function searchQuery() { return document.getElementById('search-input').value.trim(); }
+function searchFinder() { return TalkSearch.finder(searchQuery(), manifest.talks, talkDetails || {}); }
+
+// Called with the list on screen, which does not wait for the details. Those
+// that did not come are asked for again with the next look at the list.
+function loadTalkDetails() {
+  if (talkDetailsAsked) return;
+  talkDetailsAsked = true;
+  deployedAnswer('talks.json').then(function(details) {
+    talkDetailsAsked = !!details;
+    talkDetails = details || {};
+    if (!searchQuery()) return;
+    renderStats();
+    renderIndex(document.getElementById('index-content'));
+  });
+}
+
 function renderStats() {
   var bar = document.getElementById('stats-bar');
   if (!manifest) { bar.style.display = 'none'; return; }
   var statuses = (reviewStatus && reviewStatus.talks) || {};
-  var query = (document.getElementById('search-input').value || '').toLowerCase();
-  var s = computeStats(manifest.talks, statuses, query);
-  var hasSearch = query.length > 0;
+  var find = searchFinder();
+  var s = computeStats(manifest.talks, statuses, find);
+  var hasSearch = !!searchQuery();
   var cards;
   syncFilterToOperatorMode();
   if (operatorModeOn()) {
-    cards = operatorStatCards(manifest.talks, statuses, query);
+    cards = operatorStatCards(manifest.talks, statuses, find);
   } else if (expertMode) {
     cards = [
       { f: s.filtered.talks, t: s.total.talks, label: t('stat.all'), cls: 'info', filter: 'all' },
@@ -1133,7 +1155,7 @@ function showIndex() {
   var statusEl = document.getElementById('index-status');
   var contentEl = document.getElementById('index-content');
 
-  if (manifest && reviewStatus) { updateLastModifiedUI(); renderStats(); renderIndex(contentEl); maybeStaleToast(); statusEl.hidden = true; loadMyWork(); repaintIndexOnLiveStatus(); return; }
+  if (manifest && reviewStatus) { updateLastModifiedUI(); renderStats(); renderIndex(contentEl); maybeStaleToast(); statusEl.hidden = true; loadMyWork(); loadTalkDetails(); repaintIndexOnLiveStatus(); return; }
 
   // `outcome` is null on success, { msg } on failure: it travels through the
   // loader because the screen may not be free to change the moment the data
@@ -1152,6 +1174,7 @@ function showIndex() {
         playContentEnter();
         maybeStaleToast();
         loadMyWork();
+        loadTalkDetails();
         repaintIndexOnLiveStatus();
       });
     }
@@ -1198,7 +1221,7 @@ function renderIndex(el) {
   el.innerHTML = '';
   document.getElementById('index-toolbar').style.display = 'block';
   var statuses = (reviewStatus && reviewStatus.talks) || {};
-  var query = (document.getElementById('search-input').value || '').toLowerCase();
+  var find = searchFinder();
   var authLogin = (ghWriteUser() || {}).login || null;
   syncFilterToOperatorMode();
   var opMode = operatorModeOn();
@@ -1239,7 +1262,8 @@ function renderIndex(el) {
       }
     }
 
-    if (!talkMatchesQuery(tk, query)) return;
+    var foundBy = find(tk);
+    if (!foundBy) return;
 
     // Build card: every manifest value is escaped (esc(), safeHref() for URLs).
     var div = document.createElement('div');
@@ -1308,6 +1332,7 @@ function renderIndex(el) {
     div.dataset.talkId = tk.id;
     div.innerHTML = '<div class="talk-date"><span>' + dateHtml + expertHtml + '</span>' + statusBadge + '</div>'
       + '<div class="talk-title">' + esc(tk.title || tk.id) + '</div>'
+      + (foundBy.length ? '<div class="talk-found">' + foundBy.map(function(name) { return '<span>' + esc(name) + '</span>'; }).join('') + '</div>' : '')
       + ((videoLinks || reviewLink || takeBtn || workBadges) ? '<div class="talk-actions">' + videoLinks + reviewLink + takeBtn + workBadges + '</div>' : '');
     if (opMode) appendOperatorActions(div, tk, st, opStep, stages);
 
@@ -1371,6 +1396,12 @@ function renderIndex(el) {
       el.appendChild(sep);
     }
     el.appendChild(mineGroups.started);
+  }
+  if (searchQuery() && talkDetails && !el.childNodes.length) {
+    var none = document.createElement('p');
+    none.className = 'talk-none';
+    t('search.none').paint(none);
+    el.appendChild(none);
   }
   if (typeof applyExpertMode === 'function') applyExpertMode();
   if (expertOn() && authLogin) refreshPipelineRuns();
@@ -6583,7 +6614,7 @@ SPA.toggleOperator = function() {
   syncIndexUrl();
 };
 
-function operatorStatCards(talks, statuses, query) {
+function operatorStatCards(talks, statuses, find) {
   var all = [], shown = [], allChecks = [], shownChecks = [];
   talks.forEach(function(tk) {
     var st = statuses[tk.id] || null;
@@ -6591,7 +6622,7 @@ function operatorStatCards(talks, statuses, query) {
     var stage = operatorStep(st, stages);
     all.push(stage);
     allChecks.push(stages.sourceCheck);
-    if (talkMatchesQuery(tk, query)) { shown.push(stage); shownChecks.push(stages.sourceCheck); }
+    if (find(tk)) { shown.push(stage); shownChecks.push(stages.sourceCheck); }
   });
   var total = countOperatorStages(all, allChecks), filtered = countOperatorStages(shown, shownChecks);
   return OPERATOR_STAGE_CHIPS.map(function(c) {

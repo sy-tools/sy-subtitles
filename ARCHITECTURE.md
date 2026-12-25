@@ -608,9 +608,11 @@ closed before the next one opens. An unchanged list opens nothing.
 ### deploy-pages.yml
 Deploys `site/` to GitHub Pages on changes under `site/`, and on the talk
 files a share link's page is written from (see "Share links"). The visitors'
-talk list (`tools/visitor_list.py`) is written at each deploy too, but a change
-of a transcript alone starts none: for the few who read the list from there it
-is as old as the last deploy.
+talk list and the names the search knows a talk by (`tools/visitor_list.py`)
+are written at each deploy too, but a change of a transcript alone starts none:
+the list, for the few who read it from there, and the names, for everyone, are
+as old as the last deploy. Deploys come several times a day, and a talk's title
+and place hardly ever change.
 What changes per deploy (date, commit, shell version, gate hash) is written
 into `index.html`'s `<meta name="sy-*">` tags, never into a script: a script
 is cached under the shell version, which a deploy that touches no `site/` file
@@ -845,7 +847,8 @@ App shell at `site/index.html` plus plain-JS modules under `site/js/`
 under `site/css/` (`tokens.css` + `components.css`, catalogued live in
 `site/styleguide.html`), and a service worker (`site/sw.js` +
 `site/js/sw_routing.js`) that precaches the shell for offline use:
-- **Index** — talk list with search/filter, review status badges (from `review-status.json` on the `state` branch)
+- **Index** — talk list with filters and a search by title, place and date in
+  either language (`site/js/talk_search.js`), review status badges (from `review-status.json` on the `state` branch)
 - **Preview** — video player (Vimeo or YouTube, behind one adapter:
   `site/js/video_player.js`) + subtitle overlay + markers
 - **Review** — side-by-side EN/UK transcript editor
@@ -863,7 +866,9 @@ Data sources (zero backend):
   only when the API gives none (refused, out of reach) and the browser keeps no
   list newer than the deploy. The page marks that list as it marks a cached one,
   but never keeps it: where the API is never reached, it would stay the one of
-  the first visit's deploy.
+  the first visit's deploy. `talks.json` is read by every visit, once its list
+  is on screen: what the search finds a talk by besides its card, the Ukrainian
+  title and place that only the transcript's header has and the English place.
 - `review-status.json` on the `state` branch → review badges (a raw read, no
   API cost; see "Review Tracking" for what that costs in freshness)
 - GitHub Issues API → the same badges, live, for a signed-in session
