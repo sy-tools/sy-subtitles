@@ -352,6 +352,14 @@ def test_a_page_is_shot_to_its_end_and_nothing_of_it_is_left_out(browser, conten
             0, 3, '<div style="position: fixed; inset: 0 0 60%; opacity: 0"></div>', id="a sheet not faded in"
         ),
         pytest.param(40, 5, '<div style="position: fixed; inset: 0; z-index: 3"></div>', id="an empty layer over it"),
+        pytest.param(40, 5, '<div style="position: fixed; inset: 15px"></div>', id="an empty layer short of the edges"),
+        pytest.param(40, 5, '<div style="position: fixed; inset: 41% 0 0"></div>', id="an empty layer under the bar"),
+        pytest.param(
+            40,
+            5,
+            '<div style="position: fixed; inset: 0 0 50%"></div><div style="position: fixed; inset: 50% 0 0"></div>',
+            id="two empty layers side by side",
+        ),
         pytest.param(40, 5, '<div style="position: fixed; inset: 150vh 0 auto">later</div>', id="a sheet below it"),
         pytest.param(0, 5, '<div style="position: fixed; inset: 60vh 0 -60vh"></div>', id="a sheet half way in"),
         pytest.param(0, 3, '<button style="position: fixed; right: 16px; bottom: 40px">?</button>', id="a button"),
@@ -367,15 +375,8 @@ def test_what_else_stays_in_the_window_takes_only_as_many_pictures_as_it_must(br
     assert rows_seen(once) == set(range(1, rows + 1))
 
 
-@pytest.mark.parametrize(
-    ("bar", "also"),
-    [
-        pytest.param(99, "", id="under one"),
-        pytest.param(40, '<div style="position: fixed; inset: 41% 0 0"></div>', id="between two"),
-    ],
-)
-def test_a_page_without_a_free_line_is_shot_a_window_at_a_time(browser, content, bar, also):
-    _, reach = tall_page(2.2, bar, also)
+def test_a_page_under_a_bar_that_leaves_no_line_free_is_shot_a_window_at_a_time(browser, content):
+    _, reach = tall_page(2.2, 99)
     once, _ = shoot_twice(browser, content, look_screens.Screen("page", "", reach))
     assert len(once) == 3
 

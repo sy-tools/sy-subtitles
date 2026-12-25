@@ -333,13 +333,13 @@ SELECTS_IN_THEIR_FONT = """() => {
 }"""
 # Where to scroll to for every row of the page to be in some picture: a window at a
 # time, or less where the bars that stay in it would hide a row both before and after.
-# One that sticks hides nothing while it is where it belongs on the page. Beside one
-# that takes less than half the width the row is read all the same, and no step brings
-# a row out from under one that leaves no line free: a layer over the page, most often
-# with nothing in it.
+# One that sticks hides nothing while it is where it belongs on the page, and beside
+# one that takes less than half the width the row is read all the same. If they leave
+# no line free anywhere, the tallest is no bar but a layer over the page, most often
+# with nothing in it: no step brings a row out from under that.
 PLACES = """(line) => {
   const kind = (el) => getComputedStyle(el).position;
-  const bars = [...document.querySelectorAll('body *')].filter((el) => ['fixed', 'sticky'].includes(kind(el))
+  let bars = [...document.querySelectorAll('body *')].filter((el) => ['fixed', 'sticky'].includes(kind(el))
     && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
   const go = (top) => scrollTo({ top, behavior: 'instant' });
   go(0);
@@ -351,8 +351,8 @@ PLACES = """(line) => {
     go(at);
     const over = bars.map((el) => [el, el.getBoundingClientRect()])
       .filter(([el, { top }]) => !homes.has(el) || Math.abs(at + top - homes.get(el)) > 0.5)
-      .map(([, { width, top, bottom }]) => ({ width, top: Math.max(0, top), bottom: Math.min(innerHeight, bottom) }))
-      .filter(({ width, top, bottom }) => top < bottom && bottom - top <= innerHeight - line && width >= innerWidth / 2)
+      .map(([el, { width, top, bottom }]) => ({ el, width, top, bottom }))
+      .filter(({ width, top }) => top < innerHeight && width >= innerWidth / 2)
       .sort((one, two) => one.top - two.top);
     const rows = [];
     let from = 0;
@@ -360,19 +360,28 @@ PLACES = """(line) => {
       if (top - from >= line) rows.push([at + from, at + top]);
       from = Math.max(from, bottom);
     }
+    if (!rows.length) {
+      const tallest = Math.max(...over.map(({ top, bottom }) => bottom - top));
+      const layers = over.filter(({ top, bottom }) => bottom - top === tallest).map(({ el }) => el);
+      bars = bars.filter((el) => !layers.includes(el));
+    }
     return rows;
   };
-  const last = document.documentElement.scrollHeight - innerHeight;
-  const places = [0];
-  let at = 0, step = innerHeight, seen = shown(0)[0]?.[1] ?? 0;
-  while (at < last) {
-    const next = Math.min(at + step, last), rows = shown(next);
-    const reached = rows.reduce((to, [start, end]) => (start <= to ? Math.max(to, end) : to), seen);
-    if (rows.length && reached === seen && step > line) { step >>= 1; continue; }
-    places.push(next);
-    [at, seen] = [next, reached];
-  }
-  return places;
+  const walk = () => {
+    const last = document.documentElement.scrollHeight - innerHeight;
+    const places = [0];
+    let at = 0, step = innerHeight, rows = shown(0), seen = rows[0]?.[1];
+    while (rows.length && at < last) {
+      const next = Math.min(at + step, last);
+      rows = shown(next);
+      const reached = rows.reduce((to, [start, end]) => (start <= to ? Math.max(to, end) : to), seen);
+      if (reached === seen && step > line) { step >>= 1; continue; }
+      places.push(next);
+      [at, seen] = [next, reached];
+    }
+    return rows.length ? places : walk();
+  };
+  return walk();
 }"""
 # Pixels. Through a smaller gap than this nobody reads a line.
 LINE = 24
