@@ -970,10 +970,14 @@ In a paragraph taller than the room under the video, Follow keeps the words the
 voice is at in sight, in a silence the last ones it said, not the middle of the
 paragraph. That makes it scroll far more often than once a paragraph, so it has
 to let go for good when the viewer scrolls, during a scroll of its own as well.
-The wheel and a finger say so themselves. A key or the scroll bar does not, and
-there the page's place tells: one that did not stop where it was sent is in the
-viewer's hands, and one still moving a second later is not scrolled again until
-it stops.
+The wheel and a finger say so themselves, but not over the player, whose frame
+keeps them, and a key and the scroll bar say nothing. There the page's place
+tells: one that did not stop where it was sent is in the viewer's hands, and one
+still moving a second later is not scrolled again until it stops.
+
+Play, a seek and the splitter let go take Follow up again, and the page is often
+still gliding from the scroll before. So what counts against Follow is only a
+movement that began after the viewer last asked for it.
 
 ### Video tutorials
 

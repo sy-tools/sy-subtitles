@@ -8,8 +8,8 @@
 
 // deps:
 //   document, window — the page; the window gives innerWidth/innerHeight,
-//     scrollY, scrollTo, the scroll events, setTimeout/clearTimeout and
-//     requestAnimationFrame.
+//     scrollY, scrollTo, the scroll events, setTimeout/clearTimeout,
+//     requestAnimationFrame and performance.now().
 //   storage — a localStorage, or null where the browser refuses one: every
 //     read and write is guarded, and a refusal saves nothing.
 //   reviewTalk() — the talk the review screen holds, or null.
@@ -59,6 +59,11 @@ function createSyncPlayer(deps) {
   // A smooth scroll moves the page by the third frame after it is asked for, in
   // every browser.
   var FRAMES_STILL = 6;
+  // A turn of the wheel and a move of the page are told of in every frame, on a
+  // slow machine in every fifth, and a trackpad goes on for a second after the
+  // fingers have left it. What is told after a longer gap is another turn,
+  // another move.
+  var MOVEMENT_GAP_MS = 200;
   var SEEK_STEP_MS = 5000;
   // How far into the recording the old time goes on being told after a seek, at
   // most. While the video buffers it stands still, and by the clock that lasts
@@ -76,6 +81,9 @@ function createSyncPlayer(deps) {
       lastTime: 0, currentIdx: null, currentEnIdx: null,
       player: null, isAutoScrolling: false, isResizing: false, isShowing: false,
       toldScrollY: win.scrollY,
+      // When the viewer last asked for Follow: by play, a seek, the splitter let go.
+      askedAt: 0,
+      wheel: { since: 0, last: 0 }, scroll: { since: 0, last: 0 },
       // {fromMs, toMs} of a seek until the player tells of it.
       seek: null,
       talkId: talkId, videoSlug: videoSlug,
@@ -176,7 +184,7 @@ function createSyncPlayer(deps) {
     if (resizeHandle) resizeHandle.addEventListener('pointerdown', onResizeStart);
     doc.addEventListener('keydown', onGlobalKeydown);
     win.addEventListener('scroll', onWindowScroll, { passive: true });
-    win.addEventListener('wheel', onViewerScroll, { passive: true });
+    win.addEventListener('wheel', onWheel, { passive: true });
     win.addEventListener('touchmove', onViewerScroll, { passive: true });
     var playable = videoHasPlayer(talkId, videoSlug);
     if (btnSync) btnSync.style.display = playable ? '' : 'none';
@@ -221,7 +229,7 @@ function createSyncPlayer(deps) {
     doc.body.classList.remove('sync-player-resizing');
     doc.removeEventListener('keydown', onGlobalKeydown);
     win.removeEventListener('scroll', onWindowScroll);
-    win.removeEventListener('wheel', onViewerScroll);
+    win.removeEventListener('wheel', onWheel);
     win.removeEventListener('touchmove', onViewerScroll);
     releaseScrollGuard();
     doc.documentElement.style.removeProperty('--sync-player-h');
@@ -436,7 +444,7 @@ function createSyncPlayer(deps) {
 
   function resumeFollow() {
     if (!state) return;
-    state.followPaused = false;
+    askForFollow();
     if (isSeeking()) return;
     if (state.currentIdx != null && state.currentIdx >= 0) {
       var row = filteredRows('uk')[state.currentIdx];
@@ -445,6 +453,29 @@ function createSyncPlayer(deps) {
         if (target) followRow(target, markSpokenNow());
       }
     }
+  }
+
+  function askForFollow() {
+    state.followPaused = false;
+    state.askedAt = win.performance.now();
+  }
+
+  function goesOn(movement) {
+    var now = win.performance.now();
+    if (now - movement.last > MOVEMENT_GAP_MS) movement.since = now;
+    movement.last = now;
+  }
+
+  // What is left of a movement the viewer asked for Follow in the middle of says
+  // nothing against it.
+  function isFromBeforeTheAsk(movement) {
+    return movement.since < state.askedAt;
+  }
+
+  function onMovedAway() {
+    // The row is taken as new at the next time told.
+    if (isFromBeforeTheAsk(state.scroll)) state.currentIdx = null;
+    else pauseFollow();
   }
 
   // A timeupdate can still come after the bar has closed.
@@ -553,8 +584,8 @@ function createSyncPlayer(deps) {
   // start: a subtitle reworded there has no place, and the last words that have
   // one are those of the row above.
   function followRow(cell, said) {
-    var tall = cell.getBoundingClientRect().height > roomUnderBar().height;
-    scrollIntoRoom(tall ? wordsIn(cell, said) || cell.querySelector('.cell-label') : cell);
+    var isTall = cell.getBoundingClientRect().height > roomUnderBar().height;
+    scrollIntoRoom(isTall && said.length ? wordsIn(cell, said) || cell.querySelector('.cell-label') : cell);
   }
 
   function keepInSight(said) {
@@ -599,18 +630,20 @@ function createSyncPlayer(deps) {
     // timer would otherwise end it mid-animation, and the rest of this
     // scroll would read as the viewer's.
     releaseScrollGuard();
-    var clearGuard = function() {
+    var clearGuard = function(isViewerScrolling) {
       releaseScrollGuard();
       if (!state) return;
       state.isAutoScrolling = false;
+      if (isThere()) return;
       // Whoever scrolled the page elsewhere meanwhile is still at it, and the
       // next words said would pull it back.
-      if (!isThere()) pauseFollow();
+      if (isViewerScrolling) pauseFollow();
+      else onMovedAway();
     };
     // Short of its place, the page is judged once it stands still: an end may be
     // that of the scroll before this one, told with this one already begun, and
     // in a hidden tab, which draws no frames, a scroll waits with them.
-    var guard = { judge: clearGuard };
+    var guard = { letGo: function() { clearGuard(true); } };
     var whenStill = function() {
       var at = win.scrollY;
       var still = 0;
@@ -638,15 +671,16 @@ function createSyncPlayer(deps) {
     scrollGuard = null;
   }
 
+  // Two paragraphs can begin with one subtitle: the voice goes on in the second.
   function findCellByMs(side, ms) {
-    return doc.querySelector('#review-grid .cell.' + side + '[data-ms-start="' + ms + '"]');
+    return Array.from(doc.querySelectorAll('#review-grid .cell.' + side + '[data-ms-start="' + ms + '"]')).pop();
   }
 
   function seekTo(ms) {
     if (!state || !state.player) return;
     // Not resumeFollow(): the next timeupdate scrolls to the new row, and
     // scrolling the OLD row here would flash.
-    state.followPaused = false;
+    askForFollow();
     state.seek = { fromMs: state.lastTime, toMs: ms };
     var p = state.player;
     p.setCurrentTime(ms / 1000).catch(function(e) {
@@ -739,19 +773,28 @@ function createSyncPlayer(deps) {
     }
   }
 
-  // The wheel and a finger tell of the viewer's scroll before the page has moved.
-  // A key and the scroll bar do not, and the page is judged only once it is still.
-  function onViewerScroll(e) {
+  function onWheel(e) {
+    goesOn(state.wheel);
+    // A flick dies away in turns too small to move the page each time.
+    goesOn(state.scroll);
     var isZoomOrSideways = e.ctrlKey || e.deltaY === 0;
-    if (scrollGuard && !isZoomOrSideways) scrollGuard.judge();
+    if (!isZoomOrSideways && !isFromBeforeTheAsk(state.wheel)) onViewerScroll();
+  }
+
+  // The wheel and a finger tell of the viewer's scroll before the page has moved.
+  // A key and the scroll bar do not, nor the wheel over the player, whose frame
+  // keeps it: then the page is judged only once it is still.
+  function onViewerScroll() {
+    if (scrollGuard) scrollGuard.letGo();
   }
 
   function onWindowScroll() {
     if (!state) return;
     state.toldScrollY = win.scrollY;
+    goesOn(state.scroll);
     if (!state.open) return;
     if (state.isAutoScrolling || state.isResizing || state.isShowing || state.followPaused) return;
-    pauseFollow();
+    onMovedAway();
   }
 
   function invalidateHighlight() {
