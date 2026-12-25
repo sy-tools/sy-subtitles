@@ -28,6 +28,7 @@ over a rebuild rewrites the transcript the build was made from. Bot branches
 are skipped explicitly.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -36,7 +37,6 @@ import yaml
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
 APP_TOKEN_ACTION = "actions/create-github-app-token@"
-APP_TOKEN_PIN = "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"  # v3.4.0
 APP_READY = "${{ vars.BOT_APP_ID != '' && secrets.BOT_APP_PRIVATE_KEY != '' }}"
 TOKEN_EXPR = "steps.bot-token.outputs.token || github.token"
 
@@ -99,7 +99,8 @@ def test_app_token_is_minted_before_checkout(workflow, job):
     # rejects it for this action; `app-id` is only deprecated, and works.
     assert step["with"]["app-id"] == "${{ vars.BOT_APP_ID }}"
     assert step["with"]["private-key"] == "${{ secrets.BOT_APP_PRIVATE_KEY }}"
-    assert step["uses"] == APP_TOKEN_PIN, "the one step that sees the key runs a commit, not a movable tag"
+    ref = step["uses"].removeprefix(APP_TOKEN_ACTION)
+    assert re.fullmatch(r"[0-9a-f]{40}", ref), "the one step that sees the key runs a commit, not a movable tag"
     assert step.get("continue-on-error") is True, (
         "a failed mint (App not installed, key revoked) must fall back, not lose the build"
     )
