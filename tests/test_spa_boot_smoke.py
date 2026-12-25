@@ -194,6 +194,21 @@ def test_the_boot_loader_gives_way_to_the_index(smoke_server, smoke_page):
     )
 
 
+@pytest.mark.mobile
+def test_the_index_does_not_wait_for_a_picture(smoke_server, smoke_page):
+    """The load event waits for every picture and font on the page, so the app
+    must not wait for it: on a poor link one of them may never arrive.
+    """
+    page = smoke_page
+    page.route("**/icon.png", lambda route: None)
+    page.goto(f"{smoke_server}/index.html", wait_until="domcontentloaded")
+
+    page.wait_for_function("() => !!document.getElementById('index-toolbar').offsetParent", timeout=10000)
+    assert page.evaluate("performance.getEntriesByType('navigation')[0].loadEventEnd") == 0, (
+        "the page finished loading, so this proves nothing"
+    )
+
+
 def test_the_styleguide_builds_its_live_catalog_without_errors(smoke_server, smoke_page):
     page = smoke_page
     page_errors = []
