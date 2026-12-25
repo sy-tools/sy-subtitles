@@ -21,7 +21,7 @@ All LLM calls go through one injectable runner function, so every deterministic 
 
 ## Global Constraints
 
-- **Same model and flags as the CI translate step.** They are read at run time from step `Translate to Ukrainian` in the bench checkout's `subtitle-pipeline.yml`: `claude_args` plus the default of `MODEL_HEAVY` (today `claude-opus-5-5`, `--effort xhigh`, `--max-turns 80`).
+- **Same model and flags as the CI translate step.** They are read at run time from step `Translate to Ukrainian` in the bench checkout's `subtitle-pipeline.yml`: `claude_args` plus the default of `MODEL_HEAVY` (today `claude-opus-5-6`, `--effort xhigh`, `--max-turns 80`).
 - **What a variant is:** the ref's `glossary/` plus the ref's `templates/translate_prompt.md`. If the ref has no template, the bench uses its own template and the report says so. Everything else comes from the bench checkout.
 - **Isolated runs:**
   - a fresh temporary `CLAUDE_CONFIG_DIR` (no user CLAUDE.md, plugins, hooks, MCP, auto-memory);

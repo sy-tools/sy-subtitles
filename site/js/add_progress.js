@@ -1287,7 +1287,7 @@ var PROGRESS_FIXTURES = {
     setupRun: _fxRun(11, 'raw1', { status: 'in_progress', conclusion: null }), pipeline: true }),
   opts: { now: Date.parse('2026-12-06T10:00:43Z') },
   view: Object.assign({ autostart: { values: { talk_id: _FX_TALK, whisper: true, translate: true, review: true, build: true,
-    model: 'claude-opus-5-5' } } }, _FX_VIEW) },
+    model: 'claude-opus-5-6' } } }, _FX_VIEW) },
   pipeline_autostart_failed: { snapshot: _fxOperator(null), opts: { now: _FX_NOW },
     view: Object.assign({ autostartProblem: { key: 'failed', reason: 'model: claude-retired-1 is not one of the workflow options' } },
       _FX_VIEW) },
