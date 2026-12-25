@@ -83,9 +83,16 @@ CLAUDE.md "Local Setup").
 `python -m tools.look_compare` shoots every screen of the SPA before your change
 and after it and prints which pictures differ; `look-compare.yml` does the same
 on a pull request, in all three engines. Not a test: it passes whatever it
-finds, and only says where to look. `tests/test_look_compare_e2e.py` holds that
-every screen can still be reached, so a change that moves a button the tool
-presses fails there and is answered in `tools/look_screens.py`.
+finds, and only says where to look.
+
+Not shot, so "0 differ" says nothing of them: the interface in English, what
+the pointer or a toast brings up, a list or a review below its first window,
+the page a share link names before the app opens, and any width between the
+sizes in `tools/look_screens.py`.
+
+`tests/test_look_compare_e2e.py` holds that every screen can still be reached on
+a desktop. A change that moves a button the tool presses fails there, and is
+answered in `tools/look_screens.py`.
 
 ### Source guards read the page and its scripts
 

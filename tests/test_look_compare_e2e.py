@@ -1,8 +1,10 @@
 """tools/look_compare.py with a browser, over a made-up repository: the site is the
 real one, the talk in it is not."""
 
+import functools
 import io
 import shutil
+import time
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -53,6 +55,17 @@ def copied_site(tmp_path):
     return Path(shutil.copytree(SITE, tmp_path / "site"))
 
 
+def shoot(browser, content, base, screen, size="desktop", theme="light"):
+    with look_compare.opened(browser, look_compare.GitHub(content), base, screen, size, theme) as shots:
+        return {name: shot() for name, shot in shots.items()}
+
+
+def differ(one, two):
+    """What two rounds of pictures of the same screen do not agree on."""
+    assert list(one) == list(two)
+    return [name for name in one if look_compare.difference(one[name], two[name])]
+
+
 def compare(before, after, content, *screens):
     return look_compare.compare(before, after, content, E2E_BROWSER, screens, 1, sizes=["desktop"], themes=["dark"])
 
@@ -60,17 +73,17 @@ def compare(before, after, content, *screens):
 @pytest.mark.parametrize("screen", look_screens.SCREENS, ids=lambda screen: screen.name)
 def test_the_screen_is_reached(browser, content, screen):
     with look_compare.served(SITE) as base:
-        pictures = look_compare.shoot(browser, look_compare.GitHub(content), base, screen, "desktop", "light")
+        pictures = shoot(browser, content, base, screen)
     assert all(png.startswith(b"\x89PNG") for png in pictures.values())
-    assert len(pictures) > 1 if screen.each else list(pictures) == [screen.name]
+    assert len(pictures) > 1 if screen.each else next(iter(pictures)) == screen.name
 
 
 def test_the_size_and_the_theme_are_the_ones_asked_for(browser, content):
-    github, (listed, *_) = look_compare.GitHub(content), look_screens.SCREENS
+    listed, *_ = look_screens.SCREENS
     shot = {}
     with look_compare.served(SITE) as base:
         for size, theme in (("desktop", "light"), ("phone", "dark")):
-            png = look_compare.shoot(browser, github, base, listed, size, theme)["list"]
+            png = shoot(browser, content, base, listed, size, theme)["list"]
             image = Image.open(io.BytesIO(png)).convert("L")
             shot[size] = (image.size, image.getpixel((2, 2)) > 128)
     assert shot == {"desktop": ((1440, 900), True), "phone": ((780, 1688), False)}
@@ -94,7 +107,7 @@ def test_the_clock_stands_at_the_commit_or_the_page_would_say_another_minute(bro
     github, told = look_compare.GitHub(content), []
     clock = look_screens.Screen("clock", "#/", lambda page: told.append(page.evaluate("Date.now()")))
     with look_compare.served(SITE) as base:
-        look_compare.shoot(browser, github, base, clock, "desktop", "light")
+        shoot(browser, content, base, clock)
     assert told == [datetime.fromisoformat(github.date).timestamp() * 1000]
 
 
@@ -111,6 +124,56 @@ def test_what_moves_is_waited_for_unless_it_never_stops(browser, content):
         assert page.evaluate("moves.map((move) => move.playState)") == ["finished", "running", "paused"]
 
 
+def test_a_page_a_script_is_still_at_work_on_is_waited_for(browser, content):
+    with closing(look_compare._context(browser, look_compare.GitHub(content), "desktop", "light")) as context:
+        page = context.new_page()
+        page.evaluate("""() => {
+          let left = 20;
+          const step = () => { document.body.style.width = `${left}px`; if (left--) setTimeout(step, 50); };
+          step();
+        }""")
+        page.wait_for_function(look_compare.SETTLED)
+        assert page.evaluate("document.body.style.width") == "0px"
+
+
+def test_a_select_looks_the_same_whenever_its_font_comes(browser, content):
+    """Laid out in other letters first, one in Chromium keeps their place for its text."""
+
+    def reach(page, is_late):
+        page.evaluate(
+            """async (isLate) => {
+              const font = new FontFace('Own', 'url(fonts/Inter-normal-latin.woff2)');
+              const comes = () => { document.fonts.add(font); return font.load(); };
+              if (!isLate) await comes();
+              document.body.innerHTML = `<style>@font-face { font-family: Tall; ascent-override: 130%;
+                  src: local('Arial'), local('Liberation Sans'); }</style>
+                <select style="font: 14px Own, Tall"><option>Text</option></select>`;
+              document.body.offsetHeight;
+              if (isLate) await comes();
+            }""",
+            is_late,
+        )
+
+    with look_compare.served(SITE) as base:
+        shots = [
+            shoot(browser, content, base, look_screens.Screen("select", "", functools.partial(reach, is_late=is_late)))
+            for is_late in (False, True)
+        ]
+    assert differ(*shots) == []
+
+
+@pytest.mark.parametrize("size", ["desktop", "phone"])
+def test_fullscreen_does_not_fade_while_it_is_looked_at(browser, content, size):
+    fullscreen = next(screen for screen in look_screens.SCREENS if screen.name == "fullscreen")
+    with (
+        look_compare.served(SITE) as base,
+        look_compare.opened(browser, look_compare.GitHub(content), base, fullscreen, size, "light") as shots,
+    ):
+        at_once = shots["fullscreen"]()
+        time.sleep(4)
+        assert look_compare.difference(at_once, shots["fullscreen"]()) is None
+
+
 def test_a_screen_that_never_comes_to_rest_is_given_up(browser, content):
     def reach(page):
         page.set_default_timeout(500)
@@ -118,7 +181,7 @@ def test_a_screen_that_never_comes_to_rest_is_given_up(browser, content):
 
     stuck = look_screens.Screen("stuck", "", reach)
     with look_compare.served(SITE) as base, pytest.raises(BrowserError, match="Timeout 500ms"):
-        look_compare.shoot(browser, look_compare.GitHub(content), base, stuck, "desktop", "light")
+        shoot(browser, content, base, stuck)
 
 
 def test_a_changed_rule_is_seen_where_it_shows_and_nowhere_else(content, copied_site):
@@ -141,23 +204,74 @@ def test_a_section_is_shot_alone_and_the_same_whatever_else_is_on_the_page(brows
     shots = []
     for site in (SITE, copied_site):
         with look_compare.served(site) as base:
-            github = look_compare.GitHub(content)
-            shots.append(look_compare.shoot(browser, github, base, catalog, "phone turned", "light"))
+            shots.append(shoot(browser, content, base, catalog, "phone turned"))
     assert list(shots[0]) == ["styleguide: buttons", "styleguide: view-header", "styleguide: help-admin"]
-    assert [(name, look_compare.difference(a, b)) for name, a, b in look_compare._apart(*shots)] == []
+    assert differ(*shots) == []
+
+
+def test_a_bar_that_sticks_to_the_window_s_edge_is_shot_where_it_belongs(browser, content, copied_site):
+    catalog = look_screens.Screen("styleguide", "", look_screens._shown("#bar"), each="#bar")
+    page = copied_site / "styleguide.html"
+    source = page.read_text(encoding="utf-8")
+    shots = []
+    for place in ("position: sticky; bottom: 10px", "position: relative"):
+        bar = f'<p style="height: 1500px">Text</p><div style="{place}">Bar<b style="position: absolute; top: 0">x</b></div>'
+        page.write_text(f'{source}<section id="bar">{bar}</section>', encoding="utf-8")
+        with look_compare.served(copied_site) as base:
+            shots.append(shoot(browser, content, base, catalog, "phone"))
+    assert differ(*shots) == []
+
+
+def shoot_twice(browser, content, screen, size="desktop"):
+    with (
+        look_compare.served(SITE) as base,
+        look_compare.opened(browser, look_compare.GitHub(content), base, screen, size, "light") as shots,
+    ):
+        return [{name: shot() for name, shot in shots.items()} for _ in range(2)]
+
+
+def test_a_section_can_be_shot_again_after_the_others(browser, content):
+    each = "#spacing, #buttons, #fullscreen-lines-set-even"
+    catalog = look_screens.Screen("styleguide", "", look_screens._shown(each), each=each)
+    assert differ(*shoot_twice(browser, content, catalog, "phone")) == []
+
+
+@pytest.mark.parametrize(("windows", "pictures"), [(1, 1), (2.2, 3), (3, 3), (3.1, 1)])
+def test_a_page_a_little_longer_than_the_window_is_shot_to_its_end(browser, content, windows, pictures):
+    def reach(page):
+        page.evaluate(
+            """(windows) => {
+              document.body.style.cssText = 'margin: 0; padding: 0; background: none';
+              document.body.innerHTML = `<div style="height: ${windows * 100 - 10}vh; background: black"></div>
+                <div id="foot" style="height: 10vh; background: ${windows > 1 ? 'red' : 'white'}"></div>`;
+              // As an app does that draws what comes into sight a moment later.
+              addEventListener('scroll', () => {
+                let frames = 8;
+                (function step() {
+                  if (frames--) requestAnimationFrame(step);
+                  else foot.style.background = scrollY ? 'white' : 'red';
+                })();
+              }); }""",
+            windows,
+        )
+
+    once, again = shoot_twice(browser, content, look_screens.Screen("page", "", reach))
+    assert list(once) == ["page", "page, window 2", "page, window 3"][:pictures]
+    assert differ(once, again) == []
+    foot = Image.open(io.BytesIO([*once.values()][-1])).convert("L").getpixel((700, 890))
+    assert foot == (255 if windows <= 3 else 0), "the last one shows the end of the page"
 
 
 def test_and_as_wide_as_on_the_page(browser, content):
     catalog = look_screens.Screen("styleguide", "", look_screens._shown("#spacing"), each="#spacing, #buttons")
-    widths = """() => ['spacing', 'buttons'].map((id) => document.getElementById(id)).map((part) => {
-      part.style.display = '';  // put away once it is shot
-      return part.getBoundingClientRect().width; })"""
+    widths = """() => ['spacing', 'buttons'].map((id) => document.getElementById(id).getBoundingClientRect().width)"""
     context = look_compare._context(browser, look_compare.GitHub(content), "desktop", "light")
     with look_compare.served(SITE) as base, closing(context):
         page = context.new_page()
         page.goto(f"{base}/styleguide.html")
         on_the_page = page.evaluate(widths)
-        look_compare._pictures(page, catalog)
+        for shot in look_compare._shots(page, catalog).values():
+            shot()
         assert page.evaluate(widths) == on_the_page
 
 
@@ -166,6 +280,16 @@ def test_a_screen_that_is_not_reached_is_named_and_the_others_are_still_compared
     look = compare(SITE, copied_site, content, "dialog", "styleguide")
     assert [failure.split(":")[0] for failure in look.failures] == ["dialog, desktop, dark"]
     assert look.pictures > 1 and look.changes == []
+
+
+def test_a_section_the_change_takes_away_is_told(content, copied_site):
+    page = copied_site / "styleguide.html"
+    page.write_text(page.read_text(encoding="utf-8").replace('id="spacing"', 'id="spaces"'), encoding="utf-8")
+    look = compare(SITE, copied_site, content, "styleguide")
+    assert {(change.screen, change.only_one) for change in look.changes} == {
+        ("styleguide: spacing", "only before"),
+        ("styleguide: spaces", "only after"),
+    }
 
 
 def test_a_screen_the_change_brings_is_new(content, copied_site):

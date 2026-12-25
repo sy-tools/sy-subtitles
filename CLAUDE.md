@@ -320,6 +320,10 @@ that live nowhere else.
   already has a talk, and the add form refuses it first, through its JS twin
   `amrutaTalkKey` in `site/js/add_talk_data.js`. A talk is never added twice
   to get a different title or folder: the existing one is edited instead.
+- `look_compare` — shoots every screen of the SPA before a change and after it
+  and lays what differs side by side on one page: the check behind "this does
+  not change the look". No picture is kept in the repo; both sides are shot on
+  the spot. A new screen gets its line in `tools/look_screens.py`.
 
 **Glossary and corpus**
 - `glossary_check` — scan an EN transcript for glossary term candidates.
@@ -365,11 +369,6 @@ that live nowhere else.
   other. What a link carries and why: `ARCHITECTURE.md` "Share links".
 - `serve_auth_local` — serve the SPA locally with the auth hooks injected; see
   "Local Setup" above.
-- `look_compare` — shoots every screen of the SPA before a change and after it,
-  in both themes and four sizes, and lays what differs side by side on one
-  page: the check behind "this does not change the look". No picture is kept
-  in the repo; both sides are shot on the spot. A new screen gets its line in
-  `tools/look_screens.py`.
 
 **Finalization (operator, delivery to Amruta)**
 - `roles` — who the operator is, and who may spend Claude tokens (`llm:

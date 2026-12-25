@@ -22,6 +22,7 @@ import http.server
 import io
 import itertools
 import json
+import math
 import multiprocessing
 import subprocess
 import sys
@@ -35,7 +36,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from PIL import Image, ImageChops
-from playwright.sync_api import Browser, BrowserContext, Page, Route, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, Locator, Page, Route, sync_playwright
 from playwright.sync_api import Error as BrowserError
 
 from tools.look_screens import SCREENS, SIZES, THEMES, Screen
@@ -46,7 +47,8 @@ PLAYER = ROOT / "tests" / "fixtures" / "mock_youtube_player.js"
 ENGINES = ("chromium", "firefox", "webkit")
 REACH_WITHIN_MS = 20_000
 
-Pictures = dict[str, bytes]
+# Takes a picture, the same one each time it is called.
+Shot = Callable[[], bytes]
 Box = tuple[int, int, int, int]
 
 
@@ -64,8 +66,8 @@ class Change:
 
     @property
     def only_one(self) -> str:
-        """What to call a picture the other side has not."""
-        return "new" if self.before is None else "gone" if self.after is None else ""
+        """Which side has it, if the other has not."""
+        return "only after" if self.before is None else "only before" if self.after is None else ""
 
 
 @dataclass
@@ -77,7 +79,7 @@ class Look:
 
     @property
     def verdict(self) -> str:
-        missed = f"{len(self.failures)} screens not reached, " if self.failures else ""
+        missed = f"{len(self.failures)} not reached, " if self.failures else ""
         return f"{missed}{len(self.changes)} of {self.pictures} pictures differ"
 
     def by_screen(self) -> dict[str, list[Change]]:
@@ -119,17 +121,29 @@ def difference(before: bytes, after: bytes) -> tuple[int, Box] | None:
     return pixels, levels.getbbox()
 
 
-def _apart(before: Pictures, after: Pictures) -> list[tuple[str, bytes | None, bytes | None]]:
-    names = dict.fromkeys([*before, *after])
-    pairs = ((name, before.get(name), after.get(name)) for name in names)
-    return [(name, a, b) for name, a, b in pairs if a is None or b is None or (a != b and difference(a, b))]
+# A picture is seldom taken more than once more. WebKit on a loaded machine needs it.
+TRIES = 5
 
 
-def settled(look: Callable[[], tuple[Pictures, Pictures]]) -> list[tuple[str, bytes | None, bytes | None]]:
-    """What differs both times it is looked at. Seen once, it is the browser's
-    own: a frame caught on its way."""
-    once = {name for name, _, _ in _apart(*look())}
-    return [found for found in _apart(*look()) if found[0] in once] if once else []
+def _at_rest(picture: bytes, shot: Shot) -> bytes:
+    """The screen's own picture: one that comes out the same twice running. The
+    first may be of a page still on its way."""
+    for _ in range(TRIES):
+        last, picture = picture, shot()
+        if not difference(last, picture):
+            break
+    return picture
+
+
+def apart(was: Shot | None, now: Shot | None) -> tuple[bytes | None, bytes | None] | None:
+    """One picture as each side takes it, or None where they agree."""
+    before, after = was and was(), now and now()
+    if before is None or after is None:
+        return before, after
+    if not difference(before, after):
+        return None
+    before, after = _at_rest(before, was), _at_rest(after, now)
+    return (before, after) if difference(before, after) else None
 
 
 # ----- The world outside the page -----
@@ -241,12 +255,20 @@ def served(site: Path) -> Iterator[str]:
 # ----- Taking the pictures -----
 
 STILL = {"animations": "disabled", "caret": "hide"}
+# A page of up to so many windows is shot to its end. The lists and the reviews
+# are many times longer, and further down there is only more of the same.
+LONGEST = 3
 # Half a pixel lower and all of a section's text is drawn another way, so a line
 # added above it would change its picture. Each is shot in the page's corner, over
 # all the rest, with the margin some of what it shows reaches into. The page is
-# made to reach as far: past its end a picture is black.
+# made to reach as far: past its end a picture is black. A bar that sticks to the
+# window's edge is let go of: there it hides what is under it, and Chromium draws
+# it half a pixel up or down, now this way, now that.
 IN_THE_CORNER = """(part) => {
   const margin = 24;
+  for (const el of part.querySelectorAll('*')) {
+    if (getComputedStyle(el).position === 'sticky') Object.assign(el.style, { position: 'relative', inset: 'auto' });
+  }
   const { width, height } = part.getBoundingClientRect();
   document.documentElement.style.minHeight = `${height + 2 * margin}px`;
   Object.assign(part.style, { position: 'absolute', top: 0, left: 0, width: `${width}px`,
@@ -257,14 +279,37 @@ IN_THE_CORNER = """(part) => {
   return { x: 0, y: 0, width: Math.floor(width) + 2 * margin, height: Math.floor(height) + 2 * margin };
 }"""
 # Without these waits two shots of one and the same screen differ: in WebKit by a
-# font or a picture still on its way, in Firefox by a pixel up or down in what
-# lies under a dialog still fading in.
+# font or a picture still on its way, or by what a script measures once the font
+# is there; in Firefox by a pixel up or down in what lies under a dialog still
+# fading in. In Chromium by the text of a select: one that was there before its
+# font keeps the place it had in the fallback, until it is laid out anew.
 SETTLED = """() => document.fonts.ready
+  .then(() => {
+    for (const { style, parentElement } of document.querySelectorAll('select')) {
+      const { display } = style;
+      style.display = 'none';
+      parentElement.offsetHeight;
+      style.display = display;
+    }
+  })
   .then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))))
   .then(() => Promise.all(document.getAnimations()
     .filter((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity)
     .map((a) => a.finished.catch(() => {}))))
-  .then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))))"""
+  .then(() => new Promise((done) => {
+    let still = 0;
+    const changes = new MutationObserver(() => { still = 0; });
+    changes.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    requestAnimationFrame(function look() {
+      if (++still < 10) return requestAnimationFrame(look);
+      changes.disconnect();
+      done(true);
+    });
+  }))"""
+# Fullscreen fades three seconds after the last touch, whether it has been shot
+# by then or not.
+NEVER_LATER = """const later = window.setTimeout;
+  window.setTimeout = (ring, ms, ...rest) => later(ring, ms < 2000 || ms === undefined ? ms : 2 ** 31 - 1, ...rest);"""
 SIGNED_IN = """localStorage.setItem('sy_gh_token', 'token');
   localStorage.setItem('sy_gh_user', JSON.stringify({ login: 'tester', avatar_url: 'icon.png', id: 42 }));"""
 
@@ -282,30 +327,52 @@ def _context(browser: Browser, github: GitHub, size: str, theme: str) -> Browser
     return context
 
 
-def shoot(browser: Browser, github: GitHub, base: str, screen: Screen, size: str, theme: str) -> Pictures:
+@contextlib.contextmanager
+def opened(
+    browser: Browser, github: GitHub, base: str, screen: Screen, size: str, theme: str
+) -> Iterator[dict[str, Shot]]:
     with contextlib.closing(_context(browser, github, size, theme)) as context:
         page = context.new_page()
         page.clock.set_fixed_time(github.date)
+        page.add_init_script(NEVER_LATER)
         page.add_init_script("localStorage.setItem('sy_lang', 'uk');" + (SIGNED_IN if screen.signed_in else ""))
         address = f"index.html?repo=owner/name{screen.address}" if screen.address else "styleguide.html"
         # The add form asks before it takes data from a page that is not amruta's.
         page.goto(f"{base}/{address}", wait_until="networkidle", referer="https://www.amruta.org/")
         screen.reach(page)
         page.wait_for_function(SETTLED)
-        return _pictures(page, screen)
+        yield _shots(page, screen)
 
 
-def _pictures(page: Page, screen: Screen) -> Pictures:
-    if not screen.each:
-        return {screen.name: page.screenshot(**STILL)}
-    pictures = {}
-    for part in page.locator(screen.each).all():
-        name = f"{screen.name}: {part.get_attribute('id')}"
-        pictures[name] = page.screenshot(**STILL, full_page=True, clip=part.evaluate(IN_THE_CORNER))
-        # Left in the corner, it now and then shows through the next one: Chromium
-        # takes the picture of a tall section before it has drawn all of it.
-        part.evaluate("(part) => { part.style.display = 'none'; }")
-    return pictures
+def _shots(page: Page, screen: Screen) -> dict[str, Shot]:
+    if screen.each:
+        parts = page.locator(screen.each).all()
+        return {
+            f"{screen.name}: {part.get_attribute('id')}": functools.partial(_in_the_corner, page, part)
+            for part in parts
+        }
+    height, window = page.evaluate("[document.documentElement.scrollHeight, innerHeight]")
+    if not window < height <= LONGEST * window:
+        return {screen.name: functools.partial(page.screenshot, **STILL)}
+    names = [screen.name, *(f"{screen.name}, window {n}" for n in range(2, math.ceil(height / window) + 1))]
+    return {name: functools.partial(_further_down, page, n * window) for n, name in enumerate(names)}
+
+
+def _further_down(page: Page, top: int) -> bytes:
+    if page.evaluate(
+        "(top) => { const at = scrollY; scrollTo({ top, behavior: 'instant' }); return scrollY !== at; }", top
+    ):
+        page.wait_for_function(SETTLED)
+    return page.screenshot(**STILL)
+
+
+def _in_the_corner(page: Page, part: Locator) -> bytes:
+    picture = page.screenshot(**STILL, full_page=True, clip=part.evaluate(IN_THE_CORNER))
+    # Left in the corner, it now and then shows through the next one: Chromium
+    # takes the picture of a tall section before it has drawn all of it. Not
+    # `display: none`: that takes the focus off a button and lays the lines anew.
+    part.evaluate("(part) => { part.style.top = '-100000px'; }")
+    return picture
 
 
 @dataclass(frozen=True)
@@ -327,32 +394,23 @@ def _run(job: Job) -> Look:
     with served(job.before) as before, served(job.after) as after, sync_playwright() as playwright:
         browser = getattr(playwright, job.engine).launch()
         for screen in (screen for screen in SCREENS if screen.name in job.screens):
-            side = functools.partial(shoot, browser, github, screen=screen, size=job.size, theme=job.theme)
-            seen: set[str] = set()
-
-            def both(side=side, seen=seen) -> tuple[Pictures, Pictures]:
-                now = side(base=after)
-                was = _before(side, before)
-                seen.update(was, now)
-                return was, now
-
+            side = functools.partial(opened, browser, github, screen=screen, size=job.size, theme=job.theme)
             try:
-                found = settled(both)
+                with contextlib.ExitStack() as tabs:
+                    now = tabs.enter_context(side(base=after))
+                    try:
+                        was = tabs.enter_context(side(base=before))
+                    except BrowserError:
+                        # The screen is one the change brings, or has a new way to it.
+                        was = {}
+                    for name in dict.fromkeys([*was, *now]):
+                        found = apart(was.get(name), now.get(name))
+                        look.pictures += 1
+                        look.changes += [Change(name, job.size, job.theme, *found)] if found else []
             except BrowserError as error:
                 look.failures.append(f"{screen.name}, {job.size}, {job.theme}: {str(error).splitlines()[0]}")
-                continue
-            look.pictures += len(seen)
-            look.changes += [Change(name, job.size, job.theme, a, b) for name, a, b in found]
         browser.close()
     return look
-
-
-def _before(side: Callable[..., Pictures], base: str) -> Pictures:
-    try:
-        return side(base=base)
-    except BrowserError:
-        # The screen is one the change adds: there was nothing to reach.
-        return {}
 
 
 def compare(before: Path, after: Path, content: Path, engine: str, screens, workers: int, sizes=SIZES, themes=THEMES):

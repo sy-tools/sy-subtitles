@@ -650,15 +650,18 @@ once on macOS. `tests/test_webkit_macos_workflow.py` holds the shape.
 What a pull request does to the look of the SPA: `tools/look_compare.py` shoots
 every screen (`tools/look_screens.py`: the views, their modes, the dialogs, each
 section of the style catalog) as the base has it and as the merge has it, in
-both themes and at four sizes, once per engine. A picture that differs in both
-of two tries goes on a page of its own per engine: before, after, and where.
-The pull request's list of checks gets one line, `look`, with the count and a
-link.
+both themes and at every size named there, once per engine. What differs goes
+on a page, one per engine: before, after, and where. Beside the runs of its own
+jobs the pull request's list of checks gets a line, `look`, with the counts and
+a link.
 
 **No picture is stored.** A stored one differs by the machine that took it and
 by every talk added since, and somebody has to bless each new one. Both sides
 are shot by one browser in one run, with GitHub's answers made from the
-checkout, so what is left is the change's own.
+checkout, so what is left is the change's own. Two shots of one and the same
+screen can still differ: a page not yet at rest, most often in WebKit on a busy
+machine. So two that differ are each taken again until they come out the same
+twice running, and only then compared for good.
 
 It is **advisory**: a difference is what most changes under `site/` are for, so
 nothing fails for one and `gate` does not wait. What it is for is the change

@@ -22,7 +22,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -76,8 +76,8 @@ jobs:
         env:
           PAGE: ${{ steps.page.outputs.artifact-url }}
         run: |
+          [ -s look.md ] || echo "$ENGINE: the comparison broke off" > look.md
           said=$(head -n 1 look.md)
-          said=${said:-$ENGINE: the comparison broke off}
           echo "$ENGINE=${said/ pictures/}" >> "$GITHUB_OUTPUT"
           { cat look.md; echo; echo "${PAGE:+[Side by side]($PAGE)}"; } >> "$GITHUB_STEP_SUMMARY"
 

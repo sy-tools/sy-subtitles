@@ -2,6 +2,7 @@
 
 import base64
 import io
+import itertools
 import json
 import re
 import socket
@@ -16,7 +17,7 @@ import pytest
 from PIL import Image
 
 from tools import look_compare, look_screens
-from tools.look_compare import Change, Look, difference, settled, write_report
+from tools.look_compare import Change, Look, apart, difference, write_report
 from tools.vimeo_codec import decode_video_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,27 +57,40 @@ def test_one_shade_over_a_whole_card_is_a_difference():
     assert difference(picture(), picture(*CARD, shade=254)) == (800, (0, 0, 40, 20))
 
 
-def test_a_difference_that_does_not_come_back_is_the_browser_s_own():
-    same, other = picture(), picture((1, 1))
-    first = {"list": same, "form": same}, {"list": other, "form": same}
-    second = {"list": same, "form": same}, {"list": same, "form": other}
-    looks = iter([first, second])
-    assert settled(lambda: next(looks)) == []
+def shots(*pictures):
+    """A screen that comes out as each of these in turn, and from then on as the last."""
+    rest = list(pictures)
+    return lambda: rest.pop(0) if len(rest) > 1 else rest[0]
 
 
-def test_one_that_comes_back_is_the_change_s():
-    before, after = picture(), picture((1, 1))
-    assert settled(lambda: ({"list": before, "same": before}, {"list": after, "same": before})) == [
-        ("list", before, after)
-    ]
+RIGHT, OTHER, THIRD = picture(), picture((1, 1)), picture((2, 2))
+
+
+@pytest.mark.parametrize(
+    "early", [(OTHER,), (OTHER, THIRD), (OTHER, RIGHT, OTHER)], ids=["at first", "step by step", "now and then"]
+)
+def test_a_picture_is_the_screen_s_own_once_it_comes_out_the_same_twice_running(early):
+    assert apart(shots(*early, RIGHT), shots(RIGHT)) is None
+    assert apart(shots(RIGHT), shots(*early, RIGHT)) is None
+
+
+def test_two_that_come_out_alike_are_not_shot_again():
+    assert apart(shots(RIGHT, OTHER), shots(RIGHT)) is None
+
+
+def test_two_that_stay_apart_differ():
+    assert apart(shots(RIGHT), shots(OTHER)) == (RIGHT, OTHER)
+    assert apart(shots(OTHER, RIGHT), shots(RIGHT, OTHER)) == (RIGHT, OTHER)
+
+
+def test_a_screen_that_never_comes_out_the_same_does_not_hold_the_others_up():
+    restless = itertools.cycle([RIGHT, OTHER])
+    apart(lambda: next(restless), shots(THIRD))
 
 
 def test_a_picture_only_one_side_has_is_a_difference():
-    was = picture()
-    assert settled(lambda: ({"old section": was}, {"new section": was})) == [
-        ("old section", was, None),
-        ("new section", None, was),
-    ]
+    assert apart(shots(RIGHT), None) == (RIGHT, None)
+    assert apart(None, shots(RIGHT)) == (None, RIGHT)
 
 
 def git(root, *args):
@@ -224,14 +238,14 @@ def test_the_page_says_so_when_nothing_differs_or_a_screen_was_not_reached(tmp_p
 
     write_report(a_look(changes=[], failures=["preview, phone, dark: after: no such button"]), page, "a", "b")
     html = page.read_text(encoding="utf-8")
-    assert "no such button" in html and "<h1>1 screens not reached, 0 of 104 pictures differ</h1>" in html
+    assert "no such button" in html and "<h1>1 not reached, 0 of 104 pictures differ</h1>" in html
 
 
 def test_the_summary_is_one_line_a_screen():
     text = look_compare.summary(a_look())
     assert text.startswith("firefox: 2 of 104 pictures differ\n")
     assert "| preview | phone, dark |" in text
-    assert "| styleguide: palette | desktop, light (new) |" in text
+    assert "| styleguide: palette | desktop, light (only after) |" in text
 
 
 @pytest.fixture

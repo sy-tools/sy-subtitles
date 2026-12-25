@@ -3,6 +3,7 @@
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tools import look_compare
@@ -26,17 +27,45 @@ def test_every_engine_is_compared_and_answered_for():
         assert f"${{{{ needs.compare.outputs.{engine} }}}}" in said
 
 
-def test_the_answer_is_short_enough_to_be_read_in_the_list(tmp_path):
+@pytest.fixture
+def said(tmp_path):
+    """What the pull request's list of checks says once every engine has been compared."""
     (step,) = [step for step in _job("compare")["steps"] if step.get("id") == "say"]
     given = tmp_path / "output"
     where = {"GITHUB_OUTPUT": str(given), "GITHUB_STEP_SUMMARY": str(tmp_path / "summary")}
-    said = []
-    for engine in look_compare.ENGINES:
-        given.write_text("", encoding="utf-8")
-        (tmp_path / "look.md").write_text(look_compare.summary(look_compare.Look(engine, 456)), encoding="utf-8")
-        subprocess.run(["bash", "-c", step["run"]], cwd=tmp_path, env={"ENGINE": engine, **where}, check=True)
-        said.append(given.read_text(encoding="utf-8").strip().removeprefix(f"{engine}="))
-    assert "; ".join(said) == "chromium: 0 of 456 differ; firefox: 0 of 456 differ; webkit: 0 of 456 differ"
+
+    def run(look_md):
+        answers = []
+        for engine in look_compare.ENGINES:
+            given.write_text("", encoding="utf-8")
+            (tmp_path / "look.md").unlink(missing_ok=True)
+            if look_md is not None:
+                (tmp_path / "look.md").write_text(look_md(engine), encoding="utf-8")
+            # As GitHub runs a step: the first command that fails ends it.
+            subprocess.run(["bash", "-e", "-c", step["run"]], cwd=tmp_path, env={"ENGINE": engine, **where}, check=True)
+            answers.append(given.read_text(encoding="utf-8").strip().removeprefix(f"{engine}="))
+        return "; ".join(answers)
+
+    return run
+
+
+def test_the_answer_names_every_engine(said):
+    assert (
+        said(lambda engine: look_compare.summary(look_compare.Look(engine, 456)))
+        == "chromium: 0 of 456 differ; firefox: 0 of 456 differ; webkit: 0 of 456 differ"
+    )
+
+
+def test_the_worst_one_still_fits_the_list(said):
+    change = look_compare.Change("list", "phone", "dark", None, b"")
+    worst = {"pictures": 544, "changes": [change] * 456, "failures": ["a screen"] * 17}
+    # GitHub refuses a longer one.
+    assert len(said(lambda engine: look_compare.summary(look_compare.Look(engine, **worst)))) <= 140
+
+
+@pytest.mark.parametrize("look_md", [None, lambda _engine: ""], ids=["never begun", "broken off"])
+def test_a_comparison_that_broke_off_says_so(said, look_md):
+    assert said(look_md).startswith("chromium: the comparison broke off; firefox: ")
 
 
 def test_the_job_that_runs_the_pull_request_s_code_cannot_write():
