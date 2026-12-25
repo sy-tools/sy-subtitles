@@ -1873,18 +1873,17 @@ function loadShareCopy(link) {
   var path = ShareLink.shareCopyPath(link);
   if (!path) return Promise.resolve(null);
   return fetchRepoRead(path, { cache: 'no-cache' }).then(function(r) {
-    if (!r.ok) return null;
-    return r.json().then(function(copy) {
-      return {
-        talkId: copy.talk,
-        video: { slug: copy.video, source: decodeVideoSource(copy.ref) },
-        title: copy.title,
-        subtitles: parseSRT(copy.srt),
-      };
-    }).catch(function(err) {
-      console.warn('[share] the deployed copy cannot be read:', err);
-      return null;
-    });
+    return r.ok ? r.json() : null;
+  }).then(function(copy) {
+    return copy && {
+      talkId: copy.talk,
+      video: { slug: copy.video, source: decodeVideoSource(copy.ref) },
+      title: copy.title,
+      subtitles: parseSRT(copy.srt),
+    };
+  }).catch(function(err) {
+    console.warn('[share] the deployed copy cannot be read:', err);
+    return null;
   });
 }
 

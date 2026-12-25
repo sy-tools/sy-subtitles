@@ -219,6 +219,33 @@ def test_a_copy_that_cannot_be_read_is_passed_over(server, page, body):  # noqa:
 
 
 @YT
+def test_a_copy_lost_once_on_the_way_is_asked_for_again(server, page):  # noqa: F811
+    lost = []
+    api = _api_calls(page)
+
+    def lose_the_first(route):
+        if lost:
+            route.fulfill(json=COPY)
+        else:
+            lost.append(route.request.url)
+            route.abort()
+
+    page.route(f"**/shared/{TOKEN}.uk.json", lose_the_first)
+    _open(page, server)
+    assert overlay_at(page, 2) == "Субтитр із деплою"
+    assert len(lost) == 1 and api == []
+
+
+@YT
+def test_a_copy_that_does_not_get_through_is_passed_over(server, page):  # noqa: F811
+    # Offline by its own word, the page does not wait to ask again.
+    page.add_init_script("Object.defineProperty(navigator, 'onLine', { value: false })")
+    page.route(f"**/shared/{TOKEN}.uk.json", lambda route: route.abort())
+    _open(page, server)
+    assert overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
 def test_a_branch_is_never_answered_with_the_deployed_copy(server, page):  # noqa: F811
     _deployed_copy(page, json.dumps(COPY))
     _route_trees(page, {"feat/x": dict(MOCK_TREE, sha="f" * 40), "main": MOCK_TREE})
