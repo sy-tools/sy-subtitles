@@ -1026,6 +1026,15 @@ YouTube tells of a play only once the video has buffered, up to a second and a
 half after the press, and the viewer may have scrolled on by then: its adapter
 says how long ago the press was, and the ask counts from there.
 
+A click on a word of the original plays from it. When the word is said is read
+off `source/whisper.json`: what whisper heard is paired with the transcript on
+the click, for ten seconds around the word's own subtitle (`wordStartMs`). The
+subtitle alone is too short to pair well, and some videos' subtitles run seconds
+off the voice for minutes on end; further off, the same words are said again. A
+word whisper heard otherwise plays from the nearest one before it in its
+subtitle. The page stays where the reader is as long as a line of the subtitle
+being said is in sight, and then Follow takes over again.
+
 ### Video tutorials
 
 The tutorials are not this repository's: `sy-tools/sy-help` holds their

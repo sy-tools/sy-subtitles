@@ -150,7 +150,7 @@ function fakePlayer(opts = {}) {
     on(event, fn) { (handlers[event] = handlers[event] || []).push(fn); },
     emit(event, data) { (handlers[event] || []).slice().forEach((fn) => fn(data)); },
     setCurrentTime(s) { p.calls.push(['setCurrentTime', s]); return opts.seekRejects ? Promise.reject(new Error('seek')) : Promise.resolve(s); },
-    play() { p.calls.push(['play']); return Promise.resolve(); },
+    play() { p.calls.push(['play']); return opts.playRejects ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(); },
     pause() { p.calls.push(['pause']); return Promise.resolve(); },
     destroy() { p.calls.push(['destroy']); },
     getPaused() { return opts.getPausedRejects ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(p.paused); },
@@ -236,13 +236,18 @@ function fakePage(opts = {}) {
       if (opts.scrollToRefusesOptions && typeof args[0] === 'object') throw new TypeError('no options');
       page.scrolls.push(args);
     },
+    getSelection: () => ({ toString: () => env.selected }),
   };
   const storage = opts.storage === undefined ? fakeStorage() : opts.storage;
   const env = {
     talk: opts.talk === undefined ? talk() : opts.talk,
     rows: opts.rows === undefined ? ROWS : opts.rows,
     manifestTalks: opts.manifestTalks === undefined ? null : opts.manifestTalks,
+    // The words the voice is at: the translation's, and the original's.
     said: [],
+    saidEn: [],
+    wordMs: null,
+    selected: '',
   };
   Object.assign(page, { root, body, btn, bar, mount, handle, grid, cells, document, window, storage, env, docEv, winEv });
   page.deps = {
@@ -252,7 +257,8 @@ function fakePage(opts = {}) {
     reviewTalk: () => env.talk,
     alignedRows: () => env.rows,
     manifestTalks: () => env.manifestTalks,
-    markSpoken: (ms) => { page.marked.push(ms); return ms === null ? [] : [].concat(env.said); },
+    markSpoken: (ms) => { page.marked.push(ms); return { uk: ms === null ? [] : [].concat(env.said), en: ms === null ? [] : [].concat(env.saidEn) }; },
+    wordStartMs: () => env.wordMs,
     t: i18n.t,
     // What a toast says is its message: the key is what the test names.
     showToast: (msg) => page.toasts.push(msg.key),
@@ -619,7 +625,7 @@ describe('init', () => {
 
   it('listens on the grid, the splitter, the document and the window', () => {
     const { page } = started();
-    for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 1, type);
+    for (const type of ['mousedown', 'click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 1, type);
     assert.strictEqual(page.handle.listenerCount('pointerdown'), 1);
     assert.strictEqual(page.docEv.count('keydown'), 1);
     assert.strictEqual(page.winEv.count('scroll'), 1);
@@ -647,7 +653,7 @@ describe('switching videos', () => {
     assert.strictEqual(sp.isOpen(), false);
     assert.strictEqual(page.btn.textContent, '▶ Show video', 'no stale "Hide video" from the last video');
     assert.deepStrictEqual(page.saved('T', 'main'), { open: true, lastTime: 20000 });
-    for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 1, type);
+    for (const type of ['mousedown', 'click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 1, type);
     assert.strictEqual(page.docEv.count('keydown'), 1);
   });
 
@@ -746,7 +752,7 @@ describe('destroy', () => {
     const storage = fakeStorage({ 'sy.sync_player.T.main': JSON.stringify({ barHeightVh: 50 }) });
     const { page, sp } = started({ storage });
     sp.destroy();
-    for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 0, type);
+    for (const type of ['mousedown', 'click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 0, type);
     assert.strictEqual(page.handle.listenerCount('pointerdown'), 0);
     assert.strictEqual(page.docEv.count('keydown'), 0);
     for (const type of ['scroll', 'wheel', 'touchmove', 'resize']) assert.strictEqual(page.winEv.count(type), 0, type);
@@ -2235,6 +2241,323 @@ describe('a click in the grid', () => {
     assert.strictEqual(page.scrolls.length, 0);
     timeupdate(page, 2.0);
     assert.strictEqual(page.scrolls.length, 1);
+  });
+});
+
+describe('a click on a word of the original', () => {
+  const click = (page, ms) => {
+    page.env.wordMs = ms;
+    page.grid.dispatch('click', { target: page.cells.en[1000] });
+  };
+  // The room under the bar is 280..800, and the words are 20 high.
+  const IN_SIGHT = 300;
+  const BELOW = 800;
+  const ABOVE = 260;
+  const TALL = { top: 500, height: 900 };
+  const say = (page, seconds, { uk = IN_SIGHT, en }) => {
+    page.env.said = words(page, uk);
+    page.env.saidEn = words(page, en);
+    timeupdate(page, seconds);
+  };
+  // The voice was in the last row, which stands in the middle of the room.
+  function listening() {
+    const { page, sp } = opened();
+    page.cells.uk[6000].rect = IN_THE_MIDDLE;
+    say(page, 6.6, { en: IN_SIGHT });
+    assert.deepStrictEqual(page.scrolls, []);
+    return { page, sp };
+  }
+
+  it('plays from the word', () => {
+    const { page } = opened();
+    click(page, 1700);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 1.7], ['play']]);
+  });
+
+  it('with the video hidden seeks to the cell, as a click beside the words does, and plays nothing', () => {
+    const { page, sp } = opened();
+    sp.hide();
+    page.player().calls.length = 0;
+    click(page, 1700);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 1]]);
+  });
+
+  it('that selected some of them, or ended a drag over them, does nothing', () => {
+    const { page } = opened();
+    for (const ms of [1700, null]) {
+      page.env.selected = '';
+      page.grid.dispatch('mousedown');
+      page.env.selected = 'the state';
+      click(page, ms);
+    }
+    assert.deepStrictEqual(page.player().calls, []);
+    page.grid.dispatch('click', { target: page.cells.en[1000].label });
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 1]], 'a label cannot be selected');
+  });
+
+  it('that finds them selected already plays from the word: the browser drops a selection after the click', () => {
+    const { page } = opened();
+    page.env.selected = 'the state';
+    page.grid.dispatch('mousedown');
+    click(page, 1700);
+    assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 1.7], ['play']]);
+  });
+
+  it('leaves the page where the reader is, though the translation is out of sight', () => {
+    const { page } = listening();
+    click(page, 1700);
+    page.player().emit('play');
+    say(page, 1.7, { uk: 2000, en: IN_SIGHT });
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[1000]);
+    say(page, 3.1, { uk: 2000, en: IN_SIGHT });
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[3000]);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('until the voice goes out of sight: then Follow takes over', () => {
+    const { page, sp } = listening();
+    page.cells.uk[1000].rect = TALL;
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    assert.deepStrictEqual(page.scrolls, []);
+    say(page, 2.2, { uk: 700, en: BELOW });
+    assert.strictEqual(sp._isFollowPaused(), false);
+    // The words' centre 710 + scrollY 100, less the room's 540.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 270, behavior: 'smooth' }]]);
+    page.arrive();
+    say(page, 2.4, { uk: 720, en: 2000 });
+    assert.strictEqual(page.scrolls.length, 1, 'once: from here on it keeps the translation in sight');
+  });
+
+  it('which the end of the subtitle above is not, though heard in the moment before the word', () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: ABOVE });
+    assert.deepStrictEqual([page.scrolls, sp._isFollowPaused()], [[], true]);
+    say(page, 1.9, { en: IN_SIGHT });
+    say(page, 2.2, { en: BELOW });
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('nor is a subtitle with a line of it in the room, be it in one paragraph or over two', () => {
+    const { page } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    [[BELOW - 1], [ABOVE + 1], [IN_SIGHT, 2000], [-900, IN_SIGHT]].forEach((tops, n) => {
+      page.env.saidEn = tops.map((top) => words(page, top));
+      timeupdate(page, 1.8 + n / 10);
+      assert.deepStrictEqual(page.scrolls, [], String(tops));
+    });
+  });
+
+  it('at once, where the voice is found below the room', () => {
+    const { page } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: BELOW });
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it("and once it is taken back above by the player's own controls", () => {
+    const { page } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    say(page, 1.1, { en: ABOVE });
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('while no words have a place there is nothing to look for', () => {
+    const { page } = listening();
+    click(page, 1700);
+    page.env.said = page.env.saidEn = [];
+    timeupdate(page, 1.7);
+    timeupdate(page, 3.1);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('and once the words are gone from the page', () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    page.env.said = page.env.saidEn = [];
+    timeupdate(page, 1.9);
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('is not undone by the old time, which the player tells until the seek has landed', () => {
+    const { page } = listening();
+    click(page, 1700);
+    say(page, 6.8, { uk: 2000, en: 2000 });
+    say(page, 1.7, { en: IN_SIGHT });
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('nor by the guard of a scroll the viewer had taken the page out of', () => {
+    const { page } = opened();
+    say(page, 1.0, { en: IN_SIGHT });
+    page.window.scrollY = 700;
+    page.winEv.dispatch('scroll');
+    click(page, 3200);
+    page.runTimers(1000);
+    page.rest();
+    say(page, 3.2, { uk: 900, en: 900 });
+    say(page, 3.4, { uk: 1500, en: 1500 });
+    assert.strictEqual(page.scrolls.length, 2, 'the voice went out of sight, and Follow took over');
+  });
+
+  it('nor by the rest of a flick, clicked with the page still gliding', () => {
+    const { page } = listening();
+    flick(page, 10, 4);
+    click(page, 1700);
+    flick(page, 20);
+    say(page, 1.7, { en: 400 });
+    assert.deepStrictEqual(page.scrolls, []);
+    standStill(page);
+    say(page, 2.2, { en: 2000 });
+    assert.strictEqual(page.scrolls.length, 1, 'the voice went out of sight, and Follow took over');
+  });
+
+  it('but a page that goes on moving for longer than any glide is the reader\'s', () => {
+    const { page, sp } = listening();
+    glide(page, 10);
+    click(page, 1700);
+    glide(page, 60);
+    say(page, 1.7, { uk: 3000, en: 3000 });
+    glide(page, 40);
+    standStill(page);
+    say(page, 2.2, { uk: 3000, en: 3000 });
+    assert.deepStrictEqual([page.scrolls, sp._isFollowPaused()], [[], true]);
+  });
+
+  it('nor by a time told late, once the video is hidden', () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    sp.hide();
+    page.env.said = page.env.saidEn = [];
+    timeupdate(page, 1.9);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it("gives way to the viewer's own scroll: Follow then waits to be asked", () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    page.scrollTo(900);
+    say(page, 2.2, { uk: 3000, en: 3000 });
+    assert.deepStrictEqual(page.scrolls, []);
+    standStill(page);
+    page.player().emit('play');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('nor is its own play such an asking, told only once the video has buffered', () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    page.now += 300;
+    glide(page, 10);
+    page.now += 300;
+    page.player().emit('play', { waitedMs: 740 });
+    say(page, 1.7, { uk: 3000, en: 3000 });
+    assert.deepStrictEqual([page.scrolls, sp._isFollowPaused()], [[], true]);
+  });
+
+  it('which a frame too early looks like the voice gone out of sight', () => {
+    // WebKit moves the page with the wheel, and tells of it with the next frame.
+    const { page, sp } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    page.window.scrollY = 900;
+    say(page, 2.2, { uk: 3000, en: 3000 });
+    page.winEv.dispatch('scroll');
+    assert.deepStrictEqual([page.scrolls, sp._isFollowPaused()], [[], true]);
+  });
+
+  it("gives way to a pause and play of the reader's own", () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    page.player().emit('play');
+    say(page, 1.7, { en: IN_SIGHT });
+    assert.strictEqual(sp._isFollowPaused(), true, 'held');
+    page.player().emit('pause');
+    page.player().emit('play');
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('gives way to a phone turned, which takes the text from under the reader', () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    page.winEv.dispatch('resize');
+    assert.strictEqual(sp._isFollowPaused(), true, "a phone's toolbar tells of a resize as well");
+    page.window.innerWidth = 844;
+    page.winEv.dispatch('resize');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    // The page stood past the end of the shorter text, and the browser moves it.
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('also before the video has got to the word', () => {
+    const { page, sp } = listening();
+    click(page, 6200);
+    page.window.innerWidth = 844;
+    page.winEv.dispatch('resize');
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('but a page the reader has scrolled stays theirs with the phone turned', () => {
+    const { page, sp } = listening();
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    page.scrollTo(900);
+    page.window.innerWidth = 844;
+    page.winEv.dispatch('resize');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it("does not end in the middle of a scroll of Follow's own: that is no ask of the reader's", () => {
+    // Away by a key in the middle of it, from a word clicked there.
+    const { page, sp } = opened();
+    say(page, 6.0, { uk: 2000, en: 2000 });
+    glide(page, 5, 20);
+    click(page, 1700);
+    say(page, 1.7, { uk: 3000, en: 3000 });
+    glide(page, 20, -20);
+    page.runTimers(1000);
+    page.rest();
+    standStill(page);
+    say(page, 2.2, { uk: 3000, en: 3000 });
+    assert.deepStrictEqual([page.scrolls.length, sp._isFollowPaused()], [1, true]);
+  });
+
+  it('nor is the page held for good by a word such a scroll then takes out of sight', () => {
+    const { page, sp } = opened();
+    say(page, 6.0, { uk: 2000, en: 2000 });
+    click(page, 1700);
+    say(page, 1.7, { en: IN_SIGHT });
+    page.arrive();
+    say(page, 1.9, { uk: ABOVE, en: ABOVE });
+    assert.deepStrictEqual([page.scrolls.length, sp._isFollowPaused()], [2, false]);
+  });
+
+  it('gives way to a seek of any other kind', () => {
+    const { page } = listening();
+    page.cells.uk[1000].rect = TALL;
+    click(page, 1700);
+    keydown(page.docEv, 'ArrowLeft');
+    say(page, 1.6, { uk: 700, en: IN_SIGHT });
+    assert.strictEqual(page.scrolls.length, 1, 'the new words are scrolled to, in sight or not');
+    page.arrive();
+    say(page, 1.8, { uk: 720, en: 2000 });
+    assert.strictEqual(page.scrolls.length, 1, 'and it is the translation that is kept in sight');
+  });
+
+  it('a refused play is logged, not thrown', async () => {
+    const { page } = opened({ player: { playRejects: true } });
+    await withWarnings(page, async () => { click(page, 1700); await flush(); });
+    assert.strictEqual(page.warnings.length, 1);
   });
 });
 

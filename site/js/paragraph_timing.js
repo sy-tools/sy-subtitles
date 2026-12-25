@@ -297,10 +297,77 @@
     return { place: places[placed], speaking: placed === last && ms < srtBlocks[last].endMs + TRAIL_MS };
   }
 
+  // What whisper heard, cut into words the way the transcript is; each piece of
+  // one it holds together ("that's") has the time of the whole.
+  function heardWords(whisper) {
+    var heard = [];
+    whisper.segments.forEach(function(segment) {
+      (segment.words || []).forEach(function(said) {
+        wordsOf(said.word).forEach(function(word) {
+          heard.push({
+            word: word[0].toLowerCase(),
+            startMs: Math.round(said.start * 1000),
+            endMs: Math.round(said.end * 1000),
+          });
+        });
+      });
+    });
+    return heard;
+  }
+
+  // Played from the very moment it starts, a word is heard with its start cut.
+  var LEAD_IN_MS = 150;
+  // How far around a word's own subtitle the text is paired with what whisper
+  // heard. The subtitle alone is too short to tell its own "you" from the next
+  // one's, and some videos' subtitles run seconds off the voice for minutes on
+  // end. Further off, the same words are said again.
+  var PAIRED_WITHIN_MS = 10000;
+
+  // When to play from to hear the word at character `at` of paragraph `para`,
+  // or null in a paragraph the video does not carry. `places` are
+  // placeSubtitles' of the same paragraphs and blocks.
+  //
+  // Whisper hears some words otherwise than they are written, and a time guessed
+  // from a word's place in its subtitle is off by a third of a second as a rule
+  // and by two at times. So such a word is played from the nearest one before it
+  // in its subtitle that both have, or else from the subtitle's start.
+  function wordStartMs(paragraphs, srtBlocks, places, heard, para, at) {
+    var own = -1;
+    places.forEach(function(place, b) {
+      place.forEach(function(span) {
+        if (span.para === para && (own === -1 || span.from <= at)) own = b;
+      });
+    });
+    if (own === -1) return null;
+
+    var fromMs = srtBlocks[own].startMs - PAIRED_WITHIN_MS;
+    var toMs = srtBlocks[own].endMs + PAIRED_WITHIN_MS;
+    var isNear = function(said) { return said.endMs > fromMs && said.startMs < toMs; };
+    var written = [];
+    var ownFrom = 0, upTo = 0;
+    srtBlocks.forEach(function(block, b) {
+      if (!isNear(block)) return;
+      if (b === own) ownFrom = upTo = written.length;
+      places[b].forEach(function(span) {
+        wordsOf(paragraphs[span.para].slice(span.from, span.to)).forEach(function(word) {
+          written.push(word[0].toLowerCase());
+          var reached = span.para < para || (span.para === para && span.from + word.index <= at);
+          if (b === own && reached) upTo = written.length;
+        });
+      });
+    });
+    var near = heard.filter(isNear);
+    var pairs = pairWords(near.map(function(word) { return word.word; }), written);
+    while (upTo > ownFrom && pairs[upTo - 1] === -1) upTo--;
+    return upTo > ownFrom ? Math.max(0, near[pairs[upTo - 1]].startMs - LEAD_IN_MS) : srtBlocks[own].startMs;
+  }
+
   var api = {
     matchParagraphsToSrt: matchParagraphsToSrt,
     placeSubtitles: placeSubtitles,
     voiceAt: voiceAt,
+    heardWords: heardWords,
+    wordStartMs: wordStartMs,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.keys(api).forEach(function (name) { root[name] = api[name]; });
