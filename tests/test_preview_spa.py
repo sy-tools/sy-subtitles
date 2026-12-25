@@ -1120,9 +1120,12 @@ class TestPreviewView:
     def test_the_block_under_the_video_sets_the_lines_anew_when_the_subtitle_face_lands(self, server, page):
         # The lines are set by the face's own widths, so a cue drawn before the
         # face landed stands in breaks counted for letters it is not drawn in.
+        page.set_viewport_size({"width": 760, "height": 800})
+        # The list first: goto waits for the page's `load`, and `load` for a face
+        # asked for before it.
+        goto_spa(page, server)
         held = []
         page.route("**/fonts/SYSubtitleSerif-Regular.ttf", lambda route: held.append(route))
-        page.set_viewport_size({"width": 760, "height": 800})
         self._goto_preview(server, page)
         player_settled(page)
         page.evaluate("(text) => { previewState.subtitles[0].text = text; }", self.LONE_LAST_WORD)
