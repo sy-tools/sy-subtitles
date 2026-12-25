@@ -1869,10 +1869,36 @@ function shareFailureText(err) {
   return { state: 'error', text: t('share.error') };
 }
 
+// The copy the deploy leaves of what the link shows (tools/share_pages.py says
+// why), or null where there is none. 'no-cache' asks the server whether it is
+// still the same one: Pages lets a browser keep it for ten minutes, past a
+// deploy that corrects the text.
+function loadShareCopy(link) {
+  var path = ShareLink.shareCopyPath(link);
+  if (!path) return Promise.resolve(null);
+  return fetchRepoRead(path, { cache: 'no-cache' }).then(function(r) {
+    return r.ok ? r.json() : null;
+  }).then(function(copy) {
+    return copy && {
+      talkId: copy.talk,
+      video: { slug: copy.video, source: decodeVideoSource(copy.ref) },
+      title: copy.title,
+      subtitles: parseSRT(copy.srt),
+    };
+  }).catch(function(err) {
+    console.warn('[share] the deployed copy cannot be read:', err);
+    return null;
+  });
+}
+
+function loadSharedVideo(link) {
+  return loadShareCopy(link).then(function(got) { return got || findSharedVideo(link); });
+}
+
 // The video a link's token names, from the tree of the branch it was shared
 // from (or main's, once that branch is merged and gone), read at that tree's
 // commit so the two files agree with each other.
-function loadSharedVideo(link) {
+function findSharedVideo(link) {
   var headers = {};
   var token = getAuthToken();
   if (token) headers.Authorization = 'Bearer ' + token;

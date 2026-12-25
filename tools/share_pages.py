@@ -12,6 +12,12 @@ itself with the choices the link carries (`site/js/share_link.js`).
 neither the talk nor the video id is in the link or on the page. A video
 whose subtitles exist only on a branch has no page here; `site/404.html`
 shows its link all the same, without a preview card.
+
+With each page goes a copy of what the app shows, one file per subtitle
+language (`shared/<token>.uk.json`; not under `s/`, which robots.txt opens for
+the messengers' previews). Without it the app finds the video in the
+repository's tree, through GitHub's API, which answers an address 60 times an
+hour without a sign-in: a phone carrier puts many viewers behind one address.
 """
 
 import argparse
@@ -62,6 +68,7 @@ class SharePage:
     video_ref: str
     frame: Frame | None = None
     name: str = ""
+    srts: tuple[Path, ...] = ()
 
 
 def share_token(talk_id: str, slug: str) -> str:
@@ -91,7 +98,8 @@ def _pages_for(talk_dir: Path) -> list[SharePage]:
     pages = []
     for video in videos:
         slug = video.get("slug")
-        if not slug or not any((talk_dir / slug / "final").glob("*.srt")):
+        srts = tuple(sorted((talk_dir / slug / "final").glob("*.srt"))) if slug else ()
+        if not srts:
             continue
         part = f" — {video.get('title') or slug}" if len(videos) > 1 else ""
         pages.append(
@@ -103,6 +111,7 @@ def _pages_for(talk_dir: Path) -> list[SharePage]:
                 _description(meta),
                 video.get("video_ref") or "",
                 name=name,
+                srts=srts,
             )
         )
     return pages
@@ -252,6 +261,21 @@ def page_html(page: SharePage, pages_base: str) -> str:
 """
 
 
+def _write_copies(page: SharePage, site: Path) -> None:
+    """What `loadShareCopy` in site/js/app.js reads."""
+    folder = site / "shared"
+    folder.mkdir(exist_ok=True)
+    for srt in page.srts:
+        copy = {
+            "talk": page.talk_id,
+            "video": page.slug,
+            "title": page.title,
+            "ref": page.video_ref,
+            "srt": srt.read_text(encoding="utf-8-sig"),
+        }
+        (folder / f"{page.token}.{srt.stem}.json").write_text(json.dumps(copy, ensure_ascii=False), encoding="utf-8")
+
+
 def build(talks: Path, site: Path, pages_base: str, fetch=_fetch) -> list[SharePage]:
     pages = []
     for meta in sorted(Path(talks).glob("*/meta.yaml")):
@@ -274,6 +298,7 @@ def build(talks: Path, site: Path, pages_base: str, fetch=_fetch) -> list[ShareP
         if page.frame:
             (out / "frame.jpg").write_bytes(page.frame.data)
         (out / "index.html").write_text(page_html(page, base), encoding="utf-8")
+        _write_copies(page, Path(site))
     if not all(page.frame for page in pages):
         (Path(site) / CARD_ICON).write_bytes((Path(site) / "icon.png").read_bytes())
     return pages
@@ -282,7 +307,9 @@ def build(talks: Path, site: Path, pages_base: str, fetch=_fetch) -> list[ShareP
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--talks", default="talks", help="the talks directory")
-    parser.add_argument("--site", default="site", help="the site being deployed; pages go to its s/")
+    parser.add_argument(
+        "--site", default="site", help="the site being deployed; pages go to its s/, copies to its shared/"
+    )
     parser.add_argument("--pages-base", required=True, help="the site's own Pages URL")
     args = parser.parse_args(argv)
     try:

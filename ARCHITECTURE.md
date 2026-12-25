@@ -1083,8 +1083,14 @@ the app (`#/s/<token>`, `showShare` in `site/index.html`).
   to show work not merged yet; once it is merged and deleted, the link falls
   back to `main`, where that work now is. A share never shows anyone's local
   edits: it takes the watch page's path through `showPreview`.
-- **Finding the video.** The app reads the branch's tree (one API call),
-  hashes each video that has subtitles until one matches, and reads that
+- **Finding the video.** The deploy leaves a copy of what the link shows,
+  `shared/<token>.<language>.json`: the title, the masked `video_ref` and the
+  subtitles. A link to `main` opens from it with no call to GitHub's API,
+  which answers an address 60 times an hour without a sign-in, and a phone
+  carrier puts many viewers behind one address. So the text is as new as the
+  last deploy, and every change of a `final/*.srt` on `main` starts one. For a
+  branch, or where there is no copy, the app reads the branch's tree (one API
+  call), hashes each video that has subtitles until one matches, and reads that
   talk's `meta.yaml` and SRT at the tree's commit. Nothing else loads.
 - **Messenger previews.** A crawler reads Open Graph tags from the page a URL
   names and runs no JavaScript, and a fragment never reaches a server. So the

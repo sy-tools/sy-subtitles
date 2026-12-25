@@ -195,6 +195,12 @@
       });
   }
 
+  // Where the deploy leaves a copy of what the link shows (tools/share_pages.py),
+  // relative to the app, or null for a link it has none for: it knows main alone.
+  function shareCopyPath(link) {
+    return link.branch === DEFAULTS.branch ? 'shared/' + link.token + '.' + link.lang + '.json' : null;
+  }
+
   function treeUrl(api, ref) {
     return api + '/git/trees/' + branchPath(ref) + '?recursive=1';
   }
@@ -377,6 +383,7 @@
     shareRef: shareRef,
     shareCandidates: shareCandidates,
     findShareTarget: findShareTarget,
+    shareCopyPath: shareCopyPath,
     loadShareTree: loadShareTree,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

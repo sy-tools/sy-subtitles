@@ -246,6 +246,18 @@ describe('findShareTarget', () => {
   });
 });
 
+describe('shareCopyPath', () => {
+  it('is the file the deploy writes for the video, one per language', () => {
+    assert.strictEqual(S.shareCopyPath(S.parseShareHash('#/s/0123456789')), 'shared/0123456789.uk.json');
+    assert.strictEqual(S.shareCopyPath(S.parseShareHash('#/s/0123456789?l=en&t=5')), 'shared/0123456789.en.json');
+  });
+
+  it('is null for a branch: the deploy knows main alone', () => {
+    const link = S.parseShareHash('#/s/0123456789?b=' + S.encodeBranch('feat/x'));
+    assert.strictEqual(S.shareCopyPath(link), null);
+  });
+});
+
 describe('loadShareTree', () => {
   function fakeFetch(answers) {
     const asked = [];

@@ -6,7 +6,8 @@ on:
     paths:
       - 'site/**'
       # A share link's static page (tools/share_pages.py) carries its talk's
-      # title and exists once the video has subtitles.
+      # title and exists once the video has subtitles; its copy in shared/ is
+      # those subtitles, and a viewer reads no newer ones.
       - 'talks/*/meta.yaml'
       - 'talks/*/*/final/*.srt'
       - 'tools/share_pages.py'
