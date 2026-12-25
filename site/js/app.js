@@ -476,6 +476,8 @@ function loadSubtitleLang(lang) {
     })
     .catch(function(err) {
       console.warn('[SPA] SRT error:', err);
+      // A video with no subtitles yet: nothing has failed.
+      if (s.video && s.talk._srtLangs && !s.talk._srtLangs[s.videoSlug]) return false;
       // Non-blocking: keep the page usable. Offline gets a clearer note than the
       // generic load error; the freshness-bar offline badge is the global signal.
       // A child node, not paint(): the overlay's next subtitle is plain text
@@ -2274,6 +2276,7 @@ function showPreview(talkId, videoSlug, watch) {
   // from `timeupdate`, which fires only ~4×/sec — too coarse to show the
   // deliberate 80ms gaps between subtitles.
   var overlayEl = document.getElementById('subtitle-overlay');
+  var overlayStyle = getComputedStyle(overlayEl);
   var timeEl = document.getElementById('time-display');
   var viewEl = document.getElementById('view-preview');
 
@@ -2298,46 +2301,54 @@ function showPreview(talkId, videoSlug, watch) {
     if (fsBelow) layoutBelowBandIfStale();
     var modeChanged = fs !== previewState.lastFsMode;
     previewState.lastFsMode = fs;
-    // ...and whenever the fullscreen text is laid out anew under a cue still
-    // showing: a resize (a phone rotated), the video's aspect landing, or the
-    // subtitle face arriving after the fallback drew it. The pinned height
-    // goes stale with any of them, and with the scale handle dragged in
-    // fullscreen. (Inline-style reads: no layout.)
-    var box = fs ? window.innerWidth + 'x' + window.innerHeight + '@'
-      + viewEl.style.getPropertyValue('--preview-aspect') + '#' + fontsLanded
-      + '*' + document.documentElement.style.getPropertyValue('--preview-subs-scale') : '';
-    var boxChanged = box !== previewState.lastFsBox;
-    previewState.lastFsBox = box;
-    if (text !== previewState.lastText || modeChanged || boxChanged) {
+    // ...and whenever the cue's box is no longer the one its lines were set
+    // in, which leaves the breaks and the pinned height stale. Read off the
+    // block itself, not gathered from what can move it: every layout has
+    // causes of its own (the window, the video's shape landing, either size
+    // handle, the frame preview, a scrollbar beside the block), and one left
+    // out is a cue left in breaks set for another width. The face landing
+    // after the fallback drew the cue moves no box, so it is counted in.
+    // (About a microsecond a frame, the layout being clean.)
+    var box = overlayEl.getBoundingClientRect().width + ' ' + overlayStyle.fontSize
+      + ' ' + overlayStyle.paddingTop + ' ' + overlayStyle.paddingRight
+      + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + fontsLanded;
+    // With no cue there are no lines to set, and the block's height is not this
+    // loop's to take back from the size handle. The note of a failed switch
+    // stands over its cue until the next one.
+    var cueBoxChanged = text !== '' && box !== previewState.lastBox && !overlayEl.querySelector('[data-i18n]');
+    previewState.lastBox = box;
+    if (text !== previewState.lastText || modeChanged || cueBoxChanged) {
       if (text === '') {
         // Entering a gap: pin the box to the height of the subtitle that is
         // still showing so the background holds through the 80ms pause instead
         // of collapsing and bouncing. Inline `height` with `important` priority
         // — fullscreen sets `height: auto !important` and forces min-height to
         // 0, so only this wins in every mode.
-        // Below the video the band's height is fixed for the talk already.
-        if (fsBelow) overlayEl.style.removeProperty('height');
-        else overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
-        overlayEl.textContent = '';
-      } else if (fs) {
-        // Fullscreen: keep an explicit measured px height every subtitle so the
-        // change is px→px and the CSS height transition eases it (interpolating
-        // to/from `auto` is impossible). Measure natural height, then pin it.
-        // Laid out from the burner's words, so lines break only where the
-        // burned video's will (fillFullscreenSubtitle, js/burn_video.js), and
-        // then set even by the module the burn sets its own with. Filled anew
-        // on every change of the text box (`box` above), so a break set for
-        // one width never outlives it.
-        fillFullscreenSubtitle(overlayEl, text);
-        BalanceLines.balanceSubtitle(overlayEl);
-        overlayEl.style.removeProperty('height');
-        if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
+        // Below the video the band's height is fixed for the talk already, and
+        // the height held in the mode just left is no measure of this one.
+        if (fsBelow || modeChanged) overlayEl.style.removeProperty('height');
+        // Only a cue goes with its time. The note of a failed first fetch stays,
+        // in a block free to grow with it.
+        if (previewState.lastText) {
+          if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
+          overlayEl.textContent = '';
+        }
       } else {
-        // Embedded: release to the natural content (auto-expand) or the
-        // tuned block's height — instant, no transition, per design. In word
-        // boxes too, so it breaks where the talk's line count says it does.
-        overlayEl.style.removeProperty('height');
+        // One drawing for every layout. In the burner's words, so a line
+        // breaks only where the burned video's can (fillFullscreenSubtitle,
+        // js/burn_video.js) and where the talk's line count says it does,
+        // then set even by the module the burn sets its own with.
         fillFullscreenSubtitle(overlayEl, text);
+        // The wrap alone will do where that module did not load; the clock and
+        // the markers wait on this drawing.
+        if (window.BalanceLines) BalanceLines.balanceSubtitle(overlayEl);
+        // Embedded and below the video: released to the block's own height
+        // (the cue's, the tuned block's, the band's) — instant, per design.
+        overlayEl.style.removeProperty('height');
+        // Over the video the cue's measured height is pinned, in px. (Meant
+        // for the CSS height transition, which never runs: measuring lets the
+        // height go, and a transition cannot start from `auto`.)
+        if (fs && !fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
       }
       previewState.lastText = text;
     }

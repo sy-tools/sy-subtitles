@@ -1066,6 +1066,7 @@ which beside the download arrow would read as its opposite.</p>
 <p style="color:var(--fg4)">The subtitles under the video outside fullscreen (<code>#subtitle-overlay</code>),
 in the subtitle face for every viewer, laid out in word boxes: a line breaks only at a space, never after a
 hyphen inside a word, and a word wider than the line breaks inside itself rather than spill past the block.
+Its lines are set even, as every layout's are (the next section).
 Under it, the handle (<code>.preview-subs-resize</code>) sets the letter size: down enlarges, up shrinks, a
 double click resets. Untouched, the block takes each cue's own height. Once the handle has been used, the
 block holds the talk's tallest cue at that size, so the list under the video stays still from cue to cue, and
@@ -1079,21 +1080,25 @@ a shorter cue is centred in it. Shown here tuned, holding a two-line block.</p>
 </div>
 </details>
 
-<details class="sg-section" id="fullscreen-lines-set-even" open>
-<summary><h2>Fullscreen lines set even</h2></summary>
+<details class="sg-section" id="subtitle-lines-set-even" open>
+<summary><h2>Subtitle lines set even</h2></summary>
 <p style="color:var(--fg4)">A browser fills each line before it starts the next, which leaves the last
-word of many a cue alone on a line of its own. In fullscreen the cue keeps the lines the wrap gave it
-and its breaks are moved (<code>BalanceLines.balanceSubtitle</code>, <code>js/balance_lines.js</code>):
-the lines come out even. Where one is near, the break goes after a comma or the end of a sentence;
-it keeps off a preposition or a conjunction, which belongs with the word after it, and off a dash,
-which belongs with the word before. The burned video is broken by the same file, so it shows the
-cue as fullscreen does. A cue set this way wears <code>.fs-text--set</code> and breaks only at a
-<code>&lt;br&gt;</code>; one whose wrap is already the best there is stays untouched.</p>
+word of many a cue alone on a line of its own. Wherever a cue is drawn — the block under the video,
+fullscreen over the video, the band below it — it keeps the lines the wrap gave it and its breaks are
+moved (<code>BalanceLines.balanceSubtitle</code>, <code>js/balance_lines.js</code>): the lines come out
+even. Where one is near, the break goes after a comma or the end of a sentence; it keeps off a
+preposition or a conjunction, which belongs with the word after it, and off a dash, which belongs with
+the word before. The burned video is broken by the same file, so it shows the cue as fullscreen does.
+A break set this way is a <code>.fs-break</code>, which only the layout sees: a cue copied from the
+page is one line of text. A cue whose wrap is already the best there is stays untouched, and so does one
+whose set lines find no room in the letters it is drawn in. The breaks hold for one width and one size
+of letters, so the cue is drawn anew whenever its box changes. Shown here at the fullscreen band's
+measure.</p>
 <h3>As the browser wraps it</h3>
 <div class="sg-fs-band" style="color: #fff; background: linear-gradient(to bottom, #5b6b7a 0%, #1c1c1c 100%)">
   <div id="sg-lines-wrapped" class="sg-fs-lines"></div>
 </div>
-<h3>As fullscreen draws it</h3>
+<h3>With its lines set</h3>
 <div class="sg-fs-band" style="color: #fff; background: linear-gradient(to bottom, #5b6b7a 0%, #1c1c1c 100%)">
   <div id="sg-lines-set" class="sg-fs-lines"></div>
 </div>
@@ -1366,46 +1371,48 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 <script src="js/burn_geometry.js"></script>
 <script src="js/burn_below.js"></script>
 <script src="js/burn_video.js"></script>
+<script src="js/subtitle_advances.js"></script>
+<script src="js/balance_lines.js"></script>
 <script>
 (function () {
-  // Filled by the page's own fill, then held at two lines of its own letters,
-  // as layoutEmbeddedBlock would hold a talk whose tallest cue takes two. A
-  // cue short enough for two lines on a phone: a longer one would outgrow
-  // the block there, which a tuned block never lets a cue do. Measured once,
-  // at load: a height changed later moves the scroll a link to a section
-  // has already set.
+  // A cue as the page draws it, by the page's own two calls: filled, then its
+  // lines set even. And again whenever the box or the face under it changes,
+  // as the render loop does it: a break set for one width is wrong for another.
+  function keepDrawn(el, draw) {
+    draw();
+    window.addEventListener('resize', draw);
+    el.closest('details').addEventListener('toggle', draw);
+    // `load` waits for the face, and a link to a section is followed for the
+    // last time there, by a handler added after this one (js/styleguide_nav.js).
+    // A promise of the face can settle later, with the link already followed.
+    window.addEventListener('load', draw);
+  }
+
+  // Held at two lines of its own letters, as layoutEmbeddedBlock would hold a
+  // talk whose tallest cue takes two. A cue short enough for two lines on a
+  // phone: a longer one would outgrow the block there, which a tuned block
+  // never lets a cue do. The height is measured here and never again: changed
+  // later, it moves the scroll a link to a section has already set.
   var overlay = document.getElementById('subtitle-overlay');
-  fillFullscreenSubtitle(overlay, 'Кундаліні піднімається сама');
+  keepDrawn(overlay, function () {
+    fillFullscreenSubtitle(overlay, 'Кундаліні піднімається сама');
+    BalanceLines.balanceSubtitle(overlay);
+  });
   var cs = getComputedStyle(overlay);
   var font = parseFloat(cs.fontSize);
   var h = parseFloat(cs.paddingTop) + 2 * BURN_GEOMETRY.lineAdvance * font + parseFloat(cs.paddingBottom)
     + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
   document.getElementById('view-preview').style.setProperty('--preview-subs-block-h', Math.ceil(h) + 'px');
-})();
-</script>
-<script src="js/subtitle_advances.js"></script>
-<script src="js/balance_lines.js"></script>
-<script>
-(function () {
-  // Filled and set by the page's own two calls, and again whenever the box or
-  // the face under the cue changes, as the render loop does it: a break set
-  // for one width is wrong for another.
+
   var CUE = 'Не знаючи цього, ви не можете пізнати Бога.';
   var wrapped = document.getElementById('sg-lines-wrapped');
   var set = document.getElementById('sg-lines-set');
-  function draw() {
+  [wrapped, set].forEach(function (el) { el.style.lineHeight = String(BURN_GEOMETRY.lineAdvance); });
+  keepDrawn(set, function () {
     fillFullscreenSubtitle(wrapped, CUE);
     fillFullscreenSubtitle(set, CUE);
     BalanceLines.balanceSubtitle(set);
-  }
-  [wrapped, set].forEach(function (el) { el.style.lineHeight = String(BURN_GEOMETRY.lineAdvance); });
-  draw();
-  window.addEventListener('resize', draw);
-  set.closest('details').addEventListener('toggle', draw);
-  // The face's own arrival, which the page's `load` waits for. WebKit settles
-  // document.fonts.ready only after `load`, and by then a link to a section
-  // has been followed for the last time (js/styleguide_nav.js).
-  document.fonts.load('1em ' + getComputedStyle(set).fontFamily).then(draw, function () {});
+  });
 })();
 </script>
 <script src="js/styleguide_nav.js"></script>

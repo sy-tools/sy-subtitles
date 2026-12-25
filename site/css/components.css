@@ -1443,10 +1443,15 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    only places a line may break — the burner's text.split() — never after a
    hyphen or a dash inside a word. */
 #view-preview.fs-mode #subtitle-overlay .fs-word { white-space: nowrap; }
-/* A cue whose breaks are set (BalanceLines.balanceSubtitle) breaks at them
-   alone, as the burned video does: its lines are counted without kerning, so
-   one can come out a hair wider than counted, and must not wrap for it. */
-.fs-text--set { white-space: nowrap; }
+/* A break BalanceLines.balanceSubtitle set. The lines may still wrap between
+   two of them: a box that narrows under a cue (a phone turned upright), or
+   words a browser's translation makes longer, must not push a line out of it
+   until the cue is drawn anew. */
+.fs-break::after { content: "\A"; white-space: pre; }
+/* It is drawn around the cue's own space. Firefox alone counts that space into
+   the line, and centres the line half a space off. Chromium would write the size
+   into a copied cue, whose words an editor then shows run together. */
+@supports (-moz-appearance: none) { .fs-break { font-size: 0; } }
 /* Outside fullscreen a word is an atomic box, so it stays whole while it fits
    — breaks fall only between boxes — and one wider than the line is held to
    the line and breaks inside itself rather than spill past the block. The

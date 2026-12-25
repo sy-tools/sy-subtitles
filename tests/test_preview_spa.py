@@ -525,13 +525,36 @@ def drawn_lines(page):
     """The cue as it stands on screen: its word boxes, read line by line."""
     return page.evaluate("""() => {
         const lines = [];
-        let top = null;
+        let above = null;
         for (const word of document.querySelectorAll('#subtitle-overlay .fs-word')) {
             const box = word.getBoundingClientRect();
-            if (top === null || box.top - top > box.height / 2) { lines.push(word.textContent); top = box.top; }
+            const row = Math.min(box.height, above ? above.height : Infinity);
+            if (!above || box.top - above.top > row / 2) { lines.push(word.textContent); above = box; }
             else lines[lines.length - 1] += ' ' + word.textContent;
         }
         return lines;
+    }""")
+
+
+def set_breaks(page):
+    """How many breaks BalanceLines set in the cue on screen: none where the browser's own wrap stands."""
+    return page.evaluate("document.querySelectorAll('#subtitle-overlay .fs-break').length")
+
+
+def widest_line_past_its_box(page):
+    """How far the cue's widest line runs past the text box it stands in, in px: negative while it is inside."""
+    return page.evaluate("""() => {
+        const ov = document.getElementById('subtitle-overlay');
+        const cs = getComputedStyle(ov);
+        const box = ov.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+            - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+        let widest = 0, top = null, left = 0;
+        for (const word of ov.querySelectorAll('.fs-word')) {
+            const r = word.getBoundingClientRect();
+            if (top === null || r.top - top > r.height / 2) { top = r.top; left = r.left; }
+            widest = Math.max(widest, r.right - left);
+        }
+        return widest - box;
     }""")
 
 
@@ -543,6 +566,25 @@ def set_subtitle_scale(page, scale):
         }""",
         scale,
     )
+
+
+def set_block_scale(page, scale):
+    """The size of the block under the video, as its handle leaves it: stored,
+    and applied by the app's own pass over the store. That pass comes again
+    400 ms into a page and after every resize, and a size set past the store
+    goes with it."""
+    page.evaluate(
+        """(value) => {
+            localStorage.setItem('sy.preview_subs_h.' + previewTalkKey(location.hash), value);
+            maybeInstallResize();
+        }""",
+        str(round(120 * scale)),
+    )
+
+
+def set_below_scale(page, scale):
+    """The size of the band below the video, as the handle along its top edge writes it."""
+    page.evaluate("(scale) => document.documentElement.style.setProperty('--fs-below-scale', String(scale))", scale)
 
 
 def overlay_transitions_done(page):
@@ -799,6 +841,24 @@ class TestPreviewView:
         assert got["text"] == self.LONE_LAST_WORD
         assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
 
+    def test_every_line_of_a_set_cue_is_centred_by_its_words(self, server, page):
+        # Firefox counts a space before a break into the line; in this cue it
+        # does, in a cue of two lines often not.
+        cue = "Це перше попередження, яке Я хочу вам дати, бо тепер ми вирушаємо вглиб Махараштри."
+        self._fullscreen_cue(server, page, cue)
+        assert page.evaluate("document.querySelectorAll('#subtitle-overlay .fs-break').length") == 2
+        off = page.evaluate("""() => {
+            const block = document.getElementById('subtitle-overlay').getBoundingClientRect();
+            const rows = new Map();
+            for (const word of document.querySelectorAll('#subtitle-overlay .fs-word')) {
+                const box = word.getBoundingClientRect();
+                const row = rows.get(box.top) || [box.left, box.right];
+                rows.set(box.top, [Math.min(row[0], box.left), Math.max(row[1], box.right)]);
+            }
+            return [...rows.values()].map(([left, right]) => (left + right - block.left - block.right) / 2);
+        }""")
+        assert len(off) == 3 and max(abs(px) for px in off) < 1, off
+
     def test_the_band_below_the_video_sets_a_cues_lines_even_too(self, server, page):
         self._fullscreen_cue(server, page, self.LONE_LAST_WORD, layout="below")
         assert drawn_lines(page) == self.EVEN
@@ -819,12 +879,431 @@ class TestPreviewView:
         drawn_at(page, 2)
         assert drawn_lines(page) == self.EVEN
 
-    def test_overlay_fullscreen_repins_when_the_video_shape_lands(self, server, page):
+    def test_the_band_below_the_video_sets_the_lines_anew_when_its_letters_are_sized(self, server, page):
+        # The band has a size of its own, which is no part of the overlay
+        # layout's box. Smaller, the cue fits one line; back at full size it is
+        # two again, and even; larger, the two still stand inside the band.
+        self._fullscreen_cue(server, page, self.LONE_LAST_WORD, layout="below")
+        set_below_scale(page, 0.6)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        set_below_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        set_below_scale(page, 1.6)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        assert widest_line_past_its_box(page) <= 0.5
+
+    def test_the_frame_preview_sets_the_lines_anew_for_each_frame(self, server, page):
+        # A frame gives the band another shape with the window as it was: this
+        # cue fits one line of the wide frame, takes three of the upright one,
+        # and two of this screen's own.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        page.evaluate("SPA.openFramePreview()")
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        for frame, lines in (
+            ("20:9", [self.LONE_LAST_WORD]),
+            ("9:16", ["ваш розум сам є", "творінням цих", "елементів, розумієте."]),
+            ("screen", self.EVEN),
+        ):
+            page.locator(f'#fs-frame-chips .fs-frame-chip[data-frame="{frame}"]').click()
+            drawn_at(page, 2)
+            assert drawn_lines(page) == lines, frame
+            assert widest_line_past_its_box(page) <= 0.5, frame
+
+    def _embedded_cue(self, server, page, text, width):
+        page.set_viewport_size({"width": width, "height": 800})
+        self._goto_preview(server, page)
+        player_settled(page)
+        page.evaluate(
+            """async (text) => {
+                previewState.subtitles[0].text = text;
+                await document.fonts.load('16px "SY Subtitle Serif"', text);
+            }""",
+            text,
+        )
+        drawn_at(page, 2)
+
+    def test_the_block_under_the_video_sets_a_cues_lines_even(self, server, page):
+        # Outside fullscreen too: at this width the browser's own wrap leaves
+        # the last word alone on the second line.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        assert drawn_lines(page) == self.EVEN
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == self.LONE_LAST_WORD
+
+    @pytest.mark.mobile
+    def test_the_block_under_the_video_sets_the_lines_anew_when_a_phone_is_turned(self, server, page):
+        # Narrower than 768px both ways round. A turn across that breakpoint
+        # changes more of the block than its width, and would pass without it.
+        upright = ["ваш розум сам є", "творінням цих", "елементів, розумієте."]
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 360)
+        assert drawn_lines(page) == upright
+        page.set_viewport_size({"width": 740, "height": 360})
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        page.set_viewport_size({"width": 360, "height": 740})
+        drawn_at(page, 2)
+        assert drawn_lines(page) == upright
+
+    @pytest.mark.mobile
+    def test_a_turned_phone_shows_no_line_past_the_block_before_the_cue_is_drawn_anew(self, server, page):
+        # That drawing waits for the player's answer. A line held to the breaks
+        # of the longer side would stand past the block until it comes, and
+        # nothing clips the block: the page would grow with the line, and
+        # Chromium zoom out to show all of it.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 740)
+        assert drawn_lines(page) == self.EVEN
+        page.evaluate("() => { previewState.player.getCurrentTime = () => new Promise(() => {}); }")
+        page.set_viewport_size({"width": 360, "height": 740})
+        page.wait_for_function("() => document.getElementById('subtitle-overlay').offsetWidth <= 360")
+        assert widest_line_past_its_box(page) <= 0.5
+        assert page.evaluate("[document.documentElement.scrollWidth, innerWidth]") == [360, 360]
+
+    def test_a_cue_copied_from_under_the_video_is_one_line_of_text(self, server, page):
+        # The breaks are the screen's, and no part of what somebody quotes.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        assert drawn_lines(page) == self.EVEN
+        copied = page.evaluate("""() => {
+            getSelection().selectAllChildren(document.getElementById('subtitle-overlay'));
+            return getSelection().toString();
+        }""")
+        # WebKit closes a block inside the selection with a newline.
+        assert copied.rstrip("\n") == self.LONE_LAST_WORD
+
+    def test_a_cue_dragged_into_a_letter_keeps_its_spaces_apart(self, server, page):
+        # Chromium writes the styles into the copy it gives an editor, and the
+        # words around a space of no size read there as one.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        assert drawn_lines(page) == self.EVEN
+        page.evaluate("""() => {
+            addEventListener('dragstart', (e) => { window.dragged = e.dataTransfer.getData('text/html'); e.preventDefault(); }, true);
+            getSelection().selectAllChildren(document.getElementById('subtitle-overlay'));
+        }""")
+        word = page.locator("#subtitle-overlay .fs-word").nth(2).bounding_box()
+        x, y = word["x"] + word["width"] / 2, word["y"] + word["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        # A press moved at once on a Mac selects anew, and drags nothing.
+        page.wait_for_timeout(300)
+        page.mouse.move(x + 40, y + 20, steps=8)
+        page.wait_for_function("() => window.dragged !== undefined")
+        page.mouse.up()
+        spaces = page.evaluate("""() => {
+            const editor = document.body.appendChild(document.createElement('div'));
+            editor.innerHTML = window.dragged;
+            // A letter has none of this page's classes.
+            editor.querySelectorAll('[class]').forEach((el) => el.removeAttribute('class'));
+            const texts = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+            const sizes = [];
+            while (texts.nextNode())
+                if (/^\\s+$/.test(texts.currentNode.data)) sizes.push(getComputedStyle(texts.currentNode.parentNode).fontSize);
+            return { sizes, words: editor.textContent.replace(/\\s/g, '') };
+        }""")
+        # Not the spaces themselves: WebKit leaves out the one at the end of any
+        # line, whether it was set there or wrapped.
+        assert spaces["words"] == self.LONE_LAST_WORD.replace(" ", "")
+        assert "0px" not in spaces["sizes"]
+
+    def test_a_cue_is_drawn_once_while_nothing_about_it_changes(self, server, page):
+        # Every frame reads the block; a frame that also rebuilt it would drop
+        # a selection somebody is making and lay the page out sixty times a second.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn = 'once'")
+        drawn_at(page, 3)
+        drawn_at(page, 2)
+        assert page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn") == "once"
+
+    def test_the_block_under_the_video_sets_the_lines_anew_when_its_own_width_changes(self, server, page):
+        # With no window resize: a scrollbar coming or going narrows the block
+        # as this does.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        page.evaluate("document.querySelector('#view-preview .player-container').style.maxWidth = '760px'")
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+
+    def test_the_block_under_the_video_sets_the_lines_anew_when_its_letters_are_sized(self, server, page):
+        # The handle under the block sizes its letters: at full size the cue
+        # takes two lines of this block, smaller it takes one.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        set_block_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        set_block_scale(page, 0.7)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        set_block_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+
+    def test_the_block_under_the_video_keeps_its_height_once_the_lines_are_set(self, server, page):
+        # The tuned block's height is counted from the browser's own wrap, and
+        # setting the lines even must leave their number as it was.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1280)
+        page.evaluate("document.getElementById('subtitle-overlay').style.setProperty('min-height', '0', 'important')")
+        set_block_scale(page, 1)
+        drawn_at(page, 2)
+        assert drawn_lines(page) == self.EVEN
+        got = page.evaluate("""() => {
+            const ov = document.getElementById('subtitle-overlay');
+            const even = ov.offsetHeight;
+            fillFullscreenSubtitle(ov, ov.textContent);
+            return {even, wrapped: ov.offsetHeight};
+        }""")
+        assert got["even"] == got["wrapped"]
+
+    WIDE_WORD = "Сахаджа-йоґа-Шрі-Матаджі-Нірмала"
+
+    @pytest.mark.mobile
+    @pytest.mark.parametrize(
+        "lines",
+        [
+            [WIDE_WORD, "ваш розум сам", "є творінням"],
+            ["ваш розум сам", WIDE_WORD, "є творінням", "цих елементів"],
+        ],
+        ids=["first", "in the middle"],
+    )
+    def test_the_block_under_the_video_holds_a_word_wider_than_its_line(self, server, page, lines):
+        # Outside fullscreen such a word breaks inside itself rather than run
+        # past the block, and must go on doing so in a cue whose lines are set.
+        self._embedded_cue(server, page, " ".join(lines), 390)
+        got = page.evaluate("""() => {
+            const ov = document.getElementById('subtitle-overlay');
+            const font = parseFloat(getComputedStyle(ov).fontSize);
+            const tallest = Math.max(...[...ov.querySelectorAll('.fs-word')].map((w) => w.offsetHeight));
+            const box = ov.getBoundingClientRect();
+            return {
+                wordLines: Math.round(tallest / (font * BURN_GEOMETRY.lineAdvance)),
+                spills: [...ov.querySelectorAll('.fs-word')].some((w) => {
+                    const r = w.getBoundingClientRect();
+                    return r.left < box.left - 0.5 || r.right > box.right + 0.5;
+                }),
+            };
+        }""")
+        assert got == {"wordLines": 2, "spills": False}
+        assert drawn_lines(page) == lines
+        assert set_breaks(page) == len(lines) - 1
+
+    @pytest.mark.mobile
+    @pytest.mark.parametrize(
+        "text",
+        ["Але не лише це: ви також все записуєте.", "Тепер це все, що нам треба зробити;"],
+        ids=["past the block's edge", "into its padding"],
+    )
+    def test_the_block_under_the_video_holds_a_cue_drawn_in_a_fallback_wider_than_the_face(self, server, page, text):
+        # The lines are counted in the subtitle face. Before it lands, or for
+        # good where its fetch fails, the letters are a fallback's, and
+        # Android's serif runs 8% wider.
+        page.set_viewport_size({"width": 390, "height": 800})
+        self._goto_preview(server, page)
+        player_settled(page)
+        page.evaluate(
+            """async (text) => {
+            previewState.subtitles[0].text = text;
+            const wide = new FontFace('Wide Fallback', 'url(fonts/SYSubtitleSerif-Regular.ttf)', {sizeAdjust: '108%'});
+            document.fonts.add(wide);
+            await wide.load();
+            await document.fonts.load('16px "SY Subtitle Serif"');
+            document.getElementById('view-preview').style.setProperty('--f-subtitle', "'Face That Never Lands', 'Wide Fallback'");
+        }""",
+            text,
+        )
+        drawn_at(page, 2)
+        assert set_breaks(page) == 0
+        assert widest_line_past_its_box(page) <= 0.5
+        page.evaluate("document.getElementById('view-preview').style.removeProperty('--f-subtitle')")
+        page.evaluate("previewState.lastText = null")
+        drawn_at(page, 2)
+        assert set_breaks(page) == 1
+        assert widest_line_past_its_box(page) <= 0.5
+
+    def test_the_block_under_the_video_sets_the_lines_anew_when_the_subtitle_face_lands(self, server, page):
+        # The lines are set by the face's own widths, so a cue drawn before the
+        # face landed stands in breaks counted for letters it is not drawn in.
+        page.set_viewport_size({"width": 760, "height": 800})
+        # The list first: goto waits for the page's `load`, and `load` for a face
+        # asked for before it.
+        goto_spa(page, server)
+        held = []
+        page.route("**/fonts/SYSubtitleSerif-Regular.ttf", lambda route: held.append(route))
+        self._goto_preview(server, page)
+        player_settled(page)
+        page.evaluate("(text) => { previewState.subtitles[0].text = text; }", self.LONE_LAST_WORD)
+        drawn_at(page, 2)
+        assert held, "the preview must have asked for the subtitle face"
+        page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn = 'in the fallback'")
+        landed = page.evaluate("fontsLanded")
+        for route in held:
+            route.continue_()
+        page.unroute("**/fonts/SYSubtitleSerif-Regular.ttf")
+        page.evaluate("(text) => document.fonts.load('32px \"SY Subtitle Serif\"', text)", self.LONE_LAST_WORD)
+        page.wait_for_function("(n) => fontsLanded > n", arg=landed)
+        drawn_at(page, 2)
+        assert page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn") is None
+        assert drawn_lines(page) == self.EVEN
+
+    def _block_before_the_first_cue(self, server, page):
+        page.set_viewport_size({"width": 1280, "height": 800})
+        self._goto_preview(server, page)
+        player_settled(page)
+        drawn_at(page, 0)
+        return self._block_height(page)
+
+    @staticmethod
+    def _block_height(page):
+        return page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
+
+    def test_a_reset_with_no_cue_showing_gives_the_block_its_own_height_back(self, server, page):
+        # The handle lets go of the height the render loop holds between cues.
+        # Taking it back a frame later would leave the block as tall as it was
+        # dragged until the next cue.
+        own = self._block_before_the_first_cue(server, page)
+        page.evaluate("""() => {
+            const handle = document.getElementById('preview-subs-resize');
+            const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
+            handle.dispatchEvent(ptr('pointerdown', 500));
+            window.dispatchEvent(ptr('pointermove', 560));
+            window.dispatchEvent(ptr('pointerup', 560));
+        }""")
+        drawn_at(page, 0)
+        assert self._block_height(page) > own
+        page.locator("#preview-subs-resize").dispatch_event("dblclick")
+        drawn_at(page, 0)
+        assert self._block_height(page) == own
+
+    def test_the_block_with_no_cue_showing_keeps_its_height_over_a_visit_to_the_index(self, server, page):
+        # The render loop runs on while the preview is hidden, where the block
+        # measures nothing.
+        own = self._block_before_the_first_cue(server, page)
+        page.evaluate("location.hash = '#/'")
+        page.wait_for_selector(".talk-item")
+        drawn_at(page, 0)
+        page.evaluate("location.hash = '#/preview/2001-01-01_Test-Talk/Test-Video'")
+        page.wait_for_selector("#mock-player", state="visible")
+        drawn_at(page, 0)
+        assert self._block_height(page) == own
+
+    def test_leaving_fullscreen_between_cues_gives_the_block_its_own_height_back(self, server, page):
+        own = self._block_before_the_first_cue(server, page)
+        page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
+        drawn_at(page, 2)
+        drawn_at(page, 5.5)
+        assert self._block_height(page) > own, "fullscreen must hold another height, or this proves nothing"
+        page.evaluate("document.getElementById('view-preview').classList.remove('fs-mode')")
+        drawn_at(page, 5.5)
+        assert self._block_height(page) == own
+
+    def test_entering_the_band_below_between_cues_gives_it_the_bands_height(self, server, page):
+        self._block_before_the_first_cue(server, page)
+        page.evaluate("""() => {
+            const view = document.getElementById('view-preview');
+            view.setAttribute('data-fs-layout', 'below');
+            view.classList.add('fs-mode');
+        }""")
+        drawn_at(page, 0)
+        between = self._block_height(page)
+        # Held in px, it would stay when the band changes with the window.
+        assert page.evaluate("document.getElementById('subtitle-overlay').style.height") == ""
+        drawn_at(page, 2)
+        assert between == self._block_height(page)
+
+    FAILED_FETCH = "Error loading subtitles"
+
+    @pytest.mark.parametrize("change", ["a resized window", "fullscreen"])
+    def test_the_note_of_a_failed_fetch_stays_in_the_block_over(self, server, page, change):
+        self._block_before_the_first_cue(server, page)
+        page.route("**/raw.githubusercontent.com/**/final/en.srt**", lambda route: route.fulfill(status=404, body=""))
+        assert page.evaluate("loadSubtitleLang('en')") is False
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == self.FAILED_FETCH
+        if change == "fullscreen":
+            page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
+        else:
+            page.set_viewport_size({"width": 900, "height": 800})
+        drawn_at(page, 0)
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == self.FAILED_FETCH
+
+    def test_the_note_of_a_failed_first_fetch_outlives_the_players_first_frame(self, server, page):
+        page.route("**/raw.githubusercontent.com/**/final/uk.srt**", lambda route: route.fulfill(status=404, body=""))
+        with page.expect_response("**/final/uk.srt**"):
+            goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        player_settled(page)
+        drawn_at(page, 0)
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == self.FAILED_FETCH
+
+    @pytest.mark.mobile
+    def test_the_note_of_a_failed_fetch_stands_inside_the_block_of_a_turned_phone(self, server, page):
+        page.set_viewport_size({"width": 740, "height": 360})
+        page.route("**/raw.githubusercontent.com/**/final/uk.srt**", lambda route: route.fulfill(status=404, body=""))
+        with page.expect_response("**/final/uk.srt**"):
+            goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        player_settled(page)
+        drawn_at(page, 0)
+        note = "A note that is one line of a phone on its side, and of an upright one two or three."
+        page.evaluate("(note) => { document.getElementById('subtitle-overlay').firstChild.textContent = note; }", note)
+        page.set_viewport_size({"width": 360, "height": 740})
+        drawn_at(page, 0)
+        past = page.evaluate("""() => {
+            const block = document.getElementById('subtitle-overlay');
+            const note = document.createRange();
+            note.selectNodeContents(block);
+            return note.getBoundingClientRect().bottom - block.getBoundingClientRect().bottom;
+        }""")
+        assert past <= 0
+
+    def test_a_video_with_no_subtitles_yet_has_no_failed_fetch_to_tell_of(self, server, page):
+        # It is asked for all the same: the list of files may be an old one.
+        tree = {**MOCK_TREE, "tree": [f for f in MOCK_TREE["tree"] if "Test-Video/final/" not in f["path"]]}
+        page.unroute("**/api.github.com/**")
+        page.route(
+            "**/api.github.com/**",
+            lambda route: route.fulfill(
+                status=200, content_type="application/json", headers={"ETag": '"etag"'}, body=json.dumps(tree)
+            ),
+        )
+        page.route(
+            "**/raw.githubusercontent.com/**/Test-Video/final/uk.srt**", lambda r: r.fulfill(status=404, body="")
+        )
+        with page.expect_response("**/Test-Video/final/uk.srt**"):
+            goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        player_settled(page)
+        drawn_at(page, 0)
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == ""
+
+    def test_a_link_to_a_video_the_talk_does_not_have_says_the_subtitles_failed(self, server, page):
+        page.route("**/raw.githubusercontent.com/**/Renamed-Since/final/**", lambda r: r.fulfill(status=404, body=""))
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Renamed-Since")
+        page.wait_for_function(
+            "(note) => document.getElementById('subtitle-overlay').textContent === note", arg=self.FAILED_FETCH
+        )
+
+    def test_the_note_of_a_failed_switch_stays_until_the_next_cue(self, server, page):
+        page.set_viewport_size({"width": 1280, "height": 800})
+        self._goto_preview(server, page)
+        player_settled(page)
+        assert overlay_at(page, 2) == "Перший субтитр"
+        page.route("**/raw.githubusercontent.com/**/final/en.srt**", lambda route: route.fulfill(status=404, body=""))
+        assert page.evaluate("loadSubtitleLang('en')") is False
+        page.set_viewport_size({"width": 900, "height": 800})
+        assert overlay_at(page, 3) == self.FAILED_FETCH
+        assert overlay_at(page, 7) == "Другий субтитр"
+
+    def test_a_cue_is_shown_as_it_wraps_where_the_module_that_sets_its_lines_is_missing(self, server, page):
+        page.route("**/js/balance_lines.js*", lambda route: route.abort())
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        assert drawn_lines(page) == ["ваш розум сам є творінням цих елементів,", "розумієте."]
+        assert page.evaluate("document.getElementById('time-display').textContent") == "00:00:02"
+
+    @pytest.mark.parametrize("window", [(1280, 720), (1000, 900)], ids=["narrows the video", "only heightens it"])
+    def test_overlay_fullscreen_repins_when_the_video_shape_lands(self, server, page, window):
         # The video's aspect can arrive (or change) with the window untouched:
         # fullscreen entered before player.ready() resolves shows the SRT's
         # cues at the 16:9 fallback, then --preview-aspect lands. The text is
-        # sized from that box, so the pinned height must follow it too.
-        page.set_viewport_size({"width": 1280, "height": 720})
+        # sized from that box, so the pinned height must follow it too — in a
+        # window taller than the video as well, where the block keeps its width
+        # and its letters and only its padding grows.
+        page.set_viewport_size({"width": window[0], "height": window[1]})
         self._goto_preview(server, page)
         player_settled(page)
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
@@ -7951,19 +8430,31 @@ class TestSubtitleOverlaySize:
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4] clamp"
 
-    def test_dragged_block_takes_the_talks_height_at_once_in_a_gap(self, server, page):
-        """Paused before the first cue, the render loop holds the empty box at
-        its last height (inline `height` !important). Dragging the handle must
-        show the talk's height right away, not at the next cue.
+    # Before the first cue the block stands at its own height; between two the
+    # render loop holds the last one's (inline `height`, `important`).
+    in_a_gap = pytest.mark.parametrize(
+        "times, held", [pytest.param((0.5,), False, id="before-the-first"), pytest.param((2, 5.5), True, id="between")]
+    )
+
+    def _rest_in_a_gap(self, server, page, times, held):
+        self._goto_preview(server, page)
+        for sec in times:
+            _seek_with_srt(page, sec)
+        block = page.evaluate(
+            "() => { const o = document.getElementById('subtitle-overlay'); return [o.textContent, !!o.style.height]; }"
+        )
+        assert block == ["", held]
+
+    @in_a_gap
+    def test_dragged_block_takes_the_talks_height_at_once_in_a_gap(self, server, page, times, held):
+        """Dragging the handle must show the talk's height right away, not at
+        the next cue. Dragged up, to a block lower than the gap's hold: one that
+        grows outranks the hold by its min-height.
 
         The drag runs in ONE evaluate: the boot's 400ms maybeInstallResize
         fallback no longer untunes a held drag (it skips the restore while a
         grip is held), but one evaluate keeps what is measured free of it."""
-        self._goto_preview(server, page)
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
-            timeout=10000,
-        )
+        self._rest_in_a_gap(server, page, times, held)
         result = page.evaluate(
             """() => {
               const overlay = document.getElementById('subtitle-overlay');
@@ -7971,8 +8462,8 @@ class TestSubtitleOverlaySize:
               const before = overlay.offsetHeight;
               const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
               handle.dispatchEvent(ptr('pointerdown', 500));
-              for (let dy = 10; dy <= 60; dy += 10) window.dispatchEvent(ptr('pointermove', 500 + dy));
-              window.dispatchEvent(ptr('pointerup', 560));
+              for (let dy = 10; dy <= 120; dy += 10) window.dispatchEvent(ptr('pointermove', 500 - dy));
+              window.dispatchEvent(ptr('pointerup', 380));
               return {
                 before,
                 h: overlay.offsetHeight,
@@ -7980,21 +8471,18 @@ class TestSubtitleOverlaySize:
               };
             }"""
         )
-        assert result["h"] > result["before"], f"drag did not grow the block: {result}"
+        assert result["h"] < result["before"], f"drag did not lower the block: {result}"
         assert abs(result["h"] - result["block"]) <= 1, (
             f"box stayed {result['h']}px after the drag laid the block out at {result['block']}px"
         )
 
-    def test_a_bare_press_keeps_the_gap_hold_of_an_untouched_block(self, server, page):
+    @in_a_gap
+    def test_a_bare_press_keeps_the_gap_hold_of_an_untouched_block(self, server, page, times, held):
         """The press measures what the block would take once tuned, and that
         layout releases the gap's inline height. A press that never moves (a
         click, a tap, half a double click) must leave the box as it was, or
         the list under it jumps until the next cue."""
-        self._goto_preview(server, page)
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
-            timeout=10000,
-        )
+        self._rest_in_a_gap(server, page, times, held)
         result = page.evaluate(
             """() => {
               const overlay = document.getElementById('subtitle-overlay');

@@ -44,11 +44,12 @@ LANDED = """(id) => {
   return top >= bar && top - bar <= 16;
 }"""
 
-# From `load` on, the sections in which an example's nodes were replaced. The
-# script also reaches the phone frames and the tab's first, empty page, which
-# hold no catalog.
+# Once the page's own `load` handlers are through, the last of which follows the
+# link, the sections in which an example's nodes were replaced. Asked for at
+# DOMContentLoaded, to come after them. The script also reaches the phone frames
+# and the tab's first, empty page, which hold no catalog.
 WATCH_WHAT_IS_DRAWN_AFTER_LOAD = """
-addEventListener('load', () => {
+addEventListener('DOMContentLoaded', () => addEventListener('load', () => {
   const catalog = document.querySelector('.sg-main');
   if (!catalog) return;
   const sections = new Set();
@@ -56,8 +57,10 @@ addEventListener('load', () => {
   const seen = new MutationObserver(note);
   seen.observe(catalog, {childList: true, subtree: true});
   window.drawnAfterLoad = () => { note(seen.takeRecords()); return [...sections]; };
-}, {once: true});
+}, {once: true}), {once: true});
 """
+FRAMES_IN = """() => [...document.querySelectorAll('iframe')]
+  .every((f) => f.contentDocument && f.contentDocument.readyState === 'complete')"""
 # Whatever waits on the fonts has run two frames after they are all in.
 DRAWN_AFTER_LOAD = """async () => {
   await document.fonts.ready;
@@ -119,19 +122,67 @@ def test_a_link_to_a_section_lands_on_it_and_lights_its_entry(desktop, server): 
         pg.wait_for_function("() => (document.querySelector('#sg-toc a[aria-current]') || {}).hash === '#export-menu'")
 
 
-def test_no_example_is_drawn_again_once_the_page_has_loaded(desktop, server):  # noqa: F811
+@pytest.mark.parametrize("face_comes_last", [False, True])
+def test_no_example_is_drawn_again_once_the_page_has_loaded(desktop, server, face_comes_last):  # noqa: F811
     """A link is followed for the last time at `load`, so that is when every example has to be in.
 
-    WebKit settles `document.fonts.ready` only after `load`. An example that
-    draws itself again from there replaces its nodes under a link already
-    followed, and the linked section then ends up four pixels off about one
-    visit in four: the phone frames are still being measured, and WebKit
+    A promise of the subtitle face settles after `load` where the face is the
+    last to come, and WebKit settles `document.fonts.ready` later still. An
+    example that draws itself again from there replaces its nodes under a link
+    already followed, and the linked section then ends up four pixels off about
+    one visit in four: the phone frames are still being measured, and WebKit
     stops holding the page to them.
     """
+    held = []
     desktop.add_init_script(WATCH_WHAT_IS_DRAWN_AFTER_LOAD)
-    with _catalog(desktop, server) as pg:
-        drawn = pg.evaluate(DRAWN_AFTER_LOAD)
+    if face_comes_last:
+        desktop.route("**/fonts/SYSubtitleSerif-Regular.ttf", lambda route: held.append(route))
+    pg = desktop.new_page()
+    pg.goto(f"{server}/styleguide.html", wait_until="domcontentloaded")
+    if face_comes_last:
+        pg.wait_for_function(FRAMES_IN)
+        assert held, "the catalog's examples must have asked for the subtitle face"
+        pg.evaluate(
+            "document.querySelectorAll('.fs-text').forEach((cue) => { cue.dataset.drawn = 'in the fallback'; })"
+        )
+        for route in held:
+            route.continue_()
+    pg.wait_for_function(READY)
+    drawn = pg.evaluate(DRAWN_AFTER_LOAD)
     assert drawn == [], f"drawn again after the page had loaded: {drawn}"
+    assert pg.locator(".fs-text").count() == 3
+    assert pg.locator(".fs-text[data-drawn]").count() == 0, "a cue still stands as the fallback drew it"
+
+
+CUE_LINES = """() => {
+  const lines = [];
+  let top = null;
+  for (const word of document.querySelectorAll('#subtitle-overlay .fs-word')) {
+    const box = word.getBoundingClientRect();
+    if (top === null || box.top - top > box.height / 2) { lines.push(word.textContent); top = box.top; }
+    else lines[lines.length - 1] += ' ' + word.textContent;
+  }
+  return lines;
+}"""
+
+
+def test_the_embedded_examples_cue_is_set_for_the_width_it_is_shown_at(desktop, server):  # noqa: F811
+    """As the render loop would have it: anew for each width the window comes
+    to, and on unfolding, a folded section having had no width to set it for."""
+    whole, even = ["Кундаліні піднімається сама"], ["Кундаліні", "піднімається сама"]
+    # Here the browser's own wrap would leave the last word alone.
+    narrow = {"width": 480, "height": 800}
+    with _catalog(desktop, server) as pg:
+        assert pg.evaluate(CUE_LINES) == whole
+        pg.set_viewport_size(narrow)
+        pg.wait_for_function(f"(even) => String(({CUE_LINES})()) === String(even)", arg=even)
+        pg.set_viewport_size(DESKTOP)
+        pg.wait_for_function(f"(whole) => String(({CUE_LINES})()) === String(whole)", arg=whole)
+        pg.evaluate("document.getElementById('embedded-subtitle-block').open = false")
+        pg.set_viewport_size(narrow)
+        pg.wait_for_function("() => innerWidth === 480")
+        pg.evaluate("document.getElementById('embedded-subtitle-block').open = true")
+        pg.wait_for_function(f"(even) => String(({CUE_LINES})()) === String(even)", arg=even)
 
 
 def test_folding_everything_is_remembered_and_the_examples_are_still_built(desktop, server):  # noqa: F811

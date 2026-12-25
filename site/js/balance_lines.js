@@ -3,9 +3,9 @@
 //
 // The page and the burned video must choose the same breaks, so one module
 // chooses for both: tools/balance_lines.py runs this very file under node.
-// For the same reason nothing here is measured. Widths are whole font units
-// from subtitle_advances.js, and all a layout hands over is where its lines
-// break and how wide a line may be.
+// For the same reason no width is measured to choose them. Widths are whole
+// font units from subtitle_advances.js, and all a layout hands over is where
+// its lines break and how wide a line may be.
 (function (root) {
   'use strict';
 
@@ -89,12 +89,11 @@
   //
   // No line of the answer is wider than the limit by the table. The table
   // counts no kerning, so a line can really take a hair more or less than it
-  // says, which is why both layouts then break at these breaks alone and
-  // never wrap again (.fs-text--set on the page, \N in the burn), and why the
-  // limit they hand over stops short of the text's margin. Where the table
-  // can vouch for no layout (the one given is over the limit by it and no
-  // other fits, or a character is not the face's), the lines stay where the
-  // layout put them.
+  // says: the burn draws it on one line all the same (\N under WrapStyle 2),
+  // the page looks at what it drew (balanceSubtitle), and the limit both hand
+  // over stops short of the text's margin. Where the table can vouch for no
+  // layout (the one given is over the limit by it and no other fits, or a
+  // character is not the face's), the lines stay where the layout put them.
   function balanceStarts(words, starts, limit) {
     var lines = starts.length, count = words.length;
     var asGiven = starts.slice();
@@ -154,10 +153,13 @@
 
   function laidOutStarts(boxes) {
     var starts = [0];
-    var top = boxes[0].getBoundingClientRect().top;
+    var above = boxes[0].getBoundingClientRect();
     for (var i = 1; i < boxes.length; i++) {
       var box = boxes[i].getBoundingClientRect();
-      if (box.top - top > box.height / 2) { starts.push(i); top = box.top; }
+      // Of the two the one that is a row tall: a word wider than the line
+      // breaks inside its box outside fullscreen, and is several.
+      var row = Math.min(above.height, box.height);
+      if (box.top - above.top > row / 2) { starts.push(i); above = box; }
     }
     return starts;
   }
@@ -179,14 +181,21 @@
     var words = boxes.map(function (box) { return box.textContent; });
     var even = balanceStarts(words, starts, limitUnits(width, parseFloat(style.fontSize)));
     if (even.join() === starts.join()) return false;
-    // After the space, not in place of it: the block still reads as the cue.
-    even.slice(1).forEach(function (start) {
-      line.insertBefore(el.ownerDocument.createElement('br'), boxes[start]);
+    // Around the cue's own space, and no <br>: the block still reads, and is
+    // copied, as the cue.
+    var breaks = even.slice(1).map(function (start) {
+      var mark = el.ownerDocument.createElement('span');
+      mark.className = 'fs-break';
+      mark.appendChild(line.replaceChild(mark, boxes[start].previousSibling));
+      return mark;
     });
-    // The breaks are set now, as the burn's are: the browser must not add one
-    // where a line comes out a hair wider than the table counted.
-    line.className += ' fs-text--set';
-    return true;
+    // The table is the subtitle face's. Before the face lands, or for good
+    // where its fetch fails, the letters are a fallback's: Android's serif
+    // runs 8% wider, and a full line wraps again. Such a cue keeps the
+    // browser's own wrap.
+    if (laidOutStarts(boxes).join() === even.join()) return true;
+    breaks.forEach(function (mark) { line.replaceChild(mark.firstChild, mark); });
+    return false;
   }
 
   var api = {
