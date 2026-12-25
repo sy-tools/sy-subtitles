@@ -10,7 +10,7 @@ own. A stored picture would also differ by the machine and by every talk added
 since.
 
 A difference is not an error: the exit code is 1 only for a screen that could not
-be reached.
+be compared.
 """
 
 import argparse
@@ -29,6 +29,7 @@ import sys
 import tarfile
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
@@ -50,6 +51,14 @@ REACH_WITHIN_MS = 20_000
 # Takes a picture, the same one each time it is called.
 Shot = Callable[[], bytes]
 Box = tuple[int, int, int, int]
+
+
+class Unreachable(BrowserError):
+    """This side has no way to the screen."""
+
+
+class Restless(Exception):
+    """A picture that is never the same twice."""
 
 
 @dataclass(frozen=True)
@@ -79,8 +88,13 @@ class Look:
 
     @property
     def verdict(self) -> str:
-        missed = f"{len(self.failures)} not reached, " if self.failures else ""
+        missed = f"{len(self.failures)} not compared, " if self.failures else ""
         return f"{missed}{len(self.changes)} of {self.pictures} pictures differ"
+
+    def add(self, part: "Look") -> None:
+        self.pictures += part.pictures
+        self.changes += part.changes
+        self.failures += part.failures
 
     def by_screen(self) -> dict[str, list[Change]]:
         screens: dict[str, list[Change]] = {}
@@ -131,17 +145,20 @@ def _at_rest(picture: bytes, shot: Shot) -> bytes:
     for _ in range(TRIES):
         last, picture = picture, shot()
         if not difference(last, picture):
-            break
-    return picture
+            return picture
+    raise Restless
 
 
-def apart(was: Shot | None, now: Shot | None) -> tuple[bytes | None, bytes | None] | None:
+def apart(
+    was: Shot | None, now: Shot | None, until_ready: Callable[[], None] = lambda: None
+) -> tuple[bytes | None, bytes | None] | None:
     """One picture as each side takes it, or None where they agree."""
     before, after = was and was(), now and now()
     if before is None or after is None:
         return before, after
     if not difference(before, after):
         return None
+    until_ready()
     before, after = _at_rest(before, was), _at_rest(after, now)
     return (before, after) if difference(before, after) else None
 
@@ -255,9 +272,6 @@ def served(site: Path) -> Iterator[str]:
 # ----- Taking the pictures -----
 
 STILL = {"animations": "disabled", "caret": "hide"}
-# A page of up to so many windows is shot to its end. The lists and the reviews
-# are many times longer, and further down there is only more of the same.
-LONGEST = 3
 # Half a pixel lower and all of a section's text is drawn another way, so a line
 # added above it would change its picture. Each is shot in the page's corner, over
 # all the rest, with the margin some of what it shows reaches into. The page is
@@ -278,20 +292,23 @@ IN_THE_CORNER = """(part) => {
   for (let at = part; at !== document.body; at = at.parentElement) at.style.zIndex = 2147483647;
   return { x: 0, y: 0, width: Math.floor(width) + 2 * margin, height: Math.floor(height) + 2 * margin };
 }"""
+# In Chromium the text of a select that was there before its font keeps the place it
+# had in the fallback, until the select is laid out anew. Once, and before the page
+# is scrolled: one that is shorter for a moment leaves its end.
+SELECTS_IN_THEIR_FONT = """() => document.fonts.ready.then(() => {
+  for (const { style, parentElement } of document.querySelectorAll('select')) {
+    const { display } = style;
+    style.display = 'none';
+    parentElement.offsetHeight;
+    style.display = display;
+  }
+  return true;
+})"""
 # Without these waits two shots of one and the same screen differ: in WebKit by a
 # font or a picture still on its way, or by what a script measures once the font
 # is there; in Firefox by a pixel up or down in what lies under a dialog still
-# fading in. In Chromium by the text of a select: one that was there before its
-# font keeps the place it had in the fallback, until it is laid out anew.
+# fading in.
 SETTLED = """() => document.fonts.ready
-  .then(() => {
-    for (const { style, parentElement } of document.querySelectorAll('select')) {
-      const { display } = style;
-      style.display = 'none';
-      parentElement.offsetHeight;
-      style.display = display;
-    }
-  })
   .then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))))
   .then(() => Promise.all(document.getAnimations()
     .filter((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity)
@@ -307,9 +324,11 @@ SETTLED = """() => document.fonts.ready
     });
   }))"""
 # Fullscreen fades three seconds after the last touch, whether it has been shot
-# by then or not.
-NEVER_LATER = """const later = window.setTimeout;
-  window.setTimeout = (ring, ms, ...rest) => later(ring, ms < 2000 || ms === undefined ? ms : 2 ** 31 - 1, ...rest);"""
+# by then or not. So a timer of two or more never rings.
+LATER_MS = 2000
+NEVER_LATER = f"""const later = window.setTimeout;
+  window.setTimeout = (ring, ms, ...rest) =>
+    later(ring, ms < {LATER_MS} || ms === undefined ? ms : 2 ** 31 - 1, ...rest);"""
 SIGNED_IN = """localStorage.setItem('sy_gh_token', 'token');
   localStorage.setItem('sy_gh_user', JSON.stringify({ login: 'tester', avatar_url: 'icon.png', id: 42 }));"""
 
@@ -339,7 +358,11 @@ def opened(
         address = f"index.html?repo=owner/name{screen.address}" if screen.address else "styleguide.html"
         # The add form asks before it takes data from a page that is not amruta's.
         page.goto(f"{base}/{address}", wait_until="networkidle", referer="https://www.amruta.org/")
-        screen.reach(page)
+        try:
+            screen.reach(page)
+        except BrowserError as error:
+            raise Unreachable(error.message) from error
+        page.wait_for_function(SELECTS_IN_THEIR_FONT)
         page.wait_for_function(SETTLED)
         yield _shots(page, screen)
 
@@ -352,10 +375,11 @@ def _shots(page: Page, screen: Screen) -> dict[str, Shot]:
             for part in parts
         }
     height, window = page.evaluate("[document.documentElement.scrollHeight, innerHeight]")
-    if not window < height <= LONGEST * window:
-        return {screen.name: functools.partial(page.screenshot, **STILL)}
-    names = [screen.name, *(f"{screen.name}, window {n}" for n in range(2, math.ceil(height / window) + 1))]
-    return {name: functools.partial(_further_down, page, n * window) for n, name in enumerate(names)}
+    # Half a window at a time: the bars that stay at its top hide up to two fifths.
+    step = window // 2
+    further = 0 if screen.long else math.ceil((height - window) / step)
+    names = [screen.name, *(f"{screen.name}, part {n}" for n in range(2, further + 2))]
+    return {name: functools.partial(_further_down, page, n * step) for n, name in enumerate(names)}
 
 
 def _further_down(page: Page, top: int) -> bytes:
@@ -388,27 +412,50 @@ class Job:
     screens: tuple[str, ...]
 
 
+def compare_screen(
+    browser: Browser, github: GitHub, before: str, after: str, screen: Screen, size: str, theme: str
+) -> Look:
+    look = Look(browser.browser_type.name)
+    side = functools.partial(opened, browser, github, screen=screen, size=size, theme=theme)
+
+    def failed(name: str, why: str) -> None:
+        look.failures.append(f"{name}, {size}, {theme}: {why}")
+
+    try:
+        with contextlib.ExitStack() as tabs:
+            now = tabs.enter_context(side(base=after))
+            try:
+                was = tabs.enter_context(side(base=before))
+            except Unreachable:
+                # The screen is one the change brings, or has a new way to it.
+                was = {}
+            # The other side is older: a timer may have rung there and not yet here.
+            # By then it has on both.
+            ready = time.monotonic() + LATER_MS / 1000
+
+            def until_ready() -> None:
+                # Not a sleep: what a page asks for meanwhile is answered.
+                browser.contexts[0].pages[0].wait_for_timeout(max(0, ready - time.monotonic()) * 1000)
+
+            for name in dict.fromkeys([*was, *now]):
+                look.pictures += 1
+                try:
+                    found = apart(was.get(name), now.get(name), until_ready)
+                    look.changes += [Change(name, size, theme, *found)] if found else []
+                except Restless:
+                    failed(name, "never the same twice")
+    except BrowserError as error:
+        failed(screen.name, error.message.splitlines()[0])
+    return look
+
+
 def _run(job: Job) -> Look:
     look = Look(job.engine)
     github = GitHub(job.content)
     with served(job.before) as before, served(job.after) as after, sync_playwright() as playwright:
         browser = getattr(playwright, job.engine).launch()
         for screen in (screen for screen in SCREENS if screen.name in job.screens):
-            side = functools.partial(opened, browser, github, screen=screen, size=job.size, theme=job.theme)
-            try:
-                with contextlib.ExitStack() as tabs:
-                    now = tabs.enter_context(side(base=after))
-                    try:
-                        was = tabs.enter_context(side(base=before))
-                    except BrowserError:
-                        # The screen is one the change brings, or has a new way to it.
-                        was = {}
-                    for name in dict.fromkeys([*was, *now]):
-                        found = apart(was.get(name), now.get(name))
-                        look.pictures += 1
-                        look.changes += [Change(name, job.size, job.theme, *found)] if found else []
-            except BrowserError as error:
-                look.failures.append(f"{screen.name}, {job.size}, {job.theme}: {str(error).splitlines()[0]}")
+            look.add(compare_screen(browser, github, before, after, screen, job.size, job.theme))
         browser.close()
     return look
 
@@ -421,9 +468,7 @@ def compare(before: Path, after: Path, content: Path, engine: str, screens, work
     whole = Look(engine)
     with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         for part in pool.map(_run, jobs):
-            whole.pictures += part.pictures
-            whole.changes += part.changes
-            whole.failures += part.failures
+            whole.add(part)
     return whole
 
 

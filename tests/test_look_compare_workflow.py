@@ -58,7 +58,7 @@ def test_the_answer_names_every_engine(said):
 
 def test_the_worst_one_still_fits_the_list(said):
     change = look_compare.Change("list", "phone", "dark", None, b"")
-    worst = {"pictures": 544, "changes": [change] * 456, "failures": ["a screen"] * 17}
+    worst = {"pictures": 999, "changes": [change] * 999, "failures": ["a screen"] * 136}
     # GitHub refuses a longer one.
     assert len(said(lambda engine: look_compare.summary(look_compare.Look(engine, **worst)))) <= 140
 
@@ -66,6 +66,12 @@ def test_the_worst_one_still_fits_the_list(said):
 @pytest.mark.parametrize("look_md", [None, lambda _engine: ""], ids=["never begun", "broken off"])
 def test_a_comparison_that_broke_off_says_so(said, look_md):
     assert said(look_md).startswith("chromium: the comparison broke off; firefox: ")
+
+
+def test_one_that_takes_too_long_is_ended_before_its_job_is():
+    """Which would end the steps that say so as well."""
+    (shoots,) = [step for step in _job("compare")["steps"] if "tools.look_compare" in step.get("run", "")]
+    assert shoots["timeout-minutes"] < _job("compare")["timeout-minutes"]
 
 
 def test_the_job_that_runs_the_pull_request_s_code_cannot_write():

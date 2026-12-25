@@ -30,6 +30,9 @@ class Screen:
     reach: Callable[[Page], None]
     view: str = ""
     signed_in: bool = False
+    # Further down there is only more of the same: shot no further than its first
+    # window, where the other screens are shot to their end.
+    long: bool = False
     # The style catalog is shot a section at a time, so a change names the one it
     # is in and does not push all those below it.
     each: str = ""
@@ -105,20 +108,20 @@ FORM = "#/add?data=" + quote(
 )
 
 SCREENS = [
-    Screen("list", "#/", _shown(LIST), view="index"),
-    Screen("list, signed in", "#/", _shown(".take-review-btn"), signed_in=True),
-    Screen("preferences", "#/", _preferences),
-    Screen("dialog", "#/", _dialog),
+    Screen("list", "#/", _shown(LIST), view="index", long=True),
+    Screen("list, signed in", "#/", _shown(".take-review-btn"), signed_in=True, long=True),
+    Screen("preferences", "#/", _preferences, long=True),
+    Screen("dialog", "#/", _dialog, long=True),
     Screen("preview", PREVIEW, _cue, view="preview"),
     Screen("preview, signed in", PREVIEW, _cue, signed_in=True),
     Screen("preview, markers", PREVIEW, _marker_mode),
     Screen("fullscreen", PREVIEW, _fullscreen("over")),
     Screen("fullscreen, subtitles below", PREVIEW, _fullscreen("below")),
     Screen("shared link", SHARE, _cue),
-    Screen("review", REVIEW, _shown(UKRAINIAN), view="review"),
-    Screen("review, signed in", REVIEW, _shown(UKRAINIAN), signed_in=True),
-    Screen("review, with the video", REVIEW, _with_video),
-    Screen("review, by subtitles", REVIEW, _by_subtitles),
+    Screen("review", REVIEW, _shown(UKRAINIAN), view="review", long=True),
+    Screen("review, signed in", REVIEW, _shown(UKRAINIAN), signed_in=True, long=True),
+    Screen("review, with the video", REVIEW, _with_video, long=True),
+    Screen("review, by subtitles", REVIEW, _by_subtitles, long=True),
     Screen("add a talk", "#/add", _shown("#view-add.active"), view="add", signed_in=True),
     Screen("add a talk, the form", FORM, _shown("#add-form"), signed_in=True),
     Screen("styleguide", "", _shown(".sg-section"), each=".sg-section"),

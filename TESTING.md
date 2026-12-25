@@ -85,10 +85,16 @@ and after it and prints which pictures differ; `look-compare.yml` does the same
 on a pull request, in all three engines. Not a test: it passes whatever it
 finds, and only says where to look.
 
-Not shot, so "0 differ" says nothing of them: the interface in English, what
-the pointer or a toast brings up, a list or a review below its first window,
-the page a share link names before the app opens, and any width between the
-sizes in `tools/look_screens.py`.
+Not shot, so "0 differ" says nothing of them:
+- the interface in English, and the theme chosen by hand (the pictures take the
+  system's);
+- what the pointer or a toast brings up, and what comes only after two seconds
+  or more, as fullscreen's fading does;
+- a list or a review below its first window, and any width between the sizes in
+  `tools/look_screens.py`;
+- a page whose fonts and pictures are still on their way, and the one a share
+  link names before the app opens;
+- where in the style catalog a bar sticks.
 
 `tests/test_look_compare_e2e.py` holds that every screen can still be reached on
 a desktop. A change that moves a button the tool presses fails there, and is

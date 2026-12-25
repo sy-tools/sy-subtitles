@@ -1,6 +1,8 @@
 """Without a browser. The pictures themselves: tests/test_look_compare_e2e.py."""
 
 import base64
+import contextlib
+import functools
 import io
 import itertools
 import json
@@ -10,14 +12,15 @@ import struct
 import subprocess
 import time
 from pathlib import Path
-from unittest.mock import Mock, call
+from unittest.mock import MagicMock, Mock, call
 from urllib.parse import urlsplit
 
 import pytest
 from PIL import Image
+from playwright.sync_api import Error as BrowserError
 
 from tools import look_compare, look_screens
-from tools.look_compare import Change, Look, apart, difference, write_report
+from tools.look_compare import Change, Look, Restless, Unreachable, apart, difference, write_report
 from tools.vimeo_codec import decode_video_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,14 +86,72 @@ def test_two_that_stay_apart_differ():
     assert apart(shots(OTHER, RIGHT), shots(RIGHT, OTHER)) == (RIGHT, OTHER)
 
 
-def test_a_screen_that_never_comes_out_the_same_does_not_hold_the_others_up():
-    restless = itertools.cycle([RIGHT, OTHER])
-    apart(lambda: next(restless), shots(THIRD))
+def restless():
+    return functools.partial(next, itertools.cycle([RIGHT, OTHER]))
+
+
+def test_a_screen_that_never_comes_out_the_same_twice_is_no_difference():
+    for sides in ((restless(), shots(THIRD)), (shots(THIRD), restless())):
+        with pytest.raises(Restless):
+            apart(*sides)
+
+
+def test_two_that_differ_are_shot_again_only_when_both_are_ready():
+    ready = []
+    assert apart(lambda: RIGHT if ready else OTHER, shots(RIGHT), lambda: ready.append(True)) is None
 
 
 def test_a_picture_only_one_side_has_is_a_difference():
     assert apart(shots(RIGHT), None) == (RIGHT, None)
     assert apart(None, shots(RIGHT)) == (None, RIGHT)
+
+
+@pytest.fixture
+def compared(monkeypatch):
+    """What is said of a screen each side of which comes out as told, or fails to."""
+
+    def run(before, after):
+        @contextlib.contextmanager
+        def opened(_browser, _github, base, **_where):
+            side = {"before": before, "after": after}[base]
+            if isinstance(side, Exception):
+                raise side
+            yield {"list": side, "list, part 2": shots(RIGHT)}
+
+        monkeypatch.setattr(look_compare, "opened", opened)
+        screen = look_screens.Screen("list", "#/", lambda page: None)
+        look = look_compare.compare_screen(MagicMock(), None, "before", "after", screen, "phone", "dark")
+        return look.pictures, [(change.screen, change.only_one) for change in look.changes], look.failures
+
+    return run
+
+
+def test_what_differs_on_a_screen_is_told_and_what_does_not_is_only_counted(compared):
+    assert compared(shots(RIGHT), shots(OTHER)) == (2, [("list", "")], [])
+
+
+def test_a_picture_that_is_never_the_same_twice_is_named_and_the_others_are_compared(compared):
+    assert compared(restless(), shots(THIRD)) == (2, [], ["list, phone, dark: never the same twice"])
+
+
+def test_a_screen_with_no_way_to_it_before_is_the_change_s_own(compared):
+    assert compared(Unreachable("no such button"), shots(RIGHT)) == (
+        2,
+        [("list", "only after"), ("list, part 2", "only after")],
+        [],
+    )
+
+
+def test_but_not_one_that_was_reached_before_and_never_came_to_rest(compared):
+    assert compared(BrowserError("Timeout 1ms exceeded.\nCall log"), shots(RIGHT)) == (
+        0,
+        [],
+        ["list, phone, dark: Timeout 1ms exceeded."],
+    )
+
+
+def test_a_screen_the_change_leaves_no_way_to_is_named(compared):
+    assert compared(shots(RIGHT), Unreachable("no such button")) == (0, [], ["list, phone, dark: no such button"])
 
 
 def git(root, *args):
@@ -231,14 +292,14 @@ def test_of_a_change_to_everything_the_page_shows_some_of_each_screen_and_names_
     assert html.count('src="data:image/') == 3 * 3
 
 
-def test_the_page_says_so_when_nothing_differs_or_a_screen_was_not_reached(tmp_path):
+def test_the_page_says_so_when_nothing_differs_or_a_screen_was_not_compared(tmp_path):
     page = tmp_path / "look.html"
     write_report(a_look(changes=[]), page, before="a", after="b")
     assert "<h1>0 of 104 pictures differ</h1>" in page.read_text(encoding="utf-8")
 
-    write_report(a_look(changes=[], failures=["preview, phone, dark: after: no such button"]), page, "a", "b")
+    write_report(a_look(changes=[], failures=["preview, phone, dark: no such button"]), page, "a", "b")
     html = page.read_text(encoding="utf-8")
-    assert "no such button" in html and "<h1>1 not reached, 0 of 104 pictures differ</h1>" in html
+    assert "no such button" in html and "<h1>1 not compared, 0 of 104 pictures differ</h1>" in html
 
 
 def test_the_summary_is_one_line_a_screen():
@@ -299,7 +360,7 @@ def test_or_any_two_commits_and_only_the_screens_asked_for(sides):
     assert screens == ["fullscreen", "fullscreen, subtitles below"]
 
 
-def test_only_a_screen_that_was_not_reached_is_an_error(sides):
+def test_only_a_screen_that_was_not_compared_is_an_error(sides):
     assert sides(failures=["preview, phone, dark: no such button"])[0] == 1
 
 

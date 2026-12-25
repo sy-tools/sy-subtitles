@@ -66,7 +66,20 @@ def differ(one, two):
     return [name for name in one if look_compare.difference(one[name], two[name])]
 
 
+def add_to(file, text):
+    with file.open("a", encoding="utf-8") as page:
+        page.write(text)
+
+
+def compare_screen(browser, content, before, after, screen):
+    with look_compare.served(before) as was, look_compare.served(after) as now:
+        return look_compare.compare_screen(
+            browser, look_compare.GitHub(content), was, now, screen, size="desktop", theme="dark"
+        )
+
+
 def compare(before, after, content, *screens):
+    """As the command does it, each combination in a process of its own."""
     return look_compare.compare(before, after, content, E2E_BROWSER, screens, 1, sizes=["desktop"], themes=["dark"])
 
 
@@ -75,7 +88,8 @@ def test_the_screen_is_reached(browser, content, screen):
     with look_compare.served(SITE) as base:
         pictures = shoot(browser, content, base, screen)
     assert all(png.startswith(b"\x89PNG") for png in pictures.values())
-    assert len(pictures) > 1 if screen.each else next(iter(pictures)) == screen.name
+    # The catalog a section at a time, so that a change names the one it is in.
+    assert {"styleguide": "styleguide: buttons"}.get(screen.name, screen.name) in pictures
 
 
 def test_the_size_and_the_theme_are_the_ones_asked_for(browser, content):
@@ -140,16 +154,20 @@ def test_a_select_looks_the_same_whenever_its_font_comes(browser, content):
     """Laid out in other letters first, one in Chromium keeps their place for its text."""
 
     def reach(page, is_late):
+        def answer(route):
+            page.wait_for_timeout(300)
+            route.fulfill(path=SITE / "fonts" / "Inter-normal-latin.woff2")
+
+        page.route("**/own.woff2", answer)
         page.evaluate(
             """async (isLate) => {
-              const font = new FontFace('Own', 'url(fonts/Inter-normal-latin.woff2)');
-              const comes = () => { document.fonts.add(font); return font.load(); };
-              if (!isLate) await comes();
-              document.body.innerHTML = `<style>@font-face { font-family: Tall; ascent-override: 130%;
-                  src: local('Arial'), local('Liberation Sans'); }</style>
-                <select style="font: 14px Own, Tall"><option>Text</option></select>`;
+              const added = (font) => { document.fonts.add(font); return font.load(); };
+              await added(new FontFace('Tall', 'url(fonts/Inter-normal-latin.woff2)', { ascentOverride: '130%' }));
+              const own = new FontFace('Own', 'url(own.woff2)');
+              if (!isLate) await added(own);
+              document.body.innerHTML = '<select style="font: 14px Own, Tall"><option>Text</option></select>';
               document.body.offsetHeight;
-              if (isLate) await comes();
+              if (isLate) added(own);
             }""",
             is_late,
         )
@@ -180,13 +198,13 @@ def test_a_screen_that_never_comes_to_rest_is_given_up(browser, content):
         page.evaluate("document.body.animate({ opacity: [0, 1] }, 100).updatePlaybackRate(0)")
 
     stuck = look_screens.Screen("stuck", "", reach)
-    with look_compare.served(SITE) as base, pytest.raises(BrowserError, match="Timeout 500ms"):
+    with look_compare.served(SITE) as base, pytest.raises(BrowserError, match="Timeout 500ms") as told:
         shoot(browser, content, base, stuck)
+    assert not isinstance(told.value, look_compare.Unreachable), "there was a way to it"
 
 
 def test_a_changed_rule_is_seen_where_it_shows_and_nowhere_else(content, copied_site):
-    with (copied_site / "css" / "components.css").open("a", encoding="utf-8") as sheet:
-        sheet.write("#view-preview.fs-mode #subtitle-overlay { color: rgb(1, 2, 3); }")
+    add_to(copied_site / "css" / "components.css", "#view-preview.fs-mode #subtitle-overlay { color: rgb(1, 2, 3); }")
     look = compare(SITE, copied_site, content, "list", "fullscreen")
     (change,) = look.changes
     assert (look.pictures, change.screen, change.where) == (2, "fullscreen", "desktop, dark")
@@ -196,10 +214,12 @@ def test_a_changed_rule_is_seen_where_it_shows_and_nowhere_else(content, copied_
 
 def test_a_section_is_shot_alone_and_the_same_whatever_else_is_on_the_page(browser, content, copied_site):
     each = "#buttons, #view-header, #help-admin"
-    with (copied_site / "styleguide.html").open("a", encoding="utf-8") as page:
-        page.write(f"<style>.sg-section:not({each}) {{ display: none; }}")
-        page.write(".sg-layout { margin-top: 100.5px !important; }")
-        page.write("body::before, .sg-toolbar, .sg-nav { background: red !important; opacity: 1 !important; }</style>")
+    add_to(
+        copied_site / "styleguide.html",
+        f"<style>.sg-section:not({each}) {{ display: none; }}"
+        ".sg-layout { margin-top: 100.5px !important; }"
+        "body::before, .sg-toolbar, .sg-nav { background: red !important; opacity: 1 !important; }</style>",
+    )
     catalog = look_screens.Screen("styleguide", "", look_screens._shown(each), each=each)
     shots = []
     for site in (SITE, copied_site):
@@ -236,30 +256,40 @@ def test_a_section_can_be_shot_again_after_the_others(browser, content):
     assert differ(*shoot_twice(browser, content, catalog, "phone")) == []
 
 
-@pytest.mark.parametrize(("windows", "pictures"), [(1, 1), (2.2, 3), (3, 3), (3.1, 1)])
-def test_a_page_a_little_longer_than_the_window_is_shot_to_its_end(browser, content, windows, pictures):
+@pytest.mark.parametrize(("windows", "is_long", "parts"), [(1, False, 1), (2.2, False, 4), (3, False, 5), (3, True, 1)])
+def test_a_page_is_shot_to_its_end_and_nothing_of_it_is_left_out(browser, content, windows, is_long, parts):
     def reach(page):
         page.evaluate(
             """(windows) => {
+              // A page made shorter for a moment, were it only by a select put away, leaves its
+              // end. Browsers put it back by what it is anchored to, but not every time.
+              document.documentElement.style.overflowAnchor = 'none';
               document.body.style.cssText = 'margin: 0; padding: 0; background: none';
-              document.body.innerHTML = `<div style="height: ${windows * 100 - 10}vh; background: black"></div>
-                <div id="foot" style="height: 10vh; background: ${windows > 1 ? 'red' : 'white'}"></div>`;
+              const row = (n) => `<div style="height: 10vh; background: rgb(0, ${n}, 0)"></div>`;
+              document.body.innerHTML = '<select style="display: block; height: 20vh"></select>'
+                + '<div style="height: 40vh; position: sticky; top: 0; background: blue"></div>'
+                + Array.from({ length: windows * 10 - 6 }, (_, n) => row(n + 1)).join('');
               // As an app does that draws what comes into sight a moment later.
+              const last = document.body.lastChild, { background } = last.style;
+              if (windows > 1) last.style.background = 'red';
               addEventListener('scroll', () => {
                 let frames = 8;
                 (function step() {
                   if (frames--) requestAnimationFrame(step);
-                  else foot.style.background = scrollY ? 'white' : 'red';
+                  else last.style.background = scrollY ? background : 'red';
                 })();
               }); }""",
             windows,
         )
 
-    once, again = shoot_twice(browser, content, look_screens.Screen("page", "", reach))
-    assert list(once) == ["page", "page, window 2", "page, window 3"][:pictures]
+    once, again = shoot_twice(browser, content, look_screens.Screen("page", "", reach, long=is_long))
+    assert list(once) == ["page", *(f"page, part {n}" for n in range(2, 6))][:parts]
     assert differ(once, again) == []
-    foot = Image.open(io.BytesIO([*once.values()][-1])).convert("L").getpixel((700, 890))
-    assert foot == (255 if windows <= 3 else 0), "the last one shows the end of the page"
+    seen = set()
+    for png in once.values():
+        image = Image.open(io.BytesIO(png)).convert("RGB")
+        seen |= {green for red, green, blue in map(image.getpixel, ((700, y) for y in range(900))) if not red + blue}
+    assert seen == set(range(1, 5 if is_long else round(windows * 10) - 5))
 
 
 def test_and_as_wide_as_on_the_page(browser, content):
@@ -276,24 +306,40 @@ def test_and_as_wide_as_on_the_page(browser, content):
 
 
 def test_a_screen_that_is_not_reached_is_named_and_the_others_are_still_compared(content, copied_site):
-    (copied_site / "index.html").write_text("<p>nothing here", encoding="utf-8")
-    look = compare(SITE, copied_site, content, "dialog", "styleguide")
-    assert [failure.split(":")[0] for failure in look.failures] == ["dialog, desktop, dark"]
-    assert look.pictures > 1 and look.changes == []
+    add_to(copied_site / "css" / "components.css", "#prefs-btn { display: none; }")
+    look = compare(SITE, copied_site, content, "preferences", "dialog")
+    assert [failure.split(":")[0] for failure in look.failures] == ["preferences, desktop, dark"]
+    assert [change.screen for change in look.changes] == ["dialog"]
 
 
-def test_a_section_the_change_takes_away_is_told(content, copied_site):
-    page = copied_site / "styleguide.html"
-    page.write_text(page.read_text(encoding="utf-8").replace('id="spacing"', 'id="spaces"'), encoding="utf-8")
-    look = compare(SITE, copied_site, content, "styleguide")
-    assert {(change.screen, change.only_one) for change in look.changes} == {
+def test_a_section_the_change_takes_away_is_told(browser, content, copied_site):
+    each = "#spacing, #spaces, #buttons"
+    catalog = look_screens.Screen("styleguide", "", look_screens._shown("#buttons"), each=each)
+    add_to(copied_site / "styleguide.html", "<script>document.getElementById('spacing').id = 'spaces'</script>")
+    look = compare_screen(browser, content, SITE, copied_site, catalog)
+    assert [(change.screen, change.only_one) for change in look.changes] == [
         ("styleguide: spacing", "only before"),
         ("styleguide: spaces", "only after"),
-    }
+    ]
 
 
-def test_a_screen_the_change_brings_is_new(content, copied_site):
-    (copied_site / "index.html").write_text("<p>nothing here", encoding="utf-8")
-    look = compare(copied_site, SITE, content, "dialog")
-    assert [(change.screen, change.before) for change in look.changes] == [("dialog", None)]
+def test_a_screen_the_change_brings_is_new(browser, content, copied_site):
+    brought = look_screens.Screen("new", "#/", lambda page: page.evaluate("document.getElementById('new').click()"))
+    add_to(copied_site / "index.html", '<p id="new">A new one</p>')
+    look = compare_screen(browser, content, SITE, copied_site, brought)
+    assert [(change.screen, change.only_one) for change in look.changes] == [("new", "only after")]
     assert look.failures == []
+
+
+def test_a_side_opened_later_is_given_time_to_catch_up(browser, content):
+    """What a page still does on a timer the older side may have done by the first shot."""
+
+    def reach(page):
+        page.wait_for_timeout(1000)
+        page.evaluate("""() => { setTimeout(async () => {
+          await fetch('https://api.github.com/user');
+          setTimeout(() => { document.body.style.background = 'red'; }, 400);
+        }, 1000); }""")
+
+    look = compare_screen(browser, content, SITE, SITE, look_screens.Screen("page", "#/", reach))
+    assert (look.pictures, look.changes, look.failures) == (1, [], [])

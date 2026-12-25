@@ -665,9 +665,10 @@ twice running, and only then compared for good.
 
 It is **advisory**: a difference is what most changes under `site/` are for, so
 nothing fails for one and `gate` does not wait. What it is for is the change
-that was to leave a screen alone. The job that runs the pull request's code
-holds a read-only token; the line is posted by a second one, which runs none of
-it.
+that was to leave a screen alone. A screen that could not be compared is named
+and does turn its job red: the change has left no way to it, or it never comes
+out the same twice. The job that runs the pull request's code holds a read-only
+token; the line is posted by a second one, which runs none of it.
 
 ### new-talk.yml
 Triggered when a PR adds a new talk directory; bootstraps metadata.
