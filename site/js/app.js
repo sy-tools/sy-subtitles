@@ -44,7 +44,11 @@ function deriveRepo(hostname, pathname, search) {
     }
   } catch (e) {}
 })();
-var openedWith = { hash: location.hash, referrer: document.referrer };
+var openedWith = {
+  hash: location.hash,
+  referrer: document.referrer,
+  how: (performance.getEntriesByType('navigation')[0] || {}).type,
+};
 var REPO = deriveRepo();
 function getBranchFromURL() {
   var params = new URLSearchParams(location.search);
