@@ -823,13 +823,17 @@ class TestPreviewView:
             };
         }""")
 
+    _BOTH_CLOCKS = pytest.mark.parametrize("late", [False, True], ids=["prompt clock", "late clock"])
+
+    @_BOTH_CLOCKS
     @pytest.mark.parametrize(
         "texts",
         [("Перший субтитр", LONE_LAST_WORD), (LONE_LAST_WORD, "Другий субтитр")],
         ids=["to a taller cue", "to a lower cue"],
     )
-    def test_from_cue_to_cue_the_fullscreen_backdrop_eases_and_the_words_stand(self, server, page, texts):
+    def test_from_cue_to_cue_the_fullscreen_backdrop_eases_and_the_words_stand(self, server, page, texts, late):
         self._fullscreen_cue(server, page, texts[0])
+        page.evaluate("(late) => { window.__mockClockLate = late; }", late)
         self._hold_easings(page)
         self._end_easings(page)
         before = self._backdrop(page)
@@ -881,8 +885,6 @@ class TestPreviewView:
         assert (got["easings"], got["backdrop"]) == (0, got["block"])
 
     # YouTube's clock answers before the frame is laid out, Vimeo's after it.
-    _BOTH_CLOCKS = pytest.mark.parametrize("late", [False, True], ids=["prompt clock", "late clock"])
-
     def _to_the_second_cue(self, page, late):
         """Past a change of cue, which the backdrop would ease to, so that a
         rule left over from it would tell on what comes next."""
