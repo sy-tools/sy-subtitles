@@ -8408,19 +8408,30 @@ class TestSubtitleOverlaySize:
         scale_val = float(result["scale"])
         assert 0.5 <= scale_val <= 4, f"scale {scale_val} outside [0.5, 4] clamp"
 
-    def test_dragged_block_takes_the_talks_height_at_once_in_a_gap(self, server, page):
-        """Paused before the first cue, the render loop holds the empty box at
-        its last height (inline `height` !important). Dragging the handle must
-        show the talk's height right away, not at the next cue.
+    # Before the first cue the block stands at its own height; between two the
+    # render loop holds the last one's (inline `height`, `important`).
+    in_a_gap = pytest.mark.parametrize(
+        "times, held", [pytest.param((0.5,), False, id="before-the-first"), pytest.param((2, 5.5), True, id="between")]
+    )
+
+    def _rest_in_a_gap(self, server, page, times, held):
+        self._goto_preview(server, page)
+        for sec in times:
+            _seek_with_srt(page, sec)
+        block = page.evaluate(
+            "() => { const o = document.getElementById('subtitle-overlay'); return [o.textContent, !!o.style.height]; }"
+        )
+        assert block == ["", held]
+
+    @in_a_gap
+    def test_dragged_block_takes_the_talks_height_at_once_in_a_gap(self, server, page, times, held):
+        """Dragging the handle must show the talk's height right away, not at
+        the next cue.
 
         The drag runs in ONE evaluate: the boot's 400ms maybeInstallResize
         fallback no longer untunes a held drag (it skips the restore while a
         grip is held), but one evaluate keeps what is measured free of it."""
-        self._goto_preview(server, page)
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
-            timeout=10000,
-        )
+        self._rest_in_a_gap(server, page, times, held)
         result = page.evaluate(
             """() => {
               const overlay = document.getElementById('subtitle-overlay');
@@ -8442,16 +8453,13 @@ class TestSubtitleOverlaySize:
             f"box stayed {result['h']}px after the drag laid the block out at {result['block']}px"
         )
 
-    def test_a_bare_press_keeps_the_gap_hold_of_an_untouched_block(self, server, page):
+    @in_a_gap
+    def test_a_bare_press_keeps_the_gap_hold_of_an_untouched_block(self, server, page, times, held):
         """The press measures what the block would take once tuned, and that
         layout releases the gap's inline height. A press that never moves (a
         click, a tap, half a double click) must leave the box as it was, or
         the list under it jumps until the next cue."""
-        self._goto_preview(server, page)
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') !== ''",
-            timeout=10000,
-        )
+        self._rest_in_a_gap(server, page, times, held)
         result = page.evaluate(
             """() => {
               const overlay = document.getElementById('subtitle-overlay');
