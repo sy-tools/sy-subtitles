@@ -401,6 +401,10 @@ that live nowhere else.
   and js/. Pages caches every file for ten minutes under a URL that never
   changes, so without it a fresh index.html could run on the stylesheet and
   scripts a browser cached before the deploy.
+- `visitor_list` — what a visit without a sign-in needs for the talk list,
+  written into the site at deploy: every `meta.yaml` in one file, each under
+  git's own sha, and the tree for when GitHub's API refuses (it answers an
+  address 60 times an hour).
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.

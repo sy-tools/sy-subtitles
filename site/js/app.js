@@ -617,6 +617,46 @@ function fetchRepoRead(url, init) {
   });
 }
 
+// What GitHub would answer, as the deploy left it beside the page
+// (tools/visitor_list.py), or null: only a deploy has the files.
+function deployedAnswer(name) {
+  if (!APP_DEPLOY_COMMIT) return Promise.resolve(null);
+  return fetchRepoRead('repo/' + name, { cache: 'no-cache' })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .catch(function() { return null; });
+}
+
+// The deploy's list, for a visit the API gives none, or null. It is main's, so
+// it does not answer for another branch. Nor is it kept: where the API is never
+// reached, the list would stay that of the first visit's deploy.
+function deployedManifest(cachedTalks, metas) {
+  if (BRANCH !== 'main') return Promise.resolve(null);
+  return deployedAnswer('tree.json').then(function(data) {
+    if (!data) return null;
+    var m = manifestOf(data, cachedTalks);
+    m.commitDate = data.date;
+    return hydrateManifestMeta(m, metas || deployedAnswer('metas.json'));
+  });
+}
+
+function manifestOf(data, cachedTalks) {
+  var m = buildManifest(data.tree);
+  // For a branch name the Trees API answers with the COMMIT sha, which is
+  // what raw URLs can be pinned to.
+  m.commitSha = data.sha || '';
+  // After commitSha: a meta sha is recorded only for a commit-pinned read.
+  reuseHydratedMeta(m.talks, cachedTalks, metaShaIndex(data.tree), isCommitSha(m.commitSha));
+  m.treeSha = m.commitSha.substring(0, 7);
+  m.timestamp = Date.now();
+  m._schema = CACHE_SCHEMA;
+  return m;
+}
+
+function keepManifest(m) {
+  localStorage.setItem(CACHE_KEY, JSON.stringify(m));
+  return m;
+}
+
 function loadManifest() {
   var cache = null;
   try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch(e) {}
@@ -628,13 +668,28 @@ function loadManifest() {
   if (hadToken) headers['Authorization'] = 'Bearer ' + hadToken;
   if (cache && cache.etag) headers['If-None-Match'] = cache.etag;
 
-  // Serve the cached manifest (flagged stale) instead of a blank index when the
-  // API is rate-limited (unauthenticated REST is ~60 req/h) or unreachable.
-  function staleCache(reason, rlReset) {
-    cache._stale = true;
-    cache._staleReason = reason;
-    cache._rlReset = rlReset || null;
-    return cache;
+  // With nothing kept, every talk's meta.yaml is about to be wanted. A
+  // signed-in session has GraphQL for that.
+  var metas = cache || hadToken ? null : deployedAnswer('metas.json');
+
+  // Serve the cached manifest, or the deploy's where that is newer or the only
+  // one, (flagged stale) instead of a blank index when the API is rate-limited
+  // (unauthenticated REST is ~60 req/h) or unreachable. A network that lost the
+  // API is not waited for once more when there is a list to show.
+  function withoutTheApi(reason, rlReset, err) {
+    var outdated = reason !== 'network' && cache && cache.timestamp < Number(APP_DEPLOY_AT) * 1000;
+    var deployed = !cache || outdated ? deployedManifest(cache && cache.talks, metas) : Promise.resolve(null);
+    return deployed.then(function(found) {
+      // A slow server leaves the answer to the worker, whose copy can be an older
+      // deploy's.
+      var isOlder = found && cache && Date.parse(found.commitDate) < Date.parse(cache.commitDate);
+      var m = found && !isOlder ? found : cache;
+      if (!m) throw err;
+      m._stale = true;
+      m._staleReason = reason;
+      m._rlReset = rlReset || null;
+      return m;
+    });
   }
 
   return fetchRepoRead(API + '/git/trees/' + ShareLink.branchPath(BRANCH) + '?recursive=1', { headers: headers })
@@ -651,38 +706,25 @@ function loadManifest() {
         // Stale flags are in-memory only; clear them so a revalidated 304 never
         // carries one.
         delete cache._stale; delete cache._staleReason; delete cache._rlReset;
-        return hydrateManifestMeta(cache);
+        if (!cache.commitDate) dateManifest(cache, headers);
+        return hydrateManifestMeta(cache).then(keepManifest);
       }
       if (!r.ok) {
         var info = rateLimitInfo(r.status, function(n) { return r.headers.get(n); });
-        if (cache) return staleCache(info.rateLimited ? 'rate_limit' : 'http', info.rlReset);
-        throw makeManifestError(r.status, info);
+        return withoutTheApi(info.rateLimited ? 'rate_limit' : 'http', info.rlReset, makeManifestError(r.status, info));
       }
       var etag = r.headers.get('ETag');
       return r.json().then(function(data) {
-        var m = buildManifest(data.tree);
+        var m = manifestOf(data, cache && cache.talks);
         m.etag = etag;
-        // For a branch name the Trees API answers with the COMMIT sha, which is
-        // what raw URLs can be pinned to.
-        m.commitSha = data.sha || '';
-        // After commitSha: a meta sha is recorded only for a commit-pinned read.
-        reuseHydratedMeta(m.talks, cache && cache.talks, metaShaIndex(data.tree), isCommitSha(m.commitSha));
-        m.treeSha = m.commitSha.substring(0, 7);
-        m.timestamp = Date.now();
-        m._schema = CACHE_SCHEMA;
-        return fetchCommitDate(m.commitSha, headers)
-          .then(function(date) { m.commitDate = date; })
-          .then(function() {
-            localStorage.setItem(CACHE_KEY, JSON.stringify(m));
-            return hydrateManifestMeta(m);
-          });
+        dateManifest(m, headers);
+        return hydrateManifestMeta(m, metas).then(keepManifest);
       });
     }, function(networkErr) {
       // Only fetch()'s own rejection lands here (offline / DNS / CORS); a TypeError
       // thrown later in the chain cannot, so a code defect is never misread as
       // "offline".
-      if (cache) return staleCache('network', null);
-      throw networkErr;
+      return withoutTheApi('network', null, networkErr);
     })
     .catch(function(err) {
       // Errors after a response arrived: a surfaced rate-limit/HTTP error (re-throw
@@ -692,6 +734,19 @@ function loadManifest() {
       console.error('[SPA] loadManifest processing error:', err);
       throw err;
     });
+}
+
+// The list does not wait for its date.
+function dateManifest(m, headers) {
+  fetchCommitDate(m.commitSha, headers).then(function(date) {
+    m.commitDate = date;
+    // Not the list on screen: still being read, and then stored and shown with
+    // its date, or already replaced by a newer one.
+    if (manifest !== m) return;
+    keepManifest(m);
+    // A refresh is saying there what it found, and brings the label back itself.
+    if (!document.getElementById('last-updated').textContent) updateLastModifiedUI();
+  });
 }
 
 // "Updated" is the head commit's date. Not the Trees API's Last-Modified:
@@ -706,11 +761,9 @@ function fetchCommitDate(sha, headers) {
     .catch(function() { return ''; });
 }
 
-// Read meta.yaml for any talk still missing its title, re-sync hasSrt and
-// persist; for fresh and 304-revalidated manifests. The stale/offline
-// fallbacks skip it: their per-talk meta refetches would fail too, and the
-// cached manifest they return is already hydrated.
-function hydrateManifestMeta(m) {
+// Read meta.yaml for any talk still missing its title and re-sync hasSrt.
+// metas: a promise of the deploy's texts by blob sha, where they were asked for.
+function hydrateManifestMeta(m, metas) {
   var repo = REPO.split('/');
   return hydrateTalkMeta(m.talks, {
     token: getAuthToken(),
@@ -723,8 +776,11 @@ function hydrateManifestMeta(m) {
     // answered from a CDN copy older than the push, and that copy would then
     // be kept for as long as the blob sha stays the same.
     fetchRaw: function(talk) {
-      return fetch(rawFileUrl(RAW_ROOT, m.commitSha, BRANCH, 'talks/' + talk.id + '/meta.yaml', talk._metaSha))
-        .then(function(r) { return r.ok ? r.text() : ''; });
+      return Promise.resolve(metas).then(function(texts) {
+        return (texts && texts[talk._metaSha])
+          || fetch(rawFileUrl(RAW_ROOT, m.commitSha, BRANCH, 'talks/' + talk.id + '/meta.yaml', talk._metaSha))
+            .then(function(r) { return r.ok ? r.text() : ''; });
+      });
     },
     apply: function(talk, text) {
       return applyMetaText(talk, text, {
@@ -747,7 +803,6 @@ function hydrateManifestMeta(m) {
         v.hasSrt = srtSet.indexOf(v.slug) !== -1;
       });
     });
-    localStorage.setItem(CACHE_KEY, JSON.stringify(m));
     return m;
   });
 }

@@ -529,12 +529,13 @@ describe('meta batch wiring', () => {
   });
 
   it('a fresh tree reuses hydrated meta by blob sha before fetching anything', () => {
-    assert.ok(fnBody('loadManifest')
-      .includes('reuseHydratedMeta(m.talks, cache && cache.talks, metaShaIndex(data.tree), isCommitSha(m.commitSha))'));
+    assert.ok(fnBody('manifestOf')
+      .includes('reuseHydratedMeta(m.talks, cachedTalks, metaShaIndex(data.tree), isCommitSha(m.commitSha))'));
+    assert.ok(fnBody('loadManifest').includes('manifestOf(data, cache && cache.talks)'));
   });
 
   it('the commit is known before reuse decides whether a sha may be recorded', () => {
-    const body = fnBody('loadManifest');
+    const body = fnBody('manifestOf');
     assert.ok(body.indexOf('m.commitSha = ') > -1 && body.indexOf('m.commitSha = ') < body.indexOf('reuseHydratedMeta('));
   });
 

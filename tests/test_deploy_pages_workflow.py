@@ -55,3 +55,15 @@ def test_the_environment_links_the_page_of_whichever_attempt_published():
     url = yaml.safe_load(WF.read_text(encoding="utf-8"))["jobs"]["deploy"]["environment"]["url"]
     for attempt in _publishes():
         assert f"steps.{attempt['id']}.outputs.page_url" in url, url
+
+
+def test_what_the_tools_write_into_the_site_is_uploaded_with_it():
+    workflow = yaml.safe_load(WF.read_text(encoding="utf-8"))
+    steps = _steps()
+    upload = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith(UPLOAD))
+    before = "\n".join(s.get("run", "") for s in steps[:upload])
+    # YAML reads the key `on` as true.
+    paths = workflow[True]["push"]["paths"]
+    for tool in ("share_pages", "visitor_list"):
+        assert f"python -m tools.{tool} " in before, f"{tool} is not run before the upload"
+        assert f"tools/{tool}.py" in paths, f"a change of {tool} starts no deploy"
