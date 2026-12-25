@@ -2401,12 +2401,10 @@ function showPreview(talkId, videoSlug, watch) {
     // With no cue there are no lines to set, and the block's height is not this
     // loop's to take back from the size handle. The note of a failed switch
     // stands over its cue until the next one.
-    var cueBoxChanged = text !== '' && box !== previewState.lastBox && !overlayEl.querySelector('[data-i18n]');
+    var sameBox = box === previewState.lastBox;
+    var cueBoxChanged = text !== '' && !sameBox && !overlayEl.querySelector('[data-i18n]');
     previewState.lastBox = box;
     if (text !== previewState.lastText || modeChanged || cueBoxChanged) {
-      // The backdrop eases from cue to cue (css/components.css). In another box
-      // it stays with the words: eased there, it would trail a window's edge.
-      overlayEl.classList.toggle('fs-eases', !modeChanged && !cueBoxChanged);
       if (text === '') {
         // Entering a gap: pin the box to the height of the subtitle that is
         // still showing so the background holds through the 80ms pause instead
@@ -2434,6 +2432,15 @@ function showPreview(talkId, videoSlug, watch) {
         // What a gap held is let go: a cue takes its block's own height (the
         // cue's, the tuned block's, the band's).
         overlayEl.style.removeProperty('height');
+        // The backdrop eases to it (css/components.css) from a cue in the same
+        // box. Only this loop can tell that, so it writes that height itself;
+        // what else changes the block's is for the observer in
+        // js/preview_resizers.js, which lets nothing ease: the backdrop would
+        // trail the words into fullscreen, or a window's edge.
+        if (sameBox) {
+          overlayEl.classList.add('fs-eases');
+          overlayEl.parentNode.style.setProperty('--fs-band-h', overlayEl.offsetHeight + 'px');
+        }
       }
       previewState.lastText = text;
     }

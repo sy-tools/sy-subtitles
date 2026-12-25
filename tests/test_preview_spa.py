@@ -748,6 +748,8 @@ class TestPreviewView:
         page.set_viewport_size({"width": 390, "height": 844})
         drawn, own = page.evaluate(self._DRAWN_AND_OWN_HEIGHT)
         assert drawn == own
+        overlay_at(page, 2)
+        assert self._backdrop(page)["backdrop"] == own
 
     # The block's height on screen, and the one it takes with nothing held.
     _DRAWN_AND_OWN_HEIGHT = """() => {
@@ -807,13 +809,17 @@ class TestPreviewView:
         )
 
     def _backdrop(self, page):
-        return page.evaluate("""() => {
+        # A frame later: its height comes from an observer, which hears of the
+        # block's at the end of one.
+        return page.evaluate("""async () => {
+            await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
             const ov = document.getElementById('subtitle-overlay');
+            const word = ov.querySelector('.fs-word');
             return {
                 easings: ov.getAnimations({ subtree: true }).length,
                 backdrop: Math.round(parseFloat(getComputedStyle(ov, '::before').height)),
                 block: ov.offsetHeight,
-                words: ov.querySelector('.fs-word').getBoundingClientRect().top,
+                words: word && word.getBoundingClientRect().top,
             };
         }""")
 
@@ -828,6 +834,8 @@ class TestPreviewView:
         self._end_easings(page)
         before = self._backdrop(page)
         page.evaluate("(text) => { previewState.subtitles[1].text = text; }", texts[1])
+        drawn_at(page, 5.5)
+        assert self._backdrop(page) == {**before, "words": None}, "the pause between them holds the first one's height"
         drawn_at(page, 7)
         start = self._backdrop(page)
         self._end_easings(page)
@@ -872,24 +880,39 @@ class TestPreviewView:
         assert before["block"] != got["block"], "the two cues must differ in height, or this proves nothing"
         assert (got["easings"], got["backdrop"]) == (0, got["block"])
 
-    def test_the_backdrop_is_the_fullscreen_blocks_own_from_the_first_frame(self, server, page):
-        # Not the embedded block's, grown out of over the first fifth of a second.
-        self._embedded_cue(server, page, self.LONE_LAST_WORD, 1920)
+    # YouTube's clock answers before the frame is laid out, Vimeo's after it.
+    _BOTH_CLOCKS = pytest.mark.parametrize("late", [False, True], ids=["prompt clock", "late clock"])
+
+    def _to_the_second_cue(self, page, late):
+        """Past a change of cue, which the backdrop would ease to, so that a
+        rule left over from it would tell on what comes next."""
+        page.evaluate("(late) => { window.__mockClockLate = late; }", late)
+        page.evaluate("(text) => { previewState.subtitles[1].text = text; }", self.LONE_LAST_WORD)
         self._hold_easings(page)
+        drawn_at(page, 7)
+        self._end_easings(page)
+
+    @_BOTH_CLOCKS
+    @pytest.mark.parametrize("sec", [7, 5.5], ids=["on a cue", "between two"])
+    def test_the_backdrop_is_the_fullscreen_blocks_own_from_the_first_frame(self, server, page, sec, late):
+        # Not the embedded block's, grown out of over the first fifth of a second.
+        self._embedded_cue(server, page, "Перший субтитр", 1920)
+        self._to_the_second_cue(page, late)
+        drawn_at(page, sec)
         embedded = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
-        drawn_at(page, 2)
+        drawn_at(page, sec)
         got = self._backdrop(page)
         assert got["block"] != embedded, "the two blocks must differ in height, or this proves nothing"
         assert (got["easings"], got["backdrop"]) == (0, got["block"])
 
-    def test_the_fullscreen_backdrop_stays_with_the_words_as_the_window_is_resized(self, server, page):
-        self._fullscreen_cue(server, page, self.LONE_LAST_WORD)
-        self._hold_easings(page)
-        self._end_easings(page)
+    @_BOTH_CLOCKS
+    def test_the_fullscreen_backdrop_stays_with_the_words_as_the_window_is_resized(self, server, page, late):
+        self._fullscreen_cue(server, page, "Перший субтитр")
+        self._to_the_second_cue(page, late)
         before = self._backdrop(page)
         page.set_viewport_size({"width": 1280, "height": 720})
-        drawn_at(page, 2)
+        drawn_at(page, 7)
         got = self._backdrop(page)
         assert got["block"] < before["block"]
         assert (got["easings"], got["backdrop"]) == (0, got["block"])
@@ -1373,38 +1396,42 @@ class TestPreviewView:
 
     def test_overlay_fullscreen_sets_the_lines_anew_when_the_subtitle_face_lands(self, server, page):
         # The subtitle face is a web font. A cue drawn while the fallback was
-        # in its place (a cold cache, entering fullscreen early) re-flows when
-        # the face lands, and the band must follow, or it hangs a line too tall
-        # until the next cue.
+        # in its place (a cold cache, entering fullscreen early) stands in a
+        # break set for the fallback's letters, which nothing but another
+        # drawing takes away.
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
         player_settled(page)
         # A fallback half again as wide as the face, from the same file: two
         # lines where the face fits one, on any platform.
-        page.evaluate("""async () => {
-            const wide = new FontFace('Wide Fallback', 'url(fonts/SYSubtitleSerif-Regular.ttf)', {sizeAdjust: '150%'});
-            document.fonts.add(wide);
-            await wide.load();
-            const vp = document.getElementById('view-preview');
-            vp.classList.add('fs-mode');
-            vp.style.setProperty('--preview-aspect', '16 / 9');
-            vp.style.setProperty('--f-subtitle', "'Late Subtitle Face', 'Wide Fallback'");
-            const ov = document.getElementById('subtitle-overlay');
-            ov.style.width = '415px';
-            ov.style.padding = '0';
-        }""")
-        assert overlay_at(page, 2) == "Перший субтитр"
-        in_fallback = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
-        assert drawn_lines(page) == ["Перший", "субтитр"]
+        page.evaluate(
+            """async (text) => {
+                const wide = new FontFace('Wide Fallback', 'url(fonts/SYSubtitleSerif-Regular.ttf)', {sizeAdjust: '150%'});
+                document.fonts.add(wide);
+                await wide.load();
+                previewState.subtitles[0].text = text;
+                const vp = document.getElementById('view-preview');
+                vp.classList.add('fs-mode');
+                vp.style.setProperty('--preview-aspect', '16 / 9');
+                vp.style.setProperty('--f-subtitle', "'Late Subtitle Face', 'Wide Fallback'");
+                const ov = document.getElementById('subtitle-overlay');
+                ov.style.width = '920px';
+                ov.style.padding = '0';
+            }""",
+            self.LONE_LAST_WORD,
+        )
+        set_subtitle_scale(page, 0.6)
+        drawn_at(page, 2)
+        assert (set_breaks(page), drawn_lines(page)) == (1, self.EVEN)
         page.evaluate("""async () => {
             const face = new FontFace('Late Subtitle Face', 'url(fonts/SYSubtitleSerif-Regular.ttf)');
             document.fonts.add(face);
             await face.load();
         }""")
-        overlay_at(page, 2)
-        assert drawn_lines(page) == ["Перший субтитр"]
-        drawn, own = page.evaluate(self._DRAWN_AND_OWN_HEIGHT)
-        assert drawn == own < in_fallback
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        got = self._backdrop(page)
+        assert got["backdrop"] == got["block"]
 
     def test_overlay_embedded_does_not_pin_height(self, server, page):
         # Embedded keeps the default sizing (const + auto-expand, or the user's

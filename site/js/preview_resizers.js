@@ -283,6 +283,9 @@ function createPreviewResizers(deps) {
     // ride this property. The border box: a video that only grows taller moves
     // the paddings and leaves the content as it was.
     new win.ResizeObserver(() => {
+      // The backdrop eases to a new cue's height alone, which the render loop
+      // has written by now; an easing under way is not stopped by this.
+      overlay.classList.remove('fs-eases');
       container.style.setProperty('--fs-band-h', overlay.offsetHeight + 'px');
     }).observe(overlay, { box: 'border-box' });
     // The drag writes the embedded value without the embedded layout's
