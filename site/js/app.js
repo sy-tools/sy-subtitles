@@ -4745,9 +4745,9 @@ function loadSpokenSource(talk, videoSlug, loadToken) {
 }
 
 // js/sync_player.js calls this with the player's time, or with null once there
-// is nothing to mark. Returns the Range of the translation's words the voice is
-// at, of a block that runs into the next paragraph the words there. In a silence
-// they stay unmarked, and are where the page goes back to.
+// is nothing to mark. Returns the Ranges of the translation's words the voice is
+// at, one in each paragraph its subtitle runs through. In a silence they stay
+// unmarked, and are where the page goes back to.
 function markSpoken(ms) {
   var columns = (ms !== null && reviewState.mode === 'transcript' && reviewState.spoken) || {};
   var uk = columns.uk && columns.uk(ms);
@@ -4757,7 +4757,7 @@ function markSpoken(ms) {
       if (voice && voice.speaking) voice.ranges.forEach(function(range) { spokenMark.add(range); });
     });
   }
-  return (uk && uk.ranges[uk.ranges.length - 1]) || null;
+  return uk ? uk.ranges : [];
 }
 
 // --- Findings mode (js/source_check_findings.js) ----------------------------

@@ -969,8 +969,11 @@ painted the way the typo hints are, and under them.
 In a paragraph taller than the room under the video, Follow keeps the words the
 voice is at in sight, in a silence the last ones it said, not the middle of the
 paragraph. That makes it scroll far more often than once a paragraph, so it has
-to let go for good when the viewer scrolls, during a scroll of its own as well:
-a page that did not stop where it was sent is in the viewer's hands.
+to let go for good when the viewer scrolls, during a scroll of its own as well.
+The wheel and a finger say so themselves. A key or the scroll bar does not, and
+there the page's place tells: one that did not stop where it was sent is in the
+viewer's hands, and one still moving a second later is not scrolled again until
+it stops.
 
 ### Video tutorials
 

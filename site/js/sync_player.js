@@ -17,8 +17,9 @@
 //     replaces it, since the per-side filter is cached on its identity.
 //   manifestTalks() — the manifest's talks, or null before it has loaded.
 //   markSpoken(ms) — marks the words being said at that time in the grid, or
-//     takes the mark off for null. Returns the Range of the translation's words
-//     the voice is at, in a silence the last ones it said, or null for none.
+//     takes the mark off for null. Returns the Ranges of the translation's words
+//     the voice is at, one in each cell its subtitle runs through, in a silence
+//     those of the last words it said.
 //   t(key) — the i18n message for a key.
 //   showToast(message) — takes that message.
 //   createVideoPlayer(iframe, source), attachPoster(container, player, source,
@@ -175,6 +176,8 @@ function createSyncPlayer(deps) {
     if (resizeHandle) resizeHandle.addEventListener('pointerdown', onResizeStart);
     doc.addEventListener('keydown', onGlobalKeydown);
     win.addEventListener('scroll', onWindowScroll, { passive: true });
+    win.addEventListener('wheel', onViewerScroll, { passive: true });
+    win.addEventListener('touchmove', onViewerScroll, { passive: true });
     var playable = videoHasPlayer(talkId, videoSlug);
     if (btnSync) btnSync.style.display = playable ? '' : 'none';
     // Off the fresh state, so a previous video's "Hide video" doesn't carry over.
@@ -218,6 +221,8 @@ function createSyncPlayer(deps) {
     doc.body.classList.remove('sync-player-resizing');
     doc.removeEventListener('keydown', onGlobalKeydown);
     win.removeEventListener('scroll', onWindowScroll);
+    win.removeEventListener('wheel', onViewerScroll);
+    win.removeEventListener('touchmove', onViewerScroll);
     releaseScrollGuard();
     doc.documentElement.style.removeProperty('--sync-player-h');
     state = null;
@@ -484,7 +489,7 @@ function createSyncPlayer(deps) {
     var said = markSpokenNow();
     var ukIdx = binarySearchByMs(filteredRows('uk'), state.lastTime, 'uk');
     if (ukIdx !== state.currentIdx) highlightUkRow(ukIdx, said);
-    else if (said && !isScrollUntold) keepInSight(said);
+    else if (!isScrollUntold) keepInSight(said);
     var enIdx = binarySearchByMs(filteredRows('en'), state.lastTime, 'en');
     if (enIdx !== state.currentEnIdx) highlightEnRow(enIdx);
     throttledPersist();
@@ -523,8 +528,12 @@ function createSyncPlayer(deps) {
     if (target) target.classList.add('current');
   }
 
+  function currentCell(side) {
+    return doc.querySelector('#review-grid .cell.' + side + '.current');
+  }
+
   function clearCurrentCell(side) {
-    var prev = doc.querySelector('#review-grid .cell.' + side + '.current');
+    var prev = currentCell(side);
     if (prev) prev.classList.remove('current');
   }
 
@@ -535,18 +544,27 @@ function createSyncPlayer(deps) {
     return { top: top, height: Math.max(1, win.innerHeight - top) };
   }
 
+  function wordsIn(cell, said) {
+    return said.find(function(range) { return cell.contains(range.startContainer); });
+  }
+
   // In a row taller than the room, common on a phone, the middle of the row is
-  // not where the voice is.
+  // not where the voice is. With none of the row's words said yet it is at the
+  // start: a subtitle reworded there has no place, and the last words that have
+  // one are those of the row above.
   function followRow(cell, said) {
     var tall = cell.getBoundingClientRect().height > roomUnderBar().height;
-    scrollIntoRoom(said && tall ? said : cell);
+    scrollIntoRoom(tall ? wordsIn(cell, said) || cell.querySelector('.cell-label') : cell);
   }
 
   function keepInSight(said) {
     if (state.followPaused || state.isAutoScrolling) return;
+    var cell = currentCell('uk');
+    var words = cell && wordsIn(cell, said);
+    if (!words) return;
     var room = roomUnderBar();
-    var rect = said.getBoundingClientRect();
-    if (rect.top < room.top || rect.bottom > room.top + room.height) scrollIntoRoom(said);
+    var rect = words.getBoundingClientRect();
+    if (rect.top < room.top || rect.bottom > room.top + room.height) scrollIntoRoom(words);
   }
 
   // Where the page stops when it is sent to `y`.
@@ -557,8 +575,9 @@ function createSyncPlayer(deps) {
   // `el` is a cell, or a Range of words in one.
   function scrollIntoRoom(el) {
     // A hidden tab may put a smooth scroll off until it is looked at again, long
-    // after the guard. The next words said take the page to them then.
-    if (doc.hidden) return;
+    // after the guard, and a page still moving with the guard's time over may be
+    // in the viewer's hands: the row is taken as new at the next time told.
+    if (doc.hidden || (scrollGuard && scrollGuard.isTimeOver)) { state.currentIdx = null; return; }
     // Not scrollIntoView({block:'center'}): that centers in the whole viewport
     // and leaves the row behind the sticky bars. An ABSOLUTE target is
     // idempotent across mid-animation re-entries.
@@ -591,7 +610,7 @@ function createSyncPlayer(deps) {
     // Short of its place, the page is judged once it stands still: an end may be
     // that of the scroll before this one, told with this one already begun, and
     // in a hidden tab, which draws no frames, a scroll waits with them.
-    var guard = {};
+    var guard = { judge: clearGuard };
     var whenStill = function() {
       var at = win.scrollY;
       var still = 0;
@@ -604,7 +623,10 @@ function createSyncPlayer(deps) {
       });
     };
     guard.end = function() { if (isThere()) clearGuard(); else whenStill(); };
-    guard.timer = win.setTimeout(whenStill, SCROLL_GUARD_MS);
+    guard.timer = win.setTimeout(function() {
+      guard.isTimeOver = true;
+      whenStill();
+    }, SCROLL_GUARD_MS);
     win.addEventListener('scrollend', guard.end);
     scrollGuard = guard;
   }
@@ -715,6 +737,13 @@ function createSyncPlayer(deps) {
         hide();
         break;
     }
+  }
+
+  // The wheel and a finger tell of the viewer's scroll before the page has moved.
+  // A key and the scroll bar do not, and the page is judged only once it is still.
+  function onViewerScroll(e) {
+    var isZoomOrSideways = e.ctrlKey || e.deltaY === 0;
+    if (scrollGuard && !isZoomOrSideways) scrollGuard.judge();
   }
 
   function onWindowScroll() {

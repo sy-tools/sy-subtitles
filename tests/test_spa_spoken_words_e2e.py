@@ -360,10 +360,61 @@ def test_a_subtitle_over_two_paragraphs_is_followed_into_the_second(server, page
     assert page.evaluate(IN_SIGHT, SENTENCES[20])
 
 
-def test_the_viewers_scroll_during_one_of_its_own_is_not_undone(server, page):  # noqa: F811
+@pytest.mark.mobile
+def test_a_reworded_first_subtitle_does_not_send_the_page_to_the_paragraph_above(server, page):  # noqa: F811
+    blocks = [(n, n + 1, text) for n, text in enumerate(SENTENCES, 1)]
+    paragraphs = [" ".join(SENTENCES[:20]), " ".join(SENTENCES[20:])]
+    # A phone shows the original of a paragraph between it and the one above.
+    _open_review(page, server, uk=paragraphs, en=[EN[0], " ".join([EN[1]] * 60)], uk_blocks=blocks)
+    page.set_viewport_size({"width": 390, "height": 700})
+    _open_video(page)
+    _scroll_at_once(page)
+    reworded = "Зовсім інші слова, яких немає в субтитрах."
+    page.evaluate(
+        """([was, now]) => {
+          const el = document.querySelectorAll('.cell.uk .cell-text')[1];
+          el.textContent = el.textContent.replace(was, now);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }""",
+        [SENTENCES[20], reworded],
+    )
+
+    for seconds in (21, 21.25, 21.75):
+        _hear(page, seconds)
+        assert page.evaluate(IN_SIGHT, reworded), seconds
+    _hear(page, 23.5)
+    assert page.evaluate(IN_SIGHT, SENTENCES[22]), "and the next ones are followed"
+
+
+def _open_thirty_long_paragraphs(page, server):  # noqa: F811
     paragraphs = [" ".join(f"Абзац {p}, його речення {n}." for n in range(1, 61)) for p in range(1, 31)]
     _open_review(page, server, uk=paragraphs, uk_blocks=[(p, p + 1, text) for p, text in enumerate(paragraphs, 1)])
     _open_video(page)
+
+
+@pytest.mark.parametrize("tells", [True, False], ids=["scrollend told", "an older Safari"])
+def test_a_long_scroll_of_the_viewers_is_not_pulled_back_by_the_next_paragraph(server, page, tells):  # noqa: F811
+    if not tells:
+        page.add_init_script("addEventListener('scrollend', (e) => e.stopImmediatePropagation(), true)")
+    _open_thirty_long_paragraphs(page, server)
+    page.mouse.move(600, 600)
+    _hear(page, 20)
+    page.evaluate("""() => {
+      const real = window.scrollTo.bind(window);
+      window.sentTo = [];
+      window.scrollTo = (to) => { sentTo.push(to.top); real(to); };
+    }""")
+    # On through the second the guard lasts, and past it.
+    for step in range(45):
+        page.mouse.wheel(0, -30)
+        page.wait_for_timeout(40)
+        if step in (15, 40):
+            _hear(page, 21 + step / 40)
+    assert page.evaluate("sentTo") == []
+
+
+def test_the_viewers_scroll_during_one_of_its_own_is_not_undone(server, page):  # noqa: F811
+    _open_thirty_long_paragraphs(page, server)
     _hear(page, 30)
     page.mouse.move(600, 600)
     page.mouse.wheel(0, -300)
