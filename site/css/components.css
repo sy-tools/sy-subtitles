@@ -1206,8 +1206,6 @@ body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: n
 @media (prefers-reduced-motion: reduce) {
   .fs-capture-dot[data-flash] { animation: none; opacity: 0.5; }
 }
-/* The band eases between cues; under the hand it must follow at once. */
-body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transition: none; }
 
 /* The size line: while the fullscreen band is being sized (data-subs-sizing,
    written by the handle), the band's gradient stands at the talk's tallest
@@ -1242,7 +1240,7 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   max-height: var(--fs-video-h);
 }
 /* One gradient, not two stacked: the band's gives way to the line's. */
-#view-preview.fs-mode:not([data-fs-layout="below"])[data-subs-sizing] #subtitle-overlay { background: none; }
+#view-preview.fs-mode:not([data-fs-layout="below"])[data-subs-sizing] #subtitle-overlay::before { content: none; }
 /* The line is the edge being moved, so the grip would be a second one. */
 #view-preview.fs-mode:not([data-fs-layout="below"])[data-subs-sizing] .fs-subs-resize::before { opacity: 0; }
 
@@ -1430,14 +1428,31 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   height: auto !important;
   max-height: var(--fs-video-h);
   overflow: hidden;
-  /* Fullscreen only: the render loop pins an explicit px height every frame
-     (measured from content), so subtitle-to-subtitle size changes are px→px and
-     ease here instead of snapping. Embedded is instant by design. */
-  transition: height 0.2s ease;
+}
+/* Over the video the backdrop is a box of its own, for it alone to ease from
+   one cue's height to the next (.fs-eases, from the render loop): the words
+   stand in their place at once. It rides on the block's measured height
+   (--fs-band-h), as a height of `auto` eases neither from nor to anything. */
+#view-preview.fs-mode:not([data-fs-layout="below"]) #subtitle-overlay {
+  background: none;
+  /* Cut at the frame still, but not at the block: a backdrop on its way down
+     from a taller cue reaches above it. */
+  overflow: visible;
+  clip-path: inset(calc(100% - var(--fs-video-h)) 0 0);
+}
+#view-preview.fs-mode:not([data-fs-layout="below"]) #subtitle-overlay::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0; right: 0; bottom: 0;
+  height: var(--fs-band-h, 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #subtitle-overlay.fs-eases::before { transition: height 0.2s ease; }
 }
 /* Deep and long, so the first line also sits on a dark enough backdrop over
    bright shots (sky, water). The size line wears the same one. */
-#view-preview.fs-mode #subtitle-overlay,
+#view-preview.fs-mode:not([data-fs-layout="below"]) #subtitle-overlay::before,
 .fs-subs-max {
   background: linear-gradient(
     to bottom,
@@ -1497,7 +1512,6 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
   background: var(--player-letterbox, transparent);
   color: var(--fg);
   text-shadow: none;
-  transition: none;
 }
 /* The button that opens it, beside the plain fullscreen one (⤢) and as tall:
    a stroke icon of a picture with lines of text under it. */

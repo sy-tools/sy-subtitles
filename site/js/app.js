@@ -2381,21 +2381,20 @@ function showPreview(talkId, videoSlug, watch) {
         ? langEdits[idx]
         : previewState.subtitles[idx].text;
     }
-    // Re-run the height logic on a fullscreen toggle too (not just text changes),
-    // so a toggle while paused re-pins correctly for the new mode.
+    // A fullscreen toggle draws anew too, not just a change of the text: a
+    // height held through a gap is no measure of the other mode.
     var fs = !!(viewEl && viewEl.classList.contains('fs-mode'));
     var fsBelow = fs && viewEl.getAttribute('data-fs-layout') === 'below';
     if (fsBelow) layoutBelowBandIfStale();
     var modeChanged = fs !== previewState.lastFsMode;
     previewState.lastFsMode = fs;
     // ...and whenever the cue's box is no longer the one its lines were set
-    // in, which leaves the breaks and the pinned height stale. Read off the
-    // block itself, not gathered from what can move it: every layout has
-    // causes of its own (the window, the video's shape landing, either size
-    // handle, the frame preview, a scrollbar beside the block), and one left
-    // out is a cue left in breaks set for another width. The face landing
-    // after the fallback drew the cue moves no box, so it is counted in.
-    // (About a microsecond a frame, the layout being clean.)
+    // in. Read off the block itself, not gathered from what can move it: every
+    // layout has causes of its own (the window, the video's shape landing,
+    // either size handle, the frame preview, a scrollbar beside the block),
+    // and one left out is a cue left in breaks set for another width. The face
+    // landing after the fallback drew the cue moves no box, so it is counted
+    // in. (About a microsecond a frame, the layout being clean.)
     var box = overlayEl.getBoundingClientRect().width + ' ' + overlayStyle.fontSize
       + ' ' + overlayStyle.paddingTop + ' ' + overlayStyle.paddingRight
       + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + fontsLanded;
@@ -2405,6 +2404,9 @@ function showPreview(talkId, videoSlug, watch) {
     var cueBoxChanged = text !== '' && box !== previewState.lastBox && !overlayEl.querySelector('[data-i18n]');
     previewState.lastBox = box;
     if (text !== previewState.lastText || modeChanged || cueBoxChanged) {
+      // The backdrop eases from cue to cue (css/components.css). In another box
+      // it stays with the words: eased there, it would trail a window's edge.
+      overlayEl.classList.toggle('fs-eases', !modeChanged && !cueBoxChanged);
       if (text === '') {
         // Entering a gap: pin the box to the height of the subtitle that is
         // still showing so the background holds through the 80ms pause instead
@@ -2429,13 +2431,9 @@ function showPreview(talkId, videoSlug, watch) {
         // The wrap alone will do where that module did not load; the clock and
         // the markers wait on this drawing.
         if (window.BalanceLines) BalanceLines.balanceSubtitle(overlayEl);
-        // Embedded and below the video: released to the block's own height
-        // (the cue's, the tuned block's, the band's) — instant, per design.
+        // What a gap held is let go: a cue takes its block's own height (the
+        // cue's, the tuned block's, the band's).
         overlayEl.style.removeProperty('height');
-        // Over the video the cue's measured height is pinned, in px. (Meant
-        // for the CSS height transition, which never runs: measuring lets the
-        // height go, and a transition cannot start from `auto`.)
-        if (fs && !fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
       }
       previewState.lastText = text;
     }
@@ -2990,10 +2988,9 @@ function layoutFsTalkBand() {
   var textW = overlay.getBoundingClientRect().width - padL - padR;
   if (!(font > 0) || !(textW > 0)) return 0;
   var lines = measureTalkLines(container, texts, textW, font);
-  // The floor is the cue laid out at this font, not overlay.offsetHeight: the
-  // render loop pins that at the previous font, and in a gap never re-measures
-  // it, so a shrinking line would stay behind the hand. A gap has nothing to
-  // keep the line above.
+  // The floor is the cue laid out at this font, not overlay.offsetHeight: a
+  // gap holds that at the font of the cue before it, and a shrinking line
+  // would stay behind the hand. A gap has nothing to keep the line above.
   var text = overlay.firstElementChild;
   var drawnH = text ? padTop + text.getBoundingClientRect().height + padBottom : 0;
   container.style.setProperty('--fs-max-h', fsMaxBandPx({
