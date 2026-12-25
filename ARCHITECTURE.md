@@ -728,12 +728,13 @@ lines out of the block, and the page wider with them, until the cue is drawn
 anew. The two still part in a few dozen of the corpus's 98,000 cues at a screen
 size. A line may end within half a pixel of the limit, which can change the
 number of lines or leave the page with the wrap's breaks where the burn's are
-set. A word may be wider than the text box, and then the page takes the breaks
-back. And the page reads its limit off the box and the font it draws with,
-which a browser snaps to its sub-pixel grid: Chromium and WebKit land within a
-thousandth of an em of the burn's limit, Firefox, which rounds the font size
-too, within a thousandth of the limit itself on a phone's small font. The page
-sets a cue this way wherever it draws one: the block under the video,
+set. A word may be wider than the text box: the page's line then grows to the
+word and the cue's other lines fill that width, where the burn wraps them at
+the text box. And the page reads its limit off the box and the font it draws
+with, which a browser snaps to its sub-pixel grid: Chromium and WebKit land
+within a thousandth of an em of the burn's limit, Firefox, which rounds the
+font size too, within a thousandth of the limit itself on a phone's small font.
+The page sets a cue this way wherever it draws one: the block under the video,
 fullscreen over the video, the band below it, and that band boxed to a render's
 frame. A break set for one width is wrong for another, so the cue is drawn anew
 whenever its box changes — and the render loop reads that box off the block

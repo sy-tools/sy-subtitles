@@ -463,7 +463,7 @@ function loadSubtitleLang(lang) {
     .catch(function(err) {
       console.warn('[SPA] SRT error:', err);
       // A video with no subtitles yet: nothing has failed.
-      if (s.talk && s.talk._srtLangs && !s.talk._srtLangs[s.videoSlug]) return false;
+      if (s.video && s.talk._srtLangs && !s.talk._srtLangs[s.videoSlug]) return false;
       // Non-blocking: keep the page usable. Offline gets a clearer note than the
       // generic load error; the freshness-bar offline badge is the global signal.
       // A child node, not paint(): the overlay's next subtitle is plain text

@@ -1266,6 +1266,13 @@ class TestPreviewView:
         drawn_at(page, 0)
         assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == ""
 
+    def test_a_link_to_a_video_the_talk_does_not_have_says_the_subtitles_failed(self, server, page):
+        page.route("**/raw.githubusercontent.com/**/Renamed-Since/final/**", lambda r: r.fulfill(status=404, body=""))
+        goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Renamed-Since")
+        page.wait_for_function(
+            "(note) => document.getElementById('subtitle-overlay').textContent === note", arg=self.FAILED_FETCH
+        )
+
     def test_the_note_of_a_failed_switch_stays_until_the_next_cue(self, server, page):
         page.set_viewport_size({"width": 1280, "height": 800})
         self._goto_preview(server, page)
@@ -8426,7 +8433,8 @@ class TestSubtitleOverlaySize:
     @in_a_gap
     def test_dragged_block_takes_the_talks_height_at_once_in_a_gap(self, server, page, times, held):
         """Dragging the handle must show the talk's height right away, not at
-        the next cue.
+        the next cue. Dragged up, to a block lower than the gap's hold: one that
+        grows outranks the hold by its min-height.
 
         The drag runs in ONE evaluate: the boot's 400ms maybeInstallResize
         fallback no longer untunes a held drag (it skips the restore while a
@@ -8439,8 +8447,8 @@ class TestSubtitleOverlaySize:
               const before = overlay.offsetHeight;
               const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
               handle.dispatchEvent(ptr('pointerdown', 500));
-              for (let dy = 10; dy <= 60; dy += 10) window.dispatchEvent(ptr('pointermove', 500 + dy));
-              window.dispatchEvent(ptr('pointerup', 560));
+              for (let dy = 10; dy <= 120; dy += 10) window.dispatchEvent(ptr('pointermove', 500 - dy));
+              window.dispatchEvent(ptr('pointerup', 380));
               return {
                 before,
                 h: overlay.offsetHeight,
@@ -8448,7 +8456,7 @@ class TestSubtitleOverlaySize:
               };
             }"""
         )
-        assert result["h"] > result["before"], f"drag did not grow the block: {result}"
+        assert result["h"] < result["before"], f"drag did not lower the block: {result}"
         assert abs(result["h"] - result["block"]) <= 1, (
             f"box stayed {result['h']}px after the drag laid the block out at {result['block']}px"
         )
