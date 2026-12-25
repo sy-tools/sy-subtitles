@@ -260,7 +260,6 @@ function fakePage(opts = {}) {
     },
     attachPoster: (container, player, source, env2) => { page.posters.push({ container, player, source, env: env2 }); return null; },
   };
-  if (opts.tellsScrollEnd) window.onscrollend = null;
   page.onScreen = (top, height) => {
     const at = top + SCROLLED - window.scrollY;
     return { top: at, height, bottom: at + height };
@@ -274,6 +273,8 @@ function fakePage(opts = {}) {
     winEv.dispatch('scroll');
     winEv.dispatch('scrollend');
   };
+  // As many frames as anybody asks for, with the page standing still.
+  page.rest = () => { for (let n = 0; n < 60 && page.rafs.length; n++) page.runRafs(); };
   // The last scroll the module asked for gets where it was sent.
   page.arrive = () => {
     const [to, y] = page.scrolls[page.scrolls.length - 1];
@@ -1237,44 +1238,101 @@ describe('Follow', () => {
     assert.strictEqual(page.pending(1000).length, 2, 'the scroll guard and the position write');
     page.window.scrollY = 80;
     page.runTimers(1000);
+    page.rest();
     assert.strictEqual(page.winEv.count('scrollend'), 0, 'the guard drops its scrollend listener');
     assert.strictEqual(sp._isFollowPaused(), false);
     page.scrollTo(900);
     assert.strictEqual(sp._isFollowPaused(), true);
   });
 
-  it('where the end of a scroll is told, the guard outlasts a long one, up to 1.5s in Chromium', () => {
-    const { page, sp } = opened({ tellsScrollEnd: true });
-    page.cells.uk[1000].rect = { top: 12000, height: 40 };
-    timeupdate(page, 1.0);
-    page.runTimers(1000);
-    page.winEv.dispatch('scroll');
-    assert.strictEqual(sp._isFollowPaused(), false, 'still on its way');
-    page.arrive();
-    assert.strictEqual(sp._isFollowPaused(), false);
-  });
-
   it('a scroll of the viewer during a scroll of its own lets go of the page', () => {
     const { page, sp } = opened();
     timeupdate(page, 1.0);
     page.scrollTo(700);
+    page.rest();
     assert.strictEqual(sp._isFollowPaused(), true, 'the page did not stop where it was sent');
     page.env.said = words(page, 540);
     timeupdate(page, 1.25);
     assert.strictEqual(page.scrolls.length, 1, 'and is not pulled back to the words');
   });
 
+  it('a scroll of the viewer not told of yet is not undone', () => {
+    // WebKit moves the page with the wheel, and tells of it with the next frame.
+    const { page, sp } = opened();
+    page.env.said = words(page, 540);
+    timeupdate(page, 1.0);
+    page.arrive();
+    timeupdate(page, 1.25);
+    page.window.scrollY = 900;
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.scrolls.length, 1);
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a move of the page never told of holds it up for one step of the voice, not for good', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    page.window.scrollY = 120;
+    page.env.said = words(page, 1200);
+    timeupdate(page, 1.25);
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
   it('the end of the scroll before it, told once its own has begun, is not its own', () => {
-    // Firefox tells of it a frame later: the viewer scrolls away, and plays.
+    // The viewer scrolls away, and plays: Firefox tells of that end before the
+    // page has moved, WebKit under load once it has.
+    for (const moved of [0, 4]) {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.window.scrollY -= moved;
+      page.winEv.dispatch('scroll');
+      page.winEv.dispatch('scrollend');
+      page.runRafs();
+      page.runRafs();
+      page.window.scrollY -= 12;
+      page.winEv.dispatch('scroll');
+      page.runRafs();
+      assert.strictEqual(sp._isFollowPaused(), false);
+      page.arrive();
+      assert.strictEqual(sp._isFollowPaused(), false);
+      page.scrollTo(900);
+      assert.strictEqual(sp._isFollowPaused(), true, 'and its own did end the guard');
+    }
+  });
+
+  it('in a tab hidden with the page on its way, it waits to be looked at again', () => {
     const { page, sp } = opened();
     timeupdate(page, 1.0);
-    page.winEv.dispatch('scrollend');
+    page.window.scrollY = 90;
     page.winEv.dispatch('scroll');
+    // No frames are drawn there, and the scroll stands with them.
+    page.runTimers(1000);
     assert.strictEqual(sp._isFollowPaused(), false);
+    page.runRafs();
     page.arrive();
     assert.strictEqual(sp._isFollowPaused(), false);
     page.scrollTo(900);
-    assert.strictEqual(sp._isFollowPaused(), true, 'and its own did end the guard');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a page still being scrolled when the guard runs out is judged where it stops', () => {
+    // Chromium takes 1.5s over a long scroll.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.runTimers(1000);
+    for (let n = 0; n < 20; n++) {
+      page.window.scrollY -= 1;
+      page.winEv.dispatch('scroll');
+      page.runRafs();
+    }
+    assert.strictEqual(page.window.scrollY, page.scrolls[0][0].top, 'where it was sent');
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), true);
   });
 
   it('sent back to where it stands, a page on its way elsewhere is there at once', () => {
@@ -1295,6 +1353,7 @@ describe('Follow', () => {
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), false);
     page.runTimers(1000);
+    page.rest();
     assert.strictEqual(sp._isFollowPaused(), true);
   });
 
@@ -1303,6 +1362,7 @@ describe('Follow', () => {
     const { page, sp } = opened();
     timeupdate(page, 1.0);
     page.scrollTo(page.scrolls[0][0].top - 0.67);
+    page.rest();
     assert.strictEqual(sp._isFollowPaused(), false);
   });
 
@@ -1327,6 +1387,18 @@ describe('Follow', () => {
     page.arrive();
     assert.strictEqual(sp._isFollowPaused(), false);
     assert.strictEqual(page.winEv.count('scrollend'), 0, 'no listener of an earlier scroll is left behind');
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it("nor does a look at the page that the earlier scroll's end had begun", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('scrollend');
+    timeupdate(page, 3.5);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.arrive();
     page.scrollTo(900);
     assert.strictEqual(sp._isFollowPaused(), true);
   });

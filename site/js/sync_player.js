@@ -51,11 +51,13 @@ function createSyncPlayer(deps) {
   function barMinVh() {
     return win.innerWidth <= 768 ? BAR_MIN_MOBILE_VH : BAR_MIN_DESKTOP_VH;
   }
-  // > max smooth-scroll animation duration so trailing scroll events don't
-  // fool onWindowScroll into pausing Follow on its own auto-scroll. A long one
-  // takes 1.5s in Chromium and 1s in Firefox; the browsers that tell of no
-  // scrollend are older Safaris, which take 0.2s over any.
-  var SCROLL_GUARD_MS = 'onscrollend' in win ? 2500 : 1000;
+  // How long an auto-scroll is taken to be on its way with no end told: older
+  // Safaris tell of none, and take 0.2s. A page still moving then is waited for:
+  // a long scroll takes 1.5s in Chromium.
+  var SCROLL_GUARD_MS = 1000;
+  // A smooth scroll moves the page by the third frame after it is asked for, in
+  // every browser.
+  var FRAMES_STILL = 6;
   var SEEK_STEP_MS = 5000;
   // How far into the recording the old time goes on being told after a seek, at
   // most. While the video buffers it stands still, and by the clock that lasts
@@ -72,6 +74,7 @@ function createSyncPlayer(deps) {
       open: false, followPaused: false,
       lastTime: 0, currentIdx: null, currentEnIdx: null,
       player: null, isAutoScrolling: false, isResizing: false, isShowing: false,
+      toldScrollY: win.scrollY,
       // {fromMs, toMs} of a seek until the player tells of it.
       seek: null,
       talkId: talkId, videoSlug: videoSlug,
@@ -474,10 +477,14 @@ function createSyncPlayer(deps) {
     if (!state) return;
     state.lastTime = Math.round((data && data.seconds || 0) * 1000);
     if (isSeeking()) return;
+    // WebKit moves the page with the viewer's wheel, and tells of the scroll a
+    // frame later: words that took out of the room are not to be chased.
+    var isScrollUntold = win.scrollY !== state.toldScrollY;
+    state.toldScrollY = win.scrollY;
     var said = markSpokenNow();
     var ukIdx = binarySearchByMs(filteredRows('uk'), state.lastTime, 'uk');
     if (ukIdx !== state.currentIdx) highlightUkRow(ukIdx, said);
-    else if (said) keepInSight(said);
+    else if (said && !isScrollUntold) keepInSight(said);
     var enIdx = binarySearchByMs(filteredRows('en'), state.lastTime, 'en');
     if (enIdx !== state.currentEnIdx) highlightEnRow(enIdx);
     throttledPersist();
@@ -558,13 +565,13 @@ function createSyncPlayer(deps) {
     var room = roomUnderBar();
     var rect = el.getBoundingClientRect();
     var target = rect.top + rect.height / 2 + win.scrollY - (room.top + room.height / 2);
+    // A position is rounded to the screen's own pixels.
+    var isThere = function() { return Math.abs(win.scrollY - withinPage(target)) <= 2; };
     // A scroll that moves nothing ends in no scrollend, and its guard would
     // take the viewer's own scroll for this one.
-    if (!state.isAutoScrolling && Math.abs(withinPage(target) - win.scrollY) < 1) return;
+    if (!state.isAutoScrolling && isThere()) return;
     // So onWindowScroll doesn't misread auto-scroll as user intent.
     state.isAutoScrolling = true;
-    var from = win.scrollY;
-    var isThere = function() { return Math.abs(win.scrollY - withinPage(target)) <= 2; };
     try { win.scrollTo({ top: withinPage(target), behavior: 'smooth' }); }
     catch (e) { win.scrollTo(0, withinPage(target)); }
     // scrollend releases the guard exactly; the timeout covers browsers
@@ -581,10 +588,25 @@ function createSyncPlayer(deps) {
       // next words said would pull it back.
       if (!isThere()) pauseFollow();
     };
-    // An end told before the page has moved is that of the scroll before this one.
-    var onEnd = function() { if (win.scrollY !== from || isThere()) clearGuard(); };
-    win.addEventListener('scrollend', onEnd);
-    scrollGuard = { end: onEnd, timer: win.setTimeout(clearGuard, SCROLL_GUARD_MS) };
+    // Short of its place, the page is judged once it stands still: an end may be
+    // that of the scroll before this one, told with this one already begun, and
+    // in a hidden tab, which draws no frames, a scroll waits with them.
+    var guard = {};
+    var whenStill = function() {
+      var at = win.scrollY;
+      var still = 0;
+      win.requestAnimationFrame(function look() {
+        if (scrollGuard !== guard) return;
+        still = win.scrollY === at ? still + 1 : 0;
+        at = win.scrollY;
+        if (still < FRAMES_STILL) win.requestAnimationFrame(look);
+        else clearGuard();
+      });
+    };
+    guard.end = function() { if (isThere()) clearGuard(); else whenStill(); };
+    guard.timer = win.setTimeout(whenStill, SCROLL_GUARD_MS);
+    win.addEventListener('scrollend', guard.end);
+    scrollGuard = guard;
   }
 
   function releaseScrollGuard() {
@@ -696,7 +718,9 @@ function createSyncPlayer(deps) {
   }
 
   function onWindowScroll() {
-    if (!state || !state.open) return;
+    if (!state) return;
+    state.toldScrollY = win.scrollY;
+    if (!state.open) return;
     if (state.isAutoScrolling || state.isResizing || state.isShowing || state.followPaused) return;
     pauseFollow();
   }
