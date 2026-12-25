@@ -611,6 +611,27 @@ def test_a_packaged_talk_offers_back_to_qa_beside_the_mail(server, browser):  # 
     ctx.close()
 
 
+def test_a_talks_length_stands_clear_of_the_operators_buttons(server, browser):  # noqa: F811
+    # In English on this phone the card's own buttons fill their row, and the
+    # operator's stand right under it.
+    ctx, pg = _page(browser, [], OPERATOR)
+    pg.set_viewport_size({"width": 430, "height": 900})
+    pg.goto(f"{server}{SPA_URL}")
+    card = _card(pg, READY_TALK)
+    card.locator(".op-actions").wait_for()
+    pg.evaluate("(talk) => { talkDetails = { [talk]: { minutes: 203 } }; paintTalkLengths(); }", READY_TALK)
+    length = card.locator(".talk-length").bounding_box()
+    under = [
+        button.inner_text()
+        for button in card.locator("a, button").all()
+        for box in [button.bounding_box()]
+        if box["x"] + box["width"] > length["x"] and box["y"] < length["y"] + length["height"] - 1
+        if box["y"] + box["height"] > length["y"] + 1
+    ]
+    assert under == []
+    ctx.close()
+
+
 def _made_up_sha(path):
     return hashlib.sha1(path.encode()).hexdigest()
 

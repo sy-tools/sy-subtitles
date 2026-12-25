@@ -848,8 +848,8 @@ function computeStats(talks, statuses, find) {
   return { total: total, filtered: filtered };
 }
 
-// What the deploy knows of each talk besides its card, for the search
-// (js/talk_search.js): null until it comes.
+// What the deploy knows of each talk besides its meta.yaml, for the search
+// (js/talk_search.js) and the card: null until it comes.
 var talkDetails = null;
 var talkDetailsAsked = false;
 var talkDetailsFailed = false;
@@ -866,7 +866,7 @@ function loadTalkDetails() {
     talkDetailsAsked = false;
     talkDetails = details;
     talkDetailsFailed = !details;
-    if (!searchQuery()) return;
+    if (!searchQuery()) { paintTalkLengths(); return; }
     renderStats();
     renderIndex(document.getElementById('index-content'));
   });
@@ -881,6 +881,16 @@ function searchNote(isFound) {
   note.className = 'search-note' + (isWaiting ? ' search-note--wait' : '');
   t(talkDetailsFailed ? 'search.no_names' : isWaiting ? 'index.loading' : 'search.none').paint(note);
   return note;
+}
+
+// Into the cards as they stand: drawing the list anew for this would take the
+// focus out of it.
+function paintTalkLengths() {
+  document.querySelectorAll('#index-content .talk-item').forEach(function(card) {
+    var minutes = ((talkDetails || {})[card.dataset.talkId] || {}).minutes;
+    var slot = card.querySelector('.talk-length');
+    if (slot && minutes) t('talk.length', { min: minutes }).paint(slot);
+  });
 }
 
 function renderStats() {
@@ -1346,7 +1356,7 @@ function renderIndex(el) {
     div.innerHTML = '<div class="talk-date"><span>' + dateHtml + expertHtml + '</span>' + statusBadge + '</div>'
       + '<div class="talk-title">' + esc(tk.title || tk.id) + '</div>'
       + (foundBy.length ? '<div class="talk-found">' + esc(foundBy.join(' · ')) + '</div>' : '')
-      + ((videoLinks || reviewLink || takeBtn || workBadges) ? '<div class="talk-actions">' + videoLinks + reviewLink + takeBtn + workBadges + '</div>' : '');
+      + ((videoLinks || reviewLink || takeBtn || workBadges) ? '<div class="talk-actions">' + videoLinks + reviewLink + takeBtn + workBadges + '<span class="talk-length"></span></div>' : '');
     if (opMode) appendOperatorActions(div, tk, st, opStep, stages);
 
     var takeEl = div.querySelector('.take-review-btn');
@@ -1412,6 +1422,7 @@ function renderIndex(el) {
   }
   var note = searchQuery() && searchNote(el.childNodes.length > 0);
   if (note) el.prepend(note);
+  paintTalkLengths();
   if (typeof applyExpertMode === 'function') applyExpertMode();
   if (expertOn() && authLogin) refreshPipelineRuns();
   if (expandedTalkId && expertOn()) {

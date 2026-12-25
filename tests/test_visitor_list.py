@@ -133,3 +133,75 @@ def test_an_empty_meta_stops_no_deploy(repo):
 
 def test_a_talk_there_is_nothing_to_say_of_is_left_out(repo):
     assert _built(repo)["talks.json"] == {}
+
+
+def _srt(*cues):
+    return "\n".join(f"{n}\n{start},000 --> {end},000\nТекст\n" for n, (start, end) in enumerate(cues, 1))
+
+
+def _video(root, talk, slug, **tracks):
+    for name, cues in tracks.items():
+        folder, language = name.split("_")
+        path = root / "talks" / talk / slug / folder / f"{language}.srt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(_srt(*cues), encoding="utf-8")
+
+
+def _minutes(root, meta, **videos):
+    _talk(root, "2003-01-01_Three", meta)
+    for slug, tracks in videos.items():
+        _video(root, "2003-01-01_Three", slug, **tracks)
+    return _built(root)["talks.json"].get("2003-01-01_Three", {}).get("minutes")
+
+
+ONE_VIDEO = "title: Three\nvideos:\n- slug: Tape\n"
+
+
+def test_a_talk_is_as_long_as_from_its_first_subtitle_to_its_last(repo):
+    cues = [("00:10:00", "00:10:05"), ("00:30:00", "00:30:05"), ("01:17:20", "01:17:40")]
+    assert _minutes(repo, ONE_VIDEO, Tape={"final_uk": cues}) == 68
+
+
+def test_a_talk_not_subtitled_yet_is_as_long_as_its_english_track(repo):
+    tracks = {"source_en": [("00:00:00", "00:20:00")], "final_en": [("00:00:00", "00:19:00")]}
+    assert _minutes(repo, ONE_VIDEO, Tape=tracks) == 19
+
+
+def test_another_recording_of_the_same_talk_adds_nothing(repo):
+    meta = "title: Three\nvideos:\n- {slug: Tape, sync: primary}\n- {slug: Copy, sync: derived}\n- {slug: Film, sync: ignored}\n"
+    hour = {"final_uk": [("00:00:00", "01:00:00")]}
+    assert _minutes(repo, meta, Tape=hour, Copy=hour, Film=hour) == 60
+
+
+def test_the_parts_of_a_talk_are_added_up(repo):
+    meta = "title: Three\nvideos:\n- {slug: One, sync: independent}\n- {slug: Two, sync: independent}\n"
+    parts = {"One": {"final_uk": [("00:00:00", "00:40:00")]}, "Two": {"final_uk": [("00:05:00", "00:35:00")]}}
+    assert _minutes(repo, meta, **parts) == 70
+
+
+def test_a_talk_with_a_part_not_subtitled_yet_has_no_length(repo):
+    meta = "title: Three\nvideos:\n- {slug: One, sync: independent}\n- {slug: Two, sync: independent}\n"
+    assert _minutes(repo, meta, One={"final_uk": [("00:00:00", "00:40:00")]}) is None
+
+
+def test_a_track_that_is_not_utf_8_stops_no_deploy(repo):
+    track = repo / "talks/2001-01-01_One/v/source/en.srt"
+    track.parent.mkdir()
+    track.write_bytes("1\n00:00:00,000 --> 00:40:00,000\nCafé\n".encode("latin-1"))
+    (repo / "talks/2001-01-01_One/v/final/uk.srt").unlink()
+    (repo / "talks/2001-01-01_One/meta.yaml").write_text("title: One\nvideos:\n- slug: v\n", encoding="utf-8")
+    assert _built(repo)["talks.json"] == {}
+
+
+@pytest.mark.parametrize(
+    "meta",
+    [
+        "title: Letter\n",
+        ONE_VIDEO,
+        "title: Undeclared\nvideos:\n- slug: One\n- slug: Two\n",
+        "title: Declared wrongly\nvideos:\n- {slug: One, sync: twin}\n",
+    ],
+    ids=["no video", "no subtitles", "no roles declared", "no such role"],
+)
+def test_a_length_nobody_can_tell_is_left_out(repo, meta):
+    assert _minutes(repo, meta) is None

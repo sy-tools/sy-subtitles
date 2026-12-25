@@ -12,7 +12,8 @@ all. The page reads the first two instead (`loadManifest` in site/js/app.js):
   the API refuses the page and no newer list is kept from an earlier visit.
 - `repo/talks.json`: a talk's title and place in Ukrainian, which only its
   transcript has, and its place in English: what the list's search finds it by
-  besides the title on its card (site/js/talk_search.js).
+  besides the title on its card (site/js/talk_search.js). And its length, which
+  the card shows.
 """
 
 import argparse
@@ -23,6 +24,9 @@ import subprocess
 from pathlib import Path
 
 import yaml
+
+from tools.srt_utils import parse_srt
+from tools.video_roles import RoleError, build_slugs
 
 
 def blob_sha(data: bytes) -> str:
@@ -61,12 +65,34 @@ def _header(transcript: Path) -> dict[str, str]:
     return found.groupdict() if found else {}
 
 
-def details(talks: Path) -> dict[str, dict[str, str]]:
+# Until a video has Ukrainian subtitles, its English track says how long it is.
+_TRACKS = ("final/uk.srt", "final/en.srt", "source/en.srt")
+
+
+def _minutes(talk: Path) -> int:
+    """From the first subtitle to the last, the talk's parts added up; 0 where a part has none."""
+    heard = 0
+    try:
+        for part in build_slugs(talk):
+            track = next((talk / part / name for name in _TRACKS if (talk / part / name).exists()), None)
+            cues = parse_srt(track) if track else []
+            if not cues:
+                return 0
+            heard += cues[-1]["end_ms"] - cues[0]["start_ms"]
+    except (RoleError, UnicodeDecodeError):
+        return 0
+    return round(heard / 60_000)
+
+
+def details(talks: Path) -> dict[str, dict[str, str | int]]:
     known = {}
     for meta in sorted(talks.glob("*/meta.yaml")):
+        talk = meta.parent
         place_en = (yaml.safe_load(meta.read_text(encoding="utf-8")) or {}).get("location")
-        said = {**_header(meta.parent / "transcript_uk.txt"), "place_en": str(place_en or "")}
-        known[meta.parent.name] = {field: text.strip() for field, text in said.items() if text.strip()}
+        said = {**_header(talk / "transcript_uk.txt"), "place_en": str(place_en or "")}
+        known[talk.name] = {field: text.strip() for field, text in said.items() if text.strip()}
+        if minutes := _minutes(talk):
+            known[talk.name]["minutes"] = minutes
     return {talk: said for talk, said in known.items() if said}
 
 

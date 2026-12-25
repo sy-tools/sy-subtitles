@@ -484,3 +484,37 @@ def test_names_that_did_not_come_are_asked_for_with_the_next_look_at_the_list(se
     page.wait_for_selector(".talk-item .talk-found")
     leave_and_return()
     assert len(asked) == 2
+
+
+@pytest.mark.mobile
+def test_a_card_says_how_long_its_talk_is_and_the_list_does_not_move(server, page):  # noqa: F811
+    held = []
+    _deployed(page, DEPLOYED)
+    page.route("**/repo/talks.json", lambda route: held.append(route))
+    _answered(page)
+    with page.expect_request("**/repo/talks.json"):
+        _open_list(page, server)
+    card = page.locator(".talk-item")
+    # In the list, not on screen: the list itself is still sliding into place.
+    place = """(el) => {
+        const own = el.getBoundingClientRect(), list = el.parentElement.getBoundingClientRect();
+        return [own.top - list.top, own.height, list.height].map((px) => Math.round(px * 10) / 10);
+    }"""
+    before = card.evaluate(place)
+    assert "min" not in card.inner_text()
+    held.pop().fulfill(json={TALK: {"minutes": 203}})
+    length = card.locator(".talk-length")
+    length.get_by_text("203 min", exact=True).wait_for()
+    assert card.evaluate(place) == before
+
+    page.evaluate("SPA.toggleLang()")
+    assert length.inner_text() == "203 хв"
+    _search(page, "2001")
+    assert length.inner_text() == "203 хв"
+
+
+def test_a_talk_of_no_known_length_says_nothing_of_it(server, page):  # noqa: F811
+    _deployed(page, NAMED)
+    _answered(page)
+    _open_list_and_details(page, server)
+    assert page.locator(".talk-length").inner_text() == ""
