@@ -8,6 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
+from tests.conftest import ROUTE_FULFILS_REDIRECTS
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
     MOCK_TREE,
     SAMPLE_META,
@@ -22,6 +23,7 @@ from tools.visitor_list import blob_sha
 
 pytestmark = pytest.mark.e2e
 
+EARLIER = "1" * 40
 COMMIT = "4" * 40
 LATER = "7" * 40
 TALK = "2001-01-01_Test-Talk"
@@ -171,6 +173,44 @@ def test_a_list_kept_from_github_gives_way_to_a_later_deploy(server, page, api, 
     read = _metas_read(page)
     assert _next_visit(page, "[list.commitSha, list.talks.every((t) => t.title), list._stale]") == [shown, True, True]
     assert read == []
+
+
+def test_but_not_to_what_is_left_of_an_earlier_one(server, page):  # noqa: F811
+    # With the server slow to answer, the worker gives the copy it has of the file.
+    _deployed(page, {"tree.json": dict(DEPLOYED["tree.json"], sha=EARLIER)})
+    _answered(page)
+    page.route("**/git/commits/*", lambda r: r.fulfill(json={"committer": {"date": "2026-12-24T22:10:00Z"}}))
+    _open_list(page, server)
+    page.wait_for_function("() => manifest.commitDate")
+    page.evaluate("APP_DEPLOY_AT = String(Date.now() / 1000 + 600)")
+    _refused(page)
+    assert _next_visit(page, "list.commitSha") == COMMIT
+
+
+def test_the_deployed_list_is_not_held_back_by_the_browser_s_cache(server, page):  # noqa: F811
+    # Pages lets a browser keep any file for ten minutes without asking.
+    page.add_init_script("""const real = window.fetch;
+        window.__asked = [];
+        window.fetch = (url, init) => { __asked.push([String(url), init && init.cache]); return real(url, init); };""")
+    _deployed(page, DEPLOYED)
+    _refused(page)
+    _open_list(page, server)
+    assert page.evaluate("__asked.filter(([url]) => url === 'repo/tree.json')") == [["repo/tree.json", "no-cache"]]
+
+
+def test_titles_read_for_a_list_that_has_not_changed_are_kept(server, page):  # noqa: F811
+    _deployed(page, {})
+    _answered(page)
+    _open_list(page, server)
+    page.evaluate("""() => {
+        const kept = JSON.parse(localStorage.getItem(CACHE_KEY));
+        kept.talks.forEach((t) => { t.title = ''; });
+        localStorage.setItem(CACHE_KEY, JSON.stringify(kept));
+    }""")
+    if ROUTE_FULFILS_REDIRECTS:
+        _trees_api(page, status=304, body="")
+    assert _next_visit(page, "list.talks.every((t) => t.title)")
+    assert page.evaluate("JSON.parse(localStorage.getItem(CACHE_KEY)).talks.every((t) => t.title)")
 
 
 def test_only_a_list_with_its_titles_is_kept(server, page):  # noqa: F811

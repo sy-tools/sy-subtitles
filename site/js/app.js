@@ -617,14 +617,14 @@ function fetchRepoRead(url, init) {
 // (tools/visitor_list.py), or null: only a deploy has the files.
 function deployedAnswer(name) {
   if (!APP_DEPLOY_COMMIT) return Promise.resolve(null);
-  return fetchRepoRead('repo/' + name)
+  return fetchRepoRead('repo/' + name, { cache: 'no-cache' })
     .then(function(r) { return r.ok ? r.json() : null; })
     .catch(function() { return null; });
 }
 
 // The deploy's list, for a visit the API gives none, or null. It is main's, so
-// it does not answer for another branch. Nor is it kept: an address the API
-// always refuses would stay on the deploy of its first visit.
+// it does not answer for another branch. Nor is it kept: where the API is never
+// reached, the list would stay that of the first visit's deploy.
 function deployedManifest(cachedTalks, metas) {
   if (BRANCH !== 'main') return Promise.resolve(null);
   return deployedAnswer('tree.json').then(function(data) {
@@ -676,7 +676,10 @@ function loadManifest() {
     var outdated = reason !== 'network' && cache && cache.timestamp < Number(APP_DEPLOY_AT) * 1000;
     var deployed = !cache || outdated ? deployedManifest(cache && cache.talks, metas) : Promise.resolve(null);
     return deployed.then(function(found) {
-      var m = found || cache;
+      // A slow server leaves the answer to the worker, whose copy can be an older
+      // deploy's.
+      var isOlder = found && cache && Date.parse(found.commitDate) < Date.parse(cache.commitDate);
+      var m = found && !isOlder ? found : cache;
       if (!m) throw err;
       m._stale = true;
       m._staleReason = reason;
