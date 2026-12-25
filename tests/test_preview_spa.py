@@ -183,14 +183,14 @@ class SpaServer:
                     self._send(served._index, "text/html; charset=utf-8")
                     return
                 deployed = served._deployed.get(path)
+                delay = served._slow_bodies.get(path)
+                if delay is not None:
+                    self._send_body_after(delay, deployed)
+                    return
                 if deployed is not None:
                     # A deploy changes the bytes under the same path, and a copy
                     # the browser kept by heuristic would answer for it.
                     self._send(deployed, self.guess_type(path), ("Cache-Control", "no-store"))
-                    return
-                delay = served._slow_bodies.get(path)
-                if delay is not None:
-                    self._send_body_after(delay)
                     return
                 super().do_GET()
 
@@ -203,8 +203,9 @@ class SpaServer:
                 self.end_headers()
                 self.wfile.write(body)
 
-            def _send_body_after(self, delay):
-                body = Path(self.translate_path(self.path)).read_bytes()
+            def _send_body_after(self, delay, body=None):
+                if body is None:
+                    body = Path(self.translate_path(self.path)).read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", self.guess_type(self.path))
                 self.send_header("Content-Length", str(len(body)))

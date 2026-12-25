@@ -967,6 +967,9 @@ repository's ingest workflow publishes.
 The service worker leaves `<video>`/`<audio>` and any `Range` request to the
 network (`bypassesWorker` in `site/js/sw_routing.js`): answering them through
 the worker broke seeking after a pause.
+It leaves every `network-only` request (`pickStrategy`) there as well: Firefox
+stops an idle worker after 30 seconds, and a longer download relayed through it
+is cut at that moment.
 
 ### Share links
 
