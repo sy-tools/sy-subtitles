@@ -809,14 +809,15 @@ Data sources (zero backend):
 - `raw.githubusercontent.com` → meta.yaml (GraphQL for a signed-in session),
   SRT, transcripts
 - `repo/` beside the page, written by the deploy (`tools/visitor_list.py`) → a
-  visitor the API does not serve: without a sign-in an address gets 60 answers an
-  hour. `metas.json` is every `meta.yaml` under its git blob sha, read on a first
-  visit without a sign-in: one request in place of one per talk, and a copy older
+  first visit without a sign-in, whose address gets 60 answers an hour from the
+  API, and any visit the API does not serve. `metas.json` is every `meta.yaml`
+  under its git blob sha: one request in place of one per talk, and a copy older
   than the tree can lack a talk but not give a wrong one. `tree.json` is the
-  talks' tree at the deploy's commit, read only when the API gives none (refused,
-  out of reach) and the browser keeps no list newer than the deploy. The page
-  marks that list as it marks a cached one, but never keeps it: where the API is
-  never reached, it would stay the one of the first visit's deploy.
+  talks' tree at the deploy's commit, read, with `metas.json` for its titles,
+  only when the API gives none (refused, out of reach) and the browser keeps no
+  list newer than the deploy. The page marks that list as it marks a cached one,
+  but never keeps it: where the API is never reached, it would stay the one of
+  the first visit's deploy.
 - `review-status.json` on the `state` branch → review badges (a raw read, no
   API cost; see "Review Tracking" for what that costs in freshness)
 - GitHub Issues API → the same badges, live, for a signed-in session
