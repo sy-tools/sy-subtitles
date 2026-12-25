@@ -22,7 +22,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -58,7 +58,9 @@ jobs:
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.engine }} ${{ matrix.engine == 'chromium' && '--only-shell' || '' }} --with-deps
       - name: Shoot every screen before and after
-        timeout-minutes: 20
+        # Where everything differs, a new colour of the background say, every
+        # picture is taken twice: 21 minutes in WebKit.
+        timeout-minutes: 40
         shell: bash
         run: python -m tools.look_compare --before 'HEAD^1' --engine "$ENGINE" --page "look-$ENGINE.html" | tee look.md
       - name: Keep the page
