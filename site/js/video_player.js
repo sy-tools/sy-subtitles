@@ -242,6 +242,9 @@ function createYouTubePlayer(iframe, source, env) {
   // Playing as the viewer sees it: a buffering stall inside playback is no
   // new 'play', and only a real start after a stop is.
   var playing = false;
+  // Since when the start now coming has been buffering, 0 with none coming. A
+  // press on play is answered by that at once, and by playing up to 1.5 s later.
+  var bufferingSince = 0;
   var last = null; // {t, at, d, playing}
   // Until when a start of playback belongs to a seek made while stopped
   // (YT_SEEK_HOLD_MS); 0 when no such seek is pending.
@@ -348,13 +351,17 @@ function createYouTubePlayer(iframe, source, env) {
     }
     if (state === YT_PLAYING) {
       unloadCaptions();
-      if (!playing) { playing = true; emitter.emit('play', { seconds: yt.getCurrentTime() }); }
+      if (!playing) {
+        playing = true;
+        emitter.emit('play', { seconds: yt.getCurrentTime(), waitedMs: bufferingSince ? now() - bufferingSince : 0 });
+      }
     } else if (state === YT_PAUSED) {
       if (playing) { playing = false; emitter.emit('pause', { seconds: yt.getCurrentTime() }); }
     } else if (state === YT_ENDED) {
       playing = false;
       emitter.emit('ended', { seconds: yt.getCurrentTime() });
     }
+    bufferingSince = state === YT_BUFFERING ? now() : 0;
   }
 
   function stopPolling() {

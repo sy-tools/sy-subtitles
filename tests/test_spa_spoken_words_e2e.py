@@ -422,3 +422,20 @@ def test_the_viewers_scroll_during_one_of_its_own_is_not_undone(server, page):  
     left_at = _where_the_page_stops(page)
     _hear(page, 30.25)
     assert _where_the_page_stops(page) == left_at
+
+
+@pytest.mark.parametrize("page", ["youtube"], indirect=True)
+def test_a_scroll_begun_while_the_video_buffers_is_not_undone_by_the_play(server, page):  # noqa: F811
+    """YouTube tells of a play once it has something to play, not at the press."""
+    _open_thirty_long_paragraphs(page, server)
+    _hear(page, 30)
+    home = _where_the_page_stops(page)
+    page.evaluate("_vimeoPlayer._stateTo(3)")
+    page.mouse.move(600, 600)
+    page.mouse.wheel(0, -600)
+    page.wait_for_function("(home) => scrollY < home", arg=home)
+    page.evaluate("_vimeoPlayer._stateTo(1)")
+
+    _where_the_page_stops(page)
+    _hear(page, 30.25)
+    assert _where_the_page_stops(page) < home - 300

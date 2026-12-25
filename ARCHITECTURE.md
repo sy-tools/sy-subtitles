@@ -975,9 +975,13 @@ keeps them, and a key and the scroll bar say nothing. There the page's place
 tells: one that did not stop where it was sent is in the viewer's hands, and one
 still moving a second later is not scrolled again until it stops.
 
-Play, a seek and the splitter let go take Follow up again, and the page is often
-still gliding from the scroll before. So what counts against Follow is only a
-movement that began after the viewer last asked for it.
+Play, a seek, Enter after a correction and the splitter let go take Follow up
+again, often with the page still gliding from the scroll before. That glide says
+nothing against Follow, and Follow waits for the page to come to rest. What does
+is a move begun after the viewer asked, or one that goes on for longer than a
+glide. YouTube tells of a play only once the video has buffered, up to a second
+and a half after the press, and the viewer may have scrolled on by then: its
+adapter says how long ago the press was, and the ask counts from there.
 
 ### Video tutorials
 

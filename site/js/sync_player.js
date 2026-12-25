@@ -60,10 +60,12 @@ function createSyncPlayer(deps) {
   // every browser.
   var FRAMES_STILL = 6;
   // A turn of the wheel and a move of the page are told of in every frame, on a
-  // slow machine in every fifth, and a trackpad goes on for a second after the
-  // fingers have left it. What is told after a longer gap is another turn,
-  // another move.
-  var MOVEMENT_GAP_MS = 200;
+  // slow machine in every fifth. With none told for longer than this the page is
+  // at rest, and what comes next is another move.
+  var AT_REST_MS = 200;
+  // A trackpad's flick carries the page on for so long after the fingers have
+  // left it.
+  var GLIDE_MS = 1500;
   var SEEK_STEP_MS = 5000;
   // How far into the recording the old time goes on being told after a seek, at
   // most. While the video buffers it stands still, and by the clock that lasts
@@ -81,9 +83,11 @@ function createSyncPlayer(deps) {
       lastTime: 0, currentIdx: null, currentEnIdx: null,
       player: null, isAutoScrolling: false, isResizing: false, isShowing: false,
       toldScrollY: win.scrollY,
-      // When the viewer last asked for Follow: by play, a seek, the splitter let go.
+      // When the viewer last asked for Follow: by play, a seek, Enter after a
+      // correction, the splitter let go, the window given another size.
       askedAt: 0,
-      wheel: { since: 0, last: 0 }, scroll: { since: 0, last: 0 },
+      // The first and the last step told of the viewer's last move of the page.
+      move: { since: -Infinity, last: -Infinity },
       // {fromMs, toMs} of a seek until the player tells of it.
       seek: null,
       talkId: talkId, videoSlug: videoSlug,
@@ -185,6 +189,7 @@ function createSyncPlayer(deps) {
     doc.addEventListener('keydown', onGlobalKeydown);
     win.addEventListener('scroll', onWindowScroll, { passive: true });
     win.addEventListener('wheel', onWheel, { passive: true });
+    win.addEventListener('resize', onWindowResize);
     win.addEventListener('touchmove', onViewerScroll, { passive: true });
     var playable = videoHasPlayer(talkId, videoSlug);
     if (btnSync) btnSync.style.display = playable ? '' : 'none';
@@ -230,6 +235,7 @@ function createSyncPlayer(deps) {
     doc.removeEventListener('keydown', onGlobalKeydown);
     win.removeEventListener('scroll', onWindowScroll);
     win.removeEventListener('wheel', onWheel);
+    win.removeEventListener('resize', onWindowResize);
     win.removeEventListener('touchmove', onViewerScroll);
     releaseScrollGuard();
     doc.documentElement.style.removeProperty('--sync-player-h');
@@ -371,9 +377,9 @@ function createSyncPlayer(deps) {
         if (!state || state.player !== p) return;
         onTimeUpdate(data);
       });
-      p.on('play', function() {
+      p.on('play', function(data) {
         if (!state || state.player !== p || !state.open) return;
-        resumeFollow();
+        resumeFollow(data && data.waitedMs);
       });
       p.on('pause', function() {
         if (!state || state.player !== p || !state.open) return;
@@ -442,10 +448,10 @@ function createSyncPlayer(deps) {
     state.followPaused = true;
   }
 
-  function resumeFollow() {
+  function resumeFollow(waitedMs) {
     if (!state) return;
-    askForFollow();
-    if (isSeeking()) return;
+    askForFollow(waitedMs);
+    if (state.followPaused || isSeeking()) return;
     if (state.currentIdx != null && state.currentIdx >= 0) {
       var row = filteredRows('uk')[state.currentIdx];
       if (row && row.uk) {
@@ -455,27 +461,28 @@ function createSyncPlayer(deps) {
     }
   }
 
-  function askForFollow() {
-    state.followPaused = false;
-    state.askedAt = win.performance.now();
+  // waitedMs: how long ago they asked, where that is told late. They may have
+  // gone elsewhere since.
+  function askForFollow(waitedMs) {
+    state.askedAt = Math.max(state.askedAt, win.performance.now() - (waitedMs || 0));
+    state.followPaused = state.move.since > state.askedAt;
   }
 
-  function goesOn(movement) {
+  function isAtRest() {
+    return win.performance.now() - state.move.last > AT_REST_MS;
+  }
+
+  function noteMove() {
     var now = win.performance.now();
-    if (now - movement.last > MOVEMENT_GAP_MS) movement.since = now;
-    movement.last = now;
+    if (isAtRest()) state.move.since = now;
+    state.move.last = now;
   }
 
-  // What is left of a movement the viewer asked for Follow in the middle of says
-  // nothing against it.
-  function isFromBeforeTheAsk(movement) {
-    return movement.since < state.askedAt;
-  }
-
-  function onMovedAway() {
-    // The row is taken as new at the next time told.
-    if (isFromBeforeTheAsk(state.scroll)) state.currentIdx = null;
-    else pauseFollow();
+  // What is left of a move they asked for Follow in the middle of says nothing
+  // against it. A move begun after the ask does, or one that goes on for longer
+  // than a glide.
+  function isAgainstFollow(movedSince) {
+    return movedSince >= state.askedAt || win.performance.now() - state.askedAt > GLIDE_MS;
   }
 
   // A timeupdate can still come after the bar has closed.
@@ -606,9 +613,10 @@ function createSyncPlayer(deps) {
   // `el` is a cell, or a Range of words in one.
   function scrollIntoRoom(el) {
     // A hidden tab may put a smooth scroll off until it is looked at again, long
-    // after the guard, and a page still moving with the guard's time over may be
-    // in the viewer's hands: the row is taken as new at the next time told.
-    if (doc.hidden || (scrollGuard && scrollGuard.isTimeOver)) { state.currentIdx = null; return; }
+    // after the guard. A page the viewer moves is not pulled at, nor one still
+    // moving with the guard's time over, which may be in their hands: the row is
+    // taken as new at the next time told.
+    if (doc.hidden || (scrollGuard ? scrollGuard.isTimeOver : !isAtRest())) { state.currentIdx = null; return; }
     // Not scrollIntoView({block:'center'}): that centers in the whole viewport
     // and leaves the row behind the sticky bars. An ABSOLUTE target is
     // idempotent across mid-animation re-entries.
@@ -630,20 +638,21 @@ function createSyncPlayer(deps) {
     // timer would otherwise end it mid-animation, and the rest of this
     // scroll would read as the viewer's.
     releaseScrollGuard();
-    var clearGuard = function(isViewerScrolling) {
+    var startedAt = win.performance.now();
+    var clearGuard = function() {
       releaseScrollGuard();
       if (!state) return;
       state.isAutoScrolling = false;
       if (isThere()) return;
       // Whoever scrolled the page elsewhere meanwhile is still at it, and the
       // next words said would pull it back.
-      if (isViewerScrolling) pauseFollow();
-      else onMovedAway();
+      if (isAgainstFollow(startedAt)) pauseFollow();
+      else state.currentIdx = null;
     };
     // Short of its place, the page is judged once it stands still: an end may be
     // that of the scroll before this one, told with this one already begun, and
     // in a hidden tab, which draws no frames, a scroll waits with them.
-    var guard = { letGo: function() { clearGuard(true); } };
+    var guard = { letGo: clearGuard };
     var whenStill = function() {
       var at = win.scrollY;
       var still = 0;
@@ -774,27 +783,33 @@ function createSyncPlayer(deps) {
   }
 
   function onWheel(e) {
-    goesOn(state.wheel);
     // A flick dies away in turns too small to move the page each time.
-    goesOn(state.scroll);
+    noteMove();
     var isZoomOrSideways = e.ctrlKey || e.deltaY === 0;
-    if (!isZoomOrSideways && !isFromBeforeTheAsk(state.wheel)) onViewerScroll();
+    if (!isZoomOrSideways) onViewerScroll();
   }
 
   // The wheel and a finger tell of the viewer's scroll before the page has moved.
   // A key and the scroll bar do not, nor the wheel over the player, whose frame
   // keeps it: then the page is judged only once it is still.
   function onViewerScroll() {
-    if (scrollGuard) scrollGuard.letGo();
+    // The sheet covers the page, and keeps the wheel and the finger to itself.
+    var isCovered = doc.documentElement.classList.contains('help-sheet-open');
+    if (scrollGuard && !isCovered) scrollGuard.letGo();
   }
 
   function onWindowScroll() {
     if (!state) return;
     state.toldScrollY = win.scrollY;
-    goesOn(state.scroll);
-    if (!state.open) return;
-    if (state.isAutoScrolling || state.isResizing || state.isShowing || state.followPaused) return;
-    onMovedAway();
+    if (!state.open || state.isAutoScrolling || state.isResizing || state.isShowing) return;
+    noteMove();
+    if (isAgainstFollow(state.move.since)) pauseFollow();
+  }
+
+  // A turned phone or a window of another size lays the text out anew, and where
+  // the page then stands is nobody's doing.
+  function onWindowResize() {
+    if (state && state.open && !state.followPaused) resumeFollow();
   }
 
   function invalidateHighlight() {
