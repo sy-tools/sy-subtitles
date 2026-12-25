@@ -3476,28 +3476,27 @@
    "verdict": "clean"
   },
   "2001-12-25_Christmas-Puja": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-12-25T17:11:00Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 59
+    "wording": 122
    },
    "inputs": {
+    "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/final/en.srt": "3d25913ee03beb7386c89f552c0ae8966eb5f044",
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/source/whisper.json": "b9cc0475f41bbf44ab671e15002164424de5180e",
+    "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-NITL-RAW/final/en.srt": "c9398a111cf4ed7ff02bc39c77488b1fb3c30f2a",
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-NITL-RAW/source/whisper.json": "eadcb2303a022f6e48fce663ba9cf3fe0378ba9b",
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk/source/en.srt": "b96813fcbf4f1855e7f1cd1c8c344cb3a60abe97",
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk/source/whisper.json": "3f4283936c9de39460ba26e696c7aa1585e29d80",
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/en.srt": "ee38f0b9eed96e57a019006211acaadc6d7cce93",
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/whisper.json": "9ec696f953afb2e7feb1715f34a278898e642dd7",
-    "talks/2001-12-25_Christmas-Puja/meta.yaml": "cac7e77edd99b8b889c67981ff4eb09721b7869a",
+    "talks/2001-12-25_Christmas-Puja/meta.yaml": "945adf60f2f796fba08da3337e80ada59f3a1400",
     "talks/2001-12-25_Christmas-Puja/transcript_en.txt": "c7884a3ec2ba0b0b8481207d435d2aca7e2df30b"
    },
-   "no_srt": [
-    "Christmas-Puja-Ganapatipule-NITL-RAW",
-    "Christmas-Puja-Talk-Ganapatipule-NITL-RAW"
-   ],
+   "no_srt": [],
    "verdict": "clean"
   },
   "2002-03-21_Birthday-Puja-You-Can-Do-A-Lot": {
@@ -3642,5 +3641,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-21T20:27:02Z"
+ "updated_at": "2026-12-25T17:11:00Z"
 }

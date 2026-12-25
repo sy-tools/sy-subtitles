@@ -1,18 +1,50 @@
 # EN source check: 2001-12-25_Christmas-Puja
 
-**clean** — the transcript and whisper agree; not a full check, `Christmas-Puja-Ganapatipule-NITL-RAW`, `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` have no EN subtitles.
+**clean** — the transcript, the subtitles and whisper agree.
 
 ## Sources read
 
 - `transcript_en.txt`
-- `Christmas-Puja-Ganapatipule-NITL-RAW`: no EN subtitles — checked against whisper alone, so speech missing from the transcript and passages missing from the subtitles cannot be judged
+- `Christmas-Puja-Ganapatipule-NITL-RAW`: `final/en.srt` and whisper
 - `Christmas-Puja`: `source/en.srt` and whisper
 - `Christmas-Puja-Talk`: `source/en.srt` and whisper
-- `Christmas-Puja-Talk-Ganapatipule-NITL-RAW`: no EN subtitles — checked against whisper alone, so speech missing from the transcript and passages missing from the subtitles cannot be judged
+- `Christmas-Puja-Talk-Ganapatipule-NITL-RAW`: `final/en.srt` and whisper
 
 <details>
-<summary>Wording (59) — listed only, does not decide the verdict</summary>
+<summary>Wording (122) — listed only, does not decide the verdict</summary>
 
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 6:26 · Param Chaitanya, -> Paramchaitanya.
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 7:18 · there is -> there’s
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 8:17 · Realisation. -> realization.
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 10:25 · round-about -> roundabout
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 11:57 · you’ll -> you will
+- line 9 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 15:00 · the -> a
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 17:34 · worse -> worst
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 18:04 · I have -> I’ve
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 18:38 · life-time, -> lifetime.
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 18:54 · it is -> it’s
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 19:47 · Vrindaban [Uttar Pradesh].I -> Vrindavan.
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 20:05 · On -> In
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 22:12 · Realisation -> Realization
+- line 11 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 25:21 · it is -> it’s
+- line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 28:10 · on to -> onto
+- line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 28:52 · hundred saved.But -> hundreds.
+- line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 32:03 · around -> round
+- line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 33:07 · Yoga -> yogi
+- line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 33:41 · we -> you
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:21 · it is -> it’s
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:27 · we will -> we’ll
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:44 · Realisation?That -> realization?
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:50 · would -> will
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 39:54 · Realisation, -> realization,
+- line 16 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 40:07 · Realisation’. -> realization.
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 41:35 · Realisation.That -> realization.
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:05 · It is -> It’s
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:11 · Realisation! -> realization.
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:17 · Realisation. -> realization.
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:35 · Realisation. -> realization.
+- line 18 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 43:53 · Realisation. -> realization.
+- line 19 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 46:28 · neighbourhood, -> neighborhood,
 - line 6 · `Christmas-Puja` at 27:04 · Param Chaitanya, -> Paramchaitanya.
 - line 6 · `Christmas-Puja` at 28:20 · things, -> thing,
 - line 6 · `Christmas-Puja` at 28:55 · Realisation. -> realization.
@@ -72,5 +104,36 @@
 - line 19 · `Christmas-Puja-Talk` at 40:55 · neighbourhood, -> neighborhood,
 - line 19 · `Christmas-Puja-Talk` at 40:59 · it’s -> is
 - line 19 · `Christmas-Puja-Talk` at 41:16 · It is -> it’s
+- line 6 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 0:44 · Param Chaitanya, -> Paramchaitanya.
+- line 6 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 1:36 · there is -> there’s
+- line 6 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 2:00 · things, -> thing,
+- line 6 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 2:35 · Realisation. -> realization.
+- line 6 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 2:52 · achieve.It is -> It’s
+- line 6 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 6:15 · you’ll -> you will
+- line 9 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 9:18 · the -> a
+- line 10 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 10:52 · ones -> one
+- line 10 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 11:52 · worse -> worst
+- line 10 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 13:02 · any -> in
+- line 10 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 14:05 · Vrindaban [Uttar Pradesh].I -> Vrindavan.
+- line 10 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 16:30 · Realisation -> Realization
+- line 11 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 19:39 · it is -> it’s
+- line 12 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 21:08 · it is -> it’s
+- line 12 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 22:28 · on to -> onto
+- line 13 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 26:22 · around -> round
+- line 13 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 27:09 · Yoga -> yogi
+- line 13 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 27:12 · Realisation -> realization.
+- line 15 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 32:23 · it is -> it’s
+- line 15 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 32:28 · we will -> we’ll
+- line 15 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 32:46 · Realisation?That -> realization?
+- line 17 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 35:26 · Realisation. -> realization,
+- line 17 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 36:07 · It is -> It’s
+- line 17 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 36:13 · Realisation! -> realization.
+- line 17 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 36:19 · Realisation. -> realization.
+- line 17 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 36:36 · Realisation. -> realization.
+- line 17 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 36:50 · Realisation. -> realization.
+- line 18 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 37:31 · Realisation, -> realization,
+- line 19 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 40:30 · neighbourhood, -> neighborhood,
+- line 19 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 40:34 · it’s -> is
+- line 19 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 40:51 · It is -> it’s
 
 </details>
