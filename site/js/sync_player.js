@@ -82,7 +82,7 @@ function createSyncPlayer(deps) {
     return {
       open: false, followPaused: false,
       lastTime: 0, currentIdx: null, currentEnIdx: null,
-      player: null, isAutoScrolling: false, isResizing: false, isShowing: false,
+      player: null, isAutoScrolling: false, isResizing: false, layoutsUntold: 0,
       toldScrollY: win.scrollY,
       // When the viewer last asked for Follow: by play, a seek, Enter after a
       // correction, the splitter let go, the window given another size.
@@ -422,17 +422,20 @@ function createSyncPlayer(deps) {
     if (!state.player && !mountPlayer()) { failOpen(); return; }
     if (bar) bar.removeAttribute('hidden');
     state.open = true;
-    // The bar's appearance moves the page (scroll anchoring), and the browser
-    // reports that scroll a frame after the layout: it is not the viewer's.
-    state.isShowing = true;
-    var owner = state;
-    win.requestAnimationFrame(function() {
-      win.requestAnimationFrame(function() {
-        if (state === owner) state.isShowing = false;
-      });
-    });
+    passLayoutsOwnScroll();
     updateToggleBtn();
     persistNow();
+  }
+
+  // The bar's appearance moves the page (scroll anchoring), and so does a window
+  // of another size. The browser reports that scroll a frame after the layout: it
+  // is not the viewer's.
+  function passLayoutsOwnScroll() {
+    var owner = state;
+    owner.layoutsUntold++;
+    win.requestAnimationFrame(function() {
+      win.requestAnimationFrame(function() { owner.layoutsUntold--; });
+    });
   }
 
   function hide() {
@@ -832,7 +835,7 @@ function createSyncPlayer(deps) {
   function onWindowScroll() {
     if (!state) return;
     state.toldScrollY = win.scrollY;
-    if (!state.open || state.isResizing || state.isShowing) return;
+    if (!state.open || state.isResizing || state.layoutsUntold) return;
     if (scrollGuard) { scrollGuard.moved(); return; }
     noteMove();
     if (isAgainstFollow(state.move.since)) pauseFollow();
@@ -841,7 +844,9 @@ function createSyncPlayer(deps) {
   // A turned phone or a window of another size lays the text out anew, and where
   // the page then stands is nobody's doing.
   function onWindowResize() {
-    if (state && state.open && !state.followPaused) resumeFollow();
+    if (!state || !state.open) return;
+    passLayoutsOwnScroll();
+    if (!state.followPaused) resumeFollow();
   }
 
   function invalidateHighlight() {

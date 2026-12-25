@@ -1810,6 +1810,23 @@ describe('Follow', () => {
     assert.strictEqual(page.scrolls.length, 2);
   });
 
+  it("the page the browser moves as a phone is turned is not in the viewer's hands either", () => {
+    const { page, sp } = opened();
+    // The video is on its way there, so Follow has nowhere to scroll yet.
+    page.grid.dispatch('click', { target: page.cells.uk[6000].label });
+    page.winEv.dispatch('resize');
+    page.runRafs();
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), false, 'the frame the text is laid out in');
+    page.winEv.dispatch('resize');
+    page.runRafs();
+    page.scrollTo(700);
+    assert.strictEqual(sp._isFollowPaused(), false, 'nor by another size a frame later');
+    page.runRafs();
+    page.scrollTo(500);
+    assert.strictEqual(sp._isFollowPaused(), true, "after that, a scroll is the viewer's");
+  });
+
   it('nor one with the video closed', () => {
     const { page, sp } = opened();
     timeupdate(page, 1.0);
