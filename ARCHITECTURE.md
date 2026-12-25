@@ -972,16 +972,18 @@ paragraph. That makes it scroll far more often than once a paragraph, so it has
 to let go for good when the viewer scrolls, during a scroll of its own as well.
 The wheel and a finger say so themselves, but not over the player, whose frame
 keeps them, and a key and the scroll bar say nothing. There the page's place
-tells: one that did not stop where it was sent is in the viewer's hands, and one
-still moving a second later is not scrolled again until it stops.
+tells: one that gets further from where it was sent, or stops short of it, is in
+the viewer's hands, and one still moving a second later is not scrolled again
+until it stops.
 
 Play, a seek, Enter after a correction and the splitter let go take Follow up
 again, often with the page still gliding from the scroll before. That glide says
-nothing against Follow, and Follow waits for the page to come to rest. What does
-is a move begun after the viewer asked, or one that goes on for longer than a
-glide. YouTube tells of a play only once the video has buffered, up to a second
-and a half after the press, and the viewer may have scrolled on by then: its
-adapter says how long ago the press was, and the ask counts from there.
+nothing against Follow, and Follow waits for the page to come to rest, by a timer
+of its own, because a paused video tells of a new place only once. What does is a
+move begun after the viewer asked, or one that goes on for longer than a glide.
+YouTube tells of a play only once the video has buffered, up to a second and a
+half after the press, and the viewer may have scrolled on by then: its adapter
+says how long ago the press was, and the ask counts from there.
 
 ### Video tutorials
 

@@ -39,6 +39,7 @@ function createSyncPlayer(deps) {
   var mount = null;
   var resizeHandle = null;
   var persistTimer = null;
+  var restTimer = null;
   var scrollGuard = null;
   var gridClickHandler = null;
   var resizePointerMove = null;
@@ -204,6 +205,7 @@ function createSyncPlayer(deps) {
   function destroy() {
     if (!state) return;
     if (persistTimer) { win.clearTimeout(persistTimer); persistTimer = null; }
+    win.clearTimeout(restTimer);
     // Left before the reopen ran: the player is still meant to be open, and
     // saving the fresh closed state would forget that.
     if (showTimer) { win.clearTimeout(showTimer); showTimer = null; state.open = true; }
@@ -613,18 +615,19 @@ function createSyncPlayer(deps) {
   // `el` is a cell, or a Range of words in one.
   function scrollIntoRoom(el) {
     // A hidden tab may put a smooth scroll off until it is looked at again, long
-    // after the guard. A page the viewer moves is not pulled at, nor one still
-    // moving with the guard's time over, which may be in their hands: the row is
-    // taken as new at the next time told.
-    if (doc.hidden || (scrollGuard ? scrollGuard.isTimeOver : !isAtRest())) { state.currentIdx = null; return; }
+    // after the guard.
+    if (doc.hidden) { state.currentIdx = null; return; }
+    // Nor is a page pulled at that is, or may be, in the viewer's hands.
+    if (scrollGuard ? scrollGuard.mayBeTheirs : !isAtRest()) { goOnceAtRest(); return; }
     // Not scrollIntoView({block:'center'}): that centers in the whole viewport
     // and leaves the row behind the sticky bars. An ABSOLUTE target is
     // idempotent across mid-animation re-entries.
     var room = roomUnderBar();
     var rect = el.getBoundingClientRect();
     var target = rect.top + rect.height / 2 + win.scrollY - (room.top + room.height / 2);
+    var away = function() { return Math.abs(win.scrollY - withinPage(target)); };
     // A position is rounded to the screen's own pixels.
-    var isThere = function() { return Math.abs(win.scrollY - withinPage(target)) <= 2; };
+    var isThere = function() { return away() <= 2; };
     // A scroll that moves nothing ends in no scrollend, and its guard would
     // take the viewer's own scroll for this one.
     if (!state.isAutoScrolling && isThere()) return;
@@ -639,6 +642,8 @@ function createSyncPlayer(deps) {
     // scroll would read as the viewer's.
     releaseScrollGuard();
     var startedAt = win.performance.now();
+    var strayedAt = null;
+    var nearest = away();
     var clearGuard = function() {
       releaseScrollGuard();
       if (!state) return;
@@ -646,13 +651,24 @@ function createSyncPlayer(deps) {
       if (isThere()) return;
       // Whoever scrolled the page elsewhere meanwhile is still at it, and the
       // next words said would pull it back.
-      if (isAgainstFollow(startedAt)) pauseFollow();
-      else state.currentIdx = null;
+      state.move.since = Math.max(state.move.since, strayedAt || startedAt);
+      if (isAgainstFollow(state.move.since)) pauseFollow();
+      else goOnceAtRest();
     };
     // Short of its place, the page is judged once it stands still: an end may be
     // that of the scroll before this one, told with this one already begun, and
     // in a hidden tab, which draws no frames, a scroll waits with them.
     var guard = { letGo: clearGuard };
+    // A scroll of Follow's own only comes nearer to its place, but for one turned
+    // back in mid-way: that may run on a little first. So the page is not let go
+    // of yet, and when it stops there after all nothing has happened.
+    guard.moved = function() {
+      if (strayedAt === null && away() > nearest + 2) {
+        strayedAt = win.performance.now();
+        guard.mayBeTheirs = true;
+      }
+      nearest = Math.min(nearest, away());
+    };
     var whenStill = function() {
       var at = win.scrollY;
       var still = 0;
@@ -666,11 +682,21 @@ function createSyncPlayer(deps) {
     };
     guard.end = function() { if (isThere()) clearGuard(); else whenStill(); };
     guard.timer = win.setTimeout(function() {
-      guard.isTimeOver = true;
+      guard.mayBeTheirs = true;
       whenStill();
     }, SCROLL_GUARD_MS);
     win.addEventListener('scrollend', guard.end);
     scrollGuard = guard;
+  }
+
+  // The row is taken as new at the next time told, and a paused video tells no
+  // more of it: so the last one is told again.
+  function goOnceAtRest() {
+    state.currentIdx = null;
+    win.clearTimeout(restTimer);
+    restTimer = win.setTimeout(function() {
+      if (state.open) onTimeUpdate({ seconds: state.lastTime / 1000 });
+    }, AT_REST_MS);
   }
 
   function releaseScrollGuard() {
@@ -783,25 +809,31 @@ function createSyncPlayer(deps) {
   }
 
   function onWheel(e) {
-    // A flick dies away in turns too small to move the page each time.
-    noteMove();
     var isZoomOrSideways = e.ctrlKey || e.deltaY === 0;
-    if (!isZoomOrSideways) onViewerScroll();
+    var movesPage = !isZoomOrSideways && !isCovered();
+    // A flick dies away in turns too small to move the page each time: they carry
+    // its move on, and begin none.
+    if (movesPage || !isAtRest()) noteMove();
+    if (movesPage) onViewerScroll();
   }
 
   // The wheel and a finger tell of the viewer's scroll before the page has moved.
   // A key and the scroll bar do not, nor the wheel over the player, whose frame
   // keeps it: then the page is judged only once it is still.
   function onViewerScroll() {
-    // The sheet covers the page, and keeps the wheel and the finger to itself.
-    var isCovered = doc.documentElement.classList.contains('help-sheet-open');
-    if (scrollGuard && !isCovered) scrollGuard.letGo();
+    if (scrollGuard && !isCovered()) scrollGuard.letGo();
+  }
+
+  // The help sheet covers the page, and keeps the wheel and the finger to itself.
+  function isCovered() {
+    return doc.documentElement.classList.contains('help-sheet-open');
   }
 
   function onWindowScroll() {
     if (!state) return;
     state.toldScrollY = win.scrollY;
-    if (!state.open || state.isAutoScrolling || state.isResizing || state.isShowing) return;
+    if (!state.open || state.isResizing || state.isShowing) return;
+    if (scrollGuard) { scrollGuard.moved(); return; }
     noteMove();
     if (isAgainstFollow(state.move.since)) pauseFollow();
   }

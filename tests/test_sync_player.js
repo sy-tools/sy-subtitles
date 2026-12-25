@@ -1331,6 +1331,27 @@ describe('Follow', () => {
     }
   });
 
+  it('also when they asked for Follow in the middle of that scroll', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowRight');
+    page.winEv.dispatch('wheel', { deltaY: -120 });
+    glide(page, 5, -20);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a scroll of its own that stops short of its place was stopped by them', () => {
+    // As by a press on the scroll bar.
+    const { page, sp } = opened();
+    page.player().emit('play');
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    page.winEv.dispatch('scrollend');
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
   it('but not a zoom or a sideways turn: they scroll no page', () => {
     const { page, sp } = opened();
     timeupdate(page, 1.0);
@@ -1340,6 +1361,25 @@ describe('Follow', () => {
     page.arrive();
     assert.strictEqual(sp._isFollowPaused(), false);
   });
+
+  for (const [turn, ev, covered] of [
+    ['a sideways turn', { deltaY: 0, deltaX: 50 }],
+    ['a pinch', { deltaY: -4, ctrlKey: true }],
+    ['a turn over the open help sheet', { deltaY: 40 }, true],
+  ]) {
+    it(`${turn} while the video buffers does not undo the play they pressed`, () => {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.arrive();
+      page.player().emit('pause');
+      standStill(page);
+      if (covered) page.root.classList.add('help-sheet-open');
+      page.winEv.dispatch('wheel', ev);
+      page.now += 100;
+      page.player().emit('play', { waitedMs: 700 });
+      assert.strictEqual(sp._isFollowPaused(), false);
+    });
+  }
 
   for (const [ask, by] of [
     ['play', (page) => page.player().emit('play')],
@@ -1555,21 +1595,175 @@ describe('Follow', () => {
     assert.strictEqual(sp._isFollowPaused(), false);
   });
 
-  it('where they go with a key while the page goes home after Enter is not undone by the play Enter asked for', () => {
+  for (const [when, isToldFirst] of [['before that', true], ['once the page stands', false]]) {
+    it(`where they go with a key while the page goes home after Enter is not undone by the play Enter asked for, told ${when}`, () => {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.arrive();
+      const text = page.cells.uk[1000].text;
+      page.grid.dispatch('focusin', { target: text });
+      page.scrollTo(900);
+      standStill(page);
+      keydown(page.grid, 'Enter', { target: text });
+      glide(page, 25, -5);
+      if (isToldFirst) page.player().emit('play', { waitedMs: 400 });
+      glide(page, 10, 45);
+      page.winEv.dispatch('scrollend');
+      page.rest();
+      if (!isToldFirst) page.player().emit('play', { waitedMs: 560 });
+      assert.strictEqual(sp._isFollowPaused(), true);
+    });
+  }
+
+  it("where they go with a key is theirs also when they asked for Follow in the middle of its scroll", () => {
     const { page, sp } = opened();
-    timeupdate(page, 1.0);
-    page.arrive();
-    const text = page.cells.uk[1000].text;
-    page.grid.dispatch('focusin', { target: text });
-    page.scrollTo(900);
-    standStill(page);
-    keydown(page.grid, 'Enter', { target: text });
-    glide(page, 25, -5);
-    page.player().emit('play', { waitedMs: 400 });
-    glide(page, 10, 45);
+    timeupdate(page, 6.0);
+    glide(page, 10);
+    // Stays in that paragraph, so the scroll goes on.
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 11.0);
+    glide(page, 5);
+    glide(page, 10, -45);
     page.winEv.dispatch('scrollend');
     page.rest();
     assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('also when they leave only after the longest time a scroll of its own is given', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    page.runTimers(1000);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 11.0);
+    glide(page, 10, -45);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a paragraph that begins while they scroll with a key, in the middle of its scroll, does not take the page', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 3.5);
+    glide(page, 3);
+    glide(page, 5, 45);
+    timeupdate(page, 6.0);
+    assert.strictEqual(page.scrolls.length, 1);
+    glide(page, 5, 45);
+    page.winEv.dispatch('scrollend');
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a scroll of its own that runs on the old way before it turns is its own', () => {
+    // As Firefox does with a page sent elsewhere in the middle of a scroll.
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowLeft');
+    timeupdate(page, 1.0);
+    glide(page, 4);
+    page.arrive();
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    timeupdate(page, 3.5);
+    assert.strictEqual(page.scrolls.length, 3, 'and the next paragraph is followed as ever');
+  });
+
+  it('in a paused video the paragraph an arrow leads to is gone to once the page has come to rest', () => {
+    // The player tells the new time once, and no more until the next play.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    glide(page, 10);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    page.scrolls.length = 0;
+    glide(page, 5);
+    assert.strictEqual(page.pending(200).length, 1);
+    page.runTimers(200);
+    assert.deepStrictEqual(page.scrolls, [], 'it still moves');
+    standStill(page);
+    page.runTimers(200);
+    assert.strictEqual(page.scrolls.length, 1);
+    page.arrive();
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.pending(200), [], 'and nothing more is waited for');
+  });
+
+  it('also when the arrow is pressed just as they break off a scroll of its own', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    page.scrollTo(900);
+    standStill(page);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    glide(page, 20, -5);
+    glide(page, 1, 45);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 11.0);
+    glide(page, 8, 45);
+    page.winEv.dispatch('scrollend');
+    page.scrolls.length = 0;
+    page.rest();
+    standStill(page);
+    page.runTimers(200);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('but not when they have scrolled on meanwhile', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    glide(page, 10);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    page.scrolls.length = 0;
+    standStill(page);
+    glide(page, 1);
+    standStill(page);
+    page.runTimers(200);
+    assert.strictEqual(sp._isFollowPaused(), true);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('nor with the video closed', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    glide(page, 10);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    page.scrolls.length = 0;
+    sp.hide();
+    standStill(page);
+    page.runTimers(200);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('the wait for a page at rest is one at a time, ends with the player, and is none in a hidden tab', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    glide(page, 10);
+    page.player().emit('play');
+    timeupdate(page, 1.25);
+    glide(page, 10);
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.pending(200).length, 1);
+    sp.destroy();
+    assert.deepStrictEqual(page.pending(200), []);
+
+    const hidden = opened().page;
+    hidden.document.hidden = true;
+    timeupdate(hidden, 1.0);
+    assert.deepStrictEqual(hidden.pending(200), []);
   });
 
   it('the splitter let go in a paused video brings the row back at once', () => {
@@ -1627,11 +1821,13 @@ describe('Follow', () => {
     assert.strictEqual(page.scrolls.length, 1);
   });
 
-  it('a wheel turned over the help sheet turns no page that Follow scrolls beneath it', () => {
+  it('a wheel or a finger over the help sheet moves no page that Follow scrolls beneath it', () => {
     const { page, sp } = opened();
     timeupdate(page, 1.0);
     page.root.classList.add('help-sheet-open');
     page.winEv.dispatch('wheel', { deltaY: 40 });
+    page.winEv.dispatch('touchmove');
+    assert.strictEqual(page.winEv.count('scrollend'), 1, 'the scroll is guarded as before');
     page.arrive();
     page.rest();
     assert.strictEqual(sp._isFollowPaused(), false);
