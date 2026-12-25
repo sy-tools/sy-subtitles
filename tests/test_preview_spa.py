@@ -1,6 +1,7 @@
 """E2E tests for the dynamic SPA preview (v2.html / index.html)."""
 
 import contextlib
+import datetime
 import http.server
 import json
 import re
@@ -14,6 +15,7 @@ import pytest
 import yaml
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from tests.conftest import ROUTE_FULFILS_REDIRECTS
 from tests.e2e_caret import caret_to_end
 from tools.serve_auth_local import SpaHTTPServer
 from tools.stamp_shell_assets import stamp
@@ -9558,33 +9560,75 @@ class TestUpdatedLabelIsTheCommitDate:
     stayed on one date across every commit after it."""
 
     COMMIT = "3" * 40
+    COMMITS_API = f"**/api.github.com/**/git/commits/{COMMIT}"
+    LABEL = "document.getElementById('last-updated').textContent"
 
-    def test_label_counts_from_the_head_commit_not_last_modified(self, server, page):
-        import datetime
-
-        tree = {**MOCK_TREE, "sha": self.COMMIT}
-        committed = datetime.datetime.now(datetime.UTC) - datetime.timedelta(minutes=5, seconds=10)
+    def _tree(self, page):
+        # Where a route cannot answer 304, the full answer stands in for it.
         page.route(
             "**/api.github.com/**/git/trees/**",
             lambda route: route.fulfill(
-                status=200,
+                status=304 if route.request.headers.get("if-none-match") and ROUTE_FULFILS_REDIRECTS else 200,
                 content_type="application/json",
-                headers={"ETag": '"commit-date"', "Last-Modified": "Thu, 12 Nov 2026 16:39:27 GMT"},
-                body=json.dumps(tree),
+                headers={
+                    "ETag": '"commit-date"',
+                    "Last-Modified": "Thu, 12 Nov 2026 16:39:27 GMT",
+                    "Access-Control-Expose-Headers": "ETag",
+                },
+                body=json.dumps({**MOCK_TREE, "sha": self.COMMIT}),
             ),
         )
-        page.route(
-            f"**/api.github.com/**/git/commits/{self.COMMIT}",
-            lambda route: route.fulfill(
-                status=200,
-                content_type="application/json",
-                body=json.dumps({"sha": self.COMMIT, "committer": {"date": committed.strftime("%Y-%m-%dT%H:%M:%SZ")}}),
-            ),
+
+    def _commit(self, route):
+        committed = datetime.datetime.now(datetime.UTC) - datetime.timedelta(minutes=5, seconds=10)
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"sha": self.COMMIT, "committer": {"date": committed.strftime("%Y-%m-%dT%H:%M:%SZ")}}),
         )
+
+    def test_label_counts_from_the_head_commit_not_last_modified(self, server, page):
+        self._tree(page)
+        page.route(self.COMMITS_API, self._commit)
         goto_spa(page, server)
         page.wait_for_selector(".talk-item", timeout=10000)
         page.wait_for_function("() => /\\d/.test(document.getElementById('last-updated').textContent)", timeout=5000)
         assert page.locator("#last-updated").text_content() == "Updated: 5 min ago"
+
+    def test_the_list_is_there_before_its_label(self, server, page):
+        held = []
+        self._tree(page)
+        page.route(self.COMMITS_API, lambda route: held.append(route))
+        goto_spa(page, server)
+        page.wait_for_selector(".talk-item")
+        assert page.evaluate(self.LABEL) == ""
+        self._commit(held[0])
+        page.wait_for_function(f"() => {self.LABEL} === 'Updated: 5 min ago'")
+        # The next visit is answered 304, which says nothing of the date.
+        assert page.evaluate("!!JSON.parse(localStorage.getItem('sy_tree_cache__main')).commitDate") is True
+
+    def test_a_date_missed_the_last_time_is_asked_for_again(self, server, page):
+        self._tree(page)
+        page.route(self.COMMITS_API, lambda route: route.abort())
+        goto_spa(page, server)
+        page.wait_for_selector(".talk-item")
+        page.route(self.COMMITS_API, self._commit)
+        page.evaluate("SPA.refreshManifest()")
+        page.wait_for_function(f"() => {self.LABEL} === 'Updated: 5 min ago'")
+
+    def test_the_label_leaves_a_refresh_its_answer(self, server, page):
+        held = []
+        self._tree(page)
+        page.route(self.COMMITS_API, self._commit)
+        goto_spa(page, server)
+        page.wait_for_function(f"() => {self.LABEL} === 'Updated: 5 min ago'")
+        page.evaluate("localStorage.removeItem('sy_tree_cache__main')")
+        page.route(self.COMMITS_API, lambda route: held.append(route))
+        page.evaluate("() => { SPA.refreshManifest(); }")
+        page.wait_for_function(f"() => {self.LABEL}.startsWith('✓')")
+        self._commit(held[0])
+        page.wait_for_function("() => manifest.commitDate")
+        assert page.evaluate(self.LABEL).startswith("✓")
 
 
 class TestShellUpdateDetection:

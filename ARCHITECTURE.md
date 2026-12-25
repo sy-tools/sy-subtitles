@@ -605,7 +605,10 @@ closed before the next one opens. An unchanged list opens nothing.
 
 ### deploy-pages.yml
 Deploys `site/` to GitHub Pages on changes under `site/`, and on the talk
-files a share link's page is written from (see "Share links").
+files a share link's page is written from (see "Share links"). The visitors'
+talk list (`tools/visitor_list.py`) is written at each deploy too, but a change
+of a transcript alone starts none: the list is then a deploy behind for the few
+who read it from there.
 What changes per deploy (date, commit, shell version, gate hash) is written
 into `index.html`'s `<meta name="sy-*">` tags, never into a script: a script
 is cached under the shell version, which a deploy that touches no `site/` file
@@ -803,7 +806,15 @@ under `site/css/` (`tokens.css` + `components.css`, catalogued live in
 
 Data sources (zero backend):
 - GitHub Trees API → talk discovery (1 API call, cached with ETag)
-- `raw.githubusercontent.com` → meta.yaml, SRT, transcripts
+- `raw.githubusercontent.com` → meta.yaml (GraphQL for a signed-in session),
+  SRT, transcripts
+- `repo/` beside the page, written by the deploy (`tools/visitor_list.py`) →
+  a first visit without a sign-in, whose address gets 60 API answers an hour.
+  `metas.json` is every `meta.yaml` under its git blob sha: one request in place
+  of one per talk, and a copy older than the tree can lack a talk but not give a
+  wrong one. `tree.json` is the talks' tree at the deploy's commit, read only
+  when the API gives none (refused, out of reach); the page marks that list as
+  it marks a cached one.
 - `review-status.json` on the `state` branch → review badges (a raw read, no
   API cost; see "Review Tracking" for what that costs in freshness)
 - GitHub Issues API → the same badges, live, for a signed-in session

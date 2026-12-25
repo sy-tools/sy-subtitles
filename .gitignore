@@ -67,5 +67,8 @@ node_modules/
 # Share-link pages: written into the site at deploy (tools/share_pages.py)
 site/s/
 
+# The visitors' talk list: written into the site at deploy (tools/visitor_list.py)
+site/repo/
+
 # Glossary bench results (tools/glossary_bench.py): local, per run
 bench/results/
