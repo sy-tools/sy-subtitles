@@ -41,7 +41,8 @@ function createSyncPlayer(deps) {
   var resizePointerUp = null;
 
   // Bar height in vh. The minimum mirrors the CSS default (--sync-player-h in
-  // tokens.css) so a first drag never snaps the bar above its rendered size.
+  // tokens.css, a phone's in components.css) so a first drag never snaps the bar
+  // above its rendered size.
   var BAR_MAX_VH = 75;
   var BAR_MIN_DESKTOP_VH = 25;
   var BAR_MIN_MOBILE_VH = 22;

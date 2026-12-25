@@ -233,6 +233,23 @@ def test_the_block_relays_out_when_the_subtitle_face_lands(page):  # noqa: F811
 
 
 @pytest.mark.mobile
+def test_a_turned_phone_keeps_the_faces_it_has(page):  # noqa: F811
+    """Chromium makes every face of a stylesheet anew when a media query in that sheet flips.
+
+    Each new object lands again, and each landing counts the whole talk's lines
+    again: seven counts a turn. And one that lands while another font is on its
+    way is not noticed at all, so the block stays as the fallback had it.
+    """
+    page.set_viewport_size({"width": 390, "height": 844})
+    faces = page.evaluate_handle("[...document.fonts]")
+    for width, height in ((844, 390), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        _settle(page)
+        kept = page.evaluate("(was) => [...document.fonts].filter((face) => was.includes(face)).length", faces)
+        assert kept == page.evaluate("(was) => was.length", faces) > 0, f"turned to {width}x{height}"
+
+
+@pytest.mark.mobile
 def test_a_phone_width_changes_the_letters(page):  # noqa: F811
     _embedded(page, 390, 844, None)
     font = "parseFloat(getComputedStyle(document.getElementById('subtitle-overlay')).fontSize)"

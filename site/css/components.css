@@ -584,6 +584,7 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .chip:hover { border-color: var(--fg4); }
 
 /* Defaults for what the resize handles write live, stable on first paint. */
+@media (max-width: 768px) { :root { --sync-player-h: 22vh; } }
 .sync-player-bar {
   /* Sit below the freshness-bar AND the view header so both headers stay
      visible while the player is open. --view-header-h is measured by JS. */
