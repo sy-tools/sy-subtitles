@@ -125,6 +125,35 @@ def test_no_video_id_reaches_the_page(tmp_path):
     html = (tmp_path / "site" / "s" / page.token / "index.html").read_text()
     assert YT_ID not in html
     assert "2001-01-01_T" not in html
+    [copy] = (tmp_path / "site" / "shared").iterdir()
+    assert YT_ID not in copy.read_text(encoding="utf-8")
+
+
+def test_each_language_of_a_video_has_a_copy_of_what_the_app_reads(tmp_path):
+    other_ref = encode_video_ref("https://www.youtube.com/watch?v=KjIhGfEdCbA")
+    _talk(
+        tmp_path,
+        "2001-01-01_T",
+        _meta("Seminar", [("d1", "Day 1", YT_REF), ("d2", "Day 2", other_ref)]),
+        ["d1/final/uk.srt", "d1/final/en.srt", "d2/final/uk.srt"],
+    )
+    # A byte order mark is no part of the text.
+    (tmp_path / "talks/2001-01-01_T/d1/final/en.srt").write_bytes(
+        b"\xef\xbb\xbf1\n00:00:01,000 --> 00:00:02,000\n\xc3\xa9\n"
+    )
+    share_pages.build(tmp_path / "talks", tmp_path / "site", BASE, fetch=_fetch_ok)
+
+    d1, d2 = (share_pages.share_token("2001-01-01_T", slug) for slug in ("d1", "d2"))
+    talk, srt = "2001-01-01_T", "1\n00:00:01,000 --> 00:00:02,000\n"
+    day1 = {"talk": talk, "video": "d1", "title": "Seminar — Day 1", "ref": YT_REF}
+    day2 = {"talk": talk, "video": "d2", "title": "Seminar — Day 2", "ref": other_ref}
+    # Not under s/, which robots.txt opens for the messengers' previews.
+    copies = (tmp_path / "site" / "shared").iterdir()
+    assert {p.name: json.loads(p.read_text(encoding="utf-8")) for p in copies} == {
+        f"{d1}.uk.json": {**day1, "srt": srt + "x\n"},
+        f"{d1}.en.json": {**day1, "srt": srt + "é\n"},
+        f"{d2}.uk.json": {**day2, "srt": srt + "x\n"},
+    }
 
 
 def test_the_page_shows_the_app_in_place_never_forwarding(tmp_path):

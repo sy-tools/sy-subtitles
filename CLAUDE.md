@@ -359,9 +359,11 @@ that live nowhere else.
   `site/js/passphrase_gate.js`; change one and you must change the other.
 - `share_pages` — the static page a share link names, one per video with
   subtitles, written at deploy: a messenger's crawler reads its preview card
-  from the page a URL names and runs no JavaScript. Its token is
-  `shareToken` in `site/js/share_link.js`; change one and you must change the
-  other. What a link carries and why: `ARCHITECTURE.md` "Share links".
+  from the page a URL names and runs no JavaScript. With it goes a copy of
+  what the link shows, so a viewer waits for no answer of GitHub's API, which
+  gives an address 60 an hour. Its token is `shareToken` in
+  `site/js/share_link.js`; change one and you must change the other. What a
+  link carries and why: `ARCHITECTURE.md` "Share links".
 - `serve_auth_local` — serve the SPA locally with the auth hooks injected; see
   "Local Setup" above.
 

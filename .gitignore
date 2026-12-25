@@ -66,6 +66,7 @@ node_modules/
 
 # Share-link pages: written into the site at deploy (tools/share_pages.py)
 site/s/
+site/shared/
 
 # Glossary bench results (tools/glossary_bench.py): local, per run
 bench/results/

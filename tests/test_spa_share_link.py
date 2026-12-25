@@ -4,6 +4,7 @@ anyone who has the link (js/share_link.js, tools/share_pages.py)."""
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -20,6 +21,7 @@ from tests.test_preview_spa import (  # noqa: F401 — fixtures
     spa_path,
 )
 from tools import share_pages
+from tools.vimeo_codec import encode_video_ref
 
 pytestmark = pytest.mark.e2e
 
@@ -155,6 +157,74 @@ def test_the_size_can_still_be_changed_by_dragging(server, page):  # noqa: F811
     page.mouse.up()
     scale = float(page.evaluate("document.documentElement.style.getPropertyValue('--preview-subs-scale')"))
     assert scale > 1.5
+
+
+def _deployed_copy(pg, body, lang="uk"):
+    """What tools/share_pages.py writes for the app."""
+    pg.route(f"**/shared/{TOKEN}.{lang}.json", lambda route: route.fulfill(content_type="application/json", body=body))
+
+
+def _api_calls(pg):
+    asked = []
+    pg.on("request", lambda r: asked.append(r.url) if urlsplit(r.url).hostname == "api.github.com" else None)
+    return asked
+
+
+COPY = {
+    "talk": TALK,
+    "video": VIDEO,
+    "title": "Test Talk",
+    "ref": encode_video_ref("https://www.youtube.com/watch?v=AbCdEfGhIjK"),
+    "srt": "1\n00:00:01,000 --> 00:00:04,000\nСубтитр із деплою\n",
+}
+
+
+@YT
+@pytest.mark.mobile
+def test_the_link_opens_without_asking_github_s_api(server, page):  # noqa: F811
+    # An address gets 60 answers an hour from it without a sign-in, and a phone
+    # carrier puts many people behind one address.
+    api = _api_calls(page)
+    _deployed_copy(page, json.dumps(COPY))
+    _open(page, server)
+    assert overlay_at(page, 2) == "Субтитр із деплою"
+    assert page.evaluate("[previewState.talkId, previewState.videoSlug]") == [f"share:{TALK}", VIDEO]
+    assert api == []
+
+
+@YT
+def test_a_corrected_copy_is_not_held_back_by_the_browser_s_cache(server, page):  # noqa: F811
+    # Pages lets a browser keep any file for ten minutes without asking.
+    page.add_init_script("""const real = window.fetch;
+        window.__asked = [];
+        window.fetch = (url, init) => { __asked.push([String(url), init && init.cache]); return real(url, init); };""")
+    _deployed_copy(page, json.dumps(COPY))
+    _open(page, server)
+    assert overlay_at(page, 2) == "Субтитр із деплою"
+    assert page.evaluate("__asked.filter(([url]) => url.startsWith('shared/'))") == [
+        [f"shared/{TOKEN}.uk.json", "no-cache"]
+    ]
+
+
+@YT
+@pytest.mark.parametrize(
+    "body",
+    ["<!DOCTYPE html>", json.dumps(dict(COPY, ref="yt1.damaged")), json.dumps({"talk": TALK})],
+    ids=["not-json", "bad-ref", "half-a-file"],
+)
+def test_a_copy_that_cannot_be_read_is_passed_over(server, page, body):  # noqa: F811
+    _deployed_copy(page, body)
+    _open(page, server)
+    assert overlay_at(page, 2) == "Перший субтитр"
+
+
+@YT
+def test_a_branch_is_never_answered_with_the_deployed_copy(server, page):  # noqa: F811
+    _deployed_copy(page, json.dumps(COPY))
+    _route_trees(page, {"feat/x": dict(MOCK_TREE, sha="f" * 40), "main": MOCK_TREE})
+    page.goto(f"{server}/index.html")
+    _open(page, server, f"b={_enc_branch(page, 'feat/x')}")
+    assert overlay_at(page, 2) == "Перший субтитр"
 
 
 @YT
