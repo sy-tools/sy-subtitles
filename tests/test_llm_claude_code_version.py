@@ -49,3 +49,11 @@ def test_llm_step_runs_the_action_pinned_claude_code(workflow, job, step):
 def test_llm_step_keeps_claude_code_from_updating_itself(workflow, job, step):
     # the action does not set it, and a mid-job update would leave the pin
     assert (step.get("env") or {}).get("DISABLE_AUTOUPDATER") == "1", f"{workflow}:{job}: {step['name']!r}"
+
+
+@pytest.mark.parametrize(("workflow", "job", "step"), LLM_STEPS)
+def test_a_model_newer_than_the_pinned_cli_keeps_its_full_output(workflow, job, step):
+    # A CLI that does not know the model caps a response, thinking included,
+    # at 32000 tokens: a long lecture's translation is one Write and would be cut.
+    env = step.get("env") or {}
+    assert env.get("CLAUDE_CODE_MAX_OUTPUT_TOKENS") == "128000", f"{workflow}:{job}: {step['name']!r}"

@@ -63,7 +63,7 @@ def test_it_runs_the_pipelines_own_fence_and_agent_step():
     assert args[args.index("--settings") + 1] == "/temp/agent-settings.json"
     assert args[args.index("--model") + 1].startswith("claude-")
     assert not any("{{" in a for a in args)
-    assert plan.env == {"DISABLE_AUTOUPDATER": "1"}
+    assert plan.env == {"DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000"}
     assert len(plan.action_sha) == 40
 
 

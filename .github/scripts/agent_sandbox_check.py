@@ -70,7 +70,7 @@ def _llm_steps() -> list[tuple[dict, dict]]:
 
 def _expand(text: str, runner_temp: str) -> str:
     text = re.sub(r"\$\{\{\s*runner\.temp\s*\}\}", runner_temp, text)
-    return re.sub(r"\$\{\{\s*env\.MODEL_\w+\s*\}\}", "claude-opus-5-5", text)
+    return re.sub(r"\$\{\{\s*env\.MODEL_\w+\s*\}\}", "claude-opus-5-6", text)
 
 
 def agent_setups() -> set[tuple]:

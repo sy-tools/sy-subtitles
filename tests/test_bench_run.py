@@ -104,7 +104,7 @@ def variant(tmp_path):
 
 def test_read_ci_settings_from_repo_workflow():
     s = read_ci_settings(ROOT / ".github/workflows/subtitle-pipeline.yml")
-    assert s.model == "claude-opus-5-5"
+    assert s.model == "claude-opus-5-6"
     assert "--model" not in s.args
     assert s.args[s.args.index("--effort") + 1] == "xhigh"
     assert s.args[s.args.index("--max-turns") + 1] == "80"

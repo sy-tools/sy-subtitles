@@ -58,7 +58,7 @@ encyclopedic context entries, and any later glossary edit.
 
 - Same agent harness as CI: the local `claude` CLI, headless (`claude -p`), with the
   translate step's model, effort and flags read from `subtitle-pipeline.yml`
-  (today `claude-opus-5-5`, `--effort xhigh`, `--max-turns 80`). The CLI's reported
+  (today `claude-opus-5-6`, `--effort xhigh`, `--max-turns 80`). The CLI's reported
   `total_cost_usd` is recorded as the API-equivalent cost.
 - **Isolated like a CI runner** (builder's call; CI wins over "the owner's
   setup"): the run loads the project `CLAUDE.md` but none of the owner's user-level
