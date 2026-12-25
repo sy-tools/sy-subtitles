@@ -433,7 +433,9 @@ var reviewStatus = null;
 var sourceCheckIndex = null;   // state/source-check/index.json, null until read
 
 window.addEventListener('hashchange', route);
-window.addEventListener('load', route);
+// Not at `load`, which waits for every picture and font on the page: on a poor
+// link one of them may never arrive.
+window.addEventListener('DOMContentLoaded', route);
 
 // Persist the preview playback position when the tab is hidden or unloaded —
 // the throttled writer may have a pending tick that would otherwise be lost.
