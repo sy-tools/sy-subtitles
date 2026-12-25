@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-NITL-RAW/final/uk.srt
+  Transcript: talks/2001-12-25_Christmas-Puja/transcript_uk.txt
+  EN SRT: talks/2001-12-25_Christmas-Puja/Christmas-Puja-Talk-Ganapatipule-NITL-RAW/final/en.srt
+  SRT blocks: 412
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 412
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 412
+  CPS: avg=73.1, median=8.9, max=25000.0
+  CPS > target: 10 (2.4%)
+  CPS > hard max: 5 (1.2%)
+  CPL: avg=48.9, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 4
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #256: CPS=25000.0 (25ch/0.0s) "А сахаджа йоґи не будуть."
+    #254: CPS=734.7 (36ch/0.0s) "Я подумала: «Вона зовсім безсоромна."
+    #253: CPS=413.0 (38ch/0.1s) "усе, і вона вихваляла Мені свого ґуру."
+    #255: CPS=281.8 (62ch/0.2s) "У ній нічого немає, вона така гаряча, і вона говорить про це..."
+    #257: CPS=21.3 (55ch/2.6s) "Я була здивована, чому сахаджа йоґи не говорять про це."
+    #337: CPS=15.0 (30ch/2.0s) "Хлопці не хочуть одружуватися,"
+    #282: CPS=15.0 (62ch/4.1s) "вони не турбуються про родичів, яких ви маєте по всьому світ..."
+    #103: CPS=15.0 (55ch/3.7s) "[Шрі Матаджі сміється], що всі ці речі можна виправити."
+    #311: CPS=15.0 (28ch/1.9s) "Ми нічим не можемо зарадити."
+    #355: CPS=15.0 (68ch/4.5s) "Тож, будь ласка, спробуйте подумати, кому ви можете дати Реа..."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 73.1 (target ≤15.0)
+  CPS > 15.0: 10 blocks
+  CPS > 20.0: 5 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 4 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

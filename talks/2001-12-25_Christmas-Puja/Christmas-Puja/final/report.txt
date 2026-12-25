@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/2001-12-25_Christmas-Puja/Christmas-Puja/final/uk.srt
+  Transcript: talks/2001-12-25_Christmas-Puja/transcript_uk.txt
+  EN SRT: talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/en.srt
+  SRT blocks: 412
+  EN SRT blocks: 369
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:00:01,530 — 01:07:37,455
+  SRT range:       00:26:21,295 — 01:07:39,455
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 412
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 412
+  CPS: avg=9.0, median=8.9, max=15.0
+  CPS > target: 0 (0.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=48.9, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #140: CPS=15.0 (73ch/4.9s) "Я сказала: «Чому?» – «Тому що в Біблії написано, що треба пи..."
+    #103: CPS=15.0 (55ch/3.7s) "[Шрі Матаджі сміється], що всі ці речі можна виправити."
+    #151: CPS=15.0 (71ch/4.7s) "А виноградний сік в івриті позначається тим самим словом, що..."
+    #355: CPS=15.0 (68ch/4.5s) "Тож, будь ласка, спробуйте подумати, кому ви можете дати Реа..."
+    #152: CPS=15.0 (31ch/2.1s) "Я сказала: «Я можу це зробити»."
+    #282: CPS=15.0 (62ch/4.1s) "вони не турбуються про родичів, яких ви маєте по всьому світ..."
+    #40: CPS=15.0 (84ch/5.6s) "убивати всіх шадріпу [санскритське слово, що означає шість в..."
+    #311: CPS=15.0 (28ch/1.9s) "Ми нічим не можемо зарадити."
+    #256: CPS=15.0 (25ch/1.7s) "А сахаджа йоґи не будуть."
+    #259: CPS=15.0 (63ch/4.2s) "і в Мене була Сахаджа Йоґа з ним (зі Мною), і Я була здивова..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 412
+  EN SRT blocks: 369
+  Ratio UK/EN: 1.12 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.0 (target ≤15.0)
+  CPS > 15.0: 0 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
