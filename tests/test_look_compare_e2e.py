@@ -281,7 +281,7 @@ def test_a_section_can_be_shot_again_after_the_others(browser, content):
     assert differ(*shoot_twice(browser, content, catalog, "phone")) == []
 
 
-def tall_page(windows, bar):
+def tall_page(windows, bar, also=""):
     """So many windows of rows, each of its own green, and a bar as high as so many
     hundredths of a window that stays in it: at its top, or at its bottom if below
     nought. How many rows there are, and the way to the page."""
@@ -289,7 +289,7 @@ def tall_page(windows, bar):
 
     def reach(page):
         page.evaluate(
-            """([rows, bar]) => {
+            """([rows, bar, also]) => {
               // A page made shorter for a moment, were it only by a select put away, leaves its
               // end. Browsers put it back by what it is anchored to, but not every time.
               document.documentElement.style.overflowAnchor = 'none';
@@ -298,8 +298,7 @@ def tall_page(windows, bar):
               const theBar = `<div style="height: ${Math.abs(bar)}vh; width: 100%; background: blue; z-index: 2;
                 position: ${bar < 100 ? 'sticky' : 'fixed'}; ${bar < 0 ? 'bottom' : 'top'}: 0"></div>`;
               document.body.innerHTML = '<select style="display: block; height: 20vh"></select>'
-                + '<div style="position: fixed; inset: 0; z-index: 3; opacity: 0"></div>'
-                + `${bar > 0 ? theBar : ''}<main>${Array.from({ length: rows }, (_, n) => row(n + 1)).join('')}</main>`
+                + `${also}${bar > 0 ? theBar : ''}<main>${Array.from({ length: rows }, (_, n) => row(n + 1)).join('')}</main>`
                 + (bar < 0 ? theBar : '');
               // As an app does that draws what comes into sight a moment later.
               const last = document.querySelector('main').lastChild, { background } = last.style;
@@ -311,10 +310,18 @@ def tall_page(windows, bar):
                   else last.style.background = scrollY ? background : 'red';
                 })();
               }); }""",
-            [rows, bar],
+            [rows, bar, also],
         )
 
     return rows, reach
+
+
+def rows_seen(shots):
+    seen = set()
+    for png in shots.values():
+        image = Image.open(io.BytesIO(png)).convert("RGB")
+        seen |= {green for red, green, blue in map(image.getpixel, ((700, y) for y in range(900))) if not red + blue}
+    return seen
 
 
 @pytest.mark.parametrize(
@@ -327,7 +334,7 @@ def tall_page(windows, bar):
         (3, 40, True, 1),
         pytest.param(2.2, 80, False, 11, id="a bar over most of the window"),
         pytest.param(2.2, -40, False, 4, id="a bar at the bottom"),
-        pytest.param(3, 100, False, 1, id="a layer over all of it"),
+        pytest.param(3, 100, False, 2, id="a layer over all of it, which takes no room"),
     ],
 )
 def test_a_page_is_shot_to_its_end_and_nothing_of_it_is_left_out(browser, content, windows, bar, is_long, parts):
@@ -335,21 +342,42 @@ def test_a_page_is_shot_to_its_end_and_nothing_of_it_is_left_out(browser, conten
     once, again = shoot_twice(browser, content, look_screens.Screen("page", "", reach, long=is_long))
     assert list(once) == ["page", *(f"page, part {n}" for n in range(2, parts + 1))]
     assert differ(once, again) == []
-    seen = set()
-    for png in once.values():
-        image = Image.open(io.BytesIO(png)).convert("RGB")
-        seen |= {green for red, green, blue in map(image.getpixel, ((700, y) for y in range(900))) if not red + blue}
-    assert seen == set(range(1, 0 if bar == 100 else 5 if is_long else rows + 1))
+    assert rows_seen(once) == set(range(1, 0 if bar == 100 else 5 if is_long else rows + 1))
 
 
-def test_a_bar_that_leaves_less_than_a_line_does_not_make_pictures_without_end(browser, content):
-    _, reach = tall_page(2.2, 99)
-    screen = look_screens.Screen("page", "", reach)
-    with (
-        look_compare.served(SITE) as base,
-        look_compare.opened(browser, look_compare.GitHub(content), base, screen, "desktop", "light") as shots,
-    ):
-        assert len(shots) < 100
+@pytest.mark.parametrize(
+    ("bar", "parts", "also"),
+    [
+        pytest.param(
+            0, 3, '<div style="position: fixed; inset: 0 0 60%; opacity: 0"></div>', id="a sheet not faded in"
+        ),
+        pytest.param(40, 5, '<div style="position: fixed; inset: 0; z-index: 3"></div>', id="an empty layer over it"),
+        pytest.param(40, 5, '<div style="position: fixed; inset: 150vh 0 auto">later</div>', id="a sheet below it"),
+        pytest.param(0, 5, '<div style="position: fixed; inset: 60vh 0 -60vh"></div>', id="a sheet half way in"),
+        pytest.param(0, 3, '<button style="position: fixed; right: 16px; bottom: 40px">?</button>', id="a button"),
+        pytest.param(
+            0, 5, '<nav style="position: fixed; inset: auto 5% 40px; height: 56px"></nav>', id="a floating bar"
+        ),
+    ],
+)
+def test_what_else_stays_in_the_window_takes_only_as_many_pictures_as_it_must(browser, content, bar, parts, also):
+    rows, reach = tall_page(3, bar, also)
+    once, _ = shoot_twice(browser, content, look_screens.Screen("page", "", reach))
+    assert len(once) == parts
+    assert rows_seen(once) == set(range(1, rows + 1))
+
+
+@pytest.mark.parametrize(
+    ("bar", "also"),
+    [
+        pytest.param(99, "", id="under one"),
+        pytest.param(40, '<div style="position: fixed; inset: 41% 0 0"></div>', id="between two"),
+    ],
+)
+def test_a_page_without_a_free_line_is_shot_a_window_at_a_time(browser, content, bar, also):
+    _, reach = tall_page(2.2, bar, also)
+    once, _ = shoot_twice(browser, content, look_screens.Screen("page", "", reach))
+    assert len(once) == 3
 
 
 def test_and_as_wide_as_on_the_page(browser, content):

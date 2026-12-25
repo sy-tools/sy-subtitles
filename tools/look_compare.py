@@ -333,8 +333,11 @@ SELECTS_IN_THEIR_FONT = """() => {
 }"""
 # Where to scroll to for every row of the page to be in some picture: a window at a
 # time, or less where the bars that stay in it would hide a row both before and after.
-# One that sticks hides nothing while it is where it belongs on the page.
-PLACES = """(least) => {
+# One that sticks hides nothing while it is where it belongs on the page. Beside one
+# that takes less than half the width the row is read all the same, and no step brings
+# a row out from under one that leaves no line free: a layer over the page, most often
+# with nothing in it.
+PLACES = """(line) => {
   const kind = (el) => getComputedStyle(el).position;
   const bars = [...document.querySelectorAll('body *')].filter((el) => ['fixed', 'sticky'].includes(kind(el))
     && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
@@ -348,33 +351,31 @@ PLACES = """(least) => {
     go(at);
     const over = bars.map((el) => [el, el.getBoundingClientRect()])
       .filter(([el, { top }]) => !homes.has(el) || Math.abs(at + top - homes.get(el)) > 0.5)
-      .map(([, box]) => box).sort((one, two) => one.top - two.top);
+      .map(([, { width, top, bottom }]) => ({ width, top: Math.max(0, top), bottom: Math.min(innerHeight, bottom) }))
+      .filter(({ width, top, bottom }) => top < bottom && bottom - top <= innerHeight - line && width >= innerWidth / 2)
+      .sort((one, two) => one.top - two.top);
     const rows = [];
     let from = 0;
     for (const { top, bottom } of [...over, { top: innerHeight }]) {
-      if (top > from) rows.push([at + from, at + top]);
+      if (top - from >= line) rows.push([at + from, at + top]);
       from = Math.max(from, bottom);
     }
     return rows;
   };
   const last = document.documentElement.scrollHeight - innerHeight;
   const places = [0];
-  let at = 0, step = innerHeight, seen = Math.max(0, ...shown(0).map(([, end]) => end));
+  let at = 0, step = innerHeight, seen = shown(0)[0]?.[1] ?? 0;
   while (at < last) {
-    const next = Math.min(at + step, last);
-    let reached = seen, isWhole = true;
-    for (const [start, end] of shown(next)) {
-      isWhole &&= start <= reached;
-      reached = Math.max(reached, end);
-    }
-    if (!isWhole && step > least) { step >>= 1; continue; }
-    if (reached > seen) places.push(next);
+    const next = Math.min(at + step, last), rows = shown(next);
+    const reached = rows.reduce((to, [start, end]) => (start <= to ? Math.max(to, end) : to), seen);
+    if (rows.length && reached === seen && step > line) { step >>= 1; continue; }
+    places.push(next);
     [at, seen] = [next, reached];
   }
   return places;
 }"""
 # Pixels. Through a smaller gap than this nobody reads a line.
-LEAST_STEP = 16
+LINE = 24
 # Fullscreen fades three seconds after the last touch, whether it has been shot
 # by then or not. So a timer of two or more never rings.
 LATER_MS = 2000
@@ -426,7 +427,7 @@ def _shots(page: Page, screen: Screen) -> dict[str, Shot]:
             f"{screen.name}: {part.get_attribute('id')}": functools.partial(_in_the_corner, page, part)
             for part in parts
         }
-    places = [0] if screen.long else page.evaluate(PLACES, LEAST_STEP)
+    places = [0] if screen.long else page.evaluate(PLACES, LINE)
     names = [screen.name, *(f"{screen.name}, part {n}" for n in range(2, len(places) + 1))]
     return {name: functools.partial(_further_down, page, top) for name, top in zip(names, places, strict=True)}
 

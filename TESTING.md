@@ -88,10 +88,10 @@ and only says where to look. It fails for a screen it could not compare.
 Not shot, so "0 differ" says nothing of them:
 - the interface in English, and the theme chosen by hand (the pictures take the
   system's);
-- what the pointer or a toast brings up, and what comes only after two seconds
-  or more, as fullscreen's fading does;
-- what the change takes away, if it came a second or so after the page first stood
-  still: by then both sides may have been shot, and agreed;
+- what the pointer or a toast brings up, and what comes only some two seconds
+  after the page is there, as fullscreen's fading does;
+- what the change takes away, if it came later than half a second or so: by then
+  both sides may have been shot, and agreed;
 - a list or a review below its first window, and any width between the sizes in
   `tools/look_screens.py`;
 - a page whose fonts and pictures are still on their way, and the one a share
