@@ -3883,8 +3883,12 @@ function scheduleTypoScan() {
     // previous screen still paint, and the tip goes on explaining text that has
     // been removed.
     if (!fields.length) { clearTypoHints(); return; }
-    // It asks for this scan again once it is ready.
-    if (!typoWorker) { startTypoWorker(); return; }
+    if (!typoWorker) {
+      // A review left for another screen stays in the page. The worker asks for
+      // this scan again once it is ready.
+      if (fields.some(function(el) { return el.getClientRects().length; })) startTypoWorker();
+      return;
+    }
     typoSeq++;
     typoFieldsInFlight = fields;
     // textContent, not innerText: the spans come back as offsets and are turned
@@ -3918,8 +3922,11 @@ function typoWorkerFailed(why) {
   renderPrefsMenu();
 }
 
+// The page's own copy: a full storage cannot keep the choice, and it holds for
+// this visit all the same.
+var typoHintsWanted = readPref(localStorage, 'typoHints');
 function typoHintsOn() {
-  return typoHintsSupported() && !typoFailed && readPref(localStorage, 'typoHints');
+  return typoHintsSupported() && !typoFailed && typoHintsWanted;
 }
 
 function startTypoWorker() {
@@ -3972,13 +3979,22 @@ function stopTypoHints() {
   clearTypoHints();
 }
 
-SPA.toggleTypoHints = function() {
-  var on = !typoHintsOn();
+function switchTypoHints(on) {
   typoFailed = false;
-  writePref(localStorage, 'typoHints', on);
+  typoHintsWanted = on;
   if (on) startTypoHints(); else stopTypoHints();
   renderPrefsMenu();
+}
+
+SPA.toggleTypoHints = function() {
+  switchTypoHints(!typoHintsOn());
+  writePref(localStorage, 'typoHints', typoHintsWanted);
 };
+
+// Switched in another tab.
+window.addEventListener('storage', function(e) {
+  if (e.key === PREFS.typoHints.key) switchTypoHints(readPref(localStorage, 'typoHints'));
+});
 
 // Bubble phase, after the capture-phase listener that rewrites typography: the
 // hints must judge the text as it ends up, not as it was typed.
@@ -4007,12 +4023,7 @@ document.addEventListener('mouseout', function(e) {
 // first: by the time this asks, the marks it measures are the ones the reader
 // can actually see, and a hidden cell yields no rectangles to be over.
 window.addEventListener('hashchange', refreshTypoTip);
-window.addEventListener('hashchange', function() {
-  if (!typoFailed) return;
-  typoFailed = false;
-  startTypoHints();
-  renderPrefsMenu();
-});
+window.addEventListener('hashchange', function() { if (typoFailed) switchTypoHints(true); });
 
 // The list is rebuilt whenever the marker sync merges (seconds after a mark,
 // while its comment is still being typed), so a comment field that had focus

@@ -902,14 +902,15 @@ term (`Ґрантхі`, `абхішека`), and a bare corpus without morpholog
 inflected form. Their intersection is what makes the hints quiet enough to leave
 on. Measured on a real reviewer PR, 11 flags across 403 edited blocks, all 11
 genuine, where the dictionary alone gave 55. Across the whole approved corpus —
-1.3M word tokens in 268 files — it flags 32 occurrences of 7 words, and every
-one is a real defect: `Mати`, `Toм`, `Aле`, `iндивідуально` and the like, whose
-first letter is Latin. Nothing else in the corpus is flagged at all.
+2.4M words in 521 files — it flags 20 occurrences, and every one is a real
+defect: a Latin letter alone in the place of a Ukrainian word (below).
 
 That last figure says little about a new talk, since the list is built from the
 corpus itself. Judged without the words that only it has, a talk gets 12 marks
-(the median of 182): names, places, mantras and the odd real slip. They last
-until `wordlist-refresh.yml` takes the talk's words in, right after it lands.
+(the median of 182): names, places, mantras and the odd real slip. One in
+fifteen gets over 50, and three with long mantras 300 to 430. They last until
+`wordlist-refresh.yml` takes the talk's words in, right after it lands, and the
+page is loaded again.
 
 Both sides ask their own question of the same word. The dictionary is asked
 about it AS WRITTEN (it holds `Лакшмі`, not `лакшмі`, and keys its apostrophes

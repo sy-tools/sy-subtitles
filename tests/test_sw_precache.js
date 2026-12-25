@@ -97,7 +97,7 @@ describe('SW shell precache', () => {
 
   it('precaches the typo worker and exactly the scripts it imports', () => {
     // These load inside a Worker, so no <script src> tag names them and the
-    // shell lockstep above cannot. Left uncached, switching the hints on while
+    // shell lockstep above cannot. Left uncached, text opened for editing while
     // offline starts a worker whose script 404s: it dies silently, and every
     // later scan is posted into a corpse. The dictionary itself is deliberately
     // NOT here — whoever never edits has no use for its 2 MB.
