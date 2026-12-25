@@ -2308,10 +2308,12 @@ function showPreview(talkId, videoSlug, watch) {
         // of collapsing and bouncing. Inline `height` with `important` priority
         // — fullscreen sets `height: auto !important` and forces min-height to
         // 0, so only this wins in every mode.
-        // Below the video the band's height is fixed for the talk already.
-        if (fsBelow) overlayEl.style.removeProperty('height');
-        else overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
-        overlayEl.textContent = '';
+        // Below the video the band's height is fixed for the talk already, and
+        // the height held in the mode just left is no measure of this one.
+        if (fsBelow || modeChanged) overlayEl.style.removeProperty('height');
+        if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
+        // Only a cue goes with its time. The note of a failed fetch stays.
+        if (previewState.lastText) overlayEl.textContent = '';
       } else {
         // One drawing for every layout. In the burner's words, so a line
         // breaks only where the burned video's can (fillFullscreenSubtitle,

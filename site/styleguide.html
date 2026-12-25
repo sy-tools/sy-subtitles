@@ -1080,9 +1080,10 @@ moved (<code>BalanceLines.balanceSubtitle</code>, <code>js/balance_lines.js</cod
 even. Where one is near, the break goes after a comma or the end of a sentence; it keeps off a
 preposition or a conjunction, which belongs with the word after it, and off a dash, which belongs with
 the word before. The burned video is broken by the same file, so it shows the cue as fullscreen does.
-A cue set this way wears <code>.fs-text--set</code> and breaks only at a <code>&lt;br&gt;</code>; one
-whose wrap is already the best there is stays untouched. The breaks hold for one width and one size of
-letters, so the cue is drawn anew whenever its box changes. Shown here at the fullscreen band's
+A break set this way is a <code>.fs-break</code>, which only the layout sees: a cue copied from the
+page is one line of text. A cue whose wrap is already the best there is stays untouched, and so does one
+whose set lines find no room in the letters it is drawn in. The breaks hold for one width and one size
+of letters, so the cue is drawn anew whenever its box changes. Shown here at the fullscreen band's
 measure.</p>
 <h3>As the browser wraps it</h3>
 <div class="sg-fs-band" style="color: #fff; background: linear-gradient(to bottom, #5b6b7a 0%, #1c1c1c 100%)">
@@ -1381,8 +1382,8 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
   // Held at two lines of its own letters, as layoutEmbeddedBlock would hold a
   // talk whose tallest cue takes two. A cue short enough for two lines on a
   // phone: a longer one would outgrow the block there, which a tuned block
-  // never lets a cue do. The height is measured once, at load: changed later,
-  // it moves the scroll a link to a section has already set.
+  // never lets a cue do. The height is measured here and never again: changed
+  // later, it moves the scroll a link to a section has already set.
   var overlay = document.getElementById('subtitle-overlay');
   keepDrawn(overlay, function () {
     fillFullscreenSubtitle(overlay, 'Кундаліні піднімається сама');

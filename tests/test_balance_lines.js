@@ -258,20 +258,35 @@ describe('run under node, the module answers for the burn', () => {
   });
 });
 
-function laidOut(text, lineOfWord, box, rowsOfWord = () => 1) {
+const isBreak = (node) => node.className === 'fs-break';
+
+// A browser's layout of a cue: its own wrap, `lineOfWord`, until breaks are
+// set, and at those breaks from then on. `wrapsAgain` is a word that finds no
+// room on its set line and takes the next one.
+function laidOut(text, lineOfWord, box, { rowsOfWord = () => 1, wrapsAgain = null } = {}) {
   const doc = { createElement: (tag) => ({ tag, className: '' }) };
   const line = {
     className: 'fs-text',
     childNodes: [],
     get children() { return this.childNodes.filter((n) => n.tag); },
-    insertBefore(node, before) { this.childNodes.splice(this.childNodes.indexOf(before), 0, node); },
+    insertBefore(node, before) { this.childNodes.splice(this.childNodes.indexOf(before), 0, node); return node; },
+    removeChild(node) { this.childNodes.splice(this.childNodes.indexOf(node), 1); },
+  };
+  const rowOf = (word, i) => {
+    if (!line.childNodes.some(isBreak)) return lineOfWord[i];
+    let row = 0;
+    let tallest = 1;
+    for (const node of line.childNodes) {
+      if (isBreak(node) || node.textContent === wrapsAgain) { row += tallest; tallest = 1; }
+      if (node === word) return row;
+      if (node.className === 'fs-word') tallest = Math.max(tallest, rowsOfWord(node.textContent));
+    }
   };
   wordsOf(text).forEach((word, i) => {
     if (i) line.childNodes.push({ text: ' ' });
-    line.childNodes.push({
-      tag: 'span', className: 'fs-word', textContent: word,
-      getBoundingClientRect: () => ({ top: 100 + lineOfWord[i] * 50, height: 50 * rowsOfWord(word) }),
-    });
+    const node = { tag: 'span', className: 'fs-word', textContent: word };
+    node.getBoundingClientRect = () => ({ top: 100 + rowOf(node, i) * 50, height: 50 * rowsOfWord(word) });
+    line.childNodes.push(node);
   });
   const el = {
     firstElementChild: line,
@@ -292,7 +307,7 @@ function shown(line) {
   const lines = [[]];
   let text = '';
   for (const node of line.childNodes) {
-    if (node.tag === 'br') lines.push([]);
+    if (isBreak(node)) lines.push([]);
     else if (node.tag) { lines[lines.length - 1].push(node.textContent); text += node.textContent; }
     else text += node.text;
   }
@@ -318,10 +333,11 @@ describe('balanceSubtitle sets the breaks of a subtitle the browser has laid out
     assert.strictEqual(shown(line).text, TEXT);
   });
 
-  it('marks the lines as set, so the browser adds no break of its own', () => {
-    const { el, line } = laidOut(TEXT, [0, 0, 0, 0, 0, 0, 0, 1], BOX);
-    balanceSubtitle(el);
-    assert.deepStrictEqual(line.className.split(' '), ['fs-text', 'fs-text--set']);
+  it('gives the cue back to the browser where a set line finds no room, in letters wider than the table counts', () => {
+    const { el, line } = laidOut(TEXT, [0, 0, 0, 0, 0, 0, 0, 1], BOX, { wrapsAgain: 'творінням' });
+    const before = line.childNodes.slice();
+    assert.strictEqual(balanceSubtitle(el), false);
+    assert.deepStrictEqual(line.childNodes, before);
   });
 
   it('leaves a subtitle that is already even untouched', () => {
@@ -329,7 +345,6 @@ describe('balanceSubtitle sets the breaks of a subtitle the browser has laid out
     const before = line.childNodes.slice();
     assert.strictEqual(balanceSubtitle(el), false);
     assert.deepStrictEqual(line.childNodes, before);
-    assert.strictEqual(line.className, 'fs-text');
   });
 
   it('leaves one line, and an empty block, alone', () => {
@@ -343,7 +358,7 @@ describe('balanceSubtitle sets the breaks of a subtitle the browser has laid out
     const wide = 'Сахаджа-йоґа-Шрі-Матаджі-Нірмала-Деві-Сахаджа-йоґа';
     assert.ok(textWidth(wide) > LIMIT);
     const { el, line } = laidOut(`Так, ${wide} ${TEXT}`, [0, 1, 3, 3, 3, 3, 3, 3, 3, 4], BOX,
-      (word) => (word === wide ? 2 : 1));
+      { rowsOfWord: (word) => (word === wide ? 2 : 1) });
     assert.strictEqual(balanceSubtitle(el), true);
     assert.deepStrictEqual(shown(line).lines, ['Так,', wide, 'ваш розум сам є творінням', 'цих елементів, розумієте.']);
   });

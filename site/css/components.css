@@ -1443,16 +1443,15 @@ body.fs-subs-resize-active-body #view-preview.fs-mode #subtitle-overlay { transi
    only places a line may break — the burner's text.split() — never after a
    hyphen or a dash inside a word. */
 #view-preview.fs-mode #subtitle-overlay .fs-word { white-space: nowrap; }
-/* A cue whose breaks are set (BalanceLines.balanceSubtitle) breaks at them
-   alone, as the burned video does: its lines are counted without kerning, so
-   one can come out a hair wider than counted, and must not wrap for it. */
-.fs-text--set { white-space: nowrap; }
+/* A break BalanceLines.balanceSubtitle set. The lines may still wrap between
+   two of them: a box that narrows under a cue (a phone turned upright), or
+   words a browser's translation makes longer, must not push a line out of it
+   until the cue is drawn anew. */
+.fs-break::before { content: "\A"; white-space: pre; }
 /* Outside fullscreen a word is an atomic box, so it stays whole while it fits
    — breaks fall only between boxes — and one wider than the line is held to
-   the line and breaks inside itself rather than spill past the block — in a
-   cue whose lines are set as well, the word's own `white-space` standing
-   against the cue's. The probe that counts the block's lines lays words out
-   the same way. */
+   the line and breaks inside itself rather than spill past the block. The
+   probe that counts the block's lines lays words out the same way. */
 #view-preview:not(.fs-mode) #subtitle-overlay .fs-word,
 #view-preview:not(.fs-mode) .talk-probe:not(.talk-probe--unbroken) .fs-word {
   display: inline-block;

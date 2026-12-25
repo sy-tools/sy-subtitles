@@ -89,12 +89,11 @@
   //
   // No line of the answer is wider than the limit by the table. The table
   // counts no kerning, so a line can really take a hair more or less than it
-  // says, which is why both layouts then break at these breaks alone and
-  // never wrap again (.fs-text--set on the page, \N in the burn), and why the
-  // limit they hand over stops short of the text's margin. Where the table
-  // can vouch for no layout (the one given is over the limit by it and no
-  // other fits, or a character is not the face's), the lines stay where the
-  // layout put them.
+  // says: the burn draws it on one line all the same (\N under WrapStyle 2),
+  // the page looks at what it drew (balanceSubtitle), and the limit both hand
+  // over stops short of the text's margin. Where the table can vouch for no
+  // layout (the one given is over the limit by it and no other fits, or a
+  // character is not the face's), the lines stay where the layout put them.
   function balanceStarts(words, starts, limit) {
     var lines = starts.length, count = words.length;
     var asGiven = starts.slice();
@@ -165,11 +164,6 @@
     return starts;
   }
 
-  function runsOut(el, boxes) {
-    var edge = el.getBoundingClientRect().right;
-    return boxes.some(function (box) { return box.getBoundingClientRect().right > edge; });
-  }
-
   // `el` as fillFullscreenSubtitle (js/burn_video.js) leaves it, once the
   // browser has laid it out. True when a break moved.
   function balanceSubtitle(el) {
@@ -187,20 +181,19 @@
     var words = boxes.map(function (box) { return box.textContent; });
     var even = balanceStarts(words, starts, limitUnits(width, parseFloat(style.fontSize)));
     if (even.join() === starts.join()) return false;
-    // After the space, not in place of it: the block still reads as the cue.
+    // After the space, not in place of it, and no <br>: the block still reads,
+    // and is copied, as the cue.
     var breaks = even.slice(1).map(function (start) {
-      return line.insertBefore(el.ownerDocument.createElement('br'), boxes[start]);
+      var mark = el.ownerDocument.createElement('span');
+      mark.className = 'fs-break';
+      return line.insertBefore(mark, boxes[start]);
     });
-    // The breaks are set now, as the burn's are: the browser must not add one
-    // where a line comes out a hair wider than the table counted.
-    var unset = line.className;
-    line.className += ' fs-text--set';
     // The table is the subtitle face's. Before the face lands, or for good
     // where its fetch fails, the letters are a fallback's: Android's serif
-    // runs 8% wider, which takes a full line out of the block.
-    if (!runsOut(el, boxes)) return true;
+    // runs 8% wider, and a full line wraps again. Such a cue keeps the
+    // browser's own wrap.
+    if (laidOutStarts(boxes).join() === even.join()) return true;
     breaks.forEach(function (node) { line.removeChild(node); });
-    line.className = unset;
     return false;
   }
 

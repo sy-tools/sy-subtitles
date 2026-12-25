@@ -718,13 +718,17 @@ comes out the same in every engine. It keeps the number of lines, so whatever
 is counted from the wrap alone — the band's height, the talk's tallest block —
 stays true. A cue it cannot vouch for keeps the wrap's breaks: one with a
 character the face lacks, or one no other layout of which fits by the table.
-So does one whose set lines would run out of the block on the page. The table
-is the subtitle face's, and before the face lands, or for good where its fetch
-fails, the letters are a fallback's: Android's serif runs 8% wider. Lines that
-are set never wrap again on either side (`.fs-text--set` on the page, `\N`
-under `WrapStyle: 2` in the burn). Two things can still part the two. A wrap
-within half a pixel of the limit parted them before as well, and now matters
-only where it changes the number of lines or the cue keeps the wrap's breaks.
+So does one whose set lines find no room on the page. The table is the
+subtitle face's, and before the face lands, or for good where its fetch fails,
+the letters are a fallback's: Android's serif runs 8% wider. So the page looks
+at what it drew, and where a set line wrapped again it takes the breaks back.
+It does not forbid that wrap, as the burn does (`\N` under `WrapStyle: 2`): a
+phone turned upright, or a browser's translation of the words, would push the
+lines out of the block, and the page wider with them, until the cue is drawn
+anew. Two things can still part the two. A line within half a pixel of the
+limit parted them before as well: it can change the number of lines, or leave
+the page with the wrap's breaks where the burn's are set (at most five of the
+corpus's 98,000 cues at any of nine screen sizes).
 And the page reads its limit off the box and the font it draws with, which a
 browser snaps to its sub-pixel grid: Chromium and WebKit land within a
 thousandth of an em of the burn's limit, Firefox, which rounds the font size
@@ -741,7 +745,8 @@ size and frame are none of the overlay's; a cue there kept breaks set for the
 letters it had before. Reading the box takes no such list, and costs about a
 microsecond a frame. Only a cue is drawn anew for it: between cues the block
 keeps what stands in it, a height the size handle has let go of or the note of
-a failed fetch.
+a failed fetch. Entering or leaving fullscreen between cues changes only the
+height, which is the mode's own.
 
 **A render has 480 rows at the least.** The text is drawn into the frame's own
 pixels, so on a 320x240 source a letter came out some 17px tall and a player

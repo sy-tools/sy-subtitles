@@ -461,42 +461,85 @@ def test_fullscreen_sets_lines_even_where_the_burn_does(page, vw, vh, aspect, ar
     assert len(moved) > len(CUES) // 10, "the cues must be long enough for breaks to move, or this proves nothing"
     differ = [(burned[i], shown["even"][i]) for i in same_wrap if burned[i] != shown["even"][i]]
     assert not differ, f"{len(differ)} of {len(same_wrap)} cues are set differently: {differ[:3]}"
-    # Set lines never wrap again (.fs-text--set), so one wider than the text
-    # box would run into the band's side padding instead.
     spilled = [(round(s, 3), shown["even"][i]) for i, s in enumerate(shown["spill"]) if s > TIE_PX]
     assert not spilled, f"{len(spilled)} cues have a line wider than the text box: {spilled[:3]}"
 
 
-def test_lines_that_are_set_do_not_wrap_again(page):
-    """The burn draws the breaks it is given and no other (ASS `\\N`, WrapStyle
-    2). A browser would add one wherever a line came out wider than its box —
-    by a hair of glyph rounding, on some platform — and the cue would grow a
-    line the burned video does not have."""
-    page.set_viewport_size({"width": 1920, "height": 1080})
-    lines = page.evaluate(
-        """async ({text, family}) => {
+# Each has a word wider than the text box of a 4:3 picture at the largest letters.
+WIDER_THAN_THE_BOX = [
+    "Учора Я казала вам, що коли ми робимо дх’яна-дхарана-самадхі",
+    "Тож братерсько-сестринські стосунки мають бути в порядку.",
+    "І людині, яка є реалізованою душею, не треба [присягатися/вклонятися?] заради цього.",
+]
+
+
+def test_a_word_wider_than_the_box_leaves_the_cues_other_lines_as_the_burn_sets_them(page):
+    """The burn has no other way with such a word than to let it run out, and
+    fullscreen lets it too. That is no reason to break the rest of the cue
+    anywhere else than the burned video does."""
+    width, height = 1440, 1080
+    ratio = page.evaluate(
+        "(g) => measureBurnRatios(g).font_ratio", {"videoWidth": width, "videoHeight": height, "subsScale": 2.25}
+    )
+    measure = text_measurer(DEFAULT_FONT_FILE, css_font_px(ratio, height))
+    wrapped = [wrap_text(t, measure, wrap_width_for(width)) for t in WIDER_THAN_THE_BOX]
+    assert all(max(map(measure, t.split())) > wrap_width_for(width) for t in WIDER_THAN_THE_BOX)
+    shown = _lay_out(page, width, height, "4 / 3", WIDER_THAN_THE_BOX, 2.25)
+    burned = balance_cues(wrapped, shown["textWidth"], shown["fontPx"])
+    assert burned != wrapped, "no break of these cues moves, so this proves nothing"
+    assert shown["even"] == burned
+
+
+@pytest.mark.parametrize(
+    ("layout", "size"),
+    [("over the video", (844, 390)), ("below the video", (844, 390)), ("embedded", (390, 844))],
+)
+def test_a_cue_whose_set_lines_do_not_fit_keeps_the_browsers_wrap(page, layout, size):
+    """The lines are counted in the subtitle face. Until it lands, or for good
+    where its fetch fails, the letters are a fallback's, and Android's serif
+    runs 8% wider: a line set full has no room. Whatever the letters, a cue
+    takes as many lines as the browser gives it, and none past its box."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    got = page.evaluate(
+        """async ({layout, texts, family}) => {
             const vp = document.getElementById('view-preview');
             const ov = document.getElementById('subtitle-overlay');
-            vp.classList.add('active', 'fs-mode');
+            vp.classList.add('active');
+            vp.classList.toggle('fs-mode', layout !== 'embedded');
             vp.style.setProperty('--preview-aspect', '16 / 9');
+            if (layout === 'below the video') { vp.setAttribute('data-fs-layout', 'below'); layoutBelowBand(); }
             ov.textContent = 'x';
-            await document.fonts.load(getComputedStyle(ov).fontSize + ' "' + family + '"');
-            fillFullscreenSubtitle(ov, text);
-            BalanceLines.balanceSubtitle(ov);
-            const tops = () => new Set([...ov.querySelectorAll('.fs-word')].map((w) => Math.round(w.getBoundingClientRect().top))).size;
-            const set = tops();
-            const first = ov.querySelector('.fs-word').parentNode;
-            const widest = Math.max(...[...ov.querySelectorAll('.fs-word')].map((w) => w.getBoundingClientRect().right))
-                - first.getBoundingClientRect().left;
-            // A text box a tenth narrower than the cue's widest line.
             const cs = getComputedStyle(ov);
-            const box = ov.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-            ov.style.setProperty('padding-right', (parseFloat(cs.paddingRight) + box - widest * 0.9) + 'px', 'important');
-            return {set, narrowed: tops()};
+            await document.fonts.load(cs.fontSize + ' "' + family + '"');
+            ov.style.letterSpacing = '0.04em';
+            const box = ov.getBoundingClientRect();
+            const right = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+            const width = right - box.left - parseFloat(cs.borderLeftWidth) - parseFloat(cs.paddingLeft);
+            const limit = BalanceLines.limitUnits(width, parseFloat(cs.fontSize));
+            const read = () => {
+                const boxes = [...ov.querySelectorAll('.fs-word')].map((w) => w.getBoundingClientRect());
+                const starts = boxes.map((_, i) => i).filter((i) => !i || boxes[i].top - boxes[i - 1].top > boxes[i].height / 2);
+                return {starts, past: Math.max(...boxes.map((box) => box.right)) - right};
+            };
+            const out = {set: 0, refused: 0, moreLines: [], past: []};
+            for (const text of texts) {
+                fillFullscreenSubtitle(ov, text);
+                const wrap = read();
+                const words = [...ov.querySelectorAll('.fs-word')].map((w) => w.textContent);
+                const moves = BalanceLines.balanceStarts(words, wrap.starts, limit).join() !== wrap.starts.join();
+                if (BalanceLines.balanceSubtitle(ov)) out.set++;
+                else if (moves) out.refused++;
+                const drawn = read();
+                if (drawn.starts.length !== wrap.starts.length) out.moreLines.push(text);
+                if (drawn.past > 0.5) out.past.push([Math.round(drawn.past), text]);
+            }
+            return out;
         }""",
-        {"text": "ваш розум сам є творінням цих елементів, розумієте.", "family": SUBTITLE_FAMILY},
+        {"layout": layout, "texts": CUES, "family": SUBTITLE_FAMILY},
     )
-    assert lines == {"set": 2, "narrowed": 2}
+    assert got["set"] > 0 and got["refused"] > 0, f"both kinds of cue must be here, or this proves nothing: {got}"
+    assert got["moreLines"] == []
+    assert got["past"] == []
 
 
 @pytest.mark.parametrize("vw", [1280, 390])
@@ -519,7 +562,7 @@ def test_the_styleguide_shows_one_cue_as_wrapped_and_as_set(served_site, browser
                         if (top === null || box.top - top > box.height / 2) { lines.push(w.textContent); top = box.top; }
                         else lines[lines.length - 1] += ' ' + w.textContent;
                     }
-                    return {lines, set: el.querySelector('.fs-text').classList.contains('fs-text--set'),
+                    return {lines, breaks: el.querySelectorAll('.fs-break').length,
                             spills: el.scrollWidth > el.clientWidth + 1,
                             face: getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/"/g, '')};
                 };
@@ -531,7 +574,7 @@ def test_the_styleguide_shows_one_cue_as_wrapped_and_as_set(served_site, browser
         ctx.close()
     assert r["wrapped"]["lines"] == ["Не знаючи цього, ви не можете пізнати", "Бога."]
     assert r["set"]["lines"] == ["Не знаючи цього,", "ви не можете пізнати Бога."]
-    assert (r["wrapped"]["set"], r["set"]["set"]) == (False, True)
+    assert (r["wrapped"]["breaks"], r["set"]["breaks"]) == (0, 1)
     assert r["set"]["face"] == r["wrapped"]["face"] == SUBTITLE_FAMILY
     assert not (r["wrapped"]["spills"] or r["set"]["spills"] or r["pageSpills"]), r
 

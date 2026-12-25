@@ -142,11 +142,47 @@ def test_no_example_is_drawn_again_once_the_page_has_loaded(desktop, server, fac
     if face_comes_last:
         pg.wait_for_function(FRAMES_IN)
         assert held, "the catalog's examples must have asked for the subtitle face"
+        pg.evaluate(
+            "document.querySelectorAll('.fs-text').forEach((cue) => { cue.dataset.drawn = 'in the fallback'; })"
+        )
         for route in held:
             route.continue_()
     pg.wait_for_function(READY)
     drawn = pg.evaluate(DRAWN_AFTER_LOAD)
     assert drawn == [], f"drawn again after the page had loaded: {drawn}"
+    assert pg.locator(".fs-text").count() == 3
+    assert pg.locator(".fs-text[data-drawn]").count() == 0, "a cue still stands as the fallback drew it"
+
+
+CUE_LINES = """() => {
+  const lines = [];
+  let top = null;
+  for (const word of document.querySelectorAll('#subtitle-overlay .fs-word')) {
+    const box = word.getBoundingClientRect();
+    if (top === null || box.top - top > box.height / 2) { lines.push(word.textContent); top = box.top; }
+    else lines[lines.length - 1] += ' ' + word.textContent;
+  }
+  return lines;
+}"""
+
+
+def test_the_embedded_examples_cue_is_set_for_the_width_it_is_shown_at(desktop, server):  # noqa: F811
+    """As the render loop would have it: anew for each width the window comes
+    to, and on unfolding, a folded section having had no width to set it for."""
+    whole, even = ["Кундаліні піднімається сама"], ["Кундаліні", "піднімається сама"]
+    # Here the browser's own wrap would leave the last word alone.
+    narrow = {"width": 480, "height": 800}
+    with _catalog(desktop, server) as pg:
+        assert pg.evaluate(CUE_LINES) == whole
+        pg.set_viewport_size(narrow)
+        pg.wait_for_function(f"(even) => String(({CUE_LINES})()) === String(even)", arg=even)
+        pg.set_viewport_size(DESKTOP)
+        pg.wait_for_function(f"(whole) => String(({CUE_LINES})()) === String(whole)", arg=whole)
+        pg.evaluate("document.getElementById('embedded-subtitle-block').open = false")
+        pg.set_viewport_size(narrow)
+        pg.wait_for_function("() => innerWidth === 480")
+        pg.evaluate("document.getElementById('embedded-subtitle-block').open = true")
+        pg.wait_for_function(f"(even) => String(({CUE_LINES})()) === String(even)", arg=even)
 
 
 def test_folding_everything_is_remembered_and_the_examples_are_still_built(desktop, server):  # noqa: F811
