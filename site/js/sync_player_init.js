@@ -12,6 +12,7 @@ var SyncPlayer = (function() {
     alignedRows: function() { return reviewState ? reviewState.alignedRows : null; },
     manifestTalks: function() { return typeof manifest !== 'undefined' && manifest ? manifest.talks : null; },
     markSpoken: function(ms) { return markSpoken(ms); },
+    wordStartMs: function(e) { return clickedWordStartMs(e); },
     t: function(key, args) { return t(key, args); },
     showToast: function(message) { showToast(message); },
     createVideoPlayer: function(iframe, source) { return createVideoPlayer(iframe, source); },

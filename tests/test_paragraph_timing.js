@@ -10,7 +10,9 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert');
 
 const { parseSRT } = require('../site/js/preview_srt_parser');
-const { matchParagraphsToSrt, placeSubtitles, voiceAt } = require('../site/js/paragraph_timing');
+const {
+  matchParagraphsToSrt, placeSubtitles, voiceAt, heardWords, wordStartMs,
+} = require('../site/js/paragraph_timing');
 
 function srtOfTenSecondBlocks(texts) {
   const tc = (s) => '00:' + String(Math.floor(s / 60)).padStart(2, '0') + ':' +
@@ -357,6 +359,115 @@ describe('placeSubtitles — where in the text a subtitle is said', () => {
   it('answers for no text and for no subtitles', () => {
     assert.deepStrictEqual(marked(['', '  '], ['This is the first block.']), [[]]);
     assert.deepStrictEqual(placeSubtitles(['This is the first block.'], []), []);
+  });
+});
+
+describe('wordStartMs — where to play from to hear a word', () => {
+  const blocks = [
+    { startMs: 10000, endMs: 13000, text: 'It is a state. It is not a status,' },
+    { startMs: 13100, endMs: 15000, text: "because it's external." },
+    { startMs: 20000, endMs: 23000, text: 'You have to become that.' },
+  ];
+  // Whisper's own segments: seconds, and a word with the marks it hung on it.
+  const said = (...words) => heardWords({
+    segments: [{ words: words.map(([word, start]) => ({ word: ' ' + word, start, end: start + 0.2 })) }],
+  });
+  const HEARD = said(
+    ['It', 10.1], ['is', 10.3], ['a', 10.5], ['state.', 10.7], ['It', 11.4], ['is', 11.6], ['not', 11.8], ['a', 12.0], ['statute,', 12.2],
+    ['because', 13.2], ["it's", 13.6], ['external.', 13.9], ['You', 20.1], ['have', 20.3], ['to', 20.5], ['become', 20.7], ['that.', 21.1]);
+  const TEXT = "It is a state. It is not a status, because it's external. You have to become that.";
+  const from = (word, { nth = 0, text = [TEXT], para = 0, heard = HEARD } = {}) => {
+    const at = [...text[para].matchAll(new RegExp('(?<![a-z])' + word, 'g'))][nth].index;
+    return wordStartMs(text, blocks, placeSubtitles(text, blocks), heard, para, at);
+  };
+
+  it('is a moment before whisper heard it', () => {
+    assert.deepStrictEqual([from('state'), from('because'), from('become')], [10550, 13050, 20550]);
+  });
+
+  it('is the same from anywhere inside the word, and from the space after it', () => {
+    const at = TEXT.indexOf('become');
+    const ms = [0, 3, 6].map((i) => wordStartMs([TEXT], blocks, placeSubtitles([TEXT], blocks), HEARD, 0, at + i));
+    assert.deepStrictEqual(ms, [20550, 20550, 20550]);
+  });
+
+  it('tells a word from the same one said earlier in the subtitle', () => {
+    assert.deepStrictEqual([from('It'), from('It', { nth: 1 })], [9950, 11250]);
+  });
+
+  it('of a word whisper heard otherwise is the one before it', () => {
+    assert.strictEqual(from('status'), from('a', { nth: 1 }));
+  });
+
+  it('is the start of the subtitle where whisper heard none of it up to the word, or is not there', () => {
+    const deaf = said(['Because', 13.2], ['It', 13.6]);
+    assert.deepStrictEqual([from('You', { heard: deaf }), from('become', { heard: [] })], [20000, 20000]);
+  });
+
+  it('is found where the subtitles run seconds off the voice', () => {
+    const late = blocks.map((block) => ({ ...block, startMs: block.startMs + 3000, endMs: block.endMs + 3000 }));
+    const places = placeSubtitles([TEXT], late);
+    const at = (word) => wordStartMs([TEXT], late, places, HEARD, 0, TEXT.indexOf(word));
+    assert.deepStrictEqual([at('because'), at('external'), at('become')], [13050, 13750, 20550]);
+  });
+
+  it('is looked for ten seconds around its subtitle, and no further: there it is another word', () => {
+    const heardAt = (second) => from('become', { heard: said(['become', second]) });
+    assert.deepStrictEqual([9.9, 32.9].map(heardAt), [9750, 32750]);
+    assert.deepStrictEqual([9.7, 33.0].map(heardAt), [20000, 20000]);
+  });
+
+  it('of a word whisper heard otherwise is not the same one in the next subtitle', () => {
+    const heard = said(['external.', 13.9], ['You', 20.1], ['have', 20.3], ['to', 20.5], ['become', 20.7], ['hat.', 21.1], ['And', 24.1], ['that', 24.4]);
+    const text = [TEXT + ' And that is all.'];
+    const more = [...blocks, { startMs: 24000, endMs: 26000, text: 'And that is all.' }];
+    assert.strictEqual(wordStartMs(text, more, placeSubtitles(text, more), heard, 0, TEXT.indexOf('that.')), 20550);
+  });
+
+  it('of a refrain is where this one of them is said', () => {
+    const text = 'You have to become that. ';
+    const thrice = [20, 60, 100].map((second) => ({ startMs: second * 1000, endMs: second * 1000 + 3000, text }));
+    const heard = said(...[20, 60, 100].flatMap((second) => [['You', second], ['have', second + 0.2], ['to', second + 0.4], ['become', second + 0.6]]));
+    const at = [0, 1, 2].map((nth) => nth * text.length + text.indexOf('become'));
+    const paragraph = [text.repeat(3)];
+    const ms = at.map((char) => wordStartMs(paragraph, thrice, placeSubtitles(paragraph, thrice), heard, 0, char));
+    assert.deepStrictEqual(ms, [20450, 60450, 100450]);
+  });
+
+  it('of a word whisper missed is not the same word an hour on, with no subtitle in between', () => {
+    const text = ['You have to become that. And that is all.'];
+    const apart = [blocks[2], { startMs: 3600000, endMs: 3602000, text: 'And that is all.' }];
+    const missed = said(['You', 20.1], ['have', 20.3], ['to', 20.5], ['be', 20.7], ['calm.', 20.9], ['become', 2000.0], ['that', 2000.3]);
+    assert.strictEqual(wordStartMs(text, apart, placeSubtitles(text, apart), missed, 0, text[0].indexOf('become')), 20350);
+  });
+
+  it('of a word the subtitles leave out is the last one before it in the paragraph, or the subtitle after it', () => {
+    const text = ['Laughter. ' + TEXT.replace('You have', '(Applause.) You have')];
+    assert.strictEqual(from('Applause', { text }), from('external', { text }));
+    assert.strictEqual(from('Laughter', { text }), 10000);
+  });
+
+  it('is nowhere in a paragraph the video does not carry', () => {
+    assert.strictEqual(from('Puja', { text: [TEXT, 'Puja begins.'], para: 1 }), null);
+  });
+
+  it('follows a subtitle into the next paragraph', () => {
+    const text = ["It is a state. It is not a status, because it's", 'external. You have to become that.'];
+    assert.strictEqual(from('external', { text, para: 1 }), 13750);
+  });
+
+  it('is never before the start of the video', () => {
+    const text = 'You have to become that.';
+    const early = [{ startMs: 100, endMs: 2000, text }];
+    assert.strictEqual(wordStartMs([text], early, placeSubtitles([text], early), said(['You', 0.1]), 0, 0), 0);
+  });
+});
+
+describe('heardWords — what whisper heard, word by word', () => {
+  it('cuts its words the way the transcript\'s are cut, each piece with the time of the whole', () => {
+    assert.deepStrictEqual(
+      heardWords({ segments: [{ words: [{ word: " That's", start: 1.004, end: 1.3 }] }, {}, { words: [{ word: ' –', start: 2, end: 2.1 }] }] }),
+      [{ word: 'that', startMs: 1004, endMs: 1300 }, { word: 's', startMs: 1004, endMs: 1300 }]);
   });
 });
 

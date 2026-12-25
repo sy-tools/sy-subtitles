@@ -499,6 +499,10 @@ a.pipe-run:hover { border-color: var(--fg4); }
 .cell.uk { color: var(--fg2); cursor: text; }
 .cell.uk:hover { background: var(--cell-hover); }
 .cell-label { color: var(--fg5); font-size: 11px; margin-bottom: 2px; user-select: none; }
+/* Up to the edges of its lines: a click between two of them, a hair off the word
+   it was meant for, is still a click on the text. In whole pixels: by a fraction
+   of one, Chromium draws some of the lines a pixel lower. */
+.cell-source { padding-block: round(up, (1lh - 1em) / 2, 1px); }
 .cell-text { outline: none; }
 .cell-text:focus { background: var(--cell-edit-bg); outline: 1px solid var(--primary-border); border-radius: 3px; }
 .cell.uk.edited { background: var(--cell-edited-bg); }

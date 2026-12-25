@@ -17,9 +17,11 @@
 //     replaces it, since the per-side filter is cached on its identity.
 //   manifestTalks() — the manifest's talks, or null before it has loaded.
 //   markSpoken(ms) — marks the words being said at that time in the grid, or
-//     takes the mark off for null. Returns the Ranges of the translation's words
-//     the voice is at, one in each cell its subtitle runs through, in a silence
-//     those of the last words it said.
+//     takes the mark off for null. Returns {uk, en}: the Ranges of the words the
+//     voice is at in each column, one in each cell its subtitle runs through, in
+//     a silence those of the last words it said.
+//   wordStartMs(event) — for a click on an EN cell, when to play from to hear the
+//     word clicked, or null for a click on no word.
 //   t(key) — the i18n message for a key.
 //   showToast(message) — takes that message.
 //   createVideoPlayer(iframe, source), attachPoster(container, player, source,
@@ -92,6 +94,10 @@ function createSyncPlayer(deps) {
       move: { since: -Infinity, last: -Infinity },
       // {fromMs, toMs} of a seek until the player tells of it.
       seek: null,
+      // Set while the page is held still after a click on a word: {wasInSight, width}.
+      wordHold: null,
+      // The text selected as the mouse was last pressed over the grid.
+      selectedAtPress: '',
       talkId: talkId, videoSlug: videoSlug,
       // null = the CSS default until the first drag.
       barHeightVh: null,
@@ -184,6 +190,7 @@ function createSyncPlayer(deps) {
     if (grid) {
       gridClickHandler = onGridClick;
       grid.addEventListener('click', gridClickHandler);
+      grid.addEventListener('mousedown', onGridPress);
       grid.addEventListener('focusin', onGridFocusIn);
       grid.addEventListener('keydown', onGridKeydown);
     }
@@ -221,6 +228,7 @@ function createSyncPlayer(deps) {
     clearMount();
     var grid = doc.getElementById('review-grid');
     if (grid && gridClickHandler) grid.removeEventListener('click', gridClickHandler);
+    if (grid) grid.removeEventListener('mousedown', onGridPress);
     if (grid) grid.removeEventListener('focusin', onGridFocusIn);
     if (grid) grid.removeEventListener('keydown', onGridKeydown);
     gridClickHandler = null;
@@ -381,7 +389,7 @@ function createSyncPlayer(deps) {
         onTimeUpdate(data);
       });
       p.on('play', function(data) {
-        if (!state || state.player !== p || !state.open) return;
+        if (!state || state.player !== p || !state.open || state.wordHold) return;
         resumeFollow(data && data.waitedMs);
       });
       p.on('pause', function() {
@@ -450,8 +458,9 @@ function createSyncPlayer(deps) {
   }
 
   function pauseFollow() {
-    if (!state || state.followPaused) return;
+    if (!state) return;
     state.followPaused = true;
+    state.wordHold = null;
   }
 
   function resumeFollow(waitedMs) {
@@ -462,7 +471,7 @@ function createSyncPlayer(deps) {
       var row = filteredRows('uk')[state.currentIdx];
       if (row && row.uk) {
         var target = findCellByMs('uk', row.uk.startMs);
-        if (target) followRow(target, markSpokenNow());
+        if (target) followRow(target, markSpokenNow().uk);
       }
     }
   }
@@ -470,6 +479,7 @@ function createSyncPlayer(deps) {
   // waitedMs: how long ago they asked, where that is told late. They may have
   // gone elsewhere since.
   function askForFollow(waitedMs) {
+    state.wordHold = null;
     state.askedAt = Math.max(state.askedAt, win.performance.now() - (waitedMs || 0));
     state.followPaused = state.move.since > state.askedAt;
   }
@@ -532,10 +542,12 @@ function createSyncPlayer(deps) {
     state.toldScrollY = win.scrollY;
     var said = markSpokenNow();
     var ukIdx = binarySearchByMs(filteredRows('uk'), state.lastTime, 'uk');
-    if (ukIdx !== state.currentIdx) highlightUkRow(ukIdx, said);
-    else if (!isScrollUntold) keepInSight(said);
+    if (ukIdx !== state.currentIdx) highlightUkRow(ukIdx, said.uk);
+    else if (!isScrollUntold) keepInSight(said.uk);
     var enIdx = binarySearchByMs(filteredRows('en'), state.lastTime, 'en');
     if (enIdx !== state.currentEnIdx) highlightEnRow(enIdx);
+    var isVoiceGone = state.wordHold && state.open && hasLeftSight(said.en);
+    if (isVoiceGone && !scrollGuard && !isScrollUntold && isAtRest()) resumeFollow();
     throttledPersist();
   }
 
@@ -546,6 +558,22 @@ function createSyncPlayer(deps) {
     var goesOnFrom = function(ms) { return state.lastTime >= ms && state.lastTime < ms + SEEK_LANDS_WITHIN_MS; };
     if (seek && (!goesOnFrom(seek.fromMs) || goesOnFrom(seek.toMs))) state.seek = null;
     return state.seek !== null;
+  }
+
+  // The original's words, not the translation's: they are what the reader
+  // clicked in, and on a phone the two stand one above the other. Which line of
+  // its subtitle the voice is on is not known, so one of them in sight will do.
+  function hasLeftSight(said) {
+    var room = roomUnderBar();
+    var bottom = room.top + room.height;
+    var rects = said.map(function(range) { return range.getBoundingClientRect(); });
+    if (rects.some(function(rect) { return rect.bottom > room.top && rect.top < bottom; })) {
+      state.wordHold.wasInSight = true;
+      return false;
+    }
+    // Played from a moment before it, the first word of a subtitle comes after
+    // the end of the one above, which the page may show no more.
+    return state.wordHold.wasInSight || rects.some(function(rect) { return rect.top >= bottom; });
   }
 
   function highlightUkRow(idx, said) {
@@ -737,13 +765,36 @@ function createSyncPlayer(deps) {
     seekTo(ms);
   }
 
+  // The reader is looking at the word they clicked, so the page stays as it is.
+  // Follow takes over again once the voice goes out of sight.
+  function playFromWord(ms) {
+    seekTo(ms);
+    pauseFollow();
+    state.wordHold = { wasInSight: false, width: win.innerWidth };
+    state.player.play().catch(function(e) {
+      console.warn('[SyncPlayer] play from a word failed:', e);
+    });
+  }
+
+  function onGridPress() {
+    if (state) state.selectedAtPress = win.getSelection().toString();
+  }
+
   function onGridClick(e) {
     if (!state || !state.player) return;
     if (e.target.closest('.cell-text')) return;
     var isLabel = !!e.target.closest('.cell-label');
     var cell = e.target.closest('.cell');
     if (!cell) return;
-    if (!isLabel && !cell.classList.contains('en')) return;
+    if (!isLabel) {
+      if (!cell.classList.contains('en')) return;
+      // The end of a drag over the text, or the second click of a double one. On
+      // words selected before, a click finds them so still.
+      var selected = win.getSelection().toString();
+      if (selected && selected !== state.selectedAtPress) return;
+      var wordMs = state.open ? deps.wordStartMs(e) : null;
+      if (wordMs !== null) { playFromWord(wordMs); return; }
+    }
     var ms = Number(cell.dataset.msStart);
     if (Number.isNaN(ms)) return;
     seekTo(ms);
@@ -847,7 +898,10 @@ function createSyncPlayer(deps) {
   function onWindowResize() {
     if (!state || !state.open) return;
     passLayoutsOwnScroll();
-    if (!state.followPaused) resumeFollow();
+    // A phone's toolbar tells of a resize as well, and leaves the text a clicked
+    // word holds where it is.
+    var isTextMoved = state.wordHold && win.innerWidth !== state.wordHold.width;
+    if (!state.followPaused || isTextMoved) resumeFollow();
   }
 
   function invalidateHighlight() {

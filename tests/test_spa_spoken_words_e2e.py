@@ -3,12 +3,15 @@
 With a video open over the transcripts, the subtitle block on screen is marked
 where it stands in the text (site/js/app.js markSpoken, over
 site/js/paragraph_timing.js), and Follow keeps it in sight. Only a browser can
-tell what is painted: no element carries the mark.
+tell what is painted: no element carries the mark. Nor can anything else tell
+which word a point on the page is on, and a click on an English word plays from
+it.
 """
 
 from __future__ import annotations
 
 import io
+import json
 import time
 
 import pytest
@@ -439,3 +442,253 @@ def test_a_scroll_begun_while_the_video_buffers_is_not_undone_by_the_play(server
     _where_the_page_stops(page)
     _hear(page, 30.25)
     assert _where_the_page_stops(page) < home - 300
+
+
+# Whisper's words, half a second each from the start of their subtitle: the
+# second sentence's "right" is heard at 8.0.
+HEARD = [
+    {"word": f" {word}", "start": start + n * 0.5, "end": start + n * 0.5 + 0.4}
+    for start, _, text in EN_BLOCKS
+    for n, word in enumerate(text.split())
+]
+
+
+def _open_with_words(page, server, heard=HEARD, **talk):  # noqa: F811
+    _open_review(page, server, **talk)
+    _serve(page, "source/whisper.json", json.dumps({"segments": [{"words": heard}]}))
+    _open_video(page)
+    page.wait_for_function("() => reviewState.spoken.en && reviewState.spoken.heard.length", timeout=10000)
+    _note_what_the_player_is_asked(page)
+
+
+def _note_what_the_player_is_asked(page):  # noqa: F811
+    page.evaluate("""() => {
+      const player = window._vimeoPlayer, seek = player.setCurrentTime, play = player.play;
+      window.asked = [];
+      player.setCurrentTime = function (s) { window.asked.push(s); return seek.call(this, s); };
+      player.play = function () { window.asked.push('play'); return play.call(this); };
+    }""")
+
+
+def _word(page, word, nth=0):  # noqa: F811
+    """Where the word is drawn in the English column."""
+    return page.evaluate(
+        """([word, nth]) => {
+          const range = document.createRange();
+          for (const el of document.querySelectorAll('.cell.en .cell-source')) {
+            const text = el.firstChild;
+            for (let at = text.data.indexOf(word); at !== -1; at = text.data.indexOf(word, at + 1)) {
+              if (nth--) continue;
+              range.setStart(text, at);
+              range.setEnd(text, at + word.length);
+              const box = range.getBoundingClientRect();
+              return { x: box.x, y: box.y, width: box.width, height: box.height };
+            }
+          }
+        }""",
+        [word, nth],
+    )
+
+
+def _click_word(page, word, nth=0, **kwargs):  # noqa: F811
+    box = _word(page, word, nth)
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, **kwargs)
+
+
+def _asked(page):  # noqa: F811
+    return page.evaluate("window.asked.splice(0)")
+
+
+@pytest.mark.parametrize("newer", [True, False], ids=["", "before caretPositionFromPoint"])
+def test_a_click_on_an_english_word_plays_from_it(server, page, newer):  # noqa: F811
+    if not newer:
+        page.add_init_script("delete Document.prototype.caretPositionFromPoint")
+    _open_with_words(page, server)
+    if not page.evaluate("Boolean(document.caretPositionFromPoint || document.caretRangeFromPoint)"):
+        pytest.skip("this engine has never had caretRangeFromPoint")
+    _click_word(page, "right")
+    assert _asked(page) == [7.85, "play"], "a moment before whisper heard it"
+    _click_word(page, "third")
+    assert _asked(page) == [20.35, "play"]
+
+
+def test_every_part_of_a_word_is_that_word_down_to_the_gap_between_lines(server, page):  # noqa: F811
+    _open_with_words(page, server)
+    page.set_viewport_size({"width": 500, "height": 900})
+    box = _word(page, "right")
+    line = page.evaluate("parseFloat(getComputedStyle(document.querySelector('.cell-source')).lineHeight)")
+    middle = box["y"] + box["height"] / 2
+    for x in (box["x"] + 1, box["x"] + box["width"] - 1):
+        for y in (middle - line / 2 + 1, middle, middle + line / 2 - 1):
+            page.mouse.click(x, y)
+            assert _asked(page) == [7.85, "play"], (x, y, box)
+
+
+def test_the_room_around_the_lines_moves_none_of_them(server, page):  # noqa: F811
+    _open_review(page, server, en=[" ".join(EN * 12)] * 3)
+
+    def drawn():
+        return [Image.open(io.BytesIO(cell.screenshot())).tobytes() for cell in page.locator(".cell.en").all()]
+
+    with_it = drawn()
+    page.evaluate("document.querySelectorAll('.cell-source').forEach((el) => { el.style.paddingBlock = 0; })")
+    assert [a == b for a, b in zip(with_it, drawn(), strict=True)] == [True] * 3
+
+
+def test_a_click_beside_the_words_goes_to_the_paragraph_and_plays_nothing(server, page):  # noqa: F811
+    _open_with_words(page, server)
+    cell = page.locator(".cell.en").nth(1).bounding_box()
+    page.mouse.click(cell["x"] + cell["width"] - 5, cell["y"] + cell["height"] - 5)
+    assert _asked(page) == [20]
+    page.locator(".cell.en .cell-label").nth(1).click()
+    assert _asked(page) == [20]
+
+
+def test_selecting_the_text_with_the_mouse_moves_nothing(server, page):  # noqa: F811
+    _open_with_words(page, server)
+    start, end = _word(page, "second"), _word(page, "right")
+    page.mouse.move(start["x"] + 1, start["y"] + start["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(end["x"] + end["width"], end["y"] + end["height"] / 2, steps=5)
+    page.mouse.up()
+    assert "second one is" in page.evaluate("String(getSelection())")
+    assert _asked(page) == []
+
+    _click_word(page, "third")
+    assert _asked(page) == [20.35, "play"], "the click that drops the selection is a click"
+    _click_word(page, "last", click_count=2)
+    assert _asked(page) == [21.85, "play"], "once: the second click of a double one selects the word"
+    _click_word(page, "last")
+    assert _asked(page) == [21.85, "play"], "a click on a word selected before is a click"
+
+
+def test_without_what_whisper_heard_a_word_plays_from_its_subtitle(server, page):  # noqa: F811
+    _open_review(page, server)
+    page.evaluate("(slug) => { reviewState.talk._whisperSlugs = []; }", VIDEO)
+    asked = _serve(page, "source/whisper.json", "{}")
+    _open_video(page)
+    page.wait_for_function("() => reviewState.spoken.en", timeout=10000)
+    _note_what_the_player_is_asked(page)
+    _click_word(page, "right")
+    assert _asked(page) == [6, "play"]
+    assert asked == []
+
+
+def test_what_was_heard_in_a_video_left_behind_is_not_used(server, page):  # noqa: F811
+    _open_with_words(page, server)
+    page.evaluate("(slug) => { reviewState.talk._whisperSlugs = [slug]; }", VIDEO)
+    page.evaluate("SPA.openTranscriptVideo('Test-Video-2')")
+    page.wait_for_function("() => reviewState.videoSlug === 'Test-Video-2' && reviewState.spoken.en", timeout=10000)
+    _note_what_the_player_is_asked(page)
+    _click_word(page, "right")
+    assert _asked(page) == [6, "play"]
+
+
+def _open_forty_paragraphs(page, server, into=0):  # noqa: F811
+    """One a second from the tenth on, its first word heard `into` it."""
+    uk = [f"Абзац {n}. " + "Тут іде довгий український текст, рядок за рядком." for n in range(1, 41)]
+    en = [f"Paragraph {n}. " + "Here goes a long English text, line after line. " * 3 for n in range(1, 41)]
+    at = [(n, n + 1) for n in range(10, 50)]
+    _open_with_words(
+        page,
+        server,
+        uk=uk,
+        en=en,
+        uk_blocks=[(*span, text) for span, text in zip(at, uk, strict=True)],
+        en_blocks=[(*span, text) for span, text in zip(at, en, strict=True)],
+        heard=[{"word": " Paragraph", "start": start + into, "end": start + 0.5} for start, _ in at],
+    )
+    return uk
+
+
+# Where the paragraph clicked in is on the screen, as a page to scroll by.
+AT_THE_TOP = "(word, bar) => word.top - 40 - bar"
+ON_THE_LAST_LINE = "(word) => word.bottom + 2 - innerHeight"
+
+
+@pytest.mark.mobile
+@pytest.mark.parametrize(
+    ("into", "where", "in_sight_until"),
+    [(0, AT_THE_TOP, 40.5), (0.2, AT_THE_TOP, 40.5), (0.2, ON_THE_LAST_LINE, 39.5)],
+    ids=["first-word", "later-word", "on-the-last-line-in-sight"],
+)
+def test_the_page_stays_under_the_word_and_follows_once_the_voice_is_out_of_sight(
+    server,  # noqa: F811
+    page,  # noqa: F811
+    into,
+    where,
+    in_sight_until,
+):
+    uk = _open_forty_paragraphs(page, server, into)
+    page.set_viewport_size({"width": 390, "height": 700})
+    _hear(page, 10.5)
+    _where_the_page_stops(page)
+    # The reader has gone on by themselves, far from where the voice is.
+    page.evaluate(f"""() => {{
+      const word = document.createRange();
+      word.setEnd(document.querySelectorAll('.cell.en .cell-source')[29].firstChild, 5);
+      word.setStart(word.endContainer, 0);
+      const bar = document.getElementById('sync-player-bar').getBoundingClientRect().bottom;
+      scrollBy(0, ({where})(word.getBoundingClientRect(), bar));
+    }}""")
+    before = _where_the_page_stops(page)
+
+    _click_word(page, "Paragraph 30")
+    lead_in = round(38.85 + into, 2)
+    assert _asked(page) == [lead_in, "play"]
+    # The old time still, then the new one.
+    for second in (10.75, lead_in, 39.5, in_sight_until):
+        _hear(page, second)
+    assert _where_the_page_stops(page) == before
+    said = int(in_sight_until) - 10
+    assert page.evaluate("document.querySelector('.cell.uk.current .cell-text').textContent") == uk[said]
+
+    _hear(page, 49.5)
+    page.wait_for_function(
+        """() => {
+          const row = document.querySelector('.cell.uk.current').getBoundingClientRect();
+          const bar = document.getElementById('sync-player-bar').getBoundingClientRect();
+          return row.top >= bar.bottom && row.bottom <= innerHeight;
+        }""",
+        timeout=10000,
+    )
+
+
+@pytest.mark.mobile
+def test_the_page_stays_under_a_word_whose_subtitle_ends_in_the_next_paragraph(server, page):  # noqa: F811
+    en = ["One. It begins here,", "and ends there."]
+    _open_with_words(
+        page,
+        server,
+        # A phone shows it between the two.
+        uk=[" ".join(SENTENCES), "Кінець."],
+        en=en,
+        uk_blocks=[(1, 5, SENTENCES[0]), (6, 10, "Кінець.")],
+        en_blocks=[(1, 5, "One."), (6, 10, "It begins here, and ends there.")],
+        heard=[{"word": " begins", "start": 7, "end": 7.4}],
+    )
+    page.set_viewport_size({"width": 390, "height": 700})
+    before = _where_the_page_stops(page)
+    _click_word(page, "begins")
+    assert _asked(page) == [6.85, "play"]
+    for seconds in (6.85, 8):
+        _hear(page, seconds)
+    assert _where_the_page_stops(page) == before
+
+
+@pytest.mark.parametrize("page", ["youtube"], indirect=True)
+def test_a_reader_who_scrolls_on_before_the_voice_comes_keeps_the_page(server, page):  # noqa: F811
+    _open_forty_paragraphs(page, server)
+    page.evaluate("""() => {
+      for (const state of [1, 2]) _vimeoPlayer._stateTo(state);
+      _vimeoPlayer.playVideo = () => _vimeoPlayer._stateTo(3);
+    }""")
+    _click_word(page, "Paragraph 2.")
+    page.mouse.wheel(0, 900)
+    page.wait_for_function("() => scrollY > 300")
+    left_at = _where_the_page_stops(page)
+
+    page.evaluate("_vimeoPlayer._stateTo(1)")
+    _hear(page, 11.25)
+    _hear(page, 12.25)
+    assert _where_the_page_stops(page) == left_at

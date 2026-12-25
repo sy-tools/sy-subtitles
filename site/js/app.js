@@ -4693,7 +4693,7 @@ SPA.openTranscriptVideo = function(videoSlug) {
     reviewState.paragraphTimings = timings;
     reviewState.videoSlug = videoSlug;
     applyTranscriptTimings(timings);
-    reviewState.spoken = { uk: spokenColumn('.cell.uk .cell-text', blocks) };
+    reviewState.spoken = { uk: spokenColumn('.cell.uk .cell-text', blocks), en: null, heard: [] };
     loadSpokenSource(talk, videoSlug, loadToken);
     localStorage.setItem(transcriptVideoStorageKey(reviewState.talkId), videoSlug);
     SyncPlayer.init(reviewState.talkId, videoSlug, takeReviewStartMs(videoSlug));
@@ -4757,56 +4757,106 @@ if (spokenMark) {
   CSS.highlights.set('sy-spoken', spokenMark);
 }
 
-// A column's cells and its subtitles; answers with the Ranges of the words the
-// voice is at, and whether it is saying them at `ms`. The places are looked up
-// in the text the cells hold now: an edit moves whatever follows it, and a
-// redrawn grid has other nodes.
+// A column's cells and its subtitles. The places are looked up in the text the
+// cells hold now: an edit moves whatever follows it, and a redrawn grid has
+// other nodes.
 function spokenColumn(selector, blocks) {
+  var fields = [];
   var texts = [];
   var places = [];
-  return function(ms) {
-    var fields = Array.from(document.querySelectorAll(selector));
+  function look() {
+    fields = Array.from(document.querySelectorAll(selector));
     var now = fields.map(function(el) { return el.textContent; });
     if (now.length !== texts.length || now.some(function(text, i) { return text !== texts[i]; })) {
       texts = now;
       places = placeSubtitles(texts, blocks);
     }
-    var voice = voiceAt(blocks, places, ms);
-    return {
-      speaking: voice.speaking,
-      ranges: voice.place.map(function(span) { return textRange(fields[span.para], span.from, span.to); }),
-    };
+  }
+  return {
+    // The Ranges of the words the voice is at, and whether it is saying them at
+    // `ms`.
+    voiceAt: function(ms) {
+      look();
+      var voice = voiceAt(blocks, places, ms);
+      return {
+        speaking: voice.speaking,
+        ranges: voice.place.map(function(span) { return textRange(fields[span.para], span.from, span.to); }),
+      };
+    },
+    // When to play from to hear the word at character `at` of a cell's text.
+    wordStartMs: function(field, at, heard) {
+      look();
+      return wordStartMs(texts, blocks, places, heard, fields.indexOf(field), at);
+    },
   };
 }
 
-// Nothing waits for these: without them the left column goes unmarked.
+// Nothing waits for these. Without the subtitles the left column goes unmarked
+// and a click on it goes to its paragraph; without what whisper heard, a word
+// plays from the start of its subtitle.
 function loadSpokenSource(talk, videoSlug, loadToken) {
   var lang = reviewState.leftLang;
   if (!hasReviewSourceSrt(talk, videoSlug, lang)) return;
+  function read(relPath, sha, use) {
+    fetchRepoRead(rawPin('talks/' + reviewState.talkId + '/' + relPath, sha)).then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function(text) {
+      if (isCurrentLoad(reviewState, loadToken)) use(text);
+    }).catch(function(err) { console.warn('the words being said go without ' + relPath + ':', err); });
+  }
   var srt = resolveReviewSourceSrt(talk, videoSlug, lang);
-  fetchRepoRead(rawPin('talks/' + reviewState.talkId + '/' + srt.relPath, srt.sha)).then(function(r) {
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.text();
-  }).then(function(text) {
-    if (!isCurrentLoad(reviewState, loadToken)) return;
+  read(srt.relPath, srt.sha, function(text) {
     reviewState.spoken.en = spokenColumn('.cell.en .cell-source', parseSRT(text));
-  }).catch(function(err) { console.warn('no subtitles for the left column:', err); });
+  });
+  if (talk._whisperSlugs.indexOf(videoSlug) === -1) return;
+  read(videoSlug + '/source/whisper.json', talk._whisperSha[videoSlug], function(text) {
+    reviewState.spoken.heard = heardWords(JSON.parse(text));
+  });
 }
 
 // js/sync_player.js calls this with the player's time, or with null once there
-// is nothing to mark. Returns the Ranges of the translation's words the voice is
-// at, one in each paragraph its subtitle runs through. In a silence they stay
+// is nothing to mark. Returns, for each column, the Ranges of the words the voice
+// is at, one in each paragraph its subtitle runs through. In a silence they stay
 // unmarked, and are where the page goes back to.
 function markSpoken(ms) {
   var columns = (ms !== null && reviewState.mode === 'transcript' && reviewState.spoken) || {};
-  var uk = columns.uk && columns.uk(ms);
-  if (spokenMark) {
-    spokenMark.clear();
-    [uk, columns.en && columns.en(ms)].forEach(function(voice) {
-      if (voice && voice.speaking) voice.ranges.forEach(function(range) { spokenMark.add(range); });
-    });
+  var said = {};
+  if (spokenMark) spokenMark.clear();
+  ['uk', 'en'].forEach(function(side) {
+    var voice = columns[side] ? columns[side].voiceAt(ms) : { speaking: false, ranges: [] };
+    if (spokenMark && voice.speaking) voice.ranges.forEach(function(range) { spokenMark.add(range); });
+    said[side] = voice.ranges;
+  });
+  return said;
+}
+
+// How much of an element's text comes before a point on the screen, or -1 where
+// the point is on none of it.
+function textOffsetAt(el, x, y) {
+  var node, offset;
+  if (document.caretPositionFromPoint) {
+    var position = document.caretPositionFromPoint(x, y);
+    if (position) { node = position.offsetNode; offset = position.offset; }
+  } else {
+    var caret = document.caretRangeFromPoint(x, y);
+    if (caret) { node = caret.startContainer; offset = caret.startOffset; }
   }
-  return uk ? uk.ranges : [];
+  if (!node || !el.contains(node)) return -1;
+  var before = document.createRange();
+  before.selectNodeContents(el);
+  before.setEnd(node, offset);
+  return before.toString().length;
+}
+
+// js/sync_player.js calls this with a click on the left column. Returns when to
+// play from to hear the word clicked, or null for a click on no word.
+function clickedWordStartMs(e) {
+  var source = e.target.closest('.cell-source');
+  var en = reviewState.mode === 'transcript' && reviewState.spoken && reviewState.spoken.en;
+  if (!source || !en) return null;
+  var at = textOffsetAt(source, e.clientX, e.clientY);
+  return at === -1 ? null : en.wordStartMs(source, at, reviewState.spoken.heard);
 }
 
 // --- Findings mode (js/source_check_findings.js) ----------------------------

@@ -346,6 +346,12 @@ def wire_spa_mocks(pg, meta_text, mock_player_js, mock_youtube_js):
         ),
     )
 
+    # What whisper heard, asked for with a video open over the transcripts
+    pg.route(
+        "**/raw.githubusercontent.com/**/whisper.json",
+        lambda route: route.fulfill(status=200, content_type="text/plain", body='{"segments": []}'),
+    )
+
     # Mock transcripts
     pg.route(
         "**/raw.githubusercontent.com/**/transcript_en.txt",
