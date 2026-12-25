@@ -1,0 +1,503 @@
+"""What a change does to the look of every screen: each one shot before it and
+after it, and the ones that differ laid side by side on a page.
+
+    python -m tools.look_compare                 # the working tree against where its branch began
+    python -m tools.look_compare --screen preview --engine firefox
+
+Nothing is kept from run to run. Both sides are shot here and now, by one browser
+on one machine and with the same talks in them, so what differs is the change's
+own. A stored picture would also differ by the machine and by every talk added
+since.
+
+A difference is not an error: the exit code is 1 only for a screen that could not
+be reached.
+"""
+
+import argparse
+import base64
+import contextlib
+import functools
+import html
+import http.server
+import io
+import itertools
+import json
+import multiprocessing
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+from collections.abc import Callable, Iterator
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from PIL import Image, ImageChops
+from playwright.sync_api import Browser, BrowserContext, Page, Route, sync_playwright
+from playwright.sync_api import Error as BrowserError
+
+from tools.look_screens import SCREENS, SIZES, THEMES, Screen
+from tools.serve_auth_local import SpaHTTPServer
+
+ROOT = Path(__file__).resolve().parent.parent
+PLAYER = ROOT / "tests" / "fixtures" / "mock_youtube_player.js"
+ENGINES = ("chromium", "firefox", "webkit")
+REACH_WITHIN_MS = 20_000
+
+Pictures = dict[str, bytes]
+Box = tuple[int, int, int, int]
+
+
+@dataclass(frozen=True)
+class Change:
+    screen: str
+    size: str
+    theme: str
+    before: bytes | None
+    after: bytes | None
+
+    @property
+    def where(self) -> str:
+        return f"{self.size}, {self.theme}"
+
+    @property
+    def only_one(self) -> str:
+        """What to call a picture the other side has not."""
+        return "new" if self.before is None else "gone" if self.after is None else ""
+
+
+@dataclass
+class Look:
+    engine: str
+    pictures: int = 0
+    changes: list[Change] = field(default_factory=list)
+    failures: list[str] = field(default_factory=list)
+
+    @property
+    def verdict(self) -> str:
+        missed = f"{len(self.failures)} screens not reached, " if self.failures else ""
+        return f"{missed}{len(self.changes)} of {self.pictures} pictures differ"
+
+    def by_screen(self) -> dict[str, list[Change]]:
+        screens: dict[str, list[Change]] = {}
+        for change in self.changes:
+            screens.setdefault(change.screen, []).append(change)
+        return screens
+
+
+# ----- What counts as a difference -----
+
+# Chromium draws one and the same round corner now this way, now that: up to 2
+# levels of 255 apart, in up to 43 pixels of a picture.
+FAINT = 2
+FEW = 100
+
+
+def _pair(before: bytes, after: bytes) -> tuple[Image.Image, Image.Image]:
+    """Both as wide and as high as the larger, the rest of each transparent."""
+    images = [Image.open(io.BytesIO(png)).convert("RGBA") for png in (before, after)]
+    size = (max(i.width for i in images), max(i.height for i in images))
+    one, two = (Image.new("RGBA", size) for _ in images)
+    one.paste(images[0])
+    two.paste(images[1])
+    return one, two
+
+
+def _levels(one: Image.Image, two: Image.Image) -> Image.Image:
+    """How far apart they are at every pixel, in the colour that is furthest."""
+    return functools.reduce(ImageChops.lighter, ImageChops.difference(one, two).split())
+
+
+def difference(before: bytes, after: bytes) -> tuple[int, Box] | None:
+    """How many pixels differ and the box around them."""
+    levels = _levels(*_pair(before, after))
+    pixels = sum(levels.histogram()[1:])
+    if pixels < FEW and levels.getextrema()[1] <= FAINT:
+        return None
+    return pixels, levels.getbbox()
+
+
+def _apart(before: Pictures, after: Pictures) -> list[tuple[str, bytes | None, bytes | None]]:
+    names = dict.fromkeys([*before, *after])
+    pairs = ((name, before.get(name), after.get(name)) for name in names)
+    return [(name, a, b) for name, a, b in pairs if a is None or b is None or (a != b and difference(a, b))]
+
+
+def settled(look: Callable[[], tuple[Pictures, Pictures]]) -> list[tuple[str, bytes | None, bytes | None]]:
+    """What differs both times it is looked at. Seen once, it is the browser's
+    own: a frame caught on its way."""
+    once = {name for name, _, _ in _apart(*look())}
+    return [found for found in _apart(*look()) if found[0] in once] if once else []
+
+
+# ----- The world outside the page -----
+
+
+def _git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout
+
+
+def _json(value, status: int = 200) -> tuple[int, str, bytes]:
+    return status, "application/json", json.dumps(value).encode()
+
+
+class GitHub:
+    """What GitHub would answer about the checkout's own commit."""
+
+    STATUSES = ("pending", "ready-for-review", "in-progress", "in-review", "approved")
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.commit, self.date = _git(root, "show", "-s", "--format=%H %cI", "HEAD").split()
+        self.tree = []
+        for row in filter(None, _git(root, "ls-tree", "-r", "-z", "HEAD").split("\0")):
+            about, path = row.split("\t", 1)
+            mode, kind, sha = about.split()
+            self.tree.append({"path": path, "mode": mode, "type": kind, "sha": sha})
+        self.files = {entry["path"] for entry in self.tree}
+
+    def _reviews(self) -> dict:
+        talks = sorted(
+            path.split("/")[1] for path in self.files if path.count("/") == 2 and path.endswith("/meta.yaml")
+        )
+        statuses = itertools.cycle(self.STATUSES)
+        return {
+            talk: {"status": status, "reviewer": "reviewer" if status.startswith("in-") else None, "issue_number": n}
+            for n, (talk, status) in enumerate(zip(talks, statuses, strict=False), 1)
+        }
+
+    def _file(self, path: str) -> tuple[int, str, bytes]:
+        if path == "review-status.json":
+            return _json({"version": 1, "talks": self._reviews()})
+        if path not in self.files:
+            return 404, "text/plain", b"404: Not Found"
+        return 200, "text/plain; charset=utf-8", (self.root / path).read_bytes()
+
+    def answer(self, url: str, sent: dict | None = None) -> tuple[int, str, bytes]:
+        parts = urlsplit(url)
+        path = unquote(parts.path)
+        if parts.hostname == "raw.githubusercontent.com":
+            _, _owner, _name, _ref, file = path.split("/", 4)
+            return self._file(file)
+        if path == "/graphql":
+            asked = {alias: str(value).partition(":")[2] for alias, value in (sent or {}).get("variables", {}).items()}
+            blobs = {
+                alias: {"text": (self.root / file).read_text(encoding="utf-8"), "isTruncated": False}
+                for alias, file in asked.items()
+                if file in self.files
+            }
+            return _json({"data": {"repository": blobs}})
+        if path == "/user":
+            return _json({"login": "tester", "id": 42, "avatar_url": "icon.png"})
+        if path == "/repos/owner/name":
+            return _json({"permissions": {"push": True, "pull": True}})
+        if "/git/trees/" in path:
+            return _json({"sha": self.commit, "tree": self.tree})
+        if "/git/commits/" in path:
+            return _json({"sha": self.commit, "committer": {"date": self.date}})
+        if path.endswith(("/issues", "/pulls", "/branches")):
+            return _json([])
+        if path.endswith("/runs"):
+            return _json({"workflow_runs": []})
+        return _json({"message": "Not Found"}, 404)
+
+
+def _outside(github: GitHub, route: Route) -> None:
+    """Nothing the page asks for leaves this machine."""
+    request = route.request
+    url = urlsplit(request.url)
+    if url.hostname in ("api.github.com", "raw.githubusercontent.com"):
+        status, kind, body = github.answer(request.url, request.post_data_json)
+        route.fulfill(status=status, content_type=kind, body=body)
+    elif url.hostname == "www.youtube.com" and url.path == "/iframe_api":
+        route.fulfill(content_type="application/javascript", body=PLAYER.read_text(encoding="utf-8"))
+    elif url.hostname == "www.youtube.com" and url.path == "/oembed":
+        route.fulfill(content_type="application/json", body='{"width": 200, "height": 150, "title": "A talk"}')
+    else:
+        route.abort()
+
+
+@contextlib.contextmanager
+def served(site: Path) -> Iterator[str]:
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+    class Server(SpaHTTPServer):
+        def handle_error(self, *_request):
+            """Not reported: a browser drops the connections it no longer needs."""
+
+    server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+# ----- Taking the pictures -----
+
+STILL = {"animations": "disabled", "caret": "hide"}
+# Half a pixel lower and all of a section's text is drawn another way, so a line
+# added above it would change its picture. Each is shot in the page's corner, over
+# all the rest, with the margin some of what it shows reaches into. The page is
+# made to reach as far: past its end a picture is black.
+IN_THE_CORNER = """(part) => {
+  const margin = 24;
+  const { width, height } = part.getBoundingClientRect();
+  document.documentElement.style.minHeight = `${height + 2 * margin}px`;
+  Object.assign(part.style, { position: 'absolute', top: 0, left: 0, width: `${width}px`,
+    background: 'var(--bg)', boxShadow: `0 0 0 ${margin}px var(--bg)` });
+  const { left, top } = part.getBoundingClientRect();
+  Object.assign(part.style, { top: `${margin - top}px`, left: `${margin - left}px` });
+  for (let at = part; at !== document.body; at = at.parentElement) at.style.zIndex = 2147483647;
+  return { x: 0, y: 0, width: Math.floor(width) + 2 * margin, height: Math.floor(height) + 2 * margin };
+}"""
+# Without these waits two shots of one and the same screen differ: in WebKit by a
+# font or a picture still on its way, in Firefox by a pixel up or down in what
+# lies under a dialog still fading in.
+SETTLED = """() => document.fonts.ready
+  .then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))))
+  .then(() => Promise.all(document.getAnimations()
+    .filter((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity)
+    .map((a) => a.finished.catch(() => {}))))
+  .then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))))"""
+SIGNED_IN = """localStorage.setItem('sy_gh_token', 'token');
+  localStorage.setItem('sy_gh_user', JSON.stringify({ login: 'tester', avatar_url: 'icon.png', id: 42 }));"""
+
+
+def _context(browser: Browser, github: GitHub, size: str, theme: str) -> BrowserContext:
+    options = dict(SIZES[size])
+    if browser.browser_type.name == "firefox":
+        # It has no phone to be; the size and the touch are what the styles ask about.
+        options.pop("is_mobile", None)
+    context = browser.new_context(
+        service_workers="block", locale="uk-UA", timezone_id="UTC", color_scheme=theme, **options
+    )
+    context.set_default_timeout(REACH_WITHIN_MS)
+    context.route(lambda url: urlsplit(url).hostname != "127.0.0.1", functools.partial(_outside, github))
+    return context
+
+
+def shoot(browser: Browser, github: GitHub, base: str, screen: Screen, size: str, theme: str) -> Pictures:
+    with contextlib.closing(_context(browser, github, size, theme)) as context:
+        page = context.new_page()
+        page.clock.set_fixed_time(github.date)
+        page.add_init_script("localStorage.setItem('sy_lang', 'uk');" + (SIGNED_IN if screen.signed_in else ""))
+        address = f"index.html?repo=owner/name{screen.address}" if screen.address else "styleguide.html"
+        # The add form asks before it takes data from a page that is not amruta's.
+        page.goto(f"{base}/{address}", wait_until="networkidle", referer="https://www.amruta.org/")
+        screen.reach(page)
+        page.wait_for_function(SETTLED)
+        return _pictures(page, screen)
+
+
+def _pictures(page: Page, screen: Screen) -> Pictures:
+    if not screen.each:
+        return {screen.name: page.screenshot(**STILL)}
+    pictures = {}
+    for part in page.locator(screen.each).all():
+        name = f"{screen.name}: {part.get_attribute('id')}"
+        pictures[name] = page.screenshot(**STILL, full_page=True, clip=part.evaluate(IN_THE_CORNER))
+        # Left in the corner, it now and then shows through the next one: Chromium
+        # takes the picture of a tall section before it has drawn all of it.
+        part.evaluate("(part) => { part.style.display = 'none'; }")
+    return pictures
+
+
+@dataclass(frozen=True)
+class Job:
+    """One browser's share: every screen at one size in one theme."""
+
+    engine: str
+    size: str
+    theme: str
+    before: Path
+    after: Path
+    content: Path
+    screens: tuple[str, ...]
+
+
+def _run(job: Job) -> Look:
+    look = Look(job.engine)
+    github = GitHub(job.content)
+    with served(job.before) as before, served(job.after) as after, sync_playwright() as playwright:
+        browser = getattr(playwright, job.engine).launch()
+        for screen in (screen for screen in SCREENS if screen.name in job.screens):
+            side = functools.partial(shoot, browser, github, screen=screen, size=job.size, theme=job.theme)
+            seen: set[str] = set()
+
+            def both(side=side, seen=seen) -> tuple[Pictures, Pictures]:
+                now = side(base=after)
+                was = _before(side, before)
+                seen.update(was, now)
+                return was, now
+
+            try:
+                found = settled(both)
+            except BrowserError as error:
+                look.failures.append(f"{screen.name}, {job.size}, {job.theme}: {str(error).splitlines()[0]}")
+                continue
+            look.pictures += len(seen)
+            look.changes += [Change(name, job.size, job.theme, a, b) for name, a, b in found]
+        browser.close()
+    return look
+
+
+def _before(side: Callable[..., Pictures], base: str) -> Pictures:
+    try:
+        return side(base=base)
+    except BrowserError:
+        # The screen is one the change adds: there was nothing to reach.
+        return {}
+
+
+def compare(before: Path, after: Path, content: Path, engine: str, screens, workers: int, sizes=SIZES, themes=THEMES):
+    jobs = [
+        Job(engine, size, theme, before, after, content, tuple(screens))
+        for theme, size in itertools.product(themes, sizes)
+    ]
+    whole = Look(engine)
+    with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+        for part in pool.map(_run, jobs):
+            whole.pictures += part.pictures
+            whole.changes += part.changes
+            whole.failures += part.failures
+    return whole
+
+
+# ----- What a person reads -----
+
+MARGIN = 48
+# Pixels. Of a longer picture the page shows this much, which is more than anyone
+# reads; WebP itself ends at 16383.
+TALLEST = 4000
+# With pictures of every change, one that touches all the screens made a page of
+# 144 MB. The rest are named.
+MOST_SHOWN = 100
+CHANGED_COLOUR = (220, 0, 60)
+STYLE = """
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; background: #f4f4f2; color: #222; }
+  h2 { margin: 32px 0 8px; }
+  details { margin: 8px 0; background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; }
+  div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+  figure { margin: 0; }
+  img { max-width: 100%; border: 1px solid #ddd; }
+  li { color: #a00; }
+"""
+
+
+def _figure(image: Image.Image, caption: str) -> str:
+    if image.height > TALLEST:
+        image = image.crop((0, 0, image.width, TALLEST))
+        caption += f", its first {TALLEST} pixels"
+    out = io.BytesIO()
+    image.convert("RGB").save(out, "WEBP", quality=90)
+    data = base64.b64encode(out.getvalue()).decode()
+    return (
+        f'<figure><img alt="{caption}" src="data:image/webp;base64,{data}"><figcaption>{caption}</figcaption></figure>'
+    )
+
+
+def _described(change: Change) -> tuple[str, str]:
+    """What the change's line says, and its pictures."""
+    if change.only_one:
+        return change.only_one, _figure(Image.open(io.BytesIO(change.after or change.before)), change.only_one)
+    pixels, (left, top, right, bottom) = difference(change.before, change.after)
+    before, after = _pair(change.before, change.after)
+    where = Image.blend(after.convert("RGB"), Image.new("RGB", after.size, "white"), 0.7)
+    where.paste(CHANGED_COLOUR, mask=_levels(before, after).point(lambda level: 255 if level else 0))
+    around = (
+        max(0, left - MARGIN),
+        max(0, top - MARGIN),
+        min(after.width, right + MARGIN),
+        min(after.height, bottom + MARGIN),
+    )
+    shown = ((before, "before"), (after, "after"), (where, "where"))
+    return f"{pixels} pixels", "".join(_figure(image.crop(around), caption) for image, caption in shown)
+
+
+def _shown(look: Look) -> set[Change]:
+    """The first change of every screen, then the second of every one, and so on."""
+    rounds = itertools.zip_longest(*look.by_screen().values())
+    return set(itertools.islice(filter(None, itertools.chain.from_iterable(rounds)), MOST_SHOWN))
+
+
+def write_report(look: Look, path: Path, before: str, after: str) -> None:
+    parts = []
+    shown = _shown(look)
+    for screen, changes in look.by_screen().items():
+        parts.append(f"<h2>{html.escape(screen)}</h2>")
+        for change in changes:
+            if change not in shown:
+                parts.append(f"<p>{change.where}</p>")
+                continue
+            said, pictures = _described(change)
+            opened = " open" if change is changes[0] else ""
+            parts.append(f"<details{opened}><summary>{change.where}: {said}</summary><div>{pictures}</div></details>")
+    failures = "".join(f"<li>{html.escape(failure)}</li>" for failure in look.failures)
+    path.write_text(
+        f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{look.verdict}</title><style>{STYLE}</style></head>
+<body><h1>{look.verdict}</h1>
+<p>In {look.engine}. Before: <code>{html.escape(before)}</code>. After: <code>{html.escape(after)}</code>.</p>
+<ul>{failures}</ul>
+{"".join(parts)}
+</body></html>
+""",
+        encoding="utf-8",
+    )
+
+
+def summary(look: Look) -> str:
+    """The same, as Markdown and without the pictures. The first line stands on
+    its own: look-compare.yml puts it into the pull request's list of checks."""
+    lines = [f"{look.engine}: {look.verdict}", "", *(f"- {failure}" for failure in look.failures)]
+    if look.changes:
+        lines += ["", "| Screen | Where |", "| --- | --- |"]
+    for screen, changes in look.by_screen().items():
+        places = (f"{change.where} ({change.only_one})" if change.only_one else change.where for change in changes)
+        lines.append(f"| {screen} | {'; '.join(places)} |")
+    return "\n".join(lines) + "\n"
+
+
+# ----- The two sides -----
+
+
+def site_at(root: Path, ref: str, into: Path) -> Path:
+    archive = subprocess.run(["git", "archive", ref, "site"], cwd=root, check=True, capture_output=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+        files.extractall(into, filter="data")
+    return into / "site"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--before", metavar="REF", help="default: where the branch left origin/main")
+    parser.add_argument("--after", metavar="REF", help="default: the working tree")
+    parser.add_argument("--engine", choices=ENGINES, default="chromium")
+    parser.add_argument("--screen", metavar="TEXT", default="", help="only the screens with TEXT in their name")
+    parser.add_argument("--page", type=Path, metavar="FILE", help="where the page goes (default: a temporary folder)")
+    parser.add_argument("--workers", type=int, default=4, metavar="N")
+    args = parser.parse_args(argv)
+    screens = [screen.name for screen in SCREENS if args.screen in screen.name]
+    if not screens:
+        parser.error(f"no screen has {args.screen!r} in its name: {', '.join(screen.name for screen in SCREENS)}")
+
+    page = args.page or Path(tempfile.gettempdir()) / f"look-{args.engine}.html"
+    before = args.before or _git(ROOT, "merge-base", args.after or "HEAD", "origin/main").strip()
+    with tempfile.TemporaryDirectory() as folder:
+        was = site_at(ROOT, before, Path(folder, "before"))
+        now = site_at(ROOT, args.after, Path(folder, "after")) if args.after else ROOT / "site"
+        look = compare(was, now, ROOT, args.engine, screens, args.workers)
+    write_report(look, page, before, args.after or "the working tree")
+    print(summary(look))
+    print(page)
+    return 1 if look.failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

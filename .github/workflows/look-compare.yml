@@ -1,0 +1,100 @@
+name: Look (advisory)
+
+# Every screen of the SPA, shot as it was before a pull request and as it is
+# with it (tools/look_compare.py), so that a change meant to leave a screen
+# alone can be seen to. A difference is what most changes under site/ are for:
+# it is shown, and nothing here fails for one or holds up a merge
+# (tests/test_look_compare_workflow.py).
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'tools/look_*.py'
+      - '.github/workflows/look-compare.yml'
+
+concurrency:
+  group: look-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    outputs:
+      chromium: ${{ steps.say.outputs.chromium }}
+      firefox: ${{ steps.say.outputs.firefox }}
+      webkit: ${{ steps.say.outputs.webkit }}
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      # The merge commit and its parents: the first is what the pull request
+      # would be merged into.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Compute venv cache key parts
+        id: venv-key
+        run: |
+          echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+          echo "py=$(python -c 'import sys; print(sys.version.split()[0])')" >> "$GITHUB_OUTPUT"
+      - name: Cache virtualenv
+        id: venv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ steps.venv-key.outputs.py }}-${{ steps.venv-key.outputs.week }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+      - if: steps.venv.outputs.cache-hit != 'true'
+        run: python -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+      - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - run: .github/scripts/apt-retry.sh playwright install ${{ matrix.engine }} ${{ matrix.engine == 'chromium' && '--only-shell' || '' }} --with-deps
+      - name: Shoot every screen before and after
+        shell: bash
+        run: python -m tools.look_compare --before 'HEAD^1' --engine "$ENGINE" --page "look-$ENGINE.html" | tee look.md
+      - name: Keep the page
+        id: page
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: look-${{ matrix.engine }}.html
+          # One file, which the browser opens from the run without unpacking.
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Say what differs
+        id: say
+        if: always()
+        env:
+          PAGE: ${{ steps.page.outputs.artifact-url }}
+        run: |
+          said=$(head -n 1 look.md)
+          said=${said:-$ENGINE: the comparison broke off}
+          echo "$ENGINE=${said/ pictures/}" >> "$GITHUB_OUTPUT"
+          { cat look.md; echo; echo "${PAGE:+[Side by side]($PAGE)}"; } >> "$GITHUB_STEP_SUMMARY"
+
+  # The answer in the pull request's own list of checks. A job of its own:
+  # `compare` runs the pull request's code, so it gets no token that can write.
+  say:
+    needs: compare
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          SAID: ${{ needs.compare.outputs.chromium }}; ${{ needs.compare.outputs.firefox }}; ${{ needs.compare.outputs.webkit }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # GitHub refuses a description over 140 characters.
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=look -f "description=${SAID:0:140}" -f "target_url=$RUN"

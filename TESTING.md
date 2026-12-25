@@ -78,6 +78,15 @@ suite alone does not prove the app renders. Open it with
 injects the auth hooks, and only port 8000 can complete a sign-in (see
 CLAUDE.md "Local Setup").
 
+### Did the look change?
+
+`python -m tools.look_compare` shoots every screen of the SPA before your change
+and after it and prints which pictures differ; `look-compare.yml` does the same
+on a pull request, in all three engines. Not a test: it passes whatever it
+finds, and only says where to look. `tests/test_look_compare_e2e.py` holds that
+every screen can still be reached, so a change that moves a button the tool
+presses fails there and is answered in `tools/look_screens.py`.
+
 ### Source guards read the page and its scripts
 
 A guard that says something about the app's JavaScript as a whole — "no

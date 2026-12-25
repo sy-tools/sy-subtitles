@@ -72,6 +72,7 @@ kept in lockstep with `.github/workflows/` by `tests/test_claude_md_lockstep.py`
 - `talk-operator.yml` — operator issue lifecycle: QA, Amruta package, delivery record
 - `wordlist-refresh.yml` — rebuild the typo-hint wordlist on `main` after talks land
 - `webkit-macos.yml` — the phone and desktop browser tests in WebKit on macOS, nightly and advisory (never a PR check)
+- `look-compare.yml` — every SPA screen before and after a pull request, side by side; advisory
 <!-- workflow-index:end -->
 
 `ci.yml`'s **`gate`** job is the ONE required check on `main`. It is always
@@ -364,6 +365,11 @@ that live nowhere else.
   other. What a link carries and why: `ARCHITECTURE.md` "Share links".
 - `serve_auth_local` — serve the SPA locally with the auth hooks injected; see
   "Local Setup" above.
+- `look_compare` — shoots every screen of the SPA before a change and after it,
+  in both themes and four sizes, and lays what differs side by side on one
+  page: the check behind "this does not change the look". No picture is kept
+  in the repo; both sides are shot on the spot. A new screen gets its line in
+  `tools/look_screens.py`.
 
 **Finalization (operator, delivery to Amruta)**
 - `roles` — who the operator is, and who may spend Claude tokens (`llm:
