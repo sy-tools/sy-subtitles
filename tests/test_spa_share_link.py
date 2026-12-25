@@ -246,6 +246,17 @@ def test_a_copy_that_does_not_get_through_is_passed_over(server, page):  # noqa:
 
 
 @YT
+def test_a_copy_that_never_comes_is_given_up(server, page):  # noqa: F811
+    page.route(f"**/shared/{TOKEN}.uk.json", lambda route: None)
+    page.clock.install()
+    with page.expect_request("**/shared/*.json"):
+        page.goto(f"{server}/index.html#/s/{TOKEN}")
+    page.clock.fast_forward(8_000)
+    page.wait_for_function("() => ((previewState || {}).subtitles || []).length")
+    assert page.evaluate("previewState.subtitles[0].text") == "Перший субтитр"
+
+
+@YT
 def test_a_branch_is_never_answered_with_the_deployed_copy(server, page):  # noqa: F811
     _deployed_copy(page, json.dumps(COPY))
     _route_trees(page, {"feat/x": dict(MOCK_TREE, sha="f" * 40), "main": MOCK_TREE})
