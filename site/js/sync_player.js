@@ -17,8 +17,8 @@
 //     replaces it, since the per-side filter is cached on its identity.
 //   manifestTalks() — the manifest's talks, or null before it has loaded.
 //   markSpoken(ms) — marks the words being said at that time in the grid, or
-//     takes the mark off for null. Returns the Range of them in the translation,
-//     or null where it has none.
+//     takes the mark off for null. Returns the Range of the translation's words
+//     the voice is at, in a silence the last ones it said, or null for none.
 //   t(key) — the i18n message for a key.
 //   showToast(message) — takes that message.
 //   createVideoPlayer(iframe, source), attachPoster(container, player, source,
@@ -52,9 +52,15 @@ function createSyncPlayer(deps) {
     return win.innerWidth <= 768 ? BAR_MIN_MOBILE_VH : BAR_MIN_DESKTOP_VH;
   }
   // > max smooth-scroll animation duration so trailing scroll events don't
-  // fool onWindowScroll into pausing Follow on its own auto-scroll.
-  var SCROLL_GUARD_MS = 1000;
+  // fool onWindowScroll into pausing Follow on its own auto-scroll. A long one
+  // takes 1.5s in Chromium and 1s in Firefox; the browsers that tell of no
+  // scrollend are older Safaris, which take 0.2s over any.
+  var SCROLL_GUARD_MS = 'onscrollend' in win ? 2500 : 1000;
   var SEEK_STEP_MS = 5000;
+  // How far into the recording the old time goes on being told after a seek, at
+  // most. While the video buffers it stands still, and by the clock that lasts
+  // over a second and a half.
+  var SEEK_LANDS_WITHIN_MS = 1000;
 
   function videoLib() {
     if (typeof module !== 'undefined' && module.exports) return require('./video_player');
@@ -66,6 +72,8 @@ function createSyncPlayer(deps) {
       open: false, followPaused: false,
       lastTime: 0, currentIdx: null, currentEnIdx: null,
       player: null, isAutoScrolling: false, isResizing: false, isShowing: false,
+      // {fromMs, toMs} of a seek until the player tells of it.
+      seek: null,
       talkId: talkId, videoSlug: videoSlug,
       // null = the CSS default until the first drag.
       barHeightVh: null,
@@ -421,6 +429,7 @@ function createSyncPlayer(deps) {
   function resumeFollow() {
     if (!state) return;
     state.followPaused = false;
+    if (isSeeking()) return;
     if (state.currentIdx != null && state.currentIdx >= 0) {
       var row = filteredRows('uk')[state.currentIdx];
       if (row && row.uk) {
@@ -464,6 +473,7 @@ function createSyncPlayer(deps) {
   function onTimeUpdate(data) {
     if (!state) return;
     state.lastTime = Math.round((data && data.seconds || 0) * 1000);
+    if (isSeeking()) return;
     var said = markSpokenNow();
     var ukIdx = binarySearchByMs(filteredRows('uk'), state.lastTime, 'uk');
     if (ukIdx !== state.currentIdx) highlightUkRow(ukIdx, said);
@@ -471,6 +481,15 @@ function createSyncPlayer(deps) {
     var enIdx = binarySearchByMs(filteredRows('en'), state.lastTime, 'en');
     if (enIdx !== state.currentEnIdx) highlightEnRow(enIdx);
     throttledPersist();
+  }
+
+  // The player goes on telling the old time until a seek has landed, and what is
+  // said then is what the viewer has just left.
+  function isSeeking() {
+    var seek = state.seek;
+    var goesOnFrom = function(ms) { return state.lastTime >= ms && state.lastTime < ms + SEEK_LANDS_WITHIN_MS; };
+    if (seek && (!goesOnFrom(seek.fromMs) || goesOnFrom(seek.toMs))) state.seek = null;
+    return state.seek !== null;
   }
 
   function highlightUkRow(idx, said) {
@@ -520,28 +539,34 @@ function createSyncPlayer(deps) {
     if (state.followPaused || state.isAutoScrolling) return;
     var room = roomUnderBar();
     var rect = said.getBoundingClientRect();
-    if (rect.top >= room.top && rect.bottom <= room.top + room.height) return;
-    // Words taller than the room stick out of it wherever they are. A scroll
-    // that moves nothing ends in no scrollend, and its guard would take the
-    // viewer's own scroll for this one, over and over.
-    if (Math.abs(scrollTargetFor(rect, room) - win.scrollY) < 1) return;
-    scrollIntoRoom(said);
+    if (rect.top < room.top || rect.bottom > room.top + room.height) scrollIntoRoom(said);
   }
 
-  // Not scrollIntoView({block:'center'}): that centers in the whole viewport
-  // and leaves the row behind the sticky bars. An ABSOLUTE target is idempotent
-  // across mid-animation re-entries.
-  function scrollTargetFor(rect, room) {
-    return Math.max(0, rect.top + rect.height / 2 + win.scrollY - (room.top + room.height / 2));
+  // Where the page stops when it is sent to `y`.
+  function withinPage(y) {
+    return Math.max(0, Math.min(y, doc.documentElement.scrollHeight - win.innerHeight));
   }
 
   // `el` is a cell, or a Range of words in one.
   function scrollIntoRoom(el) {
+    // A hidden tab may put a smooth scroll off until it is looked at again, long
+    // after the guard. The next words said take the page to them then.
+    if (doc.hidden) return;
+    // Not scrollIntoView({block:'center'}): that centers in the whole viewport
+    // and leaves the row behind the sticky bars. An ABSOLUTE target is
+    // idempotent across mid-animation re-entries.
+    var room = roomUnderBar();
+    var rect = el.getBoundingClientRect();
+    var target = rect.top + rect.height / 2 + win.scrollY - (room.top + room.height / 2);
+    // A scroll that moves nothing ends in no scrollend, and its guard would
+    // take the viewer's own scroll for this one.
+    if (!state.isAutoScrolling && Math.abs(withinPage(target) - win.scrollY) < 1) return;
     // So onWindowScroll doesn't misread auto-scroll as user intent.
     state.isAutoScrolling = true;
-    var targetScrollY = scrollTargetFor(el.getBoundingClientRect(), roomUnderBar());
-    try { win.scrollTo({ top: targetScrollY, behavior: 'smooth' }); }
-    catch (e) { win.scrollTo(0, targetScrollY); }
+    var from = win.scrollY;
+    var isThere = function() { return Math.abs(win.scrollY - withinPage(target)) <= 2; };
+    try { win.scrollTo({ top: withinPage(target), behavior: 'smooth' }); }
+    catch (e) { win.scrollTo(0, withinPage(target)); }
     // scrollend releases the guard exactly; the timeout covers browsers
     // without it and an animation interrupted before it fires. A row reached
     // while the last scroll is still guarded takes the guard over: the older
@@ -550,10 +575,16 @@ function createSyncPlayer(deps) {
     releaseScrollGuard();
     var clearGuard = function() {
       releaseScrollGuard();
-      if (state) state.isAutoScrolling = false;
+      if (!state) return;
+      state.isAutoScrolling = false;
+      // Whoever scrolled the page elsewhere meanwhile is still at it, and the
+      // next words said would pull it back.
+      if (!isThere()) pauseFollow();
     };
-    win.addEventListener('scrollend', clearGuard, { once: true });
-    scrollGuard = { end: clearGuard, timer: win.setTimeout(clearGuard, SCROLL_GUARD_MS) };
+    // An end told before the page has moved is that of the scroll before this one.
+    var onEnd = function() { if (win.scrollY !== from || isThere()) clearGuard(); };
+    win.addEventListener('scrollend', onEnd);
+    scrollGuard = { end: onEnd, timer: win.setTimeout(clearGuard, SCROLL_GUARD_MS) };
   }
 
   function releaseScrollGuard() {
@@ -572,6 +603,7 @@ function createSyncPlayer(deps) {
     // Not resumeFollow(): the next timeupdate scrolls to the new row, and
     // scrolling the OLD row here would flash.
     state.followPaused = false;
+    state.seek = { fromMs: state.lastTime, toMs: ms };
     var p = state.player;
     p.setCurrentTime(ms / 1000).catch(function(e) {
       console.warn('[SyncPlayer] seekTo failed:', ms, e);

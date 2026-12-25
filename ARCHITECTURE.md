@@ -950,9 +950,8 @@ the undo stack, or the text the edit store saves.
 ### The words being said
 
 With a video open over the transcript review, the subtitle block being said is
-marked where it stands in both columns, inside the paragraph that has the
-`current` edge: a paragraph runs for minutes, and its edge alone leaves the
-place in it to be found by ear.
+marked where it stands in both columns. The `current` edge names the paragraph
+only, and a quarter of them run for over a minute.
 
 The subtitles are cut out of the transcript, so a block's text is a verbatim run
 of it, and `placeSubtitles` (`site/js/paragraph_timing.js`) finds it by the same
@@ -965,9 +964,13 @@ mark nothing.
 
 The place is looked up in the text the cells hold at that moment, not in the
 files, so edits, reverts and a redrawn grid need no bookkeeping. The mark is
-painted the way the typo hints are, and under them. In a paragraph taller than
-the room under the video, Follow keeps the marked words in sight, not the
-middle of the paragraph.
+painted the way the typo hints are, and under them.
+
+In a paragraph taller than the room under the video, Follow keeps the words the
+voice is at in sight, in a silence the last ones it said, not the middle of the
+paragraph. That makes it scroll far more often than once a paragraph, so it has
+to let go for good when the viewer scrolls, during a scroll of its own as well:
+a page that did not stop where it was sent is in the viewer's hands.
 
 ### Video tutorials
 

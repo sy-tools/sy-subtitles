@@ -286,17 +286,21 @@
   // nobody is saying it, however long the music or the silence before the next.
   var TRAIL_MS = 2000;
 
-  // The index of the block being said at `ms`, or -1.
-  function spokenBlockAt(srtBlocks, ms) {
+  // Where the voice is at `ms`, by the places of placeSubtitles(): that of the
+  // last block begun that has one, and whether the voice is saying it now.
+  function voiceAt(srtBlocks, places, ms) {
     var next = srtBlocks.findIndex(function(block) { return block.startMs > ms; });
     var last = (next === -1 ? srtBlocks.length : next) - 1;
-    return last !== -1 && ms < srtBlocks[last].endMs + TRAIL_MS ? last : -1;
+    var placed = last;
+    while (placed >= 0 && !places[placed].length) placed--;
+    if (placed < 0) return { place: [], speaking: false };
+    return { place: places[placed], speaking: placed === last && ms < srtBlocks[last].endMs + TRAIL_MS };
   }
 
   var api = {
     matchParagraphsToSrt: matchParagraphsToSrt,
     placeSubtitles: placeSubtitles,
-    spokenBlockAt: spokenBlockAt,
+    voiceAt: voiceAt,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.keys(api).forEach(function (name) { root[name] = api[name]; });

@@ -4708,9 +4708,10 @@ if (spokenMark) {
   CSS.highlights.set('sy-spoken', spokenMark);
 }
 
-// A column's cells and its subtitles; answers with the Ranges of what is being
-// said in it at `ms`. The places are looked up in the text the cells hold now:
-// an edit moves whatever follows it, and a redrawn grid has other nodes.
+// A column's cells and its subtitles; answers with the Ranges of the words the
+// voice is at, and whether it is saying them at `ms`. The places are looked up
+// in the text the cells hold now: an edit moves whatever follows it, and a
+// redrawn grid has other nodes.
 function spokenColumn(selector, blocks) {
   var texts = [];
   var places = [];
@@ -4721,9 +4722,11 @@ function spokenColumn(selector, blocks) {
       texts = now;
       places = placeSubtitles(texts, blocks);
     }
-    return (places[spokenBlockAt(blocks, ms)] || []).map(function(span) {
-      return textRange(fields[span.para], span.from, span.to);
-    });
+    var voice = voiceAt(blocks, places, ms);
+    return {
+      speaking: voice.speaking,
+      ranges: voice.place.map(function(span) { return textRange(fields[span.para], span.from, span.to); }),
+    };
   };
 }
 
@@ -4742,16 +4745,19 @@ function loadSpokenSource(talk, videoSlug, loadToken) {
 }
 
 // js/sync_player.js calls this with the player's time, or with null once there
-// is nothing to mark. Returns the last of the translation's Ranges: a block that
-// runs into the next paragraph is followed there.
+// is nothing to mark. Returns the Range of the translation's words the voice is
+// at, of a block that runs into the next paragraph the words there. In a silence
+// they stay unmarked, and are where the page goes back to.
 function markSpoken(ms) {
   var columns = (ms !== null && reviewState.mode === 'transcript' && reviewState.spoken) || {};
-  var uk = columns.uk ? columns.uk(ms) : [];
+  var uk = columns.uk && columns.uk(ms);
   if (spokenMark) {
     spokenMark.clear();
-    uk.concat(columns.en ? columns.en(ms) : []).forEach(function(range) { spokenMark.add(range); });
+    [uk, columns.en && columns.en(ms)].forEach(function(voice) {
+      if (voice && voice.speaking) voice.ranges.forEach(function(range) { spokenMark.add(range); });
+    });
   }
-  return uk[uk.length - 1] || null;
+  return (uk && uk.ranges[uk.ranges.length - 1]) || null;
 }
 
 // --- Findings mode (js/source_check_findings.js) ----------------------------

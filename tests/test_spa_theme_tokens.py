@@ -69,7 +69,7 @@ DARK = {
     "--cell-edit-bg": "#1F2A1C",
     "--cell-edited-bg": "#2A2518",
     "--mark-bg": "rgba(227, 151, 112, 0.14)",
-    "--spoken-bg": "rgba(227, 151, 112, 0.17)",
+    "--spoken-bg": "rgba(227, 151, 112, 0.22)",
     "--primary-bg": "#223020",
     "--issue-bg": "#2E241A",
     "--danger-bg": "#2E1F1A",

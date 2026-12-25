@@ -8,7 +8,11 @@ tell what is painted: no element carries the mark.
 
 from __future__ import annotations
 
+import io
+import time
+
 import pytest
+from PIL import Image
 
 from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     goto_spa,
@@ -47,12 +51,12 @@ def _serve(page, path, body):  # noqa: F811
     return asked
 
 
-def _open_review(page, server, uk=UK, en=EN, uk_blocks=UK_BLOCKS, en_blocks=EN_BLOCKS):  # noqa: F811
+def _open_review(page, server, uk=UK, en=EN, uk_blocks=UK_BLOCKS, en_blocks=EN_BLOCKS, query=""):  # noqa: F811
     _serve(page, "transcript_uk.txt", "Мова промови: англійська\n\n" + "\n\n".join(uk) + "\n")
     _serve(page, "transcript_en.txt", "Language: English\n\n" + "\n\n".join(en) + "\n")
     _serve(page, "final/uk.srt", _srt(uk_blocks))
     asked = _serve(page, "source/en.srt", _srt(en_blocks))
-    goto_spa(page, server, f"#/review/{TALK}")
+    goto_spa(page, server, f"#/review/{TALK}{query}")
     page.wait_for_selector(".cell.uk .cell-text", timeout=10000)
     return asked
 
@@ -179,6 +183,75 @@ def test_a_video_with_no_subtitles_in_the_left_language_asks_for_none(server, pa
     assert asked == []
 
 
+def test_the_left_column_is_marked_by_the_subtitles_of_its_own_language(server, page):  # noqa: F811
+    hindi = ["पहला वाक्य यहाँ है। दूसरा वाक्य भी यहाँ है।", "तीसरा वाक्य अंतिम है।"]
+    _serve(page, "transcript_hi.txt", "Language: Hindi\n\n" + "\n\n".join(hindi) + "\n")
+    _serve(page, "source/hi.srt", _srt([(1, 5, "पहला वाक्य यहाँ है।"), (6, 10, "दूसरा वाक्य भी यहाँ है।")]))
+    _open_review(page, server, query="?left=hi")
+    page.evaluate("(slug) => { reviewState.talk._srcSrtLangs[slug] = ['en', 'hi']; }", VIDEO)
+    _open_video(page)
+    page.wait_for_function("() => reviewState.spoken && reviewState.spoken.en", timeout=10000)
+
+    _hear(page, 7)
+    assert _marked(page)["en"] == ["दूसरा वाक्य भी यहाँ है।"]
+
+
+def test_the_corrected_english_subtitles_are_used_where_there_are_some(server, page):  # noqa: F811
+    asked = _open_review(page, server)
+    _serve(page, "final/en.srt", _srt([(1, 5, "The second one is right here, with us.")]))
+    page.evaluate("(slug) => { reviewState.talk._srtLangs[slug] = ['en', 'uk']; }", VIDEO)
+    _open_video(page)
+    page.wait_for_function("() => reviewState.spoken && reviewState.spoken.en", timeout=10000)
+
+    _hear(page, 2)
+    assert _marked(page)["en"] == ["The second one is right here, with us."]
+    assert asked == []
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_mark_is_drawn_in_its_colours(server, page, theme):  # noqa: F811
+    _open_review(page, server)
+    painted, tokens = page.evaluate(
+        """(theme) => {
+          document.documentElement.dataset.theme = theme;
+          const probe = document.body.appendChild(document.createElement('i'));
+          probe.style.cssText = 'background-color: var(--spoken-bg); color: var(--fg2)';
+          const colours = (style) => [style.backgroundColor, style.color];
+          const cell = document.querySelector('.cell.en .cell-source');
+          return [colours(getComputedStyle(cell, '::highlight(sy-spoken)')), colours(getComputedStyle(probe))];
+        }""",
+        theme,
+    )
+    assert painted == tokens
+
+
+def test_a_typo_hint_lies_over_the_mark(server, page):  # noqa: F811
+    """The letter it fills must keep its own colour inside a sentence being said."""
+    _open_review(page, server)
+    _open_video(page)
+    _hear(page, 2)
+    colour = page.evaluate("""() => {
+      const text = document.querySelector('.cell.uk .cell-text').firstChild;
+      window.letter = document.createRange();
+      letter.setStart(text, 0);
+      letter.setEnd(text, 1);
+      CSS.highlights.set('sy-typo-letter', new Highlight(letter));
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.backgroundColor = 'var(--danger-bg)';
+      return getComputedStyle(probe).backgroundColor.match(/\\d+/g).map(Number);
+    }""")
+    # WebKit paints a highlight some frames after it is set.
+    deadline = time.monotonic() + 10
+    drawn = None
+    while drawn is None or max(abs(a - b) for a, b in zip(drawn, colour, strict=True)) > 3:
+        assert time.monotonic() < deadline, (drawn, colour)
+        box = page.evaluate(
+            "() => { const { x, y, width, height } = letter.getBoundingClientRect(); return { x, y, width, height }; }"
+        )
+        shot = Image.open(io.BytesIO(page.screenshot(clip=box))).convert("RGB")
+        _, drawn = max(shot.getcolors(shot.width * shot.height))
+
+
 def test_the_subtitles_view_marks_nothing_inside_its_cells(server, page):  # noqa: F811
     """There every cell is one subtitle already, and the current one has its edge."""
     _open_review(page, server)
@@ -194,13 +267,49 @@ def test_the_subtitles_view_marks_nothing_inside_its_cells(server, page):  # noq
     assert _marked(page) == {"uk": [], "en": []}
 
 
+SENTENCES = [f"Це речення номер {n} дуже довгого абзацу, який не вміщається на екрані телефона." for n in range(1, 41)]
+IN_SIGHT = """(words) => {
+  for (const field of document.querySelectorAll('.cell.uk .cell-text')) {
+    const at = field.textContent.indexOf(words);
+    if (at === -1) continue;
+    const range = document.createRange();
+    range.setStart(field.firstChild, at);
+    range.setEnd(field.firstChild, at + words.length);
+    const box = range.getBoundingClientRect();
+    const bar = document.getElementById('sync-player-bar').getBoundingClientRect();
+    return box.top >= bar.bottom && box.bottom <= innerHeight;
+  }
+  return null;
+}"""
+
+
+def _scroll_at_once(page):  # noqa: F811
+    """Follow's own scrolls land before the call returns: where they go is then
+    the page's place, with no animation to wait for."""
+    page.evaluate("""() => {
+      const real = window.scrollTo.bind(window);
+      window.scrollTo = (to) => real({ top: to.top, behavior: 'instant' });
+    }""")
+
+
+def _where_the_page_stops(page):  # noqa: F811
+    return page.evaluate("""() => new Promise((done) => {
+      let last = scrollY, still = 0;
+      (function look() {
+        still = scrollY === last ? still + 1 : 0;
+        last = scrollY;
+        if (still < 20) requestAnimationFrame(look); else done(last);
+      })();
+    })""")
+
+
 @pytest.mark.mobile
-def test_in_a_paragraph_taller_than_the_screen_the_words_being_said_stay_in_sight(server, page):  # noqa: F811
-    sentences = [
-        f"Це речення номер {n} дуже довгого абзацу, який не вміщається на екрані телефона." for n in range(1, 41)
-    ]
-    blocks = [(n, n + 1, text) for n, text in enumerate(sentences, 1)]
-    _open_review(page, server, uk=[" ".join(sentences)], uk_blocks=blocks)
+@pytest.mark.parametrize("paints", [True, False], ids=["marked", "in a browser that cannot mark"])
+def test_in_a_paragraph_taller_than_the_screen_the_words_being_said_stay_in_sight(server, page, paints):  # noqa: F811
+    if not paints:
+        page.add_init_script("delete window.Highlight")
+    blocks = [(n, n + 1, text) for n, text in enumerate(SENTENCES, 1)]
+    _open_review(page, server, uk=[" ".join(SENTENCES)], uk_blocks=blocks)
     page.set_viewport_size({"width": 390, "height": 700})
     _open_video(page)
 
@@ -208,15 +317,57 @@ def test_in_a_paragraph_taller_than_the_screen_the_words_being_said_stay_in_sigh
         # A playing video says its time several times a second, and the first of
         # those can come while the scroll to the last words is still running.
         page.wait_for_function(
-            """([seconds, words]) => {
+            f"""([seconds, words]) => {{
               window._vimeoPlayer._setTime(seconds);
-              const [range] = CSS.highlights.get('sy-spoken');
-              if (!range || String(range) !== words) return false;
-              const box = range.getBoundingClientRect();
-              const bar = document.getElementById('sync-player-bar').getBoundingClientRect();
-              return box.top >= bar.bottom && box.bottom <= innerHeight;
-            }""",
-            arg=[second + 0.5, sentences[second - 1]],
+              return ({IN_SIGHT})(words);
+            }}""",
+            arg=[second + 0.5, SENTENCES[second - 1]],
             polling=100,
             timeout=10000,
         )
+
+
+@pytest.mark.mobile
+def test_play_in_a_silence_stays_where_the_voice_fell_silent(server, page):  # noqa: F811
+    blocks = [(n if n <= 5 else n + 15, n + 1 if n <= 5 else n + 16, text) for n, text in enumerate(SENTENCES, 1)]
+    _open_review(page, server, uk=[" ".join(SENTENCES)], uk_blocks=blocks)
+    page.set_viewport_size({"width": 390, "height": 700})
+    _open_video(page)
+    _scroll_at_once(page)
+    page.evaluate("window._vimeoPlayer.play()")
+    _hear(page, 5.5)
+    assert page.evaluate(IN_SIGHT, SENTENCES[4])
+
+    _hear(page, 12)
+    assert _marked(page)["uk"] == [], "nobody is speaking"
+    page.evaluate("window._vimeoPlayer.pause()")
+    page.evaluate("window._vimeoPlayer.play()")
+    assert page.evaluate("SyncPlayer._isFollowPaused()") is False
+    assert page.evaluate(IN_SIGHT, SENTENCES[4])
+
+
+@pytest.mark.mobile
+def test_a_subtitle_over_two_paragraphs_is_followed_into_the_second(server, page):  # noqa: F811
+    first, second = " ".join(SENTENCES[:20]), " ".join(SENTENCES[20:])
+    blocks = [(1, 2, SENTENCES[18]), (3, 5, f"{SENTENCES[19]} {SENTENCES[20]}"), (6, 7, SENTENCES[21])]
+    _open_review(page, server, uk=[first, second], en=[EN[0], " ".join([EN[1]] * 60)], uk_blocks=blocks)
+    page.set_viewport_size({"width": 390, "height": 700})
+    _open_video(page)
+    _scroll_at_once(page)
+
+    _hear(page, 3)
+    assert _marked(page)["uk"] == [SENTENCES[19], SENTENCES[20]]
+    assert page.evaluate(IN_SIGHT, SENTENCES[20])
+
+
+def test_the_viewers_scroll_during_one_of_its_own_is_not_undone(server, page):  # noqa: F811
+    paragraphs = [" ".join(f"Абзац {p}, його речення {n}." for n in range(1, 61)) for p in range(1, 31)]
+    _open_review(page, server, uk=paragraphs, uk_blocks=[(p, p + 1, text) for p, text in enumerate(paragraphs, 1)])
+    _open_video(page)
+    _hear(page, 30)
+    page.mouse.move(600, 600)
+    page.mouse.wheel(0, -300)
+
+    left_at = _where_the_page_stops(page)
+    _hear(page, 30.25)
+    assert _where_the_page_stops(page) == left_at
