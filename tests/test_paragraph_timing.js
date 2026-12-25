@@ -10,7 +10,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert');
 
 const { parseSRT } = require('../site/js/preview_srt_parser');
-const { matchParagraphsToSrt } = require('../site/js/paragraph_timing');
+const { matchParagraphsToSrt, placeSubtitles, voiceAt } = require('../site/js/paragraph_timing');
 
 function srtOfTenSecondBlocks(texts) {
   const tc = (s) => '00:' + String(Math.floor(s / 60)).padStart(2, '0') + ':' +
@@ -223,6 +223,18 @@ describe('matchParagraphsToSrt — subtitles that differ from the transcript', (
     assert.deepStrictEqual(out, [spanOfBlocks(1), spanOfBlocks(1), spanOfBlocks(2)]);
   });
 
+  it('gives a remark on a line of its own, inside one subtitle, no time', () => {
+    const paragraphs = [
+      'You would be in some pub by now!',
+      '(A break in the tape)',
+      'All right.',
+      'Now we come to the point.',
+    ];
+    const blocks = ['You would be in some pub by now! All right.', 'Now we come to the point.'];
+    assert.deepStrictEqual(match(paragraphs, blocks), [spanOfBlocks(1), null, spanOfBlocks(1), spanOfBlocks(2)]);
+    assert.deepStrictEqual(marked(paragraphs, blocks)[0], ['0: You would be in some pub by now!', '2: All right.']);
+  });
+
   it('gives a subtitle found nowhere near its neighbours to no paragraph', () => {
     const out = match([
       'This is the first block.',
@@ -275,5 +287,113 @@ describe('matchParagraphsToSrt — subtitles that differ from the transcript', (
 
   it('returns one entry per paragraph when there are no subtitles', () => {
     assert.deepStrictEqual(matchParagraphsToSrt(['One.', 'Two.'], []), [null, null]);
+  });
+});
+
+// What each block's mark covers, paragraph by paragraph: the text itself, so a
+// test reads as the screen does.
+function marked(paragraphs, blockTexts) {
+  return placeSubtitles(paragraphs, parseSRT(srtOfTenSecondBlocks(blockTexts))).map((spans) =>
+    spans.map((span) => span.para + ': ' + paragraphs[span.para].slice(span.from, span.to)));
+}
+
+describe('placeSubtitles — where in the text a subtitle is said', () => {
+  it('gives each block the words it is, with the punctuation that touches them', () => {
+    assert.deepStrictEqual(
+      marked(
+        ['«Отже, – сказав Він, – любов’ю!» Це (так) і є…'],
+        ['«Отже, – сказав Він, – любов’ю!»', 'Це (так) і є…']),
+      [['0: «Отже, – сказав Він, – любов’ю!»'], ['0: Це (так) і є…']]);
+  });
+
+  it('answers in characters of the text as it is written, whatever the subtitles\' own case and marks', () => {
+    assert.deepStrictEqual(
+      marked(['Це  За́мок   Шрі  Ґанеші , а не наш.'], ['це за́мок — шрі ґанеші', 'а НЕ наш']),
+      [['0: Це  За́мок   Шрі  Ґанеші'], ['0: а не наш.']]);
+  });
+
+  it('does not take in the word a dash joins to the first one', () => {
+    assert.deepStrictEqual(
+      marked(['It is a state—you become it.'], ['It is a state', 'you become it.']),
+      [['0: It is a state—'], ['0: —you become it.']]);
+  });
+
+  it('follows a block over the paragraphs it runs through', () => {
+    assert.deepStrictEqual(
+      marked(['This is the first block. Second block', 'continues here. Third block, final line.'], TALK.slice(0, 3)),
+      [['0: This is the first block.'], ['0: Second block', '1: continues here.'], ['1: Third block, final line.']]);
+  });
+
+  it('gives a repeated block its own occurrence', () => {
+    assert.deepStrictEqual(
+      placeSubtitles(['Yes. It is so in every one of us. Yes.'], parseSRT(srtOfTenSecondBlocks(
+        ['Yes.', 'It is so in every one of us.', 'Yes.']))),
+      [[{ para: 0, from: 0, to: 4 }], [{ para: 0, from: 5, to: 33 }], [{ para: 0, from: 34, to: 38 }]]);
+  });
+
+  it('gives a reworded block what is left of it, from its first word to its last', () => {
+    assert.deepStrictEqual(
+      marked(
+        ['This is the first block. Second block now continues over here. Third block, final line.'],
+        ['This is the first block.', 'Second block continues here.', 'Third block, final line.']),
+      [['0: This is the first block.'], ['0: Second block now continues over here.'], ['0: Third block, final line.']]);
+  });
+
+  it('gives a block that shares one word with the text no place, however much its neighbour shares', () => {
+    assert.deepStrictEqual(
+      marked(
+        ['This is the first block. Second block now continues over here today. Third block, final line.'],
+        ['This is the first block.', 'Second block continues over here.', 'And today some music plays.', 'Third block, final line.']),
+      [['0: This is the first block.'], ['0: Second block now continues over here'], [], ['0: Third block, final line.']]);
+  });
+
+  it('gives a block the text does not hold no place, and its neighbours theirs', () => {
+    assert.deepStrictEqual(
+      marked(['This is the first block. Second block continues here.'],
+        ['This is the first block.', 'Applause, and music for a while.', 'Second block continues here.']),
+      [['0: This is the first block.'], [], ['0: Second block continues here.']]);
+  });
+
+  it('answers for no text and for no subtitles', () => {
+    assert.deepStrictEqual(marked(['', '  '], ['This is the first block.']), [[]]);
+    assert.deepStrictEqual(placeSubtitles(['This is the first block.'], []), []);
+  });
+});
+
+describe('voiceAt — where the voice is', () => {
+  const blocks = [
+    { startMs: 1000, endMs: 3000 },
+    { startMs: 3500, endMs: 5000 },
+    { startMs: 20000, endMs: 22000 },
+  ];
+  const at = (ms, places = [['one'], ['two'], ['three']]) => {
+    const voice = voiceAt(blocks, places, ms);
+    return (voice.speaking ? 'saying ' : 'silent ') + voice.place.join();
+  };
+
+  it('is saying the subtitle on screen', () => {
+    assert.deepStrictEqual([1000, 2999, 3500, 20000].map((ms) => at(ms)),
+      ['saying one', 'saying one', 'saying two', 'saying three']);
+  });
+
+  it('is saying it still for two seconds after it leaves the screen, unless the next has started', () => {
+    assert.deepStrictEqual([3000, 3499, 5000, 6999].map((ms) => at(ms)),
+      ['saying one', 'saying one', 'saying two', 'saying two']);
+  });
+
+  it('in a silence is where it fell silent', () => {
+    assert.deepStrictEqual([7000, 19999, 24000].map((ms) => at(ms)), ['silent two', 'silent two', 'silent three']);
+  });
+
+  it('is at the last words that have a place, while saying some that have none', () => {
+    const places = [['one'], [], ['three']];
+    assert.deepStrictEqual([3500, 7000, 20000].map((ms) => at(ms, places)),
+      ['silent one', 'silent one', 'saying three']);
+  });
+
+  it('is nowhere before the first words, and where none has a place', () => {
+    assert.strictEqual(at(999), 'silent ');
+    assert.strictEqual(at(21000, [[], [], []]), 'silent ');
+    assert.deepStrictEqual(voiceAt([], [], 5000), { place: [], speaking: false });
   });
 });

@@ -98,6 +98,8 @@ function fakeEl(props) {
     removeChild(c) { el.children = el.children.filter((x) => x !== c); c.parentNode = null; return c; },
     closest(sel) { for (let n = el; n; n = n.parentNode) if (n.matches && n.matches(sel)) return n; return null; },
     matches(sel) { return sel.split(',').some((s) => matchesOne(el, s.trim())); },
+    contains(node) { for (let n = node; n; n = n.parentNode) if (n === el) return true; return false; },
+    querySelector(sel) { return el.children.find((c) => c.matches(sel)) || null; },
     getBoundingClientRect() { return { top: el.rect.top, height: el.rect.height, bottom: el.rect.top + el.rect.height }; },
     setPointerCapture(id) { el.captured.push(id); },
     releasePointerCapture(id) { el.captured = el.captured.filter((c) => c !== id); },
@@ -163,9 +165,13 @@ function fakePlayer(opts = {}) {
   return p;
 }
 
+// Where the fake page stands at first. A `rect` in it is the place on the screen
+// from there, and moves as the page scrolls.
+const SCROLLED = 100;
+
 function fakePage(opts = {}) {
-  const page = { timers: [], rafs: [], scrolls: [], toasts: [], warnings: [], players: [], made: [], posters: [] };
-  const root = fakeEl({ tagName: 'HTML' });
+  const page = { now: 5000, timers: [], rafs: [], scrolls: [], toasts: [], warnings: [], players: [], made: [], posters: [], marked: [] };
+  const root = fakeEl({ tagName: 'HTML', scrollHeight: 20000 });
   const body = fakeEl({ tagName: 'BODY' });
   const btn = fakeEl({ id: 'btn-sync-player', tagName: 'BUTTON' });
   btn.style.display = 'none';
@@ -181,8 +187,10 @@ function fakePage(opts = {}) {
       for (const side of ['uk', 'en']) {
         if (!row || !row[side]) continue;
         const cell = fakeEl({ classes: ['cell', side], rect: { top: 500 + i * 50, height: 40 } });
+        cell.getBoundingClientRect = () => page.onScreen(cell.rect.top, cell.rect.height);
         cell.dataset.msStart = String(row[side].startMs);
         cell.label = cell.appendChild(fakeEl({ classes: ['cell-label'] }));
+        cell.label.getBoundingClientRect = () => page.onScreen(cell.rect.top, 20);
         cell.text = cell.appendChild(fakeEl({ classes: ['cell-text'] }));
         grid.appendChild(cell);
         cells[side][row[side].startMs] = cell;
@@ -198,16 +206,18 @@ function fakePage(opts = {}) {
   const document = {
     documentElement: root,
     body,
+    hidden: false,
     activeElement: body,
     addEventListener: docEv.addEventListener,
     removeEventListener: docEv.removeEventListener,
     getElementById: (id) => byId[id] || null,
     createElement: (tag) => fakeEl({ tagName: tag.toUpperCase() }),
-    querySelector: (sel) => {
+    querySelector: (sel) => document.querySelectorAll(sel)[0] || null,
+    querySelectorAll: (sel) => {
       const m = /^#review-grid \.cell\.(uk|en)(?:\.(current)|\[data-ms-start="([^"]*)"\])$/.exec(sel);
       if (!m) throw new Error('unexpected selector ' + sel);
-      return allCells().find((c) => c.classList.contains(m[1])
-        && (m[2] ? c.classList.contains('current') : c.dataset.msStart === m[3])) || null;
+      return allCells().filter((c) => c.classList.contains(m[1])
+        && (m[2] ? c.classList.contains('current') : c.dataset.msStart === m[3]));
     },
   };
   const winEv = fakeListeners();
@@ -215,7 +225,8 @@ function fakePage(opts = {}) {
   const window = {
     innerWidth: opts.innerWidth === undefined ? 1280 : opts.innerWidth,
     innerHeight: opts.innerHeight === undefined ? 800 : opts.innerHeight,
-    scrollY: 100,
+    scrollY: SCROLLED,
+    performance: { now: () => ++page.now },
     addEventListener: winEv.addEventListener,
     removeEventListener: winEv.removeEventListener,
     setTimeout: (fn, ms) => { const t = { id: ++timerId, fn, ms, cleared: false }; page.timers.push(t); return t.id; },
@@ -231,6 +242,7 @@ function fakePage(opts = {}) {
     talk: opts.talk === undefined ? talk() : opts.talk,
     rows: opts.rows === undefined ? ROWS : opts.rows,
     manifestTalks: opts.manifestTalks === undefined ? null : opts.manifestTalks,
+    said: [],
   };
   Object.assign(page, { root, body, btn, bar, mount, handle, grid, cells, document, window, storage, env, docEv, winEv });
   page.deps = {
@@ -240,6 +252,7 @@ function fakePage(opts = {}) {
     reviewTalk: () => env.talk,
     alignedRows: () => env.rows,
     manifestTalks: () => env.manifestTalks,
+    markSpoken: (ms) => { page.marked.push(ms); return ms === null ? [] : [].concat(env.said); },
     t: i18n.t,
     // What a toast says is its message: the key is what the test names.
     showToast: (msg) => page.toasts.push(msg.key),
@@ -251,6 +264,26 @@ function fakePage(opts = {}) {
       return p;
     },
     attachPoster: (container, player, source, env2) => { page.posters.push({ container, player, source, env: env2 }); return null; },
+  };
+  page.onScreen = (top, height) => {
+    const at = top + SCROLLED - window.scrollY;
+    return { top: at, height, bottom: at + height };
+  };
+  // Like a browser's, it stops at the page's ends, and tells of no scroll that
+  // moved nothing.
+  page.scrollTo = (y) => {
+    const end = Math.max(0, Math.min(y, root.scrollHeight - window.innerHeight));
+    if (end === window.scrollY) return;
+    window.scrollY = end;
+    winEv.dispatch('scroll');
+    winEv.dispatch('scrollend');
+  };
+  // As many frames as anybody asks for, with the page standing still.
+  page.rest = () => { for (let n = 0; n < 60 && page.rafs.length; n++) page.runRafs(); };
+  // The last scroll the module asked for gets where it was sent.
+  page.arrive = () => {
+    const [to, y] = page.scrolls[page.scrolls.length - 1];
+    page.scrollTo(typeof to === 'object' ? to.top : y);
   };
   page.css = (name) => root.style.getPropertyValue(name);
   page.saved = (talkId = 'T', slug = 'main') => {
@@ -307,6 +340,11 @@ function timeupdate(page, seconds) {
   page.player().emit('timeupdate', { seconds });
 }
 
+// Words in the page, as a Range of them answers.
+function words(page, top, height = 20, cell = page.cells.uk[1000]) {
+  return { startContainer: cell.text, getBoundingClientRect: () => page.onScreen(top, height) };
+}
+
 function currentCell(page, side) {
   return page.grid.children.find((c) => c.classList.contains(side) && c.classList.contains('current')) || null;
 }
@@ -315,6 +353,29 @@ function press(page, clientY, extra = {}) {
   let prevented = false;
   page.handle.dispatch('pointerdown', Object.assign({ button: 0, clientY, pointerId: 7, preventDefault() { prevented = true; } }, extra));
   return prevented;
+}
+
+// The page moving with no wheel told of, as it does under the player's frame.
+function glide(page, frames, by = 5) {
+  for (let n = 0; n < frames; n++) {
+    page.now += 16;
+    page.window.scrollY += by;
+    page.winEv.dispatch('scroll');
+  }
+}
+
+// Nobody touches the page for a while.
+function standStill(page) { page.now += 250; }
+
+// A trackpad goes on turning the wheel after the fingers have left it.
+function flick(page, turns, deltaY = 2) {
+  for (let n = 0; n < turns; n++) {
+    page.now += 16;
+    page.winEv.dispatch('wheel', { deltaY });
+    if (deltaY === 0) continue;
+    page.window.scrollY += deltaY;
+    page.winEv.dispatch('scroll');
+  }
 }
 
 describe('sync player: wiring', () => {
@@ -688,7 +749,7 @@ describe('destroy', () => {
     for (const type of ['click', 'focusin', 'keydown']) assert.strictEqual(page.grid.listenerCount(type), 0, type);
     assert.strictEqual(page.handle.listenerCount('pointerdown'), 0);
     assert.strictEqual(page.docEv.count('keydown'), 0);
-    assert.strictEqual(page.winEv.count('scroll'), 0);
+    for (const type of ['scroll', 'wheel', 'touchmove', 'resize']) assert.strictEqual(page.winEv.count(type), 0, type);
     assert.strictEqual(page.css('--sync-player-h'), '', 'the next talk falls back to the CSS default');
   });
 
@@ -930,6 +991,29 @@ describe('playback and the grid highlight', () => {
     assert.strictEqual(page.scrolls.length, 1);
   });
 
+  it('has the words being said marked at every timeupdate', () => {
+    const { page } = opened();
+    timeupdate(page, 1.0);
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.marked, [1000, 1250]);
+  });
+
+  it('has the mark taken off when the bar closes, and a timeupdate already under way does not bring it back', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    sp.hide();
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.marked, [1000, null, null]);
+  });
+
+  it('has the mark taken off when the grid is redrawn and when the screen is left', () => {
+    const { page, sp } = opened();
+    sp.invalidateHighlight();
+    assert.deepStrictEqual(page.marked, [null]);
+    sp.destroy();
+    assert.deepStrictEqual(page.marked, [null, null]);
+  });
+
   it('marks nothing before the first row', () => {
     const { page } = opened();
     timeupdate(page, 0.5);
@@ -948,7 +1032,6 @@ describe('playback and the grid highlight', () => {
 
   it('never scrolls above the top', () => {
     const { page } = opened();
-    page.window.scrollY = 0;
     page.cells.uk[1000].rect = { top: 0, height: 10 };
     timeupdate(page, 1.0);
     assert.deepStrictEqual(page.scrolls, [[{ top: 0, behavior: 'smooth' }]]);
@@ -1008,6 +1091,10 @@ describe('playback and the grid highlight', () => {
   });
 });
 
+// The centre of the room under the bar, 280..800, with the page where it
+// stands at first.
+const IN_THE_MIDDLE = { top: 520, height: 40 };
+
 describe('Follow', () => {
   it('a scroll of the viewer pauses it; the cells are still marked, but not scrolled to', () => {
     const { page, sp } = opened();
@@ -1031,6 +1118,165 @@ describe('Follow', () => {
     assert.strictEqual(sp._isFollowPaused(), true, "after that, a scroll is the viewer's");
   });
 
+  it('in a row taller than the room under the bar, centres the words being said', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 900 };
+    page.env.said = words(page, 560);
+    timeupdate(page, 1.0);
+    // The words' centre 570 + scrollY 100; the room's 540 -> scroll to 130.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 130, behavior: 'smooth' }]]);
+  });
+
+  it('in a row that fits, centres the row', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 500 };
+    page.env.said = words(page, 510);
+    timeupdate(page, 1.0);
+    // The row's centre 750 + 100 -> 310.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 310, behavior: 'smooth' }]]);
+  });
+
+  it('in a row that fits the window but not the room, centres the words too', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 600 };
+    page.env.said = words(page, 560);
+    timeupdate(page, 1.0);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 130, behavior: 'smooth' }]]);
+  });
+
+  it('in a tall row none of whose words has been said yet, goes to its start', () => {
+    // Its first subtitle, reworded, has no place in it any more.
+    const { page } = opened();
+    page.cells.uk[3000].rect = { top: 1500, height: 900 };
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.env.said = words(page, 700);
+    timeupdate(page, 3.5);
+    page.arrive();
+    // The label's centre 1510 + scrollY 100 - the room's 540.
+    assert.deepStrictEqual(page.scrolls[1], [{ top: 1070, behavior: 'smooth' }]);
+    timeupdate(page, 3.75);
+    assert.strictEqual(page.scrolls.length, 2, 'and not back to the last words of the row above');
+    page.env.said = words(page, 2300, 20, page.cells.uk[3000]);
+    timeupdate(page, 4.0);
+    assert.strictEqual(page.scrolls.length, 3, 'its own are followed again');
+  });
+
+  it('in a tall row of a view that marks no words, centres the row', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 900 };
+    timeupdate(page, 1.0);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 510, behavior: 'smooth' }]]);
+  });
+
+  it('of two rows that begin with one subtitle, follows the second: the voice goes on in it', () => {
+    const { page } = opened({ rows: [{ uk: { startMs: 1000 }, en: { startMs: 1000 } }, { uk: { startMs: 1000 }, en: { startMs: 1000 } }] });
+    timeupdate(page, 1.5);
+    const [first, firstEn, second, secondEn] = page.grid.children;
+    assert.deepStrictEqual([first, firstEn, second, secondEn].map((c) => c.classList.contains('current')), [false, false, true, true]);
+    // The second row's centre 570 + scrollY 100 - the room's 540.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 130, behavior: 'smooth' }]]);
+  });
+
+  it('of a subtitle that runs over two rows, the words in the current one count', () => {
+    const { page } = opened();
+    page.cells.uk[3000].rect = { top: 1500, height: 900 };
+    page.env.said = [words(page, 1400), words(page, 1520, 20, page.cells.uk[3000])];
+    timeupdate(page, 3.5);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 1090, behavior: 'smooth' }]]);
+  });
+
+  it('brings the words being said back into the room once they leave it, and not before', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    // The room is 280..800.
+    page.env.said = words(page, 280);
+    timeupdate(page, 1.25);
+    page.env.said = words(page, 780);
+    timeupdate(page, 1.5);
+    assert.deepStrictEqual(page.scrolls, [], 'in the room, edge to edge');
+    page.env.said = words(page, 790);
+    timeupdate(page, 1.75);
+    page.arrive();
+    page.env.said = words(page, 270);
+    timeupdate(page, 2);
+    // Centres 800 and 280, + scrollY 100, - the room's 540.
+    assert.deepStrictEqual(page.scrolls, [[{ top: 360, behavior: 'smooth' }], [{ top: 0, behavior: 'smooth' }]]);
+  });
+
+  it('does not chase them while its own scroll is still running', () => {
+    const { page } = opened();
+    page.env.said = words(page, 790);
+    timeupdate(page, 1.0);
+    timeupdate(page, 1.25);
+    assert.strictEqual(page.scrolls.length, 1, 'the row, whose scroll has not ended');
+  });
+
+  it('nor while the viewer has scrolled away', () => {
+    const { page } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.scrollTo(900);
+    page.env.said = words(page, 2000);
+    timeupdate(page, 1.25);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('asks for no scroll that would move nothing: it would hold on to the page until its guard ran out', () => {
+    const { page, sp } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    page.env.said = words(page, 240, 600);
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.scrolls, [], 'the row, then words taller than the room');
+    page.scrollTo(150);
+    assert.strictEqual(sp._isFollowPaused(), true, "the viewer's scroll is still theirs");
+  });
+
+  it('but does send the page back to where it stands, from a scroll under way elsewhere', () => {
+    const { page } = opened();
+    page.cells.uk[3000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    timeupdate(page, 3.5);
+    assert.deepStrictEqual(page.scrolls.map(([to]) => to.top), [80, 100]);
+  });
+
+  it('nor one past the end of the page', () => {
+    const { page } = opened();
+    page.root.scrollHeight = 900;
+    timeupdate(page, 3.5);
+    assert.deepStrictEqual(page.scrolls, [], 'the row wants 130, and the page ends at 100, where it stands');
+  });
+
+  it('scrolls nothing in a hidden tab, and goes to the row once it is looked at again', () => {
+    const { page, sp } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    page.document.hidden = true;
+    timeupdate(page, 3.5);
+    timeupdate(page, 3.75);
+    assert.deepStrictEqual(page.scrolls, [], 'a browser may put it off until its guard is long gone');
+    page.document.hidden = false;
+    timeupdate(page, 4.0);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 130, behavior: 'smooth' }]]);
+    page.arrive();
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('play in a tall row goes back to the words being said', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = { top: 500, height: 900 };
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.scrollTo(3000);
+    standStill(page);
+    page.scrolls.length = 0;
+    page.env.said = words(page, 1100);
+    page.player().emit('play');
+    assert.deepStrictEqual(page.scrolls, [[{ top: 670, behavior: 'smooth' }]]);
+  });
+
   it('a scroll while closed changes nothing', () => {
     const { page, sp } = started();
     page.winEv.dispatch('scroll');
@@ -1042,9 +1288,10 @@ describe('Follow', () => {
     timeupdate(page, 1.0);
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), false);
-    assert.deepStrictEqual(page.winEv.options('scrollend'), [{ once: true }]);
-    page.winEv.dispatch('scrollend');
-    page.winEv.dispatch('scroll');
+    page.arrive();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.winEv.count('scrollend'), 0, 'the guard drops its scrollend listener');
+    page.scrollTo(900);
     assert.strictEqual(sp._isFollowPaused(), true);
   });
 
@@ -1052,10 +1299,738 @@ describe('Follow', () => {
     const { page, sp } = opened();
     timeupdate(page, 1.0);
     assert.strictEqual(page.pending(1000).length, 2, 'the scroll guard and the position write');
+    page.window.scrollY = 80;
     page.runTimers(1000);
+    page.rest();
     assert.strictEqual(page.winEv.count('scrollend'), 0, 'the guard drops its scrollend listener');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a scroll of the viewer during a scroll of its own lets go of the page', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.scrollTo(700);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true, 'the page did not stop where it was sent');
+    page.env.said = words(page, 540);
+    timeupdate(page, 1.25);
+    assert.strictEqual(page.scrolls.length, 1, 'and is not pulled back to the words');
+  });
+
+  it('the wheel, or a finger, during a scroll of its own lets go of the page at once', () => {
+    for (const [type, ev] of [['wheel', { deltaY: -120 }], ['touchmove', {}]]) {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.winEv.dispatch(type, ev);
+      assert.strictEqual(sp._isFollowPaused(), true, type);
+      assert.strictEqual(page.winEv.count('scrollend'), 0, 'and its guard is gone');
+      timeupdate(page, 3.5);
+      assert.strictEqual(page.scrolls.length, 1, 'the next row does not pull the page back');
+    }
+  });
+
+  it('also when they asked for Follow in the middle of that scroll', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowRight');
+    page.winEv.dispatch('wheel', { deltaY: -120 });
+    glide(page, 5, -20);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a scroll of its own that stops short of its place was stopped by them', () => {
+    // As by a press on the scroll bar.
+    const { page, sp } = opened();
+    page.player().emit('play');
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    page.winEv.dispatch('scrollend');
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('but not a zoom or a sideways turn: they scroll no page', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('wheel', { deltaY: -120, ctrlKey: true });
+    page.winEv.dispatch('wheel', { deltaY: 0, deltaX: 50 });
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.arrive();
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  for (const [turn, ev, covered] of [
+    ['a sideways turn', { deltaY: 0, deltaX: 50 }],
+    ['a pinch', { deltaY: -4, ctrlKey: true }],
+    ['a turn over the open help sheet', { deltaY: 40 }, true],
+  ]) {
+    it(`${turn} while the video buffers does not undo the play they pressed`, () => {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.arrive();
+      page.player().emit('pause');
+      standStill(page);
+      if (covered) page.root.classList.add('help-sheet-open');
+      page.winEv.dispatch('wheel', ev);
+      page.now += 100;
+      page.player().emit('play', { waitedMs: 700 });
+      assert.strictEqual(sp._isFollowPaused(), false);
+    });
+  }
+
+  for (const [ask, by] of [
+    ['play', (page) => page.player().emit('play')],
+    ['a seek', (page) => keydown(page.docEv, 'ArrowRight')],
+    ['the splitter let go', (page) => {
+      press(page, 300);
+      page.docEv.dispatch('pointerup', { pointerId: 7 });
+      page.runRafs();
+      page.runRafs();
+    }],
+  ]) {
+    it(`${ask}, with the page still moving from before, is not undone where it stops`, () => {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.now += 1000;
+      page.runTimers(1000);
+      const scrolling = () => { page.window.scrollY += 30; page.winEv.dispatch('scroll'); page.runRafs(); };
+      scrolling();
+      by(page);
+      scrolling();
+      page.rest();
+      assert.strictEqual(sp._isFollowPaused(), false);
+      page.scrolls.length = 0;
+      timeupdate(page, 6.0);
+      assert.strictEqual(page.scrolls.length, 1, 'and the page goes to the voice');
+      page.now += 1000;
+      page.scrollTo(900);
+      page.rest();
+      assert.strictEqual(sp._isFollowPaused(), true, "a scroll of the viewer's lets go of it as ever");
+    });
+  }
+
+  it('a seek during a scroll of its own leaves the rest of that scroll its own', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    glide(page, 9, -1);
+    keydown(page.docEv, 'ArrowRight');
+    glide(page, 5, -1);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.arrive();
+    timeupdate(page, 6.0);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 2);
+  });
+
+  it('play in the dying end of a flick is not undone by the rest of it', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    flick(page, 10, 60);
+    assert.strictEqual(sp._isFollowPaused(), true, 'the flick itself');
+    page.scrolls.length = 0;
+    page.player().emit('play');
+    flick(page, 20);
+    // Its last turns are too small to move anything, all but a few.
+    flick(page, 14, 0);
+    timeupdate(page, 1.25);
+    flick(page, 1, 1);
+    page.winEv.dispatch('scrollend');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.scrolls, [], 'nothing pulls at the page meanwhile');
+    standStill(page);
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('nor a seek, which scrolls nothing until it has landed', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    flick(page, 10, 60);
+    keydown(page.docEv, 'ArrowRight');
+    flick(page, 20);
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('but the wheel turned anew after it lets go at once', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    flick(page, 10, 60);
+    page.player().emit('play');
+    flick(page, 3);
+    standStill(page);
+    timeupdate(page, 1.25);
+    assert.strictEqual(page.scrolls.length, 2, 'the page is on its way to the row');
+    page.winEv.dispatch('wheel', { deltaY: -60 });
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a row that begins between a turn of the wheel and the move it makes leaves the page alone', () => {
+    const { page, sp } = opened();
+    page.winEv.dispatch('wheel', { deltaY: 60 });
+    page.now += 16;
+    timeupdate(page, 1.0);
+    assert.deepStrictEqual(page.scrolls, []);
+    page.window.scrollY += 60;
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('play in a glide over the player waits for the rest of it, and is not undone', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    glide(page, 10);
+    page.scrolls.length = 0;
+    page.player().emit('play');
+    glide(page, 20);
+    timeupdate(page, 1.25);
+    page.now += 130; // a busy page tells of nothing meanwhile
+    glide(page, 20);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.scrolls, []);
+    standStill(page);
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.scrolls.length, 1);
+    page.arrive();
+    standStill(page);
+    glide(page, 1);
+    assert.strictEqual(sp._isFollowPaused(), true, 'a glide begun after it lets go');
+  });
+
+  it('nor when the page stood at the row just then', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    const there = page.window.scrollY;
+    glide(page, 9);
+    page.window.scrollY = there;
+    page.winEv.dispatch('scroll');
+    page.scrolls.length = 0;
+    page.player().emit('play');
+    glide(page, 60);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    standStill(page);
+    timeupdate(page, 1.25);
+    assert.strictEqual(page.scrolls.length, 1, 'and it is brought back there');
+  });
+
+  it('but a scroll that goes on for longer than any glide after it is theirs', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    glide(page, 10);
+    page.player().emit('play');
+    glide(page, 110);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it("even when it began during one of Follow's own", () => {
+    // The scroll bar, dragged: told apart from Follow's scroll only once the page stands.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowRight');
+    glide(page, 110);
+    page.runTimers(1000);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('play is told of only once the video has buffered: a scroll begun since the press is theirs', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    standStill(page);
+    glide(page, 20);
+    page.scrolls.length = 0;
+    page.player().emit('play', { waitedMs: 700 });
+    timeupdate(page, 1.25);
+    glide(page, 10);
+    standStill(page);
+    timeupdate(page, 3.5);
+    assert.strictEqual(sp._isFollowPaused(), true);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('also when it is over by then', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    standStill(page);
+    glide(page, 10);
+    standStill(page);
+    page.scrolls.length = 0;
+    page.player().emit('play', { waitedMs: 700 });
+    assert.strictEqual(sp._isFollowPaused(), true);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('but one that was going on at the press is not', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    glide(page, 50);
+    page.player().emit('play', { waitedMs: 700 });
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('nor does a play told late take back what they have asked for since', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    standStill(page);
+    glide(page, 10);
+    keydown(page.docEv, 'ArrowRight');
+    page.player().emit('play', { waitedMs: 500 });
+    glide(page, 3);
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  for (const [when, isToldFirst] of [['before that', true], ['once the page stands', false]]) {
+    it(`where they go with a key while the page goes home after Enter is not undone by the play Enter asked for, told ${when}`, () => {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.arrive();
+      const text = page.cells.uk[1000].text;
+      page.grid.dispatch('focusin', { target: text });
+      page.scrollTo(900);
+      standStill(page);
+      keydown(page.grid, 'Enter', { target: text });
+      glide(page, 25, -5);
+      if (isToldFirst) page.player().emit('play', { waitedMs: 400 });
+      glide(page, 10, 45);
+      page.winEv.dispatch('scrollend');
+      page.rest();
+      if (!isToldFirst) page.player().emit('play', { waitedMs: 560 });
+      assert.strictEqual(sp._isFollowPaused(), true);
+    });
+  }
+
+  it("where they go with a key is theirs also when they asked for Follow in the middle of its scroll", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 10);
+    // Stays in that paragraph, so the scroll goes on.
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 11.0);
+    glide(page, 5);
+    glide(page, 10, -45);
+    page.winEv.dispatch('scrollend');
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('also when they leave only after the longest time a scroll of its own is given', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    page.runTimers(1000);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 11.0);
+    glide(page, 10, -45);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a paragraph that begins while they scroll with a key, in the middle of its scroll, does not take the page', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 3.5);
+    glide(page, 3);
+    glide(page, 5, 45);
+    timeupdate(page, 6.0);
+    assert.strictEqual(page.scrolls.length, 1);
+    glide(page, 5, 45);
+    page.winEv.dispatch('scrollend');
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a scroll of its own that runs on the old way before it turns is its own', () => {
+    // As Firefox does with a page sent elsewhere in the middle of a scroll.
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowLeft');
+    timeupdate(page, 1.0);
+    glide(page, 4);
+    page.arrive();
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    timeupdate(page, 3.5);
+    assert.strictEqual(page.scrolls.length, 3, 'and the next paragraph is followed as ever');
+  });
+
+  it('in a paused video the paragraph an arrow leads to is gone to once the page has come to rest', () => {
+    // The player tells the new time once, and no more until the next play.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    glide(page, 10);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    page.scrolls.length = 0;
+    glide(page, 5);
+    assert.strictEqual(page.pending(200).length, 1);
+    page.runTimers(200);
+    assert.deepStrictEqual(page.scrolls, [], 'it still moves');
+    standStill(page);
+    page.runTimers(200);
+    assert.strictEqual(page.scrolls.length, 1);
+    page.arrive();
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.deepStrictEqual(page.pending(200), [], 'and nothing more is waited for');
+  });
+
+  it('also when the arrow is pressed just as they break off a scroll of its own', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    page.scrollTo(900);
+    standStill(page);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    glide(page, 20, -5);
+    glide(page, 1, 45);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 11.0);
+    glide(page, 8, 45);
+    page.winEv.dispatch('scrollend');
+    page.scrolls.length = 0;
+    page.rest();
+    standStill(page);
+    page.runTimers(200);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('but not when they have scrolled on meanwhile', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    glide(page, 10);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    page.scrolls.length = 0;
+    standStill(page);
+    glide(page, 1);
+    standStill(page);
+    page.runTimers(200);
+    assert.strictEqual(sp._isFollowPaused(), true);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('nor with the video closed', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    glide(page, 10);
+    keydown(page.docEv, 'ArrowRight');
+    timeupdate(page, 6.0);
+    page.scrolls.length = 0;
+    sp.hide();
+    standStill(page);
+    page.runTimers(200);
+    assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('the wait for a page at rest is one at a time, ends with the player, and is none in a hidden tab', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    glide(page, 10);
+    page.player().emit('play');
+    timeupdate(page, 1.25);
+    glide(page, 10);
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.pending(200).length, 1);
+    sp.destroy();
+    assert.deepStrictEqual(page.pending(200), []);
+
+    const hidden = opened().page;
+    hidden.document.hidden = true;
+    timeupdate(hidden, 1.0);
+    assert.deepStrictEqual(hidden.pending(200), []);
+  });
+
+  it('the splitter let go in a paused video brings the row back at once', () => {
+    // With no more time told, nothing else would.
+    const { page } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.player().emit('pause');
+    press(page, 300);
+    glide(page, 5);
+    page.scrolls.length = 0;
+    page.docEv.dispatch('pointerup', { pointerId: 7 });
+    page.runRafs();
+    page.runRafs();
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it("a seek within the row makes the scroll to it again, if the viewer had broken that off", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 6.0);
+    glide(page, 5);
+    keydown(page.docEv, 'ArrowRight');
+    page.runTimers(1000);
+    page.rest();
+    timeupdate(page, 11.0);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 2);
+  });
+
+  it("a phone turned in the middle of one of Follow's scrolls is sent to the row again", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    // The page is laid out anew, and the scroll breaks off where it is.
+    page.window.scrollY = 120;
+    page.winEv.dispatch('resize');
+    assert.strictEqual(page.scrolls.length, 2);
+    page.winEv.dispatch('scroll');
+    page.arrive();
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.scrollTo(900);
+    page.winEv.dispatch('resize');
+    assert.strictEqual(sp._isFollowPaused(), true, 'but not one in the hands of the viewer');
+    assert.strictEqual(page.scrolls.length, 2);
+  });
+
+  it("the page the browser moves as a phone is turned is not in the viewer's hands either", () => {
+    const { page, sp } = opened();
+    // The video is on its way there, so Follow has nowhere to scroll yet.
+    page.grid.dispatch('click', { target: page.cells.uk[6000].label });
+    page.winEv.dispatch('resize');
+    page.runRafs();
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), false, 'the frame the text is laid out in');
+    page.winEv.dispatch('resize');
+    page.runRafs();
+    page.scrollTo(700);
+    assert.strictEqual(sp._isFollowPaused(), false, 'nor by another size a frame later');
+    page.runRafs();
+    page.scrollTo(500);
+    assert.strictEqual(sp._isFollowPaused(), true, "after that, a scroll is the viewer's");
+  });
+
+  it('nor one with the video closed', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    sp.hide();
+    page.scrollTo(900);
+    standStill(page);
+    page.winEv.dispatch('resize');
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('a wheel or a finger over the help sheet moves no page that Follow scrolls beneath it', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.root.classList.add('help-sheet-open');
+    page.winEv.dispatch('wheel', { deltaY: 40 });
+    page.winEv.dispatch('touchmove');
+    assert.strictEqual(page.winEv.count('scrollend'), 1, 'the scroll is guarded as before');
+    page.arrive();
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('asked for with the page at rest, the scroll to the row is the viewer\'s to break off', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.scrollTo(900);
+    page.now += 300;
+    page.player().emit('play');
+    glide(page, 5);
+    page.winEv.dispatch('scrollend');
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('with the page there, a finger lets go only once it moves the page', () => {
+    // A tap is told as a move too, and an older Safari guards for a whole second.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.window.scrollY = page.scrolls[0][0].top;
+    page.winEv.dispatch('scroll');
+    page.winEv.dispatch('touchmove');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.window.scrollY -= 5;
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('with no scroll of its own under way, the wheel alone pauses nothing', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.winEv.dispatch('wheel', { deltaY: -120 });
+    assert.strictEqual(sp._isFollowPaused(), false, 'over a list with a scroll of its own, say');
+  });
+
+  it('a row that begins while the page is still moving after the guard waits for it to stop', () => {
+    // The scroll bar, dragged: nothing but the page's place tells of it.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.runTimers(1000);
+    const drag = () => { page.window.scrollY += 30; page.winEv.dispatch('scroll'); page.runRafs(); };
+    for (let n = 0; n < 200; n++) drag();
+    timeupdate(page, 3.5);
+    assert.strictEqual(page.scrolls.length, 1);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[3000], 'the row is marked all the same');
+    drag();
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('and is followed once a long scroll of its own is over', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.runTimers(1000);
+    page.window.scrollY = 90;
+    page.runRafs();
+    timeupdate(page, 3.5);
+    assert.strictEqual(page.scrolls.length, 1);
+    page.arrive();
+    timeupdate(page, 3.75);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 2);
+  });
+
+  it('a scroll of the viewer not told of yet is not undone', () => {
+    // WebKit moves the page with the wheel, and tells of it with the next frame.
+    const { page, sp } = opened();
+    page.env.said = words(page, 540);
+    timeupdate(page, 1.0);
+    page.arrive();
+    timeupdate(page, 1.25);
+    page.window.scrollY = 900;
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.scrolls.length, 1);
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a move of the page never told of holds it up for one step of the voice, not for good', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    page.window.scrollY = 120;
+    page.env.said = words(page, 1200);
+    timeupdate(page, 1.25);
+    timeupdate(page, 1.5);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('the end of the scroll before it, told once its own has begun, is not its own', () => {
+    // The viewer scrolls away, and plays: Firefox tells of that end before the
+    // page has moved, WebKit under load once it has.
+    for (const moved of [0, 4]) {
+      const { page, sp } = opened();
+      timeupdate(page, 1.0);
+      page.window.scrollY -= moved;
+      page.winEv.dispatch('scroll');
+      page.winEv.dispatch('scrollend');
+      page.runRafs();
+      page.runRafs();
+      page.window.scrollY -= 12;
+      page.winEv.dispatch('scroll');
+      page.runRafs();
+      assert.strictEqual(sp._isFollowPaused(), false);
+      page.arrive();
+      assert.strictEqual(sp._isFollowPaused(), false);
+      page.scrollTo(900);
+      assert.strictEqual(sp._isFollowPaused(), true, 'and its own did end the guard');
+    }
+  });
+
+  it('in a tab hidden with the page on its way, it waits to be looked at again', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.window.scrollY = 90;
+    page.winEv.dispatch('scroll');
+    // No frames are drawn there, and the scroll stands with them.
+    page.runTimers(1000);
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.runRafs();
+    page.arrive();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a page still being scrolled when the guard runs out is judged where it stops', () => {
+    // Chromium takes 1.5s over a long scroll.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.window.scrollY = page.scrolls[0][0].top + 90;
+    page.runTimers(1000);
+    for (let n = 0; n < 90; n++) {
+      page.window.scrollY -= 1;
+      page.winEv.dispatch('scroll');
+      page.runRafs();
+    }
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('sent back to where it stands, a page on its way elsewhere is there at once', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.cells.uk[3000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 3.5);
+    page.winEv.dispatch('scrollend');
+    page.window.scrollY = 110;
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), true, "the viewer's scroll is theirs from its first step");
+  });
+
+  it('or once the guard runs out, where the end of a scroll is not told', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.window.scrollY = 700;
+    page.winEv.dispatch('scroll');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.runTimers(1000);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it('a page that stopped as near as the screen lets it is still its own', () => {
+    // A position is rounded to the screen's own pixels.
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.scrollTo(page.scrolls[0][0].top - 0.67);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('a page that ends before the row can stand in the middle did stop where it was sent', () => {
+    const { page, sp } = opened();
+    page.root.scrollHeight = 1000;
+    page.cells.uk[1000].rect = { top: 800, height: 40 };
+    timeupdate(page, 1.0);
+    page.arrive();
+    assert.strictEqual(page.window.scrollY, 200);
+    assert.strictEqual(sp._isFollowPaused(), false);
   });
 
   it("a row reached within the guard keeps its scroll's guard: the earlier scroll's timer does not end it", () => {
@@ -1066,17 +2041,31 @@ describe('Follow', () => {
     earlier.filter((t) => !t.cleared).forEach((t) => { t.ran = true; t.fn(); });
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), false, 'the second smooth scroll is still its own');
-    page.winEv.dispatch('scrollend');
+    page.arrive();
+    assert.strictEqual(sp._isFollowPaused(), false);
     assert.strictEqual(page.winEv.count('scrollend'), 0, 'no listener of an earlier scroll is left behind');
-    page.winEv.dispatch('scroll');
+    page.scrollTo(900);
+    assert.strictEqual(sp._isFollowPaused(), true);
+  });
+
+  it("nor does a look at the page that the earlier scroll's end had begun", () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.winEv.dispatch('scrollend');
+    timeupdate(page, 3.5);
+    page.rest();
+    assert.strictEqual(sp._isFollowPaused(), false);
+    page.arrive();
+    page.scrollTo(900);
     assert.strictEqual(sp._isFollowPaused(), true);
   });
 
   it('play resumes it and scrolls back to the current row; pause pauses it', () => {
     const { page, sp } = opened();
     timeupdate(page, 3.5);
-    page.runTimers();
-    page.winEv.dispatch('scroll');
+    page.arrive();
+    page.scrollTo(900);
+    standStill(page);
     page.player().emit('play');
     assert.strictEqual(sp._isFollowPaused(), false);
     assert.strictEqual(page.scrolls.length, 2);
@@ -1165,6 +2154,87 @@ describe('a click in the grid', () => {
     click(page, page.cells.en[4000]);
     assert.strictEqual(sp._isFollowPaused(), false);
     assert.deepStrictEqual(page.scrolls, []);
+  });
+
+  it('nor to the words left behind, which the player tells of until the seek has landed', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    page.scrollTo(3000);
+    standStill(page);
+    click(page, page.cells.en[4000]);
+    page.env.said = words(page, 540);
+    timeupdate(page, 1.25);
+    timeupdate(page, 1.5);
+    assert.deepStrictEqual(page.scrolls, []);
+    timeupdate(page, 4.0);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 130, behavior: 'smooth' }]], 'the row it lands in');
+  });
+
+  it('and within one row, words out of sight are followed as soon as it has landed', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 2.5);
+    page.scrollTo(3000);
+    standStill(page);
+    click(page, page.cells.en[1000]);
+    page.env.said = words(page, 540);
+    timeupdate(page, 2.75);
+    assert.deepStrictEqual(page.scrolls, []);
+    timeupdate(page, 1.0);
+    assert.deepStrictEqual(page.scrolls, [[{ top: 110, behavior: 'smooth' }]]);
+  });
+
+  it('nor to the row the old time goes on into, which is not marked either', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 2.9);
+    page.marked.length = 0;
+    click(page, page.cells.en[6500]);
+    timeupdate(page, 3.1);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[1000]);
+    assert.deepStrictEqual([page.marked, page.scrolls], [[], []]);
+    timeupdate(page, 6.5);
+    assert.strictEqual(currentCell(page, 'uk'), page.cells.uk[6000]);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('nor to the row left behind, by a play before it has landed', () => {
+    const { page, sp } = opened();
+    timeupdate(page, 1.0);
+    page.arrive();
+    page.scrollTo(3000);
+    standStill(page);
+    click(page, page.cells.en[6500]);
+    page.player().emit('play');
+    assert.strictEqual(sp._isFollowPaused(), false);
+    assert.strictEqual(page.scrolls.length, 1, 'the one before the click');
+    timeupdate(page, 6.5);
+    assert.strictEqual(page.scrolls.length, 2);
+  });
+
+  it('a step back too small to tell from the old time going on is taken as made', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.1);
+    page.scrollTo(3000);
+    standStill(page);
+    click(page, page.cells.en[1000]);
+    page.env.said = words(page, 540);
+    timeupdate(page, 1.2);
+    assert.strictEqual(page.scrolls.length, 1);
+  });
+
+  it('a seek the player never makes holds Follow up for a second of the recording', () => {
+    const { page } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    click(page, page.cells.en[6500]);
+    page.env.said = words(page, 1200);
+    timeupdate(page, 1.9);
+    assert.strictEqual(page.scrolls.length, 0);
+    timeupdate(page, 2.0);
+    assert.strictEqual(page.scrolls.length, 1);
   });
 });
 
@@ -1270,9 +2340,10 @@ describe('the splitter', () => {
   it('release ends the drag, saves the size and re-engages Follow', () => {
     const { page, sp } = opened();
     timeupdate(page, 3.5);
-    page.runTimers();
-    page.winEv.dispatch('scroll');
+    page.arrive();
+    page.scrollTo(900);
     assert.strictEqual(sp._isFollowPaused(), true);
+    standStill(page);
     press(page, 300);
     page.docEv.dispatch('pointermove', { pointerId: 7, clientY: 380 });
     page.docEv.dispatch('pointerup', { pointerId: 7 });
@@ -1315,6 +2386,7 @@ describe('the splitter', () => {
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), false, 'the frame the new size is laid out in');
     page.runRafs();
+    page.now += 250;
     page.winEv.dispatch('scroll');
     assert.strictEqual(sp._isFollowPaused(), true, "after that, a scroll is the viewer's");
   });

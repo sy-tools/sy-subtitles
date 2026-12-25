@@ -614,38 +614,33 @@ class TestFailOpen:
 
 
 class TestResumeFollow:
-    def test_player_play_resume_calls_scroll_into_view(self, server, page):  # noqa: F811
+    def test_player_play_resume_brings_the_current_row_back(self, server, page):  # noqa: F811
         """Resuming Follow via player.play() must scroll the current row into view."""
+        in_view = """() => {
+            const row = document.querySelector('.cell.uk.current').getBoundingClientRect();
+            return row.top >= 0 && row.bottom <= innerHeight;
+        }"""
         _goto_review_srt(page, server)
+        page.evaluate("document.getElementById('review-grid').style.paddingBottom = '3000px'")
         page.click("#btn-sync-player")
         page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
+        _set_time(page, 6)
 
-        # Drive to a known row so currentIdx is set, then wait out the
-        # auto-scroll guard before installing the spy.
-        page.evaluate("window._vimeoPlayer._setTime(6)")
-        page.wait_for_timeout(1100)
-
-        # Spy on the scroll method actually used by scrollRowIntoView
-        # (window.scrollTo, not Element.scrollIntoView). Install AFTER the
-        # initial auto-scroll so we only count the resume-driven call.
-        page.evaluate("""
-          () => {
-            window._stCalls = 0;
-            var orig = window.scrollTo.bind(window);
-            window.scrollTo = function() { window._stCalls++; return orig.apply(window, arguments); };
-          }
-        """)
-
-        # Pause Follow by focusing a cell-text (smart-pause path).
+        # Pause Follow by focusing a cell-text (smart-pause path), and leave.
         page.evaluate("document.querySelector('#review-grid .cell-text').focus()")
-        page.wait_for_timeout(50)
-        assert page.evaluate("SyncPlayer._isFollowPaused()")
+        page.wait_for_function("() => SyncPlayer._isFollowPaused()", timeout=RENDER_WAIT_MS)
+        page.evaluate("scrollTo({ top: 2500, behavior: 'instant' })")
+        assert not page.evaluate(in_view)
 
         # Resume Follow by playing the video — pause→play event resumes follow.
-        page.evaluate("window._vimeoPlayer.play()")
-        page.wait_for_timeout(50)
+        # With the scroll above told of by then, the row waits for the page to
+        # rest, and is brought back at the next time a playing video tells.
+        page.evaluate("""() => {
+            _vimeoPlayer.play();
+            setInterval(() => _vimeoPlayer._setTime(6.25), 100);
+        }""")
+        page.wait_for_function(in_view, timeout=RENDER_WAIT_MS)
         assert not page.evaluate("SyncPlayer._isFollowPaused()")
-        assert page.evaluate("window._stCalls > 0"), "play event must scroll current row into view on resume"
 
 
 @pytest.mark.parametrize("page", PROVIDERS, indirect=True)

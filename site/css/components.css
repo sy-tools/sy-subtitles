@@ -621,6 +621,9 @@ body.sync-player-resizing, body.sync-player-resizing * {
 .sync-player-bar[hidden] { display: none; }
 .cell.uk.current,
 .cell.en.current { box-shadow: inset 3px 0 0 var(--link); }
+/* What is being said. In the translation's ink: the source column's own is
+   paler, and in a hovered cell or on a phone falls under AA on the tint. */
+::highlight(sy-spoken) { background-color: var(--spoken-bg); color: var(--fg2); }
 #review-grid .cell.en[data-ms-start],
 #review-grid .cell[data-ms-start] .cell-label { cursor: pointer; }
 #review-grid .cell.en[data-ms-start]:hover { background: var(--cell-hover); }

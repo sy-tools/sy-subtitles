@@ -988,6 +988,44 @@ Painting goes through the CSS Custom Highlight API, so the text is decorated
 where it stands — no wrapper element, and therefore no disturbance to the caret,
 the undo stack, or the text the edit store saves.
 
+### The words being said
+
+With a video open over the transcript review, the subtitle block being said is
+marked where it stands in both columns. The `current` edge names the paragraph
+only, and a quarter of them run for over a minute.
+
+The subtitles are cut out of the transcript, so a block's text is a verbatim run
+of it, and `placeSubtitles` (`site/js/paragraph_timing.js`) finds it by the same
+matching that gives the paragraphs their times. Each column is marked by the
+subtitles in its own language — `final/uk.srt` on the right, the file
+`resolveReviewSourceSrt` names on the left — so nothing is aligned across the
+languages, and the two marks need not hold the same clause. In the corpus 99.8%
+of the Ukrainian blocks and 98.3% of the English ones have a place; the others
+mark nothing.
+
+The place is looked up in the text the cells hold at that moment, not in the
+files, so edits, reverts and a redrawn grid need no bookkeeping. The mark is
+painted the way the typo hints are, and under them.
+
+In a paragraph taller than the room under the video, Follow keeps the words the
+voice is at in sight, in a silence the last ones it said, not the middle of the
+paragraph. That makes it scroll far more often than once a paragraph, so it has
+to let go for good when the viewer scrolls, during a scroll of its own as well.
+The wheel and a finger say so themselves, but not over the player, whose frame
+keeps them, and a key and the scroll bar say nothing. There the page's place
+tells: one that gets further from where it was sent, or stops short of it, is in
+the viewer's hands, and one still moving a second later is not scrolled again
+until it stops.
+
+Play, a seek, Enter after a correction and the splitter let go take Follow up
+again, often with the page still gliding from the scroll before. That glide says
+nothing against Follow, and Follow waits for the page to come to rest, by a timer
+of its own, because a paused video tells of a new place only once. What does is a
+move begun after the viewer asked, or one that goes on for longer than a glide.
+YouTube tells of a play only once the video has buffered, up to a second and a
+half after the press, and the viewer may have scrolled on by then: its adapter
+says how long ago the press was, and the ask counts from there.
+
 ### Video tutorials
 
 The tutorials are not this repository's: `sy-tools/sy-help` holds their
