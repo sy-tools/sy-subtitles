@@ -162,12 +162,9 @@ describe('pickStrategy — the routing the fetch handler applies', () => {
     assert.strictEqual(pickStrategy('https://player.vimeo.com/api/player.js'), 'cache-first');
     assert.strictEqual(pickStrategy('https://sy-tools.github.io/sy-subtitles/icon.png'), 'cache-first');
   });
-  it('the dictionary is cache-first, its wordlist is not', () => {
-    // 2 MB that change only when hunspell's files are vendored anew, while
-    // Pages gives every file a new ETag on every deploy.
-    // words_uk.txt is the opposite — it grows with every talk added, so it must
-    // keep revalidating or a translator is underlined for accepted vocabulary.
-    assert.strictEqual(pickStrategy('https://sy-tools.github.io/sy-subtitles/dict/uk_UA.dawg'), 'cache-first');
+  it("the typo hints' wordlist is network-first", () => {
+    // It grows with every talk added, so it must keep revalidating or a
+    // translator is underlined for accepted vocabulary.
     assert.strictEqual(pickStrategy('https://sy-tools.github.io/sy-subtitles/dict/words_uk.txt'), 'network-first');
   });
   it('everything else (app js/css, vimeo iframe) is network-first', () => {
@@ -222,25 +219,35 @@ describe('bypassesWorker — media is left to the browser', () => {
   const { bypassesWorker } = require('../site/js/sw_routing');
   const fs = require('fs');
 
+  const SITE = 'https://sy-tools.github.io/sy-subtitles/';
+  const bypasses = (destination, range, file = 'index.html') => bypassesWorker(SITE + file, destination, range);
+
   it('lets video and audio elements fetch on their own', () => {
-    assert.strictEqual(bypassesWorker('video', null), true);
-    assert.strictEqual(bypassesWorker('audio', null), true);
+    assert.strictEqual(bypasses('video', null), true);
+    assert.strictEqual(bypasses('audio', null), true);
   });
 
   it('lets any range request through, whatever asked for it', () => {
-    assert.strictEqual(bypassesWorker('', 'bytes=0-'), true);
+    assert.strictEqual(bypasses('', 'bytes=0-'), true);
+  });
+
+  it("lets the typo hints' dictionary through: its own worker keeps it", () => {
+    assert.strictEqual(bypasses('', null, 'dict/uk_UA.dawg?v=0123456789ab'), true);
+    assert.strictEqual(bypasses('', null, 'dict/uk_UA.dawg'), true);
   });
 
   it('keeps everything else on the worker', () => {
-    assert.strictEqual(bypassesWorker('document', null), false);
-    assert.strictEqual(bypassesWorker('script', null), false);
-    assert.strictEqual(bypassesWorker('', null), false);
+    assert.strictEqual(bypasses('document', null), false);
+    assert.strictEqual(bypasses('script', null), false);
+    assert.strictEqual(bypasses('', null), false);
+    assert.strictEqual(bypasses('', null, 'dict/words_uk.txt'), false);
+    assert.strictEqual(bypasses('', null, 'index.html?for=/dict/uk_UA.dawg'), false);
   });
 
   it('is consulted before the worker answers a request', () => {
     const sw = fs.readFileSync(require('path').join(__dirname, '..', 'site', 'sw.js'), 'utf8');
     const handler = sw.slice(sw.indexOf("addEventListener('fetch'"));
-    const check = handler.indexOf("bypassesWorker(e.request.destination, e.request.headers.get('Range'))");
+    const check = handler.indexOf("bypassesWorker(e.request.url, e.request.destination, e.request.headers.get('Range'))");
     assert.ok(check !== -1, 'the fetch handler never asks bypassesWorker');
     assert.ok(check < handler.indexOf('e.respondWith('), 'bypassesWorker is asked after the worker has answered');
   });

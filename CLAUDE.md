@@ -343,8 +343,9 @@ that live nowhere else.
   `main` once talk or glossary changes land.
 - `build_typo_dictionary.js` (run with node) — rebuild
   `site/dict/uk_UA.dawg`, the other half of what the typo hints check against,
-  from the vendored hunspell files. Rerun it after replacing those, and give
-  `site/sw.js` a new `CACHE_VERSION` with it, or browsers keep the old one.
+  from the vendored hunspell files. Rerun it after replacing those. It also
+  writes the file's version into the address the page asks at: a browser keeps
+  the dictionary for good, and only another address brings it a new one.
 
 **Video links and access**
 - `vimeo_codec` — the codec for every video link in `meta.yaml`, both

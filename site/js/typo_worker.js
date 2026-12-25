@@ -28,18 +28,52 @@ self.onmessage = function (e) {
 };
 
 // An error page read as the wordlist would know nothing, and the project's own
-// vocabulary would then be underlined all over the talk.
+// vocabulary would then be underlined all over the talk. A proxy's or a
+// sign-in's page is sent as a good answer.
 function fetchOk(url, init) {
   return fetch(url, init).then(function (r) {
-    if (!r.ok) throw new Error(r.status + ' ' + url);
+    if (!r.ok || /^text\/html/.test(r.headers.get('content-type'))) throw new Error(r.status + ' ' + url);
     return r;
   });
 }
 
+// The version is the file's own (tools/build_typo_dictionary.js writes it here),
+// so a dictionary built anew is another address, and not the one kept.
+var DICTIONARY = '../dict/uk_UA.dawg?v=dbf51cae24ad';
+
+// Kept here, past the service worker (bypassesWorker, js/sw_routing.js). Firefox
+// stops that one 30 s into an answer, and the download it hands over with it: on
+// a slow link the dictionary would never come.
+var KEPT_IN = 'sy-typo-dictionary';
+
+function keptDictionary() {
+  return caches.open(KEPT_IN)
+    .then(function (cache) { return cache.match(DICTIONARY); })
+    .then(function (kept) { return kept.arrayBuffer(); })
+    .then(openDictionary);
+}
+
+function fetchedDictionary() {
+  return fetchOk(DICTIONARY).then(function (r) { return r.arrayBuffer(); }).then(function (bytes) {
+    var dictionary = openDictionary(bytes);
+    keepDictionary(bytes);
+    return dictionary;
+  });
+}
+
+// Nobody waits for it, and where the browser will not keep it (a private window,
+// a full disk) the hints work all the same.
+function keepDictionary(bytes) {
+  Promise.resolve()
+    .then(function () { return caches.delete(KEPT_IN); })
+    .then(function () { return caches.open(KEPT_IN); })
+    .then(function (cache) { return cache.put(DICTIONARY, new Response(bytes)); })
+    .catch(function () {});
+}
+
 Promise.all([
-  // The service worker keeps the first copy it is given, so that one must not be
-  // the last deploy's, which Pages lets the browser hold for ten minutes.
-  fetchOk('../dict/uk_UA.dawg', { cache: 'no-cache' }).then(function (r) { return r.arrayBuffer(); }),
+  // None kept, one of a format before, or no such storage at all: fetch it.
+  Promise.resolve().then(keptDictionary).catch(fetchedDictionary),
   // The wordlist grows with every talk added, and it is small — always
   // revalidate so a translator is not underlined for vocabulary the project
   // has already accepted. Built by tools/build_wordlist.py.
@@ -47,7 +81,7 @@ Promise.all([
 ])
   .then(function (parts) {
     var ownWords = new Set(parts[1].split('\n').filter(Boolean));
-    isKnown = isKnownWith(ownWords, openDictionary(parts[0]).spells);
+    isKnown = isKnownWith(ownWords, parts[0].spells);
     self.postMessage({ ready: true });
   })
   .catch(function (err) {

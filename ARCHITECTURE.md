@@ -948,7 +948,10 @@ only, so a Latin letter can never become vocabulary.
   it grows with every talk, and inside the graph each growth would send every
   translator the whole dictionary again
 - `site/js/typo_worker.js` — holds both, off the main thread and only while the
-  preference is on
+  preference is on. It keeps the dictionary itself, in a cache of its own that
+  outlives the service worker's versions, and the service worker lets that one
+  request through: Firefox stops a service worker 30 s into an answer, and a
+  download it hands over dies with it — on a slow link, every one of them
 - `site/js/typo_hints.js` — which words to flag (pure; twin of the tokenizer in
   `tools/build_wordlist.py`, pinned by `tests/fixtures/wordlist_normalization_cases.json`)
 

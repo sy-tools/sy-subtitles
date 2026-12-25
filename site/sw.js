@@ -199,7 +199,8 @@ self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return k !== CACHE_NAME; })
+        // The other one that stays is the typo hints' (js/typo_worker.js).
+        keys.filter(function(k) { return k !== CACHE_NAME && k !== 'sy-typo-dictionary'; })
             .map(function(k) { return caches.delete(k); })
       );
     })
@@ -320,9 +321,7 @@ function cacheFirst(request) {
   return caches.match(key).then(function(cached) {
     if (cached) return cached;
     return fetch(request).then(function(response) {
-      // No file kept here is a page: one that answers for it is a proxy's or a
-      // sign-in's, and would go on answering, since nothing kept is asked for again.
-      if (response.ok && !/^text\/html/.test(response.headers.get('content-type'))) {
+      if (response.ok) {
         var clone = response.clone();
         caches.open(CACHE_NAME).then(function(c) { c.put(key, clone); });
       }
@@ -333,7 +332,7 @@ function cacheFirst(request) {
 
 self.addEventListener('fetch', function(e) {
   // Not calling respondWith hands the request back to the browser untouched.
-  if (bypassesWorker(e.request.destination, e.request.headers.get('Range'))) return;
+  if (bypassesWorker(e.request.url, e.request.destination, e.request.headers.get('Range'))) return;
   var strategy = pickStrategy(e.request.url);
   if (strategy === 'cache-first') {
     e.respondWith(cacheFirst(e.request));

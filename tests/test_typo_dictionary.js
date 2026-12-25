@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { openDictionary } = require('../site/js/typo_dictionary');
-const { buildDictionary, acceptedForms, loadHunspell } = require('../tools/build_typo_dictionary');
+const { buildDictionary, acceptedForms, loadHunspell, versionOf, askFor } = require('../tools/build_typo_dictionary');
 
 const dictionaryOf = (...words) => openDictionary(buildDictionary(words));
 
@@ -103,6 +103,24 @@ describe('a file that is not a dictionary', () => {
   }
 });
 
+describe("the address the hints' worker asks at", () => {
+  const worker = "var DICTIONARY = '../dict/uk_UA.dawg?v=0123456789ab';\nfetch(DICTIONARY);\n";
+
+  it('is given the version of the file just built', () => {
+    assert.strictEqual(askFor(worker, 'fedcba987654'), worker.replace('0123456789ab', 'fedcba987654'));
+    assert.strictEqual(askFor(worker, '0123456789ab'), worker);
+  });
+
+  it('is looked for, not taken for granted', () => {
+    assert.throws(() => askFor('var DICTIONARY = elsewhere;', 'fedcba987654'), /typo_worker/);
+  });
+
+  it('is another for every other file', () => {
+    assert.match(versionOf(Buffer.from('one')), /^[0-9a-f]{12}$/);
+    assert.notStrictEqual(versionOf(Buffer.from('one')), versionOf(Buffer.from('two')));
+  });
+});
+
 // Expanded once for the whole block: it takes typo.js seconds and some 400 MB.
 describe('the shipped dictionary', () => {
   const site = path.join(__dirname, '..', 'site');
@@ -114,6 +132,13 @@ describe('the shipped dictionary', () => {
   it('is what the builder makes of the vendored hunspell files', () => {
     assert.ok(shipped.equals(Buffer.from(buildDictionary(acceptedForms(hunspell)))),
       'site/dict/uk_UA.dawg is out of step: run node tools/build_typo_dictionary.js');
+  });
+
+  it("is asked for by its own bytes, or a browser goes on with the one it keeps", () => {
+    const worker = fs.readFileSync(path.join(site, 'js', 'typo_worker.js'), 'utf8');
+    const [, version] = /uk_UA\.dawg\?v=([0-9a-f]+)'/.exec(worker);
+    assert.strictEqual(version, versionOf(shipped),
+      'site/js/typo_worker.js asks for another dictionary: run node tools/build_typo_dictionary.js');
   });
 
   // Asked of hunspell's own list: one the builder dropped is in neither of its.

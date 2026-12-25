@@ -51,6 +51,13 @@ BOOT_BUDGET_MS = 2 * ANSWER_TIMEOUT_MS + 2 * ANSWER_MARGIN_MS
 
 CACHED = "async ([cache, path]) => !!(await (await caches.open(cache)).match(location.origin + path))"
 
+HINTS_START = """() => new Promise((resolve) => {
+    // Left running: it keeps the dictionary only after it has said it is ready.
+    const worker = window.hints = new Worker('js/typo_worker.js');
+    worker.onmessage = (e) => resolve(e.data);
+    worker.onerror = (e) => resolve({ failed: e.message });
+})"""
+
 
 @pytest.fixture
 def page(server, mock_player_js, mock_youtube_js, browser):  # noqa: F811
@@ -117,24 +124,6 @@ class TestServiceWorker:
         body = page.evaluate("async () => (await (await fetch('icon.png')).text())")
         assert body == "SENTINEL", f"icon.png was not served cache-first: {body[:80]!r}"
 
-    def test_a_page_that_answers_for_an_immutable_file_is_not_kept(self, server, page):  # noqa: F811
-        # What is kept for good is never asked for again, so one page of a proxy
-        # or a sign-in in place of the typo dictionary would end the hints there.
-        # A query makes the server's own page stand in: the routing goes by the
-        # name wherever it is in the URL.
-        _register_sw(page, server)
-        answered = page.evaluate(
-            """async () => {
-              const answer = await fetch('styleguide.html?for=/dict/uk_UA.dawg');
-              await answer.text();
-              return [answer.status, answer.headers.get('content-type')];
-            }"""
-        )
-        assert answered == [200, "text/html"]
-        page.evaluate("fetch('dict/uk_UA.dawg').then((r) => r.arrayBuffer())")
-        _wait_until_cached(page, "/dict/uk_UA.dawg")
-        assert page.evaluate(CACHED, [CACHE, "/styleguide.html?for=/dict/uk_UA.dawg"]) is False
-
     def test_navigation_is_network_first_over_stale_cache(self, server, page):  # noqa: F811
         _register_sw(page, server)
         # Seed a stale sentinel for index.html; network-first must prefer the
@@ -175,6 +164,22 @@ class TestServiceWorker:
         page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=SW_WAIT_MS)
         # The activate handler deletes every cache whose name != CACHE_NAME.
         _wait_until(page, "async (stale) => !(await caches.keys()).includes(stale)", STALE_CACHE)
+
+    def test_activate_keeps_the_typo_dictionary(self, server, page):  # noqa: F811
+        # This file changes some twenty times a month, and the dictionary once in
+        # years: purged with the old versions, its 1.5 MB would be sent again after
+        # every one of them.
+        page.goto(f"{server}/index.html")
+        assert page.evaluate(HINTS_START) == {"ready": True}
+        kept = (
+            "async () => (await (await caches.open('sy-typo-dictionary')).keys()).map((r) => new URL(r.url).pathname)"
+        )
+        _wait_until(page, f"async () => (await ({kept})()).length === 1")
+        page.evaluate("async (stale) => { await caches.open(stale); }", STALE_CACHE)
+        page.evaluate("() => navigator.serviceWorker.register('sw.js')")
+        page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=SW_WAIT_MS)
+        _wait_until(page, "async (stale) => !(await caches.keys()).includes(stale)", STALE_CACHE)
+        assert page.evaluate(kept) == ["/dict/uk_UA.dawg"]
 
     def test_activate_keeps_current_version_cache(self, server, page):  # noqa: F811
         # The purge must delete OTHER versions, never the current one. Seed the
@@ -345,6 +350,21 @@ class TestServiceWorkerOffline(_OwnOrigin):
             " return !!(await c.match(location.origin + '/definitely-missing-asset.js')); }"
         )
         assert cached is False, "a 404 response was wrongly written to the cache"
+
+    def test_the_typo_hints_start_offline_without_the_worker_keeping_their_dictionary(self, server, page):  # noqa: F811
+        # Firefox stops a service worker 30 s into an answer, and the download it
+        # was handing over with it: on a slow link that was every download.
+        _register_sw(page, server)
+        assert page.evaluate(HINTS_START) == {"ready": True}
+        _wait_until_cached(page, "/dict/words_uk.txt")
+        kept = page.evaluate("async (cache) => (await (await caches.open(cache)).keys()).map((r) => r.url)", CACHE)
+        assert not [url for url in kept if "dawg" in url]
+        _wait_until(page, "async () => (await (await caches.open('sy-typo-dictionary')).keys()).length === 1")
+        self._go_offline(page)
+        try:
+            assert page.evaluate(HINTS_START) == {"ready": True}
+        finally:
+            self._go_online(page)
 
     def test_app_asset_is_network_first_with_offline_fallback(self, server, page):  # noqa: F811
         # Same-origin non-immutable assets (js/css) take the "everything else"

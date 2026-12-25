@@ -3,18 +3,9 @@
 // mechanics stay in sw.js; only the pure decisions live here.
 
 // Vimeo's player API and static images — safe to serve cache-first.
-//
-// The typo hints' dictionary is here for its size: 2 MB that change only when
-// it is built anew, which Pages would send again after every deploy, each one
-// giving every file a new ETag. A dictionary built anew reaches a browser that
-// has the old one only with a new CACHE_VERSION in sw.js. Its companion
-// words_uk.txt is deliberately absent — it grows with every talk added, and must
-// keep revalidating or a translator is underlined for vocabulary the project has
-// already accepted.
 var IMMUTABLE_PATTERNS = [
   'player.vimeo.com/api',
   '/icon.png',
-  '/dict/uk_UA.dawg',
 ];
 
 function isImmutable(url) {
@@ -237,8 +228,14 @@ function pickStrategy(url) {
 // with "data source error". The Cache API cannot store a 206 either.
 var MEDIA_DESTINATIONS = ['video', 'audio'];
 
-function bypassesWorker(destination, rangeHeader) {
-  return MEDIA_DESTINATIONS.indexOf(destination) !== -1 || !!rangeHeader;
+// Nor does the typo hints' dictionary: their own worker keeps it, and says why
+// (js/typo_worker.js). Its companion words_uk.txt does: it grows with every talk
+// added, and must keep revalidating or a translator is underlined for vocabulary
+// the project has already accepted.
+var TYPO_DICTIONARY = /\/dict\/uk_UA\.dawg$/;
+
+function bypassesWorker(url, destination, rangeHeader) {
+  return MEDIA_DESTINATIONS.indexOf(destination) !== -1 || !!rangeHeader || TYPO_DICTIONARY.test(new URL(url).pathname);
 }
 
 // A network can take a request and never answer it: a phone with signal and no

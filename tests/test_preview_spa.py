@@ -9489,7 +9489,7 @@ class TestTypoHints:
         preference and the switch went on saying the feature was running. That
         is the same lie in the other direction: the user's next click reads as
         "turn it off", so there is no way to retry."""
-        page.route(f"**/dict/{name}", lambda r: r.fulfill(status=404, body="Not found"))
+        page.route(f"**/dict/{name}*", lambda r: r.fulfill(status=404, body="Not found"))
         page.add_init_script("localStorage.setItem('sy_typo_hints', '1');")
         goto_spa(page, server, self.REVIEW_UK)
         page.wait_for_selector(".cell.uk .cell-text", timeout=10000)

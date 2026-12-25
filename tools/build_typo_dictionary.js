@@ -2,12 +2,14 @@
 // node tools/build_typo_dictionary.js
 //
 // Writes site/dict/uk_UA.dawg, the dictionary the typo hints ask, from the
-// vendored hunspell files beside it. Run it after replacing those; the format
-// is site/js/typo_dictionary.js's, and tests/test_typo_dictionary.js fails
-// while the file is out of step.
+// vendored hunspell files beside it, and the file's version into the address
+// site/js/typo_worker.js asks at. Run it after replacing those; the format is
+// site/js/typo_dictionary.js's, and tests/test_typo_dictionary.js fails while
+// either is out of step.
 //
 // The hunspell files are expanded by the vendored typo.js, the checker the page
 // itself used to run, so which forms are words is still decided in one place.
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -102,13 +104,22 @@ function buildDictionary(words) {
   return buffer;
 }
 
-module.exports = { loadHunspell, acceptedForms, buildDictionary };
+const versionOf = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+
+function askFor(worker, version) {
+  const address = /(uk_UA\.dawg\?v=)[0-9a-f]+/;
+  if (!address.test(worker)) throw new Error('site/js/typo_worker.js names no version of the dictionary');
+  return worker.replace(address, '$1' + version);
+}
+
+module.exports = { loadHunspell, acceptedForms, buildDictionary, versionOf, askFor };
 
 if (require.main === module) {
   const forms = acceptedForms(loadHunspell());
   const bytes = Buffer.from(buildDictionary(forms));
   const file = path.join(SITE, 'dict', 'uk_UA.dawg');
   fs.writeFileSync(file, bytes);
-  console.log(`${file}: ${forms.length} forms, ${bytes.length} bytes`);
-  console.log('Give site/sw.js a new CACHE_VERSION with it, or browsers keep the one they have.');
+  const worker = path.join(SITE, 'js', 'typo_worker.js');
+  fs.writeFileSync(worker, askFor(fs.readFileSync(worker, 'utf8'), versionOf(bytes)));
+  console.log(`${file}: ${forms.length} forms, ${bytes.length} bytes, version ${versionOf(bytes)}`);
 }
