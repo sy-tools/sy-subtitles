@@ -85,10 +85,12 @@ function isAmrutaUrl(u) {
 
 // Whether the add form's payload came from the bookmark (js/bookmarklet.js) on an
 // amruta.org page, as far as the browser can tell. Anyone can write a link that
-// fills the same form. opened: the page's hash and document.referrer at load —
-// the referrer outlives a hash change, so a later hash is not vouched for.
+// fills the same form. opened: the page's hash, document.referrer and the
+// navigation's type, at load. The referrer outlives a hash change, a reload and
+// Back, so it vouches only for the hash the page was first opened with.
 function isBookmarkHandOver(hash, opened) {
-  return hash === opened.hash && /^https:/.test(opened.referrer) && isAmrutaUrl(opened.referrer);
+  return opened.how === 'navigate' && hash === opened.hash
+    && /^https:/.test(opened.referrer) && isAmrutaUrl(opened.referrer);
 }
 
 var AMRUTA_DATE_PATH = [/^[0-9]{4}$/, /^[0-9]{2}$/, /^[0-9]{2}$/];

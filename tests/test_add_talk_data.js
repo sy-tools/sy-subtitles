@@ -705,20 +705,28 @@ describe('syncRolesAcceptable — what tools/video_roles.py accepts', () => {
 describe('isBookmarkHandOver', () => {
   const { isBookmarkHandOver } = require('../site/js/add_talk_data.js');
   const hash = '#/add?data=x';
+  const how = 'navigate';
 
   it('trusts the hash the page was opened with, from an amruta.org page', () => {
-    assert.equal(isBookmarkHandOver(hash, { hash, referrer: 'https://www.amruta.org/' }), true);
+    assert.equal(isBookmarkHandOver(hash, { hash, how, referrer: 'https://www.amruta.org/' }), true);
   });
 
   it('trusts no other site, look-alike, plain http or missing referrer', () => {
     for (const referrer of ['', 'https://evil.example/', 'https://amruta.org.evil.example/', 'http://www.amruta.org/']) {
-      assert.equal(isBookmarkHandOver(hash, { hash, referrer }), false, referrer);
+      assert.equal(isBookmarkHandOver(hash, { hash, how, referrer }), false, referrer);
     }
   });
 
   it('does not trust a link followed later in a page the bookmark opened', () => {
     // document.referrer outlives a hash change
-    assert.equal(isBookmarkHandOver('#/add?data=y', { hash, referrer: 'https://www.amruta.org/' }), false);
+    assert.equal(isBookmarkHandOver('#/add?data=y', { hash, how, referrer: 'https://www.amruta.org/' }), false);
+  });
+
+  it('does not trust a page reloaded or gone back to', () => {
+    // document.referrer outlives both, and by then the hash may be another link's
+    for (const again of ['reload', 'back_forward', undefined]) {
+      assert.equal(isBookmarkHandOver(hash, { hash, how: again, referrer: 'https://www.amruta.org/' }), false, again);
+    }
   });
 });
 

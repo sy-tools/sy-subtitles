@@ -115,11 +115,15 @@ def _ready_to_submit(app):
     app.evaluate(CAPTURE)
 
 
-def _open_link(context, **extra):
+def _link(**extra):
     video = {"p": "yt", "id": "AbCdEfGhIjK", "gd": [MIRROR], "l": "A <b>Puja</b>"}
     data = {"t": TALK_TITLE, "d": "2020-05-05", "u": TALK_URL, "v": [video], "tx": "Text.", **extra}
+    return f"{APP}index.html#/add?data={quote(json.dumps(data), safe='')}"
+
+
+def _open_link(context, **extra):
     app = context.new_page()
-    app.goto(f"{APP}index.html#/add?data={quote(json.dumps(data), safe='')}")
+    app.goto(_link(**extra))
     _ready_to_submit(app)
     return app
 
@@ -151,6 +155,25 @@ def test_a_form_any_other_link_opened_asks_first_and_shows_what_it_brings(contex
     app.click("#add-submit")
     app.locator(".sy-modal-btn.primary").click()  # waits until the button is enabled
     app.wait_for_function("() => window._submitted.length === 1")
+
+
+@pytest.mark.parametrize("again", ["reload", "back"])
+def test_a_link_followed_in_the_bookmarks_tab_still_asks_when_the_page_is_loaded_again(context, again):
+    app = _press_bookmark_on(context, TALK_URL)
+    app.wait_for_selector("#add-form", state="visible")
+    # Not goto: Chromium takes the referrer away from an address that is typed.
+    app.evaluate("(link) => { location.hash = new URL(link).hash; }", _link(t="Another talk"))
+    if again == "reload":
+        app.reload()
+    else:
+        app.goto(OTHER_URL)
+        app.go_back()
+    _ready_to_submit(app)
+    assert app.input_value("#add-title") == "Another talk"
+    assert urlparse(app.evaluate("document.referrer")).hostname == "www.amruta.org"
+    app.click("#add-submit")
+    app.locator(".sy-modal").wait_for(state="visible")
+    assert app.evaluate("window._submitted.length") == 0
 
 
 def test_the_question_cannot_be_answered_by_the_click_that_raised_it(context):
