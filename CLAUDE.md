@@ -362,10 +362,6 @@ that live nowhere else.
   from the page a URL names and runs no JavaScript. Its token is
   `shareToken` in `site/js/share_link.js`; change one and you must change the
   other. What a link carries and why: `ARCHITECTURE.md` "Share links".
-- `visitor_list` — what a first visit without a sign-in needs for the talk
-  list, written into the site at deploy: every `meta.yaml` in one file, and the
-  tree for when GitHub's API refuses (it answers an address 60 times an hour).
-  Keyed by git's own shas, so an old copy is never a wrong one.
 - `serve_auth_local` — serve the SPA locally with the auth hooks injected; see
   "Local Setup" above.
 
@@ -398,6 +394,10 @@ that live nowhere else.
   and js/. Pages caches every file for ten minutes under a URL that never
   changes, so without it a fresh index.html could run on the stylesheet and
   scripts a browser cached before the deploy.
+- `visitor_list` — what a visit without a sign-in needs for the talk list,
+  written into the site at deploy: every `meta.yaml` in one file, each under
+  git's own sha, and the tree for when GitHub's API refuses (it answers an
+  address 60 times an hour).
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.

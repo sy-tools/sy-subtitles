@@ -622,15 +622,16 @@ function deployedAnswer(name) {
     .catch(function() { return null; });
 }
 
-// The deploy's list, for a first visit the API gives none, or null. It is
-// main's, so it does not answer for another branch.
-function deployedManifest(metas) {
+// The deploy's list, for a visit the API gives none, or null. It is main's, so
+// it does not answer for another branch. Nor is it kept: an address the API
+// always refuses would stay on the deploy of its first visit.
+function deployedManifest(cachedTalks, metas) {
   if (BRANCH !== 'main') return Promise.resolve(null);
   return deployedAnswer('tree.json').then(function(data) {
     if (!data) return null;
-    var m = manifestOf(data, null);
+    var m = manifestOf(data, cachedTalks);
     m.commitDate = data.date;
-    return hydrateManifestMeta(m, metas);
+    return hydrateManifestMeta(m, metas || deployedAnswer('metas.json'));
   });
 }
 
@@ -644,6 +645,11 @@ function manifestOf(data, cachedTalks) {
   m.treeSha = m.commitSha.substring(0, 7);
   m.timestamp = Date.now();
   m._schema = CACHE_SCHEMA;
+  return m;
+}
+
+function keepManifest(m) {
+  localStorage.setItem(CACHE_KEY, JSON.stringify(m));
   return m;
 }
 
@@ -662,11 +668,15 @@ function loadManifest() {
   // signed-in session has GraphQL for that.
   var metas = cache || hadToken ? null : deployedAnswer('metas.json');
 
-  // Serve the cached manifest, or on a first visit the deploy's, (flagged
-  // stale) instead of a blank index when the API is rate-limited
-  // (unauthenticated REST is ~60 req/h) or unreachable.
+  // Serve the cached manifest, or the deploy's where that is newer or the only
+  // one, (flagged stale) instead of a blank index when the API is rate-limited
+  // (unauthenticated REST is ~60 req/h) or unreachable. A network that lost the
+  // API is not waited for once more when there is a list to show.
   function withoutTheApi(reason, rlReset, err) {
-    return (cache ? Promise.resolve(cache) : deployedManifest(metas)).then(function(m) {
+    var outdated = reason !== 'network' && cache && cache.timestamp < Number(APP_DEPLOY_AT) * 1000;
+    var deployed = !cache || outdated ? deployedManifest(cache && cache.talks, metas) : Promise.resolve(null);
+    return deployed.then(function(found) {
+      var m = found || cache;
       if (!m) throw err;
       m._stale = true;
       m._staleReason = reason;
@@ -690,7 +700,7 @@ function loadManifest() {
         // carries one.
         delete cache._stale; delete cache._staleReason; delete cache._rlReset;
         if (!cache.commitDate) dateManifest(cache, headers);
-        return hydrateManifestMeta(cache);
+        return hydrateManifestMeta(cache).then(keepManifest);
       }
       if (!r.ok) {
         var info = rateLimitInfo(r.status, function(n) { return r.headers.get(n); });
@@ -701,8 +711,7 @@ function loadManifest() {
         var m = manifestOf(data, cache && cache.talks);
         m.etag = etag;
         dateManifest(m, headers);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(m));
-        return hydrateManifestMeta(m, metas);
+        return hydrateManifestMeta(m, metas).then(keepManifest);
       });
     }, function(networkErr) {
       // Only fetch()'s own rejection lands here (offline / DNS / CORS); a TypeError
@@ -727,7 +736,7 @@ function dateManifest(m, headers) {
     // Not the list on screen: still being read, and then stored and shown with
     // its date, or already replaced by a newer one.
     if (manifest !== m) return;
-    localStorage.setItem(CACHE_KEY, JSON.stringify(m));
+    keepManifest(m);
     // A refresh is saying there what it found, and brings the label back itself.
     if (!document.getElementById('last-updated').textContent) updateLastModifiedUI();
   });
@@ -745,10 +754,7 @@ function fetchCommitDate(sha, headers) {
     .catch(function() { return ''; });
 }
 
-// Read meta.yaml for any talk still missing its title, re-sync hasSrt and
-// persist; for fresh and 304-revalidated manifests. The stale/offline
-// fallbacks skip it: their per-talk meta refetches would fail too, and the
-// cached manifest they return is already hydrated.
+// Read meta.yaml for any talk still missing its title and re-sync hasSrt.
 // metas: a promise of the deploy's texts by blob sha, where they were asked for.
 function hydrateManifestMeta(m, metas) {
   var repo = REPO.split('/');
@@ -790,7 +796,6 @@ function hydrateManifestMeta(m, metas) {
         v.hasSrt = srtSet.indexOf(v.slug) !== -1;
       });
     });
-    localStorage.setItem(CACHE_KEY, JSON.stringify(m));
     return m;
   });
 }

@@ -23,6 +23,7 @@ from tools.visitor_list import blob_sha
 pytestmark = pytest.mark.e2e
 
 COMMIT = "4" * 40
+LATER = "7" * 40
 TALK = "2001-01-01_Test-Talk"
 SHA = blob_sha(SAMPLE_META.encode())
 TREE = [dict(entry, sha=SHA if entry["path"].endswith("meta.yaml") else "5" * 40) for entry in MOCK_TREE["tree"]]
@@ -95,6 +96,11 @@ def _open_list(pg, base):
     pg.wait_for_selector(".talk-item")
 
 
+def _next_visit(pg, what):
+    """`what` of the list another visit would show."""
+    return pg.evaluate(f"loadManifest().then((list) => {what})")
+
+
 @pytest.mark.mobile
 def test_the_list_of_a_first_visit_reads_no_talk_on_its_own(server, page):  # noqa: F811
     read = _metas_read(page)
@@ -123,6 +129,7 @@ def test_a_talk_changed_since_the_deploy_is_read_from_github(server, page):  # n
 
 @pytest.mark.mobile
 def test_a_first_visit_the_api_refuses_gets_the_deployed_list(server, page):  # noqa: F811
+    read = _metas_read(page)
     _deployed(page, DEPLOYED)
     _refused(page)
     _open_list(page, server)
@@ -130,6 +137,64 @@ def test_a_first_visit_the_api_refuses_gets_the_deployed_list(server, page):  # 
     assert "25 min" in page.locator("#stale-indicator").inner_text()
     # What it opens is read at the deploy's commit.
     assert page.evaluate("[manifest.commitSha, manifest.commitDate]") == [COMMIT, "2026-12-24T23:53:58+02:00"]
+    assert read == []
+
+
+def test_an_address_always_refused_gets_the_list_of_every_deploy(server, page):  # noqa: F811
+    files = dict(DEPLOYED)
+    _deployed(page, files)
+    _refused(page)
+    _open_list(page, server)
+    files["tree.json"] = dict(DEPLOYED["tree.json"], sha=LATER)
+    assert _next_visit(page, "list.commitSha") == LATER
+
+
+@pytest.mark.parametrize(
+    ("api", "deployed", "left", "shown"),
+    [
+        ("refuses", "after", "a list", LATER),
+        ("refuses", "after", "none", COMMIT),
+        ("refuses", "before", "a list", COMMIT),
+        ("is out of reach", "after", "a list", COMMIT),
+    ],
+)
+def test_a_list_kept_from_github_gives_way_to_a_later_deploy(server, page, api, deployed, left, shown):  # noqa: F811
+    _deployed(page, {"tree.json": dict(DEPLOYED["tree.json"], sha=LATER)} if left == "a list" else {})
+    _answered(page)
+    _open_list(page, server)
+    page.evaluate(f"APP_DEPLOY_AT = String(Date.now() / 1000 {'+' if deployed == 'after' else '-'} 600)")
+    if api == "refuses":
+        _refused(page)
+    else:
+        page.route("**/api.github.com/**", lambda route: route.abort())
+        page.evaluate("Object.defineProperty(navigator, 'onLine', { value: false })")
+    read = _metas_read(page)
+    assert _next_visit(page, "[list.commitSha, list.talks.every((t) => t.title), list._stale]") == [shown, True, True]
+    assert read == []
+
+
+def test_only_a_list_with_its_titles_is_kept(server, page):  # noqa: F811
+    _deployed(page, {})
+    _answered(page)
+    _open_list(page, server)
+    asked = []
+    page.route("**/raw.githubusercontent.com/**/meta.yaml*", lambda route: asked.append(route))
+    page.route("**/git/commits/*", lambda r: r.fulfill(json={"committer": {"date": "2026-12-24T21:53:58Z"}}))
+    kept = page.evaluate("""async () => {
+        localStorage.removeItem(CACHE_KEY);
+        const ask = fetchCommitDate;
+        const dated = new Promise((done) => {
+            fetchCommitDate = (...args) => ask(...args).then((date) => { setTimeout(done); return date; });
+        });
+        loadManifest();
+        await dated;
+        return localStorage.getItem(CACHE_KEY);
+    }""")
+    assert kept is None
+    for route in asked:
+        route.fulfill(content_type="text/plain", body=SAMPLE_META)
+    page.wait_for_function("() => localStorage.getItem(CACHE_KEY)")
+    assert page.evaluate("JSON.parse(localStorage.getItem(CACHE_KEY)).talks.every((t) => t.title)")
 
 
 def test_so_does_one_the_api_does_not_reach(server, page):  # noqa: F811
@@ -192,6 +257,15 @@ def test_a_signed_in_session_has_a_call_of_its_own_for_them(server, page):  # no
     assert [u for u in asked if "/repo/" in u or "/meta.yaml" in u] == []
 
 
+def test_and_the_deployed_texts_when_github_is_down(server, page):  # noqa: F811
+    sign_in_as_writer(page)
+    _deployed(page, DEPLOYED)
+    page.route("**/api.github.com/**", lambda route: route.fulfill(status=502, body=""))
+    page.route("**/raw.githubusercontent.com/**", lambda route: route.fulfill(status=502, body=""))
+    page.goto(f"{server}/index.html")
+    assert _next_visit(page, "list.talks.map((t) => t.title)") == ["Test Talk: Subtitle Preview"] * 2
+
+
 @pytest.mark.parametrize("broken", ["<!doctype html>", '{"sha"'])
 def test_a_deployed_file_that_cannot_be_read_is_no_answer(server, page, broken):  # noqa: F811
     read = _metas_read(page)
@@ -201,6 +275,17 @@ def test_a_deployed_file_that_cannot_be_read_is_no_answer(server, page, broken):
     _open_list(page, server)
     assert page.evaluate("manifest.talks.map((t) => t.title)") == ["Test Talk: Subtitle Preview"] * 2
     assert len(read) == 2
+
+
+def test_a_deployed_file_that_never_comes_is_given_up(server, page):  # noqa: F811
+    _deployed(page, {})
+    page.route("**/repo/*.json", lambda route: None)
+    _refused(page)
+    page.clock.install()
+    with page.expect_request("**/repo/tree.json"):
+        page.goto(f"{server}/index.html")
+    page.clock.fast_forward(8_000)
+    page.wait_for_selector("#index-status.status-error")
 
 
 def test_a_refused_first_visit_without_the_deployed_list_says_so(server, page):  # noqa: F811

@@ -607,8 +607,8 @@ closed before the next one opens. An unchanged list opens nothing.
 Deploys `site/` to GitHub Pages on changes under `site/`, and on the talk
 files a share link's page is written from (see "Share links"). The visitors'
 talk list (`tools/visitor_list.py`) is written at each deploy too, but a change
-of a transcript alone starts none: the list is then a deploy behind for the few
-who read it from there.
+of a transcript alone starts none: for the few who read the list from there it
+is as old as the last deploy.
 What changes per deploy (date, commit, shell version, gate hash) is written
 into `index.html`'s `<meta name="sy-*">` tags, never into a script: a script
 is cached under the shell version, which a deploy that touches no `site/` file
@@ -813,8 +813,10 @@ Data sources (zero backend):
   `metas.json` is every `meta.yaml` under its git blob sha: one request in place
   of one per talk, and a copy older than the tree can lack a talk but not give a
   wrong one. `tree.json` is the talks' tree at the deploy's commit, read only
-  when the API gives none (refused, out of reach); the page marks that list as
-  it marks a cached one.
+  when the API gives none (refused, out of reach) and the browser keeps no list
+  newer than the deploy. The page marks that list as it marks a cached one, but
+  never keeps it: an address that is always refused would stay on the deploy of
+  its first visit.
 - `review-status.json` on the `state` branch → review badges (a raw read, no
   API cost; see "Review Tracking" for what that costs in freshness)
 - GitHub Issues API → the same badges, live, for a signed-in session

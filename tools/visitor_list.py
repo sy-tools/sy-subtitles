@@ -9,7 +9,7 @@ all. The page reads these instead (`loadManifest` in site/js/app.js):
   page asks for the sha the tree names, so an old copy can lack a talk's text
   but never give a wrong one.
 - `repo/tree.json`: the talks' files as the Trees API lists them. Read only when
-  the API refuses the page and nothing is kept from an earlier visit.
+  the API refuses the page and no newer list is kept from an earlier visit.
 """
 
 import argparse
