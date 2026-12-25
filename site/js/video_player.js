@@ -437,7 +437,14 @@ function createYouTubePlayer(iframe, source, env) {
       return aspectPromise;
     },
 
-    play: function () { return whenReady(function (p) { endHold(); p.playVideo(); }); },
+    play: function () {
+      return whenReady(function (p) {
+        // A video buffering already, as after a seek, does not tell of it again.
+        if (p.getPlayerState() === YT_BUFFERING) bufferingSince = now();
+        endHold();
+        p.playVideo();
+      });
+    },
     pause: function () { return whenReady(function (p) { p.pauseVideo(); }); },
     on: emitter.on,
     destroy: function () {

@@ -232,6 +232,23 @@ describe('createVideoPlayer — YouTube', () => {
     assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [700, 0], 'the second had nothing to wait for');
   });
 
+  it('also a press that finds the video buffering already, which is not told of again', async () => {
+    for (const isSought of [true, false]) {
+      const { player, mock, timers } = ytPlayer();
+      const plays = record(player, ['play']);
+      await player.ready();
+      timers.advance(5000);
+      if (isSought) await player.setCurrentTime(90);
+      mock()._stateTo(3);
+      timers.advance(400);
+      mock().playVideo = () => {};
+      await player.play();
+      timers.advance(700);
+      mock()._fire('play');
+      assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [700], isSought ? 'for a seek' : "by the player's own button");
+    }
+  });
+
   it('a start that came to nothing is not waited for in the next one', async () => {
     for (const [end, why] of [[-1, 'refused by the browser'], [2, 'paused before it came']]) {
       const { player, mock, timers } = ytPlayer();
@@ -245,6 +262,15 @@ describe('createVideoPlayer — YouTube', () => {
       mock()._fire('play');
       assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [0], why);
     }
+    const { player, mock, timers } = ytPlayer();
+    const plays = record(player, ['play']);
+    await player.ready();
+    timers.advance(5000);
+    mock().playVideo = () => {};
+    await player.play();
+    timers.advance(9000);
+    mock()._fire('play');
+    assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [0], 'refused without a word');
   });
 
   it('resolves getCurrentTime to the player value', async () => {
