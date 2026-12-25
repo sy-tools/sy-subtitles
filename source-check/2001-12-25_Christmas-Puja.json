@@ -234,18 +234,6 @@
    "video": "Christmas-Puja-Ganapatipule-NITL-RAW",
    "line": 13,
    "line_end": null,
-   "at_ms": 1987236,
-   "text": "Yoga -> yogi",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "wording",
-   "video": "Christmas-Puja-Ganapatipule-NITL-RAW",
-   "line": 13,
-   "line_end": null,
    "at_ms": 2021777,
    "text": "we -> you",
    "witness": "srt+whisper",
@@ -906,18 +894,6 @@
    "video": "Christmas-Puja-Talk",
    "line": 13,
    "line_end": null,
-   "at_ms": 1653488,
-   "text": "Yoga -> yogi",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "wording",
-   "video": "Christmas-Puja-Talk",
-   "line": 13,
-   "line_end": null,
    "at_ms": 1656949,
    "text": "Realisation -> realization.",
    "witness": "srt+whisper",
@@ -1314,18 +1290,6 @@
    "video": "Christmas-Puja-Talk-Ganapatipule-NITL-RAW",
    "line": 13,
    "line_end": null,
-   "at_ms": 1629263,
-   "text": "Yoga -> yogi",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "wording",
-   "video": "Christmas-Puja-Talk-Ganapatipule-NITL-RAW",
-   "line": 13,
-   "line_end": null,
    "at_ms": 1632724,
    "text": "Realisation -> realization.",
    "witness": "srt+whisper",
@@ -1492,7 +1456,7 @@
  ],
  "inputs": {
   "talks/2001-12-25_Christmas-Puja/meta.yaml": "945adf60f2f796fba08da3337e80ada59f3a1400",
-  "talks/2001-12-25_Christmas-Puja/transcript_en.txt": "c7884a3ec2ba0b0b8481207d435d2aca7e2df30b",
+  "talks/2001-12-25_Christmas-Puja/transcript_en.txt": "30883b7776dd92db077501364c341a534118e619",
   "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/final/en.srt": "3d25913ee03beb7386c89f552c0ae8966eb5f044",
   "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/source/whisper.json": "b9cc0475f41bbf44ab671e15002164424de5180e",
   "talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/en.srt": "ee38f0b9eed96e57a019006211acaadc6d7cce93",
@@ -1507,6 +1471,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 122
+  "wording": 119
  }
 }

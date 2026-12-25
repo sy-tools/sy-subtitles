@@ -3476,13 +3476,13 @@
    "verdict": "clean"
   },
   "2001-12-25_Christmas-Puja": {
-   "computed_at": "2026-12-25T17:11:00Z",
+   "computed_at": "2026-12-25T19:09:13Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 122
+    "wording": 119
    },
    "inputs": {
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/final/en.srt": "3d25913ee03beb7386c89f552c0ae8966eb5f044",
@@ -3494,7 +3494,7 @@
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/en.srt": "ee38f0b9eed96e57a019006211acaadc6d7cce93",
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja/source/whisper.json": "9ec696f953afb2e7feb1715f34a278898e642dd7",
     "talks/2001-12-25_Christmas-Puja/meta.yaml": "945adf60f2f796fba08da3337e80ada59f3a1400",
-    "talks/2001-12-25_Christmas-Puja/transcript_en.txt": "c7884a3ec2ba0b0b8481207d435d2aca7e2df30b"
+    "talks/2001-12-25_Christmas-Puja/transcript_en.txt": "30883b7776dd92db077501364c341a534118e619"
    },
    "no_srt": [],
    "verdict": "clean"
@@ -3641,5 +3641,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-25T17:11:00Z"
+ "updated_at": "2026-12-25T19:09:13Z"
 }

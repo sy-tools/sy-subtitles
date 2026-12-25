@@ -11,7 +11,7 @@
 - `Christmas-Puja-Talk-Ganapatipule-NITL-RAW`: `final/en.srt` and whisper
 
 <details>
-<summary>Wording (122) — listed only, does not decide the verdict</summary>
+<summary>Wording (119) — listed only, does not decide the verdict</summary>
 
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 6:26 · Param Chaitanya, -> Paramchaitanya.
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 7:18 · there is -> there’s
@@ -30,7 +30,6 @@
 - line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 28:10 · on to -> onto
 - line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 28:52 · hundred saved.But -> hundreds.
 - line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 32:03 · around -> round
-- line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 33:07 · Yoga -> yogi
 - line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 33:41 · we -> you
 - line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:21 · it is -> it’s
 - line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:27 · we will -> we’ll
@@ -86,7 +85,6 @@
 - line 11 · `Christmas-Puja-Talk` at 19:47 · it is -> it’s
 - line 12 · `Christmas-Puja-Talk` at 21:15 · it is -> it’s
 - line 12 · `Christmas-Puja-Talk` at 22:36 · on to -> onto
-- line 13 · `Christmas-Puja-Talk` at 27:33 · Yoga -> yogi
 - line 13 · `Christmas-Puja-Talk` at 27:36 · Realisation -> realization.
 - line 14 · `Christmas-Puja-Talk` at 28:15 · Realisations -> realizations
 - line 15 · `Christmas-Puja-Talk` at 32:47 · it is -> it’s
@@ -120,7 +118,6 @@
 - line 12 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 21:08 · it is -> it’s
 - line 12 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 22:28 · on to -> onto
 - line 13 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 26:22 · around -> round
-- line 13 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 27:09 · Yoga -> yogi
 - line 13 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 27:12 · Realisation -> realization.
 - line 15 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 32:23 · it is -> it’s
 - line 15 · `Christmas-Puja-Talk-Ganapatipule-NITL-RAW` at 32:28 · we will -> we’ll
