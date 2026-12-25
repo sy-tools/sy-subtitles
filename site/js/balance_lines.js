@@ -181,19 +181,20 @@
     var words = boxes.map(function (box) { return box.textContent; });
     var even = balanceStarts(words, starts, limitUnits(width, parseFloat(style.fontSize)));
     if (even.join() === starts.join()) return false;
-    // After the space, not in place of it, and no <br>: the block still reads,
-    // and is copied, as the cue.
+    // Around the cue's own space, and no <br>: the block still reads, and is
+    // copied, as the cue.
     var breaks = even.slice(1).map(function (start) {
       var mark = el.ownerDocument.createElement('span');
       mark.className = 'fs-break';
-      return line.insertBefore(mark, boxes[start]);
+      mark.appendChild(line.replaceChild(mark, boxes[start].previousSibling));
+      return mark;
     });
     // The table is the subtitle face's. Before the face lands, or for good
     // where its fetch fails, the letters are a fallback's: Android's serif
     // runs 8% wider, and a full line wraps again. Such a cue keeps the
     // browser's own wrap.
     if (laidOutStarts(boxes).join() === even.join()) return true;
-    breaks.forEach(function (node) { line.removeChild(node); });
+    breaks.forEach(function (mark) { line.replaceChild(mark.firstChild, mark); });
     return false;
   }
 

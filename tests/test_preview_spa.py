@@ -839,6 +839,24 @@ class TestPreviewView:
         assert got["text"] == self.LONE_LAST_WORD
         assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
 
+    def test_every_line_of_a_set_cue_is_centred_by_its_words(self, server, page):
+        # Firefox counts a space before a break into the line; in this cue it
+        # does, in a cue of two lines often not.
+        cue = "Це перше попередження, яке Я хочу вам дати, бо тепер ми вирушаємо вглиб Махараштри."
+        self._fullscreen_cue(server, page, cue)
+        assert page.evaluate("document.querySelectorAll('#subtitle-overlay .fs-break').length") == 2
+        off = page.evaluate("""() => {
+            const block = document.getElementById('subtitle-overlay').getBoundingClientRect();
+            const rows = new Map();
+            for (const word of document.querySelectorAll('#subtitle-overlay .fs-word')) {
+                const box = word.getBoundingClientRect();
+                const row = rows.get(box.top) || [box.left, box.right];
+                rows.set(box.top, [Math.min(row[0], box.left), Math.max(row[1], box.right)]);
+            }
+            return [...rows.values()].map(([left, right]) => (left + right - block.left - block.right) / 2);
+        }""")
+        assert len(off) == 3 and max(abs(px) for px in off) < 1, off
+
     def test_the_band_below_the_video_sets_a_cues_lines_even_too(self, server, page):
         self._fullscreen_cue(server, page, self.LONE_LAST_WORD, layout="below")
         assert drawn_lines(page) == self.EVEN

@@ -264,13 +264,12 @@ const isBreak = (node) => node.className === 'fs-break';
 // set, and at those breaks from then on. `wrapsAgain` is a word that finds no
 // room on its set line and takes the next one.
 function laidOut(text, lineOfWord, box, { rowsOfWord = () => 1, wrapsAgain = null } = {}) {
-  const doc = { createElement: (tag) => ({ tag, className: '' }) };
+  const doc = { createElement: (tag) => ({ tag, className: '', appendChild(node) { this.firstChild = node; } }) };
   const line = {
     className: 'fs-text',
     childNodes: [],
     get children() { return this.childNodes.filter((n) => n.tag); },
-    insertBefore(node, before) { this.childNodes.splice(this.childNodes.indexOf(before), 0, node); return node; },
-    removeChild(node) { this.childNodes.splice(this.childNodes.indexOf(node), 1); },
+    replaceChild(node, old) { this.childNodes[this.childNodes.indexOf(old)] = node; return old; },
   };
   const rowOf = (word, i) => {
     if (!line.childNodes.some(isBreak)) return lineOfWord[i];
@@ -284,7 +283,10 @@ function laidOut(text, lineOfWord, box, { rowsOfWord = () => 1, wrapsAgain = nul
   };
   wordsOf(text).forEach((word, i) => {
     if (i) line.childNodes.push({ text: ' ' });
-    const node = { tag: 'span', className: 'fs-word', textContent: word };
+    const node = {
+      tag: 'span', className: 'fs-word', textContent: word,
+      get previousSibling() { return line.childNodes[line.childNodes.indexOf(node) - 1]; },
+    };
     node.getBoundingClientRect = () => ({ top: 100 + rowOf(node, i) * 50, height: 50 * rowsOfWord(word) });
     line.childNodes.push(node);
   });
@@ -307,7 +309,7 @@ function shown(line) {
   const lines = [[]];
   let text = '';
   for (const node of line.childNodes) {
-    if (isBreak(node)) lines.push([]);
+    if (isBreak(node)) { lines.push([]); text += node.firstChild.text; }
     else if (node.tag) { lines[lines.length - 1].push(node.textContent); text += node.textContent; }
     else text += node.text;
   }
@@ -327,7 +329,7 @@ describe('balanceSubtitle sets the breaks of a subtitle the browser has laid out
     assert.deepStrictEqual(shown(line).lines, ['ваш розум сам є творінням', 'цих елементів, розумієте.']);
   });
 
-  it('keeps the text the cue has: a break goes in after the space, not in place of it', () => {
+  it('keeps the text the cue has: a break goes in around the space, not in place of it', () => {
     const { el, line } = laidOut(TEXT, [0, 0, 0, 0, 0, 0, 0, 1], BOX);
     balanceSubtitle(el);
     assert.strictEqual(shown(line).text, TEXT);
