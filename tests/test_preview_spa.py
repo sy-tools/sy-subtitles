@@ -970,6 +970,40 @@ class TestPreviewView:
         # WebKit closes a block inside the selection with a newline.
         assert copied.rstrip("\n") == self.LONE_LAST_WORD
 
+    def test_a_cue_dragged_into_a_letter_keeps_its_spaces_apart(self, server, page):
+        # Chromium writes the styles into the copy it gives an editor, and the
+        # words around a space of no size read there as one.
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        assert drawn_lines(page) == self.EVEN
+        page.evaluate("""() => {
+            addEventListener('dragstart', (e) => { window.dragged = e.dataTransfer.getData('text/html'); e.preventDefault(); }, true);
+            getSelection().selectAllChildren(document.getElementById('subtitle-overlay'));
+        }""")
+        word = page.locator("#subtitle-overlay .fs-word").nth(2).bounding_box()
+        x, y = word["x"] + word["width"] / 2, word["y"] + word["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        # A press moved at once on a Mac selects anew, and drags nothing.
+        page.wait_for_timeout(300)
+        page.mouse.move(x + 40, y + 20, steps=8)
+        page.wait_for_function("() => window.dragged !== undefined")
+        page.mouse.up()
+        spaces = page.evaluate("""() => {
+            const editor = document.body.appendChild(document.createElement('div'));
+            editor.innerHTML = window.dragged;
+            // A letter has none of this page's classes.
+            editor.querySelectorAll('[class]').forEach((el) => el.removeAttribute('class'));
+            const texts = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+            const sizes = [];
+            while (texts.nextNode())
+                if (/^\\s+$/.test(texts.currentNode.data)) sizes.push(getComputedStyle(texts.currentNode.parentNode).fontSize);
+            return { sizes, words: editor.textContent.replace(/\\s/g, '') };
+        }""")
+        # Not the spaces themselves: WebKit leaves out the one at the end of any
+        # line, whether it was set there or wrapped.
+        assert spaces["words"] == self.LONE_LAST_WORD.replace(" ", "")
+        assert "0px" not in spaces["sizes"]
+
     def test_a_cue_is_drawn_once_while_nothing_about_it_changes(self, server, page):
         # Every frame reads the block; a frame that also rebuilt it would drop
         # a selection somebody is making and lay the page out sixty times a second.
@@ -1192,6 +1226,62 @@ class TestPreviewView:
         player_settled(page)
         drawn_at(page, 0)
         assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == self.FAILED_FETCH
+
+    @pytest.mark.mobile
+    def test_the_note_of_a_failed_fetch_stands_inside_the_block_of_a_turned_phone(self, server, page):
+        page.set_viewport_size({"width": 740, "height": 360})
+        page.route("**/raw.githubusercontent.com/**/final/uk.srt**", lambda route: route.fulfill(status=404, body=""))
+        with page.expect_response("**/final/uk.srt**"):
+            goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        player_settled(page)
+        drawn_at(page, 0)
+        note = "A note that is one line of a phone on its side, and of an upright one two or three."
+        page.evaluate("(note) => { document.getElementById('subtitle-overlay').firstChild.textContent = note; }", note)
+        page.set_viewport_size({"width": 360, "height": 740})
+        drawn_at(page, 0)
+        past = page.evaluate("""() => {
+            const block = document.getElementById('subtitle-overlay');
+            const note = document.createRange();
+            note.selectNodeContents(block);
+            return note.getBoundingClientRect().bottom - block.getBoundingClientRect().bottom;
+        }""")
+        assert past <= 0
+
+    def test_a_video_with_no_subtitles_yet_has_no_failed_fetch_to_tell_of(self, server, page):
+        # It is asked for all the same: the list of files may be an old one.
+        tree = {**MOCK_TREE, "tree": [f for f in MOCK_TREE["tree"] if "Test-Video/final/" not in f["path"]]}
+        page.unroute("**/api.github.com/**")
+        page.route(
+            "**/api.github.com/**",
+            lambda route: route.fulfill(
+                status=200, content_type="application/json", headers={"ETag": '"etag"'}, body=json.dumps(tree)
+            ),
+        )
+        page.route(
+            "**/raw.githubusercontent.com/**/Test-Video/final/uk.srt**", lambda r: r.fulfill(status=404, body="")
+        )
+        with page.expect_response("**/Test-Video/final/uk.srt**"):
+            goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
+        player_settled(page)
+        drawn_at(page, 0)
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == ""
+
+    def test_the_note_of_a_failed_switch_stays_until_the_next_cue(self, server, page):
+        page.set_viewport_size({"width": 1280, "height": 800})
+        self._goto_preview(server, page)
+        player_settled(page)
+        assert overlay_at(page, 2) == "Перший субтитр"
+        page.route("**/raw.githubusercontent.com/**/final/en.srt**", lambda route: route.fulfill(status=404, body=""))
+        assert page.evaluate("loadSubtitleLang('en')") is False
+        page.set_viewport_size({"width": 900, "height": 800})
+        assert overlay_at(page, 3) == self.FAILED_FETCH
+        assert overlay_at(page, 7) == "Другий субтитр"
+
+    def test_a_cue_is_shown_as_it_wraps_where_the_module_that_sets_its_lines_is_missing(self, server, page):
+        page.route("**/js/balance_lines.js*", lambda route: route.abort())
+        self._embedded_cue(server, page, self.LONE_LAST_WORD, 760)
+        assert drawn_lines(page) == ["ваш розум сам є творінням цих елементів,", "розумієте."]
+        assert page.evaluate("document.getElementById('time-display').textContent") == "00:00:02"
 
     @pytest.mark.parametrize("window", [(1280, 720), (1000, 900)], ids=["narrows the video", "only heightens it"])
     def test_overlay_fullscreen_repins_when_the_video_shape_lands(self, server, page, window):

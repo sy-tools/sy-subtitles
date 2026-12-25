@@ -462,6 +462,8 @@ function loadSubtitleLang(lang) {
     })
     .catch(function(err) {
       console.warn('[SPA] SRT error:', err);
+      // A video with no subtitles yet: nothing has failed.
+      if (s.talk && s.talk._srtLangs && !s.talk._srtLangs[s.videoSlug]) return false;
       // Non-blocking: keep the page usable. Offline gets a clearer note than the
       // generic load error; the freshness-bar offline badge is the global signal.
       // A child node, not paint(): the overlay's next subtitle is plain text
@@ -2296,10 +2298,10 @@ function showPreview(talkId, videoSlug, watch) {
     var box = overlayEl.getBoundingClientRect().width + ' ' + overlayStyle.fontSize
       + ' ' + overlayStyle.paddingTop + ' ' + overlayStyle.paddingRight
       + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + fontsLanded;
-    // With no cue there are no lines to set, and what stands in the block is
-    // not this loop's to write over: a height the size handle has let go of,
-    // the note of a failed fetch.
-    var cueBoxChanged = text !== '' && box !== previewState.lastBox;
+    // With no cue there are no lines to set, and the block's height is not this
+    // loop's to take back from the size handle. The note of a failed switch
+    // stands over its cue until the next one.
+    var cueBoxChanged = text !== '' && box !== previewState.lastBox && !overlayEl.querySelector('[data-i18n]');
     previewState.lastBox = box;
     if (text !== previewState.lastText || modeChanged || cueBoxChanged) {
       if (text === '') {
@@ -2311,16 +2313,21 @@ function showPreview(talkId, videoSlug, watch) {
         // Below the video the band's height is fixed for the talk already, and
         // the height held in the mode just left is no measure of this one.
         if (fsBelow || modeChanged) overlayEl.style.removeProperty('height');
-        if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
-        // Only a cue goes with its time. The note of a failed fetch stays.
-        if (previewState.lastText) overlayEl.textContent = '';
+        // Only a cue goes with its time. The note of a failed first fetch stays,
+        // in a block free to grow with it.
+        if (previewState.lastText) {
+          if (!fsBelow) overlayEl.style.setProperty('height', overlayEl.offsetHeight + 'px', 'important');
+          overlayEl.textContent = '';
+        }
       } else {
         // One drawing for every layout. In the burner's words, so a line
         // breaks only where the burned video's can (fillFullscreenSubtitle,
         // js/burn_video.js) and where the talk's line count says it does,
         // then set even by the module the burn sets its own with.
         fillFullscreenSubtitle(overlayEl, text);
-        BalanceLines.balanceSubtitle(overlayEl);
+        // The wrap alone will do where that module did not load; the clock and
+        // the markers wait on this drawing.
+        if (window.BalanceLines) BalanceLines.balanceSubtitle(overlayEl);
         // Embedded and below the video: released to the block's own height
         // (the cue's, the tuned block's, the band's) — instant, per design.
         overlayEl.style.removeProperty('height');

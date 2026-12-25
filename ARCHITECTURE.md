@@ -725,28 +725,28 @@ at what it drew, and where a set line wrapped again it takes the breaks back.
 It does not forbid that wrap, as the burn does (`\N` under `WrapStyle: 2`): a
 phone turned upright, or a browser's translation of the words, would push the
 lines out of the block, and the page wider with them, until the cue is drawn
-anew. Two things can still part the two. A line within half a pixel of the
-limit parted them before as well: it can change the number of lines, or leave
-the page with the wrap's breaks where the burn's are set (at most five of the
-corpus's 98,000 cues at any of nine screen sizes).
-And the page reads its limit off the box and the font it draws with, which a
-browser snaps to its sub-pixel grid: Chromium and WebKit land within a
+anew. The two still part in a few dozen of the corpus's 98,000 cues at a screen
+size. A line may end within half a pixel of the limit, which can change the
+number of lines or leave the page with the wrap's breaks where the burn's are
+set. A word may be wider than the text box, and then the page takes the breaks
+back. And the page reads its limit off the box and the font it draws with,
+which a browser snaps to its sub-pixel grid: Chromium and WebKit land within a
 thousandth of an em of the burn's limit, Firefox, which rounds the font size
-too, within a thousandth of the limit itself on a phone's small font. A break
-moves for it only where a line comes that close to the limit. The page sets a
-cue this way wherever it draws one: the block under the video, fullscreen over
-the video, the band below it, and that band boxed to a render's frame. A break
-set for one width is wrong for another, so the cue is drawn anew whenever its
-box changes — and the render loop reads that box off the block itself (its
-width, its letters, its padding) each frame, where it used to gather what
-moves the box: the window, the video's shape, the size handle. Every layout
-has causes of its own, and the list had missed the band below the video, whose
-size and frame are none of the overlay's; a cue there kept breaks set for the
-letters it had before. Reading the box takes no such list, and costs about a
-microsecond a frame. Only a cue is drawn anew for it: between cues the block
-keeps what stands in it, a height the size handle has let go of or the note of
-a failed fetch. Entering or leaving fullscreen between cues changes only the
-height, which is the mode's own.
+too, within a thousandth of the limit itself on a phone's small font. The page
+sets a cue this way wherever it draws one: the block under the video,
+fullscreen over the video, the band below it, and that band boxed to a render's
+frame. A break set for one width is wrong for another, so the cue is drawn anew
+whenever its box changes — and the render loop reads that box off the block
+itself (its width, its letters, its padding) each frame, where it used to
+gather what moves the box: the window, the video's shape, the size handle.
+Every layout has causes of its own, and the list had missed the band below the
+video, whose size and frame are none of the overlay's; a cue there kept breaks
+set for the letters it had before. Reading the box takes no such list, and
+costs about a microsecond a frame. Only a cue is drawn anew for it: between
+cues the block keeps what stands in it, a height the size handle has let go of
+or the note of a failed fetch, and the note of a failed switch stands over its
+cue until the next one. Entering or leaving fullscreen between cues changes
+only the height, which is the mode's own.
 
 **A render has 480 rows at the least.** The text is drawn into the frame's own
 pixels, so on a 320x240 source a letter came out some 17px tall and a player
