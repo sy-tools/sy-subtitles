@@ -54,7 +54,9 @@ function keptDictionary() {
 }
 
 function fetchedDictionary() {
-  return fetchOk(DICTIONARY).then(function (r) { return r.arrayBuffer(); }).then(function (bytes) {
+  // Asked only when none is kept. A page that came in its place may have allowed
+  // the browser to hold it, and would be given again.
+  return fetchOk(DICTIONARY, { cache: 'no-cache' }).then(function (r) { return r.arrayBuffer(); }).then(function (bytes) {
     var dictionary = openDictionary(bytes);
     keepDictionary(bytes);
     return dictionary;

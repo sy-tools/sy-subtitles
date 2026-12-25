@@ -166,7 +166,7 @@ class TestServiceWorker:
         _wait_until(page, "async (stale) => !(await caches.keys()).includes(stale)", STALE_CACHE)
 
     def test_activate_keeps_the_typo_dictionary(self, server, page):  # noqa: F811
-        # This file changes some twenty times a month, and the dictionary once in
+        # A new version comes several times a month, and another dictionary once in
         # years: purged with the old versions, its 1.5 MB would be sent again after
         # every one of them.
         page.goto(f"{server}/index.html")

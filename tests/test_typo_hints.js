@@ -42,7 +42,7 @@ describe('the worker', () => {
     });
     // What it keeps, it keeps after saying it is ready.
     await new Promise((resolve) => setTimeout(resolve, 0));
-    return { asked: Object.keys(asked).sort(), said, wordlistFrom: asked[WORDS] };
+    return { asked: Object.keys(asked).sort(), said, cacheOf: asked };
   }
 
   const DICTIONARY = '../dict/uk_UA.dawg';
@@ -57,7 +57,7 @@ describe('the worker', () => {
 
     assert.deepStrictEqual([first.said, second.said], [{ ready: true }, { ready: true }]);
     assert.deepStrictEqual([first.asked, second.asked], [[DICTIONARY, WORDS], [WORDS]]);
-    assert.strictEqual(second.wordlistFrom, 'no-cache', 'not a copy the browser holds from the last one');
+    assert.strictEqual(second.cacheOf[WORDS], 'no-cache', 'not a copy the browser holds from the last one');
   });
 
   it('drops the dictionary it kept once another is asked for', async () => {
@@ -82,10 +82,11 @@ describe('the worker', () => {
 
   it('keeps nothing but a dictionary', async () => {
     const disk = new Map();
-    const { said } = await start(disk, { ...good, [DICTIONARY]: PAGE });
+    const { said, cacheOf } = await start(disk, { ...good, [DICTIONARY]: PAGE });
 
     assert.match(said.failed, /dawg|not a dictionary/);
     assert.deepStrictEqual(keptIn(disk), []);
+    assert.strictEqual(cacheOf[DICTIONARY], 'no-cache', 'the browser may hold that page, and would give it again');
   });
 
   it('gives up over a page that answers for the wordlist', async () => {
