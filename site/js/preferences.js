@@ -8,9 +8,9 @@ var PREFS = {
   lang: { key: 'sy_lang', values: ['uk', 'en'], fallback: null },
   theme: { key: 'sy_theme', values: ['auto', 'dark', 'light'], fallback: 'auto' },
   expert: { key: 'sy_expert_mode', bool: true, fallback: false },
-  typoHints: { key: 'sy_typo_hints', bool: true, fallback: false },
-  // On by default for operators (js/app.js shows it only to them), so turning
-  // it off has to be stored as an explicit "0".
+  // On by default, so turning either off has to be stored as an explicit "0".
+  typoHints: { key: 'sy_typo_hints', bool: true, fallback: true },
+  // js/app.js shows it only to operators.
   operator: { key: 'sy_operator_mode', bool: true, fallback: true },
 };
 
