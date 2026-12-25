@@ -126,6 +126,7 @@ sy-subtitles/
     ├── glossary-release.yml        # Glossary releases
     ├── golden-talks.yml            # Full-corpus golden tests (manual)
     ├── webkit-macos.yml            # Phone + desktop tests in WebKit on macOS (nightly, advisory)
+    ├── look-compare.yml            # Every SPA screen before and after a PR, side by side (advisory)
     ├── new-talk.yml                # PR-triggered setup for new talks
     ├── pipeline-matrix-dryrun.yml  # Matrix dry-run validation
     └── burn-subtitles.yml          # Render uk.srt into the video (SPA-dispatched)
@@ -647,6 +648,31 @@ five macOS jobs at once (the four shards and the phone lane are those five)
 and a PR would queue behind them for a lane that is not meant to block it. A WebKit flake that only shows on Linux is not proof
 of a Linux-only cause: the frame stall #2144 works around was also caught
 once on macOS. `tests/test_webkit_macos_workflow.py` holds the shape.
+
+### look-compare.yml
+What a pull request does to the look of the SPA: `tools/look_compare.py` shoots
+every screen (`tools/look_screens.py`: the views, their modes, the dialogs, each
+section of the style catalog) as the base has it and as the merge has it, in
+both themes and at every size named there, once per engine. What differs goes
+on a page, one per engine: before, after, and where. Beside the runs of its own
+jobs the pull request's list of checks gets a line, `look`, with the counts and
+a link.
+
+**No picture is stored.** A stored one differs by the machine that took it and
+by every talk added since, and somebody has to bless each new one. Both sides
+are shot by one browser in one run, with GitHub's answers made from the
+checkout, so what is left is the change's own. Two shots of one and the same
+screen can still differ: a page not yet at rest, most often in WebKit on a busy
+machine. So two that differ are each taken again until they come out the same
+twice running, and only then compared for good.
+
+It is **advisory**: a difference is what most changes under `site/` are for, so
+nothing fails for one and `gate` does not wait. What it is for is the change
+that was to leave a screen alone. A screen that could not be compared, nor at a
+second try, is named and does turn its job red: the change has left no way to
+it, or a side of it did not answer in time or never came out the same twice.
+The job that runs the pull request's code holds a read-only token; the line is
+posted by a second one, which runs none of it.
 
 ### new-talk.yml
 Triggered when a PR adds a new talk directory; bootstraps metadata.

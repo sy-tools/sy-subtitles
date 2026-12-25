@@ -78,6 +78,32 @@ suite alone does not prove the app renders. Open it with
 injects the auth hooks, and only port 8000 can complete a sign-in (see
 CLAUDE.md "Local Setup").
 
+### Did the look change?
+
+`python -m tools.look_compare` shoots every screen of the SPA before your change
+and after it and prints which pictures differ; `look-compare.yml` does the same
+on a pull request, in all three engines. Not a test: whatever differs, it passes
+and only says where to look. It fails for a screen it could not compare.
+
+Not shot, so "0 differ" says nothing of them:
+- the interface in English, and the theme chosen by hand (the pictures take the
+  system's);
+- what the pointer or a toast brings up, and what comes only after some two seconds,
+  as fullscreen's fading does;
+- what the change takes away, if it came later than half a second or so: by then
+  both sides may have been shot, and agreed;
+- a list or a review below its first window, and any width between the sizes in
+  `tools/look_screens.py`;
+- a page whose fonts and pictures are still on their way, and the one a share
+  link names before the app opens;
+- where in the style catalog a bar sticks;
+- on a pull request, a shift of less than a pixel: Chromium on Linux rounds what
+  a Mac shows.
+
+`tests/test_look_compare_e2e.py` holds that every screen can still be reached on
+a desktop. A change that moves a button the tool presses fails there, and is
+answered in `tools/look_screens.py`.
+
 ### Source guards read the page and its scripts
 
 A guard that says something about the app's JavaScript as a whole — "no
