@@ -216,12 +216,12 @@ def test_the_block_relays_out_when_the_subtitle_face_lands(page):  # noqa: F811
             // anyway, and would hide a font path that never fires.
             const real = layoutEmbeddedBlockIfStale;
             window.layoutEmbeddedBlockIfStale = function() {
-                window.__laidOutAt.push(fontsLanded);
+                window.__laidOutAt.push(subtitleFaceLanded);
                 return real.apply(this, arguments);
             };
         }"""
     )
-    landed_before = page.evaluate("fontsLanded")
+    landed_before = page.evaluate("subtitleFaceLanded")
     for route in held:
         route.continue_()
     page.unroute("**/fonts/SYSubtitleSerif-Regular.ttf")
@@ -232,13 +232,42 @@ def test_the_block_relays_out_when_the_subtitle_face_lands(page):  # noqa: F811
     assert real <= block <= real + 1, (block, real)
 
 
+def test_a_face_the_block_is_not_drawn_in_leaves_the_count_as_it_is(page):  # noqa: F811
+    # Half a dozen faces land while a page opens, and a phone takes tens of
+    # milliseconds to lay out a talk's words.
+    _embedded(page, 1280, 800, "150")
+    laid_out = page.evaluate(
+        """async () => {
+            let added = 0;
+            const count = (list) => list.forEach(m => { if (m.target.id === 'talk-metrics') added += m.addedNodes.length; });
+            const watch = new MutationObserver(count);
+            watch.observe(document.getElementById('view-preview'), {childList: true, subtree: true});
+            const load = async (face) => {
+                document.fonts.add(face);
+                // The page's own faces are there from the start; of one added later
+                // an engine does not always tell it.
+                watchFontFaces();
+                await face.load();
+                await new Promise(r => setTimeout(r));
+                count(watch.takeRecords());
+                const n = added;
+                added = 0;
+                return n;
+            };
+            const file = 'url(fonts/SYSubtitleSerif-Regular.ttf)';
+            return [await load(new FontFace('Another Face', file)), await load(new FontFace('SY Subtitle Serif', file))];
+        }"""
+    )
+    assert laid_out == [0, len(set(TALK))]
+
+
 @pytest.mark.mobile
 def test_a_turned_phone_keeps_the_faces_it_has(page):  # noqa: F811
     """Chromium makes every face of a stylesheet anew when a media query in that sheet flips.
 
-    Each new object lands again, and each landing counts the whole talk's lines
-    again: seven counts a turn. And one that lands while another font is on its
-    way is not noticed at all, so the block stays as the fallback had it.
+    The subtitle's own then lands again, and the whole talk's lines are counted
+    again. And one that lands while another font is on its way is not noticed at
+    all, so the block stays as the fallback had it.
     """
     page.set_viewport_size({"width": 390, "height": 844})
     faces = page.evaluate_handle("[...document.fonts]")
