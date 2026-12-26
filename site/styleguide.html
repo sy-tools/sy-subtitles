@@ -511,7 +511,8 @@ example above.</p>
 (<code>.prefs-trigger</code>) sits in the header row; the panel (<code>.prefs-menu</code>) is
 anchored to it and right-aligned, since it opens at the right edge of the window. It is shown
 open here — in the app it carries <code>.open</code> only while up, and Escape or a click
-outside dismisses it.</p>
+outside dismisses it. Like every menu of the app it eases in over 0.12 s, as a dialog does, and
+goes at once.</p>
 <p>Two kinds of row. A <strong>segmented choice</strong> (<code>.prefs-seg</code>) puts every
 option on screen, so the user picks rather than clicking one button until the right value comes
 round; the current one is marked with <code>aria-pressed="true"</code>, which is also what
