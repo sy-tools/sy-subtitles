@@ -18,6 +18,7 @@ from tests.test_preview_spa import (  # noqa: F401
     server,
     spa_path,
 )
+from tests.test_spa_kept_first_e2e import NOW, THEN, GitHub, _first_visit, _next_visit, _wait_for_player
 from tests.test_spa_spoken_words_e2e import _asked, _note_what_the_player_is_asked, _serve
 from tests.test_spa_yt_watch import _handover
 from tools import share_pages
@@ -476,6 +477,25 @@ def test_the_map_goes_where_the_subtitles_cannot_be_had_and_is_back_only_with_ot
     page.keyboard.press("Escape")
     page.select_option("#srt-lang-select", "en")
     _drawn_as(page, PREVIEW, ENGLISH)
+
+
+def test_the_map_moves_to_the_subtitles_a_newer_list_names(server, page):  # noqa: F811
+    github = GitHub(page)
+    github.srt = {THEN: SRT, NOW: f"1\n00:30:00,000 --> 00:40:00,000\n{PARAGRAPHS[0]}\n"}
+    _serve(page, "transcript_uk.txt*", "Мова промови: англійська\n\n" + "\n\n".join(PARAGRAPHS) + "\n")
+    heard = _serve(page, f"{VIDEO}/source/whisper.json*", WHISPER)
+    page.add_init_script(EXPERIMENTS)
+    _first_visit(page, server)
+    github.is_slow = True
+    github.change(f"talks/{TALK}/{VIDEO}/final/uk.srt")
+    _next_visit(page, f"#/preview/{TALK}/{VIDEO}")
+    _drawn_as(page, PREVIEW, {"subs": "M120 9H600V12H120Z", "ticks": "M120 12V14M360 12V14"})
+    _wait_for_player(page)
+
+    github.answer()
+
+    _drawn_as(page, PREVIEW, ENGLISH)
+    assert len(heard) == 1, "the recording is the same"
 
 
 def test_subtitles_that_could_not_be_switched_to_leave_the_map_of_those_shown(server, page):  # noqa: F811

@@ -20,7 +20,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from tests.conftest import ROUTE_FULFILS_REDIRECTS
 from tests.e2e_caret import caret_to_end
 from tools.serve_auth_local import SpaHTTPServer
-from tools.stamp_shell_assets import stamp
+from tools.stamp_shell_assets import stamped
 from tools.vimeo_codec import decode_video_ref
 
 pytestmark = pytest.mark.e2e
@@ -141,18 +141,20 @@ class SpaServer:
     Besides going `down()`, it can stand for a network that accepts a request
     and then says nothing (`hang()` until `answer()`), and for one that answers
     a file at once but sends its body slowly (`slow_body()`). `deploy()` makes
-    it the site as a deploy publishes it: the page's own css/ and js/ stamped
-    with that deploy's shell version."""
+    it the site as a deploy publishes it, each file of the shell named by its
+    own bytes. `asked` is every request it has read."""
 
     def __init__(self, spa_path):
         directory = str(spa_path.parent)
+        self._directory = spa_path.parent
         self._page = spa_path.read_text().replace(
             "<head>",
             "<head><script>window.__SY_REPO = 'sy-tools/sy-subtitles';</script>",
             1,
         )
         self._index = self._page.encode("utf-8")
-        self._deployed = {}
+        self._deployed = None
+        self.asked = []
 
         served = self
 
@@ -170,7 +172,15 @@ class SpaServer:
                     served._connections.discard(self.connection)
                 super().finish()
 
+            def end_headers(self):
+                if served._deployed is not None:
+                    # A deploy changes the bytes under the same path, and a copy
+                    # the browser kept by heuristic would answer for it.
+                    self.send_header("Cache-Control", "no-cache")
+                super().end_headers()
+
             def do_GET(self):
+                served.asked.append(self.path)
                 path = self.path.split("?", 1)[0]
                 if served._holds(path):
                     served._answering.wait()
@@ -186,24 +196,20 @@ class SpaServer:
                 if path in ("/", "/index.html"):
                     self._send(served._index, "text/html; charset=utf-8")
                     return
-                deployed = served._deployed.get(path)
+                deployed = (served._deployed or {}).get(path)
                 delay = served._slow_bodies.get(path)
                 if delay is not None:
                     self._send_body_after(delay, deployed)
                     return
                 if deployed is not None:
-                    # A deploy changes the bytes under the same path, and a copy
-                    # the browser kept by heuristic would answer for it.
-                    self._send(deployed, self.guess_type(path), ("Cache-Control", "no-store"))
+                    self._send(deployed, self.guess_type(path))
                     return
                 super().do_GET()
 
-            def _send(self, body, content_type, *headers):
+            def _send(self, body, content_type):
                 self.send_response(200)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(body)))
-                for name, value in headers:
-                    self.send_header(name, value)
                 self.end_headers()
                 self.wfile.write(body)
 
@@ -239,12 +245,24 @@ class SpaServer:
     def _holds(self, path):
         return not self._answering.is_set() and self._hung_path in (None, path)
 
-    def deploy(self, version, files=None):
-        """Publish a deploy: the page stamped with `version`, as
-        deploy-pages.yml stamps it, and `files` ({path: bytes}) as the bytes
-        this deploy has under those paths."""
-        self._deployed = dict(files or {})
-        self._index = stamp(self._page, version).encode("utf-8")
+    def deploy(self, files=None, answers=None):
+        """Publish a deploy as deploy-pages.yml does, with `files` ({path:
+        bytes}) as the bytes it has under those paths. `answers` are the bytes
+        requests get instead: another deploy's, while this one is rolling out."""
+        files = files or {}
+
+        def read(path):
+            if path == "index.html":
+                return self._page.encode("utf-8")
+            return files["/" + path] if "/" + path in files else (self._directory / path).read_bytes()
+
+        published = {"/" + path: data for path, data in stamped(read).items()}
+        self._index = published["/index.html"]
+        self._deployed = {**files, **published, **(answers or {})}
+
+    def address_of(self, path):
+        """What the deployed page asks for `path` by."""
+        return "/" + re.search(rf'"({re.escape(path[1:])}\?shell=\w+)"', self._index.decode("utf-8")).group(1)
 
     def answer(self):
         """Answer the requests held by `hang()`, and every one after them."""
