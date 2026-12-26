@@ -3,13 +3,13 @@
 Without a sign-in the list costs a visitor two calls to GitHub's API and one
 read per talk, and the API answers an address 60 times an hour: a phone carrier
 puts many people behind one address, and a refused first visit had no list at
-all. The page reads the first two instead (`loadManifest` in site/js/app.js):
+all. So the deploy leaves two files (site/js/app.js reads them):
 
-- `repo/metas.json`: every talk's meta.yaml under the git sha of its bytes. The
-  page asks for the sha the tree names, so an old copy can lack a talk's text
-  but never give a wrong one.
-- `repo/tree.json`: the talks' files as the Trees API lists them. Read only when
-  the API refuses the page and no newer list is kept from an earlier visit.
+- `repo/list.json`: the list itself, as the page would build it of the deploy's
+  commit. A first visit opens on it while GitHub is still to answer, and any
+  visit GitHub refuses that keeps none newer. The page takes a talk over from it
+  only where GitHub names the same meta.yaml, so an old copy can lack a talk but
+  never give a wrong one.
 - `repo/talks.json`: a talk's title and place in Ukrainian, which only its
   transcript has, and its place in English: what the list's search finds it by
   besides the title on its card (site/js/talk_search.js).
@@ -34,6 +34,9 @@ def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout
 
 
+LIST_BUILDER = Path(__file__).with_name("talk_list.js")
+
+
 def metas(talks: Path) -> dict[str, str]:
     texts = (path.read_bytes() for path in sorted(talks.glob("*/meta.yaml")))
     return {blob_sha(data): data.decode("utf-8") for data in texts}
@@ -50,6 +53,13 @@ def tree(talks: Path) -> dict:
         "date": _git(talks.parent, "show", "-s", "--format=%cI", "HEAD").strip(),
         "tree": files,
     }
+
+
+def talk_list(tree: dict, metas: dict[str, str]) -> dict:
+    """Built by the page's own code, under node: there is no second one to keep in step with it."""
+    answer = json.dumps({**tree, "metas": metas}, ensure_ascii=False)
+    done = subprocess.run(["node", LIST_BUILDER], input=answer, check=True, stdout=subprocess.PIPE, encoding="utf-8")
+    return json.loads(done.stdout)
 
 
 # Date, title, place, language: the four lines a transcript begins with.
@@ -73,7 +83,7 @@ def details(talks: Path) -> dict[str, dict[str, str]]:
 def build(talks: Path, site: Path) -> None:
     out = site / "repo"
     out.mkdir(exist_ok=True)
-    for name, content in {"metas": metas(talks), "tree": tree(talks), "talks": details(talks)}.items():
+    for name, content in {"list": talk_list(tree(talks), metas(talks)), "talks": details(talks)}.items():
         (out / f"{name}.json").write_text(
             json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
         )

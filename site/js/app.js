@@ -1,26 +1,4 @@
 // === Config ===
-// Owner/repo come from the Pages host (<owner>.github.io/<repo>/), so a repo
-// transfer needs no code change; the lowercase host owner works because GitHub
-// owners are case-insensitive. Off Pages there is no host, so ?repo=owner/name
-// or window.__SY_REPO is required. Never hardcode an owner: an unresolvable host
-// is a loud error. Arguments default to the live `location`; tests pass them.
-function deriveRepo(hostname, pathname, search) {
-  hostname = hostname != null ? hostname : location.hostname;
-  pathname = pathname != null ? pathname : location.pathname;
-  search = search != null ? search : location.search;
-  var m = hostname.match(/^([^.]+)\.github\.io$/);
-  if (m) {
-    var owner = m[1];
-    var seg = pathname.split('/').filter(Boolean)[0];
-    // Project page: owner.github.io/<repo>/. User/org page: repo is owner.github.io.
-    return seg ? owner + '/' + seg : owner + '/' + owner + '.github.io';
-  }
-  var param = new URLSearchParams(search).get('repo');
-  if (param) return param;
-  if (typeof window !== 'undefined' && window.__SY_REPO) return window.__SY_REPO;
-  throw new Error('Cannot determine GitHub repo: serve from <owner>.github.io '
-    + 'or pass ?repo=owner/name (host was "' + hostname + '").');
-}
 // The OAuth callback returns to the BARE app URL (a GitHub App redirect_uri
 // must exactly match a registered callback, so ?repo/?branch cannot ride
 // along). Restore the params SPA.ghLogin saved BEFORE deriveRepo needs them.
@@ -87,10 +65,6 @@ function ghClientId() { return window.__SY_GH_CLIENT_ID || APP_GH_CLIENT_ID; }
 function ghExchangeUrl() { return window.__SY_GH_EXCHANGE_URL || APP_GH_EXCHANGE_URL; }
 
 // === Cache ===
-// Bump when the cache format changes. That includes the talk fields
-// applyMetaText (js/meta_batch.js) fills from meta.yaml: a talk whose meta.yaml
-// blob is unchanged is reused from this cache and never read again.
-var CACHE_SCHEMA = 8;
 var CACHE_KEY = 'sy_tree_cache__' + BRANCH;
 (function() {
   try {
@@ -548,9 +522,9 @@ SPA.switchSubLang = function(lang) {
   });
 };
 
-// A later visit opens on what this browser kept and asks GitHub behind it.
-// `_unconfirmed` marks a kept file until GitHub has answered, or is known to
-// give none (loadManifest's `_stale`).
+// A visit opens on what was kept for it, by this browser or, for a first one, by
+// the deploy (anyManifest), and asks GitHub behind it. `_unconfirmed` marks a kept
+// file until GitHub has answered, or is known to give none (loadManifest's `_stale`).
 function unconfirmed(kept) {
   if (kept) kept._unconfirmed = true;
   return kept;
@@ -569,6 +543,18 @@ var askForManifest = singleFlight(function() {
     throw err;
   });
 });
+
+// The first list to come, where none is kept: GitHub's, or the deploy's while
+// GitHub is still to answer.
+function anyManifest() {
+  if (manifest) return Promise.resolve(manifest);
+  var todays = ensureManifest();
+  var deployed = deployedManifest().then(function(m) {
+    if (!manifest && m) { manifest = unconfirmed(m); updateLastModifiedUI(); }
+    return manifest || todays;
+  });
+  return Promise.race([deployed, todays.catch(function() { return deployed; })]);
+}
 
 // Every list GitHub gave comes in here, whoever asked for it, and a preview on
 // screen moves to it at once: what the preview shows is never of another list
@@ -720,14 +706,18 @@ function ifStillAt(hash, open) {
 }
 
 // Opens at once on a kept list that knows the video: the subtitles are read by
-// their blob sha, so they are that list's own.
+// their blob sha, so they are that list's own. A first visit has no list to look
+// in yet, and is back here with the first one to come.
 function openPreview(target, hash) {
   manifest = manifest || unconfirmed(keptManifest());
+  var isFirstVisit = !manifest;
   var kept = isOnKeptList() && talkInManifest(target.talkId);
   var isKnown = !!kept && (kept.videos || []).some(function(v) { return v.slug === target.videoSlug && v.source; });
   if (isKnown) openPreviewOrReview(target);
   // One opened already follows the answer by itself (useManifest).
-  ensureManifest().then(isKnown ? null : ifStillAt(hash, function() { openPreviewOrReview(target); }), ifStillAt(hash, function(err) {
+  (isFirstVisit ? anyManifest() : ensureManifest()).then(isKnown ? null : ifStillAt(hash, function() {
+    if (isFirstVisit) openPreview(target, hash); else openPreviewOrReview(target);
+  }), ifStillAt(hash, function(err) {
     if (isKnown) { showToast(listLoadError(err)); return; }
     manifest = null;
     showPreview(target.talkId, target.videoSlug); // Still try without manifest
@@ -747,10 +737,10 @@ function openPreviewOrReview(target) {
 // === Manifest (talk discovery via Trees API) ===
 // A view's own content, read again when the network drops it and given up when
 // the network takes it and says nothing (manifest_fetch.js fetchRetrying,
-// fetchAnsweredWithin). Through a closure, so a fetch replaced after boot is the one used.
+// fetchAnsweredWithin).
 function fetchRepoRead(url, init) {
   return fetchRetrying(function(u, i) {
-    return fetchAnsweredWithin(function(u2, i2) { return fetch(u2, i2); }, u, i, FETCH_ANSWER_TIMEOUT_MS);
+    return fetchAnsweredWithin(EarlyReads.fetch, u, i, FETCH_ANSWER_TIMEOUT_MS);
   }, url, init, {
     online: function() { return navigator.onLine; }
   });
@@ -765,30 +755,22 @@ function deployedAnswer(name) {
     .catch(function() { return null; });
 }
 
-// The deploy's list, for a visit the API gives none, or null. It is main's, so
-// it does not answer for another branch. Nor is it kept: where the API is never
-// reached, the list would stay that of the first visit's deploy.
-function deployedManifest(cachedTalks, metas) {
-  if (BRANCH !== 'main') return Promise.resolve(null);
-  return deployedAnswer('tree.json').then(function(data) {
-    if (!data) return null;
-    var m = manifestOf(data, cachedTalks);
-    m.commitDate = data.date;
-    return hydrateManifestMeta(m, metas || deployedAnswer('metas.json'));
+var readDeployedList = singleFlight(function() {
+  return deployedAnswer('list.json').then(function(list) {
+    // The worker's copy can be another deploy's, with a list of another shape.
+    if (!list || list._schema !== CACHE_SCHEMA) return null;
+    decodeSources(list.talks, { decodeVideoSource: decodeVideoSource, warn: console.warn.bind(console) });
+    return list;
   });
-}
+});
 
-function manifestOf(data, cachedTalks) {
-  var m = buildManifest(data.tree);
-  // For a branch name the Trees API answers with the COMMIT sha, which is
-  // what raw URLs can be pinned to.
-  m.commitSha = data.sha || '';
-  // After commitSha: a meta sha is recorded only for a commit-pinned read.
-  reuseHydratedMeta(m.talks, cachedTalks, metaShaIndex(data.tree), isCommitSha(m.commitSha));
-  m.treeSha = m.commitSha.substring(0, 7);
-  m.timestamp = Date.now();
-  m._schema = CACHE_SCHEMA;
-  return m;
+// The deploy's list, for a visit that keeps none or that the API gives none, or
+// null. It is main's, so it does not answer for another branch. Nor is it kept:
+// where the API is never reached, the list would stay that of the first visit's
+// deploy. A copy for each who asks, as each puts marks of its own on it.
+function deployedManifest() {
+  if (BRANCH !== 'main') return Promise.resolve(null);
+  return readDeployedList().then(function(list) { return list && Object.assign({}, list, { timestamp: Date.now() }); });
 }
 
 function keepManifest(m) {
@@ -811,9 +793,8 @@ function loadManifest() {
   if (hadToken) headers['Authorization'] = 'Bearer ' + hadToken;
   if (cache && cache.etag) headers['If-None-Match'] = cache.etag;
 
-  // With nothing kept, every talk's meta.yaml is about to be wanted. A
-  // signed-in session has GraphQL for that.
-  var metas = cache || hadToken ? null : deployedAnswer('metas.json');
+  // What is known of the talks already: only one changed since is read again.
+  var known = cache ? Promise.resolve(cache) : deployedManifest();
 
   // Serve the cached manifest, or the deploy's where that is newer or the only
   // one, (flagged stale) instead of a blank index when the API is rate-limited
@@ -821,7 +802,7 @@ function loadManifest() {
   // API is not waited for once more when there is a list to show.
   function withoutTheApi(reason, rlReset, err) {
     var outdated = reason !== 'network' && cache && cache.timestamp < Number(APP_DEPLOY_AT) * 1000;
-    var deployed = !cache || outdated ? deployedManifest(cache && cache.talks, metas) : Promise.resolve(null);
+    var deployed = !cache ? known : outdated ? deployedManifest() : Promise.resolve(null);
     return deployed.then(function(found) {
       // A slow server leaves the answer to the worker, whose copy can be an older
       // deploy's.
@@ -857,11 +838,11 @@ function loadManifest() {
         return withoutTheApi(info.rateLimited ? 'rate_limit' : 'http', info.rlReset, makeManifestError(r.status, info));
       }
       var etag = r.headers.get('ETag');
-      return r.json().then(function(data) {
-        var m = manifestOf(data, cache && cache.talks);
+      return Promise.all([r.json(), known]).then(function(got) {
+        var m = manifestOf(got[0], got[1] && got[1].talks);
         m.etag = etag;
         dateManifest(m, headers);
-        return hydrateManifestMeta(m, metas).then(keepManifest);
+        return hydrateManifestMeta(m).then(keepManifest);
       });
     }, function(networkErr) {
       // Only fetch()'s own rejection lands here (offline / DNS / CORS); a TypeError
@@ -905,8 +886,7 @@ function fetchCommitDate(sha, headers) {
 }
 
 // Read meta.yaml for any talk still missing its title and re-sync hasSrt.
-// metas: a promise of the deploy's texts by blob sha, where they were asked for.
-function hydrateManifestMeta(m, metas) {
+function hydrateManifestMeta(m) {
   var repo = REPO.split('/');
   return hydrateTalkMeta(m.talks, {
     token: getAuthToken(),
@@ -919,11 +899,8 @@ function hydrateManifestMeta(m, metas) {
     // answered from a CDN copy older than the push, and that copy would then
     // be kept for as long as the blob sha stays the same.
     fetchRaw: function(talk) {
-      return Promise.resolve(metas).then(function(texts) {
-        return (texts && texts[talk._metaSha])
-          || fetch(rawFileUrl(RAW_ROOT, m.commitSha, BRANCH, 'talks/' + talk.id + '/meta.yaml', talk._metaSha))
-            .then(function(r) { return r.ok ? r.text() : ''; });
-      });
+      return fetch(rawFileUrl(RAW_ROOT, m.commitSha, BRANCH, 'talks/' + talk.id + '/meta.yaml', talk._metaSha))
+        .then(function(r) { return r.ok ? r.text() : ''; });
     },
     apply: function(talk, text) {
       return applyMetaText(talk, text, {
@@ -1143,7 +1120,7 @@ function loadReviewStatus() {
     reviewStatus = reviewStatusFallback(reviewStatus, cachedReviewStatus());
     return reviewStatus;
   }
-  return fetchReviewStatusFile({ stateUrl: stateStatusUrl(RAW_ROOT) }).then(adoptReviewStatus).catch(onFail);
+  return fetchReviewStatusFile({ stateUrl: stateStatusUrl(RAW_ROOT), fetchImpl: EarlyReads.fetch }).then(adoptReviewStatus).catch(onFail);
 }
 
 // Signed in, the statuses are overlaid with what the Issues API says right now
@@ -1321,9 +1298,7 @@ function showIndex() {
     renderStats();
     renderIndex(contentEl);
     statusEl.hidden = true;
-    loadTalkDetails();
-    if (indexIsConfirmed()) enrichIndex();
-    else confirmIndex().then(function() { if (listIsOpen()) enrichIndex(); });
+    followIndex();
     return;
   }
 
@@ -1342,23 +1317,29 @@ function showIndex() {
         // Render and reveal in one turn, so the browser paints them together
         // and there is no blank frame between the mark and the list.
         playContentEnter();
-        loadTalkDetails();
-        enrichIndex();
+        followIndex();
       });
     }
   });
   loader.start();
 
-  readIndex().then(function() { loader.finish(null); })
+  readIndex(anyManifest()).then(function() { loader.finish(null); })
     .catch(function(err) { loader.finish({ msg: listLoadError(err) }); });
+}
+
+// Once the list is drawn: what it does not wait for.
+function followIndex() {
+  loadTalkDetails();
+  if (indexIsConfirmed()) enrichIndex();
+  else confirmIndex().then(function() { if (listIsOpen()) enrichIndex(); });
 }
 
 // What the list is drawn from. Who is an operator matters only to someone
 // signed in, and decides whether the source check shows.
-function readIndex() {
+function readIndex(list) {
   var roles = getAuthUser() ? loadOperatorRoles() : Promise.resolve();
   return Promise.all([
-    ensureManifest(),
+    list,
     isConfirmed(reviewStatus) ? reviewStatus : loadReviewStatus(),
     readShownSourceCheck(),
     roles.then(readShownSourceCheck),
@@ -1374,7 +1355,7 @@ function indexIsConfirmed() {
 // Reads it behind the list on screen, which is drawn again only where that
 // changes something: the visitor may be reading it.
 function confirmIndex() {
-  return readIndex().then(function() {
+  return readIndex(ensureManifest()).then(function() {
     if (!listIsOpen() || sameData(indexDrawnFrom, indexData())) return;
     renderStats();
     renderIndex(document.getElementById('index-content'));

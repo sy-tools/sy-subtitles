@@ -12,6 +12,7 @@ on:
       - 'talks/*/*/final/*.srt'
       - 'tools/share_pages.py'
       - 'tools/visitor_list.py'
+      - 'tools/talk_list.js'
   workflow_dispatch:
 
 permissions:

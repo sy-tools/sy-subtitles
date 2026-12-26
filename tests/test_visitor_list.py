@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from tools import visitor_list
+from tools.vimeo_codec import encode_video_ref
 
 
 @pytest.fixture
@@ -40,24 +41,33 @@ def _built(root):
     return {p.name: json.loads(p.read_text(encoding="utf-8")) for p in (root / "site" / "repo").iterdir()}
 
 
-def test_every_meta_is_kept_under_the_sha_its_bytes_have_in_git(repo):
-    one = _git(repo, "rev-parse", "HEAD:talks/2001-01-01_One/meta.yaml")
-    two = _git(repo, "rev-parse", "HEAD:talks/2002-01-01_Two/meta.yaml")
-    assert _built(repo)["metas.json"] == {one: "title: Перша\n", two: "title: Two\n"}
-
-
-def test_the_tree_is_what_the_trees_api_says_of_the_talks(repo):
-    tree = _built(repo)["tree.json"]
-    assert tree["sha"] == _git(repo, "rev-parse", "HEAD")
-    assert tree["date"] == _git(repo, "show", "-s", "--format=%cI", "HEAD")
-    assert tree["tree"] == [
-        {"path": path, "sha": _git(repo, "rev-parse", f"HEAD:{path}")}
-        for path in (
-            "talks/2001-01-01_One/meta.yaml",
-            "talks/2001-01-01_One/v/final/uk.srt",
-            "talks/2002-01-01_Two/meta.yaml",
-        )
+def test_the_list_is_the_one_the_page_would_build_of_the_commit(repo):
+    built = _built(repo)["list.json"]
+    assert built["commitSha"] == _git(repo, "rev-parse", "HEAD")
+    assert built["commitDate"] == _git(repo, "show", "-s", "--format=%cI", "HEAD")
+    assert [(talk["id"], talk["title"], talk["_srtSlugs"]) for talk in built["talks"]] == [
+        ("2001-01-01_One", "Перша", ["v"]),
+        ("2002-01-01_Two", "Two", []),
     ]
+    one = built["talks"][0]
+    assert one["_metaSha"] == _git(repo, "rev-parse", "HEAD:talks/2001-01-01_One/meta.yaml")
+    assert one["_srtSha"] == {"v/uk": _git(repo, "rev-parse", "HEAD:talks/2001-01-01_One/v/final/uk.srt")}
+
+
+def test_no_video_is_named_in_the_clear(repo):
+    ref = encode_video_ref("https://www.youtube.com/watch?v=abcdefghijk")
+    meta = f"title: Two\nvideos:\n- slug: v\n  title: V\n  video_ref: {ref}\n"
+    (repo / "talks/2002-01-01_Two/meta.yaml").write_text(meta, encoding="utf-8")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qam", "y")
+    (video,) = _built(repo)["list.json"]["talks"][1]["videos"]
+    assert (video["slug"], video["source"]) == ("v", ref)
+
+
+@pytest.mark.parametrize("texts", [{}, {"2" * 40: "- two: [\n"}], ids=["missing", "broken"])
+def test_a_meta_that_cannot_be_read_leaves_its_talk_without_a_title(texts):
+    tree = [{"path": f"talks/{talk}/meta.yaml", "sha": sha * 40} for talk, sha in (("one", "1"), ("two", "2"))]
+    built = visitor_list.talk_list({"sha": "a" * 40, "date": "", "tree": tree}, {"1" * 40: "title: One\n", **texts})
+    assert [talk["title"] for talk in built["talks"]] == ["One", ""]
 
 
 def test_a_name_git_would_quote_stays_as_it_is(repo):
@@ -66,8 +76,7 @@ def test_a_name_git_would_quote_stays_as_it_is(repo):
     odd.write_text("x", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "y")
-    paths = [entry["path"] for entry in _built(repo)["tree.json"]["tree"]]
-    assert "talks/2002-01-01_Two/_for_Amruta/Свято.txt" in paths
+    assert _built(repo)["list.json"]["talks"][1]["packageFiles"] == ["Свято.txt"]
 
 
 def _talk(root, name, meta, transcript=None):

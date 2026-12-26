@@ -1,6 +1,6 @@
 const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert');
-const { buildManifest } = require('../site/js/manifest_build');
+const { CACHE_SCHEMA, buildManifest, manifestOf } = require('../site/js/manifest_build');
 const { reviewSourceSrtLangs } = require('../site/js/review_source_srt');
 
 const TALK = '2001-01-01_Test-Talk';
@@ -53,6 +53,29 @@ describe('buildManifest', () => {
   it('sorts talks by id', () => {
     const m = buildManifest([blob('talks/b/meta.yaml'), blob('talks/a/meta.yaml')]);
     assert.deepStrictEqual(m.talks.map((t) => t.id), ['a', 'b']);
+  });
+});
+
+describe('manifestOf', () => {
+  const COMMIT = 'a'.repeat(40);
+  const tree = [blob('talks/a/meta.yaml', 's1'), blob('talks/b/meta.yaml', 's2')];
+
+  it('is the list of a commit, and says which shape it has', () => {
+    const m = manifestOf({ sha: COMMIT, tree: tree });
+    assert.deepStrictEqual([m.commitSha, m.treeSha, m._schema], [COMMIT, 'aaaaaaa', CACHE_SCHEMA]);
+    assert.ok(CACHE_SCHEMA >= 1);
+    assert.deepStrictEqual(m.talks.map((t) => [t.id, t.title, t._metaSha]), [['a', '', 's1'], ['b', '', 's2']]);
+  });
+
+  it('takes over what is known of a talk whose meta.yaml is still the same', () => {
+    const known = [{ id: 'a', title: 'A', _metaSha: 's1' }, { id: 'b', title: 'B', _metaSha: 'before' }];
+    assert.deepStrictEqual(manifestOf({ sha: COMMIT, tree: tree }, known).talks.map((t) => t.title), ['A', '']);
+  });
+
+  it('takes over nothing where the read is not pinned to a commit', () => {
+    const known = [{ id: 'a', title: 'A', _metaSha: 's1' }];
+    const m = manifestOf({ tree: tree }, known);
+    assert.deepStrictEqual([m.commitSha, m.talks[0].title, m.talks[0]._metaSha], ['', '', '']);
   });
 });
 

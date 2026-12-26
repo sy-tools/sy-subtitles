@@ -1,4 +1,15 @@
 // The index's talk list, built from the repo's git tree (Trees API, recursive).
+// Also run under node, at deploy (tools/talk_list.js).
+
+// Bump when the list changes its shape: one kept by an earlier version, or
+// written by another deploy than the page's, is then not read. That includes the
+// talk fields applyMetaText (js/meta_batch.js) fills from meta.yaml: a talk whose
+// meta.yaml blob is unchanged is taken over from a known list, not read again.
+var CACHE_SCHEMA = 8;
+
+var _listParts = typeof module !== 'undefined' && module.exports
+  ? Object.assign({}, require('./operator'), require('./meta_batch'), require('./manifest_fetch'))
+  : globalThis;
 
 // Folder names from the tree are keys here, and a folder may be named
 // `__proto__`: on a plain {} that key reads back Object.prototype, so a talk's
@@ -62,11 +73,23 @@ function buildManifest(tree) {
     result.push(t);
   }
   result.sort(function(a, b) { return a.id < b.id ? -1 : 1; });
-  var pkg = typeof packageFiles === 'function' ? packageFiles : require('./operator').packageFiles;
-  result.forEach(function(t) { t.packageFiles = pkg(tree, t.id); });
+  result.forEach(function(t) { t.packageFiles = _listParts.packageFiles(tree, t.id); });
   return { talks: result };
 }
 
+// data: { sha, tree } as the Trees API answers. For a branch name the sha is the
+// COMMIT's, which is what raw URLs can be pinned to.
+// knownTalks: another list's, whose meta.yaml may be the same.
+function manifestOf(data, knownTalks) {
+  var m = buildManifest(data.tree);
+  m.commitSha = data.sha || '';
+  _listParts.reuseHydratedMeta(m.talks, knownTalks, _listParts.metaShaIndex(data.tree), _listParts.isCommitSha(m.commitSha));
+  m.treeSha = m.commitSha.substring(0, 7);
+  m.timestamp = Date.now();
+  m._schema = CACHE_SCHEMA;
+  return m;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { buildManifest: buildManifest };
+  module.exports = { CACHE_SCHEMA: CACHE_SCHEMA, buildManifest: buildManifest, manifestOf: manifestOf };
 }

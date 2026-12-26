@@ -9,6 +9,7 @@ const {
   metaShaIndex,
   reuseHydratedMeta,
   applyMetaText,
+  decodeSources,
   hydrateTalkMeta,
 } = require('../site/js/meta_batch');
 const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
@@ -227,6 +228,23 @@ describe('reuseHydratedMeta', () => {
     set.forEach(function (k) {
       assert.deepStrictEqual(fresh[k], hydrated[k], 'reuseHydratedMeta must carry "' + k + '"');
     });
+  });
+});
+
+describe('decodeSources', () => {
+  it('makes of a list with masked refs the one applyMetaText makes', () => {
+    const text = JSON.stringify({
+      title: 'T', videos: [{ slug: 'v1', video_ref: 'REF' }, { slug: 'v2' }, { slug: 'v3', video_ref: 'BAD' }],
+    });
+    const decoded = talk('x');
+    const masked = talk('x');
+    const said = [];
+    applyMetaText(decoded, text, deps);
+    applyMetaText(masked, text, Object.assign({}, deps, { decodeVideoSource: (ref) => ref }));
+    assert.deepStrictEqual(masked.videos.map((v) => v.source), ['REF', null, 'BAD']);
+    decodeSources([masked, talk('y')], Object.assign({}, deps, { warn: (msg) => said.push(msg) }));
+    assert.deepStrictEqual(masked, decoded);
+    assert.deepStrictEqual(said, ['bad video_ref for x']);
   });
 });
 
@@ -526,17 +544,6 @@ describe('meta batch wiring', () => {
     assert.ok(raw.includes('fetch('), 'the raw path fetches');
     assert.ok(!/Authorization|token|headers/i.test(raw), 'the raw fetch carries no credentials');
     assert.ok(body.includes('ghGraphql('), 'GraphQL goes through the shared api.github.com helper');
-  });
-
-  it('a fresh tree reuses hydrated meta by blob sha before fetching anything', () => {
-    assert.ok(fnBody('manifestOf')
-      .includes('reuseHydratedMeta(m.talks, cachedTalks, metaShaIndex(data.tree), isCommitSha(m.commitSha))'));
-    assert.ok(fnBody('loadManifest').includes('manifestOf(data, cache && cache.talks)'));
-  });
-
-  it('the commit is known before reuse decides whether a sha may be recorded', () => {
-    const body = fnBody('manifestOf');
-    assert.ok(body.indexOf('m.commitSha = ') > -1 && body.indexOf('m.commitSha = ') < body.indexOf('reuseHydratedMeta('));
   });
 
   it('a dead token found while hydrating is handled the way loadManifest handles it', () => {

@@ -23,13 +23,18 @@
   object-src 'none';
   base-uri 'none';
   form-action 'none'">
+<!-- The review statuses, which the list waits for, are the one thing it is drawn
+     from that comes from another host. -->
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <!-- Chromium preloads nothing a page with a policy <meta> names (its preload
      scanner stops at one), so each script would be fetched only once the one
      before it has run. These links start them all at once, as the scanner would. -->
 <link rel="preload" as="style" href="css/tokens.css">
 <link rel="preload" as="style" href="css/components.css">
-<link rel="preload" as="script" href="js/vendor/js-yaml.min.js">
 <link rel="preload" as="script" href="js/ui_actions.js">
+<link rel="preload" as="script" href="js/review_status_source.js">
+<link rel="preload" as="script" href="js/early_reads.js">
+<link rel="preload" as="script" href="js/vendor/js-yaml.min.js">
 <link rel="preload" as="script" href="js/preferences.js">
 <link rel="preload" as="script" href="js/i18n_strings.js">
 <link rel="preload" as="script" href="js/i18n_msg.js">
@@ -47,7 +52,6 @@
 <link rel="preload" as="script" href="js/index_url_state.js">
 <link rel="preload" as="script" href="js/talk_search.js">
 <link rel="preload" as="script" href="js/manifest_fetch.js">
-<link rel="preload" as="script" href="js/review_status_source.js">
 <link rel="preload" as="script" href="js/offline_fallback.js">
 <link rel="preload" as="script" href="js/talk_slug.js">
 <link rel="preload" as="script" href="js/screen_motion.js">
@@ -129,10 +133,13 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>SY Subtitles</title>
-<script src="js/vendor/js-yaml.min.js"></script>
-<!-- Classic (non-deferred) scripts, so their globals are defined before the
-     inline app script below runs. -->
+<!-- Classic (non-deferred) scripts, so their globals are defined before
+     js/app.js, the last of them, runs. js/early_reads.js asks for data, so it
+     and the one it needs come before the large ones. -->
 <script src="js/ui_actions.js"></script>
+<script src="js/review_status_source.js"></script>
+<script src="js/early_reads.js"></script>
+<script src="js/vendor/js-yaml.min.js"></script>
 <script src="js/preferences.js"></script>
 <script src="js/i18n_strings.js"></script>
 <script src="js/i18n_msg.js"></script>
@@ -150,7 +157,6 @@
 <script src="js/index_url_state.js"></script>
 <script src="js/talk_search.js"></script>
 <script src="js/manifest_fetch.js"></script>
-<script src="js/review_status_source.js"></script>
 <script src="js/offline_fallback.js"></script>
 <script src="js/talk_slug.js"></script>
 <script src="js/screen_motion.js"></script>
