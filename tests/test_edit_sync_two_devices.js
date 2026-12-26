@@ -508,7 +508,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
     return { hub, devices, typed };
   }
 
-  it('whatever is lost, late, left or closed, the corrected file ends up with every correction', async () => {
+  it('whatever is lost, late, left or closed, the corrected file ends up with every correction and an open PR', async () => {
     for (let seed = 1; seed <= 500; seed++) {
       const { hub, devices, typed } = await runAtRandom(seed);
       const [onPhone, onLaptop] = devices.map((dev) => dev.edits());
@@ -517,6 +517,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
       const returned = isOneBrowser ? {} : onPhone;
       assert.deepStrictEqual({ seed, onPhone, onLaptop }, { seed, onPhone: { ...returned, ...kept }, onLaptop: onPhone });
       assert.strictEqual(hub.file(), correctedFile(onPhone), 'seed ' + seed);
+      assert.strictEqual(hub.prs[0].state, 'open', 'seed ' + seed);
       assert.deepStrictEqual(devices.map((dev) => dev.status()), ['synced', 'synced'], 'seed ' + seed);
     }
   });

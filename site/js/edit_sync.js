@@ -561,6 +561,10 @@ function createSyncEngine(opts) {
     return merged;
   }
 
+  // Has anything been typed over what the base holds? One only taken back does not count: that is
+  // no reason to put a state file where there is none.
+  function isTypedOverBase() { return mergeSyncDocs(meta.doc || {}, collect(), {}).changedVsRemote; }
+
   // The base is now this state file: one fetched and merged, or one just pushed.
   function baseMoved(entries, sha, fileRevision, client) {
     meta.doc = entries;
@@ -784,6 +788,12 @@ function createSyncEngine(opts) {
       if (meta.prNumber || meta.sha !== null) return teardown(seqSent);
       clearDirty();
       if (status !== 'idle') setStatus('idle');
+      return Promise.resolve();
+    }
+    // Another tab has found the PR closed, and this one has not been looked at since.
+    if (meta.orphaned && !(fopts && fopts.force)) {
+      clearDirty();
+      setStatus('pending');
       return Promise.resolve();
     }
     setStatus('syncing');
@@ -1066,7 +1076,6 @@ function createSyncEngine(opts) {
   //    whatever the block has become. Every other edit stays held.
   function markOrphanedIfBranchGone() {
     var shaAtProbe = meta.sha;
-    var seqAtProbe = editSeq;
     return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () {
       if (disposed) return;
       // A branch in place has no PR answer outstanding. A stamp left standing
@@ -1076,10 +1085,11 @@ function createSyncEngine(opts) {
     }, function (e) {
       if (!e || e.status !== 404) throw e;
       function holdBack(left) {
+        // One typed while we were asking, in this tab or another, opens the PR again, as any other does.
+        var isTypedSince = isTypedOverBase();
         resetBase();
         if (!Object.keys(left).length) { clearDirty(); setStatus('idle'); return; }
-        // One typed while we were asking opens the PR again, as any other does.
-        if (editSeq === seqAtProbe) { clearDirty(); meta.orphaned = true; saveMeta(); }
+        if (!isTypedSince) { clearDirty(); meta.orphaned = true; saveMeta(); }
         setStatus('pending');
       }
       return mergedFileTexts().then(function (texts) {
@@ -1228,13 +1238,13 @@ function createSyncEngine(opts) {
       if (!remote) {
         // Un-synced edits from a previous session fire no notifyEdit(), so a
         // push is armed here rather than waiting for a fresh edit.
-        var pending = mergeSyncDocs(meta.doc || {}, collect(), {});
-        if (pending.changedVsRemote && meta.orphaned) {
+        var isUnsent = isTypedOverBase();
+        if (isUnsent && meta.orphaned) {
           clearDirty();
           setStatus('pending');
           return;
         }
-        if (pending.changedVsRemote) {
+        if (isUnsent) {
           dirty = true;
           editSeq += 1;
           armDebounce();
@@ -1304,6 +1314,8 @@ function createSyncEngine(opts) {
         return;
       }
       return gh.findOpenPrByHead(api, token, owner, branch, fetchImpl).then(function (pr) {
+        // The last push from this browser may have stopped just short of opening it.
+        if (!pr && meta.client === clientId && !isStateGone && !isToSend()) return flush({ force: true });
         if (!pr) return;
         meta.prNumber = pr.number; meta.prUrl = pr.html_url; meta.nodeId = pr.node_id;
         meta.prDraft = pr.draft !== false;
@@ -1329,7 +1341,7 @@ function createSyncEngine(opts) {
   // Resolves to the sha of the state file (null with none) once the corrected file holds all of it.
   // Submitting deletes it, and with it the only other copy of what was not sent.
   function sendAll() {
-    return (isToSend() ? flush() : inflight || Promise.resolve()).then(function (stoppedBy) {
+    return (isToSend() ? flush({ force: true }) : inflight || Promise.resolve()).then(function (stoppedBy) {
       if (stoppedBy) throw stoppedBy;
       if (isFileDue()) throw Object.assign(new Error('The corrected file could not be made'), { isFileDue: true });
       if (disposed && dirty) throw new Error('The last correction was not sent');

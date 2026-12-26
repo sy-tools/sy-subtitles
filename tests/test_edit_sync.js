@@ -2500,6 +2500,7 @@ describe('engine: a push that stopped halfway', () => {
     gh[name] = async (...args) => { gh[name] = request; await act(); return request(...args); };
   }
   const isSubmission = (c) => ['deleteFile', 'markPullReady'].includes(c[0]);
+  const anotherTab = ({ storage }) => makeEngine({ branchGone: true }, {}, Object.assign({}, wired, { storage }));
 
   it('the connection was lost between the two writes: not synced, and the next push sends the file alone', async () => {
     const { engine, gh } = await edited({ putFails: [null, LOST] });
@@ -2550,30 +2551,60 @@ describe('engine: a push that stopped halfway', () => {
     assert.deepStrictEqual(gh.calls, []);
   });
 
-  it('nor when another tab has found that out', async () => {
-    const { engine, gh, timers, storage } = await edited({ putFails: [null, LOST] });
+  for (const [name, look] of [
+    ['', (engine) => engine.pull(true)],
+    [' and this one has not been looked at since', () => {}],
+  ]) {
+    it('nor when another tab has found that out' + name, async () => {
+      const made = await edited({ putFails: [null, LOST] });
+      const { engine, gh, timers } = made;
+      gh._deleteBranch();
+      await anotherTab(made).engine.pull(true);
+      await look(engine);
+      assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
+      gh.calls.length = 0;
+      await engine.flush({ keepalive: true });
+      assert.deepStrictEqual(gh.calls, []);
+      assert.strictEqual(engine.getInfo().status, 'pending');
+    });
+  }
+
+  it('nor for an edit typed and taken back while the page is finding that out', async () => {
+    const made = await edited({ putFails: [null, LOST] });
+    const { engine, gh, storage, timers } = made;
+    const asTyped = storage.getItem(RKEY);
     gh._deleteBranch();
-    await makeEngine({ branchGone: true }, {}, Object.assign({}, wired, { storage })).engine.pull(true);
+    atTheNext('getBranchHeadSha', gh, () => { type(made, 2, 'y'); storage.setItem(RKEY, asTyped); engine.notifyEdit(); });
     await engine.pull(true);
     assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
-    gh.calls.length = 0;
-    await engine.flush({ keepalive: true });
-    assert.deepStrictEqual(gh.calls, []);
   });
 
-  for (const [name, send] of [
-    ['', (made) => made],
-    [', which sends it on the next visit if closed by then', (made) => {
+  it('but submitting it from a tab that has not heard of that does', async () => {
+    const made = reopened();
+    const { engine, gh } = made;
+    gh._deleteBranch();
+    await anotherTab(made).engine.pull(true);
+    await engine.finalize();
+    const ofThePr = (c) => c[0] === 'createPull' || isSubmission(c);
+    assert.deepStrictEqual(putsOf(gh), [STATE, FILE]);
+    assert.deepStrictEqual(gh.calls.filter(ofThePr).map((c) => c[0]), ['createPull', 'deleteFile', 'markPullReady']);
+  });
+
+  for (const [name, asking, send] of [
+    ['', (made) => made, (made) => made],
+    [', which sends it on the next visit if closed by then', (made) => made, (made) => {
       made.engine.destroy();
-      const next = makeEngine({ branchGone: true }, {}, Object.assign({}, wired, { storage: made.storage }));
+      const next = anotherTab(made);
       return next.engine.attach().then(() => next);
     }],
+    [' in another tab', anotherTab, (made) => made.engine.pull(true).then(() => made)],
   ]) {
     it('unless an edit is typed while the page is finding that out' + name, async () => {
       const made = await edited({ putFails: [null, LOST] });
+      const page = asking(made);
       made.gh._deleteBranch();
-      atTheNext('getBranchHeadSha', made.gh, () => type(made, 2, 'y'));
-      await made.engine.pull(true);
+      atTheNext('getBranchHeadSha', page.gh, () => type(made, 2, 'y'));
+      await page.engine.pull(true);
       const { engine, gh, timers } = await send(made);
       gh.calls.length = 0;
       timers.fire(15000);
@@ -2642,6 +2673,38 @@ describe('engine: a push that stopped halfway', () => {
       await settle();
       assert.deepStrictEqual(putsOf(gh), [FILE]);
       assert.strictEqual(engine.getInfo().status, 'synced');
+    });
+  }
+
+  const NO_PR = { prNumber: null, prUrl: null, nodeId: null, prDraft: null };
+  const pullsOf = (gh) => gh.calls.filter((c) => c[0] === 'createPull').length;
+
+  it('opened again after the page was closed before the PR was there, it opens the PR', async () => {
+    const { engine, gh } = reopened({ ...SENT, ...NO_PR });
+    await engine.attach();
+    assert.deepStrictEqual([pullsOf(gh), putsOf(gh)], [1, []]);
+    assert.deepStrictEqual([engine.getInfo().status, engine.getInfo().prNumber], ['synced', 77]);
+  });
+
+  it('and with the file unsent too, once the file can be made', async () => {
+    let files = [];
+    const { engine, gh, timers } = reopened({ ...NO_PR, engineOver: { buildFiles: () => files } });
+    await engine.attach();
+    assert.strictEqual(pullsOf(gh), 0);
+    files = wired.buildFiles();
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual([pullsOf(gh), putsOf(gh)], [1, [FILE]]);
+  });
+
+  for (const [name, how] of [
+    ['another device wrote the state file', { client: 'other' }],
+    ['the state file is gone', { over: { remote: null } }],
+  ]) {
+    it('but opens none when ' + name, async () => {
+      const { engine, gh } = reopened({ ...SENT, ...NO_PR, ...how });
+      await engine.attach();
+      assert.deepStrictEqual([pullsOf(gh), putsOf(gh)], [0, []]);
     });
   }
 
