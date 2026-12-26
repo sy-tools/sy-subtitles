@@ -52,22 +52,23 @@ var ScreenMotion = (function () {
       var isGone = false;
 
       function go() {
-        if (isGone) return undefined;
+        if (isGone) return false;
         isGone = true;
         var address = win.location.hash;
         win.location.hash = hash;
-        if (win.location.hash === address) return undefined;
+        return win.location.hash !== address;
+      }
+
+      letTravel(readableTitle(talk));
+      var transition = doc.startViewTransition(function () {
         // The router draws the screen when it hears of the address, and it hears first.
-        return new Promise(function (drawn) {
+        return go() && new Promise(function (drawn) {
           win.addEventListener('hashchange', function () {
             letTravel(readableTitle(talk));
             drawn();
           }, { once: true });
         });
-      }
-
-      letTravel(readableTitle(talk));
-      var transition = doc.startViewTransition(go);
+      });
       // Rejected when the browser skips the movement, which costs the reader nothing.
       transition.ready.catch(function () {});
       var tooLong = win.setTimeout(function () { transition.skipTransition(); go(); }, LONGEST_MS);

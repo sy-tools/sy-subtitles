@@ -22,7 +22,16 @@ describe('the screen an address shows', () => {
   });
 });
 
-function fakeBrowser({ at = LIST, reducedMotion = false, transition = true } = {}) {
+function readableTitle() {
+  const title = {
+    isNamed: false,
+    classList: { add: () => { title.isNamed = true; }, remove: () => { title.isNamed = false; } },
+    parentNode: { getBoundingClientRect: () => ({ right: 500 }) },
+  };
+  return title;
+}
+
+function fakeBrowser({ at = LIST, reducedMotion = false, transition = true, title = null } = {}) {
   const listeners = new Set(), timers = [], seen = { addresses: [], started: 0, skipped: 0 };
   let hash = at, end, draw;
   const win = {
@@ -32,7 +41,11 @@ function fakeBrowser({ at = LIST, reducedMotion = false, transition = true } = {
     removeEventListener: (type, listener) => listeners.delete(listener),
     setTimeout: (act, ms) => timers.push({ act, ms }),
     clearTimeout: (id) => { delete timers[id - 1]; },
-    document: { querySelector: () => null, querySelectorAll: () => [] },
+    document: {
+      querySelector: (selector) => (selector.includes('.header') ? null : title),
+      querySelectorAll: () => (title && title.isNamed ? [title] : []),
+      createRange: () => ({ selectNodeContents() {}, getClientRects: () => [{ top: 100, right: 300 }] }),
+    },
   };
   if (transition) {
     win.document.startViewTransition = (update) => {
@@ -96,6 +109,16 @@ describe('going to another screen', () => {
     b.win.location.hash = LIST;
     b.takesTheOldPicture();
     assert.deepStrictEqual(b.seen.addresses, [REVIEW, LIST], 'the reader has gone on since');
+  });
+
+  it('leaves no title named for a later movement when it is given up', async () => {
+    const title = readableTitle(), b = fakeBrowser({ title });
+    createMover(b.win)(REVIEW);
+    assert.ok(title.isNamed);
+    b.waits(LONGEST_MS);
+    await b.endsTheMovement();
+    b.tellsOfTheNewAddress();
+    assert.ok(!title.isNamed);
   });
 
   it('leaves no picture over the page for longer than that', () => {
