@@ -477,6 +477,7 @@ function loadSubtitleLang(lang) {
       s.subtitles = parseSRT(text);
       s.srtLang = lang;
       s.shownRead = read;
+      keepRowsForSync();
       wakeOverlay();
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
@@ -2532,8 +2533,8 @@ function showPreview(talkId, videoSlug, watch) {
     previewState.edits = editsCache;
     previewState._editLangs = availLangs;
     previewState._legacyEdits = legacyEditMode;
-    // Not an old file's blocks until the new one lands: the sync engine sends
-    // what it finds here (buildSyncFiles).
+    // Not an old file's blocks until the new one lands: an edit begins with
+    // the text of its block.
     var shownLang = previewState.srtLang;
     if (srtShaOf(talk, videoSlug, shownLang) !== srtShaOf(previewState.talk, videoSlug, shownLang)) previewState.subtitles = [];
     previewState.talk = talk;
@@ -4741,7 +4742,7 @@ SPA.createPreviewIssue = function() {
   openIssuePage(content.title, content.body);
 };
 
-// Signed-in preview edits auto-sync to the draft PR — see buildSyncFiles and
+// Signed-in preview edits auto-sync to the draft PR — see keepRowsForSync and
 // the sync chip. Signed out, the clipboard + GitHub-editor flow below is the
 // submit path.
 
@@ -5667,9 +5668,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   selectReviewModeOption(mode, videoSlug);
   SyncPlayer.destroy();
-  // The EN check has no file of its own. Opened over the transcript it leaves the
-  // sync on that file, and a push still due makes it from these rows.
-  if (mode !== 'findings' || reviewState.mode === 'srt') clearReviewContent();
+  clearReviewContent();
   setReviewFindingsPane(mode === 'findings');
   replaceReviewHash(mode === 'findings');
 
@@ -5963,8 +5962,7 @@ function reviewStorageKey() {
 
 // From a mode switch until its files arrive, and for good if they never do, the
 // in-memory rows/edits belong to the PREVIOUS view while mode/videoSlug already
-// point at the new one — a sync push that comes due, or an openEditor export,
-// would mix the two, e.g. committing the old rows as the new file. Drop the
+// point at the new one — an openEditor export would mix the two. Drop the
 // in-memory content: every edit is already persisted under its own key on each
 // keystroke, so nothing is lost, and the next successful load restores it via
 // loadReviewEditsForMode.
@@ -5998,6 +5996,7 @@ function loadReviewEditsForMode() {
     reviewState.marks = {};
     reviewState.edits = {};
   }
+  keepRowsForSync();
 }
 
 function saveReview() {
@@ -6176,6 +6175,8 @@ function submitIssueViaApi(issueTitle, issueBody) {
 // js/github_api.js; this block wires lifecycle (route/auth), the status chip and
 // re-renders.
 var editSync = null;
+// By branch: the open view's engine, and those of views left before all they were given was sent.
+var editSyncs = {};
 var markerSync = null;
 
 // Stroke SVG icons (project rule: no emoji in UI controls).
@@ -6232,26 +6233,27 @@ function activeSyncTarget(talkId) {
   return null;
 }
 
-// (Re)create the engine for the active view's sync target, or tear it down
-// when signed out / not on a talk view. Idempotent and target-aware: called
-// from route(), updateAuthUI() AND every mode/video/lang switch, it re-keys
-// the engine (new branch/state/PR) whenever the target changes.
+// (Re)create the engine for the active view's sync target, leave it when not
+// on a talk view, or tear every one down when signed out. Idempotent and
+// target-aware: called from route(), updateAuthUI() AND every mode/video/lang
+// switch, it re-keys the engine (new branch/state/PR) whenever the target changes.
 function ensureEditSync() {
   var talkId = currentSyncTalkId();
   // ghWriteUser() is null in read-only mode (signed in, no repo write access) —
   // attaching the engine would 403 on every push. updateAuthUI() calls this on
   // the write-access transition, so the engine detaches/attaches automatically.
   var user = ghWriteUser(), token = getAuthToken();
-  if (!talkId || !user || !token || typeof createSyncEngine === 'undefined') {
+  if (!user || !token || typeof createSyncEngine === 'undefined') {
     destroyEditSync();
     return;
   }
-  // The engine sends the whole file as this page read it (buildSyncFiles): an
+  if (!talkId) { leaveEditSync(); return; }
+  // The engine sends the whole file as this page read it (keepRowsForSync): an
   // old one would undo what others have changed since. useManifest comes back.
   if (isOnKeptList()) return;
-  // Navigated to a different talk: drop the old talk's engine now; the new
+  // Navigated to a different talk: leave the old talk's engine now; the new
   // view re-keys when its state is ready.
-  if (editSync && editSync.talkId !== talkId) destroyEditSync();
+  if (editSync && editSync.talkId !== talkId) leaveEditSync();
   var tgt = activeSyncTarget(talkId);
   if (!tgt) return;                                   // view not ready yet
   if (editSync && editSync.talkId === talkId && editSync.target === tgt.slug) {
@@ -6261,8 +6263,9 @@ function ensureEditSync() {
     renderSyncStatus(editSync.getInfo().status, editSync.getInfo());
     return;
   }
-  destroyEditSync();
-  var engine = createSyncEngine({
+  leaveEditSync();
+  var branch = makeSyncBranchName(user.login, talkId, tgt.slug);
+  var engine = editSyncs[branch] || createSyncEngine({
     api: API,
     owner: REPO.split('/')[0],
     token: token,
@@ -6271,7 +6274,7 @@ function ensureEditSync() {
     target: tgt.slug,
     entryFilter: tgt.filter,
     base: BRANCH,
-    branch: makeSyncBranchName(user.login, talkId, tgt.slug),
+    branch: branch,
     storage: localStorage,
     gh: {
       getFileContent: getFileContent,
@@ -6290,7 +6293,9 @@ function ensureEditSync() {
       deleteRef: deleteRef,
     },
     isOffline: isOfflineError,
-    buildFiles: buildSyncFiles,
+    buildFiles: function() {
+      return canMakeFile(engine) ? [{ path: tgt.filePath, content: engine.makeFile() }] : [];
+    },
     filePath: tgt.filePath,
     editsKey: tgt.editsKey,
     legacyEditsKeys: tgt.legacyEditsKeys,
@@ -6298,12 +6303,15 @@ function ensureEditSync() {
     parseFile: syncFileTexts(tgt.fileKind),
     // Invisible characters only -- these are whole rebuilt files.
     sanitize: sanitizeInvisible,
-    onStatus: onSyncStatus,
-    onRemoteApplied: onSyncRemoteApplied,
+    // One let go may still be waiting for an answer.
+    onStatus: function(status, info) { if (engine === editSyncs[branch]) onSyncStatus(status, info); },
+    onRemoteApplied: function() { if (engine === editSync) onSyncRemoteApplied(); },
   });
   engine.talkId = talkId;
   engine.target = tgt.slug;
-  editSync = engine;
+  engine.shaIn = tgt.shaIn;
+  editSync = editSyncs[branch] = engine;
+  keepRowsForSync();
   engine.attach();
   renderSyncStatus(engine.getInfo().status, engine.getInfo());
 }
@@ -6318,13 +6326,58 @@ function syncFileTexts(fileKind) {
   return function(content) { return parseTranscript(content).paragraphs; };
 }
 
-// Tears the engine down and returns a promise that settles once any
-// in-flight push has finished (see engine.destroy) — finalize awaits it.
-function destroyEditSync() {
-  var stopped = Promise.resolve();
-  if (editSync) { stopped = editSync.destroy() || stopped; editSync = null; }
+function eachEditSync(act) {
+  Object.keys(editSyncs).forEach(function(branch) { act(editSyncs[branch], branch); });
+}
+
+// The corrected file is made of the rows its view has read and of the edits this browser holds by
+// then. The rows stay with the engine, for the view may be left before that file has gone out.
+function keepRowsForSync() {
+  var tgt = editSync && activeSyncTarget(editSync.talkId);
+  if (!tgt || tgt.slug !== editSync.target) return;
+  var isSrt = tgt.fileKind === 'srt';
+  var isReview = document.getElementById('view-review').classList.contains('active');
+  var rows = !isSrt ? reviewState.rightParsed : isReview ? reviewState.ukBlocks : previewState.subtitles;
+  if (!rows || !(isSrt ? rows : rows.paragraphs).length) return;
+  // On the legacy store the review's edits are still by row, not by block.
+  var rowsKey = isSrt && isReview && reviewState._legacyEdits ? reviewStorageKey() : null;
+  var rowToBlock = reviewState.rowToBlock;
+  editSync.rowsSha = tgt.shaIn(isReview ? reviewState.talk : previewState.talk);
+  editSync.makeFile = function() {
+    var stored = readJson(localStorage, rowsKey || tgt.editsKey) || {};
+    if (!isSrt) return editedTranscript(rows, stored.edits || {});
+    return applyEditsToSrt(rows, rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : stored);
+  };
+}
+
+// Not of the rows of a file others have changed since: it would undo what they did.
+function canMakeFile(engine) {
+  return !!engine.makeFile && engine.rowsSha === engine.shaIn(talkInManifest(engine.talkId));
+}
+
+// What is unsent as a view is left goes out at once, and its engine ends with the last of it. One
+// without the rows can make no file: what it found in this browser waits for the next visit.
+function leaveEditSync() {
+  var left = editSync;
+  editSync = null;
+  if (left && !endSyncIfSent(left) && !actionLock.isBusy(finalizeLockKey(left.getInfo()))) left.flush();
   renderSyncStatus('idle', null);
-  return stopped;
+}
+
+function endSyncIfSent(engine) {
+  var inf = engine.getInfo();
+  if (canMakeFile(engine) && inf.isToSend) return false;
+  engine.destroy();
+  delete editSyncs[inf.branch];
+  return true;
+}
+
+// Signed out: nothing more goes out on this token.
+function destroyEditSync() {
+  eachEditSync(function(engine) { engine.destroy(); });
+  editSyncs = {};
+  editSync = null;
+  renderSyncStatus('idle', null);
 }
 
 function onSyncStatus(status, info) {
@@ -6337,6 +6390,7 @@ function onSyncStatus(status, info) {
     showToast(t('auth.expired'));
     return;
   }
+  if (!editSync || info.branch !== editSync.getInfo().branch) { endSyncIfSent(editSyncs[info.branch]); return; }
   renderSyncStatus(status, info);
 }
 
@@ -6565,15 +6619,15 @@ document.addEventListener('blur', function(e) {
     if (markerSync) markerSync.flushSoon();
   }
 }, true);
-window.addEventListener('online', function() { if (editSync) editSync.flush(); if (markerSync) markerSync.flush(); });
-window.addEventListener('focus', function() { if (editSync) editSync.pull(); if (markerSync) markerSync.pull(); });
+window.addEventListener('online', function() { eachEditSync(function(e) { e.flush(); }); if (markerSync) markerSync.flush(); });
+window.addEventListener('focus', function() { eachEditSync(function(e) { e.pull(); }); if (markerSync) markerSync.pull(); });
 document.addEventListener('visibilitychange', function() {
   var hidden = document.visibilityState === 'hidden';
-  if (editSync) { if (hidden) editSync.flush({ keepalive: true }); else editSync.pull(); }
+  eachEditSync(function(e) { if (hidden) e.flush({ keepalive: true }); else e.pull(); });
   if (markerSync) { if (hidden) markerSync.flush({ keepalive: true }); else markerSync.pull(); }
 });
 window.addEventListener('pagehide', function() {
-  if (editSync) editSync.flush({ keepalive: true });
+  eachEditSync(function(e) { e.flush({ keepalive: true }); });
   if (markerSync) markerSync.flush({ keepalive: true });
 });
 // `storage` fires only in the OTHER tabs. A marker deleted there has to leave
@@ -6643,39 +6697,6 @@ function retireLandedReviewSrtEdits() {
 // Marker equivalents: a discrete add/remove/clear syncs on the fast cadence.
 function markerNotify() { if (markerSync) markerSync.notifyEdit(); }
 function markerNotifySoon() { if (markerSync) { markerSync.notifyEdit(); markerSync.flushSoon(); } }
-
-// Rebuilds the real edited file(s) for the sync engine — only the OPEN view
-// has the data (rows/blocks) to rebuild its transcript/SRT; other modes'
-// edits live in the state file until their view is opened. The file is rebuilt
-// whenever the view's SOURCE data is loaded, NOT only when edits exist: after a
-// PARTIAL revert it must be re-committed with the remaining edits. A revert to
-// ZERO edits never reaches here — the engine tears the PR down in doFlush.
-function buildSyncFiles() {
-  if (!editSync) return [];
-  try {
-    var reviewOpen = document.getElementById('view-review').classList.contains('active');
-    if (reviewOpen && reviewState.talkId === editSync.talkId) {
-      var hasData = reviewState.mode === 'srt'
-        ? (reviewState.ukBlocks || []).length
-        : reviewState.rightParas.length;
-      if (hasData) {
-        return [{ path: reviewFilePath().path, content: buildReviewEditedContent() }];
-      }
-    }
-    var previewOpen = document.getElementById('view-preview').classList.contains('active');
-    if (previewOpen && previewState && previewState.talkId === editSync.talkId
-        && (previewState.subtitles || []).length) {
-      var lang = previewState.srtLang || 'uk';
-      var langEdits = (previewState.edits && previewState.edits[lang]) || {};
-      var path = 'talks/' + previewState.talkId + '/' + previewState.videoSlug
-        + '/final/' + lang + '.srt';
-      return [{ path: path, content: applyEditsToSrt(previewState.subtitles, langEdits) }];
-    }
-  } catch (e) {
-    console.warn('buildSyncFiles failed:', e && e.message);
-  }
-  return [];
-}
 
 // {title, body} of the review issue (the signed-out reporting flow).
 function buildReviewIssueContent() {
@@ -6754,6 +6775,13 @@ SPA.createReviewIssue = function() {
   openIssuePage(content.title, content.body);
 };
 
+// Through serializeTranscript, so that BOM, CRLF and the header's separator are the original's.
+function editedTranscript(parsed, edits) {
+  return serializeTranscript(parsed, parsed.paragraphs.map(function(text, i) {
+    return edits[i] !== undefined ? edits[i] : text;
+  }));
+}
+
 // Full new content of the review view's edited file: SRT rebuilt with original
 // numbering/timecodes and edited text substituted; transcript re-serialized
 // byte-exact (BOM/CRLF/header preserved). Callers ensure edits exist.
@@ -6775,14 +6803,7 @@ function buildReviewEditedContent() {
             reviewState.edits, reviewState.rowToBlock || []);
       full = applyEditsToSrt(reviewState.ukBlocks || [], canonical);
     } else {
-      var paras = [];
-      for (var i = 0; i < reviewState.rightParas.length; i++) {
-        paras.push(reviewState.edits[i] !== undefined ? reviewState.edits[i] : reviewState.rightParas[i]);
-      }
-      // Rebuild via serializeTranscript so BOM, CRLF, and header→body
-      // separator all match the original file byte-for-byte.
-      var parsed = reviewState.rightParsed || { header: '', separator: '\n', bom: '', lineEnding: '\n' };
-      full = serializeTranscript(parsed, paras);
+      full = editedTranscript(reviewState.rightParsed, reviewState.edits);
     }
     return full;
   }

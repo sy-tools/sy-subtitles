@@ -44,6 +44,8 @@ function srtSyncTarget(talkId, videoSlug, lang) {
     // review_srt_* leftovers are keyed by aligned ROW.
     editsKey: canon,
     fileKind: 'srt',
+    // Its blob in the list `talk` is of.
+    shaIn: function (talk) { return ((talk && talk._srtSha) || {})[videoSlug + '/' + lang]; },
     filter: function (key) {
       if (key === canon || key === held) return true;
       return key.indexOf(legacyPrefix) === 0 && key.slice(-suffix.length) === suffix;
@@ -70,6 +72,7 @@ function transcriptSyncTarget(talkId, lang) {
     // draft under the shared key; the file is this language's, so is the draft.
     legacyEditsKeys: [store.legacyTranscriptReviewKey(talkId)],
     fileKind: 'transcript',
+    shaIn: function (talk) { return ((talk && talk._transcriptSha) || {})[lang]; },
     filter: function (key) { return key === reviewKey; },
   };
 }
@@ -505,7 +508,7 @@ function createSyncEngine(opts) {
 
   function info() {
     return { status: status, prUrl: meta.prUrl, prNumber: meta.prNumber, nodeId: meta.nodeId,
-      prDraft: meta.prDraft, branch: branch, dirty: dirty, error: lastError };
+      prDraft: meta.prDraft, branch: branch, dirty: dirty, isToSend: isToSend(), error: lastError };
   }
   function setStatus(s, err) { status = s; lastError = err || null; onStatus(s, info()); }
   function saveMeta() {

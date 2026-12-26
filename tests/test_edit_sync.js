@@ -78,6 +78,16 @@ describe('sync targets (file-scoped)', () => {
     assert.strictEqual(srtSyncTarget(TALK, 'video1', 'uk').filePath, 'talks/' + TALK + '/video1/final/uk.srt');
     assert.strictEqual(transcriptSyncTarget(TALK, 'hi').filePath, 'talks/' + TALK + '/transcript_hi.txt');
   });
+  it('each target finds the blob of its file in a list', () => {
+    const { buildManifest } = require('../site/js/manifest_build');
+    const targets = [srtSyncTarget(TALK, 'video1', 'uk'), srtSyncTarget(TALK, 'video1', 'hi'),
+      transcriptSyncTarget(TALK, 'uk'), transcriptSyncTarget(TALK, 'hi')];
+    const files = targets.map((tgt) => ({ path: tgt.filePath, type: 'blob', sha: 'blob of ' + tgt.slug }));
+    const [talk] = buildManifest([{ path: 'talks/' + TALK + '/meta.yaml', type: 'blob' }, ...files]).talks;
+    targets.forEach((tgt) => assert.strictEqual(tgt.shaIn(talk), 'blob of ' + tgt.slug));
+    assert.strictEqual(srtSyncTarget(TALK, 'video2', 'uk').shaIn(talk), undefined);
+    targets.forEach((tgt) => assert.strictEqual(tgt.shaIn(null), undefined));
+  });
   it('each target names the one entry whose edits are keyed by the file\'s own index', () => {
     const srt = srtSyncTarget(TALK, 'video1', 'uk');
     assert.strictEqual(srt.editsKey, 'srt_edits_' + TALK + '_video1_uk');
