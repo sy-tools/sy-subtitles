@@ -8,6 +8,7 @@ const {
   staleNotice,
   rawFileUrl,
   isCommitSha,
+  sameData,
 } = require('../site/js/manifest_fetch');
 
 // header getter double — case-sensitive exact map (production passes a
@@ -112,6 +113,48 @@ describe('staleNotice — persistent stale-banner content', () => {
   it('falls back to offline when a rate-limit reset is absent or already past', () => {
     assert.deepStrictEqual(staleNotice({ _stale: true, _staleReason: 'rate_limit', _rlReset: null }, now), { key: 'stale.offline', min: null });
     assert.deepStrictEqual(staleNotice({ _stale: true, _staleReason: 'rate_limit', _rlReset: 1700000000 - 100 }, now), { key: 'stale.offline', min: null });
+  });
+});
+
+describe('sameData — whether an answer says anything the kept copy did not', () => {
+  const talk = { id: 'a', title: 'A', videos: [{ slug: 'v', source: { provider: 'vimeo', id: '1' } }], _srtSha: { 'v/uk': '1' } };
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+
+  it('holds for two readings of one document', () => {
+    assert.strictEqual(sameData(talk, copy(talk)), true);
+    assert.strictEqual(sameData([talk], [copy(talk)]), true);
+  });
+  it('does not hold for a value changed, added or dropped at any depth', () => {
+    const changed = copy(talk);
+    changed.videos[0].source.id = '2';
+    assert.strictEqual(sameData(talk, changed), false);
+    assert.strictEqual(sameData(talk, Object.assign(copy(talk), { hasUk: true })), false);
+    const dropped = copy(talk);
+    delete dropped._srtSha['v/uk'];
+    assert.strictEqual(sameData(talk, dropped), false);
+    assert.strictEqual(sameData([talk], [talk, talk]), false);
+  });
+  it('does not mind the order of keys: a talk taken over from the kept list and one just parsed differ in it', () => {
+    assert.strictEqual(sameData({ a: 1, b: 2 }, { b: 2, a: 1 }), true);
+    assert.strictEqual(sameData([1, 2], [2, 1]), false);
+  });
+  it('takes a field with no value for an absent one, as the stored copy does', () => {
+    assert.strictEqual(sameData({ a: 1, b: undefined }, { a: 1 }), true);
+    assert.strictEqual(sameData({ a: 1 }, { a: 1, b: undefined }), true);
+    assert.strictEqual(sameData({ a: null }, {}), false);
+    assert.strictEqual(sameData({ a: '' }, { a: null }), false);
+  });
+  it('compares a map keyed by folder names with its stored copy', () => {
+    const bySlug = Object.create(null);
+    bySlug.v = ['uk'];
+    assert.strictEqual(sameData(bySlug, { v: ['uk'] }), true);
+  });
+  it('tells a list from a map and anything from nothing', () => {
+    assert.strictEqual(sameData([], {}), false);
+    assert.strictEqual(sameData(null, {}), false);
+    assert.strictEqual(sameData({}, null), false);
+    assert.strictEqual(sameData(null, null), true);
+    assert.strictEqual(sameData(1, '1'), false);
   });
 });
 

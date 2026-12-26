@@ -35,6 +35,16 @@ function reviewStatusFallback(current, cached) {
   return { talks: {} };
 }
 
+// Whether an answer says anything the kept copy did not. Key order says nothing:
+// a talk taken over from the kept list and one just parsed differ in it. Nor
+// does a field with no value: the stored copy leaves it out.
+function sameData(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  return Object.keys(a).every(function (k) { return sameData(a[k], b[k]); })
+    && Object.keys(b).every(function (k) { return b[k] === undefined || Object.prototype.hasOwnProperty.call(a, k); });
+}
+
 // A rate limit with no known future reset shows the generic offline message.
 function staleNotice(manifest, nowMs) {
   if (!manifest || !manifest._stale) return null;
@@ -168,5 +178,6 @@ if (typeof module !== 'undefined' && module.exports) {
     staleNotice: staleNotice,
     rawFileUrl: rawFileUrl,
     isCommitSha: isCommitSha,
+    sameData: sameData,
   };
 }

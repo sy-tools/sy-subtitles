@@ -880,6 +880,29 @@ Data sources (zero backend):
   `tests/fixtures/review_status_mapping.json`, which both test suites run.
 - `localStorage` → markers, edits, preferences, cache
 
+### What a later visit opens on
+
+The list and the preview open at once on what the browser kept from the visit
+before (the talk list, the statuses, and the source check and roles that expert
+and operator mode show), and GitHub is asked behind the screen. `_unconfirmed`
+marks a kept file in `site/js/app.js` until it has answered. The answer is drawn
+only where it says something else (`sameData`, `site/js/manifest_fetch.js`),
+because by then someone may be reading the list or watching the talk. The
+subtitles of a preview are read by blob sha, so they are the kept list's own; a
+talk changed since is opened again around the same player.
+
+**Nothing is done with an edit before GitHub has answered**, or is known to give
+no answer (offline, over the rate limit), when the kept list stands in for its
+own and the "Cached" mark says so. An edit is kept by the number of its block
+or paragraph, and the edit sync commits the whole file as the page read it: on an
+old file, both would quietly take back what others have merged since. So the
+review waits for the list, and a preview opened on the kept one starts no edit,
+retires none and attaches no sync until then. Every list GitHub gives comes in
+through `useManifest`, which moves the preview on screen to it at once: under a
+confirmed list, a preview is always of that list. An answer nobody can read
+leaves the kept list up and says so: the next edit asks GitHub again, and a
+review opens off the branch, without a list.
+
 ### Burned videos in the preview
 
 The download menu's video item renders; it never downloads. A click opens two
