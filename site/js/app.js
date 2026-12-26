@@ -5524,7 +5524,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   reviewState.mode = 'srt';
   reviewState.videoSlug = videoSlug || '';
-  reviewState.ukBlocks = null;
   localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'srt', video: videoSlug }));
   t('review.loading').paint(statusEl);
   statusEl.style.display = 'block';
