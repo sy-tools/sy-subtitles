@@ -872,13 +872,15 @@ function loadTalkDetails() {
   });
 }
 
-function nothingFound() {
-  var isWithoutNames = !!APP_DEPLOY_COMMIT && !talkDetails;
-  var isWaiting = isWithoutNames && !talkDetailsFailed;
-  var said = document.createElement('p');
-  said.className = 'talk-none' + (isWaiting ? ' talk-none--wait' : '');
-  t(isWaiting ? 'index.loading' : isWithoutNames ? 'search.no_names' : 'search.none').paint(said);
-  return said;
+// What the list has to say of the search, or null. Without the names it did not
+// get, the few talks it finds would pass for all there are.
+function searchNote(isFound) {
+  if (isFound && !talkDetailsFailed) return null;
+  var isWaiting = !!APP_DEPLOY_COMMIT && !talkDetails && !talkDetailsFailed;
+  var note = document.createElement('p');
+  note.className = 'search-note' + (isWaiting ? ' search-note--wait' : '');
+  t(talkDetailsFailed ? 'search.no_names' : isWaiting ? 'index.loading' : 'search.none').paint(note);
+  return note;
 }
 
 function renderStats() {
@@ -1408,7 +1410,8 @@ function renderIndex(el) {
     }
     el.appendChild(mineGroups.started);
   }
-  if (searchQuery() && !el.childNodes.length) el.appendChild(nothingFound());
+  var note = searchQuery() && searchNote(el.childNodes.length > 0);
+  if (note) el.prepend(note);
   if (typeof applyExpertMode === 'function') applyExpertMode();
   if (expertOn() && authLogin) refreshPipelineRuns();
   if (expandedTalkId && expertOn()) {

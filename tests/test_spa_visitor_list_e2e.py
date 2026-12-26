@@ -414,17 +414,36 @@ def test_names_nobody_asks_by_leave_the_list_as_it_stands(server, page):  # noqa
     assert page.locator(".talk-item").get_attribute("data-kept") == "yes"
 
 
-NO_NAMES = "Nothing found: the Ukrainian titles and places did not load"
+NO_NAMES = "Searching the English titles alone: the Ukrainian ones and the places did not load"
 
 
 def test_without_the_names_a_talk_is_found_by_its_card(server, page):  # noqa: F811
     _deployed(page, DEPLOYED)
     _answered(page)
     _open_list(page, server)
+    said = page.locator("#index-content > :first-child")
     _search(page, "preview test")
+    page.get_by_text(NO_NAMES).wait_for()
+    assert said.inner_text() == NO_NAMES, "said before what little was found, which may be long"
     assert page.locator(".talk-item").count() == 1
     _search(page, "лондон")
-    page.get_by_text(NO_NAMES).wait_for()
+    page.wait_for_function("() => !document.querySelector('.talk-item')")
+    assert page.locator("#index-content").inner_text() == NO_NAMES
+    _search(page, " ")
+    assert page.get_by_text(NO_NAMES).count() == 0, "no search, nothing to say of it"
+
+
+def test_names_on_their_way_are_asked_for_once_and_said_nothing_of_over_what_is_found(server, page):  # noqa: F811
+    held = []
+    _deployed(page, DEPLOYED)
+    page.route("**/repo/talks.json", lambda route: held.append(route))
+    _answered(page)
+    with page.expect_request("**/repo/talks.json"):
+        _open_list(page, server)
+    for typed in ("p", "pr", "pre"):
+        _search(page, typed)
+    assert page.locator("#index-content > *").count() == page.locator(".talk-item").count() == 1
+    assert len(held) == 1
 
 
 def test_names_that_did_not_come_are_asked_for_with_the_next_letter(server, page):  # noqa: F811

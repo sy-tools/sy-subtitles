@@ -86,6 +86,7 @@ describe('the search of the talk list', () => {
       ['лакшмі', 'Махалакшмі'], ['калі', 'Махакалі'], ['kali', 'Mahakali'], ['калі', 'Mahakali'], ['майя', 'Вішнумайя'], ['maya', 'Vishnumaya'], ['наді', 'Брахманаді'],
       ['nadi', 'Brahmanadi'],
     ]);
+    findsNone([['махалакшмі', 'Лакшмі'], ['mahakali', 'Kali']]);
   });
 
   it('finds an English title at every letter of its typing', () => {
@@ -98,9 +99,9 @@ describe('the search of the talk list', () => {
     assert.strictEqual(yearsFound('крiшни'), '1982 2001', 'a Latin i');
     assert.strictEqual(yearsFound('наваратри'), '1998', 'и for і');
     ["мар'яди", 'мар’яди', 'марьяди', 'маряди'].forEach((word) => assert.strictEqual(yearsFound(word), '1991', word));
-    assert.strictEqual(yearsFound('ґурý'), '1980', 'a stress mark');
-    ["'", '’', 'ʼ', '`', 'ь', 'ъ', ''].forEach((sign) => assert.ok(finds(`м${sign}ята`, "М'ята"), `м${sign}ята`));
-    findsAll([['рыба', 'риба'], ['эра', 'ера'], ['обєднання', 'обеднання'], ['хімн', 'гімн'], ['майя', 'мая'], ['гане', 'Ґанеша']]);
+    assert.strictEqual(yearsFound('ґуру́'), '1980', 'a stress mark');
+    ["'", '’', '‘', 'ʼ', '`', '´', '′', '"', 'ь', 'ъ', ''].forEach((sign) => assert.ok(finds(`м${sign}ята`, "М'ята"), `м${sign}ята`));
+    findsAll([['рыба', 'риба'], ['рыбы', 'риба'], ['эра', 'ера'], ['обєднання', 'обеднання'], ['хімн', 'гімн'], ['майя', 'мая'], ['гане', 'Ґанеша']]);
   });
 
   it('takes a name for the same word in both alphabets', () => {
@@ -119,8 +120,10 @@ describe('the search of the talk list', () => {
     ]);
   });
 
-  it('takes no short word for one that only sounds like it in the other alphabet', () => {
+  it('takes no short word for one that only sounds like it', () => {
     findsNone([['нова', 'Now'], ['комо', 'Come'], ['бути', 'But'], ['лист', 'Listen'], ['маямі', 'Maya'], ['god', 'година'], ['мати', 'Material']]);
+    findsNone([['moon', 'Munich'], ['see', 'Six'], ['her', 'Germany']]);
+    findsAll([['shree', 'Shri'], ['shreem', 'Shrimad'], ['гу', 'Ґуру']]);
   });
 
   it('finds a word by another of its endings', () => {
@@ -134,11 +137,33 @@ describe('the search of the talk list', () => {
     ]);
   });
 
+  it('finds a word in any of its forms by any other', () => {
+    [
+      'канал каналу каналові каналом каналі канали каналів каналам каналами каналах',
+      'місяць місяця місяцю місяцеві місяцем місяці місяців місяцям місяцями місяцях',
+      'геній генія генію генієві генієм генії геніїв геніям геніями геніях',
+      'море моря морю морем морі', 'слово слова слову словом слові словам словами словах', 'люди людей людям людьми людях',
+      'майя майї майю майєю', 'Індія Індії Індію Індією', 'день дня дню дневі днем дні днів дням днями днях',
+      'святий свята святе святі святого святому святим святої святій святу святою святих святими',
+      'давній давня давнє давні давнього давньому давнім давньої давню давньою давніх давніми',
+      'своя своє свої своєї своєму своїй свою своєю своїм своїх своїми',
+    ].map((forms) => forms.split(' ')).forEach((forms) => findsAll(forms.flatMap((typed) => forms.map((word) => [typed, word]))));
+  });
+
+  it('takes no word for another that only begins alike', () => {
+    findsNone([
+      ['ангел', 'Англія'], ['магія', 'Маха'], ['дон', 'День'], ['сон', 'Сен-Дені'], ['хор', 'Храм'], ['грім', 'Храм'],
+      ['вода', 'Від серця'], ['веди', 'Від серця'], ['відья', 'Від серця'], ['йога', 'Його якості'], ['голови', 'Хол'],
+      ['they', 'The Lord'], ['area', 'You are'], ['heart', 'Hear'], ['stare', 'Start'], ['islam', 'The Isle'],
+    ]);
+  });
+
   it('finds a word whose stem changes with its ending', () => {
     findsAll([
       ['у відні', 'Відень'], ['відень', 'у Відні'], ['отець', 'отця'], ['у будинку', 'Будинок'], ['думка', 'думок'], ['день', 'Дня'], ['дня', 'День'],
       ['радості', 'Радість'], ['реальність', 'Реальності'], ['радістю', 'Радості'], ['у таборі', 'Табір'], ['дому', 'Дім'], ['матері', 'Матір'],
       ['у празі', 'Прага'], ['жінка', 'Жінці'], ['юга', 'в Юзі'], ['шляхи духа', 'Шляхи в Дусі'],
+      ['зібрання', 'Дім зібрань'], ['ототожнень', 'Ототожнення'],
       ['center', 'Centre'],
     ]);
     findsNone([['рим', 'Рома'], ['син', 'Сон'], ['зірка', 'Зорі'], ['хілл', 'Холл'], ['new', 'Now'], ['who', 'Why']]);
@@ -209,7 +234,7 @@ describe('the search of the talk list', () => {
   });
 
   it('forgives none in a word some talk answers to', () => {
-    const talks = [{ id: 'a', title: 'Shakti Puja' }, { id: 'b', title: 'Bhakti Puja' }];
+    const talks = [{ id: 'a', title: 'Shakti Puja' }, { id: 'b', title: 'Shanti Puja' }];
     assert.deepStrictEqual(talks.filter(finder('shakti', talks, {})), [talks[0]]);
     assert.deepStrictEqual(talks.filter(finder('shokti', talks, {})), [talks[0]]);
   });
@@ -223,6 +248,8 @@ describe('the search of the talk list', () => {
     assert.deepStrictEqual(by('закони', '1980'), ['Пуджа Ґуру: Закони Господа']);
     assert.deepStrictEqual(by('закони лондон', '1980'), ['Пуджа Ґуру: Закони Господа', 'Лондон (Англія)']);
     assert.strictEqual(by('закони', '1984'), null);
+    const both = { a: { title_uk: 'У Римі', place_uk: 'Рим (Італія)' } };
+    assert.deepStrictEqual(finder('рим', [{ id: 'a' }], both)({ id: 'a' }), ['У Римі'], 'the title first');
   });
 
   it('names the place in the alphabet it was asked in, or in the one there is', () => {

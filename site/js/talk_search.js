@@ -28,48 +28,55 @@ var TalkSearch = (function () {
   // Індія is India, майя is maya.
   function withOneI(sound) { return sound.replace(/ii+/g, 'i'); }
 
-  // -ами, -ах, -ою, -ом, -ів, -ові, -ого, -ому, -ої, -их, -ими, a vowel or none.
-  var UKRAINIAN_ENDING = /^(?:i?ami|i?ah|i?am|[oe]iu|[oe]m|[ie]v|[oe]vi|oho|omu|[oe]i|ih|imi?|i?[au]|[oei])?$/;
-  var LATIN_ENDING = /^[aeiou]?$/;
+  // An ending and the letter before it: -ами, -ою, -ом, -ів, -ові, -ого, -ому,
+  // -ої, -ий, -их, -ими, a vowel or none. The letters are bare of marks here: й
+  // is и, ї is і. In Latin a vowel, though not after another: area is no form of
+  // are.
+  var UKRAINIAN_ENDING = /^.(?:[аяь](?:ми|х|м)|[оеє][юм]|ів|[оеє]ві|ого|[оє]му|[оє]і|[иіе]и|[иі](?:ми|х|м)|[аеєиіоуюяы])?$/;
+  var LATIN_ENDING = /^(?:.|[^aeiou][aeiou])$/;
 
-  // Радість and радості, матір and матері, будинок and будинку, Прага and у
-  // Празі, жінка and жінці, дух and в дусі, center and centre. The letters are
-  // bare of marks here: й is и, ї is і.
+  // Радість and радості, матір and матері, будинок and будинку, зібрання and
+  // зібрань, Прага and у Празі, жінка and жінці, дух and в дусі, день and дня,
+  // center and centre.
   var LAST_I = /і(ст|[^аеєиіоуюя])ь?ю?$/;
   var CHANGES_BEFORE_AN_ENDING = [
-    [LAST_I, 'o$1'], [LAST_I, 'e$1'], [/[ео]([^аеєиіоуюя])ь?$/, '$1'],
-    [/ці$/, 'k'], [/зі$/, 'h'], [/сі$/, 'h'], [/^(.{3,})[eo]([^aeiou])$/, '$1$2'],
+    [LAST_I, 'o$1'], [LAST_I, 'e$1'], [/[ео]([^аеєиіоуюя])ь?$/, '$1'], [/нь$/, 'nn'],
+    [/ці$/, 'k'], [/зі$/, 'h'], [/сі$/, 'h'], [/^(?:день|дн(?:[яю]|ів|ем|еві|я[мх]|ями))$/, 'dni'], [/er$/, 're'],
   ];
+  // They would pass for forms of вода and йога.
+  var NEVER_CHANGES = /^(?:від|иого)$/;
 
   // Stems of one feast, one name and one country.
   var ALIKE = [['velikden', 'velikodn'], ['hristos', 'hrist'], ['sSa', 'spoluCen', 'Stat', 'amerik', 'usa', 'united']];
 
   // All a word may be without its ending: «каналами» ends in -ами, and for all
   // that its letters tell, in -и.
-  function stemsOf(letters, sound, isUkrainian) {
+  function stemsOf(letters, isUkrainian) {
+    if (NEVER_CHANGES.test(letters)) return [];
     var ending = isUkrainian ? UKRAINIAN_ENDING : LATIN_ENDING, stems = [];
-    for (var cut = 2; cut <= sound.length; cut++) {
-      var stem = sound.slice(0, cut);
-      // Two sounds are a stem only where the vowel is gone: дня.
-      if (ending.test(sound.slice(cut)) && (cut > 2 || isUkrainian && !/[aeiou]/.test(stem))) stems.push(stem);
+    for (var cut = 1; cut <= letters.length; cut++) {
+      if (ending.test(letters.slice(cut - 1))) stems.push(letters.slice(0, cut));
     }
     CHANGES_BEFORE_AN_ENDING.forEach(function (change) {
-      if (change[0].test(letters)) stems.push(withOneI(soundOf(letters.replace(change[0], change[1]))));
+      if (change[0].test(letters)) stems.push(letters.replace(change[0], change[1]));
     });
+    // Two sounds are too little to tell a word by: дон, сон and храм would be
+    // дн-, сн- and хр-.
+    stems = stems.map(soundOf).filter(function (stem) { return stem.length > 2; });
     return ALIKE.reduce(function (all, alike) {
       return alike.some(function (stem) { return stems.includes(stem); }) ? all.concat(alike) : all;
     }, stems);
   }
 
   function wordOf(letters) {
-    var spelled = soundOf(letters), sound = withOneI(spelled), isUkrainian = /[а-яєіґ]/.test(letters);
+    var spelled = soundOf(letters), isUkrainian = /[а-яєіґ]/.test(letters);
     return {
       letters: letters,
-      sound: sound,
+      sound: withOneI(spelled),
       isUkrainian: isUkrainian,
-      stems: stemsOf(letters, sound, isUkrainian),
+      stems: stemsOf(letters, isUkrainian),
       // Of «австрії» this is австрі-, which Австралія does not begin with.
-      withoutVowel: withOneI(spelled.replace(/[aeiou]$/, '')),
+      withoutVowel: spelled.replace(/[aeiou]$/, ''),
     };
   }
 
@@ -79,7 +86,7 @@ var TalkSearch = (function () {
     return FIRST_PART.test(letters) ? [letters, letters.replace(FIRST_PART, '')] : [letters];
   }
 
-  var MARKS_AND_APOSTROPHES = /[\u0300-\u036f'’ʼ`]/g;
+  var MARKS_AND_APOSTROPHES = /[\u0300-\u036f'’‘ʼ`´′"]/g;
   var wordsByText = new Map();
 
   // The list is drawn anew with every letter typed, and its texts stay.
@@ -114,10 +121,12 @@ var TalkSearch = (function () {
         || typed.withoutVowel.length > 3 && word.withoutVowel === typed.withoutVowel;
     }
     // By its letters too: the c that «searc» ends in is another sound in search.
-    if (word.letters.startsWith(typed.letters) || word.sound.startsWith(typed.sound)) return true;
+    if (word.letters.startsWith(typed.letters)) return true;
+    // A sound has many spellings in Latin: moon would begin Munich.
+    if ((typed.isUkrainian || typed.sound.length > 3) && word.sound.startsWith(typed.sound)) return true;
     if (isLong && word.sound.includes(typed.sound)) return true;
-    // Різдво, Різдвяна. Three sounds begin too many words.
-    if (typed.withoutVowel.length > 3 && word.sound.startsWith(typed.withoutVowel)) return true;
+    // Різдво, Різдвяна. Four sounds begin too many words.
+    if (typed.withoutVowel.length > 4 && word.sound.startsWith(typed.withoutVowel)) return true;
     return typed.stems.some(function (stem) { return word.stems.includes(stem); });
   }
 
@@ -166,7 +175,7 @@ var TalkSearch = (function () {
         });
       });
     }
-    // Were a slip looked for in every word, «шакті» would bring each «бхакті».
+    // Were a slip looked for in every word, «шакті» would bring each «шанті».
     var comparisons = typed.map(function (word) {
       return LONG_ENOUGH_FOR_A_SLIP.test(word.sound) && !isAnswered(word) ? isOneSlipAway : isSameWord;
     });
