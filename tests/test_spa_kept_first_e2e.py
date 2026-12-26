@@ -7,6 +7,7 @@ import json
 
 import pytest
 
+from tests.conftest import ROUTE_FULFILS_REDIRECTS
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
     MOCK_TREE,
     SAMPLE_META,
@@ -54,6 +55,7 @@ class GitHub:
         self.srt = {THEN: SAMPLE_SRT, NOW: SAMPLE_SRT}
         self.is_slow = False
         self.refuses = False
+        self.garbles = False
         self._waiting = []
         self.read = []
         pg.on("request", lambda r: self.read.append(r.url))
@@ -62,6 +64,9 @@ class GitHub:
         pg.route("**/raw.githubusercontent.com/**/meta.yaml*", self._answer_meta)
         pg.route("**/raw.githubusercontent.com/**/final/uk.srt*", self._answer_srt)
         pg.route("**/raw.githubusercontent.com/**/transcript_*.txt*", self._answer_transcript)
+        pg.route(
+            "**/raw.githubusercontent.com/**/source-check/index.json*", lambda r: self._later(r, self._answer_check)
+        )
 
     def _later(self, route, answer):
         if self.is_slow:
@@ -76,17 +81,26 @@ class GitHub:
             answer(route)
 
     def _answer_tree(self, route):
+        etag = f'"{self.commit}"'
         if self.refuses:
             route.fulfill(status=500, headers=CORS, body="{}")
-            return
-        route.fulfill(
-            content_type="application/json",
-            headers={**CORS, "ETag": f'"{self.commit}"'},
-            body=json.dumps({"sha": self.commit, "tree": self.tree}),
-        )
+        elif self.garbles:
+            route.fulfill(headers=CORS, body="{ cut")
+        elif ROUTE_FULFILS_REDIRECTS and route.request.headers.get("if-none-match") == etag:
+            route.fulfill(status=304, headers=CORS)
+        else:
+            route.fulfill(
+                content_type="application/json",
+                headers={**CORS, "ETag": etag},
+                body=json.dumps({"sha": self.commit, "tree": self.tree}),
+            )
 
     def _answer_status(self, route):
         route.fulfill(content_type="application/json", body=json.dumps(self.statuses))
+
+    def _answer_check(self, route):
+        body = json.dumps({"updated_at": "2026-04-01T00:00:00Z", "talks": {}})
+        route.fulfill(content_type="application/json", headers=CORS, body=body)
 
     def _answer_meta(self, route):
         sha = route.request.url.rsplit("?v=", 1)[-1]
@@ -94,7 +108,8 @@ class GitHub:
 
     def _answer_srt(self, route):
         commit = route.request.url.split("/sy-subtitles/")[1].split("/")[0]
-        route.fulfill(content_type="text/plain", body=self.srt[commit])
+        found = commit in self.srt
+        route.fulfill(status=200 if found else 404, content_type="text/plain", body=self.srt.get(commit, ""))
 
     def _answer_transcript(self, route):
         commit = route.request.url.split("/sy-subtitles/")[1].split("/")[0]
@@ -134,6 +149,18 @@ def _next_visit(pg, address=""):
 
 def _wait_until_the_list_is_confirmed(pg):
     pg.wait_for_function("() => isConfirmed(manifest) && isConfirmed(reviewStatus)")
+
+
+def _wait_until_told_the_list_failed(pg):
+    pg.locator("#toast.show").filter(has_text="Failed to load the talk list").wait_for()
+
+
+def _keep_edit(pg, text):
+    """An edit of the first block, made on an earlier visit."""
+    pg.evaluate(
+        "([talk, text]) => localStorage.setItem('srt_edits_' + talk + '_Test-Video_uk', JSON.stringify({ 0: text }))",
+        [TALK, text],
+    )
 
 
 def _listed(pg):
@@ -201,11 +228,26 @@ def test_the_kept_list_says_it_is_old_only_once_github_gives_none(server, page, 
 
 def test_a_list_github_garbles_leaves_the_kept_one_and_says_so(server, page, github):  # noqa: F811
     _first_visit(page, server)
-    page.route("**/api.github.com/**/git/trees/**", lambda r: r.fulfill(headers=CORS, body="{ cut"))
+    github.garbles = True
     _next_visit(page)
-    page.locator("#toast.show").filter(has_text="Failed to load the talk list").wait_for()
+    _wait_until_told_the_list_failed(page)
     assert page.locator(".talk-item").count() > 0
     assert page.locator("#index-status").is_hidden()
+
+
+def test_a_list_there_is_no_room_to_keep_is_shown_all_the_same(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    github.add_talk(ADDED)
+    github.statuses = _statuses("2026-04-02T00:00:00Z", **{TALK: "pending", ADDED: "pending"})
+    page.add_init_script("""if (window === window.top) addEventListener('DOMContentLoaded', () => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key) {
+            if (key === 'sy_tree_cache__main') throw new DOMException('full', 'QuotaExceededError');
+            return set.apply(this, arguments);
+        };
+    });""")
+    _next_visit(page)
+    page.wait_for_selector(f".talk-item[data-talk-id='{ADDED}']")
 
 
 def test_a_late_answer_does_not_replace_the_list_a_refresh_brought(server, page, github):  # noqa: F811
@@ -244,6 +286,33 @@ def test_the_source_check_is_read_where_it_shows(server, page, github):  # noqa:
     page.evaluate("SPA.toggleExpert()")
 
     page.wait_for_function("() => performance.getEntriesByType('resource').some((e) => /source-check/.test(e.name))")
+
+
+def test_the_source_check_is_read_when_it_came_to_show_on_another_screen(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    _wait_until_the_list_is_confirmed(page)
+    page.evaluate("(to) => { location.hash = to; }", PREVIEW)
+    page.wait_for_selector("#view-preview.active")
+    page.evaluate("SPA.toggleExpert()")
+    page.evaluate("location.hash = ''")
+    page.wait_for_function("() => isConfirmed(sourceCheckIndex)")
+
+
+def test_expert_mode_does_not_draw_an_unchanged_list_again(server, page, github):  # noqa: F811
+    page.add_init_script("if (window === window.top) localStorage.setItem('sy_expert_mode', '1');")
+    _first_visit(page, server)
+    page.wait_for_function("() => localStorage.getItem('sy_source_check__main')")
+    github.is_slow = True
+    _next_visit(page)
+    page.wait_for_selector(".talk-item")
+    assert page.evaluate("expertOn() && !isConfirmed(sourceCheckIndex)")
+    page.evaluate("document.querySelector('.talk-item').dataset.first = 'yes'")
+
+    github.answer()
+    _wait_until_the_list_is_confirmed(page)
+    page.wait_for_function("() => isConfirmed(sourceCheckIndex)")
+
+    assert page.locator(".talk-item[data-first]").count() == 1
 
 
 # --- The preview ---
@@ -329,19 +398,23 @@ def test_a_preview_nothing_changed_in_is_left_alone(server, page, github):  # no
 
 def test_a_preview_stays_open_when_github_garbles_the_list(server, page, github):  # noqa: F811
     _first_visit(page, server)
-    page.route("**/api.github.com/**/git/trees/**", lambda r: r.fulfill(headers=CORS, body="{ cut"))
+    github.garbles = True
     _next_visit(page, PREVIEW)
-    page.locator("#toast.show").filter(has_text="Failed to load the talk list").wait_for()
+    _wait_until_told_the_list_failed(page)
     assert _subtitle(page) == "Перший субтитр"
 
 
-def test_a_video_the_kept_list_does_not_know_is_waited_for(server, page, github):  # noqa: F811
-    # Its talk was text only then: opened on that, the preview would send the
-    # visitor on to the review.
+def _first_visit_before_the_video(pg, base, github):  # noqa: F811
+    """Its talk was text only then."""
     github.meta[META_SHA] = SAMPLE_META.split("videos:")[0]
     github.tree = [e for e in TREE if "/Test-Video" not in e["path"]]
-    page.goto(f"{server}/index.html")
-    page.wait_for_function("() => localStorage.getItem('sy_tree_cache__main')")
+    pg.goto(f"{base}/index.html")
+    pg.wait_for_function("() => localStorage.getItem('sy_tree_cache__main')")
+
+
+def test_a_video_the_kept_list_does_not_know_is_waited_for(server, page, github):  # noqa: F811
+    # Opened on that list, the preview would send the visitor on to the review.
+    _first_visit_before_the_video(page, server, github)
     github.is_slow = True
     github.tree = TREE
     github.meta["7" * 40] = SAMPLE_META
@@ -356,12 +429,21 @@ def test_a_video_the_kept_list_does_not_know_is_waited_for(server, page, github)
     assert page.evaluate("location.hash") == PREVIEW
 
 
-def test_a_screen_left_before_github_answers_is_not_opened_again(server, page, github):  # noqa: F811
+def test_a_video_no_list_knows_is_read_off_the_branch(server, page, github):  # noqa: F811
+    _first_visit_before_the_video(page, server, github)
+    github.garbles = True
+    github.srt = {"main": SAMPLE_SRT}
+    _next_visit(page, PREVIEW)
+    page.wait_for_function("() => previewState && previewState.subtitles.length")
+
+
+@pytest.mark.parametrize("address, screen", [(PREVIEW, "preview"), (REVIEW, "review")], ids=["preview", "review"])
+def test_a_screen_left_before_github_answers_is_not_opened_again(server, page, github, address, screen):  # noqa: F811
     _first_visit(page, server)
     github.is_slow = True
     github.change(SRT)
-    _next_visit(page, PREVIEW)
-    _wait_for_preview(page)
+    _next_visit(page, address)
+    page.wait_for_selector(f"#view-{screen}.active")
     page.evaluate("location.hash = ''")
     page.wait_for_selector("#view-index.active .talk-item")
 
@@ -381,10 +463,7 @@ def test_no_edit_is_sent_or_retired_on_a_list_github_has_not_confirmed(server, p
     # have merged since, or take an edit back to its wording for a landed one.
     sign_in_as_writer(page)
     _first_visit(page, server)
-    page.evaluate(
-        "([talk]) => localStorage.setItem('srt_edits_' + talk + '_Test-Video_uk', JSON.stringify({ 0: 'Перший субтитр' }))",
-        [TALK],
-    )
+    _keep_edit(page, "Перший субтитр")
     github.is_slow = True
     github.change(SRT)
     files = []
@@ -403,6 +482,55 @@ def test_no_edit_is_sent_or_retired_on_a_list_github_has_not_confirmed(server, p
     page.wait_for_function("() => previewState.subtitles.length")
     sent = page.evaluate("buildSyncFiles()[0].content")
     assert "Перший субтитр" in sent and "Інший субтитр" in sent
+    assert page.evaluate("previewState.edits.uk") == {"0": "Перший субтитр"}
+
+
+def test_an_unchanged_talk_is_synced_once_github_has_answered(server, page, github):  # noqa: F811
+    sign_in_as_writer(page)
+    _first_visit(page, server)
+    _keep_edit(page, "Моя правка")
+    github.is_slow = True
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    assert page.evaluate("editSync") is None
+
+    github.answer()
+
+    page.wait_for_function("() => editSync")
+    assert "Моя правка" in page.evaluate("buildSyncFiles()[0].content")
+
+
+def test_an_edit_that_has_landed_goes_once_github_has_answered(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    _keep_edit(page, "Перший субтитр")
+    github.is_slow = True
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    page.evaluate("SPA.setPreviewMode('edit')")
+    page.wait_for_selector(".edit-item")
+
+    github.answer()
+
+    page.wait_for_function("() => !previewState.edits.uk[0]")
+    assert page.locator(".edit-item").count() == 0
+
+
+def test_an_edit_typed_back_to_the_old_text_is_kept_until_github_answers(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    _keep_edit(page, "Моя правка")
+    github.is_slow = True
+    github.change(SRT)
+    github.srt[NOW] = SAMPLE_SRT.replace("Перший", "Оновлений")
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    page.evaluate("SPA.setPreviewMode('edit')")
+    page.locator(".edit-item .edited").fill("Перший субтитр")
+
+    github.answer()
+
+    page.wait_for_function(
+        "() => previewState.subtitles.length && previewState.subtitles[0].text === 'Оновлений субтитр'"
+    )
     assert page.evaluate("previewState.edits.uk") == {"0": "Перший субтитр"}
 
 
@@ -440,6 +568,70 @@ def test_a_refresh_leaves_no_old_file_to_send(server, page, github):  # noqa: F8
     assert page.evaluate("buildSyncFiles()") == []
 
 
+def test_a_refresh_moves_the_preview_to_the_new_file_before_an_edit(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    github.is_slow = True
+    github.change(SRT)
+    github.srt[NOW] = SAMPLE_SRT.replace("Перший", "Оновлений")
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    # The list is here, and the refresh goes on to the statuses.
+    page.route("**/raw.githubusercontent.com/**/review-status.json*", lambda route: None)
+    github.is_slow = False
+    page.evaluate("() => { SPA.refreshManifest(); }")
+    page.wait_for_function("() => isConfirmed(manifest)")
+
+    page.wait_for_function("() => previewState.subtitles.length")
+    page.evaluate("previewState.currentTime = 2; SPA.addEdit()")
+
+    assert page.evaluate("previewState.edits.uk") == {"0": "Оновлений субтитр"}
+
+
+def test_an_edit_asks_again_for_the_list_github_garbled(server, page, github):  # noqa: F811
+    sign_in_as_writer(page)
+    _first_visit(page, server)
+    github.garbles = True
+    github.change(SRT)
+    github.srt[NOW] = SAMPLE_SRT.replace("Перший", "Оновлений")
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    _wait_until_told_the_list_failed(page)
+
+    page.evaluate(
+        "previewState.currentTime = 2; document.getElementById('toast').classList.remove('show'); SPA.addEdit()"
+    )
+    _wait_until_told_the_list_failed(page)
+    assert page.evaluate("previewState.edits.uk") == {}, "begun on the file of a list that may be old"
+
+    github.garbles = False
+    page.evaluate("previewState.currentTime = 2; SPA.addEdit()")
+
+    page.wait_for_function("() => Object.keys(previewState.edits.uk).length")
+    assert page.evaluate("previewState.edits.uk") == {"0": "Оновлений субтитр"}
+    page.wait_for_function("() => editSync")
+    assert "Оновлений субтитр" in page.evaluate("buildSyncFiles()[0].content")
+
+
+def test_a_file_copied_early_is_the_file_of_today(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    _keep_edit(page, "Моя правка")
+    github.is_slow = True
+    github.change(SRT)
+    github.srt[NOW] = SAMPLE_SRT.replace("Другий", "Інший")
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    page.evaluate("""() => {
+        window._copied = [];
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => { _copied.push(text); return Promise.resolve(); } } });
+        SPA.openPreviewEditor();
+    }""")
+
+    github.answer()
+
+    page.wait_for_function("() => _copied.length")
+    assert "Моя правка" in page.evaluate("_copied[0]") and "Інший субтитр" in page.evaluate("_copied[0]")
+
+
 def test_an_edit_begun_early_waits_for_the_file_of_today(server, page, github):  # noqa: F811
     _first_visit(page, server)
     github.is_slow = True
@@ -447,8 +639,10 @@ def test_an_edit_begun_early_waits_for_the_file_of_today(server, page, github): 
     github.srt[NOW] = SAMPLE_SRT.replace("Перший", "Оновлений")
     _next_visit(page, PREVIEW)
     _wait_for_preview(page)
+    page.evaluate("() => previewState.player.play()")
     page.evaluate("previewState.currentTime = 2; SPA.addEdit()")
     assert page.evaluate("previewState.edits.uk") == {}
+    assert page.evaluate("previewState.player.getPaused()") is True, "the press shows no sign of being heard"
 
     github.answer()
 
@@ -472,4 +666,15 @@ def test_the_review_waits_for_githubs_list(server, page, github):  # noqa: F811
     github.answer()
 
     page.wait_for_function("(sha) => reviewState.rightParas.join('').includes(sha)", arg=NOW)
+    assert not [u for u in github.read if f"/{THEN}/" in u]
+
+
+def test_a_review_github_garbles_the_list_for_reads_the_branch(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    github.garbles = True
+    _next_visit(page)
+    page.wait_for_selector(".talk-item")
+    del github.read[:]
+    page.evaluate("(to) => { location.hash = to; }", REVIEW)
+    page.wait_for_function("() => reviewState.rightParas.join('').includes('As of main')")
     assert not [u for u in github.read if f"/{THEN}/" in u]

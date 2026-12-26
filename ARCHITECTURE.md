@@ -895,7 +895,11 @@ talk changed since is opened again around the same player.
 the number of its block or paragraph, and the edit sync commits the whole file
 as the page read it: on an old file, both would quietly take back what others
 have merged since. So the review waits for the list, and a preview opened on the
-kept one starts no edit, retires none and attaches no sync until then.
+kept one starts no edit, retires none and attaches no sync until then. Every
+list GitHub gives comes in through `useManifest`, which moves the preview on
+screen to it at once, so a confirmed list always means that what is on screen is
+of it. An answer nobody can read leaves the kept list up and says so: the next
+edit asks GitHub again, and a review opens off the branch, without a list.
 
 ### Burned videos in the preview
 
