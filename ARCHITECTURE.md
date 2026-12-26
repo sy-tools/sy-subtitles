@@ -1282,4 +1282,5 @@ Spending Claude tokens is a role too: `subtitle-pipeline.yml` lets a run that
 translates, reviews or builds start only for an operator flagged `llm: true`,
 matched by the numeric id of whoever triggered it. It reads `roles.yaml` from
 `main`, never from the dispatched ref, where any writer could grant themselves
-the flag. Whisper-only and dry runs stay open to every writer.
+the flag. The two jobs that hold the Claude token ask again, because "Re-run
+job" keeps the first job's answer. Whisper-only and dry runs stay open to every writer.
