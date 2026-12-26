@@ -4689,6 +4689,8 @@ function showReview(talkId) {
   if (modeSel && talk) {
     var saved = localStorage.getItem('sy_review_mode_' + talkId);
     try { savedObj = JSON.parse(saved); } catch(e) {}
+    // Earlier versions remembered the findings as a mode like the others.
+    if (savedObj && savedObj.mode === 'findings') savedObj = null;
     var findingsOffered = reviewFindingsOffered(talk);
     // A findings link is followed even before this browser has any index: the
     // pane's own read of the report says what there is. Only an index known to
@@ -4701,7 +4703,6 @@ function showReview(talkId) {
         replaceReviewHash(false);
       }
     }
-    if (savedObj && savedObj.mode === 'findings' && !findingsOffered) savedObj = null;
     var srtOnlyVideo = subtitlesOnlyReviewVideo(talk);
     if (srtOnlyVideo && !(savedObj && (savedObj.mode === 'srt' || savedObj.mode === 'findings'))) savedObj = { mode: 'srt', video: srtOnlyVideo };
     // Subtitle mode opened from a preview follows the preview's video.
@@ -5039,8 +5040,9 @@ function clickedWordStartMs(e) {
 }
 
 // --- Findings mode (js/source_check_findings.js) ----------------------------
-// Read-only: the pane replaces the grid and the edit actions, and writes
-// nothing but the remembered mode.
+// Read-only: the pane replaces the grid and the edit actions. It is never
+// remembered as the talk's mode: the screen is for the text, and opens on it
+// unless the address names the findings.
 
 // A review link opened straight from outside has no index yet: this browser's
 // last copy decides, so the screen never waits on the index to appear.
@@ -5369,16 +5371,10 @@ function openSourceFindings() {
   reviewState.mode = 'findings';
   reviewState.videoSlug = '';
   reviewState.alignedRows = null;
-  localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'findings' }));
   document.getElementById('review-status').style.display = 'none';
-  // No player until a finding names its video, or the preview hands its own
-  // over; SyncPlayer.init shows the button again. destroy() leaves it alone
-  // when no player was ever made.
+  // No player until a finding names its video; SyncPlayer.init shows the button
+  // again. destroy() leaves it alone when no player was ever made.
   document.getElementById('btn-sync-player').style.display = 'none';
-  var handoffVideo = reviewState.handoff && reviewState.handoff.videoSlug;
-  if (handoffVideo && reviewVideoPlayable(handoffVideo)) {
-    SyncPlayer.init(talkId, handoffVideo, takeReviewStartMs(handoffVideo));
-  }
   reviewState.findingsView = { status: 'loading' };
   reviewState.findingsReport = null;
   sourceAcceptStart(talkId);

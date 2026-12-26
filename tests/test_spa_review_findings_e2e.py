@@ -271,25 +271,63 @@ def test_the_mode_is_restored_and_leaving_it_brings_the_transcript_back(server, 
     assert page.is_hidden("#review-findings")
 
 
-def test_the_switcher_opens_the_player_at_the_previews_time(server, page):  # noqa: F811
+def _leave_and_come_back(pg):
+    pg.evaluate("location.hash = '#/'")
+    pg.wait_for_selector("#view-index.active", timeout=WAIT_MS)
+    pg.evaluate(f"location.hash = '#/review/{TALK}'")
+
+
+def test_the_screen_opens_on_the_text_after_the_findings_were_open_last(server, page):  # noqa: F811
+    _wire(page)
+    _open_findings(page, server)
+
+    _leave_and_come_back(page)
+
+    page.wait_for_selector(".cell.en", timeout=WAIT_MS)
+    assert _mode(page) == "transcript"
+    assert page.is_hidden("#review-findings")
+    assert page.locator("#review-mode-select option[value='findings']").count() == 1
+
+
+def test_a_look_at_the_findings_leaves_the_mode_last_worked_in(server, page):  # noqa: F811
+    _wire(page)
+    _open_findings(page, server)
+    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video-2')")
+    page.wait_for_function("() => reviewState.alignedRows", timeout=WAIT_MS)
+    page.select_option("#review-mode-select", "findings")
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+
+    _leave_and_come_back(page)
+
+    page.wait_for_function("() => reviewState.alignedRows", timeout=WAIT_MS)
+    assert page.evaluate("[reviewState.mode, reviewState.videoSlug]") == ["srt", "Test-Video-2"]
+
+
+# What the versions before this one saved.
+def test_findings_remembered_long_ago_do_not_open_the_screen(server, page):  # noqa: F811
+    _wire(page)
+    goto_spa(page, server, "#/")
+    page.evaluate(f"localStorage.setItem('sy_review_mode_{TALK}', '{{\"mode\":\"findings\"}}')")
+    page.wait_for_function("() => sourceCheckIndex !== null", timeout=WAIT_MS)
+
+    page.evaluate(f"location.hash = '#/review/{TALK}'")
+
+    page.wait_for_selector(".cell.en", timeout=WAIT_MS)
+    assert _mode(page) == "transcript"
+    assert page.is_hidden("#review-findings")
+
+
+def test_the_switcher_opens_the_text_too(server, page):  # noqa: F811
     _wire(page)
     _open_findings(page, server)
     page.evaluate(f"location.hash = '#/preview/{TALK}/Test-Video-2'")
-    page.wait_for_function(
-        "() => window.previewState && previewState.videoSlug === 'Test-Video-2' && previewState.player", timeout=WAIT_MS
-    )
-    # The SDK is fetched when the video opens: the player is built after it.
-    page.wait_for_function("() => window._vimeoPlayer", timeout=WAIT_MS)
-    page.evaluate("window._vimeoPlayer._setTime(30)")
-    page.wait_for_function("() => Math.abs(previewState.currentTime - 30) < 0.5", timeout=WAIT_MS)
+    page.wait_for_selector("#view-preview.active", timeout=WAIT_MS)
 
     page.click("#talk-nav [data-screen='review']")
 
-    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
-    _player_at(page, "Test-Video-2", 30)
-    page.wait_for_function("() => SyncPlayer.isOpen()", timeout=WAIT_MS)
-    assert page.is_visible("#sync-player-bar")
-    assert page.is_visible("#btn-sync-player")
+    page.wait_for_selector(".cell.en", timeout=WAIT_MS)
+    assert _mode(page) == "transcript"
+    assert page.is_hidden("#review-findings")
 
 
 REPO_NAME = "sy-tools/sy-subtitles"
