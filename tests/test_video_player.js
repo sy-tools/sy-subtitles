@@ -338,6 +338,8 @@ describe('createVideoPlayer — YouTube', () => {
     const { player, mock, timers } = ytPlayer();
     const seen = record(player, ['timeupdate']);
     await player.ready();
+    mock()._fire('play');
+    mock()._fire('pause');
     timers.tick();
     await player.setCurrentTime(50);
     assert.strictEqual(mock().getCurrentTime(), 50);

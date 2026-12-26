@@ -338,6 +338,7 @@ class TestClickToSeek:
         assert before == after
 
 
+# YouTube alone: Vimeo's player tells of a seek by itself, and its mock does not.
 @pytest.mark.parametrize("page", ["youtube"], indirect=True)
 def test_a_row_clicked_with_the_video_paused_is_marked_and_the_arrows_go_on_from_it(server, page):  # noqa: F811
     _goto_review_srt(page, server)
@@ -348,9 +349,9 @@ def test_a_row_clicked_with_the_video_paused_is_marked_and_the_arrows_go_on_from
     page.evaluate("window._vimeoPlayer.pause()")
 
     page.click(".cell.uk[data-ms-start='6000'] .cell-label")
-    page.wait_for_selector(".cell.uk.current[data-ms-start='6000']", timeout=5000)
+    page.wait_for_selector(".cell.uk.current[data-ms-start='6000']")
     page.keyboard.press("ArrowRight")
-    page.wait_for_function("() => window._vimeoPlayer._currentTime === 11", timeout=5000)
+    page.wait_for_function("() => window._vimeoPlayer._currentTime === 11")
 
 
 @pytest.mark.parametrize("page", PROVIDERS, indirect=True)
