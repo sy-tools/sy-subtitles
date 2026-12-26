@@ -73,7 +73,7 @@ test('a script keeps the names the others know it by, and shortens the rest', { 
   assert.doesNotMatch(code, /target/);
 });
 
-test('it is not put in newer words than the source', { skip }, () => {
+test('it is not shortened by newer words', { skip }, () => {
   // The shortest forms of these are `??`, a catch without a name, `inset` and
   // `#00000080`, which a browser that reads the source may not know.
   const script = 'function or(a, b) { try { return a !== null && a !== undefined ? a : b; } catch (e) { return b; } }';
@@ -92,7 +92,7 @@ test('the YouTube bookmark, which carries a function\'s own text, still does all
   const site = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
   try {
     fs.writeFileSync(path.join(site, 'yt_watch.js'), files[file]);
-    // Under NODE_TEST_CONTEXT it would report to this run and always exit 0.
+    // Under NODE_TEST_CONTEXT its report is not text, and could not be shown below.
     const { NODE_TEST_CONTEXT, ...env } = process.env;
     const run = spawnSync(process.execPath, [path.join(__dirname, 'test_yt_watch.js')],
       { encoding: 'utf8', env: { ...env, YT_WATCH: path.join(site, 'yt_watch.js') } });

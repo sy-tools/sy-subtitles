@@ -48,6 +48,18 @@ def test_the_lock_pins_every_package_with_its_hash(folder: str) -> None:
             assert entry["integrity"].startswith("sha512-"), name
 
 
+def test_ci_installs_what_the_locks_name_and_runs_no_script_of_a_package() -> None:
+    github = ROOT / ".github"
+    lines = [
+        f"{path.name}: {line.strip()}"
+        for path in [*github.glob("workflows/*.yml"), *github.glob("scripts/*.sh")]
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if re.search(r"\bnpm (?:ci|i|install|add)\b", line)
+    ]
+    assert lines
+    assert [line for line in lines if "npm ci --ignore-scripts" not in line] == []
+
+
 @pytest.mark.parametrize("folder", _npm_folders())
 def test_dependabot_bumps_the_lock(folder: str) -> None:
     updates = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))["updates"]

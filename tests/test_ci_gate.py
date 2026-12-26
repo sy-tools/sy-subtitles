@@ -165,7 +165,7 @@ def _index_of_run(steps: list[dict], text: str) -> int:
 def test_the_browser_lanes_get_the_site_as_the_deploy_publishes_it() -> None:
     """Visitors get the site with its code shrunk (tools/shrink_site). A lane
     left with the source would test what none of them runs, and pass; under
-    REQUIRE_SHRUNK_SITE tests/test_served_site_e2e.py fails there."""
+    REQUIRE_SHRUNK_SITE it does not start (tests/conftest.py)."""
     for lane in ("test-e2e", "test-e2e-mobile"):
         steps = _load()["jobs"][lane]["steps"]
         tests = _index_of_run(steps, "pytest tests/")

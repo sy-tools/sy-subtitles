@@ -7,8 +7,12 @@ PUBLISH = "actions/deploy-pages@"
 UPLOAD = "actions/upload-pages-artifact@"
 
 
+def _workflow():
+    return yaml.safe_load(WF.read_text(encoding="utf-8"))
+
+
 def _job():
-    return yaml.safe_load(WF.read_text(encoding="utf-8"))["jobs"]["deploy"]
+    return _workflow()["jobs"]["deploy"]
 
 
 def _steps():
@@ -88,12 +92,12 @@ def test_the_shrinker_comes_from_its_lock_and_never_beside_the_secret():
         {"name": "", "run": "npm ci --ignore-scripts --prefix tools/shrink_site"},
         {"name": "", "run": "node tools/shrink_site/shrink.js site"},
     ]
-    assert "secrets" not in str({**_job(), "steps": []})
+    assert "secrets" not in str({**_workflow(), "jobs": {**_job(), "steps": []}})
 
 
 def _paths_that_start_a_deploy():
     # YAML reads the key `on` as true.
-    return yaml.safe_load(WF.read_text(encoding="utf-8"))[True]["push"]["paths"]
+    return _workflow()[True]["push"]["paths"]
 
 
 def test_a_change_of_the_shrinker_is_deployed():
