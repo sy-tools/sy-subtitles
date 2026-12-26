@@ -548,7 +548,10 @@ function createSyncEngine(opts) {
   // into storage, advance the base to the remote. The caller saves the base.
   function integrate(remote) {
     var neverSawBase = !builtOnOurBase(remote);
-    var merged = mergeSyncDocs(meta.doc || {}, collect(), remote.entries,
+    // What our own unanswered push holds was all here: whatever is missing now was taken back since.
+    var isOurs = remote.client === clientId && remote.revision === meta.unanswered;
+    var base = isOurs ? remote.entries : meta.doc || {};
+    var merged = mergeSyncDocs(base, collect(), remote.entries,
       { remoteNeverSawBase: neverSawBase });
     var changedKeys = apply(merged.entries);
     if (changedKeys.length) onRemoteApplied(changedKeys);
@@ -564,6 +567,7 @@ function createSyncEngine(opts) {
     meta.sha = sha;
     meta.baseRevision = fileRevision;
     meta.client = client;
+    delete meta.unanswered;
     isStateGone = false;
     delete meta.unsettledSince;
   }
@@ -862,7 +866,6 @@ function createSyncEngine(opts) {
       if (keepalive || !filePath || meta.fileShas[filePath]) return Promise.resolve();
       return gh.getFileSha(api, token, filePath, branch, fetchImpl).then(function (sha) {
         meta.fileShas[filePath] = sha;
-        saveMeta();
       });
     }
 
@@ -892,7 +895,7 @@ function createSyncEngine(opts) {
             }, fetchImpl).then(function (res) {
               meta.fileShas[file.path] = (res && res.content && res.content.sha) || null;
               meta.fileCommit = (res && res.commit && res.commit.sha) || null;
-              if (!isAhead) meta.madeFrom = madeFrom;
+              meta.madeFrom = isAhead ? null : madeFrom;
               saveMeta();
             });
           }
@@ -919,6 +922,8 @@ function createSyncEngine(opts) {
       var local = collect(), shaAtPut = meta.sha;
       seqSent = editSeq;
       var revision = (meta.revision || 0) + 1;
+      meta.unanswered = revision;
+      saveMeta();
       var doc = makeSyncDoc(talkId, local, revision, clientId, new Date(now()).toISOString());
       return gh.putFile(api, token, {
         path: path,
@@ -939,7 +944,7 @@ function createSyncEngine(opts) {
         if (e && e.status === 409 && attempt < MAX_PUT_ATTEMPTS) {
           return readRemote().then(function (remote) {
             if (remote) integrateRemote(remote);
-            else { meta.sha = null; saveMeta(); }
+            else meta.sha = null;
             return push();
           });
         }
@@ -1207,7 +1212,7 @@ function createSyncEngine(opts) {
 
   // What an earlier push did not get through goes out by itself, once the page is looked at again.
   function sendWhatIsLeft() {
-    if (!disposed && isToSend() && debounceId === null && !inflight) armPush();
+    if (!disposed && isToSend() && !meta.orphaned && debounceId === null && !inflight) armPush();
   }
 
   function takeRemoteIn() {

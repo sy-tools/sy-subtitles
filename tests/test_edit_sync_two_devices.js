@@ -19,6 +19,7 @@ const settle = () => new Promise((settled) => { setImmediate(settled); });
 function memStorage() {
   const m = new Map();
   return {
+    tabs: [],
     get length() { return m.size; },
     key: (i) => [...m.keys()][i] ?? null,
     getItem: (k) => (m.has(k) ? m.get(k) : null),
@@ -95,7 +96,8 @@ function github() {
 
   hub.deliverAllButTheHeld = async () => {
     await settle();
-    for (let next = 0; next !== -1;) {
+    for (let next = 0, delivered = 0; next !== -1; delivered++) {
+      assert.ok(delivered < 1000, 'requests without end');
       next = hub.waiting.findIndex((request) => !hub.isHeld(request.what, request));
       if (next !== -1) hub.waiting.splice(next, 1)[0].go();
       await settle();
@@ -104,9 +106,19 @@ function github() {
   return hub;
 }
 
-function device(hub, name, storage = memStorage()) {
+// Given the storage of another, it is a second tab of the same browser.
+function device(hub, name, shared = memStorage()) {
   const dev = { timers: new Map(), page: { isClosed: true } };
   let armed = 0;
+  // As the page does: a tab takes in what another has written (`storage` in app.js).
+  shared.tabs.push(dev);
+  const tellTheOthers = (key) => {
+    if (key === EDITS) shared.tabs.forEach((tab) => { if (tab !== dev) tab.view = tab.edits(); });
+  };
+  const storage = Object.assign(Object.create(shared), {
+    setItem(key, value) { shared.setItem(key, value); tellTheOthers(key); },
+    removeItem(key) { shared.removeItem(key); tellTheOthers(key); },
+  });
   dev.edits = () => (JSON.parse(storage.getItem(EDITS)) || { edits: {} }).edits;
   dev.status = () => dev.engine.getInfo().status;
 
@@ -148,7 +160,8 @@ async function lookUntilNothingIsDue(hub, devices) {
     for (const dev of devices) {
       dev.look();
       await hub.deliverAllButTheHeld();
-      while (dev.timers.size) {
+      for (let fired = 0; dev.timers.size; fired++) {
+        assert.ok(fired < 20, 'pushes without end');
         dev.fireTimer([...dev.timers.keys()][0]);
         await hub.deliverAllButTheHeld();
       }
@@ -261,6 +274,28 @@ describe('two devices, one corrected file', () => {
     assert.strictEqual(hub.file(), correctedFile({ 1: 'p1' }));
   });
 
+  it('a correction taken back while its push went unanswered does not return', async () => {
+    const { hub, phone, laptop, send } = await both();
+    hub.lose = (what) => (what === 'phone putFile state' ? 'on its way back' : null);
+    await send(phone, '3', 'p1');
+    hub.lose = () => null;
+    phone.type('3', null);
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    assert.deepStrictEqual([phone.edits(), laptop.edits()], [{ 1: 'p0', 2: 'l0' }, { 1: 'p0', 2: 'l0' }]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p0', 2: 'l0' }));
+  });
+
+  it('a push of another device that bears the number of one lost on its way is not taken for it', async () => {
+    const { hub, phone, laptop, send } = await both();
+    hub.lose = (what) => (what === 'phone putFile state' ? 'on its way' : null);
+    await send(phone, '3', 'p1');
+    hub.lose = () => null;
+    await send(laptop, '4', 'l1');
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    const all = { 1: 'p0', 2: 'l0', 3: 'p1', 4: 'l1' };
+    assert.deepStrictEqual([phone.edits(), laptop.edits(), hub.file()], [all, all, correctedFile(all)]);
+  });
+
   it('a second tab of the same browser has nothing to send once the first has', async () => {
     const hub = github(), storage = memStorage();
     const first = device(hub, 'first tab', storage), second = device(hub, 'second tab', storage);
@@ -271,6 +306,24 @@ describe('two devices, one corrected file', () => {
     second.look();
     await hub.deliverAllButTheHeld();
     assert.deepStrictEqual([second.status(), second.timers.size], ['synced', 0]);
+  });
+
+  it('a file of one tab that lands over that of another, with a correction taken back since, is sent anew', async () => {
+    const hub = github(), storage = memStorage();
+    const first = device(hub, 'first tab', storage), second = device(hub, 'second tab', storage);
+    hub.isHeld = (what) => what === 'first tab putFile state answered';
+    first.type('1', 'x');
+    first.engine.flush();
+    await hub.deliverAllButTheHeld();
+    first.type('3', 'y');
+    hub.isHeld = (what) => what === 'first tab putFile file';
+    await hub.deliverAllButTheHeld();
+    first.type('3', null);
+    await lookUntilNothingIsDue(hub, [second]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
+    hub.isHeld = () => false;
+    await lookUntilNothingIsDue(hub, [first, second]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
   });
 
   it('a view that was left does not put back what it knew of the branch', async () => {
@@ -409,7 +462,7 @@ describe('two devices, one corrected file', () => {
   });
 });
 
-describe('two devices at random', () => {
+for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at random' : 'two devices at random', () => {
   function randomFrom(seed) {
     let state = seed;
     return () => {
@@ -423,13 +476,13 @@ describe('two devices at random', () => {
   async function runAtRandom(seed) {
     const random = randomFrom(seed);
     const pick = (list) => list[Math.floor(random() * list.length)];
-    const hub = github();
-    const devices = [device(hub, 'phone'), device(hub, 'laptop')];
+    const hub = github(), storage = isOneBrowser ? memStorage() : undefined;
+    const devices = [device(hub, 'phone', storage), device(hub, 'laptop', storage)];
     const typed = {};
     let typings = 0;
     const type = (dev, block, text) => { typed[block] = text; dev.type(block, text); };
     // Of the two blocks a device corrects, one always keeps a correction: with none left the PR is closed.
-    const blocksOf = (dev) => (dev === devices[0] ? ['1', '3'] : ['2', '4']);
+    const blocksOf = (dev) => (isOneBrowser || dev === devices[0] ? ['1', '3'] : ['2', '4']);
     const acts = {
       type(dev) { type(dev, pick(blocksOf(dev)), 'text ' + (typings += 1)); },
       takeBack(dev) { type(dev, blocksOf(dev)[1], null); },
@@ -456,11 +509,13 @@ describe('two devices at random', () => {
   }
 
   it('whatever is lost, late, left or closed, the corrected file ends up with every correction', async () => {
-    for (let seed = 1; seed <= 1000; seed++) {
+    for (let seed = 1; seed <= 500; seed++) {
       const { hub, devices, typed } = await runAtRandom(seed);
       const [onPhone, onLaptop] = devices.map((dev) => dev.edits());
       const kept = Object.fromEntries(Object.entries(typed).filter(([, text]) => text !== null));
-      assert.deepStrictEqual({ seed, onPhone, onLaptop }, { seed, onPhone: { ...onPhone, ...kept }, onLaptop: onPhone });
+      // One taken back can return from another device, sent on by it before this one was told that it had arrived.
+      const returned = isOneBrowser ? {} : onPhone;
+      assert.deepStrictEqual({ seed, onPhone, onLaptop }, { seed, onPhone: { ...returned, ...kept }, onLaptop: onPhone });
       assert.strictEqual(hub.file(), correctedFile(onPhone), 'seed ' + seed);
       assert.deepStrictEqual(devices.map((dev) => dev.status()), ['synced', 'synced'], 'seed ' + seed);
     }

@@ -2156,3 +2156,131 @@ def test_no_file_is_copied_for_pasting_until_the_transcript_is_here(server, brow
     pg.evaluate("SPA.openEditor()")
     assert pg.evaluate("window.__copied") == [SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка.")]
     ctx.close()
+
+
+REVIEW_CELL = ".cell.uk .cell-text"
+PREVIEW_CELL = ".edit-item .edited"
+
+
+def _type(pg, cell, text, nth=0):
+    field = pg.locator(cell).nth(nth)
+    field.click()
+    caret_to_end(pg)
+    field.type(text)
+
+
+def _open_the_subtitles_in_the_review(pg, server):
+    _seed_once(pg, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}})
+    _open_review(pg, server)
+
+
+def _open_the_preview_on_a_correction(pg, server):
+    _open_preview_in_edit_mode(pg, server)
+    pg.evaluate("window._vimeoPlayer._currentTime = 3; window.previewState.currentTime = 3;")
+    pg.evaluate("SPA.addEdit()")
+
+
+def _opens_the_pr(response):
+    """The last request of a first push."""
+    return response.request.method == "POST" and response.url.endswith("/pulls")
+
+
+@pytest.mark.parametrize(
+    ("open_here", "cell", "edits", "open_there", "path", "landed"),
+    [
+        pytest.param(
+            _open_review,
+            REVIEW_CELL,
+            "reviewState.edits",
+            _open_review,
+            TRANSCRIPT_PATH,
+            SAMPLE_UK.replace("Перший абзац.", "Перший абзац. тут!").replace("Другий абзац.", "Другий абзац. там"),
+            id="the-transcript",
+        ),
+        *(
+            pytest.param(
+                open_here,
+                cell,
+                edits,
+                _open_the_subtitles_in_the_review,
+                VIDEO_SRT_PATH,
+                SAMPLE_UK_SRT.replace(BLOCK0, BLOCK0 + " тут!").replace(BLOCK1, BLOCK1 + " там") + "\n",
+                id=name,
+            )
+            for name, open_here, cell, edits in (
+                ("the-subtitles", _open_the_subtitles_in_the_review, REVIEW_CELL, "reviewState.edits"),
+                ("the-preview", _open_the_preview_on_a_correction, PREVIEW_CELL, "previewState.edits.uk"),
+            )
+        ),
+    ],
+)
+def test_two_tabs_on_one_file_keep_the_corrections_of_each_other(
+    server, browser, open_here, cell, edits, open_there, path, landed
+):
+    calls = []
+    ctx, here = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    open_here(here, server)
+    there = _tab(ctx, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    open_there(there, server)
+    _type(here, cell, " тут")
+    there.wait_for_function("() => Object.values(reviewState.edits).join().includes('тут')")
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function(f"() => Object.values({edits}).join().includes('там')")
+    here.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))")
+    here.keyboard.type("!")
+    with here.expect_response(_opens_the_pr):
+        here.evaluate("window.dispatchEvent(new Event('online'))")
+    assert _committed(calls, path) == [landed]
+    ctx.close()
+
+
+def test_a_tab_does_not_take_back_what_another_has_corrected_in_another_language(server, browser):
+    tree = [*MOCK_TREE["tree"], {"path": f"talks/{TALK_ID}/{VIDEO_SLUG}/final/en.srt", "type": "blob"}]
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    for pg in (here, there):
+        pg.route("**/git/trees/**", lambda r: r.fulfill(status=200, body=json.dumps({"sha": "test123", "tree": tree})))
+        pg.route("**/final/en.srt*", lambda r: r.fulfill(status=200, body=SAMPLE_UK_SRT))
+        _open_preview_in_edit_mode(pg, server)
+    there.evaluate("SPA.switchSubLang('en')")
+    there.wait_for_function("() => previewState.srtLang === 'en'")
+    _edit_preview_block_at(there, 3, " there")
+    here.wait_for_function("() => Object.values(previewState.edits.en).join().includes('there')")
+    _edit_preview_block_at(here, 3, " тут")
+    assert _stored(here, CANON_KEY.removesuffix("uk") + "en") == {"0": BLOCK0 + " there"}
+    ctx.close()
+
+
+def test_another_tab_changes_neither_the_mode_nor_the_markers_of_a_preview(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    for pg in (here, there):
+        _open_preview_in_edit_mode(pg, server)
+    here.evaluate("() => { window.addEventListener('storage', (e) => { window.__heard = e.newValue; }); }")
+    there.evaluate("SPA.setPreviewMode('marker')")
+    there.evaluate("() => { previewState.currentTime = 3; previewState.lastText = 'Sub one'; SPA.addMarker(); }")
+    here.wait_for_function("() => (window.__heard || '').includes('Sub one')")
+    assert here.evaluate("[previewState.mode, previewState.markers]") == ["edit", []]
+    ctx.close()
+
+
+def test_what_another_tab_corrects_is_drawn_once_this_one_is_looked_at(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(here, server)
+    _type(here, REVIEW_CELL, " тут")
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(there, server)
+    # A browser takes the focus from a tab in the background and gives it no frames; a mocked one does neither.
+    here.evaluate(
+        "() => { document.hasFocus = () => false;"
+        " window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw); }"
+    )
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function("() => Object.values(reviewState.edits).join().includes(' там')", polling=50)
+    cell = here.locator(REVIEW_CELL).nth(1)
+    assert (cell.inner_text(), here.evaluate("window.__frames.length")) == ("Другий абзац.", 1)
+    here.evaluate("window.__frames[0]()")
+    assert cell.inner_text() == "Другий абзац. там"
+    there.keyboard.type("!")
+    here.wait_for_function("() => window.__frames.length === 2", polling=50)
+    ctx.close()

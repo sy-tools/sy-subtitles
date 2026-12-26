@@ -2537,6 +2537,14 @@ describe('engine: a push that stopped halfway', () => {
     assert.strictEqual(engine.getInfo().status, 'synced');
   });
 
+  it('nor opens anew a PR that was closed meanwhile, its branch deleted', async () => {
+    const { engine, gh, timers } = await edited({ putFails: [null, LOST] });
+    gh._deleteBranch();
+    await engine.pull(true);
+    await engine.pull();
+    assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
+  });
+
   it('coming back too soon to ask GitHub again still sends what is due', async () => {
     const { engine, gh, timers } = await edited({ putFails: [LOST] });
     gh.calls.length = 0;
@@ -2917,6 +2925,7 @@ describe('engine: a push that stopped halfway', () => {
         await made.engine.pull(true);
         made.timers.fire(15000);
         await settle();
+        await made.engine.flush();
         assert.deepStrictEqual(putsOf(made.gh), []);
       });
     }

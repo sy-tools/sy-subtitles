@@ -6315,37 +6315,44 @@ function onSyncStatus(status, info) {
 // talk view is open so the cells show them without a reload. In-memory state
 // is ALWAYS reloaded (a later save must not clobber the merged storage), but
 // the DOM re-render is skipped while the user is typing in a field — it
-// would drop their caret; the next render picks the changes up.
+// would drop their caret; the next render picks the changes up. It waits for
+// a frame, which a tab in the background gets once it is looked at: every
+// letter typed in another tab calls this, and a long talk takes a third of a
+// second to draw.
 function syncUserIsTyping() {
   var el = document.activeElement;
-  return !!(el && (el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'));
+  return document.hasFocus() && !!(el && (el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'));
 }
 
+function isReviewOpen() {
+  return document.getElementById('view-review').classList.contains('active') && !!reviewState.talkId;
+}
+
+function isPreviewOpen() {
+  return document.getElementById('view-preview').classList.contains('active') && !!(previewState && previewState.talkId);
+}
+
+var _isRedrawAsked = false;
 function onSyncRemoteApplied() {
-  var typing = syncUserIsTyping();
-  var reviewOpen = document.getElementById('view-review').classList.contains('active');
-  if (reviewOpen && reviewState.talkId) {
+  if (isReviewOpen()) {
     loadReviewEditsForMode();
     updateRevertBtn();
-    if (!typing) renderReview();
   }
-  var previewOpen = document.getElementById('view-preview').classList.contains('active');
-  if (previewOpen && previewState && previewState.talkId) {
-    var persisted = loadPreviewState(previewState.talkId, previewState.videoSlug, localStorage);
-    previewState.mode = persisted.mode;
-    previewState.markers = persisted.markers;
+  if (isPreviewOpen()) {
     var cache = {};
     (previewState._editLangs || [previewState.srtLang || 'uk']).forEach(function(l) {
       cache[l] = loadPreviewLangEdits(previewState.talkId, previewState.videoSlug, l, localStorage);
     });
     previewState.edits = cache;
     updateClearBtn();
-    if (!typing) {
-      applyPreviewMode();
-      renderMarkers();
-      renderEditList();
-    }
   }
+  if (_isRedrawAsked || syncUserIsTyping()) return;
+  _isRedrawAsked = true;
+  requestAnimationFrame(function() {
+    _isRedrawAsked = false;
+    if (isReviewOpen()) renderReview();
+    if (isPreviewOpen()) renderEditList();
+  });
 }
 
 // The preview shows one sync chip per mode: the edit chip belongs to edit mode
@@ -6543,6 +6550,12 @@ window.addEventListener('pagehide', function() {
 // the meta key holds each tab's own base, which the tabs never agree on.
 window.addEventListener('storage', function(e) {
   if (markerSync && e.key === markerTombstoneKey(markerSync.talkId, markerSync.videoSlug)) markerSync.storageChanged();
+});
+
+// A view saves and sends every edit it holds: without those made in another
+// tab since, it would take them back.
+window.addEventListener('storage', function(e) {
+  if (e.key && isSyncSpaceKey(e.key, currentSyncTalkId())) onSyncRemoteApplied();
 });
 
 // A revert/clear is a deliberate "undo", so sync it on the fast blur cadence
