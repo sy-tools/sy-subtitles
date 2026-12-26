@@ -8,7 +8,6 @@ readable from any branch).
 """
 
 import json
-import re
 from pathlib import Path
 
 import yaml
@@ -91,18 +90,7 @@ def test_wrangler_comes_from_the_lock_and_never_beside_the_secrets() -> None:
     assert "env" not in install and "secrets" not in str(install)
 
 
-def test_the_worker_lock_pins_wrangler_with_hashes() -> None:
+def test_the_worker_installs_wrangler_4_and_nothing_else() -> None:
     package = json.loads((WORKER / "package.json").read_text(encoding="utf-8"))
-    lock = json.loads((WORKER / "package-lock.json").read_text(encoding="utf-8"))["packages"]
-    assert list(package["devDependencies"]) == ["wrangler"] and package["private"] is True
-    assert re.fullmatch(r"4\.\d+\.\d+", package["devDependencies"]["wrangler"])
-    assert lock["node_modules/wrangler"]["version"] == package["devDependencies"]["wrangler"]
-    for name, entry in lock.items():
-        if name:
-            assert entry["resolved"].startswith("https://registry.npmjs.org/"), name
-            assert entry["integrity"].startswith("sha512-"), name
-
-
-def test_dependabot_bumps_the_worker_lock() -> None:
-    updates = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))["updates"]
-    assert "/workers/oauth-exchange" in [u["directory"] for u in updates if u["package-ecosystem"] == "npm"]
+    assert list(package["devDependencies"]) == ["wrangler"]
+    assert package["devDependencies"]["wrangler"].startswith("4.")

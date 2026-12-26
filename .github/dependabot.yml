@@ -51,3 +51,16 @@ updates:
       - dependencies
     commit-message:
       prefix: chore(npm)
+
+  # esbuild, which shrinks the site's code at deploy. Monthly: a version that
+  # writes the same code another way has every visitor download all of it again.
+  - package-ecosystem: npm
+    directory: /tools/shrink_site
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Kyiv
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore(npm)

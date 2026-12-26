@@ -6,20 +6,19 @@ pattern; marker e2e only (not smoke — this is a feature test, not the boot gat
 import http.server
 import json
 import threading
-from pathlib import Path
 
 import pytest
 
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = [pytest.mark.e2e]
 
-SITE = Path(__file__).parent.parent / "site"
 EXCHANGE_URL = "https://sy-subtitles-oauth.sy-tools.workers.dev/exchange"
 
 
 def _serve(index_html: bytes):
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -55,7 +54,7 @@ def auth_server():
         f"window.__SY_GH_EXCHANGE_URL='{EXCHANGE_URL}';"
         "</script>"
     )
-    index_html = (SITE / "index.html").read_text().replace("<head>", inject, 1).encode("utf-8")
+    index_html = (SERVED_SITE / "index.html").read_text().replace("<head>", inject, 1).encode("utf-8")
     httpd, url = _serve(index_html)
     yield url
     httpd.shutdown()
@@ -67,7 +66,7 @@ def plain_server():
     # No auth hooks: the shipped config (real APP_GH_CLIENT_ID + prod worker
     # URL) stays in force, so this serves the app exactly as production does.
     inject = "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';</script>"
-    index_html = (SITE / "index.html").read_text().replace("<head>", inject, 1).encode("utf-8")
+    index_html = (SERVED_SITE / "index.html").read_text().replace("<head>", inject, 1).encode("utf-8")
     httpd, url = _serve(index_html)
     yield url
     httpd.shutdown()
@@ -238,7 +237,7 @@ def hooks_only_server():
     # Auth hooks WITHOUT __SY_REPO: off Pages the app can only learn the repo
     # from ?repo=, so this fixture proves the login roundtrip restores it.
     inject = f"<head><script>window.__SY_GH_CLIENT_ID='Iv1.test';window.__SY_GH_EXCHANGE_URL='{EXCHANGE_URL}';</script>"
-    index_html = (SITE / "index.html").read_text().replace("<head>", inject, 1).encode("utf-8")
+    index_html = (SERVED_SITE / "index.html").read_text().replace("<head>", inject, 1).encode("utf-8")
     httpd, url = _serve(index_html)
     yield url
     httpd.shutdown()

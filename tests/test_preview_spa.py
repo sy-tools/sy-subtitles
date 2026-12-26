@@ -19,6 +19,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.conftest import ROUTE_FULFILS_REDIRECTS
 from tests.e2e_caret import caret_to_end
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 from tools.stamp_shell_assets import stamped
 from tools.vimeo_codec import decode_video_ref
@@ -126,7 +127,7 @@ MOCK_TREE = {
 
 @pytest.fixture(scope="module")
 def spa_path():
-    return Path(__file__).parent.parent / "site" / "index.html"
+    return SERVED_SITE / "index.html"
 
 
 class SpaServer:
@@ -5785,7 +5786,7 @@ class TestBookmarkletExtraction:
     its selectors depend on."""
 
     FIXTURE = Path(__file__).parent / "fixtures" / "amruta_christmas_puja_1998.html"
-    BOOKMARKLET_JS = Path(__file__).parent.parent / "site" / "js" / "bookmarklet.js"
+    BOOKMARKLET_JS = SERVED_SITE / "js" / "bookmarklet.js"
 
     def _run_bookmarklet(self, page):
         """Load the shipped scraper (site/js/bookmarklet.js) into the page and

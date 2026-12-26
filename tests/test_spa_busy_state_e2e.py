@@ -16,15 +16,14 @@ Chromium, in both themes.
 import http.server
 import json
 import threading
-from pathlib import Path
 
 import pytest
 
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
 
-SITE = Path(__file__).parent.parent / "site"
 
 # Hold the action open, drive it through every phase, and read the button back.
 DRIVE = """
@@ -81,12 +80,12 @@ async () => {
 @pytest.fixture
 def served_site():
     index_html = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace("<head>", "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';</script>", 1)
         .encode()
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):

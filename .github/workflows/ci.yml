@@ -350,6 +350,14 @@ jobs:
           path: ~/.cache/mesa_shader_cache
           key: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
           restore-keys: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
+        # The browsers get the site as the deploy publishes it, its code shrunk.
+        # site/ itself stays as it is: some tests read the source.
+      - name: Shrink the site's code
+        run: |
+          npm ci --ignore-scripts --prefix tools/shrink_site
+          cp -R site "$RUNNER_TEMP/site"
+          node tools/shrink_site/shrink.js "$RUNNER_TEMP/site"
+          echo "SY_E2E_SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
         # An engine's `shards` is the number of its rows (test_ci_gate.py holds
         # the two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
@@ -427,6 +435,14 @@ jobs:
           path: ~/.cache/mesa_shader_cache
           key: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
           restore-keys: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
+        # The browsers get the site as the deploy publishes it, its code shrunk.
+        # site/ itself stays as it is: some tests read the source.
+      - name: Shrink the site's code
+        run: |
+          npm ci --ignore-scripts --prefix tools/shrink_site
+          cp -R site "$RUNNER_TEMP/site"
+          node tools/shrink_site/shrink.js "$RUNNER_TEMP/site"
+          echo "SY_E2E_SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
         # A profile's `shards` is the number of its rows (test_ci_gate.py).
       - run: pytest tests/ -n auto -m mobile --tb=short --shard=${{ matrix.shard }}/${{ matrix.shards }}
         env:
@@ -451,7 +467,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      - run: npm ci --ignore-scripts --prefix tools/shrink_site
+        # REQUIRE_ESBUILD: without it test_shrink_site.js fails instead of skipping.
       - run: node --test tests/test_*.js
+        env:
+          REQUIRE_ESBUILD: '1'
 
   # faster-whisper pins only a floor on PyAV, so the set is pinned in
   # requirements-whisper.txt; this lane proves a bump to it still decodes audio.

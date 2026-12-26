@@ -57,13 +57,47 @@ def test_the_environment_links_the_page_of_whichever_attempt_published():
         assert f"steps.{attempt['id']}.outputs.page_url" in url, url
 
 
+def _runs():
+    return [s.get("run", "") for s in _steps()]
+
+
+def _step_that_runs(command):
+    [found] = [i for i, run in enumerate(_runs()) if command in run]
+    return found
+
+
+def test_the_code_is_shrunk_after_its_last_reader_and_before_its_files_are_named():
+    shrinks = _step_that_runs("shrink_site/shrink.js site")
+    greps_the_code, runs_the_code = "site/js/", "tools.visitor_list"
+    assert _step_that_runs(greps_the_code) < shrinks
+    assert _step_that_runs(runs_the_code) < shrinks
+    assert shrinks < _step_that_runs("tools.stamp_shell_assets")
+
+
+def test_the_shrinker_comes_from_its_lock_and_never_beside_the_secret():
+    steps = _steps()
+    shrinks = _step_that_runs("shrink_site/shrink.js site")
+    install = _step_that_runs("npm ")
+    assert install < shrinks
+    # --ignore-scripts: a dependency's install script is code nobody pinned a use for
+    assert _runs()[install].strip() == "npm ci --ignore-scripts --prefix tools/shrink_site"
+    assert "secrets" not in str([steps[install], steps[shrinks]])
+
+
+def _paths_that_start_a_deploy():
+    # YAML reads the key `on` as true.
+    return yaml.safe_load(WF.read_text(encoding="utf-8"))[True]["push"]["paths"]
+
+
+def test_a_change_of_the_shrinker_is_deployed():
+    assert "tools/shrink_site/**" in _paths_that_start_a_deploy()
+
+
 def test_what_the_tools_write_into_the_site_is_uploaded_with_it():
-    workflow = yaml.safe_load(WF.read_text(encoding="utf-8"))
     steps = _steps()
     upload = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith(UPLOAD))
     before = "\n".join(s.get("run", "") for s in steps[:upload])
-    # YAML reads the key `on` as true.
-    paths = workflow[True]["push"]["paths"]
+    paths = _paths_that_start_a_deploy()
     for tool in ("share_pages", "visitor_list"):
         assert f"python -m tools.{tool} " in before, f"{tool} is not run before the upload"
         assert f"tools/{tool}.py" in paths, f"a change of {tool} starts no deploy"

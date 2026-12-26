@@ -17,16 +17,16 @@ LIGHT/DARK maps here in lockstep.
 
 import http.server
 import json
+import re
 import threading
-from pathlib import Path
 
 import pytest
 
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
 
-SITE = Path(__file__).parent.parent / "site"
 
 # Canonical palette (subset that fully exercises the consolidation, incl. the
 # tokens that used to leak). Values are the rendered hex/rgb the app ships.
@@ -80,12 +80,12 @@ NAMES = list(LIGHT)
 @pytest.fixture
 def served_site():
     index_html = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace("<head>", "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';</script>", 1)
         .encode()
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -120,6 +120,11 @@ def _read_tokens(page, names):
     )
 
 
+def _as_shrunk(value):
+    """0.85 and .85 are one number, and the published stylesheet spells the second."""
+    return re.sub(r"\b0\.", ".", value)
+
+
 def test_palette_is_consistent_across_all_six_theme_states(served_site, browser):
     failures = []
     for scheme in ("light", "dark"):
@@ -145,7 +150,7 @@ def test_palette_is_consistent_across_all_six_theme_states(served_site, browser)
             want = DARK if is_dark else LIGHT
             state = f"OS={scheme}/data-theme={dtheme or 'auto'} (effective={'dark' if is_dark else 'light'})"
             for n in NAMES:
-                if got[n] != want[n]:
+                if _as_shrunk(got[n]) != _as_shrunk(want[n]):
                     failures.append(f"{state} {n}: got {got[n]!r}, want {want[n]!r}")
             ctx.close()
 

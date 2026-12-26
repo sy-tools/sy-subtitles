@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import re
 import time
-from pathlib import Path
 
 import pytest
 
 from tests.conftest import E2E_BROWSER
+from tests.spa_sources import SERVED_SITE, SITE
 from tests.test_preview_spa import (  # noqa: F401  — re-exported fixtures
     SAMPLE_META,
     SpaServer,
@@ -36,8 +36,7 @@ from tools.stamp_shell_assets import fingerprint
 # only the scheduling is not — so retry rather than widen the timeout forever.
 pytestmark = [pytest.mark.e2e, pytest.mark.flaky(reruns=2, reruns_delay=2)]
 
-_SITE = Path(__file__).resolve().parent.parent / "site"
-_SW = (_SITE / "sw.js").read_text(encoding="utf-8")
+_SW = (SITE / "sw.js").read_text(encoding="utf-8")
 _PREFIX = re.search(r"var CACHE_NAME = '([^']+)' \+ CACHE_VERSION;", _SW).group(1)
 _VERSION = int(re.search(r"var CACHE_VERSION = (\d+);", _SW).group(1))
 CACHE = f"{_PREFIX}{_VERSION}"
@@ -384,7 +383,7 @@ class TestServiceWorkerOffline(_OwnOrigin):
 
     def test_a_deploy_stamped_shell_file_is_served_offline_whatever_the_stamp(self, server, page):  # noqa: F811
         _register_sw(page, server)
-        stamped = f"/js/sw_routing.js?shell={fingerprint((_SITE / 'js/sw_routing.js').read_bytes())}"
+        stamped = f"/js/sw_routing.js?shell={fingerprint((SERVED_SITE / 'js/sw_routing.js').read_bytes())}"
         page.evaluate("(path) => fetch(path.slice(1))", stamped)
         _wait_until_cached(page, stamped)
         self._go_offline(page)
@@ -602,7 +601,7 @@ class TestServiceWorkerDeploys(_OwnOrigin):
 
     def _marked(self, path, version):
         mark = f"\nwindow.__deployOfPreferences = '{version}';\n" if path == MARKED else f"\n// {version}\n"
-        return (_SITE / path[1:]).read_bytes() + mark.encode()
+        return (SERVED_SITE / path[1:]).read_bytes() + mark.encode()
 
     def _given(self, page, address):  # noqa: F811
         """The text the worker gives for `address`, asked past the browser's own cache."""
@@ -711,7 +710,7 @@ class TestServiceWorkerDeploys(_OwnOrigin):
         self._origin.deploy({}, {font: b"the one before it"})
         _register_sw(page, server)
         assert page.evaluate(CACHED, [CACHE, "/index.html"])
-        assert not page.evaluate(CACHED, [CACHE, f"{font}?shell={fingerprint((_SITE / font[1:]).read_bytes())}"])
+        assert not page.evaluate(CACHED, [CACHE, f"{font}?shell={fingerprint((SERVED_SITE / font[1:]).read_bytes())}"])
 
     def test_a_fresh_page_waits_for_its_own_script_rather_than_run_an_older_deploys(self, server, page):  # noqa: F811
         self._deploy("one")

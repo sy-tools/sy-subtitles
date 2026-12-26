@@ -402,6 +402,12 @@ that live nowhere else.
   only live progress channel the SPA has into a running job.
 - `burn_clip` — the one reading of a burn's `clip` input: the input guard, the
   render and the span the gates measure all parse it here.
+- `tools/shrink_site/` (run with node) — the site's code without what only its
+  readers need, for the copy a deploy publishes; esbuild comes from the lock
+  beside it. It rewrites in place: never run it on the `site/` you work in. The
+  browser lanes of `ci.yml` are served that copy too, so a script error there,
+  as on the live site, points into a shrunk file; find it by running the test
+  locally, where the source is served.
 - `stamp_shell_assets` — deploy-time `?shell=<fingerprint of the file>` on the
   site's own css/, js/ and fonts. Pages caches every file for ten minutes under
   a URL that never changes, so without it a fresh index.html could run on the

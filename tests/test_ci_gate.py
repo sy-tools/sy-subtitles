@@ -158,6 +158,28 @@ def test_the_e2e_lane_renders_with_libass_and_refuses_to_skip_without_it() -> No
     assert str(pytest_step.get("env", {}).get("REQUIRE_LIBASS")) == "1"
 
 
+def _index_of_run(steps: list[dict], text: str) -> int:
+    return next((n for n, step in enumerate(steps) if text in step.get("run", "")), -1)
+
+
+def test_the_browser_lanes_get_the_site_as_the_deploy_publishes_it() -> None:
+    """Visitors get the site with its code shrunk (tools/shrink_site). A lane
+    left with the source would test what none of them runs."""
+    for lane in ("test-e2e", "test-e2e-mobile"):
+        steps = _load()["jobs"][lane]["steps"]
+        shrinks = _index_of_run(steps, "shrink_site/shrink.js")
+        assert 0 <= shrinks < _index_of_run(steps, "pytest tests/"), lane
+        assert "SY_E2E_SITE=" in steps[shrinks]["run"], lane
+
+
+def test_the_js_lane_has_esbuild_and_refuses_to_skip_without_it() -> None:
+    """tests/test_shrink_site.js skips where esbuild is not installed."""
+    steps = _load()["jobs"]["test-js"]["steps"]
+    tests = _index_of_run(steps, "node --test")
+    assert 0 <= _index_of_run(steps, "npm ci --ignore-scripts --prefix tools/shrink_site") < tests
+    assert str(steps[tests].get("env", {}).get("REQUIRE_ESBUILD")) == "1"
+
+
 def _e2e_pytest_step() -> dict:
     steps = _load()["jobs"]["test-e2e"]["steps"]
     return next(step for step in steps if step.get("run", "").startswith("pytest"))
