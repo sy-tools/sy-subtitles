@@ -86,9 +86,22 @@ function reuseHydratedMeta(talks, cachedTalks, shaIndex, commitPinned) {
   return reused;
 }
 
+function sourceOf(ref, talkId, deps) {
+  try { return deps.decodeVideoSource(ref); }
+  catch (e) { deps.warn('bad video_ref for ' + talkId, e); return null; }
+}
+
+// For the deploy's list (tools/talk_list.js), whose videos are named by their
+// masked refs still: the file is public.
+function decodeSources(talks, deps) {
+  talks.forEach(function (talk) {
+    talk.videos.forEach(function (v) { if (v.source) v.source = sourceOf(v.source, talk.id, deps); });
+  });
+}
+
 // deps: { parseYaml, decodeVideoSource, warn }.
 // Changing the mapping (a new field, a new meaning for an old one) requires
-// bumping CACHE_SCHEMA in site/js/app.js: a talk whose meta.yaml did not
+// bumping CACHE_SCHEMA (js/manifest_build.js): a talk whose meta.yaml did not
 // change is never read again, so it would keep the old shape.
 function applyMetaText(talk, text, deps) {
   if (!text) return false;
@@ -97,11 +110,7 @@ function applyMetaText(talk, text, deps) {
     // midway must not leave a titled, half-filled talk to be reused by sha.
     var meta = deps.parseYaml(text);
     var videos = (meta.videos || []).map(function (v) {
-      var source = null;
-      if (v.video_ref) {
-        try { source = deps.decodeVideoSource(v.video_ref); }
-        catch (e) { deps.warn('bad video_ref for ' + talk.id, e); }
-      }
+      var source = v.video_ref ? sourceOf(v.video_ref, talk.id, deps) : null;
       // `sync` is kept so the pipeline view can leave a declared-ignored
       // video out of its counts (js/pipeline_stages.js).
       return { slug: v.slug, title: v.title || v.slug, source: source, sync: v.sync || '' };
@@ -190,6 +199,7 @@ if (typeof module !== 'undefined' && module.exports) {
     metaShaIndex: metaShaIndex,
     reuseHydratedMeta: reuseHydratedMeta,
     applyMetaText: applyMetaText,
+    decodeSources: decodeSources,
     hydrateTalkMeta: hydrateTalkMeta,
   };
 }

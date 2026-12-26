@@ -67,3 +67,4 @@ def test_what_the_tools_write_into_the_site_is_uploaded_with_it():
     for tool in ("share_pages", "visitor_list"):
         assert f"python -m tools.{tool} " in before, f"{tool} is not run before the upload"
         assert f"tools/{tool}.py" in paths, f"a change of {tool} starts no deploy"
+    assert "tools/talk_list.js" in paths, "what visitor_list runs under node"

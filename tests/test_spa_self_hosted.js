@@ -9,7 +9,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 
 const PAGES = ['site/index.html', 'site/styleguide.html'];
-const ALLOWED_REMOTE = [];
+// No file: the connection the review statuses are read over, opened early.
+const ALLOWED_REMOTE = ['https://raw.githubusercontent.com'];
 const FAMILIES = ['Fraunces', 'Inter', 'JetBrains Mono'];
 
 function remoteRefs(html) {
