@@ -182,14 +182,6 @@ def test_a_redraw_leaves_the_focus_where_it_was(server, page, control):  # noqa:
     assert page.evaluate("scrollY") == 2000
 
 
-def test_a_redraw_lets_go_of_what_a_mouse_pressed(server, page):  # noqa: F811
-    trees = _open_the_list_github_adds_to(page, server)
-    page.locator('.stat-card[data-filter="all"]').click()
-    trees.pop().fulfill(json={"sha": LATER, "tree": [*TREE, *ADDED_FILES]})
-    page.wait_for_function("() => document.querySelectorAll('.talk-item').length === 2")
-    assert page.evaluate("document.activeElement === document.body")
-
-
 def test_a_redraw_gives_the_focus_to_no_other_talk(server, page):  # noqa: F811
     sign_in_as_writer(page)
     trees = _open_the_list_github_adds_to(page, server)

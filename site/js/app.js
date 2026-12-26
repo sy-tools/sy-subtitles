@@ -1005,13 +1005,11 @@ function searchNote(isFound) {
 }
 
 // A redraw puts new nodes in the place of the old, and whoever is on the
-// keyboard would start from the first of them again. Called before it; what it
-// returns, called after, gives the focus to the same control drawn anew, and to
-// none if that is gone: Enter must not press another. What a mouse pressed is let
-// go, and the keys are the page's again.
-function focusIn(box) {
+// keyboard would start from the first of them again. The focus goes to the same
+// control drawn anew, and to none if that is gone: Enter must not press another.
+function noteFocus(box) {
   var was = document.activeElement;
-  if (!box.contains(was) || !was.matches(':focus-visible')) return function() {};
+  if (!box.contains(was)) return function() {};
   var name = controlName(was);
   return function() {
     var again = Array.prototype.find.call(box.querySelectorAll('a, button'), function(el) { return controlName(el) === name; });
@@ -1019,7 +1017,7 @@ function focusIn(box) {
   };
 }
 
-// Whose it is and what it says; of a filter, whose count may change, which one.
+// By its words, but for a filter: its count is among them.
 function controlName(el) {
   var card = el.closest('[data-talk-id]');
   return (card ? card.dataset.talkId : '') + ' ' + (el.dataset.arg || el.textContent);
@@ -1028,7 +1026,7 @@ function controlName(el) {
 function renderStats() {
   var bar = document.getElementById('stats-bar');
   if (!manifest) { bar.style.display = 'none'; return; }
-  var giveFocusBack = focusIn(bar);
+  var giveFocusBack = noteFocus(bar);
   var statuses = (reviewStatus && reviewStatus.talks) || {};
   var find = searchFinder();
   var s = computeStats(manifest.talks, statuses, find);
@@ -1441,7 +1439,7 @@ function indexData() {
 }
 
 function renderIndex(el) {
-  var giveFocusBack = focusIn(el);
+  var giveFocusBack = noteFocus(el);
   indexDrawnFrom = indexData();
   el.innerHTML = '';
   document.getElementById('index-toolbar').style.display = 'block';

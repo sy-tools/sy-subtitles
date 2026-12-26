@@ -65,8 +65,8 @@ def _at_rest(pg):
     pg.wait_for_function("() => !document.documentElement.matches(':active-view-transition')")
 
 
-def _go_deep_into_the_list(pg, talk=DEEP, by_key=False):
-    _filter(pg, "all", by_key)
+def _go_deep_into_the_list(pg, talk=DEEP):
+    _filter(pg, "all")
     card = pg.locator(f'.talk-item[data-talk-id="{talk}"]')
     card.evaluate("(el) => el.scrollIntoView({ block: 'center' })")
     place = _place(pg)
@@ -127,9 +127,8 @@ def _starts_at_its_top(pg):
     return _place(pg)["scrolled"] == 0
 
 
-def _filter(pg, name, by_key=False):
-    chip = pg.locator(f'.stat-card[data-filter="{name}"]')
-    chip.press("Enter") if by_key else chip.click()
+def _filter(pg, name):
+    pg.locator(f'.stat-card[data-filter="{name}"]').click()
     pg.wait_for_selector(f'.stat-card[data-filter="{name}"][aria-pressed="true"]')
 
 
@@ -249,15 +248,15 @@ def test_a_frame_drawn_between_an_address_and_its_screen_costs_the_list_nothing(
     assert _place(listed) == left
 
 
-@pytest.mark.parametrize("asked_from", ["the list", "the list, on the keyboard", "the form for a new talk"])
+@pytest.mark.parametrize("asked_from", ["the list", "the form for a new talk"])
 def test_the_phrase_asked_for_over_the_list_leaves_it_in_place(listed, server, asked_from):  # noqa: F811
     _enable_gate(listed)
     goto_spa(listed, server)
     _list_shown(listed)
-    if asked_from == "the form for a new talk":
-        left = _open_from_deep_in_the_list(listed, "add")
+    if asked_from == "the list":
+        _, left = _go_deep_into_the_list(listed)
     else:
-        _, left = _go_deep_into_the_list(listed, by_key=asked_from == "the list, on the keyboard")
+        left = _open_from_deep_in_the_list(listed, "add")
     # By address: a click on a card is asked about before it goes anywhere.
     listed.evaluate("(address) => { location.hash = address; }", f"#/preview/{DEEP}/Test-Video")
     listed.wait_for_selector("#sy-gate-input:focus")
