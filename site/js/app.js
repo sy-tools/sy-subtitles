@@ -1354,7 +1354,6 @@ function renderIndex(el) {
     div.dataset.talkId = tk.id;
     div.innerHTML = '<div class="talk-date"><span>' + dateHtml + expertHtml + '</span>' + statusBadge + '</div>'
       + '<div class="talk-title">' + esc(tk.title || tk.id) + '</div>'
-      + '<span class="talk-length"></span>'
       + (foundBy.length ? '<div class="talk-found">' + esc(foundBy.join(' · ')) + '</div>' : '')
       + ((videoLinks || reviewLink || takeBtn || workBadges) ? '<div class="talk-actions">' + videoLinks + reviewLink + takeBtn + workBadges + '</div>' : '');
     if (opMode) appendOperatorActions(div, tk, st, opStep, stages);
@@ -1406,6 +1405,10 @@ function renderIndex(el) {
         });
       })(tk, stages, st, detailDiv);
     }
+
+    var length = document.createElement('div');
+    length.className = 'talk-length';
+    div.appendChild(length);
 
     if (mineGroups) (isAssigned ? mineGroups.assigned : mineGroups.started).appendChild(div);
     else el.appendChild(div);

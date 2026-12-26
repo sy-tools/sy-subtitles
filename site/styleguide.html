@@ -613,16 +613,16 @@ gutters, so a row breaks here where it breaks in the app.</p>
 
 <details class="sg-section" id="cards" open>
 <summary><h2>Cards</h2></summary>
-<p><code>.talk-length</code> — how long the talk is, known only after the list is drawn. It stands under the rows,
-where the card keeps a line for it, so it neither moves nor covers anything when it comes.</p>
+<p><code>.talk-length</code> — how long the talk is, known only after the list is drawn. Its line is the last of every
+card and stands ready while it is empty, so nothing moves when the number comes.</p>
 <div class="talk-item sg-card">
   <div class="talk-date">1975-03-29 <span class="review-badge needs-review">needs review</span></div>
   <div class="talk-title">Public Program: Science and Trigunatmika</div>
-  <span class="talk-length">25 min</span>
   <div class="talk-actions">
     <a href="#" class="preview-link">▶ View translation</a>
     <a href="#" class="review-link">✎ Review translation</a>
   </div>
+  <div class="talk-length">25 min</div>
 </div>
 
 <p><code>.talk-kind</code> — a text-only talk: no video, so only the transcript review is offered.</p>
@@ -632,6 +632,7 @@ where the card keeps a line for it, so it neither moves nor covers anything when
   <div class="talk-actions">
     <a href="#" class="review-link">✎ Review translation</a>
   </div>
+  <div class="talk-length"></div>
 </div>
 
 <p><code>.talk-found</code> — what the search found a talk by, when its card does not say it already:
@@ -644,6 +645,7 @@ the Ukrainian title, the place, or both.</p>
     <a href="#" class="preview-link">▶ View translation</a>
     <a href="#" class="review-link">✎ Review translation</a>
   </div>
+  <div class="talk-length">67 min</div>
 </div>
 
 <p><code>.search-note</code> — in place of the list, when the search finds no talk under the chosen filter,
@@ -675,6 +677,7 @@ dropped; closed-unmerged PRs are excluded as noise.</p>
       <a class="work-badge work-badge--dropped" href="#">#41</a>
     </span>
   </div>
+  <div class="talk-length">69 min</div>
 </div>
 </details>
 
@@ -773,6 +776,7 @@ subtitles node of a talk with several videos puts its count on a second line the
 <div class="talk-item sg-card">
   <div class="talk-date"><span>1982-07-11 <a href="#" class="src-check src-check--attention">EN check: attention</a></span> <span class="review-badge in-progress">New</span></div>
   <div class="talk-title">Public Program: From Heart to Sahasrara</div>
+  <div class="talk-length"></div>
 </div>
 
 <h3>Findings mode of the review screen</h3>

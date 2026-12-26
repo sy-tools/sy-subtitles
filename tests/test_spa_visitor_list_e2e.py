@@ -558,10 +558,10 @@ def room_of_the_length(pg, card):
                     const [l, r, t, b] = box(el), ring = el.matches('a, button') ? 4 : 0;
                     return l - ring < right && left < r + ring && t - ring < bottom && top < b + ring;
                 });
-                const height = () => card.getBoundingClientRect().height, tall = height();
-                length.style.display = 'none';
+                const height = () => card.getBoundingClientRect().height, tall = height(), said = length.textContent;
+                length.textContent = '';
                 const grown = Math.round(tall - height());
-                length.style.display = '';
+                length.textContent = said;
                 return [grown, touched.map((el) => el.className)];
             }"""
         )
@@ -579,6 +579,15 @@ def test_the_length_takes_no_room_and_touches_nothing(server, page):  # noqa: F8
     assert room_of_the_length(page, card) == {}
     page.evaluate("SPA.toggleLang()")
     assert room_of_the_length(page, card) == {}
+
+
+@pytest.mark.mobile
+def test_nor_where_the_reader_has_the_lines_set_wider(server, page):  # noqa: F811
+    _deployed(page, LENGTHS)
+    _answered(page)
+    _open_list_and_details(page, server)
+    page.add_style_tag(content="* { line-height: 1.5 !important; }")
+    assert room_of_the_length(page, page.locator(".talk-item")) == {}
 
 
 SMALLEST_LETTERS = {
