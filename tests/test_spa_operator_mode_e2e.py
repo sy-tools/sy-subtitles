@@ -133,7 +133,8 @@ def _page(browser, calls, user, roles=ROLES, tree=TREE):
     pg.route("**/api.github.com/repos/**/issues/1300", record(200, {"number": 1300, "state": "closed"}))
     pg.route("**/api.github.com/repos/**/issues/1300/comments*", lambda r: _json(r, 200, BOT_COMMENTS))
     pg.add_init_script(
-        "localStorage.removeItem('sy_tree_cache__main');localStorage.removeItem('sy_review_status__main');"
+        "if (window === window.top) {"
+        "localStorage.removeItem('sy_tree_cache__main');localStorage.removeItem('sy_review_status__main'); }"
         "localStorage.setItem('sy_gh_token', 'gho_e2e');"
         f"localStorage.setItem('sy_gh_user', JSON.stringify({json.dumps(user)}));"
     )
@@ -166,6 +167,25 @@ def test_operator_sees_stage_chips_and_the_switch(server, browser):  # noqa: F81
     assert pg.evaluate("!document.getElementById('prefs-operator-row').hidden")
     assert pg.evaluate("!document.getElementById('operator-flag').hidden")
     assert _card(pg, QA_TALK).count() == 1 and _card(pg, READY_TALK).count() == 1
+    ctx.close()
+
+
+def test_an_operators_later_visit_opens_in_operator_mode(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], OPERATOR)
+    pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(".stat-card[data-filter='op-all']")
+    kept = {
+        k: pg.evaluate("(k) => localStorage.getItem(k)", k) for k in ("sy_tree_cache__main", "sy_review_status__main")
+    }
+    pg.add_init_script(f"if (window === window.top) Object.assign(localStorage, {json.dumps(kept)});")
+    for unanswered in ("**/api.github.com/**", "**/raw.githubusercontent.com/**"):
+        pg.route(unanswered, lambda route: None)
+
+    pg.reload()
+
+    pg.wait_for_selector(".talk-item")
+    assert pg.locator(".stat-card[data-filter='op-all']").count() == 1
+    assert pg.evaluate("!document.getElementById('operator-flag').hidden")
     ctx.close()
 
 
