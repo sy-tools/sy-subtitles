@@ -17,7 +17,6 @@ LIGHT/DARK maps here in lockstep.
 
 import http.server
 import json
-import re
 import threading
 
 import pytest
@@ -120,11 +119,6 @@ def _read_tokens(page, names):
     )
 
 
-def _as_shrunk(value):
-    """0.85 and .85 are one number, and the published stylesheet spells the second."""
-    return re.sub(r"\b0\.", ".", value)
-
-
 def test_palette_is_consistent_across_all_six_theme_states(served_site, browser):
     failures = []
     for scheme in ("light", "dark"):
@@ -150,7 +144,7 @@ def test_palette_is_consistent_across_all_six_theme_states(served_site, browser)
             want = DARK if is_dark else LIGHT
             state = f"OS={scheme}/data-theme={dtheme or 'auto'} (effective={'dark' if is_dark else 'light'})"
             for n in NAMES:
-                if _as_shrunk(got[n]) != _as_shrunk(want[n]):
+                if got[n] != want[n]:
                     failures.append(f"{state} {n}: got {got[n]!r}, want {want[n]!r}")
             ctx.close()
 

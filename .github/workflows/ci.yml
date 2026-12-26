@@ -350,14 +350,7 @@ jobs:
           path: ~/.cache/mesa_shader_cache
           key: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
           restore-keys: mesa-shaders-e2e-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
-        # The browsers get the site as the deploy publishes it, its code shrunk.
-        # site/ itself stays as it is: some tests read the source.
-      - name: Shrink the site's code
-        run: |
-          npm ci --ignore-scripts --prefix tools/shrink_site
-          cp -R site "$RUNNER_TEMP/site"
-          node tools/shrink_site/shrink.js "$RUNNER_TEMP/site"
-          echo "SY_E2E_SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
+      - run: .github/scripts/shrunk-site.sh
         # An engine's `shards` is the number of its rows (test_ci_gate.py holds
         # the two together), so resizing it cannot silently drop tests.
         # REQUIRE_LIBASS: a missing libass fails that test instead of skipping it.
@@ -365,6 +358,7 @@ jobs:
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           REQUIRE_LIBASS: '1'
+          REQUIRE_SHRUNK_SITE: '1'
         # always(): a failed run's shaders are as good as a passed run's, and
         # the run that failed cold is the one whose successor needs them.
       - name: Keep Mesa's compiled shaders
@@ -435,19 +429,13 @@ jobs:
           path: ~/.cache/mesa_shader_cache
           key: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-${{ steps.venv-key.outputs.week }}
           restore-keys: mesa-shaders-${{ matrix.profile }}-${{ matrix.shard }}of${{ matrix.shards }}-${{ steps.mesa-key.outputs.mesa }}-${{ steps.mesa-key.outputs.cpu }}-
-        # The browsers get the site as the deploy publishes it, its code shrunk.
-        # site/ itself stays as it is: some tests read the source.
-      - name: Shrink the site's code
-        run: |
-          npm ci --ignore-scripts --prefix tools/shrink_site
-          cp -R site "$RUNNER_TEMP/site"
-          node tools/shrink_site/shrink.js "$RUNNER_TEMP/site"
-          echo "SY_E2E_SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
+      - run: .github/scripts/shrunk-site.sh
         # A profile's `shards` is the number of its rows (test_ci_gate.py).
       - run: pytest tests/ -n auto -m mobile --tb=short --shard=${{ matrix.shard }}/${{ matrix.shards }}
         env:
           SY_E2E_BROWSER: ${{ matrix.browser }}
           SY_E2E_DEVICE: ${{ matrix.device }}
+          REQUIRE_SHRUNK_SITE: '1'
         # always(): a failed run's shaders are as good as a passed run's, and
         # the run that failed cold is the one whose successor needs them.
       - name: Keep Mesa's compiled shaders

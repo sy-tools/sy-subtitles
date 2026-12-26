@@ -45,11 +45,13 @@ function shrinkSmall(files) {
   });
 }
 
-function shrunkScript(source) {
-  const { files, refused } = shrinkSmall({ 'js/app.js': source });
+function shrunkText(name, source) {
+  const { files, refused } = shrinkSmall({ [name]: source });
   assert.strictEqual(refused, null);
-  return files['js/app.js'].toString();
+  return files[name].toString();
 }
+
+const shrunkScript = (source) => shrunkText('js/app.js', source);
 
 test('the site\'s own code comes out smaller, and every other file as it was', { skip }, () => {
   const { files, refused } = shrink((site) => fs.cpSync(SITE, site, { recursive: true }));
@@ -62,22 +64,42 @@ test('the site\'s own code comes out smaller, and every other file as it was', {
   for (const name of changed) assert.ok(files[name].length < before(name).length, `${name} is no smaller`);
 });
 
-test('a script keeps the names the others know it by', { skip }, () => {
+test('a script keeps the names the others know it by, and shortens the rest', { skip }, () => {
   const source = 'var sharedState = {};\nconst LIMIT = 2;\nlet counter = 1;\nfunction openPreview(target) { return target; }\n';
+  const code = shrunkScript(source);
   const page = vm.createContext({});
-  vm.runInContext(shrunkScript(source), page);
+  vm.runInContext(code, page);
   assert.ok(vm.runInContext('openPreview(sharedState) === sharedState && LIMIT + counter === 3', page));
+  assert.doesNotMatch(code, /target/);
 });
 
 test('it is not put in newer words than the source', { skip }, () => {
-  // Their shortest forms are `??` and a catch without a name, which a browser
-  // that runs the source may not read.
-  const source = 'function or(a, b) { try { return a !== null && a !== undefined ? a : b; } catch (e) { return b; } }';
-  assert.doesNotMatch(shrunkScript(source), /\?\?|catch\s*\{/);
+  // The shortest forms of these are `??`, a catch without a name, `inset` and
+  // `#00000080`, which a browser that reads the source may not know.
+  const script = 'function or(a, b) { try { return a !== null && a !== undefined ? a : b; } catch (e) { return b; } }';
+  assert.doesNotMatch(shrunkScript(script), /\?\?|catch\s*\{/);
+  const styles = 'a { left: 0; right: 0; top: 0; bottom: 0; color: rgba(0, 0, 0, 0.5); }';
+  assert.doesNotMatch(shrunkText('css/app.css', styles), /inset|#/);
 });
 
 test('Ukrainian stays Ukrainian, not three times as long in escapes', { skip }, () => {
   assert.match(shrunkScript('var word = \'Завантаження\';'), /Завантаження/);
+});
+
+test('the YouTube bookmark, which carries a function\'s own text, still does all it did', { skip }, () => {
+  const file = path.join('js', 'yt_watch.js');
+  const { files } = shrinkSmall({ [file]: fs.readFileSync(path.join(SITE, file), 'utf8') });
+  const site = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
+  try {
+    fs.writeFileSync(path.join(site, 'yt_watch.js'), files[file]);
+    // Under NODE_TEST_CONTEXT it would report to this run and always exit 0.
+    const { NODE_TEST_CONTEXT, ...env } = process.env;
+    const run = spawnSync(process.execPath, [path.join(__dirname, 'test_yt_watch.js')],
+      { encoding: 'utf8', env: { ...env, YT_WATCH: path.join(site, 'yt_watch.js') } });
+    assert.strictEqual(run.status, 0, run.stdout);
+  } finally {
+    fs.rmSync(site, { recursive: true, force: true });
+  }
 });
 
 test('code it does not understand is refused by name, not published as it came out', { skip }, () => {

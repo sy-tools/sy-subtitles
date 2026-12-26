@@ -146,8 +146,9 @@ fix. The test proves the fix and guards against regression.
 SPA logic lives in `site/js/*.js` modules (exercised by `node --test`) and is
 loaded into `site/index.html` as plain `<script src="js/…">` tags — a **single
 source, no inline copy**: the very same files are `require`d by the Node test
-suite, so browser and tests can never drift. Add the testable logic to the
-module, test it there, then wire it into the SPA — see
+suite, so browser and tests can never drift (a deploy only strips them, see
+`tools/shrink_site/` below). Add the testable logic to the module, test it
+there, then wire it into the SPA — see
 `site/js/preview_state.js` / `site/js/add_talk_data.js` for the pattern.
 
 ### Design System (SPA)
@@ -404,10 +405,10 @@ that live nowhere else.
   render and the span the gates measure all parse it here.
 - `tools/shrink_site/` (run with node) — the site's code without what only its
   readers need, for the copy a deploy publishes; esbuild comes from the lock
-  beside it. It rewrites in place: never run it on the `site/` you work in. The
-  browser lanes of `ci.yml` are served that copy too, so a script error there,
-  as on the live site, points into a shrunk file; find it by running the test
-  locally, where the source is served.
+  beside it. It rewrites in place: never run it on the `site/` you work in. CI's
+  browser tests are served that copy too, so a script error there, as on the
+  live site, points into a shrunk file; find it by running the test locally,
+  where the source is served.
 - `stamp_shell_assets` — deploy-time `?shell=<fingerprint of the file>` on the
   site's own css/, js/ and fonts. Pages caches every file for ten minutes under
   a URL that never changes, so without it a fresh index.html could run on the

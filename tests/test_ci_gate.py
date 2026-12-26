@@ -164,12 +164,13 @@ def _index_of_run(steps: list[dict], text: str) -> int:
 
 def test_the_browser_lanes_get_the_site_as_the_deploy_publishes_it() -> None:
     """Visitors get the site with its code shrunk (tools/shrink_site). A lane
-    left with the source would test what none of them runs."""
+    left with the source would test what none of them runs, and pass; under
+    REQUIRE_SHRUNK_SITE tests/test_served_site_e2e.py fails there."""
     for lane in ("test-e2e", "test-e2e-mobile"):
         steps = _load()["jobs"][lane]["steps"]
-        shrinks = _index_of_run(steps, "shrink_site/shrink.js")
-        assert 0 <= shrinks < _index_of_run(steps, "pytest tests/"), lane
-        assert "SY_E2E_SITE=" in steps[shrinks]["run"], lane
+        tests = _index_of_run(steps, "pytest tests/")
+        assert 0 <= _index_of_run(steps, ".github/scripts/shrunk-site.sh") < tests, lane
+        assert str(steps[tests]["env"].get("REQUIRE_SHRUNK_SITE")) == "1", lane
 
 
 def test_the_js_lane_has_esbuild_and_refuses_to_skip_without_it() -> None:

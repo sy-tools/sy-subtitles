@@ -27,7 +27,7 @@ import threading
 
 import pytest
 
-from tests.spa_sources import SERVED_SITE
+from tests.spa_sources import SERVED_SITE, SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = [pytest.mark.e2e, pytest.mark.smoke]
@@ -49,7 +49,7 @@ _HIDDEN_TAG = re.compile(r"<[a-z][a-z0-9-]*\b[^>]*?\shidden(?=[\s>/])[^>]*>", re
 def _hidden_surfaces():
     """Selectors for every element index.html ships with a `hidden` attribute."""
     out = []
-    for tag in _HIDDEN_TAG.findall((SERVED_SITE / "index.html").read_text()):
+    for tag in _HIDDEN_TAG.findall((SITE / "index.html").read_text()):
         ident = re.search(r'\bid="([^"]+)"', tag)
         cls = re.search(r'\bclass="([^"]+)"', tag)
         if ident:

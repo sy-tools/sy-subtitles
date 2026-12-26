@@ -7,10 +7,6 @@ const esbuild = require('esbuild');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// What the source is written in. With no target the minifier takes the
-// shortest form there is, `??` for one, and asks for a newer browser.
-const TARGET = 'es2018';
-
 function ownCode(site) {
   const inside = (folder, ending) => fs.readdirSync(path.join(site, folder))
     .filter((name) => name.endsWith(ending))
@@ -19,8 +15,10 @@ function ownCode(site) {
 }
 
 function shrunk(name, text) {
+  // Not `minify`: it rewrites expressions too, at times in words an older browser
+  // does not know, and saves less than one percent more.
   const { code, warnings } = esbuild.transformSync(text, {
-    loader: path.extname(name).slice(1), minify: true, target: TARGET, charset: 'utf8', sourcefile: name,
+    loader: path.extname(name).slice(1), minifyWhitespace: true, minifyIdentifiers: true, charset: 'utf8', sourcefile: name,
   });
   // For a stylesheet it only warns of what it could not read, and guesses.
   if (warnings.length) throw new Error(esbuild.formatMessagesSync(warnings, { kind: 'warning' }).join('\n'));

@@ -81,9 +81,9 @@ CLAUDE.md "Local Setup").
 ### CI's browsers get the shrunk site
 
 A deploy publishes the site with its code shrunk (`tools/shrink_site`), and the
-browser lanes of `ci.yml` test that copy: `SY_E2E_SITE` names the folder the tests
-serve. Without it, so locally and in the nightly `webkit-macos.yml`, they serve
-`site/` itself. To run a test on a copy like CI's:
+browser tests in CI run on such a copy: `SY_E2E_SITE` names the folder they serve.
+Without it, so locally, they serve `site/` itself. To run a test on a copy like
+CI's:
 
 ```bash
 npm ci --ignore-scripts --prefix tools/shrink_site

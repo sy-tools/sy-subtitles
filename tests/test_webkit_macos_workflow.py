@@ -123,6 +123,15 @@ def test_the_desktop_lane_renders_with_libass_and_refuses_to_skip_without_it():
     assert "/opt/homebrew/lib" in env.get("DYLD_FALLBACK_LIBRARY_PATH", "")
 
 
+def test_every_job_gets_the_site_as_the_deploy_publishes_it():
+    """As ci.yml's browser lanes do (tests/test_ci_gate.py says why)."""
+    for name, job in _jobs().items():
+        runs = [step.get("run", "") for step in job["steps"]]
+        tests = _test_step(job)
+        assert ".github/scripts/shrunk-site.sh" in runs[: job["steps"].index(tests)], name
+        assert tests["env"].get("REQUIRE_SHRUNK_SITE") == "1", name
+
+
 @pytest.mark.parametrize(("job", "skipped_for"), [(MOBILE_JOB, "desktop"), (DESKTOP_JOB, "mobile")])
 def test_a_dispatch_can_run_one_lane_alone(job, skipped_for):
     """Measuring one flake should not take every macOS slot the plan has."""

@@ -1,7 +1,9 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const vm = require('node:vm');
 
-const W = require('../site/js/yt_watch');
+// YT_WATCH: test_shrink_site.js runs these tests on the file a deploy publishes.
+const W = require(process.env.YT_WATCH || '../site/js/yt_watch');
 
 describe('cuesFromRows', () => {
   it('turns [start, duration, text] rows into the preview\'s cues', () => {
@@ -204,10 +206,21 @@ const MSG = { noPlayer: 'NOPLAYER', noTracks: 'NOTRACKS', failed: 'FAILED', bloc
 const BASE = 'https://example.test/app/';
 const settle = () => new Promise(r => setTimeout(r, 20));
 
+// Its text alone, as a browser runs a bookmark: a name it took from the module
+// around it is not there.
+function clickBookmark(page) {
+  globalThis.window = page;
+  try {
+    vm.runInThisContext(decodeURIComponent(W.bookmarkletHref(BASE, MSG).slice('javascript:'.length)));
+  } finally {
+    delete globalThis.window;
+  }
+}
+
 describe('ytGrab (the bookmarklet)', () => {
   it('hands the track the viewer has on over to the watch page', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en', translationLanguage: { languageCode: 'uk' } } });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, []);
     assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'en', translationLanguage: { languageCode: 'uk' } });
@@ -221,7 +234,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('leaves the watch tab no handle back to the YouTube page', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' } });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.strictEqual(f.popup.opener, null);
     assert.ok(f.popup.location.startsWith(BASE + '#/watch/'), f.popup.location);
@@ -229,49 +242,49 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('hands over the moment the viewer was at on YouTube', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, at: 923.4567 });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.strictEqual(W.parseWatchHash(f.popup.location.slice(BASE.length)).data.t, 923.4);
   });
 
   it('turns captions off again on YouTube when it turned them on there', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }] });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.unloaded, ['captions']);
   });
 
   it('turns them off again even when loading the module brought YouTube\'s remembered track on', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], remembered: { languageCode: 'zh-Hans', kind: '' } });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.unloaded, ['captions']);
   });
 
   it('picks Ukrainian for captions that were off, not the track YouTube remembers', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], remembered: { languageCode: 'zh-Hans', kind: '' } });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'zh-Hans', kind: '', translationLanguage: { languageCode: 'uk' } });
   });
 
   it('leaves YouTube\'s captions on when the viewer had them on', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' } });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.unloaded, []);
   });
 
   it('turns on a Ukrainian track when captions are off and one exists', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }, { languageCode: 'uk', kind: '' }] });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'uk', kind: '' });
   });
 
   it('otherwise has YouTube translate the English track into Ukrainian', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'de', kind: '' }, { languageCode: 'en', kind: 'asr' }, { languageCode: 'en', kind: '' }] });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'en', kind: '', translationLanguage: { languageCode: 'uk' } });
     assert.strictEqual(W.parseWatchHash(f.popup.location.slice(BASE.length)).data.tlang, 'uk');
@@ -279,7 +292,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('reloads the track so its URL is among the timings, even a long-watched page\'s', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' } });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.strictEqual(f.calls.cleared, 1);
     assert.deepStrictEqual(f.calls.setTrack[0], {});
@@ -287,7 +300,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('starts a video not yet played, silently, since YouTube loads no track before playback', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], state: 5 });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, []);
     assert.ok(f.popup.location, 'the watch page was opened');
@@ -296,7 +309,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('leaves a muted viewer muted after starting the video', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], state: -1, muted: true });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.player, ['mute', 'play:muted', 'pause']);
   });
@@ -304,7 +317,7 @@ describe('ytGrab (the bookmarklet)', () => {
   it('does not touch a video that is playing or paused', async () => {
     for (const state of [1, 2]) {
       const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], state });
-      W.ytGrab(BASE, MSG, f.g);
+      clickBookmark(f.g);
       await settle();
       assert.deepStrictEqual(f.calls.player, [], 'state ' + state);
     }
@@ -312,7 +325,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('pauses the video it started even when the track never loads', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], state: 5, neverLoads: true });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, ['FAILED [track]']);
     assert.deepStrictEqual(f.calls.player, ['mute', 'play:muted', 'pause', 'unMute']);
@@ -321,7 +334,7 @@ describe('ytGrab (the bookmarklet)', () => {
   for (const via of ['xhr', 'fetch', 'request']) {
     it('finds the track through the player\'s own ' + via + ' when the browser keeps no timings', async () => {
       const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via });
-      W.ytGrab(BASE, MSG, f.g);
+      clickBookmark(f.g);
       await settle();
       assert.deepStrictEqual(f.calls.alerts, []);
       assert.ok(f.popup.location, 'the watch page was opened');
@@ -332,7 +345,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('reads a player answer that came as parsed JSON', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via: 'xhr', playerXhrType: 'json' });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, []);
     assert.strictEqual(f.calls.fetched.length, 0);
@@ -340,7 +353,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('falls back to the original track when YouTube refuses its translation, and says so', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'zh-Hans', kind: '' }], track: { languageCode: 'zh-Hans', kind: '', translationLanguage: { languageCode: 'uk' } }, via: 'xhr', refuseTranslation: true });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, []);
     assert.deepStrictEqual(f.calls.setTrack.at(-1), { languageCode: 'zh-Hans', kind: '' });
@@ -352,21 +365,21 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('names the refusal when the original track is refused too', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], via: 'xhr', playerStatus: 429 });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, ['FAILED [player http 429]']);
   });
 
   it('names the refusal the player itself got', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, via: 'xhr', playerStatus: 429 });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, ['FAILED [player http 429]']);
   });
 
   it('asks again itself, by the URL the timings saw, when it could not read the player\'s answer', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, relative: true });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.ok(f.calls.fetched.at(-1).startsWith('https://www.youtube.com/api/timedtext?'), f.calls.fetched.at(-1));
     assert.ok(f.popup.location);
@@ -376,7 +389,7 @@ describe('ytGrab (the bookmarklet)', () => {
     for (const neverLoads of [false, true]) {
       const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, neverLoads });
       const fetchBefore = f.g.fetch, openBefore = f.g.XMLHttpRequest.prototype.open;
-      W.ytGrab(BASE, MSG, f.g);
+      clickBookmark(f.g);
       await settle();
       assert.strictEqual(f.g.fetch, fetchBefore, 'fetch, neverLoads=' + neverLoads);
       assert.strictEqual(f.g.XMLHttpRequest.prototype.open, openBefore, 'XHR open, neverLoads=' + neverLoads);
@@ -385,7 +398,7 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('names what failed: an error answer', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, status: 403 });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, ['FAILED [http 403]']);
     assert.ok(f.popup.closed);
@@ -393,28 +406,28 @@ describe('ytGrab (the bookmarklet)', () => {
 
   it('names what failed: a track with no text, rather than an empty page', async () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], track: { languageCode: 'en' }, json: { events: [{ tStartMs: 0, dDurationMs: 1 }] } });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.deepStrictEqual(f.calls.alerts, ['FAILED [empty]']);
   });
 
   it('says so, and opens nothing, off a YouTube video page', () => {
     const f = fakeYouTube({ noPlayer: true });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     assert.deepStrictEqual(f.calls.alerts, ['NOPLAYER']);
     assert.ok(!f.calls.opened);
   });
 
   it('says so, and opens nothing, for a video with no captions', () => {
     const f = fakeYouTube({ tracks: [] });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     assert.deepStrictEqual(f.calls.alerts, ['NOTRACKS']);
     assert.ok(!f.calls.opened);
   });
 
   it('says so when the browser blocks the new tab', () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], blocked: true });
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     assert.deepStrictEqual(f.calls.alerts, ['BLOCKED']);
   });
 
@@ -422,7 +435,7 @@ describe('ytGrab (the bookmarklet)', () => {
     const f = fakeYouTube({ tracks: [{ languageCode: 'en', kind: '' }], neverLoads: true });
     let ticks = 0;
     f.g.setTimeout = (fn) => { ticks++; Promise.resolve().then(fn); return ticks; };
-    W.ytGrab(BASE, MSG, f.g);
+    clickBookmark(f.g);
     await settle();
     assert.ok(f.popup.closed);
     assert.deepStrictEqual(f.calls.alerts, ['FAILED [track]']);
@@ -436,7 +449,7 @@ describe('bookmarkletHref', () => {
     const [scheme, body] = [href.slice(0, href.indexOf(':')), href.slice(href.indexOf(':') + 1)];
     assert.strictEqual(scheme, 'javascript');
     const code = decodeURIComponent(body);
-    assert.match(code, /^void \(function ytGrab\(/);
+    assert.match(code, /^void \(function \w+\(/);
     assert.ok(code.includes(JSON.stringify(BASE)) && code.includes('NOTRACKS'));
     assert.doesNotThrow(() => new Function(code.replace(/^void\s*/, '')), 'the bookmark must parse');
   });

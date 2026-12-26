@@ -7,8 +7,12 @@ PUBLISH = "actions/deploy-pages@"
 UPLOAD = "actions/upload-pages-artifact@"
 
 
+def _job():
+    return yaml.safe_load(WF.read_text(encoding="utf-8"))["jobs"]["deploy"]
+
+
 def _steps():
-    return yaml.safe_load(WF.read_text(encoding="utf-8"))["jobs"]["deploy"]["steps"]
+    return _job()["steps"]
 
 
 def _publishes():
@@ -52,7 +56,7 @@ def test_each_retry_waits_for_the_artifact_to_be_listed_first():
 
 
 def test_the_environment_links_the_page_of_whichever_attempt_published():
-    url = yaml.safe_load(WF.read_text(encoding="utf-8"))["jobs"]["deploy"]["environment"]["url"]
+    url = _job()["environment"]["url"]
     for attempt in _publishes():
         assert f"steps.{attempt['id']}.outputs.page_url" in url, url
 
@@ -75,13 +79,16 @@ def test_the_code_is_shrunk_after_its_last_reader_and_before_its_files_are_named
 
 
 def test_the_shrinker_comes_from_its_lock_and_never_beside_the_secret():
-    steps = _steps()
-    shrinks = _step_that_runs("shrink_site/shrink.js site")
-    install = _step_that_runs("npm ")
+    install, shrinks = _step_that_runs("npm "), _step_that_runs("shrink_site/shrink.js site")
     assert install < shrinks
-    # --ignore-scripts: a dependency's install script is code nobody pinned a use for
-    assert _runs()[install].strip() == "npm ci --ignore-scripts --prefix tools/shrink_site"
-    assert "secrets" not in str([steps[install], steps[shrinks]])
+    # --ignore-scripts: a dependency's install script is code nobody pinned a use for.
+    # And nothing beside the command: no `env` with a secret, nothing that lets the
+    # deploy go on without it.
+    assert [{**_steps()[n], "name": ""} for n in (install, shrinks)] == [
+        {"name": "", "run": "npm ci --ignore-scripts --prefix tools/shrink_site"},
+        {"name": "", "run": "node tools/shrink_site/shrink.js site"},
+    ]
+    assert "secrets" not in str({**_job(), "steps": []})
 
 
 def _paths_that_start_a_deploy():
