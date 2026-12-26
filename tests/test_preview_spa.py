@@ -10503,6 +10503,9 @@ class TestVideoPosterStillArrivesWhole:
     asks for it again when the download fails."""
 
     def _goto(self, server, page):
+        # The list first: goto waits for the page's `load`, and `load` for a
+        # still asked for before it.
+        goto_spa(page, server)
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
         page.wait_for_selector(".video-poster[data-shaped]", timeout=10000)
 

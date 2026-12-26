@@ -212,9 +212,10 @@ def test_fullscreen_does_not_fade_while_it_is_looked_at(browser, content, size):
         look_compare.served(SITE) as base,
         look_compare.opened(browser, look_compare.GitHub(content), base, fullscreen, size, "light") as shots,
     ):
-        at_once = shots["fullscreen"]()
+        shot = shots["fullscreen"]
+        at_once = look_compare._at_rest(shot(), shot)
         time.sleep(4)
-        assert look_compare.difference(at_once, shots["fullscreen"]()) is None
+        assert look_compare.difference(at_once, shot()) is None
 
 
 def test_a_screen_that_never_comes_to_rest_is_given_up(browser, content):
