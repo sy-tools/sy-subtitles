@@ -163,6 +163,9 @@ def test_a_link_followed_in_the_bookmarks_tab_still_asks_when_the_page_is_loaded
     app.wait_for_selector("#add-form", state="visible")
     # Not goto: Chromium takes the referrer away from an address that is typed.
     app.evaluate("(link) => { location.hash = new URL(link).hash; }", _link(t="Another talk"))
+    # Leave only once the form shows this talk: on Back, Chromium fills a form's
+    # fields as they stood when the page was left.
+    app.wait_for_function("() => document.getElementById('add-title').value === 'Another talk'")
     if again == "reload":
         app.reload()
     else:
