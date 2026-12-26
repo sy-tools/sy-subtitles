@@ -253,11 +253,16 @@ def _subtitle(pg):
     return pg.evaluate("previewState && previewState.subtitles[0] && previewState.subtitles[0].text")
 
 
-def _wait_for_preview(pg):
-    pg.wait_for_function("() => previewState.player && previewState.subtitles && previewState.subtitles.length")
+def _wait_for_player(pg):
+    pg.wait_for_function("() => previewState.player && document.getElementById('mock-player')")
     # The mock swaps the player's frame for #mock-player; the real players keep it.
     pg.evaluate("""() => document.getElementById('mock-player').replaceWith(
         Object.assign(document.createElement('iframe'), {id: 'vimeo-player'}))""")
+
+
+def _wait_for_preview(pg):
+    _wait_for_player(pg)
+    pg.wait_for_function("() => previewState.subtitles.length")
 
 
 @pytest.mark.mobile
@@ -399,6 +404,40 @@ def test_no_edit_is_sent_or_retired_on_a_list_github_has_not_confirmed(server, p
     sent = page.evaluate("buildSyncFiles()[0].content")
     assert "Перший субтитр" in sent and "Інший субтитр" in sent
     assert page.evaluate("previewState.edits.uk") == {"0": "Перший субтитр"}
+
+
+def test_an_old_file_that_comes_late_does_not_replace_the_new_one(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    github.is_slow = True
+    github.change(SRT)
+    github.srt[NOW] = SAMPLE_SRT.replace("Перший", "Оновлений")
+    late = []
+    page.route(f"**/{THEN}/{SRT}*", lambda route: late.append(route))
+    _next_visit(page, PREVIEW)
+    _wait_for_player(page)
+    page.evaluate("() => { window._oldFileRead = previewState.subtitlesRead; }")
+    github.answer()
+    page.wait_for_function("() => previewState.subtitles.length")
+
+    late[0].fulfill(content_type="text/plain", body=SAMPLE_SRT)
+    page.evaluate("() => _oldFileRead")
+
+    assert _subtitle(page) == "Оновлений субтитр"
+
+
+def test_a_refresh_leaves_no_old_file_to_send(server, page, github):  # noqa: F811
+    sign_in_as_writer(page)
+    page.goto(f"{server}/index.html{PREVIEW}")
+    _wait_for_preview(page)
+    page.wait_for_function("() => editSync")
+    assert "Перший субтитр" in page.evaluate("buildSyncFiles()[0].content")
+    github.change(SRT)
+    page.route(f"**/{NOW}/{SRT}*", lambda route: None)
+
+    with page.expect_request(f"**/{NOW}/{SRT}*"):
+        page.evaluate("() => { SPA.refreshManifest(); }")
+
+    assert page.evaluate("buildSyncFiles()") == []
 
 
 def test_an_edit_begun_early_waits_for_the_file_of_today(server, page, github):  # noqa: F811

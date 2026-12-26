@@ -464,18 +464,22 @@ window.addEventListener('hashchange', function() {
   }
 });
 
+function srtShaOf(talk, videoSlug, lang) {
+  return (talk && talk._srtSha && talk._srtSha[videoSlug + '/' + lang]) || '';
+}
+
 function loadSubtitleLang(lang) {
   var s = previewState;
   if (!s) return Promise.resolve(false);
-  var shaKey = s.videoSlug + '/' + lang;
-  var sha = (s.talk && s.talk._srtSha && s.talk._srtSha[shaKey]) || '';
-  var url = rawPin('talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt', sha);
+  var url = rawPin('talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt', srtShaOf(s.talk, s.videoSlug, lang));
+  var loadToken = bumpLoadToken(s);
   return fetchRepoRead(url)
     .then(function(r) {
       if (!r.ok) throw new Error('SRT fetch failed: HTTP ' + r.status);
       return r.text();
     })
     .then(function(text) {
+      if (!isCurrentLoad(previewState, loadToken)) return false;
       // Only mutate previewState on success so a failed switch leaves
       // the previous lang/subtitles intact — otherwise the edit list
       // and overlay would silently mix the new srtLang with stale blocks.
@@ -485,13 +489,12 @@ function loadSubtitleLang(lang) {
       retireLandedPreviewEdits(s, lang);
       // The block's layout is not the SRT's: a fault there must not read as
       // a failed fetch, nor keep the edit list from rendering.
-      if (s === previewState) {
-        try { layoutEmbeddedBlockIfStale(); } catch (err) { console.error('[SPA] subtitle block layout:', err); }
-      }
+      try { layoutEmbeddedBlockIfStale(); } catch (err) { console.error('[SPA] subtitle block layout:', err); }
       return true;
     })
     .catch(function(err) {
       console.warn('[SPA] SRT error:', err);
+      if (!isCurrentLoad(previewState, loadToken)) return false;
       // A video with no subtitles yet: nothing has failed.
       if (s.video && s.talk._srtLangs && !s.talk._srtLangs[s.videoSlug]) return false;
       // Non-blocking: keep the page usable. Offline gets a clearer note than the
@@ -682,9 +685,6 @@ function openPreview(target, hash) {
       ensureEditSync();
       return;
     }
-    // Nor the old file's blocks until the new one lands: the sync engine sends
-    // what it finds here (buildSyncFiles).
-    previewState.subtitles = [];
     open();
   }), ifStillAt(hash, function(err) {
     if (opened) showToast(listLoadError(err));
@@ -2441,6 +2441,10 @@ function showPreview(talkId, videoSlug, watch) {
     previewState.edits = editsCache;
     previewState._editLangs = availLangs;
     previewState._legacyEdits = legacyEditMode;
+    // Not an old file's blocks until the new one lands: the sync engine sends
+    // what it finds here (buildSyncFiles).
+    var shownLang = previewState.srtLang;
+    if (srtShaOf(talk, videoSlug, shownLang) !== srtShaOf(previewState.talk, videoSlug, shownLang)) previewState.subtitles = [];
     previewState.talk = talk;
     previewState.video = video;
     previewState.watch = watch || null;
