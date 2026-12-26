@@ -2556,16 +2556,16 @@ describe('engine: a push that stopped halfway', () => {
     [' and this one has not been looked at since', () => {}],
   ]) {
     it('nor when another tab has found that out' + name, async () => {
-      const made = await edited({ putFails: [null, LOST] });
+      const made = await edited({ putFails: [null, { status: 502, message: 'Bad Gateway' }] });
       const { engine, gh, timers } = made;
       gh._deleteBranch();
       await anotherTab(made).engine.pull(true);
       await look(engine);
-      assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
+      assert.deepStrictEqual(timers.delays(), []);
       gh.calls.length = 0;
       await engine.flush({ keepalive: true });
       assert.deepStrictEqual(gh.calls, []);
-      assert.strictEqual(engine.getInfo().status, 'pending');
+      assert.deepStrictEqual([engine.getInfo().status, engine.getInfo().dirty], ['pending', false]);
     });
   }
 
@@ -2700,6 +2700,7 @@ describe('engine: a push that stopped halfway', () => {
   for (const [name, how] of [
     ['another device wrote the state file', { client: 'other' }],
     ['the state file is gone', { over: { remote: null } }],
+    ['it is open, and only the answer was lost', { over: { existingPr: { number: 77, node_id: 'PR_n77' } } }],
   ]) {
     it('but opens none when ' + name, async () => {
       const { engine, gh } = reopened({ ...SENT, ...NO_PR, ...how });
