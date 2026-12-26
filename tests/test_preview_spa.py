@@ -3,6 +3,7 @@
 import contextlib
 import datetime
 import http.server
+import io
 import json
 import re
 import socket
@@ -13,6 +14,7 @@ from urllib.parse import quote, unquote, urlparse
 
 import pytest
 import yaml
+from PIL import Image
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.conftest import ROUTE_FULFILS_REDIRECTS
@@ -515,20 +517,6 @@ def player_settled(page):
     )
 
 
-def overlay_pin_matches_text(page):
-    """The render loop re-pins the fullscreen band on the frame after its box
-    or its face changed."""
-    page.wait_for_function("""() => {
-        const ov = document.getElementById('subtitle-overlay');
-        const held = ov.style.getPropertyValue('height');
-        const priority = ov.style.getPropertyPriority('height');
-        ov.style.removeProperty('height');
-        const natural = ov.offsetHeight;
-        ov.style.setProperty('height', held, priority);
-        return Math.abs(parseFloat(held) - natural) <= 1;
-    }""")
-
-
 def drawn_lines(page):
     """The cue as it stands on screen: its word boxes, read line by line."""
     return page.evaluate("""() => {
@@ -595,23 +583,14 @@ def set_below_scale(page, scale):
     page.evaluate("(scale) => document.documentElement.style.setProperty('--fs-below-scale', String(scale))", scale)
 
 
-def overlay_transitions_done(page):
-    """The fullscreen band eases its height, and WebKit drawing no frame holds
-    that clock still for as long as it likes."""
+def cue_in_its_face(page):
+    """The cue's face can land after the cue: the render loop's next pass then
+    sets its lines anew, before it writes the second it drew."""
     page.evaluate("""async () => {
-        const ov = document.getElementById('subtitle-overlay');
-        let running;
-        while ((running = ov.getAnimations()).length) {
-            await Promise.all(running.map((a) => a.finished.catch(() => {})));
-        }
+        await document.fonts.load('16px "SY Subtitle Serif"', 'Перший субтитр');
+        previewState.lastSec = null;
     }""")
-
-
-def fs_band_settled(page):
-    """The cue's face can land after the cue, and the band then re-pins and eases again."""
-    page.evaluate("() => document.fonts.load('16px \"SY Subtitle Serif\"', 'Перший субтитр')")
-    overlay_pin_matches_text(page)
-    overlay_transitions_done(page)
+    page.wait_for_function("() => previewState.lastSec !== null")
 
 
 def review_loaded(page):
@@ -756,61 +735,29 @@ class TestPreviewView:
         assert h_gap >= h_text - 5, f"overlay collapsed in gap: {h_text} -> {h_gap}"
 
     @pytest.mark.mobile
-    def test_overlay_fullscreen_pins_explicit_height(self, server, page):
-        # Fullscreen eases size changes between subtitles, which needs an explicit
-        # px height every frame (CSS cannot transition to/from `auto`). So in
-        # fs-mode each subtitle pins a measured px height; embedded does not.
-        self._goto_preview(server, page)
-        page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-        )
-        h = page.evaluate("document.getElementById('subtitle-overlay').style.getPropertyValue('height')")
-        assert h.endswith("px"), f"fullscreen should pin an explicit px height, got {h!r}"
-
-    @pytest.mark.mobile
-    def test_overlay_fullscreen_repins_when_the_video_box_changes(self, server, page):
+    def test_a_turned_phone_leaves_the_fullscreen_band_as_tall_as_its_cue(self, server, page):
         # The fullscreen font and paddings are fractions of the displayed video,
-        # so rotating a phone (or resizing the window) resizes the text under a
-        # subtitle that is still showing. The pinned height must follow, not
-        # wait for the next subtitle — else the band is left sized for the old
-        # box (on a phone turned upright: a band the full height of the video).
+        # so a turned phone sizes the text anew under a subtitle that is still
+        # showing. A band left at the height it had for the old box covers most
+        # of an upright phone's video.
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
-        # Let the player's async ready() (resume, duration) settle first, or it
-        # can move the time off the subtitle after we set it.
         player_settled(page)
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-        )
+        assert overlay_at(page, 2) == "Перший субтитр"
         page.set_viewport_size({"width": 390, "height": 844})
-        # Not a fixed sleep: the repin waits for the next animation frame. And
-        # not the five seconds most waits here take: Linux WebKit as an iPhone
-        # holds frames back after this resize, for longer than that on a
-        # runner with no compiled shaders yet.
-        page.wait_for_function(
-            """() => {
-            const ov = document.getElementById('subtitle-overlay');
-            const held = ov.style.getPropertyValue('height');
-            const priority = ov.style.getPropertyPriority('height');
-            ov.style.removeProperty('height');
-            const natural = ov.offsetHeight;
-            ov.style.setProperty('height', held, priority);
-            return Math.abs(parseFloat(held) - natural) <= 1;
-        }""",
-        )
-        got = page.evaluate("""() => {
-            const ov = document.getElementById('subtitle-overlay');
-            const pinned = parseFloat(ov.style.getPropertyValue('height'));
-            ov.style.removeProperty('height');
-            const natural = ov.offsetHeight;
-            return {pinned, natural, text: ov.textContent};
-        }""")
-        assert got["text"] == "Перший субтитр", "the subtitle must still be showing"
-        assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
+        drawn, own = page.evaluate(self._DRAWN_AND_OWN_HEIGHT)
+        assert drawn == own
+        overlay_at(page, 2)
+        assert self._backdrop(page)["backdrop"] == own
+
+    # The block's height on screen, and the one it takes with nothing held.
+    _DRAWN_AND_OWN_HEIGHT = """() => {
+        const ov = document.getElementById('subtitle-overlay');
+        const drawn = ov.offsetHeight;
+        ov.style.removeProperty('height');
+        return [drawn, ov.offsetHeight];
+    }"""
 
     LONE_LAST_WORD = "ваш розум сам є творінням цих елементів, розумієте."
     EVEN = ["ваш розум сам є творінням", "цих елементів, розумієте."]
@@ -839,15 +786,138 @@ class TestPreviewView:
         # video's moves too, since the burn runs the same file.
         self._fullscreen_cue(server, page, self.LONE_LAST_WORD)
         assert drawn_lines(page) == self.EVEN
-        got = page.evaluate("""() => {
-            const ov = document.getElementById('subtitle-overlay');
-            const pinned = parseFloat(ov.style.getPropertyValue('height'));
-            ov.style.removeProperty('height');
-            const natural = ov.offsetHeight;
-            return {pinned, natural, text: ov.textContent};
+        assert page.evaluate("document.getElementById('subtitle-overlay').textContent") == self.LONE_LAST_WORD
+        drawn, own = page.evaluate(self._DRAWN_AND_OWN_HEIGHT)
+        assert drawn == own
+
+    def _hold_easings(self, page):
+        """The app's own easing of the backdrop, all but stopped: a runner can
+        take longer over a frame than it lasts."""
+        page.evaluate("""() => {
+            const hold = (rule) => {
+                [...(rule.cssRules || [])].forEach(hold);
+                if (/#subtitle-overlay.*::before/.test(rule.selectorText) && rule.style.transitionDuration) {
+                    rule.style.transitionDuration = '9999s';
+                }
+            };
+            [...document.styleSheets].forEach(hold);
         }""")
-        assert got["text"] == self.LONE_LAST_WORD
-        assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
+
+    def _end_easings(self, page):
+        page.evaluate(
+            "document.getElementById('subtitle-overlay').getAnimations({ subtree: true }).forEach((e) => e.finish())"
+        )
+
+    def _backdrop(self, page):
+        # A frame later: its height comes from an observer, which hears of the
+        # block's at the end of one.
+        return page.evaluate("""async () => {
+            await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+            const ov = document.getElementById('subtitle-overlay');
+            const word = ov.querySelector('.fs-word');
+            return {
+                easings: ov.getAnimations({ subtree: true }).length,
+                backdrop: Math.round(parseFloat(getComputedStyle(ov, '::before').height)),
+                block: ov.offsetHeight,
+                words: word && word.getBoundingClientRect().top,
+            };
+        }""")
+
+    _BOTH_CLOCKS = pytest.mark.parametrize("late", [False, True], ids=["prompt clock", "late clock"])
+
+    @_BOTH_CLOCKS
+    @pytest.mark.parametrize(
+        "texts",
+        [("Перший субтитр", LONE_LAST_WORD), (LONE_LAST_WORD, "Другий субтитр")],
+        ids=["to a taller cue", "to a lower cue"],
+    )
+    def test_from_cue_to_cue_the_fullscreen_backdrop_eases_and_the_words_stand(self, server, page, texts, late):
+        self._fullscreen_cue(server, page, texts[0])
+        page.evaluate("(late) => { window.__mockClockLate = late; }", late)
+        self._hold_easings(page)
+        self._end_easings(page)
+        before = self._backdrop(page)
+        page.evaluate("(text) => { previewState.subtitles[1].text = text; }", texts[1])
+        drawn_at(page, 5.5)
+        assert self._backdrop(page) == {**before, "words": None}, "the pause between them holds the first one's height"
+        drawn_at(page, 7)
+        start = self._backdrop(page)
+        self._end_easings(page)
+        end = self._backdrop(page)
+        assert before["block"] != end["block"], "the two cues must differ in height, or this proves nothing"
+        assert start == {"easings": 1, "backdrop": before["block"], "block": end["block"], "words": end["words"]}
+        assert end["backdrop"] == end["block"]
+
+    def test_a_backdrop_on_its_way_down_is_drawn_above_the_lower_cue_and_behind_its_words(self, server, page):
+        self._fullscreen_cue(server, page, self.LONE_LAST_WORD)
+        page.add_style_tag(
+            content="#view-preview .video-wrap, #view-preview .video-wrap * { background: #fff !important; }"
+        )
+        self._hold_easings(page)
+        self._end_easings(page)
+        drawn_at(page, 7)
+        above, word = page.evaluate("""() => {
+            const block = document.getElementById('subtitle-overlay').getBoundingClientRect();
+            const word = document.querySelector('#subtitle-overlay .fs-word').getBoundingClientRect();
+            return [
+                { x: block.x + block.width / 2, y: block.y - 20, width: 100, height: 10 },
+                { x: word.x, y: word.y, width: word.width, height: word.height },
+            ];
+        }""")
+
+        def shades(clip):
+            return Image.open(io.BytesIO(page.screenshot(clip=clip))).convert("L").getextrema()
+
+        assert shades(above)[1] < 250, "the backdrop is cut at the block"
+        assert shades(word)[1] > 250, "the backdrop is drawn over the words"
+        self._end_easings(page)
+        assert shades(above) == (255, 255)
+
+    def test_the_fullscreen_backdrop_does_not_ease_for_those_who_asked_for_less_motion(self, server, page):
+        page.emulate_media(reduced_motion="reduce")
+        self._fullscreen_cue(server, page, "Перший субтитр")
+        self._hold_easings(page)
+        before = self._backdrop(page)
+        page.evaluate("(text) => { previewState.subtitles[1].text = text; }", self.LONE_LAST_WORD)
+        drawn_at(page, 7)
+        got = self._backdrop(page)
+        assert before["block"] != got["block"], "the two cues must differ in height, or this proves nothing"
+        assert (got["easings"], got["backdrop"]) == (0, got["block"])
+
+    # YouTube's clock answers before the frame is laid out, Vimeo's after it.
+    def _to_the_second_cue(self, page, late):
+        """Past a change of cue, which the backdrop would ease to, so that a
+        rule left over from it would tell on what comes next."""
+        page.evaluate("(late) => { window.__mockClockLate = late; }", late)
+        page.evaluate("(text) => { previewState.subtitles[1].text = text; }", self.LONE_LAST_WORD)
+        self._hold_easings(page)
+        drawn_at(page, 7)
+        self._end_easings(page)
+
+    @_BOTH_CLOCKS
+    @pytest.mark.parametrize("sec", [7, 5.5], ids=["on a cue", "between two"])
+    def test_the_backdrop_is_the_fullscreen_blocks_own_from_the_first_frame(self, server, page, sec, late):
+        # Not the embedded block's, grown out of over the first fifth of a second.
+        self._embedded_cue(server, page, "Перший субтитр", 1920)
+        self._to_the_second_cue(page, late)
+        drawn_at(page, sec)
+        embedded = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
+        page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
+        drawn_at(page, sec)
+        got = self._backdrop(page)
+        assert got["block"] != embedded, "the two blocks must differ in height, or this proves nothing"
+        assert (got["easings"], got["backdrop"]) == (0, got["block"])
+
+    @_BOTH_CLOCKS
+    def test_the_fullscreen_backdrop_stays_with_the_words_as_the_window_is_resized(self, server, page, late):
+        self._fullscreen_cue(server, page, "Перший субтитр")
+        self._to_the_second_cue(page, late)
+        before = self._backdrop(page)
+        page.set_viewport_size({"width": 1280, "height": 720})
+        drawn_at(page, 7)
+        got = self._backdrop(page)
+        assert got["block"] < before["block"]
+        assert (got["easings"], got["backdrop"]) == (0, got["block"])
 
     def test_every_line_of_a_set_cue_is_centred_by_its_words(self, server, page):
         # Firefox counts a space before a break into the line; in this cue it
@@ -1304,76 +1374,66 @@ class TestPreviewView:
         assert page.evaluate("document.getElementById('time-display').textContent") == "00:00:02"
 
     @pytest.mark.parametrize("window", [(1280, 720), (1000, 900)], ids=["narrows the video", "only heightens it"])
-    def test_overlay_fullscreen_repins_when_the_video_shape_lands(self, server, page, window):
+    def test_the_fullscreen_band_follows_the_video_shape_as_it_lands(self, server, page, window):
         # The video's aspect can arrive (or change) with the window untouched:
         # fullscreen entered before player.ready() resolves shows the SRT's
         # cues at the 16:9 fallback, then --preview-aspect lands. The text is
-        # sized from that box, so the pinned height must follow it too — in a
-        # window taller than the video as well, where the block keeps its width
-        # and its letters and only its padding grows.
+        # sized from that box, so the band must follow it too — in a window
+        # taller than the video as well, where the block keeps its width and
+        # its letters and only its padding grows.
         page.set_viewport_size({"width": window[0], "height": window[1]})
         self._goto_preview(server, page)
         player_settled(page)
         page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
-        )
+        assert overlay_at(page, 2) == "Перший субтитр"
+        before = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         page.evaluate("document.getElementById('view-preview').style.setProperty('--preview-aspect', '4 / 3')")
-        overlay_pin_matches_text(page)
-        got = page.evaluate("""() => {
-            const ov = document.getElementById('subtitle-overlay');
-            const pinned = parseFloat(ov.style.getPropertyValue('height'));
-            ov.style.removeProperty('height');
-            const natural = ov.offsetHeight;
-            return {pinned, natural, text: ov.textContent};
-        }""")
-        assert got["text"] == "Перший субтитр", "the subtitle must still be showing"
-        assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
+        drawn, own = page.evaluate(self._DRAWN_AND_OWN_HEIGHT)
+        assert drawn == own != before
+        # The backdrop and the size handle ride on this one.
+        page.wait_for_function(
+            "(h) => document.querySelector('.player-container').style.getPropertyValue('--fs-band-h') === h + 'px'",
+            arg=own,
+        )
 
-    def test_overlay_fullscreen_repins_when_the_subtitle_face_lands(self, server, page):
-        # The subtitle face is a web font. A cue pinned while the fallback was
-        # drawing (a cold cache, entering fullscreen early) re-flows when the
-        # face lands, and the pin must follow — else the band clips a line or
-        # hangs a line too tall until the next cue.
+    def test_overlay_fullscreen_sets_the_lines_anew_when_the_subtitle_face_lands(self, server, page):
+        # The subtitle face is a web font. A cue drawn while the fallback was
+        # in its place (a cold cache, entering fullscreen early) stands in a
+        # break set for the fallback's letters, which nothing but another
+        # drawing takes away.
         page.set_viewport_size({"width": 1280, "height": 720})
         self._goto_preview(server, page)
         player_settled(page)
         # A fallback half again as wide as the face, from the same file: two
         # lines where the face fits one, on any platform.
-        page.evaluate("""async () => {
-            const wide = new FontFace('Wide Fallback', 'url(fonts/SYSubtitleSerif-Regular.ttf)', {sizeAdjust: '150%'});
-            document.fonts.add(wide);
-            await wide.load();
-            const vp = document.getElementById('view-preview');
-            vp.classList.add('fs-mode');
-            vp.style.setProperty('--preview-aspect', '16 / 9');
-            vp.style.setProperty('--f-subtitle', "'Late Subtitle Face', 'Wide Fallback'");
-            const ov = document.getElementById('subtitle-overlay');
-            ov.style.width = '415px';
-            ov.style.padding = '0';
-        }""")
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
+        page.evaluate(
+            """async (text) => {
+                const wide = new FontFace('Wide Fallback', 'url(fonts/SYSubtitleSerif-Regular.ttf)', {sizeAdjust: '150%'});
+                document.fonts.add(wide);
+                await wide.load();
+                previewState.subtitles[0].text = text;
+                const vp = document.getElementById('view-preview');
+                vp.classList.add('fs-mode');
+                vp.style.setProperty('--preview-aspect', '16 / 9');
+                vp.style.setProperty('--f-subtitle', "'Late Subtitle Face', 'Wide Fallback'");
+                const ov = document.getElementById('subtitle-overlay');
+                ov.style.width = '920px';
+                ov.style.padding = '0';
+            }""",
+            self.LONE_LAST_WORD,
         )
-        page.wait_for_timeout(300)
-        in_fallback = page.evaluate("parseFloat(document.getElementById('subtitle-overlay').style.height)")
+        set_subtitle_scale(page, 0.6)
+        drawn_at(page, 2)
+        assert (set_breaks(page), drawn_lines(page)) == (1, self.EVEN)
         page.evaluate("""async () => {
             const face = new FontFace('Late Subtitle Face', 'url(fonts/SYSubtitleSerif-Regular.ttf)');
             document.fonts.add(face);
             await face.load();
         }""")
-        overlay_pin_matches_text(page)
-        got = page.evaluate("""() => {
-            const ov = document.getElementById('subtitle-overlay');
-            const pinned = parseFloat(ov.style.getPropertyValue('height'));
-            ov.style.removeProperty('height');
-            return {pinned, natural: ov.offsetHeight, text: ov.textContent};
-        }""")
-        assert got["text"] == "Перший субтитр", "the subtitle must still be showing"
-        assert got["natural"] < in_fallback, ("the face must re-flow the cue onto fewer lines", in_fallback, got)
-        assert got["pinned"] == pytest.approx(got["natural"], abs=1), got
+        drawn_at(page, 2)
+        assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        got = self._backdrop(page)
+        assert got["backdrop"] == got["block"]
 
     def test_overlay_embedded_does_not_pin_height(self, server, page):
         # Embedded keeps the default sizing (const + auto-expand, or the user's
@@ -1402,31 +1462,15 @@ class TestPreviewView:
         page.wait_for_function(
             "() => document.getElementById('subtitle-overlay').textContent === 'Перший субтитр'",
         )
-        fs_band_settled(page)
+        cue_in_its_face(page)
         h_text = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         page.evaluate("window._vimeoPlayer._currentTime = 5.5")
         page.wait_for_function(
             "() => document.getElementById('subtitle-overlay').textContent === ''",
         )
-        overlay_transitions_done(page)
         h_gap = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         assert h_text > 90, f"expected a multi-line subtitle, got {h_text}px"
         assert h_gap >= h_text - 5, f"fullscreen overlay collapsed in gap: {h_text} -> {h_gap}"
-
-    def test_overlay_releases_pinned_height_on_exit_fullscreen(self, server, page):
-        # Exiting fullscreen (even while paused) must release the pinned px height
-        # so embedded returns to its default/auto sizing. The render loop's
-        # mode-change branch is the only thing that does this; nothing else covers it.
-        self._goto_preview(server, page)
-        page.evaluate("document.getElementById('view-preview').classList.add('fs-mode')")
-        page.evaluate("window._vimeoPlayer._setTime(2)")
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height').endsWith('px')",
-        )
-        page.evaluate("document.getElementById('view-preview').classList.remove('fs-mode')")
-        page.wait_for_function(
-            "() => document.getElementById('subtitle-overlay').style.getPropertyValue('height') === ''",
-        )
 
     @pytest.mark.mobile
     def test_overlay_follows_scrub_while_paused(self, server, page):
@@ -2050,7 +2094,7 @@ class TestFullscreenMode:
         const read = () => ({
           sizing: vp.getAttribute('data-subs-sizing'),
           layer: getComputedStyle(layer).display,
-          bg: getComputedStyle(ov).backgroundImage,
+          backdrop: getComputedStyle(ov, '::before').content !== 'none',
         });
         const ptr = (type, clientY) => new PointerEvent(type, { button: 0, clientY, pointerId: 1, bubbles: true });
         handle.dispatchEvent(ptr('pointerdown', 500));
@@ -2068,15 +2112,12 @@ class TestFullscreenMode:
         self._enter_fs(page)
         player_settled(page)
         drawn_at(page, 2)
-        fs_band_settled(page)
+        cue_in_its_face(page)
         drawn_at(page, 5.5)
-        overlay_transitions_done(page)
         before = page.evaluate("document.getElementById('subtitle-overlay').offsetHeight")
         r = page.evaluate(self._DRAG_AND_RELEASE)
-        assert r["held"] == {"sizing": "1", "layer": "block", "bg": "none"}
-        assert r["after"]["sizing"] is None and r["after"]["layer"] == "none"
-        assert "gradient" in r["after"]["bg"]
-        overlay_transitions_done(page)
+        assert r["held"] == {"sizing": "1", "layer": "block", "backdrop": False}
+        assert r["after"] == {"sizing": None, "layer": "none", "backdrop": True}
         assert abs(page.evaluate("document.getElementById('subtitle-overlay').offsetHeight") - before) <= 1
 
     def test_release_while_paused_on_a_cue_leaves_the_ordinary_band(self, server, page):
@@ -2084,13 +2125,10 @@ class TestFullscreenMode:
         self._enter_fs(page)
         player_settled(page)
         drawn_at(page, 2)
-        fs_band_settled(page)
+        cue_in_its_face(page)
         r = page.evaluate(self._DRAG_AND_RELEASE)
-        assert r["held"] == {"sizing": "1", "layer": "block", "bg": "none"}
-        overlay_pin_matches_text(page)
-        overlay_transitions_done(page)
-        assert r["after"]["sizing"] is None and r["after"]["layer"] == "none"
-        assert "gradient" in r["after"]["bg"]
+        assert r["held"] == {"sizing": "1", "layer": "block", "backdrop": False}
+        assert r["after"] == {"sizing": None, "layer": "none", "backdrop": True}
 
     def test_a_key_then_a_press_keeps_the_size_line_through_the_drag(self, server, page):
         """The key's hold runs out while the hand is still down: the drag owns
@@ -2152,8 +2190,8 @@ class TestFullscreenMode:
         }""")
         assert attr is None
 
-    # Shrinking, because the render loop's pin still holds the previous font's
-    # band. Both fixture cues take one line, so the one on screen is the
+    # Shrinking, because a gap still holds the band at the previous font's
+    # height. Both fixture cues take one line, so the one on screen is the
     # talk's tallest.
 
     _TALLEST_NATURAL = """() => {
@@ -2198,7 +2236,7 @@ class TestFullscreenMode:
         self._enter_fs(page)
         player_settled(page)
         drawn_at(page, 2)
-        fs_band_settled(page)
+        cue_in_its_face(page)
         r = page.evaluate(self._DRAG_DOWN_AND_READ)
         assert r["after"] < r["before"], "the drag must shrink the font"
         assert r["maxH"] == pytest.approx(r["tallest"], abs=1.5)
@@ -2208,9 +2246,8 @@ class TestFullscreenMode:
         self._enter_fs(page)
         player_settled(page)
         drawn_at(page, 2)
-        fs_band_settled(page)
+        cue_in_its_face(page)
         drawn_at(page, 5.5)
-        overlay_transitions_done(page)
         r = page.evaluate(self._DRAG_DOWN_AND_READ)
         assert r["after"] < r["before"], "the drag must shrink the font"
         assert r["maxH"] == pytest.approx(r["tallest"], abs=1.5)
@@ -2220,7 +2257,7 @@ class TestFullscreenMode:
         self._enter_fs(page)
         player_settled(page)
         drawn_at(page, 2)
-        fs_band_settled(page)
+        cue_in_its_face(page)
         r = page.evaluate(
             """() => {
             const tallest = """
@@ -10453,10 +10490,6 @@ class TestVideoPosterStill:
 
 
 def _still_jpeg():
-    import io
-
-    from PIL import Image
-
     out = io.BytesIO()
     Image.new("RGB", (480, 360), (200, 90, 60)).save(out, "JPEG")
     return out.getvalue()

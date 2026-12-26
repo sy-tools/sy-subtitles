@@ -55,7 +55,13 @@ window.Vimeo = {
       this._callbacks[event] = this._callbacks[event] || [];
       this._callbacks[event].push(callback);
     }
-    getCurrentTime() { return Promise.resolve(this._currentTime); }
+    // The real player answers over postMessage, which can come after the frame
+    // is laid out; a test asks for that order with window.__mockClockLate.
+    getCurrentTime() {
+      var t = this._currentTime;
+      if (!window.__mockClockLate) return Promise.resolve(t);
+      return new Promise(function(resolve) { setTimeout(function() { resolve(t); }, 0); });
+    }
     // The metadata length, as Vimeo's getDuration() reports it at ready (the
     // SPA asks it then), before playback loads the media: a whole number of seconds
     // that can run past the media's true end (see _setMediaDuration). A test

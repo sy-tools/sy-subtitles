@@ -701,6 +701,27 @@ def test_dragging_the_edge_moves_it_with_the_pointer(page, dy):
     _assert_grip_sits_over_the_text(after)
 
 
+def test_a_cue_taller_than_the_video_is_cut_at_its_edges(page):
+    """The burned band is capped at the frame, and so is this one: nothing of it
+    may be drawn in the margins above and under the picture."""
+    _measure(page, 1280, 900, "16 / 9", scale=4)
+    margins = [{"x": 0, "y": y, "width": 1280, "height": 90} for y in (0, 810)]
+    page.evaluate("() => { document.getElementById('subtitle-overlay').textContent = ''; }")
+    _settle(page)
+    empty = [page.screenshot(clip=clip) for clip in margins]
+    assert _natural_height(page, " ".join(CUES[:12])) == 720, "the cue must be taller than the video"
+    page.evaluate(
+        "(text) => fillFullscreenSubtitle(document.getElementById('subtitle-overlay'), text)", " ".join(CUES[:12])
+    )
+    _settle(page)
+    words = page.evaluate("""() => {
+        const lines = [...document.querySelectorAll('#subtitle-overlay .fs-word')].map((w) => w.getBoundingClientRect());
+        return [lines[0].top, lines[lines.length - 1].bottom];
+    }""")
+    assert words[0] < 90 and words[1] > 810, ("no line reaches past the picture, so nothing is there to be cut", words)
+    assert [page.screenshot(clip=clip) for clip in margins] == empty
+
+
 # --- The size line: the talk's tallest block, shown while the band is sized ---
 
 
@@ -726,7 +747,7 @@ def _size_line(page):
                 width: r && r.width, bottom: r && r.bottom,
                 font: parseFloat(cs.fontSize),
                 padTop: parseFloat(cs.paddingTop), padBottom: parseFloat(cs.paddingBottom),
-                overlayBg: cs.backgroundImage,
+                backdrop: getComputedStyle(ov, '::before').content !== 'none',
                 maxH: document.querySelector('.player-container').style.getPropertyValue('--fs-max-h'),
             };
         }"""
@@ -769,12 +790,12 @@ def test_a_press_shows_the_size_line_at_the_talks_tallest_block_across_the_video
     _settle(page)
     after = _size_line(page)
     assert held["sizing"] == "1" and held["display"] != "none"
-    assert held["overlayBg"] == "none", "the two gradients must not stack"
+    assert not held["backdrop"], "the two gradients must not stack"
     assert held["left"] == pytest.approx(s["band"]["left"], abs=0.6)
     assert held["width"] == pytest.approx(s["band"]["width"], abs=0.6)
     assert held["height"] == pytest.approx(natural, abs=1.5)
     assert after["sizing"] is None and after["display"] == "none"
-    assert "gradient" in after["overlayBg"]
+    assert after["backdrop"]
 
 
 def test_the_size_line_follows_the_hand_and_jumps_on_a_rewrap(page):

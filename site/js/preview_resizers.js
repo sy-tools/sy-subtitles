@@ -279,11 +279,15 @@ function createPreviewResizers(deps) {
     if (!el || !overlay || !view) return;
     const { videoBox, BURN_GEOMETRY, fsScaleBand, fsBandLines, fsScaleForDrag } = fsDragLib();
     const container = overlay.parentNode;
-    // The band's height changes with every cue and eases between them; the
-    // handle's CSS rides this property rather than guess at either.
+    // The band's height changes with every cue; its backdrop and the handle
+    // ride this property. The border box: a video that only grows taller moves
+    // the paddings and leaves the content as it was.
     new win.ResizeObserver(() => {
+      // The backdrop eases to a new cue's height alone, which the render loop
+      // has written by now; an easing under way is not stopped by this.
+      overlay.classList.remove('fs-eases');
       container.style.setProperty('--fs-band-h', overlay.offsetHeight + 'px');
-    }).observe(overlay);
+    }).observe(overlay, { box: 'border-box' });
     // The drag writes the embedded value without the embedded layout's
     // limit, which only that layout can measure. Leaving fullscreen
     // re-applies it — a native exit resizes the window and gets there anyway,
