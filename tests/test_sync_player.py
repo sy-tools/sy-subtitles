@@ -338,6 +338,21 @@ class TestClickToSeek:
         assert before == after
 
 
+@pytest.mark.parametrize("page", ["youtube"], indirect=True)
+def test_a_row_clicked_with_the_video_paused_is_marked_and_the_arrows_go_on_from_it(server, page):  # noqa: F811
+    _goto_review_srt(page, server)
+    page.click("#btn-sync-player")
+    page.wait_for_selector("#mock-player", state="visible", timeout=RENDER_WAIT_MS)
+    page.evaluate("window._vimeoPlayer.play()")
+    _set_time(page, 1)
+    page.evaluate("window._vimeoPlayer.pause()")
+
+    page.click(".cell.uk[data-ms-start='6000'] .cell-label")
+    page.wait_for_selector(".cell.uk.current[data-ms-start='6000']", timeout=5000)
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("() => window._vimeoPlayer._currentTime === 11", timeout=5000)
+
+
 @pytest.mark.parametrize("page", PROVIDERS, indirect=True)
 class TestFollowSmartPause:
     def test_focus_cell_pauses_follow_and_player(self, server, page):  # noqa: F811
