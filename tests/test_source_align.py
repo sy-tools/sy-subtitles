@@ -1,5 +1,9 @@
 """Placing transcript paragraphs on a timeline of spoken words."""
 
+import time
+
+import pytest
+
 from tests.test_source_check import paragraphs
 from tools.source_align import Spotted, Timeline, drop_islands, locate, out_of_order, spot, tokens, uncovered
 
@@ -156,3 +160,16 @@ def test_spot_tells_how_long_the_longest_shared_stretch_is():
 def test_spot_does_not_find_a_passage_that_is_not_there():
     texts = paragraphs(10)
     assert spot(tokens(texts[9]), timeline_of(texts[:9]).words) is None
+
+
+@pytest.mark.parametrize("piece", ["<", "<i ", "{\\", "{\\an8"])
+def test_unclosed_markup_takes_no_longer_than_its_length(piece):
+    """EN captions reach this unread by a person, and every source check reads every talk."""
+    text = piece * (400_000 // len(piece))
+    started = time.perf_counter()
+    tokens(text)
+    assert time.perf_counter() - started < 5
+
+
+def test_markup_is_still_not_read_as_words():
+    assert tokens("<i>So</i> {\\an8}you <c.yellow>see</c>") == ["so", "you", "see"]

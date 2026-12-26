@@ -14,7 +14,8 @@ var SOURCE_ACCEPT_KINDS = ['not_in_video', 'not_in_transcript', 'not_in_subtitle
 // tools/source_check.py MIN_DECLARED_WORDS.
 var SOURCE_ACCEPT_MIN_WORDS = 3;
 
-var _MARKUP = /<[^>]*>|\{\\[^}]*\}/g;
+// The twin of _MARKUP in tools/source_align.py.
+var _MARKUP = /<[^<>]*>|\{\\[^{}]*\}/g;
 var _WORD = /(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:[\p{L}\p{N}]\p{M}*)+)*/gu;
 
 // tools/source_align.py tokens: a declaration names fewer than three words

@@ -38,6 +38,15 @@ function declared(text, over) {
 }
 
 describe('sourceTokens', () => {
+  it('reads unclosed markup in time that grows with its length alone', () => {
+    // the twin of the pattern in tools/source_align.py, over the same captions
+    for (const piece of ['<', '<i ', '{\\', '{\\an8']) {
+      const started = Date.now();
+      sourceTokens(piece.repeat(Math.floor(400000 / piece.length)));
+      assert.ok(Date.now() - started < 5000, piece);
+    }
+  });
+
   it('counts_words_as_the_checker_does', () => {
     assert.deepStrictEqual(sourceTokens('It’s <i>Shri</i> Mataji, 12-07-1986!'), ["it's", 'shri', 'mataji', '12', '07', '1986']);
     assert.deepStrictEqual(sourceTokens('Шрі Матаджі\u0301'), ['шрі', 'матаджі']);
