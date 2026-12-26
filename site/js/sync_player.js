@@ -22,6 +22,8 @@
 //     a silence those of the last words it said.
 //   wordStartMs(event) — for a click on an EN cell, when to play from to hear the
 //     word clicked, or null for a click on no word.
+//   changed() — told each time the bar opens or closes, and each time the player
+//     tells where it is or how long the recording is.
 //   t(key) — the i18n message for a key.
 //   showToast(message) — takes that message.
 //   createVideoPlayer(iframe, source), attachPoster(container, player, source,
@@ -84,7 +86,7 @@ function createSyncPlayer(deps) {
   function freshState(talkId, videoSlug) {
     return {
       open: false, followPaused: false,
-      lastTime: 0, currentIdx: null, currentEnIdx: null,
+      lastTime: 0, lengthMs: null, currentIdx: null, currentEnIdx: null,
       player: null, isAutoScrolling: false, isResizing: false, layoutsUntold: 0,
       toldScrollY: win.scrollY,
       // When the viewer last asked for Follow: by play, a seek, Enter after a
@@ -252,6 +254,7 @@ function createSyncPlayer(deps) {
     doc.documentElement.style.removeProperty('--sync-player-h');
     state = null;
     if (btnSync) btnSync.style.display = 'none';
+    deps.changed();
   }
 
   function onResizeStart(e) {
@@ -387,7 +390,14 @@ function createSyncPlayer(deps) {
       p.on('timeupdate', function(data) {
         if (!state || state.player !== p) return;
         onTimeUpdate(data);
+        deps.changed();
       });
+      p.on('durationchange', function(data) { learnLength(p, data.duration); });
+      // The length known before the media loads is in whole seconds and can run
+      // past its end, so it never takes the place of the media's own.
+      p.getDuration().then(function(sec) {
+        if (state && state.lengthMs === null) learnLength(p, sec);
+      }).catch(function() {});
       p.on('play', function(data) {
         if (!state || state.player !== p || !state.open || state.wordHold) return;
         resumeFollow(data && data.waitedMs);
@@ -411,11 +421,18 @@ function createSyncPlayer(deps) {
     }
   }
 
+  function learnLength(p, sec) {
+    if (!state || state.player !== p || !(sec > 0)) return;
+    state.lengthMs = Math.round(sec * 1000);
+    deps.changed();
+  }
+
   function failOpen() {
     if (!state) return;
     state.open = false;
     persistNow();
     deps.showToast(t('toast.player_unavailable'));
+    deps.changed();
   }
 
   function updateToggleBtn() {
@@ -434,6 +451,7 @@ function createSyncPlayer(deps) {
     passLayoutsOwnScroll();
     updateToggleBtn();
     persistNow();
+    deps.changed();
   }
 
   // The bar's appearance moves the page (scroll anchoring), and so does a window
@@ -455,6 +473,7 @@ function createSyncPlayer(deps) {
     if (state.player) { try { state.player.pause(); } catch (_) {} }
     updateToggleBtn();
     persistNow();
+    deps.changed();
   }
 
   function pauseFollow() {
@@ -759,8 +778,7 @@ function createSyncPlayer(deps) {
   // the way it resumes a saved position, since it cannot be seeked before.
   function seek(ms) {
     if (!state) return;
-    state.lastTime = ms;
-    if (!state.player) { show(); return; }
+    if (!state.player) { state.lastTime = ms; show(); return; }
     if (!state.open) show();
     seekTo(ms);
   }
@@ -921,6 +939,7 @@ function createSyncPlayer(deps) {
     isOpen: function() { return state ? !!state.open : false; },
     currentVideoSlug: function() { return state ? state.videoSlug : null; },
     currentTimeMs: function() { return state ? state.lastTime : null; },
+    lengthMs: function() { return state ? state.lengthMs : null; },
     _binarySearchByMs: binarySearchByMs,
     _isFollowPaused: function() { return state ? state.followPaused : false; },
   };

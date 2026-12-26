@@ -259,6 +259,15 @@ describe('repaint() redraws every stamped node in the new language', () => {
     assert.strictEqual(btn.getAttribute('title'), 'Hello');
   });
 
+  it('what a slider says its value is', () => {
+    const l = i18n('uk');
+    const slider = new FakeEl();
+    l.t('a.hello').paintAttr(slider, 'aria-valuetext');
+    l.setLang('en');
+    l.repaint(new FakeRoot([slider]));
+    assert.strictEqual(slider.getAttribute('aria-valuetext'), 'Hello');
+  });
+
   it('redraws the document title set through setTitle()', () => {
     const doc = { title: '' };
     const l = i18n('uk', { document: doc });

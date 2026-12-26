@@ -115,6 +115,7 @@ function fakePage(opts = {}) {
     clientWidth: opts.containerWidth === undefined ? overlayWidth : opts.containerWidth,
   });
   const wrap = fakeEl(page, { className: 'video-wrap' });
+  const speechMap = fakeEl(page, { id: 'preview-speech-map' });
   const overlay = fakeEl(page, {
     id: 'subtitle-overlay',
     clientWidth: overlayWidth,
@@ -126,6 +127,7 @@ function fakePage(opts = {}) {
   const header = fakeEl(page, { className: 'header', offsetHeight: 48 });
   if (preview) {
     container.insertBefore(wrap, null);
+    container.insertBefore(speechMap, null);
     if (fsHandle) container.insertBefore(fsHandle, null);
     container.insertBefore(overlay, null);
     if (opts.active !== false) preview.classList.add('active');
@@ -133,7 +135,7 @@ function fakePage(opts = {}) {
   }
   page.attached.add(fresh);
   if (preview) page.attached.add(preview);
-  [wrap, overlay, fsHandle].filter(Boolean).forEach((el) => {
+  [wrap, speechMap, overlay, fsHandle].filter(Boolean).forEach((el) => {
     Object.defineProperty(el, 'nextSibling', {
       get() { const kids = el.parentNode ? el.parentNode.children : []; return kids[kids.indexOf(el) + 1] || null; },
     });
@@ -447,10 +449,10 @@ describe('maybeInstallResize', () => {
     }
   });
 
-  it('puts the player handle after the video and the subtitle handle after the overlay', () => {
+  it('puts the player handle after the video with its map, and the subtitle handle after the overlay', () => {
     const { page } = installed();
     assert.deepStrictEqual(page.container.children.map((el) => el.id || el.className),
-      ['video-wrap', 'preview-player-resize', 'subtitle-overlay', 'preview-subs-resize']);
+      ['video-wrap', 'preview-speech-map', 'preview-player-resize', 'subtitle-overlay', 'preview-subs-resize']);
   });
 
   it('builds each handle as a labelled, focusable separator', () => {
@@ -473,7 +475,7 @@ describe('maybeInstallResize', () => {
     const { page, r } = installed();
     r.maybeInstallResize();
     r.maybeInstallResize();
-    assert.strictEqual(page.container.children.length, 4);
+    assert.strictEqual(page.container.children.filter((el) => /-resize$/.test(el.id)).length, 2);
   });
 
   it('without a stored layout: default player height, auto subtitle height', () => {
