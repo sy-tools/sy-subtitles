@@ -107,5 +107,5 @@ def test_the_index_opens_from_its_cache_when_the_tree_request_is_never_answered(
     page.unroute("**/api.github.com/**")
     page.route("**/api.github.com/**", lambda route: None)
     page.reload()
-    page.wait_for_selector(".talk-item", timeout=ANSWER_BUDGET_MS)
-    page.locator("#stale-indicator").wait_for(state="visible", timeout=5000)
+    page.wait_for_selector(".talk-item")
+    page.locator("#stale-indicator").wait_for(state="visible", timeout=ANSWER_BUDGET_MS)

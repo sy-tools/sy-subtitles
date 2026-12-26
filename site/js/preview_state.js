@@ -99,10 +99,12 @@ function applyEditsToSrt(blocks, edits) {
 // True when showPreview is re-entered for the video that is already loaded
 // (e.g. a manifest refresh that re-runs route()), so the live Vimeo player and
 // its playback position can be kept instead of rebuilding the iframe.
-// `hasIframe` is the DOM check (passed in to keep this pure).
-function canReusePreviewPlayer(prev, talkId, videoSlug, hasIframe) {
+// `hasIframe` is the DOM check (passed in to keep this pure). `src` is where the
+// video is now, '' when that is not known: a talk's video can be moved.
+function canReusePreviewPlayer(prev, talkId, videoSlug, hasIframe, src) {
   return !!(prev && prev.player && hasIframe
-    && prev.talkId === talkId && prev.videoSlug === videoSlug);
+    && prev.talkId === talkId && prev.videoSlug === videoSlug
+    && (!src || prev.playerSrc === src));
 }
 
 // Playback position, in SECONDS, under its OWN key rather than inside the

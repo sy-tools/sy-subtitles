@@ -64,6 +64,11 @@ describe('canReusePreviewPlayer — keep the live player on re-entry', () => {
   it('rebuilds when the iframe is gone', () => {
     assert.strictEqual(canReusePreviewPlayer(live, 'T', 'v1', false), false);
   });
+  it('rebuilds when the video has moved to another address', () => {
+    const playing = { talkId: 'T', videoSlug: 'v1', player: {}, playerSrc: 'https://player/1' };
+    assert.strictEqual(canReusePreviewPlayer(playing, 'T', 'v1', true, 'https://player/1'), true);
+    assert.strictEqual(canReusePreviewPlayer(playing, 'T', 'v1', true, 'https://player/2'), false);
+  });
   it('rebuilds on first entry (empty/missing previous state)', () => {
     assert.strictEqual(canReusePreviewPlayer({}, 'T', 'v1', true), false);
     assert.strictEqual(canReusePreviewPlayer(null, 'T', 'v1', true), false);

@@ -167,7 +167,7 @@ def test_the_address_follows_the_mode_and_survives_reload_and_history(server, pa
 def test_a_findings_link_for_a_talk_without_a_record_opens_the_transcript(server, page):  # noqa: F811
     _wire(page, index={"updated_at": "2026-11-29T00:00:00Z", "talks": {}})
     goto_spa(page, server, "#/")
-    page.wait_for_function("() => sourceCheckIndex !== null", timeout=WAIT_MS)
+    page.evaluate("() => loadSourceCheck()")
     page.evaluate(f"location.hash = '#/review/{TALK}/findings'")
     page.wait_for_selector(".cell.en", timeout=WAIT_MS)
     assert _mode(page) == "transcript"
@@ -308,7 +308,7 @@ def test_findings_remembered_long_ago_do_not_open_the_screen(server, page):  # n
     _wire(page)
     goto_spa(page, server, "#/")
     page.evaluate(f"localStorage.setItem('sy_review_mode_{TALK}', '{{\"mode\":\"findings\"}}')")
-    page.wait_for_function("() => sourceCheckIndex !== null", timeout=WAIT_MS)
+    page.evaluate("() => loadSourceCheck()")
 
     page.evaluate(f"location.hash = '#/review/{TALK}'")
 
