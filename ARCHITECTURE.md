@@ -607,12 +607,13 @@ closed before the next one opens. An unchanged list opens nothing.
 
 ### deploy-pages.yml
 Deploys `site/` to GitHub Pages on changes under `site/`, and on the talk
-files a share link's page is written from (see "Share links"). The visitors'
-talk list and the names the search knows a talk by (`tools/visitor_list.py`)
-are written at each deploy too, but a change of a transcript alone starts none:
-the list, for the few who read it from there, and the names, for everyone, are
-as old as the last deploy. A new translation brings its subtitles along, which
-do start one, and its title and place hardly ever change after that.
+files a share link's page is written from (see "Share links"). The talk list a
+first visit opens on and the names the search knows a talk by
+(`tools/visitor_list.py`) are written at each deploy too, but a change of a
+transcript alone starts none: both are as old as the last deploy. GitHub's
+answer brings the list up to date behind the screen. The names have no such
+second source, but a new translation brings its subtitles along, which do start
+a deploy, and its title and place hardly ever change after that.
 What changes per deploy (date, commit, shell version, gate hash) is written
 into `index.html`'s `<meta name="sy-*">` tags, never into a script: the page is
 fetched afresh at every visit, while a script, a stylesheet or a font is named
@@ -876,16 +877,16 @@ Data sources (zero backend):
 - GitHub Trees API → talk discovery (1 API call, cached with ETag)
 - `raw.githubusercontent.com` → meta.yaml (GraphQL for a signed-in session),
   SRT, transcripts
-- `repo/` beside the page, written by the deploy (`tools/visitor_list.py`) → a
-  first visit without a sign-in, whose address gets 60 answers an hour from the
-  API, and any visit the API does not serve. `metas.json` is every `meta.yaml`
-  under its git blob sha: one request in place of one per talk, and a copy older
-  than the tree can lack a talk but not give a wrong one. `tree.json` is the
-  talks' tree at the deploy's commit, read, with `metas.json` for its titles,
-  only when the API gives none (refused, out of reach) and the browser keeps no
-  list newer than the deploy. The page marks that list as it marks a cached one,
-  but never keeps it: where the API is never reached, it would stay the one of
-  the first visit's deploy. `talks.json` is read by every visit, once its list
+- `repo/` beside the page, written by the deploy (`tools/visitor_list.py`).
+  `list.json` is the talk list of the deploy's commit, built by the page's own
+  code under node (`tools/talk_list.js`), so there is no second builder to keep
+  in step. It is for a visit that keeps no list, and for one the API does not
+  serve (it answers an address 60 times an hour without a sign-in) whose kept
+  list is older than the deploy. In GitHub's own list a talk is taken over from
+  it only while its `meta.yaml` has the same blob sha, so an old copy can lack a
+  talk but not give a wrong one. The page marks it as it marks a kept one but
+  never keeps it: where the API is never reached, it would stay the list of the
+  first visit's deploy. `talks.json` is read by every visit, once its list
   is on screen: what the search finds a talk by besides its card, the Ukrainian
   title and place that only the transcript's header has and the English place.
 - `review-status.json` on the `state` branch → review badges (a raw read, no
@@ -910,6 +911,19 @@ anything that may have changed the picture: a position found to have moved, a
 start or a seek the player tells of, a press, a key, typing, a drag, the
 window's size, subtitles or a font that land. That list need not be complete: a
 change it misses is drawn a quarter of a second late, not never.
+
+### What a first visit opens on
+
+The deploy's list, with GitHub asked behind it as behind a kept one (below).
+Two answers have to come before there is a list to draw, `list.json` and the
+statuses, and `app.js`, which draws it, is the last script of the page. So
+`site/js/early_reads.js`, one of the first, asks for both while the rest are
+still on their way, and `app.js` takes the answers over. The statuses come from
+another host, and the page opens that connection before anything else. The
+loading mark waits a moment longer than the statuses usually take
+(`site/js/boot_loader.js`): once up it has to stay for a while, or it would only
+flash, so a mark shown for a wait that is nearly over makes it several times as
+long.
 
 ### What a later visit opens on
 

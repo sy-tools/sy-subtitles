@@ -414,11 +414,11 @@ that live nowhere else.
   stylesheet and scripts a browser cached before the deploy. Per file, not per
   deploy, so that a browser downloads only what a deploy changed. It is the last
   step to touch the site: a file changed after it is not the one its name says.
-- `visitor_list` — what a visit without a sign-in needs for the talk list,
-  written into the site at deploy: every `meta.yaml` in one file, each under
-  git's own sha, and the tree for when GitHub's API refuses (it answers an
-  address 60 times an hour). Also the names the list's search finds a talk by
-  besides its card.
+- `visitor_list` — the talk list, written into the site at deploy: what a first
+  visit opens on while GitHub is still to answer, and any visit when its API
+  refuses (it answers an address 60 times an hour). Built by the page's own code
+  under node, never by a second builder in Python. Also the names the list's
+  search finds a talk by besides its card.
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.

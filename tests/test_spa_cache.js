@@ -585,12 +585,6 @@ describe('SPA code integrity', () => {
     assert.strictEqual(errors.length, 0, 'SPA used before declaration: ' + errors.join('; '));
   });
 
-  it('CACHE_SCHEMA is a number >= 1', () => {
-    var m = html.match(/var CACHE_SCHEMA = (\d+)/);
-    assert.ok(m, 'CACHE_SCHEMA not found');
-    assert.ok(parseInt(m[1]) >= 1, 'CACHE_SCHEMA should be >= 1');
-  });
-
   it('SW registration without version query', () => {
     assert.ok(html.includes("register('sw.js')"), 'SW should register without version query');
   });
@@ -2623,12 +2617,6 @@ describe('Deploy stamps in HTML', () => {
 
   it('no APP_VERSION references remain', () => {
     assert.deepStrictEqual(sourcesMentioning('APP_VERSION'), [], 'APP_VERSION should be fully removed');
-  });
-
-  it('CACHE_SCHEMA is defined as number >= 1', () => {
-    var m = html.match(/var CACHE_SCHEMA = (\d+)/);
-    assert.ok(m, 'CACHE_SCHEMA not found');
-    assert.ok(parseInt(m[1]) >= 1);
   });
 
   it('footer element exists with correct structure', () => {

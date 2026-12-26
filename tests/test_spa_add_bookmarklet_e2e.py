@@ -161,18 +161,18 @@ def test_a_form_any_other_link_opened_asks_first_and_shows_what_it_brings(contex
 def test_a_link_followed_in_the_bookmarks_tab_still_asks_when_the_page_is_loaded_again(context, again):
     app = _press_bookmark_on(context, TALK_URL)
     app.wait_for_selector("#add-form", state="visible")
+    link = _link(t="Another talk")
     # Not goto: Chromium takes the referrer away from an address that is typed.
-    app.evaluate("(link) => { location.hash = new URL(link).hash; }", _link(t="Another talk"))
-    # Leave only once the form shows this talk: on Back, Chromium fills a form's
-    # fields as they stood when the page was left.
-    app.wait_for_function("() => document.getElementById('add-title').value === 'Another talk'")
+    app.evaluate("(link) => { location.hash = new URL(link).hash; }", link)
     if again == "reload":
         app.reload()
     else:
         app.goto(OTHER_URL)
         app.go_back()
     _ready_to_submit(app)
-    assert app.input_value("#add-title") == "Another talk"
+    # Not the form's title: on Back, Chromium fills a form with what it last heard of its
+    # fields, and it hears of a change up to a second late.
+    assert app.url == link
     assert urlparse(app.evaluate("document.referrer")).hostname == "www.amruta.org"
     app.click("#add-submit")
     app.locator(".sy-modal").wait_for(state="visible")
