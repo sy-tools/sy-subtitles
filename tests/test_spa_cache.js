@@ -1475,6 +1475,18 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
       'the real fill is loaded before the block is drawn by it');
   });
 
+  it('styleguide shows the speech map, drawn by its own module, and the switch it is under', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    ['id="speech-map"', 'class="speech-map"', '>Experimental features<']
+      .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+    var drawn = guide.indexOf('SpeechMap.create(');
+    assert.ok(drawn !== -1, 'the example is drawn by js/speech_map.js');
+    ['js/preview_srt_parser.js', 'js/clip_time.js', 'js/speech_map.js'].forEach(function (src) {
+      var loaded = guide.indexOf('<script src="' + src + '"></script>');
+      assert.ok(loaded !== -1 && loaded < drawn, src + ' is loaded before the example needs it');
+    });
+  });
+
   it('the styleguide loads each script once', () => {
     var guide = fs.readFileSync('site/styleguide.html', 'utf8');
     var srcs = Array.from(guide.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), function (m) { return m[1]; });
@@ -2265,7 +2277,7 @@ describe('i18n: data-i18n coverage in HTML', () => {
     // past it with a literal getItem('sy_theme'), which is how a menu and the
     // rest of the app drift into reading different things. This is the negative
     // half: the keys must not appear anywhere else.
-    var owned = ['sy_lang', 'sy_theme', 'sy_expert_mode'];
+    var owned = ['sy_lang', 'sy_theme', 'sy_expert_mode', 'sy_experiments'];
     var strays = [];
     owned.forEach(function(key) {
       sourcesMentioning(key, ['js/preferences.js']).forEach(function(name) { strays.push(name + ' (' + key + ')'); });
