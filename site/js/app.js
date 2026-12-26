@@ -473,8 +473,13 @@ function loadSubtitleLang(lang) {
   if (!s) return Promise.resolve(false);
   var sha = srtShaOf(s.talk, s.videoSlug, lang);
   var url = rawPin('talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt', sha);
-  // By the time it comes, a newer list may have named another file.
-  function isWanted() { return s === previewState && srtShaOf(s.talk, s.videoSlug, lang) === sha; }
+  var read = s.lastRead = (s.lastRead || 0) + 1;
+  // By the time it comes, a newer list may have named another file, or a
+  // language picked since may be on screen. One only asked for since says
+  // nothing: it may never come.
+  function isWanted() {
+    return s === previewState && srtShaOf(s.talk, s.videoSlug, lang) === sha && read > (s.shownRead || 0);
+  }
   return fetchRepoRead(url)
     .then(function(r) {
       if (!r.ok) throw new Error('SRT fetch failed: HTTP ' + r.status);
@@ -487,6 +492,7 @@ function loadSubtitleLang(lang) {
       // and overlay would silently mix the new srtLang with stale blocks.
       s.subtitles = parseSRT(text);
       s.srtLang = lang;
+      s.shownRead = read;
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
       // The block's layout is not the SRT's: a fault there must not read as
@@ -6498,9 +6504,12 @@ function syncRevertSoon() { if (editSync) editSync.flushSoon(); }
 // A real SRT edit was made — nudge the edit engine (15s typing debounce). Kept
 // separate from savePreviewState so marker changes / mode switches don't dirty
 // the edit engine (see savePreviewState).
+var _askAgainTimer = null;
 function editNotify() {
-  // The list may have failed to come, and nothing is sent without it.
-  if (isOnKeptList()) ensureManifest().catch(function() {});
+  // The list may have failed to come, and nothing is sent without it. Asked for
+  // again once the typing pauses, not at every key: it is the whole tree.
+  clearTimeout(_askAgainTimer);
+  if (isOnKeptList()) _askAgainTimer = setTimeout(function() { ensureManifest().catch(function() {}); }, 1000);
   if (editSync) editSync.notifyEdit();
 }
 // Storage changed with no edit behind it (landed edits were retired). Not

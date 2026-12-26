@@ -416,6 +416,24 @@ def test_a_language_that_fails_to_load_leaves_the_one_still_loading(server, page
     assert page.evaluate("previewState.srtLang") == "uk"
 
 
+def test_a_language_that_comes_late_does_not_replace_the_one_picked_since(server, page, github):  # noqa: F811
+    github.tree = [*TREE, {"path": SRT.replace("uk.srt", "en.srt"), "type": "blob", "sha": "8" * 40}]
+    late = []
+    page.route(f"**/{SRT}*", lambda route: late.append(route))
+    english = SAMPLE_SRT.replace("Перший субтитр", "First")
+    page.route("**/final/en.srt*", lambda route: route.fulfill(content_type="text/plain", body=english))
+    with page.expect_request(f"**/{SRT}*"):
+        page.goto(f"{server}/index.html{PREVIEW}")
+    page.evaluate("SPA.switchSubLang('en')")
+    page.wait_for_function("() => previewState.subtitles.length")
+
+    late[0].fulfill(content_type="text/plain", body=SAMPLE_SRT)
+    page.evaluate("() => previewState.subtitlesRead")
+
+    # An edit is sent as the language of the blocks, to the one picked.
+    assert page.evaluate("[previewState.srtLang, previewState.subtitles[0].text]") == ["en", "First"]
+
+
 def test_a_preview_stays_open_when_github_garbles_the_list(server, page, github):  # noqa: F811
     _first_visit(page, server)
     github.garbles = True
@@ -649,6 +667,25 @@ def test_a_kept_edit_changed_after_a_garbled_list_asks_for_it_again(server, page
         page.locator(".edit-item .edited").press_sequentially("!")
 
     page.wait_for_function("() => isConfirmed(manifest) && editSync")
+
+
+def test_typing_on_does_not_ask_for_a_garbled_list_at_every_key(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    _keep_edit(page, "Моя правка")
+    github.garbles = True
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    _wait_until_told_the_list_failed(page)
+    page.clock.install()
+    page.clock.pause_at(page.evaluate("Date.now()"))
+    github.read.clear()
+
+    page.locator(".edit-item .edited").press_sequentially("ще два слова")
+    page.evaluate("() => fetch('version.json').catch(() => null)")  # a request asked for since is heard of by now
+    assert not [url for url in github.read if "/git/trees/" in url]
+
+    with page.expect_request("**/git/trees/**"):
+        page.clock.run_for(2000)
 
 
 def test_a_file_copied_early_is_the_file_of_today(server, page, github):  # noqa: F811
