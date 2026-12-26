@@ -132,6 +132,12 @@ def _open_review(page, server):  # noqa: F811
     return asked
 
 
+def _open_the_video(page):  # noqa: F811
+    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
+    _drawn(page, REVIEW)
+    page.wait_for_function("() => window._vimeoPlayer")  # its script can come after the map is drawn
+
+
 def _inked(page, where):  # noqa: F811
     """A function of a moment and a row: is the map drawn on there?"""
     shot = Image.open(io.BytesIO(page.locator(where).screenshot())).convert("RGB")
@@ -327,8 +333,7 @@ def test_the_arrows_step_the_player_once_and_space_still_plays(server, page):  #
 
 def test_a_press_leaves_the_page_its_keys(server, page):  # noqa: F811
     _open_review(page, server)
-    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
-    _drawn(page, REVIEW)
+    _open_the_video(page)
     page.evaluate("document.body.style.paddingBottom = '3000px'")
     _note_what_the_player_is_asked(page)
     page.mouse.click(*_press_at(page, REVIEW, 1800))
@@ -519,8 +524,7 @@ def test_the_map_of_another_video_is_its_own(server, page):  # noqa: F811
 def test_the_review_s_video_has_the_map_too(server, page):  # noqa: F811
     asked = _open_review(page, server)
     assert page.locator(REVIEW).is_hidden() and asked == [], "no video is open yet"
-    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
-    _drawn(page, REVIEW)
+    _open_the_video(page)
     assert len(asked) == 1, "the words of the review and the map are one file"
     inked = _inked(page, REVIEW)
     assert inked(300, SPEECH_ROW) and inked(3000, SPEECH_ROW) and not inked(1500, SPEECH_ROW)
@@ -537,8 +541,7 @@ def test_the_review_s_video_has_the_map_too(server, page):  # noqa: F811
 
 def test_a_press_on_the_review_s_map_takes_its_player_there(server, page):  # noqa: F811
     _open_review(page, server)
-    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
-    _drawn(page, REVIEW)
+    _open_the_video(page)
     page.evaluate("_vimeoPlayer._setMediaDuration(4800)")
     assert page.locator(REVIEW).get_attribute("aria-valuemax") == "4800", "past the end of the speech"
     _note_what_the_player_is_asked(page)
@@ -552,8 +555,7 @@ def test_a_press_on_the_review_s_map_takes_its_player_there(server, page):  # no
 
 def test_the_review_s_playhead_goes_with_its_player_and_waits_where_it_was_sent(server, page):  # noqa: F811
     _open_review(page, server)
-    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
-    _drawn(page, REVIEW)
+    _open_the_video(page)
     page.evaluate("_vimeoPlayer._setTime(900)")
     assert _head_at(page, REVIEW) == pytest.approx(900, abs=5)
 
@@ -621,8 +623,7 @@ def test_the_review_s_map_goes_where_the_subtitles_cannot_be_had(server, page): 
 
 def test_the_switch_works_with_the_review_open(server, page):  # noqa: F811
     _open_review(page, server)
-    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
-    _drawn(page, REVIEW)
+    _open_the_video(page)
     page.click("#prefs-btn")
     page.click(SWITCH)
     assert page.locator(REVIEW).is_hidden()
@@ -633,8 +634,7 @@ def test_the_switch_works_with_the_review_open(server, page):  # noqa: F811
 def test_the_map_speaks_the_page_s_language(server, page):  # noqa: F811
     page.add_init_script("localStorage.setItem('sy_lang', 'uk');")
     _open_review(page, server)
-    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
-    _drawn(page, REVIEW)
+    _open_the_video(page)
     drawn = page.locator(REVIEW)
     assert drawn.get_attribute("aria-label") == "Карта мовлення"
     assert drawn.get_attribute("aria-valuetext") == "00:00 з 1:00:00"
