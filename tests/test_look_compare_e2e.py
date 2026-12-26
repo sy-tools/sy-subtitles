@@ -208,13 +208,19 @@ def test_a_select_looks_the_same_whenever_its_font_comes(browser, content):
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_fullscreen_does_not_fade_while_it_is_looked_at(browser, content, size):
     fullscreen = next(screen for screen in look_screens.SCREENS if screen.name == "fullscreen")
+    # Asked of the page: on a slow machine WebKit draws up to a second behind it,
+    # and a picture taken at once lacks what is there.
+    opacities = """() => [...document.querySelectorAll('*')].flatMap((el) =>
+        [null, '::before', '::after'].map((part) => getComputedStyle(el, part).opacity))"""
     with (
         look_compare.served(SITE) as base,
-        look_compare.opened(browser, look_compare.GitHub(content), base, fullscreen, size, "light") as shots,
+        look_compare.opened(browser, look_compare.GitHub(content), base, fullscreen, size, "light"),
     ):
-        at_once = shots["fullscreen"]()
+        # The last one: a test that broke may have left its own open.
+        page = browser.contexts[-1].pages[0]
+        at_once = page.evaluate(opacities)
         time.sleep(4)
-        assert look_compare.difference(at_once, shots["fullscreen"]()) is None
+        assert page.evaluate(opacities) == at_once
 
 
 def test_a_screen_that_never_comes_to_rest_is_given_up(browser, content):
