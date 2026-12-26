@@ -522,6 +522,17 @@ def test_a_talk_of_no_known_length_says_nothing_of_it(server, page):  # noqa: F8
     assert page.locator(".talk-length").inner_text() == ""
 
 
+@pytest.mark.skipif(E2E_BROWSER != "chromium", reason="only Chromium tells what it gives a screen reader")
+def test_a_screen_reader_does_not_stop_at_a_line_with_nothing_in_it(server, page):  # noqa: F811
+    _deployed(page, NAMED)
+    _answered(page)
+    _open_list_and_details(page, server)
+    parts = page.context.new_cdp_session(page).send("Accessibility.getFullAXTree")["nodes"]
+    read = [part["name"]["value"] for part in parts if not part["ignored"] and part["role"]["value"] == "StaticText"]
+    assert "2001-01-01" in read
+    assert "\u200b" not in read
+
+
 EXPERT = "localStorage.setItem('sy_expert_mode', '1'); localStorage.setItem('sy_filter_expert', 'all');"
 LENGTHS = {**DEPLOYED, "talks.json": {TALK: {"minutes": 203}, "2002-01-01_No-Uk": {"minutes": 6}}}
 
@@ -538,7 +549,7 @@ def test_every_card_says_the_length_of_its_own_talk(server, page):  # noqa: F811
 
 
 def room_of_the_length(pg, card):
-    """{width: [px the card grows by for the length, what the length touches]}, where it is not [0, []].
+    """{width: [px the card grows by for the length, what does not end above it]}, where it is not [0, []].
 
     A focused button is as large as the ring around it.
     """
@@ -548,21 +559,15 @@ def room_of_the_length(pg, card):
         pg.set_viewport_size({"width": width, "height": 900})
         room = card.evaluate(
             """(card) => {
-                const box = (el) => {
-                    const { left, right, top, bottom } = el.getBoundingClientRect();
-                    return [left, right, top, bottom].map(Math.round);
-                };
-                const length = card.querySelector('.talk-length'), [left, right, top, bottom] = box(length);
+                const length = card.querySelector('.talk-length'), top = Math.round(length.getBoundingClientRect().top);
                 const all = [...card.querySelectorAll('.talk-date > *, .talk-title, a, button, .op-waiting, .pipe-detail')];
-                const touched = all.filter((el) => {
-                    const [l, r, t, b] = box(el), ring = el.matches('a, button') ? 4 : 0;
-                    return l - ring < right && left < r + ring && t - ring < bottom && top < b + ring;
-                });
+                const lower = all.filter((el) =>
+                    Math.round(el.getBoundingClientRect().bottom) + (el.matches('a, button') ? 4 : 0) > top);
                 const height = () => card.getBoundingClientRect().height, tall = height(), said = length.textContent;
                 length.textContent = '';
                 const grown = Math.round(tall - height());
                 length.textContent = said;
-                return [grown, touched.map((el) => el.className)];
+                return [grown, lower.map((el) => el.className)];
             }"""
         )
         if room != [0, []]:

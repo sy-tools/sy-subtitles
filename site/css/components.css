@@ -241,7 +241,7 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 /* It comes when the list is on screen already, and no row of the card has room
    for it on every phone: a line of its own stands ready under them all. */
 .talk-length { font-family: var(--f-mono); font-size: var(--text-sm); line-height: 1; text-align: right; color: var(--fg5); }
-.talk-length::before { content: "\200b"; }
+.talk-length::before { content: "\200b"; visibility: hidden; }
 .talk-videos { display: flex; gap: 6px; flex-wrap: wrap; }
 .talk-videos a { font-size: 12px; color: var(--fg5); background: var(--bg3); padding: 2px 8px; border-radius: 4px; text-decoration: none; }
 .talk-videos a:hover { color: var(--link); background: var(--stat-active-bg); }

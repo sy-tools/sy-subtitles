@@ -205,6 +205,11 @@ def test_a_subtitle_left_on_the_screen_is_a_pause_after_its_first_minute(repo):
     assert _minutes(repo, ONE_VIDEO, Tape={"final_uk": cues}) == 7 + 1 + 10 + 13
 
 
+def test_each_of_many_left_on_the_screen_is_a_minute(repo):
+    cues = [(f"{hour:02}:{minute}0:00", f"{hour:02}:{minute}4:00") for hour in range(5) for minute in range(4)]
+    assert _minutes(repo, ONE_VIDEO, Tape={"final_uk": cues}) == 20
+
+
 def test_the_order_of_the_subtitles_and_their_overlaps_change_nothing(repo):
     cues = [
         *_speech("01:00:00", "01:10:00"),
