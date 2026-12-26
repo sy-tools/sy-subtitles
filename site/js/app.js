@@ -464,6 +464,9 @@ window.addEventListener('hashchange', function() {
   }
 });
 
+// What a screen holds in place of the subtitles it asked for and could not get.
+var LOST_SUBTITLES = Object.freeze([]);
+
 // A cue of the open preview, with the correction made to it here.
 function previewCueText(i) {
   var edits = (previewState.edits && previewState.edits[previewState.srtLang || 'uk']) || {};
@@ -506,7 +509,7 @@ function loadSubtitleLang(lang) {
       // and must not inherit this message's key.
       document.getElementById('subtitle-overlay').innerHTML =
         (isOfflineError(err, navigator.onLine) ? t('error.offline_content') : t('error.srt')).html();
-      if (s === previewState && !s.subtitles.length) previewMap.giveUp();
+      if (!s.subtitles.length) s.subtitles = LOST_SUBTITLES;
       return false;
     });
 }
@@ -5574,7 +5577,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     clearReviewContent();
-    reviewMap.giveUp();
+    reviewState.ukBlocks = LOST_SUBTITLES;
+    refreshReviewMap();
     (isOfflineError(err, navigator.onLine)
       ? t('error.offline_content') : t('review.srt_load_error', { err: String(err) })).paint(statusEl);
     statusEl.classList.add('status-error');
@@ -9046,10 +9050,12 @@ SPA.toggleExpert = function() {
 };
 
 // === Speech map (js/speech_map.js), an experimental feature ===
-// The recording a map is of, or '' where whisper heard none: a viewer's page has
-// no talk, and the review on its findings no video of its own.
-function mapped(talk, videoSlug) {
-  return talk && talk._whisperSlugs.indexOf(videoSlug) !== -1 ? talk.id + '/' + videoSlug : '';
+// The recording a map is of, or '' for none. A viewer's page has no talk, and the
+// review on its findings no video of its own. Where the subtitles could not be
+// had, a strip left waiting for them would read as a recording nobody speaks in.
+function mapped(talk, videoSlug, subtitles) {
+  var isDrawable = talk && subtitles !== LOST_SUBTITLES && talk._whisperSlugs.indexOf(videoSlug) !== -1;
+  return isDrawable ? talk.id + '/' + videoSlug : '';
 }
 
 // Where the transcript's paragraphs are in a recording, by its subtitles.
@@ -9068,7 +9074,7 @@ var previewMap = SpeechMap.create({
     var s = previewState;
     // The player outlives its screen, for a return to the same video.
     var isOnScreen = document.getElementById('view-preview').classList.contains('active');
-    return experimentsOn() && isOnScreen && s.player ? mapped(s.talk, s.videoSlug) : '';
+    return experimentsOn() && isOnScreen && s.player ? mapped(s.talk, s.videoSlug, s.subtitles) : '';
   },
   heard: function() { return readWhisper(previewState.talk, previewState.videoSlug); },
   cues: function() {
@@ -9091,7 +9097,7 @@ var reviewMap = SpeechMap.create({
   window: window,
   t: t,
   recording: function() {
-    return experimentsOn() && SyncPlayer.isOpen() ? mapped(reviewState.talk, reviewState.videoSlug) : '';
+    return experimentsOn() && SyncPlayer.isOpen() ? mapped(reviewState.talk, reviewState.videoSlug, reviewCues()) : '';
   },
   heard: function() { return readWhisper(reviewState.talk, reviewState.videoSlug); },
   cues: reviewCues,

@@ -456,7 +456,7 @@ def test_the_subtitles_of_another_language_are_drawn_at_once_with_their_paragrap
     assert page.locator(f"{PREVIEW} .speech-map__cue").inner_text() == "The only paragraph."
 
 
-def test_the_map_goes_where_the_subtitles_cannot_be_had_and_is_back_with_others(server, page):  # noqa: F811
+def test_the_map_goes_where_the_subtitles_cannot_be_had_and_is_back_only_with_others(server, page):  # noqa: F811
     _serve_english_too(page)
     _serve_the_recording(page)
     page.route("**/raw.githubusercontent.com/**/final/uk.srt", lambda route: route.fulfill(status=503, body=""))
@@ -464,6 +464,11 @@ def test_the_map_goes_where_the_subtitles_cannot_be_had_and_is_back_with_others(
     with page.expect_console_message(lambda message: "SRT error" in message.text):
         _goto_preview_video(page, server)
     assert page.locator(PREVIEW).is_hidden(), "an empty band says that nobody speaks"
+    page.click("#prefs-btn")
+    page.click(SWITCH)
+    page.click(SWITCH)
+    assert page.locator(PREVIEW).is_hidden()
+    page.keyboard.press("Escape")
     page.select_option("#srt-lang-select", "en")
     _drawn_as(page, PREVIEW, ENGLISH)
 
@@ -539,6 +544,7 @@ def test_a_press_on_the_review_s_map_takes_its_player_there(server, page):  # no
     _note_what_the_player_is_asked(page)
     page.mouse.click(*_press_at(page, REVIEW, 2400, length=4800))
     assert _asked(page) == [pytest.approx(2400, abs=5)]
+    page.evaluate("_vimeoPlayer._setTime(2400)")
     page.focus(REVIEW)
     page.keyboard.press("PageDown")
     assert _asked(page) == [pytest.approx(2340, abs=5)]
@@ -551,6 +557,7 @@ def test_the_review_s_playhead_goes_with_its_player_and_waits_where_it_was_sent(
     page.evaluate("_vimeoPlayer._setTime(900)")
     assert _head_at(page, REVIEW) == pytest.approx(900, abs=5)
 
+    page.evaluate("() => { const now = performance.now(); performance.now = () => now; }")  # the wait has an end
     page.mouse.click(*_press_at(page, REVIEW, 2700))
     page.evaluate("_vimeoPlayer._setTime(900.25)")
     assert _head_at(page, REVIEW) == pytest.approx(2700, abs=5), "the player still tells the old time"
@@ -607,6 +614,8 @@ def test_the_review_s_map_goes_where_the_subtitles_cannot_be_had(server, page): 
     page.evaluate("(slug) => { SPA.switchReviewMode('srt', slug); SyncPlayer.show(); }", VIDEO)
     page.wait_for_selector("#review-status.status-error")
     assert page.evaluate("SyncPlayer.isOpen()")
+    assert page.locator(REVIEW).is_hidden()
+    page.evaluate("SyncPlayer.hide(); SyncPlayer.show()")
     assert page.locator(REVIEW).is_hidden()
 
 
