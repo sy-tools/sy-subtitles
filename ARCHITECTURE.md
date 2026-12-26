@@ -1081,6 +1081,32 @@ word whisper heard otherwise plays from the nearest one before it in its
 subtitle. The page stays where the reader is as long as a line of the subtitle
 being said is in sight, and then Follow takes over again.
 
+### Experimental features and the speech map
+
+A checkbox under expert mode, off by default, holds what is still being tried
+out: seen only in expert mode, and nothing under it loads or draws while it is
+off. The one feature there is the speech map (`site/js/speech_map.js`): the
+whole recording as a strip under its player, in the preview and in the review,
+with where whisper heard speech, where a subtitle is on screen and where the
+transcript's paragraphs begin.
+
+It draws what is there and marks nothing as missing. Of the 286 hours of speech
+in the corpus 18% has no subtitle, and 86% of that is a puja's singing and
+ceremony around the talk that was subtitled, so a warning would be false nearly
+wherever it stood. Speech is drawn only together with the subtitles, and a map
+whose `whisper.json` cannot be had goes away: half of it would read as a finding.
+
+Nothing is prepared for it. The page reads the same `whisper.json` the words
+above are timed by, in one request for both, 77 KB for the middling recording;
+a file of its own would have to be built and kept in step for 354 of them. A
+video without a `whisper.json` has no map.
+
+The strip holds no clock. The page calls its `refresh()` whenever something may
+have changed, up to every frame, and it draws what is new. After a seek the
+player goes on telling the old time for a while, so the playhead stays where it
+was sent until the player gets there, two seconds at most. It takes the keys a
+slider does and leaves the page its Space.
+
 ### Video tutorials
 
 The tutorials are not this repository's: `sy-tools/sy-help` holds their

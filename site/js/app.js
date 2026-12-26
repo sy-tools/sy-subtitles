@@ -464,6 +464,12 @@ window.addEventListener('hashchange', function() {
   }
 });
 
+// A cue of the open preview, with the correction made to it here.
+function previewCueText(i) {
+  var edits = (previewState.edits && previewState.edits[previewState.srtLang || 'uk']) || {};
+  return Object.prototype.hasOwnProperty.call(edits, i) ? edits[i] : previewState.subtitles[i].text;
+}
+
 function loadSubtitleLang(lang) {
   var s = previewState;
   if (!s) return Promise.resolve(false);
@@ -1262,6 +1268,8 @@ function showIndex() {
 var expertMode = readPref(localStorage, 'expert');
 // Operator mode is above expert mode and includes everything it shows.
 function expertOn() { return expertMode || operatorModeOn(); }
+var experiments = readPref(localStorage, 'experiments');
+function experimentsOn() { return experiments && expertOn(); }
 function filterKey(isExpert) { return isExpert ? 'sy_filter_expert' : 'sy_filter_normal'; }
 // The filter key of whichever chip set is on screen.
 function activeFilterKey() { return operatorModeOn() ? 'sy_filter_operator' : filterKey(expertMode); }
@@ -2444,6 +2452,7 @@ function showPreview(talkId, videoSlug, watch) {
 
   if (!watch) loadSubtitleLang(curLang).then(function(ok) {
     if (ok && stillOnSameVideo() && previewState.mode === 'edit') renderEditList();
+    previewMap.refresh();
   });
 
   // Hot-path DOM nodes: the overlay is rewritten from a requestAnimationFrame
@@ -2461,14 +2470,7 @@ function showPreview(talkId, videoSlug, watch) {
     throttlePreviewPos();
     var ms = Math.round(sec * 1000);
     var idx = findActiveSubtitleIdx(previewState.subtitles, ms);
-    var text = '';
-    if (idx !== -1) {
-      var lang = previewState.srtLang || 'uk';
-      var langEdits = (previewState.edits && previewState.edits[lang]) || {};
-      text = Object.prototype.hasOwnProperty.call(langEdits, idx)
-        ? langEdits[idx]
-        : previewState.subtitles[idx].text;
-    }
+    var text = idx === -1 ? '' : previewCueText(idx);
     // A fullscreen toggle draws anew too, not just a change of the text: a
     // height held through a gap is no measure of the other mode.
     var fs = !!(viewEl && viewEl.classList.contains('fs-mode'));
@@ -2632,6 +2634,7 @@ function showPreview(talkId, videoSlug, watch) {
                 previewState._frozen = false;
                 previewState._ended = false;
               }
+              previewMap.refresh();
             }
           }).catch(function() { pollInFlight = false; });
         }
@@ -2676,6 +2679,7 @@ function showPreview(talkId, videoSlug, watch) {
     // A re-entry into the same video lands here too, and keeps its shape.
     if (!playerSrc) setPreviewAspect(null);
   }
+  previewMap.refresh();
 }
 
 // The video's shape, on #view-preview: .video-wrap boxes the player in it, and
@@ -4871,6 +4875,7 @@ SPA.openTranscriptVideo = function(videoSlug) {
     var blocks = parseSRT(text);
     var timings = matchParagraphsToSrt(reviewState.rightParas, blocks);
     reviewState.paragraphTimings = timings;
+    reviewState.videoCues = blocks;
     reviewState.videoSlug = videoSlug;
     applyTranscriptTimings(timings);
     reviewState.spoken = { uk: spokenColumn('.cell.uk .cell-text', blocks), en: null, heard: [] };
@@ -4971,27 +4976,45 @@ function spokenColumn(selector, blocks) {
   };
 }
 
+function readTalkFile(talk, relPath, sha) {
+  return fetchRepoRead(rawPin('talks/' + talk.id + '/' + relPath, sha)).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  });
+}
+
+// What whisper heard, asked for at once by the review's words and by the map
+// under its player: one request answers both. It is not kept after that, being
+// megabytes when parsed.
+var whisperReads = {};
+function readWhisper(talk, videoSlug) {
+  var key = talk.id + '/' + videoSlug;
+  if (!whisperReads[key]) {
+    whisperReads[key] = readTalkFile(talk, videoSlug + '/source/whisper.json', talk._whisperSha[videoSlug]).then(JSON.parse);
+    var forget = function() { delete whisperReads[key]; };
+    whisperReads[key].then(forget, forget);
+  }
+  return whisperReads[key];
+}
+
 // Nothing waits for these. Without the subtitles the left column goes unmarked
 // and a click on it goes to its paragraph; without what whisper heard, a word
 // plays from the start of its subtitle.
 function loadSpokenSource(talk, videoSlug, loadToken) {
   var lang = reviewState.leftLang;
   if (!hasReviewSourceSrt(talk, videoSlug, lang)) return;
-  function read(relPath, sha, use) {
-    fetchRepoRead(rawPin('talks/' + reviewState.talkId + '/' + relPath, sha)).then(function(r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.text();
-    }).then(function(text) {
-      if (isCurrentLoad(reviewState, loadToken)) use(text);
-    }).catch(function(err) { console.warn('the words being said go without ' + relPath + ':', err); });
+  function use(reading, name, take) {
+    reading.then(function(read) {
+      if (isCurrentLoad(reviewState, loadToken)) take(read);
+    }).catch(function(err) { console.warn('the words being said go without ' + name + ':', err); });
   }
   var srt = resolveReviewSourceSrt(talk, videoSlug, lang);
-  read(srt.relPath, srt.sha, function(text) {
+  use(readTalkFile(talk, srt.relPath, srt.sha), srt.relPath, function(text) {
     reviewState.spoken.en = spokenColumn('.cell.en .cell-source', parseSRT(text));
   });
   if (talk._whisperSlugs.indexOf(videoSlug) === -1) return;
-  read(videoSlug + '/source/whisper.json', talk._whisperSha[videoSlug], function(text) {
-    reviewState.spoken.heard = heardWords(JSON.parse(text));
+  use(readWhisper(talk, videoSlug), 'whisper.json', function(whisper) {
+    reviewState.spoken.heard = heardWords(whisper);
   });
 }
 
@@ -5495,6 +5518,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   reviewState.mode = 'srt';
   reviewState.videoSlug = videoSlug || '';
+  reviewState.ukBlocks = null;
   localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'srt', video: videoSlug }));
   t('review.loading').paint(statusEl);
   statusEl.style.display = 'block';
@@ -5574,6 +5598,7 @@ function renderReview() {
   }
   updateRevertBtn();
   SyncPlayer.invalidateHighlight();
+  refreshReviewMap();
 }
 
 function renderReviewSkeleton() {
@@ -9017,6 +9042,78 @@ SPA.toggleExpert = function() {
   if (manifest) { renderStats(); renderIndex(document.getElementById('index-content')); }
 };
 
+// === Speech map (js/speech_map.js), an experimental feature ===
+// The recording a map is of, or '' where whisper heard none: a viewer's page has
+// no talk, and the review on its findings no video of its own.
+function mapped(talk, videoSlug) {
+  return talk && talk._whisperSlugs.indexOf(videoSlug) !== -1 ? talk.id + '/' + videoSlug : '';
+}
+
+// Where the transcript's paragraphs are in a recording, by its subtitles.
+function readParagraphTimings(talk, lang, cues) {
+  if (talk.transcripts.indexOf(lang) === -1) return Promise.resolve([]);
+  return readTalkFile(talk, 'transcript_' + lang + '.txt', talk._transcriptSha[lang]).then(function(text) {
+    return matchParagraphsToSrt(parseTranscript(text).paragraphs, cues);
+  });
+}
+
+var previewMap = SpeechMap.create({
+  host: document.getElementById('preview-speech-map'),
+  window: window,
+  t: t,
+  recording: function() {
+    var s = previewState;
+    // The player outlives its screen, for a return to the same video.
+    var isOnScreen = document.getElementById('view-preview').classList.contains('active');
+    return experimentsOn() && isOnScreen && s.player ? mapped(s.talk, s.videoSlug) : '';
+  },
+  heard: function() { return readWhisper(previewState.talk, previewState.videoSlug); },
+  cues: function() {
+    var s = previewState;
+    // An empty list is an answer only of a video that has no subtitles.
+    return s.subtitles.length || !s.talk._srtLangs[s.videoSlug] ? s.subtitles : null;
+  },
+  cueText: previewCueText,
+  paragraphs: function(cues) { return readParagraphTimings(previewState.talk, previewState.srtLang, cues); },
+  now: function() { return previewState.currentTime; },
+  length: function() { return previewState._duration; },
+  seek: SPA.seekTo,
+});
+
+// The subtitles of the video in the review's player, or null until they are here.
+function reviewCues() { return reviewState.mode === 'srt' ? reviewState.ukBlocks : reviewState.videoCues; }
+
+var reviewMap = SpeechMap.create({
+  host: document.getElementById('review-speech-map'),
+  window: window,
+  t: t,
+  recording: function() {
+    return experimentsOn() && SyncPlayer.isOpen() ? mapped(reviewState.talk, reviewState.videoSlug) : '';
+  },
+  heard: function() { return readWhisper(reviewState.talk, reviewState.videoSlug); },
+  cues: reviewCues,
+  cueText: function(i) {
+    var row = reviewState.mode === 'srt' ? reviewState.rowToBlock.indexOf(i) : -1;
+    return row !== -1 && reviewState.edits[row] !== undefined ? reviewState.edits[row] : reviewCues()[i].text;
+  },
+  paragraphs: function(cues) {
+    return reviewState.mode === 'srt'
+      ? readParagraphTimings(reviewState.talk, reviewState.srtRightLang, cues)
+      : Promise.resolve(reviewState.paragraphTimings);
+  },
+  now: function() { return SyncPlayer.currentTimeMs() / 1000; },
+  length: function() { return SyncPlayer.lengthMs() / 1000; },
+  seek: function(sec) { SyncPlayer.seek(Math.round(sec * 1000)); },
+});
+// js/sync_player.js calls this too, whenever its player has something new to tell.
+function refreshReviewMap() { reviewMap.refresh(); }
+
+SPA.toggleExperiments = function() {
+  experiments = !experiments;
+  writePref(localStorage, 'experiments', experiments);
+  applyExpertMode();
+};
+
 function applyExpertMode() {
   document.querySelectorAll('.expert-only').forEach(function(el) {
     el.style.display = expertOn() ? '' : 'none';
@@ -9029,6 +9126,10 @@ function applyExpertMode() {
   if (box) { box.checked = expertOn(); box.disabled = operatorModeOn(); }
   var flag = document.getElementById('expert-flag');
   if (flag) flag.hidden = !expertMode || operatorModeOn();
+  document.getElementById('prefs-experiments-row').hidden = !expertOn();
+  document.getElementById('prefs-experiments').checked = experiments;
+  previewMap.refresh();
+  refreshReviewMap();
 }
 applyExpertMode();
 

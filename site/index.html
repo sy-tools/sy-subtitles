@@ -93,6 +93,7 @@
 <link rel="preload" as="script" href="js/burn_artifact.js">
 <link rel="preload" as="script" href="js/export_menu.js">
 <link rel="preload" as="script" href="js/clip_time.js">
+<link rel="preload" as="script" href="js/speech_map.js">
 <link rel="preload" as="script" href="js/float_panel.js">
 <link rel="preload" as="script" href="js/help_mini.js">
 <link rel="preload" as="script" href="js/fs_subs_scale.js">
@@ -194,6 +195,7 @@
 <script src="js/burn_artifact.js"></script>
 <script src="js/export_menu.js"></script>
 <script src="js/clip_time.js"></script>
+<script src="js/speech_map.js"></script>
 <script src="js/float_panel.js"></script>
 <script src="js/help_mini.js"></script>
 <script src="js/fs_subs_scale.js"></script>
@@ -286,6 +288,10 @@
         <label class="prefs-row">
           <span class="prefs-row__label" data-i18n="prefs.expert">Expert mode</span>
           <span class="prefs-switch"><input type="checkbox" id="prefs-expert" data-action-change="toggleExpert"></span>
+        </label>
+        <label class="prefs-row" id="prefs-experiments-row" data-i18n-title="prefs.experiments_title" hidden>
+          <span class="prefs-row__label" data-i18n="prefs.experiments">Experimental features</span>
+          <span class="prefs-switch"><input type="checkbox" id="prefs-experiments" data-action-change="toggleExperiments"></span>
         </label>
         <!-- Rendered for everyone, shown only to an operator (roles.yaml). -->
         <label class="prefs-row" id="prefs-operator-row" hidden>
@@ -531,6 +537,8 @@
   </section>
   <div class="player-container">
     <div class="video-wrap"><iframe id="vimeo-player" allow="autoplay"></iframe></div>
+    <div id="preview-speech-map" class="speech-map" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="0"
+         data-i18n-aria-label="speech_map.label" aria-label="Speech map" hidden></div>
     <div id="fs-idle-shield" class="fs-idle-shield" aria-hidden="true"></div>
     <!-- After the shield, whose data-state the handle's CSS reads as a sibling. -->
     <div id="fs-subs-resize" class="fs-subs-resize"></div>
@@ -603,6 +611,8 @@
     <div class="sync-player-video">
       <div id="sync-player-mount"></div>
     </div>
+    <div id="review-speech-map" class="speech-map" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="0"
+         data-i18n-aria-label="speech_map.label" aria-label="Speech map" hidden></div>
     <div id="sync-player-resize" class="sync-player-resize" role="separator" aria-orientation="horizontal" data-i18n-aria-label="title.resize_bar" aria-label="Resize video"></div>
   </div>
   <div id="review-status" class="status" data-i18n="review.loading">Loading transcripts...</div>

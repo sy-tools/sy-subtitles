@@ -99,6 +99,7 @@ var SHELL_ASSETS = [
   'js/sticky_offsets.js',
   'js/view_header.js',
   'js/clip_time.js',
+  'js/speech_map.js',
   'js/float_panel.js',
   'js/fs_subs_scale.js',
   'js/fs_below_layout.js',
