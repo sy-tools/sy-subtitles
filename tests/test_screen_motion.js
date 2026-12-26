@@ -48,7 +48,7 @@ function fakeBrowser({ at = LIST, reducedMotion = false, transition = true } = {
   }
   return {
     win, seen,
-    takesTheOldPicture: () => draw(),
+    takesTheOldPicture: async () => draw(),
     tellsOfTheNewAddress: () => [...listeners].forEach((listener) => { listeners.delete(listener); listener(); }),
     endsTheMovement: () => { end(); return new Promise(setImmediate); },
     waits: (ms) => timers.forEach((timer) => { if (timer.ms <= ms) timer.act(); }),

@@ -54,15 +54,15 @@ var ScreenMotion = (function () {
       function go() {
         if (isGone) return undefined;
         isGone = true;
+        var address = win.location.hash;
+        win.location.hash = hash;
+        if (win.location.hash === address) return undefined;
         // The router draws the screen when it hears of the address, and it hears first.
         return new Promise(function (drawn) {
           win.addEventListener('hashchange', function () {
             letTravel(readableTitle(talk));
             drawn();
           }, { once: true });
-          var address = win.location.hash;
-          win.location.hash = hash;
-          if (win.location.hash === address) drawn();
         });
       }
 

@@ -184,6 +184,15 @@ def test_back_and_forward_are_left_to_the_browser(desktop):
     assert desktop.evaluate("window.movements.length") == 1
 
 
+def test_two_presses_at_once_leave_no_title_named_for_later(desktop):
+    card, _ = _go_deep_into_the_list(desktop)
+    card.locator(".preview-link").evaluate("(link) => { link.click(); link.click(); }")
+    _pictures_of_press(desktop, 2)
+    desktop.go_back()
+    _list_shown(desktop)
+    assert _named(desktop) == ["HTML"]
+
+
 @pytest.mark.parametrize("asked_by", ["a key held down", "the link itself"])
 def test_a_press_that_asks_for_a_new_tab_is_left_to_the_browser(desktop, asked_by):
     desktop.evaluate("""() => window.addEventListener('click', (e) => {
