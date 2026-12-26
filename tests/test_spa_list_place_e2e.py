@@ -57,6 +57,12 @@ def _list_shown(pg):
     pg.wait_for_function("() => document.querySelectorAll('#view-index.active .talk-item').length > 0")
     # Slid into place: until then a card is not where it will stay.
     pg.wait_for_function("() => !document.querySelector('.sy-enter')")
+    _at_rest(pg)
+
+
+def _at_rest(pg):
+    # The pictures of screens on the move take the presses meant for the page.
+    pg.wait_for_function("() => !document.documentElement.matches(':active-view-transition')")
 
 
 def _go_deep_into_the_list(pg, talk=DEEP):
@@ -87,6 +93,7 @@ def _screen_drawn(pg, screen):
     }
     if screen in drawn:
         pg.wait_for_function(drawn[screen])
+    _at_rest(pg)
 
 
 ADDRESSES = {"preview": f"#/preview/{DEEP}/Test-Video", "review": f"#/review/{DEEP}"}

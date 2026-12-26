@@ -432,6 +432,16 @@ document.addEventListener('click', function(e) {
   ensureUnlocked().then(function(ok) { if (ok) location.hash = href; });
 });
 
+var goToScreen = ScreenMotion.createMover(window);
+
+// Registered after the gate's, which keeps the presses it has to ask about.
+document.addEventListener('click', function(e) {
+  var link = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+  if (!link || link.target || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  goToScreen(link.getAttribute('href'));
+});
+
 var manifest = null;
 var reviewStatus = null;
 var sourceCheckIndex = null;   // state/source-check/index.json, null until read
@@ -2822,7 +2832,7 @@ SPA.switchScreen = function(e, to) {
     var docked = SyncPlayer.isOpen();
     screenHandoff.give(talk.id, SyncPlayer.currentVideoSlug(), docked ? SyncPlayer.currentTimeMs() / 1000 : null);
   }
-  location.hash = target;
+  goToScreen(target);
 };
 
 // Signed out, edit mode: the clipboard+editor flow is the only submit path.
