@@ -502,6 +502,7 @@ function loadSubtitleLang(lang) {
       s.subtitles = parseSRT(text);
       s.srtLang = lang;
       s.shownRead = read;
+      wakeOverlay();
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
       // The block's layout is not the SRT's: a fault there must not read as
@@ -1867,7 +1868,7 @@ function openPipelineDialog(talkId, stages, kind) {
 // === PREVIEW VIEW ===
 var previewState = {};
 // Bumped whenever the subtitle face lands, which may be after a cue was already
-// laid out in the fallback: the render loop draws the cue anew when this moves,
+// laid out in the fallback: the next look draws the cue anew when this moves,
 // and the talk's line count is keyed on it. By no other face: half a dozen land
 // while a page opens, and a phone takes tens of milliseconds to count a talk.
 // Each face's own `loaded` promise, not the set's: WebKit never fires
@@ -1884,6 +1885,7 @@ function watchFontFaces() {
     face.loaded.then(function() {
       if (!drawsSubtitles(face)) return;
       subtitleFaceLanded++;
+      wakeOverlay();
       // The size line was counted in the fallback face; a held drag would
       // otherwise keep it there until the next move.
       if (fsSizing()) layoutFsTalkBand();
@@ -1902,6 +1904,18 @@ if (document.fonts) {
   watchFontFaces();
   document.fonts.addEventListener('loading', watchFontFaces);
 }
+
+// A preview standing still is looked at only now and then (js/overlay_pace.js):
+// this has what changed drawn with the next frame.
+function wakeOverlay() {
+  var isShown = document.getElementById('view-preview').classList.contains('active');
+  if (isShown && previewState && previewState.pace) previewState.pace.wake();
+}
+// A visitor's hand may move, resize or reword the subtitle in any of a dozen
+// ways; that there was one is all the pace has to know. A pointer passing over
+// moves nothing.
+['click', 'keydown', 'input', 'resize'].forEach(function(ev) { window.addEventListener(ev, wakeOverlay); });
+window.addEventListener('pointermove', function(e) { if (e.buttons) wakeOverlay(); });
 
 // === WATCH PAGE (js/yt_watch.js) ===
 // Any YouTube video in the preview's player, with the YouTube caption track
@@ -2423,8 +2437,9 @@ function showPreview(talkId, videoSlug, watch) {
   document.getElementById('subtitle-overlay').textContent = '';
   // Clear renderOverlayAt's change detector with the overlay: on a same-video
   // re-entry (e.g. the freshness-bar refresh re-running showPreview) lastText
-  // would still equal the current subtitle, and the rAF loop would never repaint.
+  // would still equal the current subtitle, and it would never be painted again.
   if (previewState) { previewState.lastText = ''; previewState.lastSec = null; }
+  wakeOverlay();
 
   var talk = !watch && manifest ? manifest.talks.find(function(t) { return t.id === talkId; }) : null;
   var video = watch ? { slug: videoSlug, title: watch.title, source: watch.source }
@@ -2611,8 +2626,8 @@ function showPreview(talkId, videoSlug, watch) {
     previewMap.refresh();
   });
 
-  // Hot-path DOM nodes: the overlay is rewritten from a requestAnimationFrame
-  // loop polling player.getCurrentTime() (a ~0.5ms page↔iframe postMessage), NOT
+  // Hot-path DOM nodes: while the video plays the overlay is rewritten at every
+  // frame, from player.getCurrentTime() (a ~0.5ms page↔iframe postMessage), NOT
   // from `timeupdate`, which fires only ~4×/sec — too coarse to show the
   // deliberate 80ms gaps between subtitles.
   var overlayEl = document.getElementById('subtitle-overlay');
@@ -2620,7 +2635,7 @@ function showPreview(talkId, videoSlug, watch) {
   var timeEl = document.getElementById('time-display');
   var viewEl = document.getElementById('view-preview');
 
-  // Sole writer of the overlay + time display, called every animation frame.
+  // Sole writer of the overlay + time display, called at every look (overlayLook).
   function renderOverlayAt(sec) {
     previewState.currentTime = sec;
     throttlePreviewPos();
@@ -2640,7 +2655,7 @@ function showPreview(talkId, videoSlug, watch) {
     // either size handle, the frame preview, a scrollbar beside the block),
     // and one left out is a cue left in breaks set for another width. The face
     // landing after the fallback drew the cue moves no box, so it is counted
-    // in. (About a microsecond a frame, the layout being clean.)
+    // in. (About a microsecond a look, the layout being clean.)
     var box = overlayEl.getBoundingClientRect().width + ' ' + overlayStyle.fontSize
       + ' ' + overlayStyle.paddingTop + ' ' + overlayStyle.paddingRight
       + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + subtitleFaceLanded;
@@ -2754,8 +2769,16 @@ function showPreview(talkId, videoSlug, watch) {
         });
       });
       var pollInFlight = false;
-      function overlayLoop() {
-        if (!isCurrentPlayer()) return;
+      var pace = createOverlayPace(overlayLook, window);
+      previewState.pace = pace;
+      player.on('play', function() { pace.setPlaying(true); });
+      ['pause', 'ended'].forEach(function(ev) {
+        player.on(ev, function() { pace.setPlaying(false); });
+      });
+      // All that Vimeo tells of a seek made while it stands still.
+      player.on('seeked', pace.wake);
+      function overlayLook() {
+        if (!isCurrentPlayer()) return false;
         // In-flight guard: at most one getCurrentTime() outstanding. It resolves
         // in well under a frame, so most frames still get a fresh position.
         if (!pollInFlight) {
@@ -2763,6 +2786,8 @@ function showPreview(talkId, videoSlug, watch) {
           player.getCurrentTime().then(function(sec) {
             pollInFlight = false;
             if (isCurrentPlayer()) {
+              // Followed wherever it moves, also where the player told of nothing.
+              if (sec !== previewState.currentTime) pace.wake();
               renderOverlayAt(sec);
               // End-freeze, in every view mode: pause on the last frame before
               // 'ended' can fire, so the player's end screen never appears
@@ -2794,7 +2819,7 @@ function showPreview(talkId, videoSlug, watch) {
             }
           }).catch(function() { pollInFlight = false; });
         }
-        requestAnimationFrame(overlayLoop);
+        return true;
       }
       player.ready().then(function() {
         console.log('[SPA] ' + player.provider + ' player ready');
@@ -2809,7 +2834,7 @@ function showPreview(talkId, videoSlug, watch) {
             console.warn('[SPA] preview resume setCurrentTime failed:', e);
           });
         }
-        requestAnimationFrame(overlayLoop);
+        pace.start();
         // Duration feeds the end-freeze threshold; fetched once per player
         // (sameVideo re-entries keep previewState, so the value survives).
         // Best-effort and strictly AFTER the loop starts: a player without
@@ -3306,7 +3331,7 @@ function recordBelowBox() {
   writeBelowBox(storage, container.clientWidth, container.clientHeight);
 }
 
-// Called every frame by the render loop: re-lays the band only when what it is
+// Called at every look of the render loop: re-lays the band only when what it is
 // measured from has changed (screen, scale, font, the cues or their edits).
 var _belowLaidOut = '';
 function layoutBelowBandIfStale() {

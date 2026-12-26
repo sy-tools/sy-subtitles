@@ -709,7 +709,7 @@ class TestPreviewView:
     def test_overlay_tracks_playhead_into_gap_without_timeupdate(self, server, page):
         # The deliberate gap between subtitles (here 5.0s..6.0s) must show as a
         # blank overlay. The overlay is driven by polling the player position
-        # (getCurrentTime) every animation frame, NOT by the ~4x/sec timeupdate
+        # (getCurrentTime), NOT by the ~4x/sec timeupdate
         # event — so a playhead resting in the gap blanks the overlay even though
         # no timeupdate sample landed there. Moving _currentTime WITHOUT firing a
         # timeupdate reproduces exactly that case; the old event-driven overlay
@@ -1492,7 +1492,7 @@ class TestPreviewView:
 
     @pytest.mark.mobile
     def test_overlay_follows_scrub_while_paused(self, server, page):
-        # Polling getCurrentTime each frame means a scrub updates the overlay with
+        # Polling getCurrentTime means a scrub updates the overlay with
         # no play/seeked event — a behaviour gained by dropping the event handlers.
         self._goto_preview(server, page)
         page.evaluate("window._vimeoPlayer._setTime(2)")

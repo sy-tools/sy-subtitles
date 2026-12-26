@@ -65,6 +65,7 @@ var SHELL_ASSETS = [
   'js/vimeo_codec.js',
   'js/video_player.js',
   'js/end_freeze.js',
+  'js/overlay_pace.js',
   'js/cursor_idle.js',
   'js/preview_keys.js',
   'js/touch_fs_chrome.js',

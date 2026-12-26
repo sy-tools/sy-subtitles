@@ -784,12 +784,12 @@ The page sets a cue this way wherever it draws one: the block under the video,
 fullscreen over the video, the band below it, and that band boxed to a render's
 frame. A break set for one width is wrong for another, so the cue is drawn anew
 whenever its box changes — and the render loop reads that box off the block
-itself (its width, its letters, its padding) each frame, where it used to
+itself (its width, its letters, its padding) at each look, where it used to
 gather what moves the box: the window, the video's shape, the size handle.
 Every layout has causes of its own, and the list had missed the band below the
 video, whose size and frame are none of the overlay's; a cue there kept breaks
 set for the letters it had before. Reading the box takes no such list, and
-costs about a microsecond a frame. Only a cue is drawn anew for it: between
+costs about a microsecond a look. Only a cue is drawn anew for it: between
 cues the block keeps what stands in it, a height the size handle has let go of
 or the note of a failed fetch, and the note of a failed switch stands over its
 cue until the next one. Entering or leaving fullscreen between cues changes
@@ -886,6 +886,18 @@ Data sources (zero backend):
   `.github/scripts/sync-review-status.py`), held together by
   `tests/fixtures/review_status_mapping.json`, which both test suites run.
 - `localStorage` → markers, edits, preferences, cache
+
+**A preview that stands still rests.** The subtitle is drawn by asking the
+player where it stands. While the video plays that is done at every frame, as
+the gaps between subtitles are 80 ms long and a player tells of its position
+four times a second. A preview nobody has started yet, or one paused while its
+words are being edited, used to be asked as often, which kept a phone's
+processor awake for nothing. It is now asked four times a second
+(`site/js/overlay_pace.js`), and at every frame again for a moment after
+anything that may have changed the picture: a position found to have moved, a
+start or a seek the player tells of, a press, a key, typing, a drag, the
+window's size, subtitles or a font that land. That list need not be complete: a
+change it misses is drawn a quarter of a second late, not never.
 
 ### What a later visit opens on
 
