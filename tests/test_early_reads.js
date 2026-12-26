@@ -2,10 +2,9 @@
 // (site/js/early_reads.js).
 const { test } = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
 
 const { createEarlyReads } = require('../site/js/early_reads.js');
+const { indexHtml, loadedScriptPaths } = require('./spa_sources');
 
 const LIST = 'repo/list.json';
 const STATUSES = 'https://raw.githubusercontent.com/acme/widgets/state/review-status.json';
@@ -74,10 +73,17 @@ test('what the first screen left has grown old by the next one', async () => {
   assert.strictEqual((await reads.fetch(STATUSES)).turn, 3);
 });
 
+test('no script stands before it but the one it needs and the one that must be first', () => {
+  // Scripts run in the page's order: behind the large ones it would ask late, and nothing else would show it.
+  const paths = loadedScriptPaths(indexHtml());
+  const before = paths.slice(0, paths.indexOf('js/early_reads.js'));
+  assert.deepStrictEqual(before, ['js/ui_actions.js', 'js/review_status_source.js']);
+});
+
 test('the connection the statuses come over is opened before the page names a file', () => {
   // `crossorigin`, as they are read without credentials: a connection opened
   // with them is another one.
-  const html = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
+  const html = indexHtml();
   const opened = html.indexOf(`<link rel="preconnect" href="${new URL(STATUSES).origin}" crossorigin>`);
   assert.ok(opened !== -1 && opened < html.indexOf('<link rel="preload"'));
 });

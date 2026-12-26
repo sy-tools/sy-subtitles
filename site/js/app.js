@@ -761,6 +761,10 @@ var readDeployedList = singleFlight(function() {
     if (!list || list._schema !== CACHE_SCHEMA) return null;
     decodeSources(list.talks, { decodeVideoSource: decodeVideoSource, warn: console.warn.bind(console) });
     return list;
+  }).catch(function(e) {
+    // A defect in it is no reason to lose the list GitHub gives.
+    console.error('[SPA] the deployed list cannot be read:', e);
+    return null;
   });
 });
 

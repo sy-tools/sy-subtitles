@@ -506,12 +506,13 @@ def test_and_the_deployed_list_when_github_is_down(server, page):  # noqa: F811
 
 
 OF_ANOTHER_SHAPE = json.dumps({**DEPLOYED["list.json"], "_schema": DEPLOYED["list.json"]["_schema"] - 1})
+WITHOUT_TALKS = json.dumps({"_schema": DEPLOYED["list.json"]["_schema"]})
 
 
 @pytest.mark.parametrize(
     "broken",
-    ["<!doctype html>", '{"sha"', "null", OF_ANOTHER_SHAPE],
-    ids=["a page", "cut", "null", "of another shape"],
+    ["<!doctype html>", '{"sha"', "null", OF_ANOTHER_SHAPE, WITHOUT_TALKS],
+    ids=["a page", "cut", "null", "of another shape", "without talks"],
 )
 def test_a_deployed_file_that_cannot_be_read_is_no_answer(server, page, broken):  # noqa: F811
     read = _metas_read(page)
