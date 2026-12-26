@@ -524,6 +524,8 @@ someone goes when something is hard to see.</p>
 it off (<code>.expert-flag</code>) — the gear looks identical in both states, so
 without it someone who left expert mode on has no cue why their screen differs.
 Quiet on purpose: it states a fact, it is not something to act on.</p>
+<p>The <strong>experimental features</strong> are a choice within expert mode: their row stands
+right under it and is there only while it is on. What a new feature is, the row says on hover.</p>
 <p>The last row does something instead of holding a setting (<code>.prefs-action</code>): a
 real <code>&lt;button&gt;</code>, reset to read as one more row, with hover as the cue that it
 acts. Here it opens the video tutorials sheet over the current view.</p>
@@ -546,6 +548,10 @@ acts. Here it opens the video tutorials sheet over the current view.</p>
     <label class="prefs-row">
       <span class="prefs-row__label">Expert mode</span>
       <span class="prefs-switch"><input type="checkbox" checked></span>
+    </label>
+    <label class="prefs-row">
+      <span class="prefs-row__label">Experimental features</span>
+      <span class="prefs-switch"><input type="checkbox"></span>
     </label>
     <button type="button" class="prefs-row prefs-action">
       <span class="prefs-row__label">Video tutorials</span>
@@ -1114,6 +1120,24 @@ which beside the download arrow would read as its opposite.</p>
 
 <section class="sg-group" aria-label="Player and fullscreen">
 
+<details class="sg-section" id="speech-map" open>
+<summary><h2>Speech map</h2></summary>
+<p style="color:var(--fg4)">The whole recording as one strip under its player (<code>.speech-map</code>,
+<code>js/speech_map.js</code>), in the preview and in the review, for a viewer who has turned the
+experimental features on. The upper band is where whisper heard speech, stronger where more is said; the line
+below it is where a subtitle is on screen; the ticks are where the transcript's paragraphs begin. It draws
+what is there and marks nothing as missing: most speech without a subtitle is a puja's singing and ceremony
+around the subtitled talk.</p>
+<p style="color:var(--fg4)">It is the player's slider too. A press takes the video there. The mouse reads the
+time and the subtitle under it, and a finger does by resting on the strip or sliding along it. Tabbed to, it
+steps five seconds with the arrows, a minute with Page Up and Page Down, and goes to either end with Home and
+End; after a press the keys are the page's. Its colours are the page's own inks, the playhead's the link
+colour. Shown here on an hour that has subtitles for its first
+half.</p>
+<div id="sg-speech-map" class="speech-map" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="0"
+     aria-label="Speech map" style="margin-top: 72px" hidden></div>
+</details>
+
 <details class="sg-section" id="embedded-subtitle-block" open>
 <summary><h2>Embedded subtitle block</h2></summary>
 <p style="color:var(--fg4)">The subtitles under the video outside fullscreen (<code>#subtitle-overlay</code>),
@@ -1616,6 +1640,40 @@ edited. Built below by the real <code>help_admin_view.js</code>.</p>
 <script src="js/export_menu.js"></script>
 <script src="js/share_link.js"></script>
 <script src="js/clip_time.js"></script>
+<script src="js/preview_srt_parser.js"></script>
+<script src="js/speech_map.js"></script>
+<script>
+  (function () {
+    var words = [];
+    function speak(from, to, every) {
+      for (var at = from; at < to; at += every) words.push({ start: at, end: at + every * 0.8 });
+    }
+    // Two parts of a talk with a pause between them, then singing.
+    speak(120, 940, 0.55); speak(960, 1800, 0.8);
+    for (var verse = 2000; verse < 3300; verse += 90) speak(verse, verse + 55, 1.6);
+    var cues = [];
+    for (var at = 120; at < 1800; at += 6) {
+      cues.push({ startMs: at * 1000, endMs: at * 1000 + 5900, text: 'The subtitle on screen at this moment.' });
+    }
+    var playedTo = 700;
+    var map = SpeechMap.create({
+      host: document.getElementById('sg-speech-map'),
+      window: window,
+      t: sgI18n('en').t,
+      recording: function () { return 'example'; },
+      heard: function () { return Promise.resolve({ segments: [{ words: words }] }); },
+      cues: function () { return cues; },
+      cueText: function (i) { return cues[i].text; },
+      paragraphs: function () {
+        return Promise.resolve([120, 310, 520, 760, 960, 1190, 1400, 1620].map(function (sec) { return { startMs: sec * 1000 }; }));
+      },
+      now: function () { return playedTo; },
+      length: function () { return 3600; },
+      seek: function (sec) { playedTo = sec; },
+    });
+    map.refresh();
+  })();
+</script>
 <script>
   // The two choices, the list of created videos and the floating panel — drawn
   // by the real CSS from the real formatting functions (js/clip_time.js,

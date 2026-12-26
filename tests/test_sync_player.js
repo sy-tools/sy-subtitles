@@ -23,7 +23,7 @@ const { I18N, PLURALS } = require('../site/js/i18n_strings');
 const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
 
 const API = ['init', 'destroy', 'toggle', 'show', 'hide', 'seek', 'invalidateHighlight',
-  'isActive', 'isOpen', 'currentVideoSlug', 'currentTimeMs', '_binarySearchByMs', '_isFollowPaused'];
+  'isActive', 'isOpen', 'currentVideoSlug', 'currentTimeMs', 'lengthMs', '_binarySearchByMs', '_isFollowPaused'];
 
 function fakeStyle() {
   const map = new Map();
@@ -155,6 +155,7 @@ function fakePlayer(opts = {}) {
     destroy() { p.calls.push(['destroy']); },
     getPaused() { return opts.getPausedRejects ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(p.paused); },
     getAspect() { return Promise.resolve(opts.aspect === undefined ? null : opts.aspect); },
+    getDuration() { return opts.durationRejects ? Promise.reject(new Error('no media')) : Promise.resolve(opts.duration || 0); },
     ready() {
       if (!opts.readyRejects) return Promise.resolve();
       const e = new Error('not ready');
@@ -170,7 +171,7 @@ function fakePlayer(opts = {}) {
 const SCROLLED = 100;
 
 function fakePage(opts = {}) {
-  const page = { now: 5000, timers: [], rafs: [], scrolls: [], toasts: [], warnings: [], players: [], made: [], posters: [], marked: [] };
+  const page = { now: 5000, timers: [], rafs: [], scrolls: [], toasts: [], warnings: [], players: [], made: [], posters: [], marked: [], changes: 0 };
   const root = fakeEl({ tagName: 'HTML', scrollHeight: 20000 });
   const body = fakeEl({ tagName: 'BODY' });
   const btn = fakeEl({ id: 'btn-sync-player', tagName: 'BUTTON' });
@@ -259,6 +260,7 @@ function fakePage(opts = {}) {
     manifestTalks: () => env.manifestTalks,
     markSpoken: (ms) => { page.marked.push(ms); return { uk: ms === null ? [] : [].concat(env.said), en: ms === null ? [] : [].concat(env.saidEn) }; },
     wordStartMs: () => env.wordMs,
+    changed: () => { page.changes++; },
     t: i18n.t,
     // What a toast says is its message: the key is what the test names.
     showToast: (msg) => page.toasts.push(msg.key),
@@ -447,6 +449,7 @@ describe('sync player: what loading the module does', () => {
     assert.strictEqual(SyncPlayer.isOpen(), false);
     assert.strictEqual(SyncPlayer.currentVideoSlug(), null);
     assert.strictEqual(SyncPlayer.currentTimeMs(), null);
+    assert.strictEqual(SyncPlayer.lengthMs(), null);
     assert.strictEqual(SyncPlayer._isFollowPaused(), false);
     assert.doesNotThrow(() => SyncPlayer.destroy(), 'destroy() runs on every route away from review');
     assert.doesNotThrow(() => { SyncPlayer.show(); SyncPlayer.hide(); SyncPlayer.toggle(); SyncPlayer.seek(5); SyncPlayer.invalidateHighlight(); });
@@ -917,6 +920,62 @@ describe('show, hide, toggle', () => {
   });
 });
 
+describe('what the page is told of the player', () => {
+  const settled = () => new Promise((resolve) => setImmediate(resolve));
+  const told = (page, act) => { const before = page.changes; act(); return page.changes - before; };
+
+  it('that the bar has opened, closed or gone', () => {
+    const { page, sp } = opened();
+    assert.ok(page.changes > 0);
+    assert.strictEqual(told(page, () => sp.hide()), 1);
+    assert.strictEqual(told(page, () => sp.show()), 1);
+    assert.strictEqual(told(page, () => sp.destroy()), 1);
+  });
+
+  it('that a player which could not be made has closed the bar', async () => {
+    const { page, sp } = opened({ player: { readyRejects: 'api' } });
+    const before = page.changes;
+    await settled();
+    assert.strictEqual(sp.isOpen(), false);
+    assert.strictEqual(page.changes, before + 1);
+  });
+
+  it('every time the player tells, with the time already taken', () => {
+    const { page, sp } = opened();
+    let seen = null;
+    page.deps.changed = () => { seen = sp.currentTimeMs(); };
+    timeupdate(page, 12.5);
+    assert.strictEqual(seen, 12500);
+  });
+
+  it('the length the player has at first, then the one the media brings', async () => {
+    const { page, sp } = opened({ player: { duration: 1591 } });
+    assert.strictEqual(sp.lengthMs(), null);
+    await settled();
+    assert.strictEqual(sp.lengthMs(), 1591000);
+    assert.strictEqual(told(page, () => page.player().emit('durationchange', { duration: 1590.741 })), 1);
+    assert.strictEqual(sp.lengthMs(), 1590741);
+  });
+
+  it('the media\'s length, though the player answers with the first one later', async () => {
+    const { page, sp } = opened({ player: { duration: 1591 } });
+    page.player().emit('durationchange', { duration: 1590.741 });
+    await settled();
+    assert.strictEqual(sp.lengthMs(), 1590741);
+  });
+
+  it('no length where the player has none, and none of a player that is gone', async () => {
+    const { page, sp } = opened({ player: { durationRejects: true } });
+    await settled();
+    assert.strictEqual(sp.lengthMs(), null);
+    const gone = page.player();
+    sp.destroy();
+    sp.init('T', 'yt');
+    gone.emit('durationchange', { duration: 60 });
+    assert.strictEqual(sp.lengthMs(), null);
+  });
+});
+
 describe('seek', () => {
   it('does nothing before init', () => {
     const page = fakePage();
@@ -940,8 +999,19 @@ describe('seek', () => {
     assert.strictEqual(sp._isFollowPaused(), true);
     sp.seek(8000);
     assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 8]]);
-    assert.strictEqual(sp.currentTimeMs(), 8000);
     assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('follows nothing of the old time, which the player tells until it has got there', () => {
+    const { page, sp } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    page.scrollTo(3000);
+    standStill(page);
+    sp.seek(4000);
+    page.env.said = words(page, 540);
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.scrolls, []);
   });
 
   it('reopens a hidden player and seeks it once', () => {

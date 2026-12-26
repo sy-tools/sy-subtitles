@@ -459,7 +459,7 @@ function createPreviewResizers(deps) {
         onCommit: v => saveNum(keyPlayer(), v),
         onReset: () => { applyPlayerVh(PREVIEW_PLAYER_DEF); saveNum(keyPlayer(), PREVIEW_PLAYER_DEF); },
       });
-      wrap.parentNode.insertBefore(h, wrap.nextSibling);
+      wrap.parentNode.insertBefore(h, doc.getElementById('preview-speech-map').nextSibling);
     }
 
     if (!doc.getElementById('preview-subs-resize')) {

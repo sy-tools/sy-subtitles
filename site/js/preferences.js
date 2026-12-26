@@ -8,6 +8,8 @@ var PREFS = {
   lang: { key: 'sy_lang', values: ['uk', 'en'], fallback: null },
   theme: { key: 'sy_theme', values: ['auto', 'dark', 'light'], fallback: 'auto' },
   expert: { key: 'sy_expert_mode', bool: true, fallback: false },
+  // js/app.js shows it only in expert mode, and it works only there.
+  experiments: { key: 'sy_experiments', bool: true, fallback: false },
   // On by default, so turning either off has to be stored as an explicit "0".
   typoHints: { key: 'sy_typo_hints', bool: true, fallback: true },
   // js/app.js shows it only to operators.

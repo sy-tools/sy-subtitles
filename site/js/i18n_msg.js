@@ -15,7 +15,7 @@
 
 var I18nMsg = (function () {
   var HTML_TAG = /<\/?[a-z][a-z0-9]*\b[^>]*>/i;
-  var ATTRS = ['title', 'aria-label', 'placeholder'];
+  var ATTRS = ['title', 'aria-label', 'aria-valuetext', 'placeholder'];
   var LOCALES = { uk: 'uk-UA', en: 'en-US' };
   // What code that still takes a message for a string would call on it.
   var STRING_USES = ['replace', 'replaceAll', 'split', 'trim', 'slice', 'substring', 'indexOf', 'includes',
