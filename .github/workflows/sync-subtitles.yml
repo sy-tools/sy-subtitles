@@ -43,7 +43,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      # Hash-locked, because this job can push. The lock is main's: a branch
+      # opened before it existed does not hold it.
+      - name: Install Python packages
+        run: |
+          git show origin/main:requirements-secret-jobs.txt > "$RUNNER_TEMP/requirements-secret-jobs.txt"
+          pip install --require-hashes --no-deps --only-binary=:all: -r "$RUNNER_TEMP/requirements-secret-jobs.txt"
 
       # tools.sync_pr writes nothing unless every target of every talk
       # succeeded, so a non-zero exit leaves the tree untouched.

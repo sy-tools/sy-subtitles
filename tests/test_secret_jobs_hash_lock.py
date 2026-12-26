@@ -1,10 +1,11 @@
-"""A job that can reach a secret installs Python packages only from the hash lock.
+"""A job that can reach a secret or write to the repo installs Python packages
+only from a hash lock.
 
 Every secret lives in an environment, and requirements.txt holds floors only,
 so a malicious release of anything it pulls in would run beside the Claude
 token or the bot App key. The media jobs and CI lanes keep the floors: they
-hold no secret, and yt-dlp has to be fresh the day a provider breaks it.
-new-talk.yml has a lock of its own, yt-dlp included: it can push to the repo.
+hold no secret, their token only reads, and yt-dlp has to be fresh the day a
+provider breaks it. new-talk.yml has a lock of its own, yt-dlp included.
 """
 
 import ast
@@ -38,10 +39,24 @@ LOCKS = [
 PIP_INSTALL = re.compile(r"\bpip3?\s+install\b")
 
 
+# sync-subtitles.yml works on the PR's branch, and one opened before the lock
+# existed does not hold it.
+SYNC_INSTALL = LOCK_INSTALL.replace(LOCK.name, f'"$RUNNER_TEMP/{LOCK.name}"')
+FETCH_LOCK = f'git show origin/main:{LOCK.name} > "$RUNNER_TEMP/{LOCK.name}"'
+
+
 def _jobs():
     for path in sorted(WORKFLOWS.glob("*.yml")):
-        for job_id, job in (yaml.safe_load(path.read_text(encoding="utf-8")).get("jobs") or {}).items():
-            yield path.name, job_id, job
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for job_id, job in (workflow.get("jobs") or {}).items():
+            yield path.name, job_id, {"permissions": workflow.get("permissions"), **job}
+
+
+def _can_write(job: dict) -> bool:
+    # A mapping leaves what it does not name at none; without one, the
+    # repository's default decides, which nobody sees here.
+    permissions = job["permissions"]
+    return not isinstance(permissions, dict) or "write" in permissions.values()
 
 
 def _reaches_secrets(job: dict) -> bool:
@@ -92,9 +107,27 @@ def test_a_secret_job_installs_only_from_the_hash_lock(wf, job_id, job):
     assert [line for line in _install_lines(job) if line != LOCK_INSTALL] == []
 
 
-def test_new_talk_installs_only_from_its_hash_lock():
-    lines = [line for wf, _, job in _jobs() if wf == "new-talk.yml" for line in _install_lines(job)]
-    assert lines == [NEW_TALK_INSTALL]
+def _job(wf: str, job_id: str) -> dict:
+    [job] = [job for w, j, job in _jobs() if (w, j) == (wf, job_id)]
+    return job
+
+
+_WRITING_JOBS = [(wf, job_id, job) for wf, job_id, job in _jobs() if _can_write(job) and _install_lines(job)]
+
+
+@pytest.mark.parametrize(("wf", "job_id", "job"), _WRITING_JOBS, ids=[f"{wf}:{job}" for wf, job, _ in _WRITING_JOBS])
+def test_a_job_that_can_write_installs_only_from_a_hash_lock(wf, job_id, job):
+    lock = {"new-talk.yml": NEW_TALK_INSTALL, "sync-subtitles.yml": SYNC_INSTALL}.get(wf, LOCK_INSTALL)
+    assert set(_install_lines(job)) == {lock}
+
+
+def test_sync_takes_the_lock_from_main():
+    [step] = [s for s in _job("sync-subtitles.yml", "sync")["steps"] if SYNC_INSTALL in s.get("run", "")]
+    assert step["run"].splitlines() == [FETCH_LOCK, SYNC_INSTALL]
+
+
+def _jobs_installing(line: str):
+    return [(wf, job_id, job) for wf, job_id, job in _jobs() if line in _install_lines(job)]
 
 
 def _lock_entries(lock: Path) -> dict[str, tuple[str, list[str]]]:
@@ -190,15 +223,11 @@ def _top_level_imports(source: str) -> set[str]:
     }
 
 
-def _new_talk_jobs():
-    return [(wf, job_id, job) for wf, job_id, job in _jobs() if wf == "new-talk.yml"]
-
-
 @pytest.mark.parametrize(
     ("lock", "jobs"),
     [
-        pytest.param(LOCK, _secret_jobs(), id="secret-jobs"),
-        pytest.param(NEW_TALK_LOCK, _new_talk_jobs(), id="new-talk"),
+        pytest.param(LOCK, _jobs_installing(LOCK_INSTALL) + _jobs_installing(SYNC_INSTALL), id="secret-jobs"),
+        pytest.param(NEW_TALK_LOCK, _jobs_installing(NEW_TALK_INSTALL), id="new-talk"),
     ],
 )
 def test_the_lock_holds_every_package_its_jobs_import(lock, jobs):
