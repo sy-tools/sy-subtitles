@@ -868,8 +868,7 @@ Data sources (zero backend):
   but never keeps it: where the API is never reached, it would stay the one of
   the first visit's deploy. `talks.json` is read by every visit, once its list
   is on screen: what the search finds a talk by besides its card, the Ukrainian
-  title and place that only the transcript's header has and the English place,
-  and how long one speaks in the talk, for the card.
+  title and place that only the transcript's header has and the English place.
 - `review-status.json` on the `state` branch → review badges (a raw read, no
   API cost; see "Review Tracking" for what that costs in freshness)
 - GitHub Issues API → the same badges, live, for a signed-in session

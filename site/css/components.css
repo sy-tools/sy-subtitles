@@ -248,10 +248,6 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 .talk-actions a:hover { border-color: var(--link); color: var(--link); }
 .talk-actions a.preview-link { color: var(--link); }
 .talk-actions a.review-link { color: var(--issue-fg); }
-/* It comes when the list is on screen already, and no row of the card has room
-   for it on every phone: a line of its own stands ready under them all. */
-.talk-length { font-family: var(--f-mono); font-size: var(--text-sm); line-height: 1; text-align: right; color: var(--fg5); }
-.talk-length::before { content: "\200b"; visibility: hidden; }
 .talk-videos { display: flex; gap: 6px; flex-wrap: wrap; }
 .talk-videos a { font-size: 12px; color: var(--fg5); background: var(--bg3); padding: 2px 8px; border-radius: 4px; text-decoration: none; }
 .talk-videos a:hover { color: var(--link); background: var(--stat-active-bg); }
@@ -806,7 +802,7 @@ body {
   border-radius: 2px;
   border-color: var(--border);
   background: var(--bg2);
-  padding: 18px 22px var(--space-2);
+  padding: 18px 22px;
   transition: border-color .2s ease, background .2s ease, transform .2s ease;
 }
 .talk-item:hover { border-color: var(--border3); }
@@ -2684,7 +2680,7 @@ html.help-sheet-open { overflow: hidden; }
    package files, the e-mail link, Sent — close — or the wait for the bot that
    follows each of them. */
 .op-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
-  margin: var(--space-2) 0; }
+  margin-top: var(--space-2); }
 .op-actions .op-file-btn { font-family: var(--f-mono); }
 .op-actions a.btn { text-decoration: none; }
 .op-actions a.op-mail-loading { pointer-events: none; opacity: 0.6; }
