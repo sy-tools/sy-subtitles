@@ -531,11 +531,18 @@ def test_every_card_says_the_length_of_its_own_talk(server, page):  # noqa: F811
     _deployed(page, LENGTHS)
     _answered(page)
     _open_list_and_details(page, server)
-    assert page.locator(".talk-length").all_inner_texts() == ["203 min", "6 min"]
+    lengths = page.locator(".talk-length")
+    assert lengths.all_inner_texts() == ["203 min", "6 min"]
+    page.click(".stat-card[data-filter='pending']")
+    assert lengths.all_inner_texts() == ["6 min"]
 
 
 def room_of_the_length(pg, card):
-    """{width: [px the card grows by for the length, what the length covers]}, where it is not [0, []]."""
+    """{width: [px the card grows by for the length, what the length touches]}, where it is not [0, []].
+
+    A focused button is as large as the ring around it.
+    """
+    card.locator(".talk-length").get_by_text("203").wait_for()
     taken = {}
     for width in [*range(320, 451, 10), 900]:
         pg.set_viewport_size({"width": width, "height": 900})
@@ -547,15 +554,15 @@ def room_of_the_length(pg, card):
                 };
                 const length = card.querySelector('.talk-length'), [left, right, top, bottom] = box(length);
                 const all = [...card.querySelectorAll('.talk-date > *, .talk-title, a, button, .op-waiting, .pipe-detail')];
-                const covered = all.filter((el) => {
-                    const [l, r, t, b] = box(el);
-                    return l < right && left < r && t < bottom && top < b;
+                const touched = all.filter((el) => {
+                    const [l, r, t, b] = box(el), ring = el.matches('a, button') ? 4 : 0;
+                    return l - ring < right && left < r + ring && t - ring < bottom && top < b + ring;
                 });
                 const height = () => card.getBoundingClientRect().height, tall = height();
                 length.style.display = 'none';
                 const grown = Math.round(tall - height());
                 length.style.display = '';
-                return [grown, covered.map((el) => el.className)];
+                return [grown, touched.map((el) => el.className)];
             }"""
         )
         if room != [0, []]:
@@ -564,15 +571,24 @@ def room_of_the_length(pg, card):
 
 
 @pytest.mark.mobile
-def test_the_length_takes_no_room_and_covers_nothing(server, page):  # noqa: F811
+def test_the_length_takes_no_room_and_touches_nothing(server, page):  # noqa: F811
     _deployed(page, LENGTHS)
     _answered(page)
     _open_list_and_details(page, server)
     card = page.locator(".talk-item")
-    assert card.locator(".talk-length").inner_text() == "203 min"
     assert room_of_the_length(page, card) == {}
     page.evaluate("SPA.toggleLang()")
     assert room_of_the_length(page, card) == {}
+
+
+@pytest.mark.mobile
+def test_nor_where_the_reader_has_the_letters_enlarged(server, page):  # noqa: F811
+    _deployed(page, LENGTHS)
+    _answered(page)
+    _open_list_and_details(page, server)
+    # As Firefox does for a smallest size of letters: an `em` stays what it was.
+    page.add_style_tag(content=".talk-item *, .talk-item::after { font-size: 24px !important; }")
+    assert room_of_the_length(page, page.locator(".talk-item")) == {}
 
 
 @pytest.mark.mobile

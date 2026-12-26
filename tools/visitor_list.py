@@ -69,7 +69,8 @@ def _header(transcript: Path) -> dict[str, str]:
 # Until a video has Ukrainian subtitles, its English track says how long it is.
 _TRACKS = ("final/uk.srt", "final/en.srt", "source/en.srt")
 
-# After a longer one it is a puja that goes on, or singing.
+# After a longer one it is a puja that goes on, or singing. The last subtitle may
+# be left on the screen meanwhile: one is there for 71 minutes.
 _LONGEST_PAUSE_MS = 60_000
 
 
@@ -79,9 +80,10 @@ def _cues(video: Path) -> list[dict]:
 
 
 def _spoken_ms(cues: list[dict]) -> int:
-    """How long one speaks, pauses included."""
+    """How long one speaks, pauses of up to a minute included."""
     spoken, until = 0, float("-inf")
     for start, end in sorted((cue["start_ms"], cue["end_ms"]) for cue in cues):
+        end = min(end, start + _LONGEST_PAUSE_MS)
         if start - until > _LONGEST_PAUSE_MS:
             until = start
         spoken += max(0, end - until)
