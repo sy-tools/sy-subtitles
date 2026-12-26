@@ -42,12 +42,12 @@ if self.session_cookie:
     for part in self.session_cookie.split("; "):
         if "=" in part:
             name, value = part.split("=", 1)
-            self.session.cookies.set(name, value, domain=".amruta.org")
+            self.session.cookies.set(name, value, domain=".amruta.org", secure=True)
 ```
 
 Key details:
 - The string in `AMRUTA_SESSION_COOKIE` is split on `"; "` (semicolon-space).
-- Each `name=value` pair is registered on domain `.amruta.org` (leading dot = all subdomains).
+- Each `name=value` pair is registered on domain `.amruta.org` (leading dot = all subdomains), and goes out over https only. An `http://` amruta.org link is asked for over https.
 - A Chrome User-Agent is set to avoid Cloudflare bot detection.
 
 So the `.env` value must be formatted as a standard browser cookie header string, e.g.:

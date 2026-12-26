@@ -11,10 +11,11 @@ import argparse
 import os
 import re
 from datetime import date
+from urllib.parse import urljoin, urlsplit
 
 import yaml
 
-from tools.download import AmrutaDownloader
+from tools.download import AmrutaDownloader, https_amruta_url
 
 LISTING_URL = "https://www.amruta.org/uk/all-shri-mataji-talks-in-chronological-order/"
 
@@ -40,7 +41,7 @@ def scrape_listing_page(downloader, url):
         year, month, day, slug = m.groups()
         talk_date = f"{year}-{month}-{day}"
         title = a.get_text(strip=True)
-        uk_url = href
+        uk_url = https_amruta_url(href)
         en_url = uk_url.replace("/uk/", "/", 1)
 
         entries.append(
@@ -58,7 +59,11 @@ def scrape_listing_page(downloader, url):
     if not next_link:
         next_link = soup.find("a", string=re.compile(r"Next|Далі|→|›"))
     if next_link and next_link.get("href"):
-        next_url = next_link["href"]
+        target = https_amruta_url(urljoin(url, next_link["href"]))
+        if target.startswith("https://") and urlsplit(target).hostname == "www.amruta.org":
+            next_url = target
+        else:
+            print(f"  Warning: the next page is not on amruta.org, stopping: {target}")
 
     return entries, next_url
 
