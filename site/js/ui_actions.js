@@ -61,7 +61,7 @@ var UiActions = (function () {
     'ghLogin', 'markerChipClick', 'onClipInput', 'onSyncBtnClick', 'openClipPanel',
     'openEditor', 'openFramePreview', 'openHelp', 'openPreviewEditor', 'refreshManifest',
     'retryIndex', 'revertAllEdits', 'setClipFromPlayer', 'setPreviewMode', 'syncChipClick',
-    'toggleBranches', 'toggleExpert', 'toggleExportMenu', 'toggleFullscreen',
+    'toggleBranches', 'toggleExperiments', 'toggleExpert', 'toggleExportMenu', 'toggleFullscreen',
     'toggleHelpAdmin', 'toggleOperator', 'togglePrefsMenu', 'toggleShareMenu',
     'toggleTypoHints', 'unfoldHelp'
   ];

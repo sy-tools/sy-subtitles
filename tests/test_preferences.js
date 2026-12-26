@@ -47,6 +47,13 @@ describe('readPref — expert mode', () => {
   });
 });
 
+describe('readPref — experimental features', () => {
+  it('is off until switched on', () => {
+    assert.equal(readPref(makeStorage(), 'experiments'), false);
+    assert.equal(readPref(makeStorage({ sy_experiments: '1' }), 'experiments'), true);
+  });
+});
+
 describe('readPref — language', () => {
   it('reports no stored choice so the caller can detect from the browser', () => {
     // Language has no fixed default: index.html falls back to navigator.language

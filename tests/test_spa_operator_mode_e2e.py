@@ -517,10 +517,12 @@ def test_operator_mode_makes_the_expert_switch_inactive(server, browser):  # noq
     pg.wait_for_selector(".stat-card[data-filter='op-all']", timeout=10000)
     assert pg.evaluate("document.getElementById('prefs-expert').disabled")
     assert pg.evaluate("document.getElementById('prefs-expert').checked")
+    assert not pg.evaluate("document.getElementById('prefs-experiments-row').hidden")
     pg.evaluate("SPA.toggleOperator()")
     pg.wait_for_selector(".stat-card[data-filter='needs-review']", timeout=5000)
     assert not pg.evaluate("document.getElementById('prefs-expert').disabled")
     assert not pg.evaluate("document.getElementById('prefs-expert').checked")
+    assert pg.evaluate("document.getElementById('prefs-experiments-row').hidden")
     ctx.close()
 
 

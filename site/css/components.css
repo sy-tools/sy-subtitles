@@ -1085,6 +1085,56 @@ body.preview-subs-resize-active-body *,
 body.fs-subs-resize-active-body,
 body.fs-subs-resize-active-body * { cursor: ns-resize !important; user-select: none !important; }
 
+/* The recording as a strip under its player (js/speech_map.js). It takes no reach
+   beyond its own box: the player's controls lie along its bottom edge, and the
+   preview's handle reaches down for a finger. A phone held upright has some 30px
+   to give before the page stops pinning the player (js/preview_resizers.js). */
+.speech-map {
+  --map-above: 0px;
+  /* The preview's handle sits this far up into what is above it. */
+  --map-below: 2px;
+  position: relative; flex: 0 0 auto; width: 100%;
+  padding: var(--map-above) 0 var(--map-below);
+  cursor: pointer; outline: none;
+  touch-action: pan-y;
+  user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+@media (pointer: coarse) {
+  .speech-map { --map-above: 3px; --map-below: 5px; }
+}
+#view-preview.fs-mode .speech-map { display: none; }
+.speech-map__drawing { display: block; width: 100%; height: 16px; }
+/* Inside the drawing: the handle below would paint over the ring's lower edge. */
+.speech-map:focus-visible .speech-map__drawing { outline: 2px solid var(--link); outline-offset: -2px; }
+.speech-map__speech { fill: var(--fg5); }
+.speech-map__speech[data-weight="sparse"] { fill-opacity: .3; }
+.speech-map__speech[data-weight="medium"] { fill-opacity: .55; }
+.speech-map__speech[data-weight="dense"] { fill-opacity: .8; }
+.speech-map__subs { fill: var(--fg3); }
+.speech-map__ticks { fill: none; stroke: var(--fg5); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.speech-map__pointer,
+.speech-map__head {
+  position: absolute; top: var(--map-above); bottom: var(--map-below);
+  /* Whole at either end: past the right one it would scroll a phone's page. */
+  left: clamp(2px, var(--at, 0%), 100% - 2px); transform: translateX(-50%);
+  pointer-events: none;
+}
+.speech-map__pointer { width: 1px; background: var(--fg4); }
+.speech-map__head { width: 4px; background: var(--link); border-inline: 1px solid var(--bg3); }
+.speech-map__tip {
+  /* Over the player's frame (1) and its poster (2). */
+  position: absolute; z-index: 3; left: 0; bottom: calc(100% + var(--space-1)); transform: translateX(-50%);
+  width: max-content; max-width: min(440px, 100% - var(--space-5));
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg2); color: var(--fg);
+  border: 1px solid var(--border2); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  text-align: center; pointer-events: none;
+}
+.speech-map__time { display: block; font-family: var(--f-mono); font-size: var(--text-sm); color: var(--fg4); }
+.speech-map__cue { display: block; margin-top: var(--space-1); font-family: var(--f-subtitle); font-size: var(--text-xl); line-height: 1.3; }
+.speech-map__cue:empty { display: none; }
+
 /* Fullscreen scale handle: a strip over the subtitle band's text, dragged to
    scale the text — the embedded .preview-subs-resize's value, reached without
    leaving fullscreen. A grip out in the right side margin — not in the
