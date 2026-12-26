@@ -2648,6 +2648,10 @@ html.help-sheet-open { overflow: hidden; }
 .help-admin__new-title { margin: 0 0 var(--space-3); font-family: var(--f-sans); font-size: var(--text-lg);
   font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--fg2); }
 
+/* It ends every screen. A browser holds what is in view in its place while the
+   page above it grows, and with the footer it held the end of the page. */
+#app-footer { overflow-anchor: none; }
+
 /* Footer build stamp. The app-shell version is a single token with no break
    opportunity that grows with every app file; as a flex item its min-width
    would be the whole token, widening the document past the window. */

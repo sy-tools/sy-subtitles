@@ -89,12 +89,35 @@ def _screen_drawn(pg, screen):
         pg.wait_for_function(drawn[screen])
 
 
-def _open_scrolled_a_little(pg, server, screen_address):  # noqa: F811
+ADDRESSES = {"preview": f"#/preview/{DEEP}/Test-Video", "review": f"#/review/{DEEP}"}
+
+
+def _open_scrolled(pg, server, screen, to):  # noqa: F811
     pg.set_viewport_size({"width": 390, "height": 400})
-    goto_spa(pg, server, screen_address)
-    _screen_drawn(pg, "preview")
-    pg.evaluate("window.scrollTo(0, 40)")
-    assert _place(pg)["scrolled"] == 40, "the screen must be scrolled, or this proves nothing"
+    goto_spa(pg, server, ADDRESSES[screen])
+    _screen_drawn(pg, screen)
+    pg.evaluate("(to) => window.scrollTo(0, to)", to)
+    assert _place(pg)["scrolled"] == to, "the screen must be scrolled, or this proves nothing"
+
+
+def _go_back_to_the_list(pg, screen, way):
+    if way == "Back":
+        pg.go_back()
+    else:
+        pg.locator(f"#view-{screen} a[href='#/']").first.click()
+    _list_shown(pg)
+
+
+def _press_the_switch(pg, screen):
+    # Playwright's own click scrolls the page first.
+    pg.locator(f".talk-nav__item[data-screen='{screen}']").evaluate("(el) => el.click()")
+    _screen_drawn(pg, screen)
+
+
+def _starts_at_its_top(pg):
+    could_stand_elsewhere = pg.evaluate("document.documentElement.scrollHeight - innerHeight") > 0
+    assert could_stand_elsewhere, "or this proves nothing"
+    return _place(pg)["scrolled"] == 0
 
 
 def _filter(pg, name):
@@ -128,13 +151,37 @@ def test_every_frame_of_the_list_come_back_to_shows_it_where_it_was_left(listed,
             requestAnimationFrame(look);
         });
     }""")
-    if way == "Back":
-        listed.go_back()
-    else:
-        listed.locator(f"#view-{screen} a[href='#/']").first.click()
-    _list_shown(listed)
+    _go_back_to_the_list(listed, screen, way)
     assert _place(listed) == left
     assert set(listed.evaluate("window.frames_of_the_list")) == {left["scrolled"]}
+
+
+@pytest.mark.parametrize("way", ["the header's link", "Back"])
+def test_a_list_left_in_the_moment_it_was_scrolled_is_found_there(listed, server, way):  # noqa: F811
+    goto_spa(listed, server)
+    _list_shown(listed)
+    card, _ = _go_deep_into_the_list(listed)
+    card.locator(".review-link").evaluate("(link) => { window.scrollTo(0, 2500); link.click(); }")
+    _screen_drawn(listed, "review")
+    _go_back_to_the_list(listed, "review", way)
+    assert _place(listed)["scrolled"] == 2500
+
+
+@pytest.mark.parametrize("way", ["the header's link", "Back"])
+def test_a_searched_list_is_found_where_it_was_left(listed, server, way):  # noqa: F811
+    listed.set_viewport_size({"width": 390, "height": 400})
+    goto_spa(listed, server)
+    _list_shown(listed)
+    _filter(listed, "all")
+    listed.fill("#search-input", "198")
+    listed.wait_for_function("() => document.querySelectorAll('.talk-item').length === 10")
+    listed.evaluate("window.scrollTo(0, 700)")
+    left = _place(listed)
+    assert left["card"] is not None and left["scrolled"] == 700, "or this proves nothing"
+    listed.locator(f'.talk-item[data-talk-id="{DEEP}"] .review-link').evaluate("(link) => link.click()")
+    _screen_drawn(listed, "review")
+    _go_back_to_the_list(listed, "review", way)
+    assert _place(listed) == left
 
 
 def test_a_list_drawn_anew_stays_where_the_reader_has_just_scrolled_it(listed, server):  # noqa: F811
@@ -223,29 +270,37 @@ def test_a_help_link_followed_from_the_list_leaves_it_in_place(listed, server): 
 
 
 @pytest.mark.mobile
-@pytest.mark.parametrize("screen", ["preview", "review"])
-def test_a_talk_opened_from_deep_in_the_list_starts_at_its_top(listed, server, screen):  # noqa: F811
-    listed.set_viewport_size({"width": 390, "height": 400})
+@pytest.mark.parametrize("screen", ["preview", "review", "add"])
+def test_a_screen_opened_from_deep_in_the_list_starts_at_its_top(listed, server, screen):  # noqa: F811
+    listed.set_viewport_size({"width": 390, "height": 240})
     goto_spa(listed, server)
     _list_shown(listed)
     _open_from_deep_in_the_list(listed, screen)
-    assert _place(listed)["scrolled"] == 0
-    assert listed.evaluate("document.documentElement.scrollHeight - innerHeight") > 0, (
-        "it could not stand anywhere else"
-    )
+    assert _starts_at_its_top(listed)
 
 
 @pytest.mark.mobile
-def test_a_review_opened_from_a_scrolled_preview_starts_at_its_top(listed, server):  # noqa: F811
-    _open_scrolled_a_little(listed, server, f"#/preview/{DEEP}/Test-Video")
-    listed.locator(".talk-nav__item[data-screen='review']").click()
-    _screen_drawn(listed, "review")
-    assert _place(listed)["scrolled"] == 0
+def test_a_talk_opened_after_a_step_back_starts_at_its_top_too(listed, server):  # noqa: F811
+    goto_spa(listed, server)
+    _list_shown(listed)
+    _open_from_deep_in_the_list(listed, "preview")
+    listed.go_back()
+    _list_shown(listed)
+    _open_from_deep_in_the_list(listed, "review")
+    assert _starts_at_its_top(listed)
+
+
+@pytest.mark.mobile
+@pytest.mark.parametrize("left, to, opened", [("preview", 40, "review"), ("review", 1500, "preview")])
+def test_the_other_screen_of_a_scrolled_talk_starts_at_its_top(listed, server, left, to, opened):  # noqa: F811
+    _open_scrolled(listed, server, left, to)
+    _press_the_switch(listed, opened)
+    assert _starts_at_its_top(listed)
 
 
 @pytest.mark.mobile
 def test_another_video_of_the_talk_leaves_the_page_where_it_is(listed, server):  # noqa: F811
-    _open_scrolled_a_little(listed, server, f"#/preview/{DEEP}/Test-Video")
+    _open_scrolled(listed, server, "preview", 40)
     listed.evaluate("document.getElementById('mock-player').id = 'vimeo-player'")
     listed.select_option("#preview-video-select", "Test-Video-2")
     listed.wait_for_function("() => previewState.videoSlug === 'Test-Video-2'")
@@ -277,6 +332,16 @@ def test_the_browser_may_put_a_review_back_where_it_was_left(listed, server, way
 
 
 @pytest.mark.mobile
+def test_a_review_come_back_to_from_its_preview_is_not_thrown_to_its_end(listed, server):  # noqa: F811
+    _open_scrolled(listed, server, "review", 1500)
+    _press_the_switch(listed, "preview")
+    listed.go_back()
+    _screen_drawn(listed, "review")
+    assert listed.evaluate("document.documentElement.scrollHeight - innerHeight") > 5000
+    assert _place(listed)["scrolled"] < 2000
+
+
+@pytest.mark.mobile
 def test_a_list_never_scrolled_is_found_at_its_top_from_a_scrolled_talk(listed, server):  # noqa: F811
     goto_spa(listed, server)
     _list_shown(listed)
@@ -300,14 +365,15 @@ def test_a_list_reached_from_a_talks_own_address_starts_at_its_top(listed, serve
     assert _place(listed)["scrolled"] == 0
 
 
-def test_a_browser_that_cannot_tell_back_from_a_press_finds_the_list_too(listed, server):  # noqa: F811
+@pytest.mark.parametrize("way", ["the header's link", "Back"])
+def test_a_browser_that_cannot_tell_back_from_a_press_finds_the_list_too(listed, server, way):  # noqa: F811
     listed.add_init_script("Object.defineProperty(window, 'navigation', { value: undefined })")
     goto_spa(listed, server)
+    assert listed.evaluate("window.navigation === undefined")
     _list_shown(listed)
     left = _open_from_deep_in_the_list(listed, "review")
     assert _place(listed)["scrolled"] == 0
-    listed.go_back()
-    _list_shown(listed)
+    _go_back_to_the_list(listed, "review", way)
     assert _place(listed) == left
 
 

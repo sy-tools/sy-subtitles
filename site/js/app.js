@@ -525,13 +525,17 @@ function ensureManifest() {
 // the browser's to place, and it gives up on a page scrolled meanwhile.
 var listScroll = null;  // not known on a page just loaded, though the browser may know
 var isBackOrForward = false;
-if (window.navigation) navigation.addEventListener('navigate', function(e) { isBackOrForward = e.navigationType === 'traverse'; });
 
-window.addEventListener('scroll', function() {
+function noteListPlace() {
   // On Forward the browser scrolls to the next screen's place with the list
   // still shown, and the address already changed.
   if (!location.hash && document.getElementById('view-index').classList.contains('active')) listScroll = window.scrollY;
-}, { passive: true });
+}
+window.addEventListener('scroll', noteListPlace, { passive: true });
+if (window.navigation) navigation.addEventListener('navigate', function(e) {
+  isBackOrForward = e.navigationType === 'traverse';
+  noteListPlace();  // a page scrolled in this very moment tells of it a frame later
+});
 
 function placeScreen(left) {
   var shown = document.querySelector('.view.active');
@@ -566,8 +570,9 @@ function route() {
   var talkTarget = talkHashTarget(hash);
   if (talkTarget) {
     // On Back and Forward Chromium scrolls at the next layout, which a talk not
-    // drawn yet is too short for: asked where the page stands, it does it now.
-    void window.scrollY;
+    // drawn yet is too short for: asked where the page stands, it does it now,
+    // while the list is still there. A preview is no longer than such a talk.
+    if (left && left.id === 'view-index') void window.scrollY;
     if (!gateAllowed()) {
       var target = hash;
       if (previewState && previewState.player) { try { previewState.player.pause(); } catch(e) {} }
