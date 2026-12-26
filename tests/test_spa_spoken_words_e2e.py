@@ -230,15 +230,14 @@ def test_the_mark_is_drawn_in_its_colours(server, page, theme):  # noqa: F811
 
 def test_a_typo_hint_lies_over_the_mark(server, page):  # noqa: F811
     """The letter it fills must keep its own colour inside a sentence being said."""
-    _open_review(page, server)
+    said = "Tут перше речення."
+    assert said[0].isascii(), "a Latin T"
+    _open_review(page, server, uk=[f"{said} {UK_BLOCKS[1][2]}", UK[1]], uk_blocks=[(1, 5, said), *UK_BLOCKS[1:]])
     _open_video(page)
     _hear(page, 2)
+    page.wait_for_function("() => [...(CSS.highlights.get('sy-typo-letter') || [])].map(String).join() === 'T'")
+    assert _marked(page)["uk"] == [said]
     colour = page.evaluate("""() => {
-      const text = document.querySelector('.cell.uk .cell-text').firstChild;
-      window.letter = document.createRange();
-      letter.setStart(text, 0);
-      letter.setEnd(text, 1);
-      CSS.highlights.set('sy-typo-letter', new Highlight(letter));
       const probe = document.body.appendChild(document.createElement('i'));
       probe.style.backgroundColor = 'var(--danger-bg)';
       return getComputedStyle(probe).backgroundColor.match(/\\d+/g).map(Number);
@@ -248,9 +247,11 @@ def test_a_typo_hint_lies_over_the_mark(server, page):  # noqa: F811
     drawn = None
     while drawn is None or max(abs(a - b) for a, b in zip(drawn, colour, strict=True)) > 3:
         assert time.monotonic() < deadline, (drawn, colour)
-        box = page.evaluate(
-            "() => { const { x, y, width, height } = letter.getBoundingClientRect(); return { x, y, width, height }; }"
-        )
+        box = page.evaluate("""() => {
+          const [letter] = CSS.highlights.get('sy-typo-letter');
+          const { x, y, width, height } = letter.getBoundingClientRect();
+          return { x, y, width, height };
+        }""")
         shot = Image.open(io.BytesIO(page.screenshot(clip=box))).convert("RGB")
         _, drawn = max(shot.getcolors(shot.width * shot.height))
 
