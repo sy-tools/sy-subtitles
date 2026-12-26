@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { finder } = require('../site/js/talk_search');
+const { finder, TELLS_NOTHING } = require('../site/js/talk_search');
 
 const TALKS = [
   { id: '1978-10-02_Knots-On-The-Three-Channels', date: '1978-10-02', title: 'Knots On The Three Channels' },
@@ -33,6 +33,10 @@ const DETAILS = {
 const talkOf = (year) => TALKS.find((talk) => talk.id.startsWith(year));
 const years = (talks) => talks.map((talk) => talk.date.slice(0, 4)).join(' ');
 const yearsFound = (query) => years(TALKS.filter(finder(query, TALKS, DETAILS)));
+// The second talk answers to the query as it is typed, so that no slip in it is forgiven.
+const finds = (query, title) => finder(query, [{ id: 'a', title }, { id: 'b', title: query }], {})({ id: 'a', title }) !== null;
+const findsAll = (pairs) => pairs.forEach(([query, title]) => assert.ok(finds(query, title), `${query} finds ${title}`));
+const findsNone = (pairs) => pairs.forEach(([query, title]) => assert.ok(!finds(query, title), `${query} finds no ${title}`));
 
 describe('the search of the talk list', () => {
   it('finds every talk while nothing is asked', () => {
@@ -59,12 +63,34 @@ describe('the search of the talk list', () => {
     assert.strictEqual(yearsFound('лекція про вузли 1978 року'), '1978');
     assert.strictEqual(yearsFound('шрі ґуру пуджа'), '1980');
     assert.strictEqual(yearsFound('talk'), '1991');
-    assert.strictEqual(yearsFound('шрі'), '1982 1991 2001');
+    assert.strictEqual(yearsFound('шрі'), '1991 2001');
   });
 
-  it('finds part of a word', () => {
-    assert.strictEqual(yearsFound('лакшмі'), '1986');
-    assert.strictEqual(yearsFound('канал'), '1978');
+  it('asks for none of the words it takes to tell nothing', () => {
+    TELLS_NOTHING.join(' ').split(' ').forEach((word) => {
+      assert.strictEqual(yearsFound(`${word} вузли`), '1978', word);
+      assert.ok(finds(word, word), `${word}, alone`);
+    });
+    ['ґуру пуджа в 1980 році', 'лекцію про вузли', 'talk about knots'].forEach((query) => assert.ok(yearsFound(query), query));
+  });
+
+  it('finds a word by its beginning, a long one by any part of it', () => {
+    findsAll([['канал', 'каналах'], ['god', 'Goddess'], ['реалізація', 'Самореалізація'], ['introspect', 'Reintrospect']]);
+    findsNone([
+      ['рим', 'отримати'], ['мати', 'отримати'], ['храм', 'ашрам'], ['сша', 'Ґанеша'], ['сша', 'Шакті'], ['all', 'shallow'], ['god', 'щодо нагоди'],
+    ]);
+  });
+
+  it('finds a Sanskrit compound by its second part', () => {
+    findsAll([
+      ['лакшмі', 'Махалакшмі'], ['калі', 'Махакалі'], ['kali', 'Mahakali'], ['калі', 'Mahakali'], ['майя', 'Вішнумайя'], ['maya', 'Vishnumaya'], ['наді', 'Брахманаді'],
+      ['nadi', 'Brahmanadi'],
+    ]);
+  });
+
+  it('finds an English title at every letter of its typing', () => {
+    const title = 'The Search: Feel the Moon, Kheer Ghee, Zhukov, Tsar, Swiss Cheese';
+    for (let n = 1; n <= title.length; n++) assert.ok(finds(title.slice(0, n), title), title.slice(0, n));
   });
 
   it('takes the letters people swap when they type for one another', () => {
@@ -73,6 +99,8 @@ describe('the search of the talk list', () => {
     assert.strictEqual(yearsFound('наваратри'), '1998', 'и for і');
     ["мар'яди", 'мар’яди', 'марьяди', 'маряди'].forEach((word) => assert.strictEqual(yearsFound(word), '1991', word));
     assert.strictEqual(yearsFound('ґурý'), '1980', 'a stress mark');
+    ["'", '’', 'ʼ', '`', 'ь', 'ъ', ''].forEach((sign) => assert.ok(finds(`м${sign}ята`, "М'ята"), `м${sign}ята`));
+    findsAll([['рыба', 'риба'], ['эра', 'ера'], ['обєднання', 'обеднання'], ['хімн', 'гімн'], ['майя', 'мая'], ['гане', 'Ґанеша']]);
   });
 
   it('takes a name for the same word in both alphabets', () => {
@@ -83,20 +111,56 @@ describe('the search of the talk list', () => {
     assert.strictEqual(yearsFound('mesnieres'), '1982');
   });
 
+  it('hears each letter alike in both alphabets', () => {
+    findsAll([
+      ['шива', 'Shiva'], ['чоко', 'Choko'], ['жана', 'Zhana'], ['цана', 'Tsana'], ['хана', 'Khana'], ['хана', 'Hana'], ['раджа', 'Raja'], ['макс', 'Max'], ['вена', 'Wena'],
+      ['йоґі', 'Yogi'], ['іраку', 'Iraqu'], ['фаза', 'Faza'], ['кабо', 'Cabo'], ['ґуру', 'Guru'], ['пуна', 'Poona'], ['деві', 'Devee'], ['щука', 'Shchuka'], ['вєра', 'Vera'], ['юга', 'Yuga'],
+      ['ямі', 'Yami'], ['isus', 'Ісуса'], ['сахас', 'Sahasrara'],
+    ]);
+  });
+
+  it('takes no short word for one that only sounds like it in the other alphabet', () => {
+    findsNone([['нова', 'Now'], ['комо', 'Come'], ['бути', 'But'], ['лист', 'Listen'], ['маямі', 'Maya'], ['god', 'година'], ['мати', 'Material']]);
+  });
+
   it('finds a word by another of its endings', () => {
     assert.strictEqual(yearsFound('крішна'), '1982 2001');
     assert.strictEqual(yearsFound('сахасрари'), '1984');
     assert.strictEqual(yearsFound('сили'), '1986');
+    findsAll([
+      ['в афінах', 'Афіни'], ['лондоном', 'Лондон'], ['пуджею', 'Пуджа'], ['каналами', 'канали'], ['у римі', 'Рим'], ['святого', 'святий'], ['святому', 'святий'],
+      ['йоґів', 'йоґи'], ['йоґам', 'йоґа'], ['богові', 'бог'], ['святих', 'святий'], ['святими', 'святий'], ['святої', 'свята'], ['греції', 'Греція'], ['різдво', 'Різдвяна'],
+      ['krishna', 'Krishni'], ['yoga', 'yogi'],
+    ]);
+  });
+
+  it('finds a word whose stem changes with its ending', () => {
+    findsAll([
+      ['у відні', 'Відень'], ['відень', 'у Відні'], ['отець', 'отця'], ['у будинку', 'Будинок'], ['думка', 'думок'], ['день', 'Дня'], ['дня', 'День'],
+      ['радості', 'Радість'], ['реальність', 'Реальності'], ['радістю', 'Радості'], ['у таборі', 'Табір'], ['дому', 'Дім'], ['матері', 'Матір'],
+      ['у празі', 'Прага'], ['жінка', 'Жінці'], ['юга', 'в Юзі'], ['шляхи духа', 'Шляхи в Дусі'],
+      ['center', 'Centre'],
+    ]);
+    findsNone([['рим', 'Рома'], ['син', 'Сон'], ['зірка', 'Зорі'], ['хілл', 'Холл'], ['new', 'Now'], ['who', 'Why']]);
   });
 
   it('does not take a word for a longer one with the same beginning', () => {
     assert.strictEqual(yearsFound('австрія'), '1991', 'not Австралія');
     assert.strictEqual(yearsFound('мати'), '', 'not Матеріалізм');
+    findsNone([['будда', 'будь у мозку'], ['австрії', 'Австралія'], ['мая', 'має']]);
   });
 
   it('knows the feasts whose word changes in the middle', () => {
     assert.strictEqual(yearsFound('день народження'), '2002');
     assert.strictEqual(yearsFound('великдень'), '1988');
+    findsAll([['христос', 'Христа'], ['христа', 'Христос']]);
+  });
+
+  it('knows a country the places name in two ways', () => {
+    ['Нью-Йорк (США)', 'Нью-Йорк (Сполучені Штати)'].forEach((place) => {
+      findsAll([['сша', place], ['сполучені штати', place], ['в америці', place]]);
+    });
+    findsAll([['usa', 'New York (United States)'], ['america', 'New York (United States)']]);
   });
 
   it('reads a date in any of its spellings', () => {
@@ -106,6 +170,14 @@ describe('the search of the talk list', () => {
     });
     ['27.09.1998', '27.9.1998', '27/09/98'].forEach((date) => assert.strictEqual(datesFound(date), '1998-09-27', date));
     assert.strictEqual(datesFound('1991/12/07'), '');
+    ['1980/7/27', '1980-7-27', '1980.07.27'].forEach((date) => assert.strictEqual(datesFound(date), '1980-07-27', date));
+    ['1991-1', '1991-12-0'].forEach((begun) => assert.strictEqual(datesFound(begun), '1991-12-06', begun));
+  });
+
+  it('finds a talk by the date on its card and by the one its folder is named by', () => {
+    const talk = { id: '1979-01-01_Letter', date: '1979-03-04', title: 'Letter' };
+    ['1979-01-01', '1979-03-04', '04.03.1979'].forEach((date) => assert.ok(finder(date, [talk], {})(talk), date));
+    assert.ok(!finder('1979-05-06', [talk], {})(talk));
   });
 
   it('finds a talk by its whole folder name, figures and all', () => {
@@ -119,6 +191,8 @@ describe('the search of the talk list', () => {
     assert.strictEqual(yearsFound('98'), '1998', 'not 1980 or 1984');
     assert.strictEqual(yearsFound('наваратрі 98'), '1998');
     assert.strictEqual(yearsFound('7 день'), '1998');
+    assert.strictEqual(yearsFound('199'), '1991 1991 1998', 'a year begun');
+    ['7й день', '7-й день', '7th day', 'наваратрі 1998р', 'наваратрі 1998р.'].forEach((query) => assert.strictEqual(yearsFound(query), '1998', query));
   });
 
   it('forgives one slip in a word nothing answers to as it is typed', () => {
@@ -126,8 +200,11 @@ describe('the search of the talk list', () => {
     assert.strictEqual(yearsFound('sahastrara puja'), '1984', 'one too many');
     assert.strictEqual(yearsFound('вузлт на трьох'), '1978', 'a wrong one');
     assert.strictEqual(yearsFound('басрелона'), '1986', 'two swapped');
+    assert.strictEqual(yearsFound('ґуру пужда'), '1980', 'two swapped, one of them written with two letters in Latin');
     assert.strictEqual(yearsFound('сахсрра'), '', 'two slips');
     assert.strictEqual(yearsFound('кат'), '', 'short words are too near one another');
+    const talk = { id: 'a', title: 'Shiva' };
+    assert.ok(!finder('shima', [talk], {})(talk), 'four sounds are few, whatever their letters');
     assert.strictEqual(yearsFound('1977'), '', 'a number is never nearly another');
   });
 
@@ -152,6 +229,7 @@ describe('the search of the talk list', () => {
     const by = (query, name) => finder(query, [{ id: 'a' }], { a: name })({ id: 'a' });
     const both = { place_uk: 'Лондон (Англія)', place_en: 'London (England)' };
     assert.deepStrictEqual(by('лондон', both), ['Лондон (Англія)']);
+    assert.deepStrictEqual(by('ЛОНДОН', both), ['Лондон (Англія)']);
     assert.deepStrictEqual(by('London', both), ['London (England)']);
     assert.deepStrictEqual(by('ЛОНДОН', { place_en: 'London (England)' }), ['London (England)']);
     assert.deepStrictEqual(by('london', { place_uk: 'Лондон (Англія)' }), ['Лондон (Англія)']);

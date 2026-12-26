@@ -849,25 +849,36 @@ function computeStats(talks, statuses, find) {
 }
 
 // What the deploy knows of each talk besides its card, for the search
-// (js/talk_search.js): null while it is on its way, {} where the page has none.
+// (js/talk_search.js): null until it comes.
 var talkDetails = null;
 var talkDetailsAsked = false;
+var talkDetailsFailed = false;
 
 function searchQuery() { return document.getElementById('search-input').value.trim(); }
 function searchFinder() { return TalkSearch.finder(searchQuery(), manifest.talks, talkDetails || {}); }
 
-// Called with the list on screen, which does not wait for the details. Those
-// that did not come are asked for again with the next look at the list.
+// Called with the list on screen, which does not wait for the details, and with
+// every search: those that did not come are asked for again.
 function loadTalkDetails() {
-  if (talkDetailsAsked) return;
+  if (talkDetails || talkDetailsAsked || !APP_DEPLOY_COMMIT) return;
   talkDetailsAsked = true;
   deployedAnswer('talks.json').then(function(details) {
-    talkDetailsAsked = !!details;
-    talkDetails = details || {};
+    talkDetailsAsked = false;
+    talkDetails = details;
+    talkDetailsFailed = !details;
     if (!searchQuery()) return;
     renderStats();
     renderIndex(document.getElementById('index-content'));
   });
+}
+
+function nothingFound() {
+  var isWithoutNames = !!APP_DEPLOY_COMMIT && !talkDetails;
+  var isWaiting = isWithoutNames && !talkDetailsFailed;
+  var said = document.createElement('p');
+  said.className = 'talk-none' + (isWaiting ? ' talk-none--wait' : '');
+  t(isWaiting ? 'index.loading' : isWithoutNames ? 'search.no_names' : 'search.none').paint(said);
+  return said;
 }
 
 function renderStats() {
@@ -1332,7 +1343,7 @@ function renderIndex(el) {
     div.dataset.talkId = tk.id;
     div.innerHTML = '<div class="talk-date"><span>' + dateHtml + expertHtml + '</span>' + statusBadge + '</div>'
       + '<div class="talk-title">' + esc(tk.title || tk.id) + '</div>'
-      + (foundBy.length ? '<div class="talk-found">' + foundBy.map(function(name) { return '<span>' + esc(name) + '</span>'; }).join('') + '</div>' : '')
+      + (foundBy.length ? '<div class="talk-found">' + esc(foundBy.join(' · ')) + '</div>' : '')
       + ((videoLinks || reviewLink || takeBtn || workBadges) ? '<div class="talk-actions">' + videoLinks + reviewLink + takeBtn + workBadges + '</div>' : '');
     if (opMode) appendOperatorActions(div, tk, st, opStep, stages);
 
@@ -1397,12 +1408,7 @@ function renderIndex(el) {
     }
     el.appendChild(mineGroups.started);
   }
-  if (searchQuery() && talkDetails && !el.childNodes.length) {
-    var none = document.createElement('p');
-    none.className = 'talk-none';
-    t('search.none').paint(none);
-    el.appendChild(none);
-  }
+  if (searchQuery() && !el.childNodes.length) el.appendChild(nothingFound());
   if (typeof applyExpertMode === 'function') applyExpertMode();
   if (expertOn() && authLogin) refreshPipelineRuns();
   if (expandedTalkId && expertOn()) {
@@ -1441,6 +1447,7 @@ document.addEventListener('DOMContentLoaded', function() {
         renderStats();
         renderIndex(document.getElementById('index-content'));
         syncIndexUrl();
+        loadTalkDetails();
       }, 200);
     });
   }

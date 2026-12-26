@@ -102,5 +102,20 @@ def test_a_talk_without_a_ukrainian_header_has_its_english_place_alone(repo, tra
     assert _built(repo)["talks.json"]["2003-01-01_Three"] == {"place_en": "London (England)"}
 
 
+def test_a_transcript_that_is_not_utf_8_stops_no_deploy(repo):
+    one, two = (repo / "talks" / talk / "transcript_uk.txt" for talk in ("2001-01-01_One", "2002-01-01_Two"))
+    header = "1 січня\nПуджа Ґуру\nЛондон (Англія)\nМова промови: англійська\n"
+    one.write_bytes(header.encode("cp1251", errors="replace"))
+    two.write_bytes(header.encode() + b"\n\xff\n")
+    assert _built(repo)["talks.json"] == {
+        "2002-01-01_Two": {"title_uk": "Пуджа Ґуру", "place_uk": "Лондон (Англія)"},
+    }
+
+
+def test_a_blank_place_is_none(repo):
+    (repo / "talks/2002-01-01_Two/meta.yaml").write_text("title: Two\nlocation: '  '\n", encoding="utf-8")
+    assert _built(repo)["talks.json"] == {}
+
+
 def test_a_talk_there_is_nothing_to_say_of_is_left_out(repo):
     assert _built(repo)["talks.json"] == {}

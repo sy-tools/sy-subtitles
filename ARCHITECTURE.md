@@ -611,8 +611,8 @@ files a share link's page is written from (see "Share links"). The visitors'
 talk list and the names the search knows a talk by (`tools/visitor_list.py`)
 are written at each deploy too, but a change of a transcript alone starts none:
 the list, for the few who read it from there, and the names, for everyone, are
-as old as the last deploy. Deploys come several times a day, and a talk's title
-and place hardly ever change.
+as old as the last deploy. A new translation brings its subtitles along, which
+do start one, and its title and place hardly ever change after that.
 What changes per deploy (date, commit, shell version, gate hash) is written
 into `index.html`'s `<meta name="sy-*">` tags, never into a script: a script
 is cached under the shell version, which a deploy that touches no `site/` file

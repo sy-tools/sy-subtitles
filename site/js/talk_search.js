@@ -1,84 +1,139 @@
 // Which talks the list's search finds.
 //
-// Words are compared by their sound, written in Latin letters. That is one
-// spelling for the letters people swap when they type (ґ and г, і and и, an
-// apostrophe or a soft sign left out) and one for a name in both alphabets
-// (Сахасрара, Sahasrara). It is never shown.
+// Words are compared by their sound, one sign for each. That is one spelling
+// for the letters people swap when they type (ґ and г, і and и, an apostrophe
+// or a soft sign left out) and one for a name in both alphabets (Сахасрара,
+// Sahasrara). It is never shown.
 var TalkSearch = (function () {
   'use strict';
 
   // г, ґ and х are one: a Sanskrit h is written with either (Сахасрара,
   // Шраддга), and ґ is mostly typed as г. й and ї come apart into и and і
-  // before this. The last three are typed on a Russian keyboard.
+  // before this. The last three are typed on a Russian keyboard. A capital is a
+  // sound that takes Latin two letters: as two, it would find «храм» in «ашрам».
   var SOUND = {
-    а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'h', д: 'd', е: 'e', є: 'e', ж: 'zh', з: 'z', и: 'i', і: 'i', к: 'k',
-    л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch',
-    ш: 'sh', щ: 'shch', ь: '', ю: 'iu', я: 'ia', ы: 'i', э: 'e', ъ: '',
+    а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'h', д: 'd', е: 'e', є: 'e', ж: 'Z', з: 'z', и: 'i', і: 'i', к: 'k',
+    л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'T', ч: 'C',
+    ш: 'S', щ: 'SC', ь: '', ю: 'iu', я: 'ia', ы: 'i', э: 'e', ъ: '',
   };
 
-  function soundOf(word) {
-    return word
-      .replace(/[а-яєіґ]/g, function (letter) { return SOUND[letter]; })
+  function soundOf(letters) {
+    return letters
       .replace(/oo/g, 'u').replace(/ee/g, 'i')
-      .replace(/j/g, 'dzh').replace(/x/g, 'ks').replace(/w/g, 'v').replace(/y/g, 'i').replace(/q/g, 'k')
-      .replace(/c(?!h)/g, 'k').replace(/g/g, 'h')
-      .replace(/([a-z])\1+/g, '$1');
+      .replace(/sh/g, 'S').replace(/ch/g, 'C').replace(/zh/g, 'Z').replace(/ts/g, 'T').replace(/kh/g, 'h')
+      .replace(/j/g, 'dZ').replace(/x/g, 'ks').replace(/w/g, 'v').replace(/y/g, 'i').replace(/[qc]/g, 'k').replace(/g/g, 'h')
+      .replace(/[а-яєіґ]/g, function (letter) { return SOUND[letter]; });
+  }
+
+  // Індія is India, майя is maya.
+  function withOneI(sound) { return sound.replace(/ii+/g, 'i'); }
+
+  // -ами, -ах, -ою, -ом, -ів, -ові, -ого, -ому, -ої, -их, -ими, a vowel or none.
+  var UKRAINIAN_ENDING = /^(?:i?ami|i?ah|i?am|[oe]iu|[oe]m|[ie]v|[oe]vi|oho|omu|[oe]i|ih|imi?|i?[au]|[oei])?$/;
+  var LATIN_ENDING = /^[aeiou]?$/;
+
+  // Радість and радості, матір and матері, будинок and будинку, Прага and у
+  // Празі, жінка and жінці, дух and в дусі, center and centre. The letters are
+  // bare of marks here: й is и, ї is і.
+  var LAST_I = /і(ст|[^аеєиіоуюя])ь?ю?$/;
+  var CHANGES_BEFORE_AN_ENDING = [
+    [LAST_I, 'o$1'], [LAST_I, 'e$1'], [/[ео]([^аеєиіоуюя])ь?$/, '$1'],
+    [/ці$/, 'k'], [/зі$/, 'h'], [/сі$/, 'h'], [/^(.{3,})[eo]([^aeiou])$/, '$1$2'],
+  ];
+
+  // Stems of one feast, one name and one country.
+  var ALIKE = [['velikden', 'velikodn'], ['hristos', 'hrist'], ['sSa', 'spoluCen', 'Stat', 'amerik', 'usa', 'united']];
+
+  // All a word may be without its ending: «каналами» ends in -ами, and for all
+  // that its letters tell, in -и.
+  function stemsOf(letters, sound, isUkrainian) {
+    var ending = isUkrainian ? UKRAINIAN_ENDING : LATIN_ENDING, stems = [];
+    for (var cut = 2; cut <= sound.length; cut++) {
+      var stem = sound.slice(0, cut);
+      // Two sounds are a stem only where the vowel is gone: дня.
+      if (ending.test(sound.slice(cut)) && (cut > 2 || isUkrainian && !/[aeiou]/.test(stem))) stems.push(stem);
+    }
+    CHANGES_BEFORE_AN_ENDING.forEach(function (change) {
+      if (change[0].test(letters)) stems.push(withOneI(soundOf(letters.replace(change[0], change[1]))));
+    });
+    return ALIKE.reduce(function (all, alike) {
+      return alike.some(function (stem) { return stems.includes(stem); }) ? all.concat(alike) : all;
+    }, stems);
+  }
+
+  function wordOf(letters) {
+    var spelled = soundOf(letters), sound = withOneI(spelled), isUkrainian = /[а-яєіґ]/.test(letters);
+    return {
+      letters: letters,
+      sound: sound,
+      isUkrainian: isUkrainian,
+      stems: stemsOf(letters, sound, isUkrainian),
+      // Of «австрії» this is австрі-, which Австралія does not begin with.
+      withoutVowel: withOneI(spelled.replace(/[aeiou]$/, '')),
+    };
+  }
+
+  // Махалакшмі is looked for as «лакшмі» too, Vishnumaya as maya.
+  var FIRST_PART = /^(?:maha|vishnu|brahma|маха|вішну|брахма)/;
+  function withSecondPart(letters) {
+    return FIRST_PART.test(letters) ? [letters, letters.replace(FIRST_PART, '')] : [letters];
   }
 
   var MARKS_AND_APOSTROPHES = /[\u0300-\u036f'’ʼ`]/g;
-  var soundsByText = new Map();
+  var wordsByText = new Map();
 
   // The list is drawn anew with every letter typed, and its texts stay.
   function wordsOf(text) {
-    var sounds = soundsByText.get(text);
-    if (!sounds) {
+    var words = wordsByText.get(text);
+    if (!words) {
       var plain = String(text || '').toLowerCase().normalize('NFD').replace(MARKS_AND_APOSTROPHES, '');
-      sounds = (plain.match(/[\p{L}\p{N}]+/gu) || []).map(soundOf).filter(Boolean);
-      soundsByText.set(text, sounds);
+      words = (plain.match(/\p{L}+|\p{N}+/gu) || []).flatMap(withSecondPart).map(wordOf).filter(function (word) { return word.sound; });
+      wordsByText.set(text, words);
     }
-    return sounds;
+    return words;
   }
 
   // Beside other words these do not tell one talk from another, and few titles
   // have them: «лекція про Шрі Ґанешу в Римі», asked for whole, finds nothing.
   var TELLS_NOTHING = [
-    'в у на з із зі до і й та про від для по за шрі промова промови лекція лекції рік року',
-    'a an the of to in on at for by and with from shri sri talk talks lecture lectures year',
+    'а в для до з за зі із й на о по при про р та у шрі і',
+    'промова промови промову промовою промові лекція лекції лекцію лекцією бесіда бесіди бесіду бесідою',
+    'розмова розмови розмову розмовою виступ виступу рік року році роком роки років',
+    'a about an and at by for from in of on shri sri the to with talk talks lecture lectures speech year',
   ];
-  var tellsNothing = new Set(wordsOf(TELLS_NOTHING.join(' ')));
-
-  // The feasts whose word changes in the middle and not at its end:
-  // день / Дня народження, Великдень / Великодня Пуджа.
-  var OTHER_STEM = new Map([['den', 'dn'], ['velikden', 'velikodn']]);
+  var tellsNothing = new Set(wordsOf(TELLS_NOTHING.join(' ')).map(function (word) { return word.sound; }));
 
   function isSameWord(typed, word) {
     // A year by its last two figures: 98 is 1998, and not inside of 1980.
-    if (/^\d+$/.test(typed)) return word.startsWith(typed) || word.endsWith(typed);
-    if (word.includes(typed)) return true;
-    if (OTHER_STEM.has(typed)) return word.startsWith(OTHER_STEM.get(typed));
-    var stem = typed.replace(/[aeiou]$/, '');
-    if (stem === typed || stem.length < 3) return false;
-    // Three letters begin too many words: only an ending of vowels may follow.
-    return stem.length === 3 ? word.replace(/[aeiou]+$/, '') === stem : word.startsWith(stem);
+    if (/^\d+$/.test(typed.letters)) return word.letters.startsWith(typed.letters) || word.letters.endsWith(typed.letters);
+    var isLong = typed.sound.length >= 5;
+    if (typed.isUkrainian !== word.isUkrainian) {
+      // Short words are false friends: «нова» and now, «комо» and come.
+      return isLong && word.sound.startsWith(typed.sound)
+        || typed.sound.length > 3 && word.sound === typed.sound
+        || typed.withoutVowel.length > 3 && word.withoutVowel === typed.withoutVowel;
+    }
+    // By its letters too: the c that «searc» ends in is another sound in search.
+    if (word.letters.startsWith(typed.letters) || word.sound.startsWith(typed.sound)) return true;
+    if (isLong && word.sound.includes(typed.sound)) return true;
+    // Різдво, Різдвяна. Three sounds begin too many words.
+    if (typed.withoutVowel.length > 3 && word.sound.startsWith(typed.withoutVowel)) return true;
+    return typed.stems.some(function (stem) { return word.stems.includes(stem); });
   }
 
   function isOneSlipAway(typed, word) {
     var same = 0;
-    while (same < typed.length && typed[same] === word[same]) same++;
-    var a = typed.slice(same), b = word.slice(same);
+    while (same < typed.sound.length && typed.sound[same] === word.sound[same]) same++;
+    var a = typed.sound.slice(same), b = word.sound.slice(same);
     return a.slice(1) === b || a === b.slice(1) || a.slice(1) === b.slice(1)
       || (a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2));
   }
   // Shorter words are all a slip or two away from one another.
-  var LONG_ENOUGH_FOR_A_SLIP = /^[a-z]{5,}$/;
-
-  function dateOf(talk) {
-    return String(talk.date || String(talk.id || '').slice(0, 10));
-  }
+  var LONG_ENOUGH_FOR_A_SLIP = /^[a-z]{5,}$/i;
 
   function textsOf(talk, more) {
     return {
-      card: wordsOf(talk.title).concat(wordsOf(dateOf(talk))),
+      card: wordsOf(talk.title).concat(wordsOf(talk.date)),
       title: wordsOf(more.title_uk),
       place: wordsOf(more.place_uk).concat(wordsOf(more.place_en)),
       folder: wordsOf(talk.id),
@@ -93,9 +148,9 @@ var TalkSearch = (function () {
   // these it was found by, so that the card can say why it is there.
   function finder(query, talks, details) {
     var asked = String(query || '');
-    var days = (asked.match(YEAR_FIRST) || []).map(function (day) { return day.replace(/[\/_.]/g, '-'); });
-    var allTyped = wordsOf(asked.replace(YEAR_FIRST, ' '));
-    var telling = allTyped.filter(function (word) { return !tellsNothing.has(word); });
+    var days = (asked.match(YEAR_FIRST) || []).map(function (day) { return new RegExp(day.replace(/[-\/_.]/g, '-0?')); });
+    var allTyped = wordsOf(asked);
+    var telling = allTyped.filter(function (word) { return !tellsNothing.has(word.sound); });
     var typed = telling.length ? telling : allTyped;
     var isInUkrainian = /[а-яєіїґ]/i.test(asked);
 
@@ -113,12 +168,12 @@ var TalkSearch = (function () {
     }
     // Were a slip looked for in every word, «шакті» would bring each «бхакті».
     var comparisons = typed.map(function (word) {
-      return LONG_ENOUGH_FOR_A_SLIP.test(word) && !isAnswered(word) ? isOneSlipAway : isSameWord;
+      return LONG_ENOUGH_FOR_A_SLIP.test(word.sound) && !isAnswered(word) ? isOneSlipAway : isSameWord;
     });
 
     return function (talk) {
-      var dated = dateOf(talk) + ' ' + talk.id;
-      if (!days.every(function (day) { return dated.includes(day); })) return null;
+      var dated = talk.date + ' ' + talk.id;
+      if (!days.every(function (day) { return day.test(dated); })) return null;
       var more = detailsOf(talk), texts = textsOf(talk, more);
       var byTitle = false, byPlace = false;
       var isFound = typed.every(function (word, i) {

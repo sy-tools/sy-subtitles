@@ -57,7 +57,7 @@ _HEADER = re.compile(r"[^\n]*\n(?P<title_uk>[^\n]*)\n(?P<place_uk>[^\n]*)\nМо�
 
 
 def _header(transcript: Path) -> dict[str, str]:
-    found = transcript.exists() and _HEADER.match(transcript.read_text(encoding="utf-8"))
+    found = transcript.exists() and _HEADER.match(transcript.read_text(encoding="utf-8", errors="replace"))
     return found.groupdict() if found else {}
 
 
@@ -65,8 +65,8 @@ def details(talks: Path) -> dict[str, dict[str, str]]:
     known = {}
     for meta in sorted(talks.glob("*/meta.yaml")):
         place_en = (yaml.safe_load(meta.read_text(encoding="utf-8")) or {}).get("location")
-        said = {**_header(meta.parent / "transcript_uk.txt"), "place_en": place_en}
-        known[meta.parent.name] = {field: str(text).strip() for field, text in said.items() if text}
+        said = {**_header(meta.parent / "transcript_uk.txt"), "place_en": str(place_en or "")}
+        known[meta.parent.name] = {field: text.strip() for field, text in said.items() if text.strip()}
     return {talk: said for talk, said in known.items() if said}
 
 

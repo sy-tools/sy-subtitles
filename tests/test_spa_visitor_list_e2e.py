@@ -361,7 +361,7 @@ def test_a_talk_is_found_by_the_names_the_deploy_gives_it(server, page):  # noqa
     _open_list_and_details(page, server)
     _search(page, "лондон гуру")
     found = page.locator(".talk-item .talk-found")
-    assert found.locator("span").all_inner_texts() == ["Пуджа Ґуру", "Лондон (Англія)"]
+    assert found.text_content() == "Пуджа Ґуру · Лондон (Англія)"
     assert page.locator(".stat-card.active .num").inner_text() == "1/1"
 
     _search(page, "subtitle preview")
@@ -371,6 +371,11 @@ def test_a_talk_is_found_by_the_names_the_deploy_gives_it(server, page):  # noqa
     assert page.locator(".talk-item").count() == 0
     assert page.locator("#index-content").inner_text() == "Nothing found here"
     assert page.locator(".stat-card.active .num").inner_text() == "0/1"
+
+    _search(page, " ")
+    assert (page.locator(".talk-item").count(), page.locator(".stat-card.active .num").inner_text()) == (1, "1")
+    page.locator('.stat-card[data-filter="in-review"]').click()
+    assert page.locator("#index-content").inner_text() == "", "an empty filter is no search"
 
 
 def test_the_names_are_text_and_never_markup(server, page):  # noqa: F811
@@ -390,19 +395,55 @@ def test_a_link_with_a_query_says_nothing_is_found_only_with_the_names_read(serv
         page.goto(f"{server}/index.html?q=лондон")
     assert page.locator(".stat-card.active .num").inner_text() == "0/1"
     assert page.locator("#index-content").inner_text() == ""
+    page.wait_for_function("() => document.getElementById('index-content').innerText === 'Loading...'")
     held.pop().fulfill(json=NAMED["talks.json"])
     page.wait_for_selector(".talk-item .talk-found")
     assert page.locator(".stat-card.active .num").inner_text() == "1/1"
 
 
+def test_names_nobody_asks_by_leave_the_list_as_it_stands(server, page):  # noqa: F811
+    held = []
+    _deployed(page, DEPLOYED)
+    page.route("**/repo/talks.json", lambda route: held.append(route))
+    _answered(page)
+    with page.expect_request("**/repo/talks.json"):
+        _open_list(page, server)
+    page.evaluate("document.querySelector('.talk-item').dataset.kept = 'yes'")
+    held.pop().fulfill(json=NAMED["talks.json"])
+    page.wait_for_function("() => talkDetails")
+    assert page.locator(".talk-item").get_attribute("data-kept") == "yes"
+
+
+NO_NAMES = "Nothing found: the Ukrainian titles and places did not load"
+
+
 def test_without_the_names_a_talk_is_found_by_its_card(server, page):  # noqa: F811
     _deployed(page, DEPLOYED)
     _answered(page)
-    _open_list_and_details(page, server)
-    _search(page, "лондон")
-    assert page.locator(".talk-none").count() == 1
+    _open_list(page, server)
     _search(page, "preview test")
     assert page.locator(".talk-item").count() == 1
+    _search(page, "лондон")
+    page.get_by_text(NO_NAMES).wait_for()
+
+
+def test_names_that_did_not_come_are_asked_for_with_the_next_letter(server, page):  # noqa: F811
+    _deployed(page, DEPLOYED)
+    _answered(page)
+    page.goto(f"{server}/index.html?q=лондо")
+    page.get_by_text(NO_NAMES).wait_for()
+    page.route("**/repo/talks.json", lambda route: route.fulfill(json=NAMED["talks.json"]))
+    _search(page, "лондон")
+    page.wait_for_selector(".talk-item .talk-found")
+
+
+def test_a_page_no_deploy_wrote_asks_for_no_names_and_says_nothing_of_them(server, page):  # noqa: F811
+    asked = []
+    page.on("request", lambda r: asked.append(r.url) if "/repo/" in r.url else None)
+    _open_list(page, server)
+    _search(page, "лондон")
+    assert page.locator("#index-content").inner_text() == "Nothing found here"
+    assert asked == []
 
 
 def test_names_that_did_not_come_are_asked_for_with_the_next_look_at_the_list(server, page):  # noqa: F811
@@ -417,9 +458,10 @@ def test_names_that_did_not_come_are_asked_for_with_the_next_look_at_the_list(se
         page.evaluate("location.hash = ''")
         page.wait_for_selector("#view-index")
 
-    _open_list_and_details(page, server)
+    page.goto(f"{server}/index.html?q=лондон")
+    page.get_by_text(NO_NAMES).wait_for()
     page.route("**/repo/talks.json", lambda route: route.fulfill(json=NAMED["talks.json"]))
     leave_and_return()
-    page.wait_for_function("(talk) => talkDetails[talk]", arg=TALK)
+    page.wait_for_selector(".talk-item .talk-found")
     leave_and_return()
     assert len(asked) == 2
