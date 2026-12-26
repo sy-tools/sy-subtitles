@@ -79,11 +79,11 @@ def test_a_seek_is_drawn_at_once(still):
     assert _subtitle(still) == "Другий субтитр"
 
 
-def test_a_video_whose_start_was_not_heard_is_followed_all_the_same(still):
-    # Started in the player's own frame, before the page could listen.
-    for second in range(4):
-        still.evaluate(f"_vimeoPlayer._setTime({second / 4 + 2})")
-        still.clock.run_for(250)
+def test_a_video_that_moves_without_a_word_is_followed_at_every_frame(still):
+    # Started or scrubbed in the player's own frame, which told the page nothing.
+    for step in range(4):
+        still.evaluate(f"_vimeoPlayer._currentTime = {step / 4 + 2.1}")
+        still.clock.run_for(300)
     assert _looks(still, 200) >= 10
 
 
@@ -123,6 +123,14 @@ def test_a_drag_keeps_it_awake_and_a_passing_pointer_does_not(still):
     still.clock.run_for(SETTLED_MS)
     still.mouse.move(340, 340)
     assert _looks(still, 200) >= 10
+
+
+def test_what_is_done_on_another_screen_does_not_wake_it(still):
+    still.evaluate("location.hash = '#/'")
+    still.wait_for_selector("#view-index.active", state="attached")
+    still.clock.run_for(SETTLED_MS)
+    still.keyboard.press("Shift")
+    assert _looks(still, 200) <= 1
 
 
 def test_subtitles_that_land_are_drawn_at_once(still):

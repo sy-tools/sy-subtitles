@@ -5,8 +5,8 @@
 // changes by itself, and a look at every frame only keeps a phone's processor
 // awake over a page nobody touches. So a still preview is looked at four times
 // a second, which is soon enough for a change nobody announced (whatever moves
-// the subtitle's box), and at every frame again from the moment something may
-// have changed it: wake().
+// the subtitle's box, a seek the player did not tell of), and at every frame
+// again from the moment something may have changed it: wake().
 
 var PACE_REST_MS = 250;
 // How long after that moment the change can still be under way: a seek landing,
@@ -34,7 +34,7 @@ function createOverlayPace(look, win) {
 
   function wake() {
     awakeUntil = win.performance.now() + PACE_AWAKE_MS;
-    if (restTimer === null) return;  // a frame is asked for already, or nothing has started
+    if (restTimer === null) return;  // a frame is asked for already, or it has not started, or has ended
     win.clearTimeout(restTimer);
     askFrame();
   }

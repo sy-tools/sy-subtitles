@@ -894,11 +894,10 @@ four times a second. A preview nobody has started yet, or one paused while its
 words are being edited, used to be asked as often, which kept a phone's
 processor awake for nothing. It is now asked four times a second
 (`site/js/overlay_pace.js`), and at every frame again for a moment after
-anything that may have changed the picture: what the player tells, a press, a
-key, typing, a drag, the window's size, subtitles or a font that land. That
-list need not be complete: a change it misses is drawn a quarter of a second
-late, not never. What the player tells is not the same for all: of a seek made
-on pause, Vimeo sends `seeked` and no `timeupdate`.
+anything that may have changed the picture: a position found to have moved, a
+start or a seek the player tells of, a press, a key, typing, a drag, the
+window's size, subtitles or a font that land. That list need not be complete: a
+change it misses is drawn a quarter of a second late, not never.
 
 ### What a later visit opens on
 

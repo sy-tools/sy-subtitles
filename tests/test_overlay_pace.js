@@ -49,6 +49,11 @@ function paced() {
 
 const EVERY_FRAME = Math.floor(1000 / FRAME_MS);
 
+test('at the start it looks at every frame for a moment', () => {
+  const { looksIn } = paced();
+  assert.ok(looksIn(PACE_AWAKE_MS / 2) >= Math.floor(PACE_AWAKE_MS / 2 / FRAME_MS));
+});
+
 test('a video standing still is looked at about four times a second', () => {
   const { looksIn } = paced();
   looksIn(PACE_AWAKE_MS + PACE_REST_MS);
@@ -60,6 +65,7 @@ test('a playing one at every frame, for as long as it plays', () => {
   const { pace, looksIn } = paced();
   looksIn(5000);
   pace.setPlaying(true);
+  assert.strictEqual(looksIn(FRAME_MS), 1);
   looksIn(5000);
   assert.ok(looksIn(1000) >= EVERY_FRAME);
 });

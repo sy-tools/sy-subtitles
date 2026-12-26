@@ -1895,7 +1895,8 @@ if (document.fonts) {
 // A preview standing still is looked at only now and then (js/overlay_pace.js):
 // this has what changed drawn with the next frame.
 function wakeOverlay() {
-  if (previewState && previewState.pace) previewState.pace.wake();
+  var isShown = document.getElementById('view-preview').classList.contains('active');
+  if (isShown && previewState && previewState.pace) previewState.pace.wake();
 }
 // A visitor's hand may move, resize or reword the subtitle in any of a dozen
 // ways; that there was one is all the pace has to know. A pointer passing over
@@ -2647,7 +2648,7 @@ function showPreview(talkId, videoSlug, watch) {
     // either size handle, the frame preview, a scrollbar beside the block),
     // and one left out is a cue left in breaks set for another width. The face
     // landing after the fallback drew the cue moves no box, so it is counted
-    // in. (About a microsecond a frame, the layout being clean.)
+    // in. (About a microsecond a look, the layout being clean.)
     var box = overlayEl.getBoundingClientRect().width + ' ' + overlayStyle.fontSize
       + ' ' + overlayStyle.paddingTop + ' ' + overlayStyle.paddingRight
       + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + subtitleFaceLanded;
@@ -2767,9 +2768,8 @@ function showPreview(talkId, videoSlug, watch) {
       ['pause', 'ended'].forEach(function(ev) {
         player.on(ev, function() { pace.setPlaying(false); });
       });
-      // `seeked` is all that Vimeo tells of a seek made while it stands still.
-      // `timeupdate` is for a start the page was too late to hear.
-      ['seeked', 'timeupdate'].forEach(function(ev) { player.on(ev, pace.wake); });
+      // All that Vimeo tells of a seek made while it stands still.
+      player.on('seeked', pace.wake);
       function overlayLook() {
         if (!isCurrentPlayer()) return false;
         // In-flight guard: at most one getCurrentTime() outstanding. It resolves
@@ -2779,6 +2779,8 @@ function showPreview(talkId, videoSlug, watch) {
           player.getCurrentTime().then(function(sec) {
             pollInFlight = false;
             if (isCurrentPlayer()) {
+              // Followed wherever it moves, also where the player told of nothing.
+              if (sec !== previewState.currentTime) pace.wake();
               renderOverlayAt(sec);
               // End-freeze, in every view mode: pause on the last frame before
               // 'ended' can fire, so the player's end screen never appears
