@@ -46,6 +46,8 @@ CAPTIONS_ZIP_URL = "https://raw.githubusercontent.com/amrutadotorg/captions_zip/
 
 # A caption track is tens of kilobytes; anything near this is not one.
 _MAX_VTT_BYTES = 5 * 1024 * 1024
+# The zip holds the tracks of every language.
+_MAX_ZIP_BYTES = 50 * 1024 * 1024
 
 _TIMESTAMP = r"(?:(\d{2,}):)?(\d{2}):(\d{2})\.(\d{3})"
 _TIMING_RE = re.compile(rf"^\s*{_TIMESTAMP}\s+-->\s+{_TIMESTAMP}(?:\s.*)?$")
@@ -55,8 +57,10 @@ _NON_CUE_BLOCK_RE = re.compile(r"^(NOTE|STYLE|REGION)(\s|$)")
 
 
 # Cue spans SRT has no meaning for: voice, class, language, ruby and the
-# karaoke timestamps. <i>, <b> and <u> mean the same in SRT and stay.
-_WEBVTT_ONLY_TAG_RE = re.compile(r"</?(?:v|c|lang|ruby|rt)(?:[.\s][^>]*)?>|<\d[\d:.]*>")
+# karaoke timestamps. <i>, <b> and <u> mean the same in SRT and stay. A tag
+# holds no "<": a match allowed to run over one rescans the line from each "<"
+# of a line that closes none, which is hours on a crafted track.
+_WEBVTT_ONLY_TAG_RE = re.compile(r"</?(?:v|c|lang|ruby|rt)(?:[.\s][^<>]*)?>|<\d[\d:.]*>")
 
 
 def _cue_text(line: str) -> str:
@@ -108,11 +112,14 @@ def _http_get(url: str) -> bytes | None:
     request = urllib.request.Request(url, headers={"User-Agent": "sy-subtitles"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - fixed https host
-            return response.read()
+            payload = response.read(_MAX_ZIP_BYTES + 1)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
         raise
+    if len(payload) > _MAX_ZIP_BYTES:
+        raise ValueError("the captions zip is implausibly large")
+    return payload
 
 
 def fetch_en_srt(

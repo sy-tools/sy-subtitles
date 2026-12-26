@@ -17,7 +17,9 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
-_MARKUP = re.compile(r"<[^>]*>|\{\\[^}]*\}")
+# Neither kind holds its own opening character: a match allowed to run over one
+# rescans the text from each of them when none is closed.
+_MARKUP = re.compile(r"<[^<>]*>|\{\\[^{}]*\}")
 _LETTER = r"[^\W_][̀-ͯ]*"
 _WORD = re.compile(rf"(?:{_LETTER})+(?:['’](?:{_LETTER})+)*")
 
