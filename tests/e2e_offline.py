@@ -76,11 +76,6 @@ class OfflineBrowser:
         for script in self._init_scripts:
             context.add_init_script(script)
 
-    def started_with(self, **settings):
-        """The same browser once more, with what only its launch can set."""
-        other = self._browser.browser_type.launch(**settings)
-        return OfflineBrowser(other, self._guard, self._init_scripts, self._context_defaults, self._csp, self._i18n)
-
     def new_context(self, *args, **kwargs):
         context = self._browser.new_context(*args, **{**self._context_defaults, **kwargs})
         self._prepare(context)

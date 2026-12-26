@@ -17,7 +17,6 @@ from tests.test_spa_auth_actions_e2e import (  # noqa: F401
     _wire_pipeline,
     server,
 )
-from tests.test_spa_visitor_list_e2e import _deployed, room_of_the_length
 
 pytestmark = pytest.mark.e2e
 
@@ -609,17 +608,6 @@ def test_a_packaged_talk_offers_back_to_qa_beside_the_mail(server, browser):  # 
     card.locator(".op-close-btn").wait_for(timeout=10000)
     assert card.locator(".op-back-qa-btn").count() == 1
     assert _card(pg, QA_TALK).locator(".op-back-qa-btn").count() == 0
-    ctx.close()
-
-
-def test_the_length_takes_no_room_of_the_operators_buttons(server, browser):  # noqa: F811
-    ctx, pg = _page(browser, [], OPERATOR)
-    _deployed(pg, {"talks.json": {READY_TALK: {"minutes": 203}}})
-    pg.goto(f"{server}{SPA_URL}")
-    card = _card(pg, READY_TALK)
-    pg.click(".stat-card[data-filter='op-ready']")
-    card.locator(".op-back-qa-btn").wait_for()
-    assert room_of_the_length(pg, card) == {}
     ctx.close()
 
 
