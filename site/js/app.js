@@ -6248,6 +6248,7 @@ function ensureEditSync() {
       getFileContent: getFileContent,
       getFileSha: getFileSha,
       getBranchHeadSha: getBranchHeadSha,
+      getLastCommit: getLastCommit,
       createRef: createRef,
       putFile: putFile,
       deleteFile: deleteFile,
@@ -6397,7 +6398,10 @@ SPA.syncFinalize = function() {
   actionLock.run(key, function() {
     return editSync.finalize()
       .then(function(pr) { ghCreatedDialog('pr.finalized', pr); })
-      .catch(ghWriteError);
+      .catch(function(err) {
+        if (err && err.isFileDue) showToast(t('sync.file_due'), 6000);
+        else ghWriteError(err);
+      });
   });
 };
 

@@ -299,6 +299,8 @@ def _wire(pg, calls, review_status, sync_opts):
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"object": {"sha": "sync1"}}))
 
     pg.route("**/api.github.com/repos/**/git/ref/heads/sync/**", sync_branch_head)
+    newest_commit = {"sha": "theirs", "files": [{"filename": TRANSCRIPT_PATH, "status": "modified"}]}
+    pg.route("**/api.github.com/repos/**/commits/sync**", _record(calls, 200, newest_commit))
 
     def delete_ref(route):
         # DELETE /git/refs/heads/<branch> — teardown drops the sync branch.
@@ -1938,6 +1940,14 @@ def _hold(pg, url):
     return release
 
 
+def _push_while_the_file_cannot_be_made(pg):
+    """The PR is opened last of all, so a file that was to go has gone by then."""
+    with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/pulls")):
+        pg.evaluate("window.dispatchEvent(new Event('online'))")
+    pg.wait_for_function("() => window.editSync.getInfo().status !== 'syncing'")
+    assert pg.evaluate("window.editSync.getInfo().status") == "pending"
+
+
 @pytest.mark.parametrize(
     ("switch", "file_url", "path", "waiting", "landed"),
     [
@@ -1972,8 +1982,7 @@ def test_waiting_edits_never_go_out_in_the_text_of_the_view_before(
 
     pg.evaluate(switch)
     _wait_for_an_armed_push(pg)
-    pg.evaluate("window.dispatchEvent(new Event('online'))")
-    _wait_chip_synced(pg)
+    _push_while_the_file_cannot_be_made(pg)
     assert _committed(calls, path) == [], "the file is not here yet, so there is nothing right to commit"
 
     release()
@@ -2010,9 +2019,63 @@ def test_subtitles_never_go_out_as_the_transcript_under_the_en_check(server, bro
     pg.evaluate("SPA.switchReviewMode('findings')")
     pg.evaluate("updateAuthUI()")
     _wait_for_an_armed_push(pg)
+    _push_while_the_file_cannot_be_made(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == []
+    ctx.close()
+
+
+def _the_last_visit_sent_only_the_state(pg, edits, seed=None):
+    """The page was closed between the two writes of a push."""
+    base = {**_finalized_base({REVIEW_KEY: edits}, SYNC_BRANCH), "sha": "shaR1", "prDraft": True, "client": "7"}
+    _seed_once(pg, {REVIEW_KEY: edits, SYNC_BASE_KEY: base, "sy_sync_client": 7, **(seed or {})})
+
+
+def test_a_file_the_last_visit_did_not_send_goes_out_by_itself(server, browser):
+    calls = []
+    edits = review_entry({"0": "Перший абзац, правка."})
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": {REVIEW_KEY: edits}})
+    _the_last_visit_sent_only_the_state(pg, edits)
+    _open_review(pg, server)
+    pg.wait_for_function("() => window.editSync && window.editSync.getInfo().status === 'pending'", timeout=5000)
     pg.evaluate("window.dispatchEvent(new Event('online'))")
     _wait_chip_synced(pg)
-    assert _committed(calls, TRANSCRIPT_PATH) == []
+    assert _committed(calls, TRANSCRIPT_PATH) == [SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка.")]
+    assert _review_sync_puts(calls) == []
+    ctx.close()
+
+
+def test_a_pr_is_not_submitted_without_the_file_it_is_to_merge(server, browser):
+    """The file is made from the rows of its own view, and the EN check has none of them."""
+    calls = []
+    edits = review_entry({"0": "Перший абзац, правка."})
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": {REVIEW_KEY: edits}})
+    _the_last_visit_sent_only_the_state(pg, edits, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}})
+    _open_review(pg, server)
+    pg.evaluate("SPA.switchReviewMode('findings')")
+    pg.evaluate("updateAuthUI()")
+    _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+    expect(pg.locator("#toast.show")).to_have_text(pg.evaluate("t('sync.file_due').plainText()"))
+    assert [c for c in calls if c["method"] == "DELETE" or c["url"].endswith("/graphql")] == []
+    ctx.close()
+
+
+def test_a_correction_to_a_long_transcript_goes_out_when_the_page_is_being_closed(server, browser):
+    """A browser refuses a request that is to outlive its page when it carries more than 64 KB, as most of these files do."""
+    calls = []
+    transcript = SAMPLE_UK + "".join(f"\n{'Слова промови. ' * 40}Абзац {n}.\n" for n in range(60))
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    pg.route(
+        "**/raw.githubusercontent.com/**/transcript_uk.txt",
+        lambda r: r.fulfill(status=200, content_type="text/plain; charset=utf-8", body=transcript),
+    )
+    _open_review(pg, server)
+    cell = pg.locator(".cell.uk .cell-text").first
+    cell.click()
+    caret_to_end(pg)
+    cell.type(" Ще")
+    pg.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [transcript.replace(PARA0, PARA0 + " Ще")]
     ctx.close()
 
 
