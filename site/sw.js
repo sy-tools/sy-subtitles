@@ -58,6 +58,7 @@ var SHELL_ASSETS = [
   'js/source_accept_pr.js',
   'js/offline_fallback.js',
   'js/talk_slug.js',
+  'js/screen_motion.js',
   'js/text_sanitize.js',
   'js/vimeo_codec.js',
   'js/video_player.js',

@@ -448,6 +448,12 @@ switch and the actions on a row they share — a third row only where the action
 example is drawn a second time in a frame 390px wide, by the same two stylesheets — a media query answers to the
 viewport it is in, so a phone layout cannot be shown in this page itself.</p>
 
+<p>A press that leads to another screen dissolves the one into the other in 0.2 s, by the browser's own view
+transition, and a talk's name travels between its card and this bar where it can be read whole on both.
+<code>js/screen_motion.js</code> does it for every <code>&lt;a href="#/…"&gt;</code>; a new view joins in once
+<code>screenOf</code> there knows its address. Back, Forward and a reader who asked for less motion change the screen
+at once.</p>
+
 <h3>A name and one action beside it</h3>
 <div class="header view-header" data-sg-phone>
   <h1 class="view-header__title"><span class="view-header__name">SY Subtitles</span></h1>
