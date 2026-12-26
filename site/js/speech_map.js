@@ -147,9 +147,9 @@ var SpeechMap = (function() {
   //   paragraphs(cues) — a promise of the paragraphs' timings by those cues.
   //   now(), length() — where the player is and how long the recording is, in
   //     seconds; no length until the player has one.
-  //   seek(sec) — plays from there.
-  // refresh() is the one way in: the page calls it whenever any of these may
-  // have changed, up to every frame.
+  //   seek(sec) — takes the player there.
+  // The page calls refresh() whenever any of these may have changed, up to every
+  // frame, and giveUp() where it could not get the subtitles.
   function create(deps) {
     var host = deps.host;
     var win = deps.window;
@@ -187,15 +187,20 @@ var SpeechMap = (function() {
         refresh();
       }).catch(function(err) {
         console.warn('no speech map without what whisper heard:', err);
-        // An empty band would say that nobody speaks.
-        if (shown === mine) { drop(); mine.isFailed = true; host.hidden = true; }
+        if (shown === mine) giveUp();
       });
     }
 
-    function close() {
+    // Something it draws from could not be had, and an empty band would say that
+    // nobody speaks. The map is back once it can be drawn, or is opened anew.
+    function giveUp() {
       drop();
-      shown = null;
       host.hidden = true;
+    }
+
+    function close() {
+      giveUp();
+      shown = null;
     }
 
     function drawKnown() {
@@ -206,6 +211,7 @@ var SpeechMap = (function() {
       mine.cues = cues;
       mine.spans = cueSpans(cues);
       draw(cues, mine.runs);
+      host.hidden = false;
       deps.paragraphs(cues).then(function(timings) {
         if (shown === mine && mine.cues === cues) ticks.setAttribute('d', tickPath(timings, TICK_ROWS[0], TICK_ROWS[1]));
       }).catch(function(err) { console.warn('the speech map goes without the paragraphs:', err); });
@@ -253,8 +259,9 @@ var SpeechMap = (function() {
         if (shown) close();
         if (name) open(name);
       }
-      if (!shown || shown.isFailed) return;
+      if (!shown) return;
       drawKnown();
+      if (host.hidden) return;
       measure();
       var at = playedTo();
       moveHead(at);
@@ -334,6 +341,10 @@ var SpeechMap = (function() {
       host.addEventListener(type, function(e) { if (press && e.pointerId === press.id) drop(); });
     });
     host.addEventListener('pointerleave', function() { if (!press) unread(); });
+    // The keys are the page's again once a press is over: PageDown is how one
+    // reads on. Focus the keyboard brought stays, and the browser tells the two
+    // apart. A click is the last a press sends, a tap's focus coming after it.
+    host.addEventListener('click', function() { if (!host.matches(':focus-visible')) host.blur(); });
     // A long press is how a finger reads the map, and Android answers one with a menu.
     host.addEventListener('contextmenu', function(e) { if (press && press.isTouch) e.preventDefault(); });
     host.addEventListener('keydown', function(e) {
@@ -347,7 +358,7 @@ var SpeechMap = (function() {
     });
 
     unread();
-    return { refresh: refresh };
+    return { refresh: refresh, giveUp: giveUp };
   }
 
   return {

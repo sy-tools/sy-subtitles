@@ -778,8 +778,7 @@ function createSyncPlayer(deps) {
   // the way it resumes a saved position, since it cannot be seeked before.
   function seek(ms) {
     if (!state) return;
-    state.lastTime = ms;
-    if (!state.player) { show(); return; }
+    if (!state.player) { state.lastTime = ms; show(); return; }
     if (!state.open) show();
     seekTo(ms);
   }

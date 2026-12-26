@@ -506,6 +506,7 @@ function loadSubtitleLang(lang) {
       // and must not inherit this message's key.
       document.getElementById('subtitle-overlay').innerHTML =
         (isOfflineError(err, navigator.onLine) ? t('error.offline_content') : t('error.srt')).html();
+      if (s === previewState && !s.subtitles.length) previewMap.giveUp();
       return false;
     });
 }
@@ -528,6 +529,7 @@ SPA.switchSubLang = function(lang) {
     // button's availability changes with the language shown.
     updateExportUi();
     updateShareUi();
+    previewMap.refresh();
   });
 };
 
@@ -5572,6 +5574,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     clearReviewContent();
+    reviewMap.giveUp();
     (isOfflineError(err, navigator.onLine)
       ? t('error.offline_content') : t('review.srt_load_error', { err: String(err) })).paint(statusEl);
     statusEl.classList.add('status-error');

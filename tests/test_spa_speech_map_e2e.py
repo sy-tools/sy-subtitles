@@ -158,6 +158,13 @@ def _press_at(page, where, second, length=HOUR):  # noqa: F811
     return box["x"] + box["width"] * second / length, box["y"] + box["height"] / 2
 
 
+def _head_at(page, where):  # noqa: F811
+    """The second the playhead is drawn at."""
+    drawn = page.locator(where).bounding_box()
+    head = page.locator(f"{where} .speech-map__head").bounding_box()
+    return (head["x"] + head["width"] / 2 - drawn["x"]) / drawn["width"] * HOUR
+
+
 @pytest.mark.mobile
 def test_the_map_comes_and_goes_with_the_switch(server, page):  # noqa: F811
     asked = _open_preview(page, server, experiments=False)
@@ -219,14 +226,14 @@ def test_it_stands_between_the_video_and_its_handle_and_moves_only_what_is_below
         assert after[below]["height"] == pytest.approx(before[below]["height"], abs=0.1), below
 
 
-def test_a_press_plays_from_there(server, page):  # noqa: F811
+def test_a_press_takes_the_player_there(server, page):  # noqa: F811
     _open_preview(page, server)
     _note_what_the_player_is_asked(page)
     page.mouse.click(*_press_at(page, PREVIEW, 900))
     assert _asked(page) == [pytest.approx(900, abs=5)]
 
 
-def test_a_drag_plays_once_from_where_it_ends(server, page):  # noqa: F811
+def test_a_drag_takes_the_player_once_to_where_it_ends(server, page):  # noqa: F811
     _open_preview(page, server)
     _note_what_the_player_is_asked(page)
     page.mouse.move(*_press_at(page, PREVIEW, 300))
@@ -241,13 +248,42 @@ def test_a_drag_plays_once_from_where_it_ends(server, page):  # noqa: F811
 
 @pytest.mark.mobile
 @pytest.mark.skipif(not E2E_DEVICE, reason="a desktop's page takes no touch")
-def test_a_tap_plays_from_there(server, page):  # noqa: F811
+def test_a_tap_takes_the_player_there(server, page):  # noqa: F811
     _open_preview(page, server)
     _note_what_the_player_is_asked(page)
     page.touchscreen.tap(*_press_at(page, PREVIEW, 1800))
     page.wait_for_function("() => window.asked.length")
     assert _asked(page) == [pytest.approx(1800, abs=15)]
     assert page.locator(f"{PREVIEW} .speech-map__tip").is_hidden()
+
+
+@pytest.mark.mobile
+@pytest.mark.skipif(E2E_DEVICE != "pixel", reason="only Chromium lets a test slide a finger")
+def test_a_finger_slid_along_the_map_seeks_once_and_one_slid_across_it_scrolls_the_page(server, page):  # noqa: F811
+    _open_preview(page, server)
+    page.evaluate("document.body.style.paddingBottom = '3000px'")
+    _note_what_the_player_is_asked(page)
+    finger = page.context.new_cdp_session(page)
+
+    def touch(kind, *points):
+        points = [{"x": x, "y": y} for x, y in points]
+        finger.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    def slide(start, end):
+        touch("touchStart", start)
+        for step in range(1, 11):
+            touch("touchMove", [a + (b - a) * step / 10 for a, b in zip(start, end, strict=True)])
+        touch("touchEnd")
+
+    slide(_press_at(page, PREVIEW, 300), _press_at(page, PREVIEW, 2700))
+    page.wait_for_function("() => window.asked.length")
+    assert _asked(page) == [pytest.approx(2700, abs=15)]
+    assert page.evaluate("scrollY") == 0
+
+    x, y = _press_at(page, PREVIEW, 300)
+    slide((x, y), (x, y - 200))
+    page.wait_for_function("() => scrollY > 0")
+    assert _asked(page) == []
 
 
 def test_the_pointer_reads_the_subtitle_under_it_as_the_page_shows_it(server, page):  # noqa: F811
@@ -287,6 +323,28 @@ def test_the_arrows_step_the_player_once_and_space_still_plays(server, page):  #
     page.keyboard.press(" ")
     page.wait_for_function("() => window.asked.length")
     assert _asked(page) == ["play"]
+
+
+def test_a_press_leaves_the_page_its_keys(server, page):  # noqa: F811
+    _open_review(page, server)
+    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
+    _drawn(page, REVIEW)
+    page.evaluate("document.body.style.paddingBottom = '3000px'")
+    _note_what_the_player_is_asked(page)
+    page.mouse.click(*_press_at(page, REVIEW, 1800))
+    assert _asked(page) == [pytest.approx(1800, abs=5)]
+    page.keyboard.press("PageDown")
+    page.wait_for_function("() => scrollY > 0")
+    assert _asked(page) == []
+
+
+def test_a_press_takes_no_focus_from_a_map_the_keyboard_is_on(server, page):  # noqa: F811
+    _open_preview(page, server)
+    page.focus(PREVIEW)
+    page.mouse.click(*_press_at(page, PREVIEW, 900))
+    _note_what_the_player_is_asked(page)
+    page.keyboard.press("PageUp")
+    assert _asked(page) == [pytest.approx(960, abs=5)]
 
 
 def test_the_playhead_goes_with_the_player(server, page):  # noqa: F811
@@ -337,11 +395,37 @@ def test_a_video_brought_from_youtube_has_none(server, page):  # noqa: F811
     assert page.locator(PREVIEW).is_hidden()
 
 
-def _serve_a_repo_without(page, name):  # noqa: F811
-    tree = {"sha": "t", "tree": [entry for entry in MOCK_TREE["tree"] if not entry["path"].endswith(name)]}
+def _serve_a_repo_of(page, files):  # noqa: F811
     page.route(
         "**/api.github.com/**",
-        lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(tree)),
+        lambda route: route.fulfill(
+            status=200, content_type="application/json", body=json.dumps({"sha": "t", "tree": files})
+        ),
+    )
+
+
+def _serve_a_repo_without(page, name):  # noqa: F811
+    _serve_a_repo_of(page, [entry for entry in MOCK_TREE["tree"] if not entry["path"].endswith(name)])
+
+
+def _serve_english_too(page):  # noqa: F811
+    """Subtitles in English as well: one, from the half hour on for ten minutes."""
+    _serve_a_repo_of(page, [*MOCK_TREE["tree"], {"path": f"talks/{TALK}/{VIDEO}/final/en.srt", "type": "blob"}])
+    _serve(page, "transcript_en.txt", "Language: English\n\nThe only paragraph.\n")
+    _serve(page, f"{VIDEO}/final/en.srt", "1\n00:30:00,000 --> 00:40:00,000\nThe only paragraph.\n")
+
+
+# The page draws no frames for a player that has not answered: whatever the map
+# shows then, it was told of.
+UNANSWERED = "window.__mockReadyHeld = true;"
+ENGLISH = {"subs": "M1800 9H2400V12H1800Z", "ticks": "M1800 12V14"}
+
+
+def _drawn_as(page, where, paths):  # noqa: F811
+    page.wait_for_function(
+        """([sel, paths]) => !document.querySelector(sel).hidden && Object.entries(paths).every(([part, d]) =>
+          document.querySelector(`${sel} .speech-map__${part}`).getAttribute('d') === d)""",
+        arg=[where, paths],
     )
 
 
@@ -349,7 +433,7 @@ def test_the_speech_waits_for_the_subtitles(server, page):  # noqa: F811
     _serve_the_recording(page)
     held = []
     page.route("**/raw.githubusercontent.com/**/final/uk.srt", lambda route: held.append(route))
-    page.add_init_script(EXPERIMENTS)
+    page.add_init_script(EXPERIMENTS + UNANSWERED)
     with page.expect_response("**/source/whisper.json") as heard:
         _goto_preview_video(page, server)
     heard.value.finished()
@@ -360,6 +444,38 @@ def test_the_speech_waits_for_the_subtitles(server, page):  # noqa: F811
     held[0].fulfill(status=200, body=SRT)
     _drawn(page, PREVIEW)
     assert page.evaluate(SPEECH) != ""
+
+
+def test_the_subtitles_of_another_language_are_drawn_at_once_with_their_paragraphs(server, page):  # noqa: F811
+    _serve_english_too(page)
+    page.add_init_script(UNANSWERED)
+    _open_preview(page, server)
+    page.select_option("#srt-lang-select", "en")
+    _drawn_as(page, PREVIEW, ENGLISH)
+    page.mouse.move(*_press_at(page, PREVIEW, 2000))
+    assert page.locator(f"{PREVIEW} .speech-map__cue").inner_text() == "The only paragraph."
+
+
+def test_the_map_goes_where_the_subtitles_cannot_be_had_and_is_back_with_others(server, page):  # noqa: F811
+    _serve_english_too(page)
+    _serve_the_recording(page)
+    page.route("**/raw.githubusercontent.com/**/final/uk.srt", lambda route: route.fulfill(status=503, body=""))
+    page.add_init_script(EXPERIMENTS)
+    with page.expect_console_message(lambda message: "SRT error" in message.text):
+        _goto_preview_video(page, server)
+    assert page.locator(PREVIEW).is_hidden(), "an empty band says that nobody speaks"
+    page.select_option("#srt-lang-select", "en")
+    _drawn_as(page, PREVIEW, ENGLISH)
+
+
+def test_subtitles_that_could_not_be_switched_to_leave_the_map_of_those_shown(server, page):  # noqa: F811
+    _serve_english_too(page)
+    page.route("**/raw.githubusercontent.com/**/final/en.srt", lambda route: route.fulfill(status=503, body=""))
+    _open_preview(page, server)
+    with page.expect_console_message(lambda message: "SRT error" in message.text):
+        page.select_option("#srt-lang-select", "en")
+    assert page.locator(PREVIEW).is_visible()
+    assert _inked(page, PREVIEW)(240, SUBTITLE_ROW)
 
 
 def test_a_video_without_subtitles_shows_its_speech(server, page):  # noqa: F811
@@ -414,7 +530,7 @@ def test_the_review_s_video_has_the_map_too(server, page):  # noqa: F811
     assert page.locator(REVIEW).is_hidden()
 
 
-def test_a_press_on_the_review_s_map_plays_from_there(server, page):  # noqa: F811
+def test_a_press_on_the_review_s_map_takes_its_player_there(server, page):  # noqa: F811
     _open_review(page, server)
     page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
     _drawn(page, REVIEW)
@@ -426,6 +542,21 @@ def test_a_press_on_the_review_s_map_plays_from_there(server, page):  # noqa: F8
     page.focus(REVIEW)
     page.keyboard.press("PageDown")
     assert _asked(page) == [pytest.approx(2340, abs=5)]
+
+
+def test_the_review_s_playhead_goes_with_its_player_and_waits_where_it_was_sent(server, page):  # noqa: F811
+    _open_review(page, server)
+    page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
+    _drawn(page, REVIEW)
+    page.evaluate("_vimeoPlayer._setTime(900)")
+    assert _head_at(page, REVIEW) == pytest.approx(900, abs=5)
+
+    page.mouse.click(*_press_at(page, REVIEW, 2700))
+    page.evaluate("_vimeoPlayer._setTime(900.25)")
+    assert _head_at(page, REVIEW) == pytest.approx(2700, abs=5), "the player still tells the old time"
+    page.evaluate("_vimeoPlayer._setTime(2701)")
+    page.evaluate("_vimeoPlayer._setTime(2760)")
+    assert _head_at(page, REVIEW) == pytest.approx(2760, abs=5)
 
 
 def test_the_review_of_the_subtitles_has_the_map_of_their_video(server, page):  # noqa: F811
@@ -470,6 +601,15 @@ def test_one_video_s_subtitles_are_never_on_another_s_map(server, page):  # noqa
     page.wait_for_function(f"() => ({subtitles})() === 'M0 9H3600V12H0Z'")
 
 
+def test_the_review_s_map_goes_where_the_subtitles_cannot_be_had(server, page):  # noqa: F811
+    _open_review(page, server)
+    page.route("**/raw.githubusercontent.com/**/final/uk.srt", lambda route: route.abort())
+    page.evaluate("(slug) => { SPA.switchReviewMode('srt', slug); SyncPlayer.show(); }", VIDEO)
+    page.wait_for_selector("#review-status.status-error")
+    assert page.evaluate("SyncPlayer.isOpen()")
+    assert page.locator(REVIEW).is_hidden()
+
+
 def test_the_switch_works_with_the_review_open(server, page):  # noqa: F811
     _open_review(page, server)
     page.evaluate("(slug) => SPA.openTranscriptVideo(slug)", VIDEO)
@@ -503,6 +643,14 @@ def test_the_map_goes_where_the_speech_cannot_be_had(server, page):  # noqa: F81
         _goto_preview_video(page, server)
     assert page.locator(PREVIEW).is_hidden()
     assert page.evaluate("previewState.subtitles.length") == 2
+
+
+def test_what_was_heard_is_not_kept_for_the_next_time(server, page):  # noqa: F811
+    asked = _open_preview(page, server)
+    _leave_for_the_list(page)
+    page.go_back()
+    _drawn(page, PREVIEW)
+    assert len(asked) == 2, "a recording is megabytes when parsed"
 
 
 def test_a_map_that_could_not_be_had_is_asked_for_when_the_video_is_opened_again(server, page):  # noqa: F811
