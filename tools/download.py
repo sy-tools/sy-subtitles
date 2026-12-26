@@ -231,6 +231,19 @@ def slugify_video_name(name):
     return name.strip("-")
 
 
+def https_amruta_url(url):
+    """The URL with https for http when it is amruta.org's, any other unchanged.
+
+    Links to it are still written with http, and the login cookie goes out only
+    over https: asked for as written, the page would come back logged out.
+    """
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme == "http" and (host == "amruta.org" or host.endswith(".amruta.org")):
+        parts = parts._replace(scheme="https")
+    return urlunsplit(parts)
+
+
 class AmrutaDownloader:
     """Downloads materials from amruta.org talk pages."""
 
@@ -246,11 +259,11 @@ class AmrutaDownloader:
             for part in self.session_cookie.split("; "):
                 if "=" in part:
                     name, value = part.split("=", 1)
-                    self.session.cookies.set(name, value, domain=".amruta.org")
+                    self.session.cookies.set(name, value, domain=".amruta.org", secure=True)
 
     def fetch_talk_page(self, url):
         """Fetch and parse a talk page."""
-        resp = self.session.get(url)
+        resp = self.session.get(https_amruta_url(url))
         if resp.status_code != 200:
             print(f"  HTTP {resp.status_code} for {url}")
             print(f"  Response body (first 500 chars): {resp.text[:500]}")
@@ -583,7 +596,7 @@ class AmrutaDownloader:
     def download_file(self, url, output_path):
         """Download a file to disk."""
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        resp = self.session.get(url, stream=True)
+        resp = self.session.get(https_amruta_url(url), stream=True)
         resp.raise_for_status()
         with open(output_path, "wb") as f:
             for chunk in resp.iter_content(chunk_size=8192):
