@@ -50,8 +50,10 @@ def opened(request, page, server):  # noqa: F811
     return open_it
 
 
-def test_a_menu_eases_in(page, opened):  # noqa: F811
-    page.wait_for_function("(name) => window.eased.includes(name)", arg=opened())
+def test_a_menu_eases_in_and_is_not_waited_for(page, opened):  # noqa: F811
+    name = opened()
+    page.wait_for_function("(name) => window.eased.includes(name)", arg=name)
+    assert page.locator(f"#{name}").evaluate("(menu) => parseFloat(getComputedStyle(menu).animationDuration)") <= 0.15
 
 
 def test_a_menu_is_there_at_once_for_a_reader_who_asked_for_less_motion(page, opened):  # noqa: F811
