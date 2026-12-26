@@ -4665,10 +4665,9 @@ function showReview(talkId) {
   renderScreenNav('review', talk);
 
   migrateLegacyTranscriptDrafts(talkId, localStorage);
-  var skey = transcriptReviewKey(talkId, reviewState.rightLang);
-  try { var s = JSON.parse(localStorage.getItem(skey) || '{}'); reviewState.marks = s.marks || {}; reviewState.edits = s.edits || {}; } catch(e) {}
 
   updateColHeaders();
+  updateRevertBtn();
 
   var statusEl = document.getElementById('review-status');
   t('review.loading').paint(statusEl);
@@ -4765,6 +4764,7 @@ function showReview(talkId) {
     reviewState.leftParas = left.paragraphs;
     reviewState.rightParas = right.paragraphs;
     reviewState.rightParsed = right;
+    loadReviewEditsForMode();
     renderReview();
     statusEl.style.display = 'none';
     statusEl.classList.remove('status-error');
@@ -5434,6 +5434,9 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   selectReviewModeOption(mode, videoSlug);
   SyncPlayer.destroy();
+  // The EN check has no file of its own. Opened over the transcript it leaves the
+  // sync on that file, and a push still due makes it from these rows.
+  if (mode !== 'findings' || reviewState.mode === 'srt') clearReviewContent();
   setReviewFindingsPane(mode === 'findings');
   replaceReviewHash(mode === 'findings');
 
@@ -5445,9 +5448,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   if (mode === 'transcript') {
     reviewState.mode = 'transcript';
     reviewState.videoSlug = '';
-    reviewState.ukBlocks = null;
-    reviewState.rowToBlock = null;
-    loadReviewEditsForMode();
     localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'transcript' }));
     updateColHeaders();
     ensureEditSync();   // re-key: transcript target
@@ -5470,6 +5470,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
       reviewState.leftParas = left.paragraphs;
       reviewState.rightParas = right.paragraphs;
       reviewState.rightParsed = right;
+      loadReviewEditsForMode();
       renderReview();
       statusEl.style.display = 'none';
       statusEl.classList.remove('status-error');
@@ -5724,12 +5725,13 @@ function reviewStorageKey() {
   return transcriptReviewKey(reviewState.talkId, reviewState.rightLang);
 }
 
-// After a failed mode/talk load the in-memory rows/edits still belong to the
-// PREVIOUS view while mode/videoSlug already point at the new one — any
-// consumer (an openEditor export, a saveReview) would mix the two, e.g.
-// exporting the old rows as the new file. Drop the in-memory content: every
-// edit is already persisted under its own key on each keystroke, so nothing
-// is lost, and the next successful load restores it via loadReviewEditsForMode.
+// From a mode switch until its files arrive, and for good if they never do, the
+// in-memory rows/edits belong to the PREVIOUS view while mode/videoSlug already
+// point at the new one — a sync push that comes due, or an openEditor export,
+// would mix the two, e.g. committing the old rows as the new file. Drop the
+// in-memory content: every edit is already persisted under its own key on each
+// keystroke, so nothing is lost, and the next successful load restores it via
+// loadReviewEditsForMode.
 function clearReviewContent() {
   reviewState.leftParas = [];
   reviewState.rightParas = [];
@@ -5739,6 +5741,7 @@ function clearReviewContent() {
   reviewState.rowToBlock = null;
   reviewState.marks = {};
   reviewState.edits = {};
+  updateRevertBtn();
 }
 
 // Restore saved marks/edits for the current mode (and, for SRT, the current
