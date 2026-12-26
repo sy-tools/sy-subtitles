@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
-// CACHE_VERSION: bump when cache format changes or to force purge. The stamped
-// files are taken over all the same: their names vouch for them (addStamped).
+// CACHE_VERSION: bump when cache format changes or to force purge. A stamped file
+// is taken over all the same, if it is the one its name says (addStamped).
 var CACHE_VERSION = 32;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
@@ -204,13 +204,16 @@ function putUnlessMisnamed(cache, request, response) {
 
 // A stamp names one set of bytes for good, so what is kept under it is never
 // downloaded again, nor when CACHE_VERSION moves: the cache of the worker before
-// stands until this one activates.
+// stands until this one activates. That one may not have checked what it kept
+// (up to c31 none did).
 function addStamped(cache, url) {
-  return Promise.all([cache.match(url), caches.match(url)]).then(function(kept) {
-    if (kept[0]) return;
-    if (kept[1]) return cache.put(url, kept[1]);
-    var request = new Request(url);
-    return fetch(request).then(function(response) {
+  var request = new Request(url);
+  return cache.match(url).then(function(kept) {
+    return kept || caches.match(url).then(function(before) {
+      return before && putUnlessMisnamed(cache, request, before);
+    });
+  }).then(function(isIn) {
+    return isIn || fetch(request).then(function(response) {
       if (!response.ok) throw new Error(url + ' answered ' + response.status);
       return putUnlessMisnamed(cache, request, response);
     }).then(function(isKept) {
@@ -231,7 +234,9 @@ function precache(assets) {
         return PAGE_KEYS.indexOf(a) === -1 && !stamps[a] && !stampOf(urlOf(a));
       });
       return caches.open(CACHE_NAME).then(function(c) {
-        var fonts = FONT_FILES.map(function(url) { return addStamped(c, url).catch(function() {}); });
+        var fonts = FONT_FILES.map(function(url) {
+          return addStamped(c, url).catch(function(err) { console.error('[SW] font not precached:', err); });
+        });
         var needed = pageFiles.map(function(url) { return addStamped(c, url); });
         return Promise.all(needed.concat(c.addAll(unstamped))).then(function() {
           return writePage(c, page);

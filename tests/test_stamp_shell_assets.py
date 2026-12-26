@@ -108,6 +108,20 @@ def test_a_file_named_in_another_way_is_refused(path, bare):
         _published({path: FILES[path] + bare})
 
 
+@pytest.mark.parametrize(
+    ("path", "other"),
+    [
+        ("index.html", '<link rel="stylesheet" href="../sy-help/css/site.css">'),
+        ("index.html", '<script src="https://cdn.example.com/js/lib.js"></script>'),
+        ("css/components.css", "p { background: url('../img/js/x.png') }"),
+        ("sw.js", "var url = 'js/x.js';"),
+    ],
+    ids=["another site", "another host", "a picture", "the worker's own code"],
+)
+def test_what_is_not_a_file_of_the_site_is_not_refused(path, other):
+    assert other in _published({path: FILES[path] + other})[path]
+
+
 @pytest.mark.parametrize("path", ["css/tokens.css", "sw.js"])
 def test_a_font_nobody_names_any_more_is_refused(path):
     with pytest.raises(ValueError, match="no font named"):

@@ -668,6 +668,18 @@ class TestServiceWorkerDeploys(_OwnOrigin):
         for path in before:
             self._wait_until_dropped(page, path, cache)
 
+    def test_a_new_worker_takes_over_no_file_the_one_before_kept_unchecked(self, server, page):  # noqa: F811
+        # The workers up to c31 kept whatever Pages answered, and one of them is
+        # still there at a visitor's first page with files named by their bytes.
+        marked, _ = self._deploy("two")
+        page.goto(f"{server}/index.html")
+        page.evaluate(
+            "async ([cache, address]) => (await caches.open(cache)).put(address, new Response('of deploy one'))",
+            [STALE_CACHE, marked],
+        )
+        _register_precached(page, server)
+        assert "'two'" in self._given(page, marked)
+
     def test_a_file_that_is_not_the_one_asked_for_is_not_kept_as_it(self, server, page):  # noqa: F811
         # Pages, asked while a deploy is rolling out, can answer for the new
         # page's script with the old one. Kept, it would stay until the file's

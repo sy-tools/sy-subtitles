@@ -34,7 +34,7 @@ OWN_ASSET = re.compile(r'((?:href|src)=")((?:css|js)/[\w./-]+\.(css|js))(\?[^"]*
 FONT = re.compile(r"""(fonts/[\w.-]+\.(?:ttf|woff2))(?=["')])""")
 # One of the site's files named in a way the two above do not know.
 BARE = re.compile(
-    r"""(?:href|src|url)\s*[=(]\s*["']?([\w./-]*\b(?:css|js|fonts)/[\w./-]+)(?=[\s"')>])""", re.IGNORECASE
+    r"""(?:(?:href|src)\s*=|url\()\s*["']?((?:\.\.?/)?(?:css|js|fonts)/[\w./-]+)(?=[\s"')>])""", re.IGNORECASE
 )
 CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"')
 SELF = re.compile(r"(?<=\s)'self'(?=\s|$)")
@@ -70,8 +70,8 @@ def stamped(read: Callable[[str], bytes]) -> dict[str, bytes]:
         raise ValueError(f"no font named in {WORKER}, or in none of {sheets}")
 
     out[PAGE] = OWN_ASSET.sub(lambda m: f'{m.group(1)}{named(m.group(2))}"', page).encode("utf-8")
-    for path, data in out.items():
-        if bare := BARE.findall(data.decode("utf-8")):
+    for path in [PAGE, *sheets]:
+        if bare := BARE.findall(out[path].decode("utf-8")):
             raise ValueError(f"{path} names files in a way not known here: {bare}")
     return out
 
