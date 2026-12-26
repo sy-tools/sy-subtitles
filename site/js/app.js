@@ -1003,9 +1003,30 @@ function searchNote(isFound) {
   return note;
 }
 
+// A redraw puts new nodes in the place of the old, and whoever is on the
+// keyboard would start from the top of the page again. Called before it; what
+// it returns, called after, gives the focus to the same control drawn anew, and
+// to none if that is gone: Enter must not press another.
+function focusIn(box) {
+  var was = document.activeElement;
+  if (!box.contains(was)) return function() {};
+  var name = controlName(was);
+  return function() {
+    var again = Array.prototype.find.call(box.querySelectorAll('a, button'), function(el) { return controlName(el) === name; });
+    if (again) again.focus({ preventScroll: true });
+  };
+}
+
+// Whose it is and what it says; of a filter, whose count may change, which one.
+function controlName(el) {
+  var card = el.closest('[data-talk-id]');
+  return (card ? card.dataset.talkId : '') + ' ' + (el.dataset.arg || el.textContent);
+}
+
 function renderStats() {
   var bar = document.getElementById('stats-bar');
   if (!manifest) { bar.style.display = 'none'; return; }
+  var giveFocusBack = focusIn(bar);
   var statuses = (reviewStatus && reviewStatus.talks) || {};
   var find = searchFinder();
   var s = computeStats(manifest.talks, statuses, find);
@@ -1045,6 +1066,7 @@ function renderStats() {
       '<span class="num">' + num + '</span>' + c.label.html('span', { class: 'label' }) + '</button>';
   });
   bar.style.display = 'flex';
+  giveFocusBack();
 }
 
 var REVIEW_STATUS_CACHE_KEY = 'sy_review_status__' + BRANCH;
@@ -1417,6 +1439,7 @@ function indexData() {
 }
 
 function renderIndex(el) {
+  var giveFocusBack = focusIn(el);
   indexDrawnFrom = indexData();
   el.innerHTML = '';
   document.getElementById('index-toolbar').style.display = 'block';
@@ -1605,6 +1628,7 @@ function renderIndex(el) {
     var card = el.querySelector('[data-talk-id="' + expandedTalkId + '"]');
     if (card) card.click();
   }
+  giveFocusBack();
 }
 
 SPA.filterTalks = function(filter) {

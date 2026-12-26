@@ -139,22 +139,56 @@ STATUSES = "**/raw.githubusercontent.com/**/review-status.json*"
 ADDED = "2001-06-06_Added-Since"
 
 
+ADDED_FILES = [dict(e, path=e["path"].replace(TALK, ADDED)) for e in TREE if TALK in e["path"]]
+
+
+def _open_the_list_github_adds_to(pg, base):
+    """The deployed list on screen; GitHub's, still to be answered, may add a talk."""
+    pending = MOCK_REVIEW_STATUS["talks"][TALK]
+    pg.route(STATUSES, lambda r: r.fulfill(json={**MOCK_REVIEW_STATUS, "talks": {TALK: pending, ADDED: pending}}))
+    _deployed(pg, DEPLOYED)
+    trees = _held(pg, TREES)
+    _open_list(pg, base)
+    return trees
+
+
 @pytest.mark.mobile
 def test_a_first_visit_opens_on_the_deployed_list_while_github_is_to_answer(server, page):  # noqa: F811
-    pending = MOCK_REVIEW_STATUS["talks"][TALK]
-    page.route(STATUSES, lambda r: r.fulfill(json={**MOCK_REVIEW_STATUS, "talks": {TALK: pending, ADDED: pending}}))
-    _deployed(page, DEPLOYED)
-    trees = _held(page, TREES)
-    _open_list(page, server)
+    trees = _open_the_list_github_adds_to(page, server)
     assert page.locator(".talk-title").all_inner_texts() == ["Test Talk: Subtitle Preview"]
     assert page.locator("#last-updated").inner_text() != ""
     assert page.evaluate("[isOnKeptList(), localStorage.getItem(CACHE_KEY)]") == [True, None]
 
-    added = [dict(e, path=e["path"].replace(TALK, ADDED)) for e in TREE if TALK in e["path"]]
-    trees.pop().fulfill(json={"sha": LATER, "tree": [*TREE, *added]})
+    trees.pop().fulfill(json={"sha": LATER, "tree": [*TREE, *ADDED_FILES]})
     page.wait_for_function("() => document.querySelectorAll('.talk-item').length === 2")
     assert page.evaluate("[isConfirmed(manifest), keptManifest().commitSha]") == [True, LATER]
     assert trees == []
+
+
+CARD = f'.talk-item[data-talk-id="{TALK}"]'
+
+
+@pytest.mark.parametrize(
+    "control", [f"{CARD} .preview-link", f"{CARD} .take-review-btn", '.stat-card[data-filter="needs-review"]']
+)
+def test_a_redraw_leaves_the_focus_where_it_was(server, page, control):  # noqa: F811
+    sign_in_as_writer(page)
+    trees = _open_the_list_github_adds_to(page, server)
+    page.locator(control).focus()
+    page.evaluate("document.body.style.paddingBottom = '4000px'; window.scrollTo(0, 2000)")
+    trees.pop().fulfill(json={"sha": LATER, "tree": [*TREE, *ADDED_FILES]})
+    page.wait_for_function("() => document.querySelectorAll('.talk-item').length === 2")
+    assert page.evaluate("(control) => document.activeElement === document.querySelector(control)", control)
+    assert page.evaluate("scrollY") == 2000
+
+
+def test_a_redraw_gives_the_focus_to_no_other_talk(server, page):  # noqa: F811
+    sign_in_as_writer(page)
+    trees = _open_the_list_github_adds_to(page, server)
+    page.locator(".take-review-btn").focus()
+    trees.pop().fulfill(json={"sha": LATER, "tree": ADDED_FILES})
+    page.wait_for_selector(f'.talk-item[data-talk-id="{ADDED}"] .take-review-btn')
+    assert page.evaluate("document.activeElement === document.body")
 
 
 def test_the_deployed_list_is_not_drawn_again_when_github_says_the_same(server, page):  # noqa: F811
