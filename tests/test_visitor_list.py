@@ -194,9 +194,15 @@ def test_a_pause_of_the_talk_is_a_minute_at_the_longest(repo, goes_on, minutes):
     assert _minutes(repo, ONE_VIDEO, Tape={"final_uk": cues}) == minutes
 
 
-def test_a_subtitle_left_on_the_screen_counts_for_a_minute_at_the_longest(repo):
-    cues = [*_speech("00:00:00", "00:07:00"), ("00:07:00", "01:17:00"), *_speech("01:17:00", "01:30:00")]
-    assert _minutes(repo, ONE_VIDEO, Tape={"final_uk": cues}) == 7 + 1 + 13
+def test_a_subtitle_left_on_the_screen_is_a_pause_after_its_first_minute(repo):
+    left_on = ("00:07:00", "01:17:00")
+    cues = [
+        *_speech("00:00:00", "00:07:00"),
+        left_on,
+        *_speech("00:30:00", "00:40:00"),
+        *_speech("01:17:00", "01:30:00"),
+    ]
+    assert _minutes(repo, ONE_VIDEO, Tape={"final_uk": cues}) == 7 + 1 + 10 + 13
 
 
 def test_the_order_of_the_subtitles_and_their_overlaps_change_nothing(repo):

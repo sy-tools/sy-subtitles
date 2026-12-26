@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from tests.conftest import ROUTE_FULFILS_REDIRECTS
+from tests.conftest import E2E_BROWSER, ROUTE_FULFILS_REDIRECTS
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
     MOCK_TREE,
     SAMPLE_META,
@@ -581,14 +581,31 @@ def test_the_length_takes_no_room_and_touches_nothing(server, page):  # noqa: F8
     assert room_of_the_length(page, card) == {}
 
 
-@pytest.mark.mobile
-def test_nor_where_the_reader_has_the_letters_enlarged(server, page):  # noqa: F811
-    _deployed(page, LENGTHS)
-    _answered(page)
-    _open_list_and_details(page, server)
-    # As Firefox does for a smallest size of letters: an `em` stays what it was.
-    page.add_style_tag(content=".talk-item *, .talk-item::after { font-size: 24px !important; }")
-    assert room_of_the_length(page, page.locator(".talk-item")) == {}
+SMALLEST_LETTERS = {
+    "chromium": {"args": ["--blink-settings=minimumFontSize=24"]},
+    "firefox": {"firefox_user_prefs": {f"font.minimum-size.x-{script}": 24 for script in ("western", "cyrillic")}},
+}
+
+
+@pytest.mark.skipif(E2E_BROWSER not in SMALLEST_LETTERS, reason="WebKit is not told of a smallest size from outside")
+class TestWhereTheReaderHasSetASmallestSizeOfLetters:
+    """The letters grow, while an `em` stays what it was: no style of a page can do that."""
+
+    @pytest.fixture
+    def browser(self, browser):
+        enlarging = browser.started_with(**SMALLEST_LETTERS[E2E_BROWSER])
+        yield enlarging
+        enlarging.close()
+
+    @pytest.mark.mobile
+    def test_the_length_takes_no_room_and_touches_nothing(self, server, page):  # noqa: F811
+        _deployed(page, LENGTHS)
+        _answered(page)
+        _open_list_and_details(page, server)
+        length = page.locator(".talk-length")
+        length.get_by_text("203").wait_for()
+        assert length.bounding_box()["height"] >= 24
+        assert room_of_the_length(page, page.locator(".talk-item")) == {}
 
 
 @pytest.mark.mobile
