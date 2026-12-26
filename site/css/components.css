@@ -159,8 +159,8 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
    a talk's title travels between its card and the header. Two pictures of it,
    each at its own size: stretched to one, the letters would be squeezed. */
 .moving-title { view-transition-name: talk-title; }
-/* The picture of an inline box stands a pixel off, and the title would jump
-   when the header's own letters take over. */
+/* The picture of an inline box stands a fraction of a pixel off, and the title
+   would jump when the header's own letters take over. */
 .view-header .moving-title { display: inline-block; }
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.2s; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
 ::view-transition-old(talk-title), ::view-transition-new(talk-title) { width: auto; height: auto; }

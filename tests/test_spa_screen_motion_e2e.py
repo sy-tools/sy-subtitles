@@ -2,9 +2,10 @@
 talk's title goes along where it can be read on both."""
 
 import io
+from itertools import product
 
 import pytest
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageStat
 
 from tests.conftest import E2E_BROWSER
 from tests.test_preview_spa import (  # noqa: F401
@@ -89,12 +90,23 @@ def test_the_letters_of_a_title_are_not_squeezed_on_the_way(desktop):
     assert desktop.evaluate("window.movements[0].widthHalfway") == pytest.approx([in_the_card, in_the_header], abs=1)
 
 
+def _step_between(one, other):
+    """How far apart two pictures of a title stand, in pixels, by eighths of one.
+
+    Not by their colours: on Linux letters on the move are smoothed another way.
+    """
+    one, other = (picture.resize((picture.width * 8, picture.height * 8), Image.BICUBIC) for picture in (one, other))
+
+    def unlike(step):
+        return ImageStat.Stat(ImageChops.difference(one, ImageChops.offset(other, *step))).sum
+
+    return max(abs(eighths) / 8 for eighths in min(product(range(-8, 9), repeat=2), key=unlike))
+
+
 @pytest.mark.skipif(E2E_BROWSER != "chromium", reason="only Chromium's screenshots show a movement on hold")
 def test_a_title_ends_its_way_where_the_header_keeps_it(desktop):
     def title():
-        return Image.open(io.BytesIO(desktop.screenshot(clip=desktop.locator("#p-title").bounding_box()))).convert(
-            "RGB"
-        )
+        return Image.open(io.BytesIO(desktop.screenshot(clip=desktop.locator("#p-title").bounding_box()))).convert("L")
 
     card, _ = _go_deep_into_the_list(desktop)
     desktop.evaluate("window.isHeldAtItsEnd = true")
@@ -103,8 +115,7 @@ def test_a_title_ends_its_way_where_the_header_keeps_it(desktop):
     at_the_end_of_its_way = title()
     desktop.evaluate("() => window.letGo()")
     _pictures_of_press(desktop, 1)
-    levels_apart = [most for _, most in ImageChops.difference(at_the_end_of_its_way, title()).getextrema()]
-    assert max(levels_apart) < 8
+    assert _step_between(at_the_end_of_its_way, title()) <= 1 / 8
 
 
 def test_a_title_goes_over_from_one_screen_of_a_talk_to_the_other(desktop):
