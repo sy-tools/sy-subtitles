@@ -216,7 +216,8 @@ def test_fullscreen_does_not_fade_while_it_is_looked_at(browser, content, size):
         look_compare.served(SITE) as base,
         look_compare.opened(browser, look_compare.GitHub(content), base, fullscreen, size, "light"),
     ):
-        page = browser.contexts[0].pages[0]
+        # The last one: a test that broke may have left its own open.
+        page = browser.contexts[-1].pages[0]
         at_once = page.evaluate(opacities)
         time.sleep(4)
         assert page.evaluate(opacities) == at_once
