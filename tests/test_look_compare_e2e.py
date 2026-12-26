@@ -2,6 +2,7 @@
 real one, the talk in it is not."""
 
 import functools
+import http.server
 import io
 import shutil
 import time
@@ -221,6 +222,37 @@ def test_fullscreen_does_not_fade_while_it_is_looked_at(browser, content, size):
         at_once = page.evaluate(opacities)
         time.sleep(4)
         assert page.evaluate(opacities) == at_once
+
+
+def test_a_page_is_ready_once_it_has_asked_for_nothing_for_a_while(browser, content, copied_site, monkeypatch):
+    answer = http.server.SimpleHTTPRequestHandler.do_GET
+
+    def answer_some_late(request):
+        time.sleep(1 if request.path.endswith("?late") else 0)
+        answer(request)
+
+    monkeypatch.setattr(http.server.SimpleHTTPRequestHandler, "do_GET", answer_some_late)
+    # The frame is quiet for half a second and then asks for one thing more, as the phone frames of the
+    # catalog do on a slow machine. Playwright's own "networkidle" never comes to such a page.
+    (copied_site / "styleguide.html").write_text("""<!doctype html><script>
+        var came = 0;
+        const ask = (how) => fetch('styleguide.html' + how).then(() => { came++; });
+        ask('?late').then(() => setTimeout(ask, 300, ''));
+      </script>
+      <iframe srcdoc="<script>setTimeout(() => fetch('?more').then(() => { parent.came++; }), 700)</script>"></iframe>""")
+    told = []
+    page = look_screens.Screen("page", "", lambda page: told.append(page.evaluate("came")))
+    with look_compare.served(copied_site) as base:
+        shoot(browser, content, base, page)
+    assert told == [3]
+
+
+def test_a_page_that_never_stops_asking_is_given_up(browser, content, copied_site, monkeypatch):
+    monkeypatch.setattr(look_compare, "REACH_WITHIN_MS", 3000)
+    (copied_site / "styleguide.html").write_text("<script>setInterval(() => fetch('icon.svg'), 200)</script>")
+    page = look_screens.Screen("page", "", lambda page: None)
+    with look_compare.served(copied_site) as base, pytest.raises(BrowserError, match="never went quiet"):
+        shoot(browser, content, base, page)
 
 
 def test_a_screen_that_never_comes_to_rest_is_given_up(browser, content):

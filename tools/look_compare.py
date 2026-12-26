@@ -36,8 +36,9 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from PIL import Image, ImageChops
-from playwright.sync_api import Browser, BrowserContext, Locator, Page, Route, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, Locator, Page, Request, Route, sync_playwright
 from playwright.sync_api import Error as BrowserError
+from playwright.sync_api import TimeoutError as NothingInTime
 
 from tools.look_screens import SCREENS, SIZES, THEMES, Screen
 from tools.serve_auth_local import SpaHTTPServer
@@ -418,8 +419,7 @@ def opened(
         page.add_init_script(NEVER_LATER)
         page.add_init_script("localStorage.setItem('sy_lang', 'uk');" + (SIGNED_IN if screen.signed_in else ""))
         address = f"index.html?repo=owner/name{screen.address}" if screen.address else "styleguide.html"
-        # The add form asks before it takes data from a page that is not amruta's.
-        page.goto(f"{base}/{address}", wait_until="networkidle", referer="https://www.amruta.org/")
+        _load(page, f"{base}/{address}")
         try:
             screen.reach(page)
         except BrowserError as error:
@@ -427,6 +427,31 @@ def opened(
         page.wait_for_function(SETTLED)
         page.evaluate(SELECTS_IN_THEIR_FONT)
         yield _shots(page, screen)
+
+
+def _load(page: Page, address: str) -> None:
+    """Until the page has asked for nothing for half a second. Playwright has "networkidle"
+    for that, but a frame that asks for one thing more after it was quiet for as long, as the
+    phone frames of the catalog do on a slow machine, is never idle to it again."""
+    asked: set[Request] = set()
+    page.on("request", lambda request: asked.add(request))
+    page.on("requestfinished", lambda request: asked.discard(request))
+    page.on("requestfailed", lambda request: asked.discard(request))
+    # The add form asks before it takes data from a page that is not amruta's.
+    page.goto(address, referer="https://www.amruta.org/")
+    until = time.monotonic() + REACH_WITHIN_MS / 1000
+    while asked or _asks_again(page):
+        if time.monotonic() > until:
+            raise BrowserError(f"{address} never went quiet, still asking for {[request.url for request in asked]}")
+        page.wait_for_timeout(50)
+
+
+def _asks_again(page: Page) -> bool:
+    try:
+        page.wait_for_event("request", timeout=500)
+    except NothingInTime:
+        return False
+    return True
 
 
 def _shots(page: Page, screen: Screen) -> dict[str, Shot]:
