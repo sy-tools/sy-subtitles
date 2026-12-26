@@ -402,7 +402,9 @@ is shown, which centres it; the bar's height does not change. Below 600px the da
 arrow alone stays, and so does the "Updated" text — the switcher keeps its place. On a phone no
 control in the bar breaks its own text (that would grow the bar a row and push every sticky header down);
 the room comes from the bar's edges, which take the view headers' gutter, and at 360px and under from
-tighter spacing between the controls, so the bar stays one row down to 320px. Each side of the bar is a
+tighter spacing between the controls, so the bar stays one row down to 320px. The one thing that adds a
+row there is the notice of a cached list ("Cached · offline"): it is as long as all the rest, and stands
+alone under them while the bar carries <code>.freshness-bar--stale</code>. Each side of the bar is a
 <code>.freshness-bar__side</code>.</p>
 <div class="freshness-bar--talk" style="background:var(--bg2);border:1px solid var(--border);padding:4px 20px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--fg6);font-family:var(--f-mono)">
   <div class="freshness-bar__side" style="flex:1 1 0"><button class="branch-btn">main &#x25BE;</button></div>
@@ -523,7 +525,8 @@ someone goes when something is hard to see.</p>
 <p>A mode that changes what the app shows says so beside the control that turns
 it off (<code>.expert-flag</code>) — the gear looks identical in both states, so
 without it someone who left expert mode on has no cue why their screen differs.
-Quiet on purpose: it states a fact, it is not something to act on.</p>
+Quiet on purpose: it states a fact, it is not something to act on. On a phone the words do not
+fit in the bar, and the gear wears the look of a choice made instead.</p>
 <p>The <strong>experimental features</strong> are a choice within expert mode: their row stands
 right under it and is there only while it is on. What a new feature is, the row says on hover.</p>
 <p>The last row does something instead of holding a setting (<code>.prefs-action</code>): a

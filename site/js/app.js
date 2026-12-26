@@ -7721,6 +7721,10 @@ function updateStaleIndicator() {
   if (!el) return;
   var txt = el.querySelector('.stale-text');
   var x = el.querySelector('.stale-x');
+  function show(isShown) {
+    el.style.display = isShown ? 'inline-flex' : 'none';
+    document.getElementById('freshness-bar').classList.toggle('freshness-bar--stale', isShown);
+  }
   // Live device offline takes priority over manifest staleness and is NOT
   // dismissable — it is real connectivity state, refreshed by the online/offline
   // listeners below. Visible on every view (the freshness bar is sticky), so the
@@ -7733,16 +7737,16 @@ function updateStaleIndicator() {
     // keep the padding symmetric. The × stays for the dismissable stale notice.
     if (x) x.style.display = 'none';
     el.style.paddingRight = '8px';
-    el.style.display = 'inline-flex';
+    show(true);
     return;
   }
   if (x) x.style.display = '';
   el.style.paddingRight = '';
   var notice = staleNotice(manifest, Date.now());
-  if (!notice) { _staleDismissed = false; el.style.display = 'none'; return; }
-  if (_staleDismissed) { el.style.display = 'none'; return; }
+  if (!notice) { _staleDismissed = false; show(false); return; }
+  if (_staleDismissed) { show(false); return; }
   if (txt) t(notice.key, notice.min != null ? { min: notice.min } : null).paint(txt);
-  el.style.display = 'inline-flex';
+  show(true);
 }
 
 // Reflect real connectivity in the freshness-bar badge the moment it changes —

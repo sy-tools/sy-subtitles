@@ -35,6 +35,11 @@ SIGNED_IN = (
     " avatar_url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}));"
 )
 EDITS_SYNCING = "document.getElementById('sync-chip').style.display = ''"
+IN_EXPERT_MODE = "SPA.toggleExpert()"
+OVER_THE_RATE_LIMIT = (
+    "Object.assign(manifest, {_stale: true, _staleReason: 'rate_limit', _rlReset: Date.now() / 1000 + 2500});"
+    "updateStaleIndicator()"
+)
 
 # --space-1: room a phone's own fonts may take before neighbours touch. The
 # switcher's two halves are one segmented control and do touch.
@@ -57,14 +62,17 @@ MEASURE = """() => {
     })
     .filter((c) => c.right - c.left > 0)
     .sort((a, b) => a.left - b.left);
+  const notice = document.getElementById('stale-indicator').getBoundingClientRect();
   return {height: box.height, inner_right: box.right - parseFloat(padding.paddingRight),
-          inner_left: box.left + parseFloat(padding.paddingLeft), controls};
+          inner_left: box.left + parseFloat(padding.paddingLeft), controls, notice: notice.toJSON(),
+          sticky: getComputedStyle(document.documentElement).getPropertyValue('--freshness-h'),
+          gear: getComputedStyle(document.getElementById('prefs-btn')).backgroundColor};
 }"""
 
 
 @pytest.fixture(scope="module")
 def bar(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
-    def measure(width, locale, screen, signed_in):
+    def measure(width, locale, screen, signed_in, change=None):
         ctx = browser.new_context(
             locale=locale,
             viewport={"width": width, "height": 740},
@@ -83,7 +91,12 @@ def bar(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
             if signed_in:
                 pg.evaluate(EDITS_SYNCING)
             pg.evaluate("document.fonts.ready")
-            return pg.evaluate(MEASURE)
+            before = pg.evaluate(MEASURE)
+            if not change:
+                return before
+            pg.evaluate(f"() => {{ {change}; }}")
+            pg.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)))")
+            return before, pg.evaluate(MEASURE)
         finally:
             ctx.close()
 
@@ -117,3 +130,28 @@ def test_the_app_bar_on_a_narrow_phone_keeps_every_control_of_a_talk_screen(bar,
     kept = {"branch-btn", "talk-nav-amruta", "prefs-btn", "refresh-btn"}
     kept |= {"gh-avatar", "sync-chip-btn"} if signed_in else {"gh-login-btn"}
     assert kept <= ids, f"the narrow bar dropped {sorted(kept - ids)}: {sorted(ids)}"
+
+
+@pytest.mark.parametrize("signed_in", [False, True], ids=["signed-out", "signed-in"])
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("screen", ["index", "preview"])
+def test_expert_mode_marks_the_gear_and_takes_no_room_on_a_narrow_phone(bar, screen, width, locale, signed_in):
+    plain, expert = bar(width, locale, screen, signed_in, IN_EXPERT_MODE)
+    assert expert["controls"] == plain["controls"]
+    assert expert["gear"] != plain["gear"]
+
+
+@pytest.mark.parametrize("signed_in", [False, True], ids=["signed-out", "signed-in"])
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("screen", ["index", "preview"])
+def test_the_notice_of_a_cached_list_takes_a_row_of_its_own_on_a_narrow_phone(bar, screen, width, locale, signed_in):
+    plain, stale = bar(width, locale, screen, signed_in, OVER_THE_RATE_LIMIT)
+    assert [c for c in stale["controls"] if c["id"] != "stale-x"] == plain["controls"]
+    notice = stale["notice"]
+    assert notice["height"] < 24, f"the notice breaks its text: {notice}"
+    assert notice["left"] >= stale["inner_left"] and notice["right"] <= stale["inner_right"], f"cut off: {notice}"
+    assert plain["height"] <= notice["top"] + 4 and notice["bottom"] <= stale["height"], f"over the controls: {notice}"
+    assert stale["height"] - plain["height"] <= 24
+    assert stale["sticky"] == f"{round(stale['height'])}px"
