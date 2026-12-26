@@ -1094,7 +1094,7 @@ It draws what is there and marks nothing as missing. Of the 286 hours of speech
 in the corpus 18% has no subtitle, and 86% of that is a puja's singing and
 ceremony around the talk that was subtitled, so a warning would be false nearly
 wherever it stood. Speech is drawn only together with the subtitles, and a map
-whose `whisper.json` cannot be had goes away: half of it would read as a finding.
+that cannot have one of the two goes away: half of it would read as a finding.
 
 Nothing is prepared for it. The page reads the same `whisper.json` the words
 above are timed by, in one request for both, 77 KB for the middling recording;
@@ -1104,8 +1104,9 @@ video without a `whisper.json` has no map.
 The strip holds no clock. The page calls its `refresh()` whenever something may
 have changed, up to every frame, and it draws what is new. After a seek the
 player goes on telling the old time for a while, so the playhead stays where it
-was sent until the player gets there, two seconds at most. It takes the keys a
-slider does and leaves the page its Space.
+was sent until the player gets there, two seconds at most. Tabbed to, it takes
+the keys a slider does and leaves the page its Space; a press leaves the page all
+of them, since Page Down is how one reads on in the review.
 
 ### Video tutorials
 

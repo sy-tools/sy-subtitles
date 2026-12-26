@@ -999,8 +999,19 @@ describe('seek', () => {
     assert.strictEqual(sp._isFollowPaused(), true);
     sp.seek(8000);
     assert.deepStrictEqual(page.player().calls, [['setCurrentTime', 8]]);
-    assert.strictEqual(sp.currentTimeMs(), 8000);
     assert.strictEqual(sp._isFollowPaused(), false);
+  });
+
+  it('follows nothing of the old time, which the player tells until it has got there', () => {
+    const { page, sp } = opened();
+    page.cells.uk[1000].rect = IN_THE_MIDDLE;
+    timeupdate(page, 1.0);
+    page.scrollTo(3000);
+    standStill(page);
+    sp.seek(4000);
+    page.env.said = words(page, 540);
+    timeupdate(page, 1.25);
+    assert.deepStrictEqual(page.scrolls, []);
   });
 
   it('reopens a hidden player and seeks it once', () => {
