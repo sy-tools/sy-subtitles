@@ -378,10 +378,14 @@ def test_a_preview_whose_video_changed_since_gets_the_new_one(server, page, gith
     assert page.evaluate("window.__mockPlayers[0]._src !== window.__mockPlayers[1]._src")
 
 
-def test_a_preview_nothing_changed_in_is_left_alone(server, page, github):  # noqa: F811
+@pytest.mark.parametrize("since", ["nothing", "its package was made"])
+def test_a_preview_nothing_changed_in_is_left_alone(server, page, github, since):  # noqa: F811
     _first_visit(page, server)
     github.is_slow = True
     github.commit = NOW
+    if since != "nothing":
+        package = {"path": f"talks/{TALK}/_for_Amruta/Talk_uk.txt", "type": "blob", "sha": "6" * 40}
+        github.tree = [*github.tree, package]
     _next_visit(page, PREVIEW)
     _wait_for_preview(page)
     page.evaluate("""() => {
@@ -394,6 +398,22 @@ def test_a_preview_nothing_changed_in_is_left_alone(server, page, github):  # no
     page.wait_for_function("() => isConfirmed(manifest)")
 
     assert page.evaluate("_opened") == 0
+
+
+def test_a_language_that_fails_to_load_leaves_the_one_still_loading(server, page, github):  # noqa: F811
+    github.tree = [*TREE, {"path": SRT.replace("uk.srt", "en.srt"), "type": "blob", "sha": "8" * 40}]
+    late = []
+    page.route(f"**/{SRT}*", lambda route: late.append(route))
+    page.route("**/final/en.srt*", lambda route: route.fulfill(status=500, body=""))
+    with page.expect_request(f"**/{SRT}*"):
+        page.goto(f"{server}/index.html{PREVIEW}")
+    page.evaluate("SPA.switchSubLang('en')")
+    page.locator("#subtitle-overlay").filter(has_text="Error loading subtitles").wait_for(state="attached")
+
+    late[0].fulfill(content_type="text/plain", body=SAMPLE_SRT)
+
+    page.wait_for_function("() => previewState.subtitles.length")
+    assert page.evaluate("previewState.srtLang") == "uk"
 
 
 def test_a_preview_stays_open_when_github_garbles_the_list(server, page, github):  # noqa: F811
@@ -612,6 +632,25 @@ def test_an_edit_asks_again_for_the_list_github_garbled(server, page, github):  
     assert "Оновлений субтитр" in page.evaluate("buildSyncFiles()[0].content")
 
 
+@pytest.mark.parametrize("change", ["typed in", "deleted"])
+def test_a_kept_edit_changed_after_a_garbled_list_asks_for_it_again(server, page, github, change):  # noqa: F811
+    sign_in_as_writer(page)
+    _first_visit(page, server)
+    _keep_edit(page, "Моя правка")
+    github.garbles = True
+    _next_visit(page, PREVIEW)
+    _wait_for_preview(page)
+    _wait_until_told_the_list_failed(page)
+    github.garbles = False
+
+    if change == "deleted":
+        page.evaluate("SPA.deleteEdit(0)")
+    else:
+        page.locator(".edit-item .edited").press_sequentially("!")
+
+    page.wait_for_function("() => isConfirmed(manifest) && editSync")
+
+
 def test_a_file_copied_early_is_the_file_of_today(server, page, github):  # noqa: F811
     _first_visit(page, server)
     _keep_edit(page, "Моя правка")
@@ -678,3 +717,19 @@ def test_a_review_github_garbles_the_list_for_reads_the_branch(server, page, git
     page.evaluate("(to) => { location.hash = to; }", REVIEW)
     page.wait_for_function("() => reviewState.rightParas.join('').includes('As of main')")
     assert not [u for u in github.read if f"/{THEN}/" in u]
+
+
+def test_a_garbled_answer_does_not_undo_a_refresh(server, page, github):  # noqa: F811
+    _first_visit(page, server)
+    github.is_slow = True
+    _next_visit(page, REVIEW)
+    page.wait_for_selector("#view-review.active")
+    github.is_slow = False
+    page.evaluate("() => SPA.refreshManifest().then(() => null)")
+    page.wait_for_function("() => reviewState.rightParas.length")
+
+    github.garbles = True
+    with page.expect_console_message(lambda m: "loadManifest processing error" in m.text):
+        github.answer()
+
+    assert page.evaluate("isConfirmed(manifest)")

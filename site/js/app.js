@@ -471,15 +471,17 @@ function srtShaOf(talk, videoSlug, lang) {
 function loadSubtitleLang(lang) {
   var s = previewState;
   if (!s) return Promise.resolve(false);
-  var url = rawPin('talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt', srtShaOf(s.talk, s.videoSlug, lang));
-  var loadToken = bumpLoadToken(s);
+  var sha = srtShaOf(s.talk, s.videoSlug, lang);
+  var url = rawPin('talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt', sha);
+  // By the time it comes, a newer list may have named another file.
+  function isWanted() { return s === previewState && srtShaOf(s.talk, s.videoSlug, lang) === sha; }
   return fetchRepoRead(url)
     .then(function(r) {
       if (!r.ok) throw new Error('SRT fetch failed: HTTP ' + r.status);
       return r.text();
     })
     .then(function(text) {
-      if (!isCurrentLoad(previewState, loadToken)) return false;
+      if (!isWanted()) return false;
       // Only mutate previewState on success so a failed switch leaves
       // the previous lang/subtitles intact — otherwise the edit list
       // and overlay would silently mix the new srtLang with stale blocks.
@@ -494,7 +496,7 @@ function loadSubtitleLang(lang) {
     })
     .catch(function(err) {
       console.warn('[SPA] SRT error:', err);
-      if (!isCurrentLoad(previewState, loadToken)) return false;
+      if (!isWanted()) return false;
       // A video with no subtitles yet: nothing has failed.
       if (s.video && s.talk._srtLangs && !s.talk._srtLangs[s.videoSlug]) return false;
       // Non-blocking: keep the page usable. Offline gets a clearer note than the
@@ -544,6 +546,9 @@ var askForManifest = singleFlight(function() {
     // Not over what ↻ has brought meanwhile.
     if (!isConfirmed(manifest)) { useManifest(m); updateLastModifiedUI(); }
     return manifest;
+  }, function(err) {
+    if (isConfirmed(manifest)) return manifest;
+    throw err;
   });
 });
 
@@ -557,7 +562,7 @@ function useManifest(m) {
     && previewState.talkId === at.talkId && previewState.videoSlug === at.videoSlug;
   if (!isShown) return;
   // Around the same player, and only for a talk changed since.
-  if (!sameData(previewState.talk, talkInManifest(at.talkId))) { openPreviewOrReview(at); return; }
+  if (!sameData(withoutPackage(previewState.talk), withoutPackage(talkInManifest(at.talkId)))) { openPreviewOrReview(at); return; }
   if (retireLandedPreviewEdits(previewState, previewState.srtLang) && previewState.mode === 'edit') renderEditList();
   ensureEditSync();
 }
@@ -565,6 +570,11 @@ function useManifest(m) {
 function talkInManifest(talkId) {
   return manifest ? manifest.talks.find(function(tk) { return tk.id === talkId; }) : null;
 }
+
+// The operator's package, which no preview shows, is made at any moment
+// (pollOperatorStatus), and a preview opened again takes the caret out of the
+// edit being typed.
+function withoutPackage(talk) { return talk && Object.assign({}, talk, { packageFiles: null }); }
 
 // What is done to the text on screen waits for today's: an edit is kept by the
 // number of its block, and a copied file is pasted over the whole of today's.
@@ -6488,7 +6498,11 @@ function syncRevertSoon() { if (editSync) editSync.flushSoon(); }
 // A real SRT edit was made — nudge the edit engine (15s typing debounce). Kept
 // separate from savePreviewState so marker changes / mode switches don't dirty
 // the edit engine (see savePreviewState).
-function editNotify() { if (editSync) editSync.notifyEdit(); }
+function editNotify() {
+  // The list may have failed to come, and nothing is sent without it.
+  if (isOnKeptList()) ensureManifest().catch(function() {});
+  if (editSync) editSync.notifyEdit();
+}
 // Storage changed with no edit behind it (landed edits were retired). Not
 // notifyEdit: that is the user's word, and it lifts the hold an orphaned base
 // keeps on pushing. A pull weighs local against base and remote, and arms a
