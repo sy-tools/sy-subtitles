@@ -614,18 +614,25 @@ the list, for the few who read it from there, and the names, for everyone, are
 as old as the last deploy. A new translation brings its subtitles along, which
 do start one, and its title and place hardly ever change after that.
 What changes per deploy (date, commit, shell version, gate hash) is written
-into `index.html`'s `<meta name="sy-*">` tags, never into a script: a script
-is cached under the shell version, which a deploy that touches no `site/` file
-keeps, while the page is fetched afresh. The shell version and the deploy's
-time are also published beside the page as `version.json`, and an open tab's
-refresh reloads toward a newer deploy than its own stamps name. It is compared
-with what the site serves, not with the repo tree: the tree moves at the merge,
-minutes before Pages serves it. Pages' CDN keeps every file ten minutes per
-cache node and ignores the query string, so for ten minutes after a deploy the
-page and `version.json` can each come back old or new: the time keeps a tab
-from reloading back to an older deploy, and a reload that lands on an old page
-is not repeated until those ten minutes are over. The page's `script-src 'self'` is
-narrowed there to the site's own path (`tools/stamp_shell_assets.py`): every
+into `index.html`'s `<meta name="sy-*">` tags, never into a script: the page is
+fetched afresh at every visit, while a script, a stylesheet or a font is named
+by its own bytes (`?shell=<fingerprint>`, `tools/stamp_shell_assets.py`) and
+downloaded again only when a deploy changes it, usually two or three files out
+of about a hundred. The deploy names them last of all: a file changed after that
+would not be the one its name says. Pages ignores that query and answers with
+whatever its latest deploy has, so the service worker keeps such a file only
+when its bytes are the ones its name says: an answer from the middle of a deploy
+would otherwise stay until the file's next change. What it keeps outlives the
+worker: the next one takes it over, under another `CACHE_VERSION` too. The shell
+version and the deploy's time are also published beside the page as
+`version.json`, and an open tab's refresh reloads toward a newer deploy than its
+own stamps name. It is compared with what the site serves, not with the repo
+tree: the tree moves at the merge, minutes before Pages serves it. Pages' CDN
+keeps every file ten minutes per cache node and ignores the query string, so for
+ten minutes after a deploy the page and `version.json` can each come back old or
+new: the time keeps a tab from reloading back to an older deploy, and a reload
+that lands on an old page is not repeated until those ten minutes are over. The
+same tool narrows the page's `script-src 'self'` to the site's own path: every
 Pages site of the owner shares the `<owner>.github.io` origin.
 
 ### glossary-release.yml
@@ -892,6 +899,29 @@ key, typing, a drag, the window's size, subtitles or a font that land. That
 list need not be complete: a change it misses is drawn a quarter of a second
 late, not never. What the player tells is not the same for all: of a seek made
 on pause, Vimeo sends `seeked` and no `timeupdate`.
+
+### What a later visit opens on
+
+The list and the preview open at once on what the browser kept from the visit
+before (the talk list, the statuses, and the source check and roles that expert
+and operator mode show), and GitHub is asked behind the screen. `_unconfirmed`
+marks a kept file in `site/js/app.js` until it has answered. The answer is drawn
+only where it says something else (`sameData`, `site/js/manifest_fetch.js`),
+because by then someone may be reading the list or watching the talk. The
+subtitles of a preview are read by blob sha, so they are the kept list's own; a
+talk changed since is opened again around the same player.
+
+**Nothing is done with an edit before GitHub has answered**, or is known to give
+no answer (offline, over the rate limit), when the kept list stands in for its
+own and the "Cached" mark says so. An edit is kept by the number of its block
+or paragraph, and the edit sync commits the whole file as the page read it: on an
+old file, both would quietly take back what others have merged since. So the
+review waits for the list, and a preview opened on the kept one starts no edit,
+retires none and attaches no sync until then. Every list GitHub gives comes in
+through `useManifest`, which moves the preview on screen to it at once: under a
+confirmed list, a preview is always of that list. An answer nobody can read
+leaves the kept list up and says so: the next edit asks GitHub again, and a
+review opens off the branch, without a list.
 
 ### Burned videos in the preview
 

@@ -246,6 +246,9 @@ function createYouTubePlayer(iframe, source, env) {
   // press on play is answered by that at once, and by playing up to 1.5 s later.
   var bufferingSince = 0;
   var last = null; // {t, at, d, playing}
+  // Not last.t, which a seek made here has moved already: the page is still to
+  // be told of it, and a paused video gives no other occasion.
+  var toldTime = null;
   // Until when a start of playback belongs to a seek made while stopped
   // (YT_SEEK_HOLD_MS); 0 when no such seek is pending.
   var seekHoldUntil = 0;
@@ -384,7 +387,10 @@ function createYouTubePlayer(iframe, source, env) {
       var expected = last.t + (last.playing ? (at - last.at) / 1000 * rate : 0);
       if (Math.abs(t - expected) > YT_SEEK_JUMP_SEC) emitter.emit('seeked', { seconds: t, duration: d });
     }
-    if (!last || t !== last.t) emitter.emit('timeupdate', { seconds: t, duration: d });
+    if (t !== toldTime) {
+      toldTime = t;
+      emitter.emit('timeupdate', { seconds: t, duration: d });
+    }
     last = { t: t, at: at, d: d > 0 ? d : (last ? last.d : 0), playing: isPlaying };
   }
 

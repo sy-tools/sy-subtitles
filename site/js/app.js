@@ -67,9 +67,9 @@ var API = 'https://api.github.com/repos/' + REPO;
 var PAGES_BASE = location.pathname.replace(/\/[^/]*$/, '');
 
 // === Deploy info: stamped by deploy-pages.yml at build time ===
-// Into the page's <meta>s, not into this file: a script is cached under the
-// shell version, which a deploy that changes no site/ file keeps, while the
-// page is fetched afresh.
+// Into the page's <meta>s, not into this file: the page is fetched afresh at
+// every visit, a script only when its bytes change, and a stamp in it would
+// change them at every deploy.
 function deployStamp(name) {
   var meta = document.querySelector('meta[name="' + name + '"]');
   return meta ? meta.content : '';
@@ -464,35 +464,46 @@ window.addEventListener('hashchange', function() {
   }
 });
 
+function srtShaOf(talk, videoSlug, lang) {
+  return (talk && talk._srtSha && talk._srtSha[videoSlug + '/' + lang]) || '';
+}
+
 function loadSubtitleLang(lang) {
   var s = previewState;
   if (!s) return Promise.resolve(false);
-  var shaKey = s.videoSlug + '/' + lang;
-  var sha = (s.talk && s.talk._srtSha && s.talk._srtSha[shaKey]) || '';
+  var sha = srtShaOf(s.talk, s.videoSlug, lang);
   var url = rawPin('talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt', sha);
+  var read = s.lastRead = (s.lastRead || 0) + 1;
+  // By the time it comes, a newer list may have named another file, or a
+  // language picked since may be on screen. One only asked for since says
+  // nothing: it may never come.
+  function isWanted() {
+    return s === previewState && srtShaOf(s.talk, s.videoSlug, lang) === sha && read > (s.shownRead || 0);
+  }
   return fetchRepoRead(url)
     .then(function(r) {
       if (!r.ok) throw new Error('SRT fetch failed: HTTP ' + r.status);
       return r.text();
     })
     .then(function(text) {
+      if (!isWanted()) return false;
       // Only mutate previewState on success so a failed switch leaves
       // the previous lang/subtitles intact — otherwise the edit list
       // and overlay would silently mix the new srtLang with stale blocks.
       s.subtitles = parseSRT(text);
       s.srtLang = lang;
+      s.shownRead = read;
       wakeOverlay();
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
       // The block's layout is not the SRT's: a fault there must not read as
       // a failed fetch, nor keep the edit list from rendering.
-      if (s === previewState) {
-        try { layoutEmbeddedBlockIfStale(); } catch (err) { console.error('[SPA] subtitle block layout:', err); }
-      }
+      try { layoutEmbeddedBlockIfStale(); } catch (err) { console.error('[SPA] subtitle block layout:', err); }
       return true;
     })
     .catch(function(err) {
       console.warn('[SPA] SRT error:', err);
+      if (!isWanted()) return false;
       // A video with no subtitles yet: nothing has failed.
       if (s.video && s.talk._srtLangs && !s.talk._srtLangs[s.videoSlug]) return false;
       // Non-blocking: keep the page usable. Offline gets a clearer note than the
@@ -526,9 +537,58 @@ SPA.switchSubLang = function(lang) {
   });
 };
 
-function ensureManifest() {
-  if (manifest) return Promise.resolve(manifest);
-  return loadManifest().then(function(m) { manifest = m; updateLastModifiedUI(); return m; });
+// A later visit opens on what this browser kept and asks GitHub behind it.
+// `_unconfirmed` marks a kept file until GitHub has answered, or is known to
+// give none (loadManifest's `_stale`).
+function unconfirmed(kept) {
+  if (kept) kept._unconfirmed = true;
+  return kept;
+}
+function isConfirmed(data) { return !!data && !data._unconfirmed; }
+function isOnKeptList() { return !!manifest && !isConfirmed(manifest); }
+
+function ensureManifest() { return isConfirmed(manifest) ? Promise.resolve(manifest) : askForManifest(); }
+var askForManifest = singleFlight(function() {
+  return loadManifest().then(function(m) {
+    // Not over what ↻ has brought meanwhile.
+    if (!isConfirmed(manifest)) { useManifest(m); updateLastModifiedUI(); }
+    return manifest;
+  }, function(err) {
+    if (isConfirmed(manifest)) return manifest;
+    throw err;
+  });
+});
+
+// Every list GitHub gave comes in here, whoever asked for it, and a preview on
+// screen moves to it at once: what the preview shows is never of another list
+// than `manifest`, which is all isOnKeptList() looks at.
+function useManifest(m) {
+  manifest = m;
+  var at = talkHashTarget(location.hash.slice(1) || '/');
+  var isShown = at && at.view === 'preview' && previewState
+    && previewState.talkId === at.talkId && previewState.videoSlug === at.videoSlug;
+  if (!isShown) return;
+  // Around the same player, and only for a talk changed since.
+  if (!sameData(withoutPackage(previewState.talk), withoutPackage(talkInManifest(at.talkId)))) { openPreviewOrReview(at); return; }
+  if (retireLandedPreviewEdits(previewState, previewState.srtLang) && previewState.mode === 'edit') renderEditList();
+  ensureEditSync();
+}
+
+function talkInManifest(talkId) {
+  return manifest ? manifest.talks.find(function(tk) { return tk.id === talkId; }) : null;
+}
+
+// The operator's package, which no preview shows, is made at any moment
+// (pollOperatorStatus), and a preview opened again takes the caret out of the
+// edit being typed.
+function withoutPackage(talk) { return talk && Object.assign({}, talk, { packageFiles: null }); }
+
+// What is done to the text on screen waits for today's: an edit is kept by the
+// number of its block, and a copied file is pasted over the whole of today's.
+function onTodaysFile(act) {
+  if (!isOnKeptList()) { act(); return; }
+  ensureManifest().then(function() { return previewState && previewState.subtitlesRead; })
+    .then(ifStillAt(location.hash, act), ifStillAt(location.hash, function(err) { showToast(listLoadError(err)); }));
 }
 
 // Every screen scrolls the one page. The list is found where it was left, and a
@@ -609,25 +669,16 @@ function route() {
 
   if (talkTarget && talkTarget.view === 'preview') {
     document.getElementById('view-preview').classList.add('active');
-    ensureManifest().then(function() {
-      var target = manifest && manifest.talks.find(function(t) { return t.id === talkTarget.talkId; });
-      var redirect = previewRedirect(target);
-      if (redirect) {
-        showToast(t('preview.text_only'), 4000);
-        location.replace(redirect);
-        return;
-      }
-      showPreview(talkTarget.talkId, talkTarget.videoSlug);
-    }).catch(function() {
-      showPreview(talkTarget.talkId, talkTarget.videoSlug); // Still try without manifest
-    });
+    openPreview(talkTarget, location.hash);
   } else if (talkTarget && talkTarget.view === 'review') {
     document.getElementById('view-review').classList.add('active');
-    ensureManifest().then(function() {
-      showReview(talkTarget.talkId);
-    }).catch(function() {
-      showReview(talkTarget.talkId);
-    });
+    // Never the kept list: the text edited here is sent whole, by its paragraph
+    // numbers, and an old one would take back what others have changed since.
+    var openReview = function() { showReview(talkTarget.talkId); };
+    ensureManifest().then(ifStillAt(location.hash, openReview), ifStillAt(location.hash, function() {
+      manifest = null;
+      openReview();
+    }));
   } else if (sharing) {
     showShare('#' + hash);
   } else if (hash.startsWith('/watch')) {
@@ -650,6 +701,36 @@ function route() {
   // view is no longer preview-marker, so its chip can't linger on the index.
   ensureEditSync();
   ensureMarkerSync();
+}
+
+// GitHub can take seconds to answer, and the visitor may leave meanwhile.
+function ifStillAt(hash, open) {
+  return function(answer) { if (location.hash === hash) open(answer); };
+}
+
+// Opens at once on a kept list that knows the video: the subtitles are read by
+// their blob sha, so they are that list's own.
+function openPreview(target, hash) {
+  manifest = manifest || unconfirmed(keptManifest());
+  var kept = isOnKeptList() && talkInManifest(target.talkId);
+  var isKnown = !!kept && (kept.videos || []).some(function(v) { return v.slug === target.videoSlug && v.source; });
+  if (isKnown) openPreviewOrReview(target);
+  // One opened already follows the answer by itself (useManifest).
+  ensureManifest().then(isKnown ? null : ifStillAt(hash, function() { openPreviewOrReview(target); }), ifStillAt(hash, function(err) {
+    if (isKnown) { showToast(listLoadError(err)); return; }
+    manifest = null;
+    showPreview(target.talkId, target.videoSlug); // Still try without manifest
+  }));
+}
+
+function openPreviewOrReview(target) {
+  var redirect = previewRedirect(talkInManifest(target.talkId));
+  if (redirect) {
+    showToast(t('preview.text_only'), 4000);
+    location.replace(redirect);
+    return;
+  }
+  showPreview(target.talkId, target.videoSlug);
 }
 
 // === Manifest (talk discovery via Trees API) ===
@@ -700,13 +781,17 @@ function manifestOf(data, cachedTalks) {
 }
 
 function keepManifest(m) {
-  localStorage.setItem(CACHE_KEY, JSON.stringify(m));
+  // With no room for it, it is today's list all the same.
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(m)); } catch (e) { console.warn('[SPA] the talk list is not kept:', e); }
   return m;
 }
 
+function keptManifest() {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch(e) { return null; }
+}
+
 function loadManifest() {
-  var cache = null;
-  try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch(e) {}
+  var cache = keptManifest();
 
   var headers = {};
   // 5000 req/h authenticated vs 60 unauthenticated; the token goes ONLY to
@@ -994,7 +1079,7 @@ var SOURCE_CHECK_CACHE_KEY = 'sy_source_check__' + BRANCH;
 function cachedSourceCheckIndex() {
   try { return JSON.parse(localStorage.getItem(SOURCE_CHECK_CACHE_KEY)); } catch (e) { return null; }
 }
-function loadSourceCheck() {
+var loadSourceCheck = singleFlight(function() {
   return fetchSourceCheckIndex(sourceCheckUrl(RAW_ROOT)).then(function(fetched) {
     if (!fetched) return sourceCheckIndex;
     sourceCheckIndex = newerStatus(fetched, cachedSourceCheckIndex());
@@ -1003,6 +1088,12 @@ function loadSourceCheck() {
     }
     return sourceCheckIndex;
   });
+});
+
+// The list shows the verdict in expert mode (a card's pipeline detail) and in
+// operator mode (its mark): nobody else asks for it there.
+function readShownSourceCheck() {
+  return expertOn() && !isConfirmed(sourceCheckIndex) ? loadSourceCheck() : Promise.resolve();
 }
 
 // The run behind a pending check, going or fallen (js/source_check_view.js
@@ -1211,7 +1302,19 @@ function showIndex() {
   var statusEl = document.getElementById('index-status');
   var contentEl = document.getElementById('index-content');
 
-  if (manifest && reviewStatus) { updateLastModifiedUI(); renderStats(); renderIndex(contentEl); maybeStaleToast(); statusEl.hidden = true; loadMyWork(); loadTalkDetails(); repaintIndexOnLiveStatus(); return; }
+  manifest = manifest || unconfirmed(keptManifest());
+  reviewStatus = reviewStatus || unconfirmed(cachedReviewStatus());
+  sourceCheckIndex = sourceCheckIndex || unconfirmed(cachedSourceCheckIndex());
+  if (manifest && reviewStatus) {
+    updateLastModifiedUI();
+    renderStats();
+    renderIndex(contentEl);
+    statusEl.hidden = true;
+    loadTalkDetails();
+    if (indexIsConfirmed()) enrichIndex();
+    else confirmIndex().then(function() { if (listIsOpen()) enrichIndex(); });
+    return;
+  }
 
   // `outcome` is null on success, { msg } on failure: it travels through the
   // loader because the screen may not be free to change the moment the data
@@ -1228,36 +1331,68 @@ function showIndex() {
         // Render and reveal in one turn, so the browser paints them together
         // and there is no blank frame between the mark and the list.
         playContentEnter();
-        maybeStaleToast();
-        loadMyWork();
         loadTalkDetails();
-        repaintIndexOnLiveStatus();
+        enrichIndex();
       });
     }
   });
   loader.start();
 
-  Promise.all([
-    manifest ? Promise.resolve(manifest) : loadManifest().then(function(m) { manifest = m; updateLastModifiedUI(); return m; }),
-    reviewStatus ? Promise.resolve(reviewStatus) : loadReviewStatus(),
-    sourceCheckIndex ? Promise.resolve(sourceCheckIndex) : loadSourceCheck(),
-    loadOperatorRoles()
-  ]).then(function() {
-    loader.finish(null);
-    loadSourceCheckRun();
-  }).catch(function(err) {
-    // No cache to fall back on. Phrase rate-limit failures helpfully instead of
-    // dumping a raw "API 403".
-    var msg;
-    if (err && err.rateLimited) {
-      var min = minutesUntilReset(err.rlReset, Date.now());
-      msg = min ? t('error.rate_limit_nocache', { min: min })
-                : t('index.load_error', { err: 'rate limit' });
-    } else {
-      msg = t('index.load_error', { err: (err && err.message) || String(err) });
-    }
-    loader.finish({ msg: msg });
+  readIndex().then(function() { loader.finish(null); })
+    .catch(function(err) { loader.finish({ msg: listLoadError(err) }); });
+}
+
+// What the list is drawn from. Who is an operator matters only to someone
+// signed in, and decides whether the source check shows.
+function readIndex() {
+  var roles = getAuthUser() ? loadOperatorRoles() : Promise.resolve();
+  return Promise.all([
+    ensureManifest(),
+    isConfirmed(reviewStatus) ? reviewStatus : loadReviewStatus(),
+    readShownSourceCheck(),
+    roles.then(readShownSourceCheck),
+  ]).then(function() { if (expertOn()) loadSourceCheckRun(); });
+}
+
+function listIsOpen() { return document.getElementById('view-index').classList.contains('active'); }
+
+function indexIsConfirmed() {
+  return isConfirmed(manifest) && isConfirmed(reviewStatus) && (!expertOn() || isConfirmed(sourceCheckIndex));
+}
+
+// Reads it behind the list on screen, which is drawn again only where that
+// changes something: the visitor may be reading it.
+function confirmIndex() {
+  return readIndex().then(function() {
+    if (!listIsOpen() || sameData(indexDrawnFrom, indexData())) return;
+    renderStats();
+    renderIndex(document.getElementById('index-content'));
+  }, function(err) {
+    if (listIsOpen()) showToast(listLoadError(err));
   });
+}
+
+// For expert or operator mode turned on over a list drawn without the check.
+function confirmShownSourceCheck() {
+  if (listIsOpen() && !indexIsConfirmed()) confirmIndex();
+}
+
+// Only once the statuses' file is read: read later, it would replace the live
+// ones laid over it here.
+function enrichIndex() {
+  maybeStaleToast();
+  loadMyWork();
+  repaintIndexOnLiveStatus();
+}
+
+// With no cache to fall back on, a rate limit is phrased helpfully instead of
+// as a raw "API 403".
+function listLoadError(err) {
+  if (err && err.rateLimited) {
+    var min = minutesUntilReset(err.rlReset, Date.now());
+    return min ? t('error.rate_limit_nocache', { min: min }) : t('index.load_error', { err: 'rate limit' });
+  }
+  return t('index.load_error', { err: (err && err.message) || String(err) });
 }
 
 var expertMode = readPref(localStorage, 'expert');
@@ -1273,7 +1408,18 @@ function loadSavedFilter(isExpert) {
 var activeFilter = loadSavedFilter(expertMode);
 var expandedTalkId = null;
 
+// Of the list on screen: an answer that says the same is not drawn again.
+var indexDrawnFrom = null;
+function indexData() {
+  return {
+    talks: manifest.talks,
+    statuses: reviewStatus && reviewStatus.talks,
+    checks: expertOn() && sourceCheckIndex && sourceCheckIndex.talks,
+  };
+}
+
 function renderIndex(el) {
+  indexDrawnFrom = indexData();
   el.innerHTML = '';
   document.getElementById('index-toolbar').style.display = 'block';
   var statuses = (reviewStatus && reviewStatus.talks) || {};
@@ -1741,7 +1887,6 @@ function drawsSubtitles(face) {
   // Engines differ on whether a family keeps the quotes it is written with.
   return subtitleFamilies().indexOf(face.family.replace(/["']/g, '')) !== -1;
 }
-
 if (document.fonts) {
   watchFontFaces();
   document.fonts.addEventListener('loading', watchFontFaces);
@@ -2281,9 +2426,6 @@ function showPreview(talkId, videoSlug, watch) {
   // would still equal the current subtitle, and it would never be painted again.
   if (previewState) { previewState.lastText = ''; previewState.lastSec = null; }
   wakeOverlay();
-  if (previewState && previewState.player) {
-    try { previewState.player.pause(); } catch(e) {}
-  }
 
   var talk = !watch && manifest ? manifest.talks.find(function(t) { return t.id === talkId; }) : null;
   var video = watch ? { slug: videoSlug, title: watch.title, source: watch.source }
@@ -2312,10 +2454,13 @@ function showPreview(talkId, videoSlug, watch) {
   // marker/edit state below is refreshed.
   var playerSrc = video ? embedUrl(video.source, { preview: true }) : '';
   var oldIframe = document.getElementById('vimeo-player');
-  var sameVideo = canReusePreviewPlayer(previewState, talkId, videoSlug, !!oldIframe);
+  var sameVideo = canReusePreviewPlayer(previewState, talkId, videoSlug, !!oldIframe, playerSrc);
 
   var iframe = oldIframe;
   if (!sameVideo) {
+    if (previewState && previewState.player) {
+      try { previewState.player.pause(); } catch(e) {}
+    }
     // Replace iframe to avoid a stale SDK player when switching videos.
     iframe = document.createElement('iframe');
     iframe.id = 'vimeo-player';
@@ -2359,6 +2504,10 @@ function showPreview(talkId, videoSlug, watch) {
     previewState.edits = editsCache;
     previewState._editLangs = availLangs;
     previewState._legacyEdits = legacyEditMode;
+    // Not an old file's blocks until the new one lands: the sync engine sends
+    // what it finds here (buildSyncFiles).
+    var shownLang = previewState.srtLang;
+    if (srtShaOf(talk, videoSlug, shownLang) !== srtShaOf(previewState.talk, videoSlug, shownLang)) previewState.subtitles = [];
     previewState.talk = talk;
     previewState.video = video;
     previewState.watch = watch || null;
@@ -2375,6 +2524,7 @@ function showPreview(talkId, videoSlug, watch) {
     previewState = {
       talkId: talkId,
       videoSlug: videoSlug,
+      playerSrc: playerSrc,
       talk: talk,
       video: video,
       watch: watch || null,
@@ -2457,7 +2607,7 @@ function showPreview(talkId, videoSlug, watch) {
       && previewState.videoSlug === entryVideoSlug;
   }
 
-  if (!watch) loadSubtitleLang(curLang).then(function(ok) {
+  if (!watch) previewState.subtitlesRead = loadSubtitleLang(curLang).then(function(ok) {
     if (ok && stillOnSameVideo() && previewState.mode === 'edit') renderEditList();
   });
 
@@ -4362,10 +4512,17 @@ function renderEditList() {
 }
 
 SPA.addEdit = function(opts) {
+  var sec = previewState.currentTime || 0;
+  // At once, though the edit may have to wait: the press is heard.
+  if (isOnKeptList() && previewState.player && !(opts && opts.inBackground)) previewState.player.pause();
+  onTodaysFile(function() { addEditAt(sec, opts); });
+};
+
+function addEditAt(sec, opts) {
   var inBackground = !!(opts && opts.inBackground);
   var blocks = previewState.subtitles || [];
   if (!blocks.length) { showToast(t('error.srt')); return; }
-  var ms = Math.round((previewState.currentTime || 0) * 1000);
+  var ms = Math.round(sec * 1000);
   var idx = findActiveSubtitleIdx(blocks, ms);
   if (idx === -1) { showToast(t('toast.no_active_subtitle')); return; }
   var lang = previewState.srtLang || 'uk';
@@ -4393,7 +4550,7 @@ SPA.addEdit = function(opts) {
       sel.addRange(range);
     } catch (_) {}
   }
-};
+}
 
 SPA.onEditInput = function(idx, el) {
   var lang = previewState.srtLang || 'uk';
@@ -4405,7 +4562,9 @@ SPA.onEditInput = function(idx, el) {
   // Sanitizing on READ rather than rewriting the node avoids caret-position
   // bugs -- the next render comes from the store anyway.
   var text = sanitizeEditedText(el.innerText, lang);
-  if (text === orig) {
+  // On a kept list the original can be an old one, and today's text another:
+  // the edit is weighed once that is known (retireLandedPreviewEdits).
+  if (text === orig && !isOnKeptList()) {
     delete previewState.edits[lang][idx];
     el.classList.remove('edited-dirty');
   } else {
@@ -4562,6 +4721,12 @@ SPA.createPreviewIssue = function() {
 // submit path.
 
 SPA.openPreviewEditor = function() {
+  var edits = (previewState.edits && previewState.edits[previewState.srtLang || 'uk']) || {};
+  // Only a file with edits is copied; the page alone opens within the press.
+  if (Object.keys(edits).length) onTodaysFile(openFileOnGithub); else openFileOnGithub();
+};
+
+function openFileOnGithub() {
   var s = previewState;
   var lang = s.srtLang || 'uk';
   var filePath = 'talks/' + s.talkId + '/' + s.videoSlug + '/final/' + lang + '.srt';
@@ -4582,7 +4747,7 @@ SPA.openPreviewEditor = function() {
   } else {
     window.open(url, '_blank', 'noopener');
   }
-};
+}
 
 // The burn driver's entry points (js/burn_driver.js, its instance made right
 // after the module's tag). Wired here, not there: SPA does not exist
@@ -4689,10 +4854,9 @@ function showReview(talkId) {
   renderScreenNav('review', talk);
 
   migrateLegacyTranscriptDrafts(talkId, localStorage);
-  var skey = transcriptReviewKey(talkId, reviewState.rightLang);
-  try { var s = JSON.parse(localStorage.getItem(skey) || '{}'); reviewState.marks = s.marks || {}; reviewState.edits = s.edits || {}; } catch(e) {}
 
   updateColHeaders();
+  updateRevertBtn();
 
   var statusEl = document.getElementById('review-status');
   t('review.loading').paint(statusEl);
@@ -4751,7 +4915,7 @@ function showReview(talkId) {
     if (findingsOffered) opts += findingsOptionHtml(talk, savedObj && savedObj.mode === 'findings');
     modeSel.innerHTML = opts;
     setHeaderPick(modeSel, srtOptCount >= 1 || findingsOffered);
-    if (!sourceCheckIndex) loadSourceCheck().then(function() { offerSourceFindingsLate(talk); });
+    if (!isConfirmed(sourceCheckIndex)) loadSourceCheck().then(function() { offerSourceFindingsLate(talk); });
   }
 
   if (savedObj && savedObj.mode === 'srt') {
@@ -4789,6 +4953,7 @@ function showReview(talkId) {
     reviewState.leftParas = left.paragraphs;
     reviewState.rightParas = right.paragraphs;
     reviewState.rightParsed = right;
+    loadReviewEditsForMode();
     renderReview();
     statusEl.style.display = 'none';
     statusEl.classList.remove('status-error');
@@ -5458,6 +5623,9 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   selectReviewModeOption(mode, videoSlug);
   SyncPlayer.destroy();
+  // The EN check has no file of its own. Opened over the transcript it leaves the
+  // sync on that file, and a push still due makes it from these rows.
+  if (mode !== 'findings' || reviewState.mode === 'srt') clearReviewContent();
   setReviewFindingsPane(mode === 'findings');
   replaceReviewHash(mode === 'findings');
 
@@ -5469,9 +5637,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   if (mode === 'transcript') {
     reviewState.mode = 'transcript';
     reviewState.videoSlug = '';
-    reviewState.ukBlocks = null;
-    reviewState.rowToBlock = null;
-    loadReviewEditsForMode();
     localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'transcript' }));
     updateColHeaders();
     ensureEditSync();   // re-key: transcript target
@@ -5494,6 +5659,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
       reviewState.leftParas = left.paragraphs;
       reviewState.rightParas = right.paragraphs;
       reviewState.rightParsed = right;
+      loadReviewEditsForMode();
       renderReview();
       statusEl.style.display = 'none';
       statusEl.classList.remove('status-error');
@@ -5748,12 +5914,13 @@ function reviewStorageKey() {
   return transcriptReviewKey(reviewState.talkId, reviewState.rightLang);
 }
 
-// After a failed mode/talk load the in-memory rows/edits still belong to the
-// PREVIOUS view while mode/videoSlug already point at the new one — any
-// consumer (an openEditor export, a saveReview) would mix the two, e.g.
-// exporting the old rows as the new file. Drop the in-memory content: every
-// edit is already persisted under its own key on each keystroke, so nothing
-// is lost, and the next successful load restores it via loadReviewEditsForMode.
+// From a mode switch until its files arrive, and for good if they never do, the
+// in-memory rows/edits belong to the PREVIOUS view while mode/videoSlug already
+// point at the new one — a sync push that comes due, or an openEditor export,
+// would mix the two, e.g. committing the old rows as the new file. Drop the
+// in-memory content: every edit is already persisted under its own key on each
+// keystroke, so nothing is lost, and the next successful load restores it via
+// loadReviewEditsForMode.
 function clearReviewContent() {
   reviewState.leftParas = [];
   reviewState.rightParas = [];
@@ -5763,6 +5930,7 @@ function clearReviewContent() {
   reviewState.rowToBlock = null;
   reviewState.marks = {};
   reviewState.edits = {};
+  updateRevertBtn();
 }
 
 // Restore saved marks/edits for the current mode (and, for SRT, the current
@@ -6031,6 +6199,9 @@ function ensureEditSync() {
     destroyEditSync();
     return;
   }
+  // The engine sends the whole file as this page read it (buildSyncFiles): an
+  // old one would undo what others have changed since. useManifest comes back.
+  if (isOnKeptList()) return;
   // Navigated to a different talk: drop the old talk's engine now; the new
   // view re-keys when its state is ready.
   if (editSync && editSync.talkId !== talkId) destroyEditSync();
@@ -6359,7 +6530,14 @@ function syncRevertSoon() { if (editSync) editSync.flushSoon(); }
 // A real SRT edit was made — nudge the edit engine (15s typing debounce). Kept
 // separate from savePreviewState so marker changes / mode switches don't dirty
 // the edit engine (see savePreviewState).
-function editNotify() { if (editSync) editSync.notifyEdit(); }
+var _askAgainTimer = null;
+function editNotify() {
+  // The list may have failed to come, and nothing is sent without it. Asked for
+  // again once the typing pauses, not at every key: it is the whole tree.
+  clearTimeout(_askAgainTimer);
+  if (isOnKeptList()) _askAgainTimer = setTimeout(function() { ensureManifest().catch(function() {}); }, 1000);
+  if (editSync) editSync.notifyEdit();
+}
 // Storage changed with no edit behind it (landed edits were retired). Not
 // notifyEdit: that is the user's word, and it lifts the hold an orphaned base
 // keeps on pushing. A pull weighs local against base and remote, and arms a
@@ -6371,14 +6549,17 @@ function editSyncReconcile() { if (editSync) editSync.pull(true); }
 // keeps it. A session on the legacy store (the migration failed, so storage is
 // refusing writes) retires nothing — a marker may not have been written either.
 function retireLandedPreviewEdits(s, lang) {
-  if (s !== previewState || !s.edits || s._legacyEdits) return;
+  if (s !== previewState || !s.edits || s._legacyEdits) return false;
+  // An edit back to an old wording would read as landed in the old file.
+  if (isOnKeptList()) return false;
   var swept = retireLandedEdits(s.edits[lang], s.subtitles,
     loadSrtPlaceholders(s.talkId, s.videoSlug, lang, localStorage));
-  if (!Object.keys(swept.retired).length) return;
+  if (!Object.keys(swept.retired).length) return false;
   s.edits[lang] = swept.kept;
   savePreviewState();
   editSyncReconcile();
   updateClearBtn();
+  return true;
 }
 
 function retireLandedReviewSrtEdits() {
@@ -6587,7 +6768,12 @@ function ghWriteUser() {
 // === Operator mode: stage chips + card actions for an operator (roles.yaml) ===
 // The state is the Operator: issue's labels, read back through
 // review-status.json (operator_stage / operator_issue).
-var operatorRoles = null;      // parsed roles.yaml, null = nobody is operator
+// Kept between visits like the list it changes the look of: an operator would
+// otherwise be shown the ordinary list first, on every visit.
+var ROLES_CACHE_KEY = 'sy_roles__' + BRANCH;
+var operatorRoles = (function() {   // parsed roles.yaml, null = nobody is operator
+  try { return JSON.parse(localStorage.getItem(ROLES_CACHE_KEY)); } catch (e) { return null; }
+})();
 var operatorRolesPromise = null;
 var operatorMailLinks = {};    // issue number → Gmail URL | null (none) | 'loading'
 var operatorPollTimer = null;
@@ -6621,14 +6807,19 @@ var OPERATOR_BADGE_CLASS = {
 };
 
 // A missing or broken roles.yaml must never stop the app booting. Fetched
-// once per page, whichever view it opens on.
+// once per page, whichever view it opens on. Unread, it leaves the kept roles.
 function loadOperatorRoles() {
   if (operatorRolesPromise) return operatorRolesPromise;
   return operatorRolesPromise = fetch(RAW + '/roles.yaml')
-    .then(function(r) { return r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)); })
-    .then(function(text) { operatorRoles = jsyaml.load(text) || null; })
-    .catch(function(err) { console.warn('[SPA] roles.yaml not loaded, no operator:', err); operatorRoles = null; })
-    .then(function() { applyOperatorMode(); });
+    .then(function(r) { return r.ok ? r.text() : r.status === 404 ? '' : Promise.reject(new Error('HTTP ' + r.status)); })
+    .then(function(text) {
+      var roles = jsyaml.load(text) || null;
+      if (sameData(roles, operatorRoles)) return;
+      operatorRoles = roles;
+      try { localStorage.setItem(ROLES_CACHE_KEY, JSON.stringify(roles)); } catch (e) {}
+      if (getAuthUser()) applyOperatorMode();
+    })
+    .catch(function(err) { console.warn('[SPA] roles.yaml not loaded:', err); });
 }
 
 function viewerIsOperator() {
@@ -6677,6 +6868,7 @@ function applyOperatorMode() {
   if (manifest && document.getElementById('index-content')) {
     renderStats();
     renderIndex(document.getElementById('index-content'));
+    confirmShownSourceCheck();
   }
 }
 
@@ -6992,7 +7184,7 @@ function pollOperatorStatus() {
       // package commit; without a fresh one the card would offer the e-mail
       // with nothing to attach.
       var fresh = packaged
-        ? loadManifest().then(function(m) { manifest = m; }).catch(function(err) { console.warn('[SPA] tree refresh failed:', err); })
+        ? loadManifest().then(useManifest).catch(function(err) { console.warn('[SPA] tree refresh failed:', err); })
         : Promise.resolve();
       return fresh.then(function() {
         renderStats();
@@ -7581,7 +7773,7 @@ SPA.refreshManifest = function() {
   // Statuses only after the new tree: the live overlay keys them by its talks,
   // and a talk added since the previous tree would get no live status.
   return loadManifest().then(function(m) {
-    manifest = m;
+    useManifest(m);
     return loadReviewStatus().then(refreshLiveReviewStatus).then(loadSourceCheck).then(loadSourceCheckRun).then(function() { return m; });
   }).then(function(m) {
     // A manual refresh is an explicit retry: if it came back stale (offline /
@@ -9038,7 +9230,7 @@ SPA.toggleExpert = function() {
   writePref(localStorage, 'expert', expertMode);
   activeFilter = loadSavedFilter(expertMode);
   applyExpertMode();
-  if (manifest) { renderStats(); renderIndex(document.getElementById('index-content')); }
+  if (manifest) { renderStats(); renderIndex(document.getElementById('index-content')); confirmShownSourceCheck(); }
 };
 
 function applyExpertMode() {

@@ -334,6 +334,20 @@ describe('createVideoPlayer — YouTube', () => {
     assert.deepStrictEqual(seen.map((e) => e[1].seconds), [50]);
   });
 
+  it('tells once where a paused video was sent, though it is there before the poll looks', async () => {
+    const { player, mock, timers } = ytPlayer();
+    const seen = record(player, ['timeupdate']);
+    await player.ready();
+    mock()._fire('play');
+    mock()._fire('pause');
+    timers.tick();
+    await player.setCurrentTime(50);
+    assert.strictEqual(mock().getCurrentTime(), 50);
+    timers.tick();
+    timers.tick();
+    assert.deepStrictEqual(seen.map((e) => e[1].seconds), [0, 50]);
+  });
+
   it('the poll emits durationchange when the length changes', async () => {
     const { player, mock, timers } = ytPlayer();
     const seen = record(player, ['durationchange']);
