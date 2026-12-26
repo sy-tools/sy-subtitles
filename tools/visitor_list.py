@@ -25,6 +25,7 @@ from pathlib import Path
 
 import yaml
 
+from tools.source_align import ngram_positions, tokens
 from tools.srt_utils import parse_srt
 from tools.video_roles import RoleError, build_slugs
 
@@ -68,20 +69,46 @@ def _header(transcript: Path) -> dict[str, str]:
 # Until a video has Ukrainian subtitles, its English track says how long it is.
 _TRACKS = ("final/uk.srt", "final/en.srt", "source/en.srt")
 
+# After a longer one it is a puja that goes on, or singing.
+_LONGEST_PAUSE_MS = 60_000
+
+
+def _cues(video: Path) -> list[dict]:
+    track = next((video / name for name in _TRACKS if (video / name).exists()), None)
+    return parse_srt(track) if track else []
+
+
+def _spoken_ms(cues: list[dict]) -> int:
+    """How long one speaks, pauses included."""
+    spoken, until = 0, float("-inf")
+    for start, end in sorted((cue["start_ms"], cue["end_ms"]) for cue in cues):
+        if start - until > _LONGEST_PAUSE_MS:
+            until = start
+        spoken += max(0, end - until)
+        until = max(until, end)
+    return spoken
+
+
+def _phrases(cues: list[dict]) -> set[tuple[str, ...]]:
+    return set(ngram_positions(tokens(" ".join(cue["text"] for cue in cues)), 4))
+
 
 def _minutes(talk: Path) -> int:
-    """From the first subtitle to the last, the talk's parts added up; 0 where a part has none."""
-    heard = 0
+    """How long one speaks in a talk, its parts added up; 0 where that cannot be told."""
     try:
-        for part in build_slugs(talk):
-            track = next((talk / part / name for name in _TRACKS if (talk / part / name).exists()), None)
-            cues = parse_srt(track) if track else []
-            if not cues:
-                return 0
-            heard += cues[-1]["end_ms"] - cues[0]["start_ms"]
-    except (RoleError, UnicodeDecodeError):
+        parts = [_cues(talk / part) for part in build_slugs(talk)]
+    except (RoleError, TypeError, UnicodeDecodeError):  # TypeError: `videos:` with nothing after it
         return 0
-    return round(heard / 60_000)
+    if not all(parts):
+        return 0
+    # Two recordings of one talk are not twice as long. The fullest goes first:
+    # what the other says has all been said by then.
+    said, spoken = set(), 0
+    for phrases, ms in sorted(((_phrases(cues), _spoken_ms(cues)) for cues in parts), key=lambda part: -len(part[0])):
+        if len(phrases & said) <= len(phrases) / 2:
+            spoken += ms
+        said |= phrases
+    return round(spoken / 60_000)
 
 
 def details(talks: Path) -> dict[str, dict[str, str | int]]:

@@ -238,11 +238,10 @@ textarea.input { resize: vertical; font-family: monospace; font-size: 13px; }
 .talk-actions a:hover { border-color: var(--link); color: var(--link); }
 .talk-actions a.preview-link { color: var(--link); }
 .talk-actions a.review-link { color: var(--issue-fg); }
-/* The far corner of the row, with its place kept before the length is known. */
-.talk-length { flex: none; min-width: 7ch; height: 2em; margin-left: auto; font-family: var(--f-mono); font-size: var(--text-sm); line-height: 2; color: var(--fg5); text-align: right; }
-/* Where the buttons fill the row (in English, on a phone) and nothing follows
-   them, it needs no line of its own: the strip under them is empty. */
-.talk-actions:last-child .talk-length { margin-bottom: -2em; }
+/* It comes when the list is on screen already, and no row of the card has room
+   for it on every phone: it stands in the padding under them all. */
+.talk-item { position: relative; }
+.talk-length { position: absolute; right: 0; bottom: var(--space-1); padding-right: inherit; font-family: var(--f-mono); font-size: var(--text-sm); line-height: 1; color: var(--fg5); }
 .talk-videos { display: flex; gap: 6px; flex-wrap: wrap; }
 .talk-videos a { font-size: 12px; color: var(--fg5); background: var(--bg3); padding: 2px 8px; border-radius: 4px; text-decoration: none; }
 .talk-videos a:hover { color: var(--link); background: var(--stat-active-bg); }
@@ -1760,7 +1759,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 /* "My work" badges (expert mode only): PR/issue links on a talk card,
    pushed to the right edge of the .talk-actions row */
 .work-badges { margin-left: auto; display: inline-flex; gap: 6px; }
-.work-badges + .talk-length { margin-left: 0; }
 .talk-actions a.work-badge { border-radius: var(--radius-pill); font-family: var(--f-mono); }
 /* Colour carries the state, on GitHub's own reading — a merged PR in green
    would read as still-open work. Grey = not up yet, green = live,

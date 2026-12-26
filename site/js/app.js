@@ -888,8 +888,7 @@ function searchNote(isFound) {
 function paintTalkLengths() {
   document.querySelectorAll('#index-content .talk-item').forEach(function(card) {
     var minutes = ((talkDetails || {})[card.dataset.talkId] || {}).minutes;
-    var slot = card.querySelector('.talk-length');
-    if (slot && minutes) t('talk.length', { min: minutes }).paint(slot);
+    if (minutes) t('talk.length', { min: minutes }).paint(card.querySelector('.talk-length'));
   });
 }
 
@@ -1355,8 +1354,9 @@ function renderIndex(el) {
     div.dataset.talkId = tk.id;
     div.innerHTML = '<div class="talk-date"><span>' + dateHtml + expertHtml + '</span>' + statusBadge + '</div>'
       + '<div class="talk-title">' + esc(tk.title || tk.id) + '</div>'
+      + '<span class="talk-length"></span>'
       + (foundBy.length ? '<div class="talk-found">' + esc(foundBy.join(' · ')) + '</div>' : '')
-      + ((videoLinks || reviewLink || takeBtn || workBadges) ? '<div class="talk-actions">' + videoLinks + reviewLink + takeBtn + workBadges + '<span class="talk-length"></span></div>' : '');
+      + ((videoLinks || reviewLink || takeBtn || workBadges) ? '<div class="talk-actions">' + videoLinks + reviewLink + takeBtn + workBadges + '</div>' : '');
     if (opMode) appendOperatorActions(div, tk, st, opStep, stages);
 
     var takeEl = div.querySelector('.take-review-btn');
