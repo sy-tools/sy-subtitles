@@ -1668,6 +1668,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .sy-modal-btn:disabled { opacity: .5; pointer-events: none; }
 
 @keyframes sy-fade-in { from { opacity: 0 } to { opacity: 1 } }
+/* Menus come as the dialogs do. What a reader shuts goes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .prefs-menu, .branch-dropdown, .transcript-dropdown, .video-dropdown, .export-menu, .export-submenu { animation: sy-fade-in .12s ease-out; }
+}
 @keyframes sy-modal-in {
   from { opacity: 0; transform: translateY(8px) scale(.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
