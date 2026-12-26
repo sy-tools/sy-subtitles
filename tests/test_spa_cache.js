@@ -2555,9 +2555,9 @@ describe('Deploy stamps in HTML', () => {
   var fs = require('fs');
   var html = pageWithOwnCode();
 
-  // The stamps live in the page, not in a script: a script is cached under the
-  // shell version, which a deploy that changes no site/ file keeps (a talk
-  // added, the gate phrase rotated), while the page is fetched afresh.
+  // The stamps live in the page, not in a script: the page is fetched afresh at
+  // every visit, while a script is downloaded again only when its bytes change,
+  // and a stamp in it would change them at every deploy.
   var STAMPS = {
     APP_SHELL_VERSION: 'sy-shell-version',
     APP_DEPLOY_COMMIT: 'sy-deploy-commit',
@@ -2592,16 +2592,19 @@ describe('Deploy stamps in HTML', () => {
     assert.ok(!wf.includes('APP_DEPLOY_SHA'), 'stale APP_DEPLOY_SHA stamp left in the workflow');
   });
 
-  it('deploy-pages.yml stamps the shell assets with the version it stamps the page with', () => {
+  it('deploy-pages.yml names the site\'s files by their bytes', () => {
     var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
-    assert.ok(
-      wf.includes('python3 -m tools.stamp_shell_assets site/index.html "$SHELL_VERSION" '),
-      'css/ and js/ are not stamped with ?shell=<version> at deploy',
-    );
-    assert.ok(
-      wf.indexOf('SHELL_VERSION=$(bash tools/compute_shell_version.sh)') < wf.indexOf('tools.stamp_shell_assets'),
-      'the assets are stamped before the version is computed',
-    );
+    assert.ok(wf.includes('python3 -m tools.stamp_shell_assets site --pages-url '), 'the files are not stamped at deploy');
+  });
+
+  it('deploy-pages.yml changes no css/, js/ or font once it is named', () => {
+    // A file changed later would not be the one its name says, and the service
+    // worker would never keep it.
+    var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
+    var after = wf.slice(wf.indexOf('tools.stamp_shell_assets'), wf.indexOf('actions/upload-pages-artifact'));
+    var writes = after.split('\n').filter(function(l) { return /sed -i|>\s*site\/|\b(?:cp|mv|rm)\b/.test(l); });
+    assert.ok(writes.length > 0, 'precondition: the page and version.json are written after it');
+    assert.deepStrictEqual(writes.filter(function(l) { return !/site\/(?:index\.html|version\.json)$/.test(l.trim()); }), []);
   });
 
   it('deploy-pages.yml publishes the version it stamps as version.json beside the page', () => {

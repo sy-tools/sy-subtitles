@@ -67,9 +67,9 @@ var API = 'https://api.github.com/repos/' + REPO;
 var PAGES_BASE = location.pathname.replace(/\/[^/]*$/, '');
 
 // === Deploy info: stamped by deploy-pages.yml at build time ===
-// Into the page's <meta>s, not into this file: a script is cached under the
-// shell version, which a deploy that changes no site/ file keeps, while the
-// page is fetched afresh.
+// Into the page's <meta>s, not into this file: the page is fetched afresh at
+// every visit, a script only when its bytes change, and a stamp in it would
+// change them at every deploy.
 function deployStamp(name) {
   var meta = document.querySelector('meta[name="' + name + '"]');
   return meta ? meta.content : '';

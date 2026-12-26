@@ -6,7 +6,7 @@
 #
 # Stamped into the page and published as version.json by
 # .github/workflows/deploy-pages.yml; the SPA's reload check compares the two
-# (site/js/shell_version.js). Also the ?shell= stamp on css/ and js/.
+# (site/js/shell_version.js).
 #
 # Reads the committed tree at HEAD, so it is independent of any deploy-time
 # edits to the working tree.
