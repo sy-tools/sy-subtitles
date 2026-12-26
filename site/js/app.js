@@ -520,8 +520,34 @@ function ensureManifest() {
   return loadManifest().then(function(m) { manifest = m; updateLastModifiedUI(); return m; });
 }
 
+// Every screen scrolls the one page. The list is found where it was left, and a
+// screen opened by a press starts at its top. The rest of Back and Forward is
+// the browser's to place, and it gives up on a page scrolled meanwhile.
+var listScroll = null;  // not known on a page just loaded, though the browser may know
+var isBackOrForward = false;
+
+function noteListPlace() {
+  // On Forward the browser scrolls to the next screen's place with the list
+  // still shown, and the address already changed.
+  if (!location.hash && document.getElementById('view-index').classList.contains('active')) listScroll = window.scrollY;
+}
+window.addEventListener('scroll', noteListPlace, { passive: true });
+if (window.navigation) navigation.addEventListener('navigate', function(e) {
+  isBackOrForward = e.navigationType === 'traverse';
+  noteListPlace();  // a page scrolled in this very moment tells of it a frame later
+});
+
+function placeScreen(left) {
+  var shown = document.querySelector('.view.active');
+  if (!left || left === shown) return;
+  var place = shown.id === 'view-index' ? listScroll : null;
+  if (place === null && isBackOrForward) return;
+  window.scrollTo(0, place || 0);
+}
+
 function route() {
   var hash = location.hash.slice(1) || '/';
+  var left = document.querySelector('.view.active');
   if (!parseProgressHash(hash)) stopAddProgress();
 
   // Persist the playback position before any navigation tears down or pauses
@@ -543,12 +569,17 @@ function route() {
   // passphrase proceeds to the original target.
   var talkTarget = talkHashTarget(hash);
   if (talkTarget) {
+    // On Back and Forward Chromium scrolls at the next layout, which a talk not
+    // drawn yet is too short for: asked where the page stands, it does it now,
+    // while the list is still there. A preview is no longer than such a talk.
+    if (left && left.id === 'view-index') void window.scrollY;
     if (!gateAllowed()) {
       var target = hash;
       if (previewState && previewState.player) { try { previewState.player.pause(); } catch(e) {} }
       document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
       history.replaceState(null, '', location.pathname + location.search);
       showIndex();
+      placeScreen(left);
       ensureEditSync();
       ensureUnlocked().then(function(ok) { if (ok) location.hash = target; });
       return;
@@ -602,6 +633,7 @@ function route() {
     }
     showIndex();
   }
+  placeScreen(left);
   // Edit auto-sync follows the view: engine for the open talk (signed-in),
   // torn down elsewhere. ensureMarkerSync tears the marker engine down when the
   // view is no longer preview-marker, so its chip can't linger on the index.
