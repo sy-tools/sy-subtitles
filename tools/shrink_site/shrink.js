@@ -15,14 +15,12 @@ function ownCode(site) {
   const inside = (folder, ending) => fs.readdirSync(path.join(site, folder))
     .filter((name) => name.endsWith(ending))
     .map((name) => `${folder}/${name}`);
-  return [...inside('js', '.js'), ...inside('css', '.css'), 'sw.js', 'index.html'];
+  return [...inside('js', '.js'), ...inside('css', '.css'), 'sw.js'];
 }
 
 function shrunk(name, text) {
-  const loader = path.extname(name).slice(1);
-  if (loader === 'html') return text.replace(/<!--[\s\S]*?-->/g, '');
   const { code, warnings } = esbuild.transformSync(text, {
-    loader, minify: true, target: TARGET, charset: 'utf8', sourcefile: name,
+    loader: path.extname(name).slice(1), minify: true, target: TARGET, charset: 'utf8', sourcefile: name,
   });
   // For a stylesheet it only warns of what it could not read, and guesses.
   if (warnings.length) throw new Error(esbuild.formatMessagesSync(warnings, { kind: 'warning' }).join('\n'));

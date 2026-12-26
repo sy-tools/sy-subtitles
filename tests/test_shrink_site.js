@@ -34,7 +34,7 @@ function shrink(fill) {
   }
 }
 
-const SMALL = { 'index.html': '<!doctype html>\n', 'sw.js': '', 'js/app.js': '', 'css/app.css': '' };
+const SMALL = { 'sw.js': '', 'js/app.js': '', 'css/app.css': '' };
 
 function shrinkSmall(files) {
   return shrink((site) => {
@@ -57,7 +57,7 @@ test('the site\'s own code comes out smaller, and every other file as it was', {
   assert.deepStrictEqual(Object.keys(files).sort(), filesOf(SITE).sort());
   const before = (name) => fs.readFileSync(path.join(SITE, name));
   const changed = Object.keys(files).filter((name) => !files[name].equals(before(name)));
-  const own = filesOf(SITE).filter((name) => /^(js\/[^/]+\.js|css\/[^/]+\.css|sw\.js|index\.html)$/.test(name));
+  const own = filesOf(SITE).filter((name) => /^(js\/[^/]+\.js|css\/[^/]+\.css|sw\.js)$/.test(name));
   assert.deepStrictEqual(changed.sort(), own.sort());
   for (const name of changed) assert.ok(files[name].length < before(name).length, `${name} is no smaller`);
 });
@@ -78,11 +78,6 @@ test('it is not put in newer words than the source', { skip }, () => {
 
 test('Ukrainian stays Ukrainian, not three times as long in escapes', { skip }, () => {
   assert.match(shrunkScript('var word = \'Завантаження\';'), /Завантаження/);
-});
-
-test('the page loses its comments and nothing else', { skip }, () => {
-  const { files } = shrinkSmall({ 'index.html': '<!doctype html>\n<!-- why\n  so -->\n<p>a<!-- b -->c</p>\n' });
-  assert.strictEqual(files['index.html'].toString(), '<!doctype html>\n\n<p>ac</p>\n');
 });
 
 test('code it does not understand is refused by name, not published as it came out', { skip }, () => {
