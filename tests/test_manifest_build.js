@@ -68,14 +68,20 @@ describe('manifestOf', () => {
   });
 
   it('takes over what is known of a talk whose meta.yaml is still the same', () => {
-    const known = [{ id: 'a', title: 'A', _metaSha: 's1' }, { id: 'b', title: 'B', _metaSha: 'before' }];
+    const known = { talks: [{ id: 'a', title: 'A', _metaSha: 's1' }, { id: 'b', title: 'B', _metaSha: 'before' }] };
     assert.deepStrictEqual(manifestOf({ sha: COMMIT, tree: tree }, known).talks.map((t) => t.title), ['A', '']);
   });
 
   it('takes over nothing where the read is not pinned to a commit', () => {
-    const known = [{ id: 'a', title: 'A', _metaSha: 's1' }];
+    const known = { talks: [{ id: 'a', title: 'A', _metaSha: 's1' }] };
     const m = manifestOf({ tree: tree }, known);
     assert.deepStrictEqual([m.commitSha, m.talks[0].title, m.talks[0]._metaSha], ['', '', '']);
+  });
+
+  it('takes over the date of the same commit, never that of another', () => {
+    const known = (sha) => ({ commitSha: sha, commitDate: '2026-12-24T10:00:00Z', talks: [] });
+    assert.strictEqual(manifestOf({ sha: COMMIT, tree: tree }, known(COMMIT)).commitDate, '2026-12-24T10:00:00Z');
+    assert.ok(!manifestOf({ sha: COMMIT, tree: tree }, known('b'.repeat(40))).commitDate);
   });
 });
 

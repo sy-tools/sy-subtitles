@@ -168,6 +168,24 @@ def test_the_deployed_list_is_not_drawn_again_when_github_says_the_same(server, 
     assert page.locator(".talk-item").get_attribute("data-kept") == "yes"
 
 
+def test_the_date_the_deployed_list_tells_stays_when_github_says_the_same(server, page):  # noqa: F811
+    asked = []
+    page.on("request", lambda r: asked.append(r.url) if "/git/commits/" in r.url else None)
+    _deployed(page, DEPLOYED)
+    trees = _held(page, TREES)
+    _open_list(page, server)
+    page.evaluate("""() => {
+        const label = document.getElementById('last-updated');
+        window.__blank = false;
+        new MutationObserver(() => { __blank = __blank || !label.textContent; }).observe(label, { childList: true });
+    }""")
+    trees.pop().fulfill(json={"sha": COMMIT, "tree": TREE})
+    page.wait_for_function("() => isConfirmed(manifest)")
+    assert not page.evaluate("__blank")
+    assert page.evaluate("[manifest.commitDate, keptManifest().commitDate]") == [DEPLOYED_ON, DEPLOYED_ON]
+    assert asked == []
+
+
 def test_the_deployed_list_waits_for_the_statuses_of_today(server, page):  # noqa: F811
     _deployed(page, DEPLOYED)
     _held(page, TREES)
@@ -383,7 +401,7 @@ def test_but_not_to_what_is_left_of_an_earlier_one(server, page):  # noqa: F811
     assert _next_visit(page, "list.commitSha") == COMMIT
 
 
-def test_the_deployed_list_is_not_held_back_by_the_browser_s_cache(server, page):  # noqa: F811
+def test_the_deployed_files_are_not_held_back_by_the_browser_s_cache(server, page):  # noqa: F811
     # Pages lets a browser keep any file for ten minutes without asking.
     page.add_init_script("""const real = window.fetch;
         window.__asked = [];
@@ -391,7 +409,10 @@ def test_the_deployed_list_is_not_held_back_by_the_browser_s_cache(server, page)
     _deployed(page, DEPLOYED)
     _refused(page)
     _open_list(page, server)
-    assert page.evaluate("__asked.filter(([url]) => url === 'repo/list.json')") == [["repo/list.json", "no-cache"]]
+    # The first is asked for by early_reads.js, the second by the app.
+    page.wait_for_function("() => __asked.some(([url]) => url === 'repo/talks.json')")
+    deployed = page.evaluate("__asked.filter(([url]) => url.startsWith('repo/'))")
+    assert deployed == [["repo/list.json", "no-cache"], ["repo/talks.json", "no-cache"]]
 
 
 def test_titles_read_for_a_list_that_has_not_changed_are_kept(server, page):  # noqa: F811

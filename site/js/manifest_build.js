@@ -79,11 +79,12 @@ function buildManifest(tree) {
 
 // data: { sha, tree } as the Trees API answers. For a branch name the sha is the
 // COMMIT's, which is what raw URLs can be pinned to.
-// knownTalks: another list's, whose meta.yaml may be the same.
-function manifestOf(data, knownTalks) {
+// known: another list, whose commit may be the same, or the meta.yaml of its talks.
+function manifestOf(data, known) {
   var m = buildManifest(data.tree);
   m.commitSha = data.sha || '';
-  _listParts.reuseHydratedMeta(m.talks, knownTalks, _listParts.metaShaIndex(data.tree), _listParts.isCommitSha(m.commitSha));
+  if (known && known.commitSha === m.commitSha) m.commitDate = known.commitDate;
+  _listParts.reuseHydratedMeta(m.talks, known && known.talks, _listParts.metaShaIndex(data.tree), _listParts.isCommitSha(m.commitSha));
   m.treeSha = m.commitSha.substring(0, 7);
   m.timestamp = Date.now();
   m._schema = CACHE_SCHEMA;

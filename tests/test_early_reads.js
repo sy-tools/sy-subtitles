@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 
 const { createEarlyReads } = require('../site/js/early_reads.js');
-const { indexHtml, loadedScriptPaths } = require('./spa_sources');
+const { indexHtml } = require('./spa_sources');
 
 const LIST = 'repo/list.json';
 const STATUSES = 'https://raw.githubusercontent.com/acme/widgets/state/review-status.json';
@@ -75,8 +75,8 @@ test('what the first screen left has grown old by the next one', async () => {
 
 test('no script stands before it but the one it needs and the one that must be first', () => {
   // Scripts run in the page's order: behind the large ones it would ask late, and nothing else would show it.
-  const paths = loadedScriptPaths(indexHtml());
-  const before = paths.slice(0, paths.indexOf('js/early_reads.js'));
+  const scripts = [...indexHtml().matchAll(/<script src="([^"]+)"/g)].map((tag) => tag[1]);
+  const before = scripts.slice(0, scripts.indexOf('js/early_reads.js'));
   assert.deepStrictEqual(before, ['js/ui_actions.js', 'js/review_status_source.js']);
 });
 

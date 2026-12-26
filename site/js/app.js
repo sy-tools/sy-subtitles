@@ -774,7 +774,7 @@ var readDeployedList = singleFlight(function() {
 // deploy. A copy for each who asks, as each puts marks of its own on it.
 function deployedManifest() {
   if (BRANCH !== 'main') return Promise.resolve(null);
-  return readDeployedList().then(function(list) { return list && Object.assign({}, list, { timestamp: Date.now() }); });
+  return readDeployedList().then(function(list) { return list && Object.assign({}, list); });
 }
 
 function keepManifest(m) {
@@ -843,9 +843,9 @@ function loadManifest() {
       }
       var etag = r.headers.get('ETag');
       return Promise.all([r.json(), known]).then(function(got) {
-        var m = manifestOf(got[0], got[1] && got[1].talks);
+        var m = manifestOf(got[0], got[1]);
         m.etag = etag;
-        dateManifest(m, headers);
+        if (!m.commitDate) dateManifest(m, headers);
         return hydrateManifestMeta(m).then(keepManifest);
       });
     }, function(networkErr) {
