@@ -40,14 +40,14 @@ var TalkSearch = (function () {
   // center and centre.
   var LAST_I = /і(ст|[^аеєиіоуюя])ь?ю?$/;
   var CHANGES_BEFORE_AN_ENDING = [
-    [LAST_I, 'o$1'], [LAST_I, 'e$1'], [/[ео]([^аеєиіоуюя])ь?$/, '$1'], [/нь$/, 'nn'],
+    [LAST_I, 'o$1'], [LAST_I, 'e$1'], [/[ео]([^аеєиіоуюя])ь?$/, '$1'], [/([лнт])ь$/, '$1$1'],
     [/ці$/, 'k'], [/зі$/, 'h'], [/сі$/, 'h'], [/^(?:день|дн(?:[яю]|ів|ем|еві|я[мх]|ями))$/, 'dni'], [/er$/, 're'],
   ];
   // They would pass for forms of вода and йога.
   var NEVER_CHANGES = /^(?:від|иого)$/;
 
-  // Stems of one feast, one name and one country.
-  var ALIKE = [['velikden', 'velikodn'], ['hristos', 'hrist'], ['sSa', 'spoluCen', 'Stat', 'amerik', 'usa', 'united']];
+  // Stems of one feast, one name, one country, and of мати and матері.
+  var ALIKE = [['velikden', 'velikodn'], ['hristos', 'hrist'], ['sSa', 'spoluCen', 'Stat', 'amerik', 'usa', 'united'], ['mati', 'mater']];
 
   // All a word may be without its ending: «каналами» ends in -ами, and for all
   // that its letters tell, in -и.
