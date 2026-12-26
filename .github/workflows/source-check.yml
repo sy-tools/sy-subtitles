@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       - name: Plan the talks
         id: plan
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       # Run inside push-state.sh, not before it: a refused push re-checks on
       # top of what landed, so another writer's files are never overwritten.
@@ -195,7 +195,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      - run: 'pip install --require-hashes --no-deps --only-binary=:all: -r requirements-secret-jobs.txt'
 
       - name: Publish the reports on the state branch
         run: |
