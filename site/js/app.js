@@ -520,11 +520,12 @@ function ensureManifest() {
   return loadManifest().then(function(m) { manifest = m; updateLastModifiedUI(); return m; });
 }
 
-// Every screen scrolls the one page, and the list is long: who comes back to
-// it from a talk finds it where they left it. null until a screen gives way to
-// another: a page just loaded is the browser's to scroll, which may put a
-// reloaded one back.
-var listScroll = null;
+// Every screen scrolls the one page. The list is found where it was left, and a
+// screen opened by a press starts at its top. The rest of Back and Forward is
+// the browser's to place, and it gives up on a page scrolled meanwhile.
+var listScroll = null;  // not known on a page just loaded, though the browser may know
+var isBackOrForward = false;
+if (window.navigation) navigation.addEventListener('navigate', function(e) { isBackOrForward = e.navigationType === 'traverse'; });
 
 window.addEventListener('scroll', function() {
   // On Forward the browser scrolls to the next screen's place with the list
@@ -532,21 +533,17 @@ window.addEventListener('scroll', function() {
   if (!location.hash && document.getElementById('view-index').classList.contains('active')) listScroll = window.scrollY;
 }, { passive: true });
 
-function hideViews() {
-  var left = document.querySelector('.view.active');
-  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
-  if (!left) return;
-  if (listScroll === null) listScroll = 0;
-  if (left.id === 'view-index') window.scrollTo(0, 0);
-}
-
-function showIndexWhereLeft() {
-  showIndex();
-  if (listScroll !== null) window.scrollTo(0, listScroll);
+function placeScreen(left) {
+  var shown = document.querySelector('.view.active');
+  if (!left || left === shown) return;
+  var place = shown.id === 'view-index' ? listScroll : null;
+  if (place === null && isBackOrForward) return;
+  window.scrollTo(0, place || 0);
 }
 
 function route() {
   var hash = location.hash.slice(1) || '/';
+  var left = document.querySelector('.view.active');
   if (!parseProgressHash(hash)) stopAddProgress();
 
   // Persist the playback position before any navigation tears down or pauses
@@ -568,12 +565,16 @@ function route() {
   // passphrase proceeds to the original target.
   var talkTarget = talkHashTarget(hash);
   if (talkTarget) {
+    // On Back and Forward Chromium scrolls at the next layout, which a talk not
+    // drawn yet is too short for: asked where the page stands, it does it now.
+    void window.scrollY;
     if (!gateAllowed()) {
       var target = hash;
       if (previewState && previewState.player) { try { previewState.player.pause(); } catch(e) {} }
-      hideViews();
+      document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
       history.replaceState(null, '', location.pathname + location.search);
-      showIndexWhereLeft();
+      showIndex();
+      placeScreen(left);
       ensureEditSync();
       ensureUnlocked().then(function(ok) { if (ok) location.hash = target; });
       return;
@@ -584,7 +585,7 @@ function route() {
     try { previewState.player.pause(); } catch(e) {}
   }
 
-  hideViews();
+  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
   // showPreview / showReview draw it again for the talk they open.
   hideScreenNav();
   var sharing = ShareLink.isShareHash('#' + hash);
@@ -625,8 +626,9 @@ function route() {
     if (location.hash && location.hash !== '') {
       history.replaceState(null, '', location.pathname + location.search);
     }
-    showIndexWhereLeft();
+    showIndex();
   }
+  placeScreen(left);
   // Edit auto-sync follows the view: engine for the open talk (signed-in),
   // torn down elsewhere. ensureMarkerSync tears the marker engine down when the
   // view is no longer preview-marker, so its chip can't linger on the index.
@@ -8558,7 +8560,7 @@ function showLinkedHelpVideo(file) {
 // does not reopen it; the gate asks first, as for any other deep link.
 function openHelpLink(file) {
   history.replaceState(null, '', location.pathname + location.search);
-  showIndexWhereLeft();
+  showIndex();
   ensureUnlocked().then(function(ok) { if (ok) showHelp(file); });
 }
 
