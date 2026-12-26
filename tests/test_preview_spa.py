@@ -1142,12 +1142,12 @@ class TestPreviewView:
         drawn_at(page, 2)
         assert held, "the preview must have asked for the subtitle face"
         page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn = 'in the fallback'")
-        landed = page.evaluate("fontsLanded")
+        landed = page.evaluate("subtitleFaceLanded")
         for route in held:
             route.continue_()
         page.unroute("**/fonts/SYSubtitleSerif-Regular.ttf")
         page.evaluate("(text) => document.fonts.load('32px \"SY Subtitle Serif\"', text)", self.LONE_LAST_WORD)
-        page.wait_for_function("(n) => fontsLanded > n", arg=landed)
+        page.wait_for_function("(n) => subtitleFaceLanded > n", arg=landed)
         drawn_at(page, 2)
         assert page.evaluate("document.querySelector('#subtitle-overlay .fs-text').dataset.drawn") is None
         assert drawn_lines(page) == self.EVEN

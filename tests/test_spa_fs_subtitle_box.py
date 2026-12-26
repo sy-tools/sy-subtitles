@@ -836,7 +836,7 @@ def test_the_size_line_recounts_when_the_subtitle_face_lands_mid_drag(page):
     _load_cues(page, ["Так.", CUES[0]])
     page.evaluate(
         """() => {
-            const face = new FontFace('SY Size Line Test', 'url(fonts/SYSubtitleSerif-Regular.ttf)');
+            const face = new FontFace('SY Subtitle Serif', 'url(fonts/SYSubtitleSerif-Regular.ttf)');
             document.fonts.add(face);
             return face.load().then(() => new Promise(r => setTimeout(r)));
         }"""

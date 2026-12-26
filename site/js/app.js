@@ -1624,29 +1624,37 @@ function openPipelineDialog(talkId, stages, kind) {
 
 // === PREVIEW VIEW ===
 var previewState = {};
-// Bumped whenever a web font finishes loading. The fullscreen band's text is
-// laid out in the subtitle face, which may land after a cue was already pinned
-// in the fallback — the render loop re-pins when this moves, and what the
-// below band measured is keyed on it.
+// Bumped whenever the subtitle face lands, which may be after a cue was already
+// laid out in the fallback: the render loop draws the cue anew when this moves,
+// and the talk's line count is keyed on it. By no other face: half a dozen land
+// while a page opens, and a phone takes tens of milliseconds to count a talk.
 // Each face's own `loaded` promise, not the set's: WebKit never fires
 // `loadingdone`, and calls a face still loading `error`, which `check()` takes
 // for done. And per face, as the set's "all done" waits on every font the page
 // is loading, and the subtitle face can be drawn long before a slow one answers.
 // `loading` brings in faces added after this ran.
-var fontsLanded = 0;
+var subtitleFaceLanded = 0;
 var _fontsWatched = new WeakSet();
 function watchFontFaces() {
   document.fonts.forEach(function(face) {
     if (_fontsWatched.has(face)) return;
     _fontsWatched.add(face);
     face.loaded.then(function() {
-      fontsLanded++;
+      if (!drawsSubtitles(face)) return;
+      subtitleFaceLanded++;
       // The size line was counted in the fallback face; a held drag would
       // otherwise keep it there until the next move.
       if (fsSizing()) layoutFsTalkBand();
       layoutEmbeddedBlockIfStale();
     }, function() {});
   });
+}
+function subtitleFamilies() {
+  return getComputedStyle(document.getElementById('subtitle-overlay')).fontFamily;
+}
+function drawsSubtitles(face) {
+  // Engines differ on whether a family keeps the quotes it is written with.
+  return subtitleFamilies().indexOf(face.family.replace(/["']/g, '')) !== -1;
 }
 if (document.fonts) {
   watchFontFaces();
@@ -2198,10 +2206,7 @@ function showPreview(talkId, videoSlug, watch) {
   // The browser fetches a face only once some text is drawn in it, and the
   // subtitle block is empty until the first cue: load it with the preview,
   // so that cue and the talk's line count are not laid out in the fallback.
-  if (document.fonts) {
-    var subtitleFace = getComputedStyle(document.documentElement).getPropertyValue('--f-subtitle');
-    document.fonts.load('1em ' + subtitleFace).catch(function() {});
-  }
+  if (document.fonts) document.fonts.load('1em ' + subtitleFamilies()).catch(function() {});
 
   // Re-entry for the already-loaded video (e.g. a manifest refresh that
   // re-runs route()) must NOT tear down the player — that would reset
@@ -2398,7 +2403,7 @@ function showPreview(talkId, videoSlug, watch) {
     // (About a microsecond a frame, the layout being clean.)
     var box = overlayEl.getBoundingClientRect().width + ' ' + overlayStyle.fontSize
       + ' ' + overlayStyle.paddingTop + ' ' + overlayStyle.paddingRight
-      + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + fontsLanded;
+      + ' ' + overlayStyle.paddingBottom + ' ' + overlayStyle.paddingLeft + ' #' + subtitleFaceLanded;
     // With no cue there are no lines to set, and the block's height is not this
     // loop's to take back from the size handle. The note of a failed switch
     // stands over its cue until the next one.
@@ -2911,9 +2916,9 @@ function layOutCues(probe, texts) {
 var TALK_METRICS_PX = 100;
 var _talkMetrics = { key: '', metrics: null, fonts: null, byText: new Map() };
 function talkCueMetrics(container, texts) {
-  var key = fontsLanded + '\n' + texts.join('\n');
+  var key = subtitleFaceLanded + '\n' + texts.join('\n');
   if (_talkMetrics.key === key) return _talkMetrics.metrics;
-  var known = _talkMetrics.fonts === fontsLanded ? _talkMetrics.byText : new Map();
+  var known = _talkMetrics.fonts === subtitleFaceLanded ? _talkMetrics.byText : new Map();
   var fresh = texts.filter(function(text) { return !known.has(text); });
   var laid = {};
   if (fresh.length) {
@@ -2935,7 +2940,7 @@ function talkCueMetrics(container, texts) {
     byText.set(text, m);
     return m;
   });
-  _talkMetrics = { key: key, metrics: metrics, fonts: fontsLanded, byText: byText };
+  _talkMetrics = { key: key, metrics: metrics, fonts: subtitleFaceLanded, byText: byText };
   return metrics;
 }
 
@@ -2945,7 +2950,7 @@ function measureTalkLines(container, texts, textW, fontPx) {
   // box rules in components.css), so a count is only good in the mode it was
   // made in.
   var fsMode = container.closest('#view-preview.fs-mode') ? 'f' : 'e';
-  var key = fsMode + textW + '@' + fontPx + '#' + fontsLanded + '\n' + texts.join('\n');
+  var key = fsMode + textW + '@' + fontPx + '#' + subtitleFaceLanded + '\n' + texts.join('\n');
   if (_talkLinesCache.key === key) return _talkLinesCache.lines;
   var bounds = lineCandidates(talkCueMetrics(container, texts), fontPx, textW, TALK_METRICS_PX);
   var lines = bounds.floor;
@@ -3066,7 +3071,7 @@ function layoutBelowBandIfStale() {
   // in the frame preview it changes shape while the window stays as it is.
   var container = document.querySelector('#view-preview .player-container');
   var key = (container ? container.clientWidth + 'x' + container.clientHeight : '')
-    + '*' + belowStoredScale() + '#' + fontsLanded
+    + '*' + belowStoredScale() + '#' + subtitleFaceLanded
     + '|' + lang + '|' + ((previewState.subtitles || []).length) + '|' + editSig;
   if (key === _belowLaidOut) return;
   _belowLaidOut = key;
@@ -3112,7 +3117,7 @@ function layoutEmbeddedBlockIfStale() {
   if (!view || !overlay || view.getAttribute('data-subs-tuned') !== '1') { _embeddedLaidOut = ''; return; }
   if (view.classList.contains('fs-mode')) return;
   var key = overlay.clientWidth
-    + '*' + document.documentElement.style.getPropertyValue('--preview-subs-scale') + '#' + fontsLanded
+    + '*' + document.documentElement.style.getPropertyValue('--preview-subs-scale') + '#' + subtitleFaceLanded
     + '|' + previewState.talkId + '/' + previewState.videoSlug + '|' + (previewState.srtLang || 'uk')
     + '|' + talkCueTexts().join('\n');
   if (key === _embeddedLaidOut) return;

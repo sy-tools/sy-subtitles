@@ -211,9 +211,9 @@
   --preview-player-h: 54vh;
 }
 /* No media query on the window's size in this file. When one flips, Chromium
-   makes every face above anew, and each that lands has the whole talk's lines
-   counted again (fontsLanded, js/app.js): seven times for a phone turned. What a
-   phone sizes its own way goes to components.css. */
+   makes every face above anew, and once the subtitle's lands the whole talk's
+   lines are counted again (subtitleFaceLanded, js/app.js). What a phone sizes
+   its own way goes to components.css. */
 
 /* ===== Palette — dark (walnut), under OS dark unless an explicit light theme ===== */
 @media (prefers-color-scheme: dark) {
