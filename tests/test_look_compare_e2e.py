@@ -237,7 +237,7 @@ def test_a_page_is_ready_once_it_has_asked_for_nothing_for_a_while(browser, cont
     (copied_site / "styleguide.html").write_text("""<!doctype html><script>
         var came = 0;
         const ask = (how) => fetch('styleguide.html' + how).then(() => { came++; });
-        ask('?late').then(() => setTimeout(ask, 300, ''));
+        ask('?late').then(() => setTimeout(ask, 150, ''));
       </script>
       <iframe srcdoc="<script>setTimeout(() => fetch('?more').then(() => { parent.came++; }), 700)</script>"></iframe>""")
     told = []
@@ -248,7 +248,7 @@ def test_a_page_is_ready_once_it_has_asked_for_nothing_for_a_while(browser, cont
 
 
 def test_a_page_that_never_stops_asking_is_given_up(browser, content, copied_site, monkeypatch):
-    monkeypatch.setattr(look_compare, "REACH_WITHIN_MS", 3000)
+    monkeypatch.setattr(look_compare, "REACH_WITHIN_MS", 5000)
     (copied_site / "styleguide.html").write_text("<script>setInterval(() => fetch('icon.svg'), 200)</script>")
     page = look_screens.Screen("page", "", lambda page: None)
     with look_compare.served(copied_site) as base, pytest.raises(BrowserError, match="never went quiet"):

@@ -432,7 +432,7 @@ def opened(
 def _load(page: Page, address: str) -> None:
     """Until the page has asked for nothing for half a second. Playwright has "networkidle"
     for that, but a frame that asks for one thing more after it was quiet for as long, as the
-    phone frames of the catalog do on a slow machine, is never idle to it again."""
+    phone frames of the catalog do on a slow machine, may never be idle to it again."""
     asked: set[Request] = set()
     page.on("request", lambda request: asked.add(request))
     page.on("requestfinished", lambda request: asked.discard(request))
