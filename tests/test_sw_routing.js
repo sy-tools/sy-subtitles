@@ -9,6 +9,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -21,7 +22,8 @@ const {
   hasImmutableVersion,
   pickStrategy,
   cacheKeyFor,
-  shellVersionOf,
+  stampOf,
+  stampOfDigest,
   shellStampsIn,
   copyAnswering,
   isPageUrl,
@@ -320,18 +322,18 @@ describe('YouTube player hosts — network-only', () => {
   });
 });
 
-describe('shellVersionOf — the deploy a stamped shell request was made for', () => {
+describe('stampOf — the file a stamped shell request was made for', () => {
   const ORIGIN = 'https://sy-tools.github.io/sy-subtitles/';
 
   it('reads the stamp the deploy puts on the page\'s own css/ and js/', () => {
-    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=0123456789ab'), '0123456789ab');
-    assert.strictEqual(shellVersionOf(ORIGIN + 'css/tokens.css?v=2&shell=ba9876543210'), 'ba9876543210');
+    assert.strictEqual(stampOf(ORIGIN + 'js/i18n.js?shell=0123456789ab'), '0123456789ab');
+    assert.strictEqual(stampOf(ORIGIN + 'css/tokens.css?v=2&shell=ba9876543210'), 'ba9876543210');
   });
 
   it('is empty for a request that carries no stamp', () => {
-    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js'), '');
-    assert.strictEqual(shellVersionOf(ORIGIN + 'index.html?sw=1'), '');
-    assert.strictEqual(shellVersionOf(ORIGIN + '?branch=x'), '');
+    assert.strictEqual(stampOf(ORIGIN + 'js/i18n.js'), '');
+    assert.strictEqual(stampOf(ORIGIN + 'index.html?sw=1'), '');
+    assert.strictEqual(stampOf(ORIGIN + '?branch=x'), '');
   });
 
   it('a stamped shell file is still routed network-first, not cache-first by its query', () => {
@@ -339,12 +341,12 @@ describe('shellVersionOf — the deploy a stamped shell request was made for', (
     assert.strictEqual(pickStrategy(ORIGIN + 'js/i18n.js?shell=0123456789ab'), 'network-first');
   });
 
-  it('is empty for a stamp that is not a shell version', () => {
-    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell='), '');
-    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=latest'), '');
-    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=0123456789ab%0D%0AX-Evil:1'), '');
-    assert.strictEqual(shellVersionOf(ORIGIN + 'js/i18n.js?shell=0123456789AB'), '');
-    assert.strictEqual(shellVersionOf('not a url'), '');
+  it('is empty for a stamp of another shape', () => {
+    assert.strictEqual(stampOf(ORIGIN + 'js/i18n.js?shell='), '');
+    assert.strictEqual(stampOf(ORIGIN + 'js/i18n.js?shell=latest'), '');
+    assert.strictEqual(stampOf(ORIGIN + 'js/i18n.js?shell=0123456789ab%0D%0AX-Evil:1'), '');
+    assert.strictEqual(stampOf(ORIGIN + 'js/i18n.js?shell=0123456789AB'), '');
+    assert.strictEqual(stampOf('not a url'), '');
   });
 });
 
@@ -361,7 +363,7 @@ describe('copyAnswering — which cached copy may stand in for the network', () 
     assert.strictEqual(copyAnswering(V, 'first'), 'own');
   });
 
-  it('another deploy\'s copy never answers a stamped request because the network is slow', () => {
+  it('a copy under another stamp never answers a stamped request because the network is slow', () => {
     assert.strictEqual(copyAnswering(V, 'silent'), 'own');
   });
 
@@ -466,16 +468,16 @@ describe('arrivalOf — a page waiting for the stamped files it names', () => {
 describe('shellStampsIn — the stamps a deployed page carries, by file', () => {
   const V = '0123456789ab';
 
-  it('maps each stamped css/ and js/ file to its version', () => {
+  it('maps each stamped css/ and js/ file to its own stamp', () => {
     const html = [
-      '<link rel="stylesheet" href="css/tokens.css?shell=' + V + '">',
-      '<script src="js/preferences.js?shell=' + V + '"></script>',
-      '<script defer src="js/boot_loader.js?shell=' + V + '"></script>',
+      '<link rel="stylesheet" href="css/tokens.css?shell=aaaaaaaaaaaa">',
+      '<script src="js/preferences.js?shell=bbbbbbbbbbbb"></script>',
+      '<script defer src="js/vendor/js-yaml.min.js?shell=cccccccccccc"></script>',
     ].join('\n');
     assert.deepStrictEqual(shellStampsIn(html), {
-      'css/tokens.css': V,
-      'js/preferences.js': V,
-      'js/boot_loader.js': V,
+      'css/tokens.css': 'aaaaaaaaaaaa',
+      'js/preferences.js': 'bbbbbbbbbbbb',
+      'js/vendor/js-yaml.min.js': 'cccccccccccc',
     });
   });
 
@@ -485,7 +487,6 @@ describe('shellStampsIn — the stamps a deployed page carries, by file', () => 
 
   it('leaves out what the deploy does not stamp', () => {
     const html = [
-      '<script src="js/vendor/js-yaml.min.js"></script>',
       '<script src="https://player.vimeo.com/api/player.js?shell=' + V + '"></script>',
       '<script src="js/x.js?shell=nope"></script>',
       '<link rel="icon" href="icon.png?shell=' + V + '">',
@@ -493,29 +494,60 @@ describe('shellStampsIn — the stamps a deployed page carries, by file', () => 
     assert.deepStrictEqual(shellStampsIn(html), {});
   });
 
-  it('reads every file tools/stamp_shell_assets.py stamps, and the precache holds each one', () => {
-    // A file the deploy stamps and this misses would not count among the page's
-    // files: kept under no stamp, it leaves the page waiting on a silent network.
-    // One this reads and the page never loads (the precache list is the page's
-    // tags) would keep the page from ever being whole.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-stamps-'));
-    const page = path.join(dir, 'index.html');
+});
+
+describe('the site as tools/stamp_shell_assets.py publishes it', () => {
+  // Without the dictionary, which nothing here names: 11 of the site's 14 MB.
+  function published(read) {
+    const site = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-stamps-'));
     try {
-      fs.copyFileSync('site/index.html', page);
-      execFileSync(process.env.PYTHON || 'python3', ['-m', 'tools.stamp_shell_assets', page, V, '--pages-url', 'https://sy-tools.github.io/sy-subtitles']);
-      const html = fs.readFileSync(page, 'utf8');
+      fs.cpSync('site', site, { recursive: true, filter: (from) => path.basename(from) !== 'dict' });
+      execFileSync(process.env.PYTHON || 'python3', ['-m', 'tools.stamp_shell_assets', site, '--pages-url', 'https://sy-tools.github.io/sy-subtitles']);
+      return read(site);
+    } finally {
+      fs.rmSync(site, { recursive: true, force: true });
+    }
+  }
+  const stampOfFile = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest().subarray(0, 6).toString('hex');
+  const listed = (site) => [...fs.readFileSync(path.join(site, 'sw.js'), 'utf8')
+    .match(/var SHELL_ASSETS = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+
+  it('each of the page\'s files is named by its own bytes, and the precache holds it', () => {
+    // A file the deploy stamps and the worker misses would not count among the
+    // page's: kept under no stamp, it leaves the page waiting on a silent
+    // network. One the worker reads and the page never loads (the precache list
+    // is the page's tags) would keep the page from ever being whole.
+    published((site) => {
+      const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
       const stamps = shellStampsIn(html);
       // A file is named twice, by its tag and by its preload link: counted once.
-      const stamped = new Set([...html.matchAll(new RegExp('"([^"]+)\\?shell=' + V + '"', 'g'))].map((m) => m[1]));
-      assert.strictEqual(Object.keys(stamps).length, stamped.size);
-      const sw = fs.readFileSync('site/sw.js', 'utf8');
+      const stamped = new Set([...html.matchAll(/"([^"]+)\?shell=/g)].map((m) => m[1]));
+      assert.deepStrictEqual(Object.keys(stamps).sort(), [...stamped].sort());
+      assert.ok(stamped.size > 80, 'the page names some ninety files of its own');
       for (const file of Object.keys(stamps)) {
-        assert.strictEqual(stamps[file], V);
-        assert.ok(sw.includes("'" + file + "'"), file + ' is stamped by the deploy and absent from the precache');
+        assert.strictEqual(stamps[file], stampOfFile(path.join(site, file)), file);
+        assert.ok(listed(site).includes(file), file + ' is stamped by the deploy and absent from the precache');
       }
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    });
+  });
+
+  it('each font is named by its own bytes, alike in the stylesheet and in the precache', () => {
+    published((site) => {
+      const css = fs.readFileSync(path.join(site, 'css/tokens.css'), 'utf8');
+      const loaded = [...css.matchAll(/url\('\.\.\/([^']+)'\)/g)].map((m) => m[1]);
+      assert.ok(loaded.length > 0, 'no font is loaded by css/tokens.css');
+      for (const font of loaded) {
+        const [file, stamp] = font.split('?shell=');
+        assert.strictEqual(stamp, stampOfFile(path.join(site, file)), font);
+      }
+      assert.deepStrictEqual(listed(site).filter((a) => a.startsWith('fonts/')).sort(), loaded.sort());
+    });
+  });
+
+  it('the worker reads a digest as the deploy writes a stamp', async () => {
+    const bytes = fs.readFileSync('site/js/app.js');
+    const digest = await crypto.webcrypto.subtle.digest('SHA-256', bytes);
+    assert.strictEqual(stampOfDigest(digest), stampOfFile('site/js/app.js'));
   });
 });
 

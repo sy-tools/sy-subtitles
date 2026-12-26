@@ -106,23 +106,30 @@ function cacheKeyFor(url) {
   return u.toString();
 }
 
-// The deploy stamps the page's own css/ and js/ with ?shell=<version>
-// (tools/stamp_shell_assets.py) so a fresh page never runs on files cached
-// before it. The stamp is the shell version (tools/compute_shell_version.sh): a
-// hash of the page and of every file the deploy stamps, so a URL with its
-// stamp names one set of bytes for good. Pages does not hold it to that: it
-// has only its latest deploy, and answers an older stamp with newer bytes. The
-// one who asks by an older stamp is a page that old, out of some cache, and
-// for it nobody has the right bytes any more.
-var SHELL_VERSION = /^[0-9a-f]{12}$/;
+// The deploy names the page's own css/ and js/ and the fonts with
+// ?shell=<fingerprint of the file> (tools/stamp_shell_assets.py), so a fresh
+// page never runs on files cached before it, and a file no deploy has changed
+// is never downloaded again. A stamp names one set of bytes for good. Pages
+// does not hold it to that: it has only its latest deploy, and answers any
+// stamp with that one's bytes. So what the network gives for a stamp is held
+// against it before it is kept (stampOfDigest).
+var STAMP = /^[0-9a-f]{12}$/;
 
-function shellVersionOf(url) {
+function stampOf(url) {
   try {
     var v = new URL(url).searchParams.get('shell') || '';
-    return SHELL_VERSION.test(v) ? v : '';
+    return STAMP.test(v) ? v : '';
   } catch (e) {
     return '';
   }
+}
+
+// The stamp of a file with this SHA-256 (an ArrayBuffer): `fingerprint` in
+// tools/stamp_shell_assets.py. tests/test_sw_routing.js holds the two together.
+function stampOfDigest(digest) {
+  return Array.from(new Uint8Array(digest, 0, 6), function (byte) {
+    return byte.toString(16).padStart(2, '0');
+  }).join('');
 }
 
 // Which cached copy may answer a network-first request. `asked` is the
@@ -134,9 +141,9 @@ function shellVersionOf(url) {
 // 'any' (failing that, a copy of the same file under any query).
 //
 // An unstamped request is plain network-first. A stamped one is answered with
-// its own deploy's bytes or by the network: another deploy's copy, handed over
-// merely because the link was slow, is a new page on an old script — what the
-// stamp exists to prevent. Its own copy needs no network at all, and has to
+// the bytes its stamp names or by the network: another copy of the file, handed
+// over merely because the link was slow, is a new page on an old script — what
+// the stamp exists to prevent. Its own copy needs no network at all, and has to
 // skip it: Pages serves only the latest deploy, so a page that came from the
 // cache would otherwise be given newer scripts than itself. Once the request
 // fails, any copy still beats none.
@@ -160,11 +167,11 @@ function isPageUrl(url, pageUrls) {
   }
 }
 
-// Stamped files are kept under their stamps, so two deploys' files lie side by
-// side while the newer one loads. Whether `url` is a stamped file that the
-// page now kept, naming `pageFiles`, has no use for.
-function outlivedShellFile(url, pageFiles) {
-  return !!shellVersionOf(url) && pageFiles.indexOf(url) === -1;
+// Stamped files are kept under their stamps, so a file and the one before it
+// lie side by side while a newer deploy loads. Whether `url` is a stamped file
+// that nobody asks for any more: it is not among the `wanted`.
+function outlivedShellFile(url, wanted) {
+  return !!stampOf(url) && wanted.indexOf(url) === -1;
 }
 
 // A page the network has answered with is kept only once every stamped file it
@@ -200,10 +207,10 @@ function arrivalOf(files) {
   };
 }
 
-// The stamps a deployed page carries, as { 'js/x.js': version }. Mirrors
+// The stamps a deployed page carries, as { 'js/x.js': stamp }. Mirrors
 // OWN_ASSET in tools/stamp_shell_assets.py; tests/test_sw_routing.js runs the
 // two against each other.
-var STAMPED_ASSET = /(?:href|src)="((?:css|js)\/[\w.-]+\.(?:css|js))\?shell=([0-9a-f]{12})"/g;
+var STAMPED_ASSET = /(?:href|src)="((?:css|js)\/[\w.\/-]+\.(?:css|js))\?shell=([0-9a-f]{12})"/g;
 
 function shellStampsIn(html) {
   var stamps = {};
@@ -289,7 +296,8 @@ if (typeof module !== 'undefined' && module.exports) {
     hasImmutableVersion: hasImmutableVersion,
     isCommitPinnedRaw: isCommitPinnedRaw,
     cacheKeyFor: cacheKeyFor,
-    shellVersionOf: shellVersionOf,
+    stampOf: stampOf,
+    stampOfDigest: stampOfDigest,
     copyAnswering: copyAnswering,
     isPageUrl: isPageUrl,
     outlivedShellFile: outlivedShellFile,

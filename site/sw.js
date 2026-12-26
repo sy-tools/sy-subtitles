@@ -1,6 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
 // CACHE_VERSION: bump when cache format changes or to force purge.
-var CACHE_VERSION = 31;
+var CACHE_VERSION = 32;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
 // The routing predicates live in js/sw_routing.js. Its path is relative to this
@@ -16,6 +16,7 @@ importScripts('js/sw_routing.js?v=' + CACHE_VERSION);
 // offline: on the first load the page and its scripts ran before the worker
 // was controlling, so nothing of them was cached. Kept in lockstep with
 // index.html's tags and the stylesheets' fonts by tests/test_sw_precache.js.
+// The deploy adds each font's stamp here too (tools/stamp_shell_assets.py).
 // './' and 'index.html' are both precached so either navigation form resolves
 // (PAGE_KEYS).
 var SHELL_ASSETS = [
@@ -148,15 +149,21 @@ self.addEventListener('install', function(e) {
 // The app page's two names. They are one file, and so is the page under any
 // query (isPageUrl): it is kept under these two keys and no other.
 var PAGE_KEYS = ['./', 'index.html'];
-var PAGE_URLS = PAGE_KEYS.map(function(key) { return new URL(key, self.location.href).href; });
+var PAGE_URLS = PAGE_KEYS.map(urlOf);
+
+function urlOf(file) {
+  return new URL(file, self.location.href).href;
+}
 
 // The stamped files a page names, as the URLs it asks for them by.
 function pageFilesOf(html) {
   var stamps = shellStampsIn(html);
-  return Object.keys(stamps).map(function(file) {
-    return new URL(file + '?shell=' + stamps[file], self.location.href).href;
-  });
+  return Object.keys(stamps).map(function(file) { return urlOf(file + '?shell=' + stamps[file]); });
 }
+
+// The fonts, which no page names: the stylesheets do. A page boots without
+// them, so it is never kept waiting for one.
+var FONT_FILES = SHELL_ASSETS.map(urlOf).filter(function(url) { return stampOf(url); });
 
 // The cache holds a page only together with every stamped file that page
 // names, so both callers write it once those files are in. The page kept until
@@ -166,15 +173,46 @@ function writePage(cache, page) {
   return Promise.all(PAGE_KEYS.map(function(key) { return cache.put(key, page.clone()); }));
 }
 
-// Stamped files are kept under their stamps, so each deploy leaves its own
-// behind. `named` are the ones still wanted. A page that began arriving while
-// the cache was being listed is spared too: its files may be in that listing.
+// Stamped files are kept under their stamps, so each deploy leaves those it
+// changed behind. `named` are the ones still wanted. A page that began arriving
+// while the cache was being listed is spared too: its files may be in that
+// listing.
 function dropStampedFilesBut(cache, named) {
   return cache.keys().then(function(keys) {
-    var wanted = named.concat(arriving ? arriving.arrival.files : []);
+    var wanted = named.concat(FONT_FILES, arriving ? arriving.arrival.files : []);
     return Promise.all(keys.filter(function(kept) {
       return outlivedShellFile(kept.url, wanted);
     }).map(function(kept) { return cache.delete(kept); }));
+  });
+}
+
+// Pages has only its latest deploy and answers any stamp with that one's bytes,
+// so while a deploy is rolling out the answer can be another file than the one
+// asked for. The page is given it all the same, there being no better; kept, it
+// would stand for the file its stamp names until that file next changes.
+// Resolves with whether it was kept.
+function putUnlessMisnamed(cache, request, response) {
+  var stamp = stampOf(request.url);
+  var isTheOneNamed = !stamp ? Promise.resolve(true) : response.clone().arrayBuffer().then(function(bytes) {
+    return crypto.subtle.digest('SHA-256', bytes);
+  }).then(function(digest) { return stampOfDigest(digest) === stamp; });
+  return isTheOneNamed.then(function(yes) {
+    return yes && cache.put(request, response).then(function() { return true; });
+  });
+}
+
+// A stamp names one set of bytes for good, so what is kept under it is never
+// downloaded again.
+function addStamped(cache, url) {
+  return cache.match(url).then(function(kept) {
+    if (kept) return;
+    var request = new Request(url);
+    return fetch(request).then(function(response) {
+      if (!response.ok) throw new Error(url + ' answered ' + response.status);
+      return putUnlessMisnamed(cache, request, response);
+    }).then(function(isKept) {
+      if (!isKept) throw new Error(url + ' was answered with another file');
+    });
   });
 }
 
@@ -186,9 +224,12 @@ function precache(assets) {
     return page.clone().text().then(function(html) {
       var stamps = shellStampsIn(html);
       var pageFiles = pageFilesOf(html);
-      var unstamped = assets.filter(function(a) { return PAGE_KEYS.indexOf(a) === -1 && !stamps[a]; });
+      var unstamped = assets.filter(function(a) {
+        return PAGE_KEYS.indexOf(a) === -1 && !stamps[a] && !stampOf(urlOf(a));
+      });
       return caches.open(CACHE_NAME).then(function(c) {
-        return c.addAll(unstamped.concat(pageFiles)).then(function() {
+        var stamped = pageFiles.concat(FONT_FILES).map(function(url) { return addStamped(c, url); });
+        return Promise.all(stamped.concat(c.addAll(unstamped))).then(function() {
           return writePage(c, page);
         }).then(function() {
           return dropStampedFilesBut(c, pageFiles);
@@ -222,7 +263,7 @@ var NETWORK_ANSWER_TIMEOUT_MS = 4000;
 
 function networkFirst(event) {
   var request = event.request;
-  var asked = shellVersionOf(request.url);
+  var asked = stampOf(request.url);
   function copyFor(when) {
     var which = copyAnswering(asked, when);
     if (which === 'none') return Promise.resolve(undefined);
@@ -255,8 +296,8 @@ function networkFirst(event) {
 function keep(request, response) {
   return caches.open(CACHE_NAME).then(function(c) {
     if (isPageUrl(request.url, PAGE_URLS)) return keepPage(c, response);
-    return c.put(request, response).then(function() {
-      if (arriving && arriving.arrival.came(request.url)) return keepIfWhole(c, arriving, true);
+    return putUnlessMisnamed(c, request, response).then(function(isKept) {
+      if (isKept && arriving && arriving.arrival.came(request.url)) return keepIfWhole(c, arriving, true);
     });
   });
 }
