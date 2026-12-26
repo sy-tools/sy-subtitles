@@ -389,6 +389,16 @@ def test_a_talk_without_artifacts_is_new_and_offers_run_pipeline(server, browser
     ctx.close()
 
 
+def test_every_chip_counts_what_the_search_finds(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], OPERATOR)
+    pg.goto(f"{server}{SPA_URL}")
+    _card(pg, NEW_TALK).wait_for()
+    pg.fill("#search-input", NEW_TALK)
+    _card(pg, QA_TALK).wait_for(state="detached")
+    assert [_chip(pg, f) for f in ("op-all", "op-new", "op-qa")] == ["1/3", "1/1", "0/1"]
+    ctx.close()
+
+
 def test_run_pipeline_on_a_card_is_busy_while_the_start_asks_github(server, browser):  # noqa: F811
     ctx, pg = _page(browser, [], OPERATOR)
     _wire_pipeline(pg, [], runs=[])

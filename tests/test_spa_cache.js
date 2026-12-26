@@ -2463,12 +2463,9 @@ describe('Pipeline DAG labels and i18n', () => {
 // ============================================================
 // computeStats
 // ============================================================
-function computeStatsTest(talks, statuses, query) {
+function computeStatsTest(talks, statuses) {
   var total = { talks: 0, needs_review: 0, in_review: 0, approved: 0, pending: 0 };
-  var filtered = { talks: 0, needs_review: 0, in_review: 0, approved: 0, pending: 0 };
   talks.forEach(function(t) {
-    var searchText = ((t.title || '') + ' ' + (t.date || '') + ' ' + t.id).toLowerCase();
-    var matchesSearch = !query || searchText.indexOf(query.toLowerCase()) !== -1;
     var st = statuses[t.id] || null;
     var stages = getPipelineStages(t, st);
     var status = getOverallStatus(stages, st);
@@ -2477,15 +2474,8 @@ function computeStatsTest(talks, statuses, query) {
     if (status === 'in-review') total.in_review++;
     if (status === 'approved') total.approved++;
     if (status === 'in-progress') total.pending++;
-    if (matchesSearch) {
-      filtered.talks++;
-      if (status === 'ready-for-review') filtered.needs_review++;
-      if (status === 'in-review') filtered.in_review++;
-      if (status === 'approved') filtered.approved++;
-      if (status === 'in-progress') filtered.pending++;
-    }
   });
-  return { total: total, filtered: filtered };
+  return { total: total };
 }
 
 describe('computeStats', () => {
@@ -2500,33 +2490,11 @@ describe('computeStats', () => {
   };
 
   it('counts totals correctly', () => {
-    var s = computeStatsTest(talks, statuses, '');
+    var s = computeStatsTest(talks, statuses);
     assert.strictEqual(s.total.talks, 3);
     assert.strictEqual(s.total.approved, 1);     // a
     assert.strictEqual(s.total.needs_review, 1);  // b (srt+uk+issue)
     assert.strictEqual(s.total.pending, 1);       // c (nothing done)
-  });
-
-  it('search filters counts', () => {
-    var s = computeStatsTest(talks, statuses, 'alpha');
-    assert.strictEqual(s.filtered.talks, 1);
-    assert.strictEqual(s.filtered.approved, 1);
-    assert.strictEqual(s.total.talks, 3); // total unchanged
-  });
-
-  it('empty search returns all', () => {
-    var s = computeStatsTest(talks, statuses, '');
-    assert.strictEqual(s.filtered.talks, s.total.talks);
-  });
-
-  it('case-insensitive search', () => {
-    var s = computeStatsTest(talks, statuses, 'BETA');
-    assert.strictEqual(s.filtered.talks, 1);
-  });
-
-  it('search matches on id', () => {
-    var s = computeStatsTest(talks, statuses, 'c');
-    assert.ok(s.filtered.talks >= 1); // 'c' matches id 'c'
   });
 });
 
@@ -3036,6 +3004,7 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
   var BALANCE_RULES = require('../site/js/balance_lines').RULES;
   var BALANCE_RULE_WORDS = withCyrillic(BALANCE_RULES.weakEnd.concat(BALANCE_RULES.noStart));
   var SUBTITLE_FACE_LETTERS = withCyrillic(Object.keys(require('../site/js/subtitle_advances').glyphs));
+  var SEARCH_WORDS = withCyrillic(require('../site/js/talk_search').TELLS_NOTHING);
 
   // Cyrillic that is data, not interface text: the exact literals, by file. A
   // new string in the same file is therefore still caught.
@@ -3063,6 +3032,8 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
     // The subtitle face's own letters, each the key of its width. Read from
     // the table, which tools/derive_subtitle_font.py writes.
     'js/subtitle_advances.js': SUBTITLE_FACE_LETTERS,
+    // The words the list's search does not insist on, read from itself.
+    'js/talk_search.js': SEARCH_WORDS,
   };
 
   // { name: [literal, …] } for every app script holding a Cyrillic literal.

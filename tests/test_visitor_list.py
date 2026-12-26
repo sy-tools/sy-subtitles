@@ -68,3 +68,68 @@ def test_a_name_git_would_quote_stays_as_it_is(repo):
     _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "y")
     paths = [entry["path"] for entry in _built(repo)["tree.json"]["tree"]]
     assert "talks/2002-01-01_Two/_for_Amruta/Свято.txt" in paths
+
+
+def _talk(root, name, meta, transcript=None):
+    folder = root / "talks" / name
+    folder.mkdir()
+    (folder / "meta.yaml").write_text(meta, encoding="utf-8")
+    if transcript is not None:
+        (folder / "transcript_uk.txt").write_text(transcript, encoding="utf-8")
+
+
+def test_a_translated_talk_is_named_in_ukrainian(repo):
+    header = (
+        "19 липня 1992\nҐуру Пуджа\nКампус, Кабелла-Ліґуре (Італія)\nМова промови: англійська | Транскрипт (українська)"
+    )
+    _talk(
+        repo, "2003-01-01_Three", "title: Guru Puja\nlocation: Campus, Cabella Ligure (Italy)\n", header + "\n\nТекст\n"
+    )
+    assert _built(repo)["talks.json"]["2003-01-01_Three"] == {
+        "title_uk": "Ґуру Пуджа",
+        "place_uk": "Кампус, Кабелла-Ліґуре (Італія)",
+        "place_en": "Campus, Cabella Ligure (Italy)",
+    }
+
+
+@pytest.mark.parametrize(
+    "transcript",
+    [
+        None,
+        "",
+        "Вітаю всіх.\n\nЦе знову ми.\n",
+        "19 липня 1992 Ґуру Пуджа Мова промови: англійська\n\nТекст\n",
+        "19 липня 1992\nҐуру Пуджа\nЛондон\nВечір\nМова промови: англійська\n",
+        "Вітаю всіх.\n19 липня 1992\nҐуру Пуджа\nЛондон\nМова промови: англійська\n",
+    ],
+    ids=["no transcript", "an empty one", "no header", "a header run together", "a fifth line in it", "not at the top"],
+)
+def test_a_talk_without_a_ukrainian_header_has_its_english_place_alone(repo, transcript):
+    _talk(repo, "2003-01-01_Three", "title: Three\nlocation: London (England)\n", transcript)
+    assert _built(repo)["talks.json"]["2003-01-01_Three"] == {"place_en": "London (England)"}
+
+
+def test_a_transcript_that_is_not_utf_8_stops_no_deploy(repo):
+    one, two = (repo / "talks" / talk / "transcript_uk.txt" for talk in ("2001-01-01_One", "2002-01-01_Two"))
+    header = "1 січня\nПуджа Ґуру\nЛондон (Англія)\nМова промови: англійська\n"
+    one.write_bytes(header.encode("cp1251", errors="replace"))
+    two.write_bytes(header.encode() + b"\n\xff\n")
+    assert _built(repo)["talks.json"] == {
+        "2002-01-01_Two": {"title_uk": "Пуджа Ґуру", "place_uk": "Лондон (Англія)"},
+    }
+
+
+def test_a_blank_place_is_none_and_a_name_has_no_blanks_around_it(repo):
+    (repo / "talks/2002-01-01_Two/meta.yaml").write_text("title: Two\nlocation: '  '\n", encoding="utf-8")
+    header = "1 січня\n Пуджа Ґуру \n \nМова промови: англійська\n"
+    (repo / "talks/2002-01-01_Two/transcript_uk.txt").write_text(header, encoding="utf-8")
+    assert _built(repo)["talks.json"] == {"2002-01-01_Two": {"title_uk": "Пуджа Ґуру"}}
+
+
+def test_an_empty_meta_stops_no_deploy(repo):
+    (repo / "talks/2002-01-01_Two/meta.yaml").write_text("", encoding="utf-8")
+    assert _built(repo)["talks.json"] == {}
+
+
+def test_a_talk_there_is_nothing_to_say_of_is_left_out(repo):
+    assert _built(repo)["talks.json"] == {}
