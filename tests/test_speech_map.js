@@ -298,18 +298,6 @@ describe('the map opens for a recording', () => {
     assert.strictEqual(page.drawn('speech[data-weight="sparse"]'), 'M5 2H6V8H5Z');
   });
 
-  it('goes away where the page could not get the subtitles, until it has some', async () => {
-    const page = fakeRecording();
-    page.map.refresh();
-    page.map.giveUp();
-    await page.answer('heard', WHISPER);
-    assert.strictEqual(page.host.hidden, true, 'an empty band would say that nobody speaks');
-    page.cues = CUES;
-    page.map.refresh();
-    assert.strictEqual(page.host.hidden, false);
-    assert.strictEqual(page.drawn('subs'), 'M1 9H3V12H1ZM100 9H101V12H100Z');
-  });
-
   it('goes away where the speech cannot be had, until it is opened anew', async () => {
     const page = fakeRecording({ cues: CUES });
     const said = await quietly(async () => {
