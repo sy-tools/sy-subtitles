@@ -1106,6 +1106,118 @@ def test_preview_edit_equal_to_the_loaded_srt_is_retired_and_not_proposed_again(
     ctx.close()
 
 
+OTHER_VIDEO = "Other-Video"
+OTHER_CANON_KEY = f"srt_edits_{TALK_ID}_{OTHER_VIDEO}_uk"
+OTHER_SRT_PATH = f"talks/{TALK_ID}/{OTHER_VIDEO}/final/uk.srt"
+OTHER_UK_SRT = """1
+00:00:01,000 --> 00:00:05,000
+Рядок другого відео
+"""
+
+
+def _committed(calls, path):
+    return [
+        base64.b64decode(c["body"]["content"]).decode("utf-8")
+        for c in calls
+        if c["method"] == "PUT" and c["url"].split("?")[0].endswith("/contents/" + path)
+    ]
+
+
+def _give_the_talk_another_video(pg):
+    meta = SAMPLE_META + f"- slug: {OTHER_VIDEO}\n  title: Other Video\n  video_ref: r1DBtMTl9VW1NC\n"
+    tree = MOCK_TREE["tree"] + [
+        {"path": OTHER_SRT_PATH, "type": "blob"},
+        {"path": f"talks/{TALK_ID}/{OTHER_VIDEO}/source/en.srt", "type": "blob"},
+    ]
+    pg.route(
+        "**/api.github.com/repos/**/git/trees/**",
+        lambda r: r.fulfill(
+            status=200, content_type="application/json", body=json.dumps({"sha": "test123", "tree": tree})
+        ),
+    )
+    pg.route(
+        "**/raw.githubusercontent.com/**/meta.yaml",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=meta),
+    )
+    pg.route(
+        f"**/raw.githubusercontent.com/**/{OTHER_VIDEO}/final/uk.srt",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=OTHER_UK_SRT),
+    )
+
+    def graphql(route):
+        body = json.loads(route.request.post_data or "{}")
+        if "object(expression" not in body.get("query", ""):
+            route.fallback()
+            return
+        blobs = {a: {"text": meta, "isTruncated": False} for a in body["variables"] if a not in ("owner", "name")}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": {"repository": blobs}}))
+
+    pg.route("**/api.github.com/graphql", graphql)
+
+
+def _hold(pg, url):
+    """Keep every request for `url` waiting, as a hanging CDN does; the answer lets them all go."""
+    held = []
+
+    def hold(route):
+        held.append(route)
+
+    pg.route(url, hold)
+
+    def release():
+        pg.unroute(url, hold)
+        for route in held:
+            route.fallback()
+
+    return release
+
+
+@pytest.mark.parametrize(
+    ("switch", "file_url", "path", "waiting", "landed"),
+    [
+        pytest.param(
+            f"SPA.switchReviewMode('srt', '{OTHER_VIDEO}')",
+            f"**/raw.githubusercontent.com/**/{OTHER_VIDEO}/final/uk.srt",
+            OTHER_SRT_PATH,
+            {OTHER_CANON_KEY: {"0": "Рядок другого відео, правка"}},
+            OTHER_UK_SRT.replace("другого відео", "другого відео, правка Ще") + "\n",
+            id="to-another-video",
+        ),
+        pytest.param(
+            "SPA.switchReviewMode('transcript')",
+            "**/raw.githubusercontent.com/**/transcript_uk.txt",
+            TRANSCRIPT_PATH,
+            {REVIEW_KEY: {"marks": {}, "edits": {"0": "Перший абзац, правка."}}},
+            SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка. Ще"),
+            id="to-the-transcript",
+        ),
+    ],
+)
+def test_waiting_edits_never_go_out_in_the_text_of_the_view_before(
+    server, browser, switch, file_url, path, waiting, landed
+):
+    """Corrections left unsent last time go out by themselves, and the file they belong to may still be on its way."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _give_the_talk_another_video(pg)
+    _seed_once(pg, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}, **waiting})
+    _open_review(pg, server)
+    release = _hold(pg, file_url)
+
+    pg.evaluate(switch)
+    _wait_for_an_armed_push(pg)
+    pg.evaluate("window.dispatchEvent(new Event('online'))")
+    _wait_chip_synced(pg)
+    assert _committed(calls, path) == [], "the file is not here yet, so there is nothing right to commit"
+
+    release()
+    pg.wait_for_selector(".cell.uk.edited", timeout=10000)
+    with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.split("?")[0].endswith(path)):
+        _edit_first_review_cell(pg, " Ще")
+    assert _committed(calls, path) == [landed]
+    ctx.close()
+
+
 def test_review_srt_edit_equal_to_the_loaded_srt_is_retired(server, browser):
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})

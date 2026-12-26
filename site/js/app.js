@@ -5370,7 +5370,6 @@ function openSourceFindings() {
   var talkId = reviewState.talkId;
   reviewState.mode = 'findings';
   reviewState.videoSlug = '';
-  reviewState.alignedRows = null;
   document.getElementById('review-status').style.display = 'none';
   // No player until a finding names its video; SyncPlayer.init shows the button
   // again. destroy() leaves it alone when no player was ever made.
@@ -5434,6 +5433,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   selectReviewModeOption(mode, videoSlug);
   SyncPlayer.destroy();
+  clearReviewContent();
   setReviewFindingsPane(mode === 'findings');
   replaceReviewHash(mode === 'findings');
 
@@ -5445,8 +5445,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   if (mode === 'transcript') {
     reviewState.mode = 'transcript';
     reviewState.videoSlug = '';
-    reviewState.ukBlocks = null;
-    reviewState.rowToBlock = null;
     loadReviewEditsForMode();
     localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'transcript' }));
     updateColHeaders();
@@ -5724,12 +5722,13 @@ function reviewStorageKey() {
   return transcriptReviewKey(reviewState.talkId, reviewState.rightLang);
 }
 
-// After a failed mode/talk load the in-memory rows/edits still belong to the
-// PREVIOUS view while mode/videoSlug already point at the new one — any
-// consumer (an openEditor export, a saveReview) would mix the two, e.g.
-// exporting the old rows as the new file. Drop the in-memory content: every
-// edit is already persisted under its own key on each keystroke, so nothing
-// is lost, and the next successful load restores it via loadReviewEditsForMode.
+// From a mode switch until its files arrive, and for good if they never do, the
+// in-memory rows/edits belong to the PREVIOUS view while mode/videoSlug already
+// point at the new one — any consumer (a sync push that comes due, an openEditor
+// export, a saveReview) would mix the two, e.g. committing the old rows as the
+// new file. Drop the in-memory content: every edit is already persisted under
+// its own key on each keystroke, so nothing is lost, and the next successful
+// load restores it via loadReviewEditsForMode.
 function clearReviewContent() {
   reviewState.leftParas = [];
   reviewState.rightParas = [];
