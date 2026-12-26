@@ -2592,19 +2592,14 @@ describe('Deploy stamps in HTML', () => {
     assert.ok(!wf.includes('APP_DEPLOY_SHA'), 'stale APP_DEPLOY_SHA stamp left in the workflow');
   });
 
-  it('deploy-pages.yml names the site\'s files by their bytes', () => {
+  it('deploy-pages.yml names the site\'s files by their bytes, and last of all', () => {
+    // A file changed after that would not be the one its name says: the service
+    // worker would never keep it, nor the page that names it.
     var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
-    assert.ok(wf.includes('python3 -m tools.stamp_shell_assets site --pages-url '), 'the files are not stamped at deploy');
-  });
-
-  it('deploy-pages.yml changes no css/, js/ or font once it is named', () => {
-    // A file changed later would not be the one its name says, and the service
-    // worker would never keep it.
-    var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
-    var after = wf.slice(wf.indexOf('tools.stamp_shell_assets'), wf.indexOf('actions/upload-pages-artifact'));
-    var writes = after.split('\n').filter(function(l) { return /sed -i|>\s*site\/|\b(?:cp|mv|rm)\b/.test(l); });
-    assert.ok(writes.length > 0, 'precondition: the page and version.json are written after it');
-    assert.deepStrictEqual(writes.filter(function(l) { return !/site\/(?:index\.html|version\.json)$/.test(l.trim()); }), []);
+    var naming = wf.indexOf('-m tools.stamp_shell_assets site --pages-url ');
+    assert.ok(naming !== -1, 'the files are not named at deploy');
+    var rest = wf.slice(wf.indexOf('\n', naming), wf.indexOf('actions/upload-pages-artifact'));
+    assert.match(rest, /^\s*- name: Upload artifact\s*uses: $/);
   });
 
   it('deploy-pages.yml publishes the version it stamps as version.json beside the page', () => {

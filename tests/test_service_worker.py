@@ -614,17 +614,18 @@ class TestServiceWorkerDeploys(_OwnOrigin):
     def _stamped_files_asked_for(self):
         return sorted(path for path in self._origin.asked if "?shell=" in path)
 
-    def _wait_until_the_page_is_cached(self, page):  # noqa: F811
+    def _wait_until_the_page_is_cached(self, page, cache=CACHE):  # noqa: F811
         """The page of the latest deploy, that is."""
         _wait_until(
             page,
-            "async (address) => { const r = await (await " + OPEN_CACHE + ").match(location.origin + '/index.html');"
+            "async ([cache, address]) => {"
+            " const r = await (await caches.open(cache)).match(location.origin + '/index.html');"
             " return !!r && (await r.text()).includes(address); }",
-            self._origin.address_of(MARKED)[1:],
+            [cache, self._origin.address_of(MARKED)[1:]],
         )
 
-    def _wait_until_dropped(self, page, path):  # noqa: F811
-        _wait_until(page, f"async (args) => !(await ({CACHED})(args))", [CACHE, path])
+    def _wait_until_dropped(self, page, path, cache=CACHE):  # noqa: F811
+        _wait_until(page, f"async (args) => !(await ({CACHED})(args))", [cache, path])
 
     def _visit(self, page, server, version):  # noqa: F811
         """Load the page online, under the worker, until the cache holds `version` whole."""
@@ -649,18 +650,23 @@ class TestServiceWorkerDeploys(_OwnOrigin):
         page.evaluate("() => document.fonts.ready")
         assert self._stamped_files_asked_for() == sorted(changed)
 
-    def test_a_new_worker_downloads_only_what_the_cache_lacks(self, server, page):  # noqa: F811
-        self._deploy("one")
+    @pytest.mark.parametrize("cache_version", [_VERSION, _VERSION + 1], ids=["the same cache", "a new cache"])
+    def test_a_new_worker_downloads_only_what_the_one_before_lacks(self, server, page, cache_version):  # noqa: F811
+        before = self._deploy("one")
         _register_precached(page, server)
-        changed = self._deploy("two", {"/sw.js": f"{_SW}// Another worker.\n".encode()})
+        worker = _SW.replace(f"CACHE_VERSION = {_VERSION};", f"CACHE_VERSION = {cache_version};") + "// Another.\n"
+        changed = self._deploy("two", {"/sw.js": worker.encode()})
         self._origin.asked.clear()
         page.evaluate("""async () => {
             const claimed = new Promise((resolve) => { navigator.serviceWorker.oncontrollerchange = resolve; });
             await (await navigator.serviceWorker.ready).update();
             await claimed;
         }""")
-        self._wait_until_the_page_is_cached(page)
+        cache = f"{_PREFIX}{cache_version}"
+        self._wait_until_the_page_is_cached(page, cache)
         assert self._stamped_files_asked_for() == sorted(changed)
+        for path in before:
+            self._wait_until_dropped(page, path, cache)
 
     def test_a_file_that_is_not_the_one_asked_for_is_not_kept_as_it(self, server, page):  # noqa: F811
         # Pages, asked while a deploy is rolling out, can answer for the new
@@ -687,6 +693,13 @@ class TestServiceWorkerDeploys(_OwnOrigin):
         # A worker takes the page over once its precache has ended, either way.
         _register_sw(page, server)
         assert not page.evaluate(CACHED, [CACHE, "/index.html"])
+
+    def test_a_precache_keeps_the_page_though_a_font_is_not_the_one_asked_for(self, server, page):  # noqa: F811
+        font = "/fonts/Inter-normal-latin.woff2"
+        self._origin.deploy({}, {font: b"the one before it"})
+        _register_sw(page, server)
+        assert page.evaluate(CACHED, [CACHE, "/index.html"])
+        assert not page.evaluate(CACHED, [CACHE, f"{font}?shell={fingerprint((_SITE / font[1:]).read_bytes())}"])
 
     def test_a_fresh_page_waits_for_its_own_script_rather_than_run_an_older_deploys(self, server, page):  # noqa: F811
         self._deploy("one")

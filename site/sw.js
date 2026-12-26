@@ -1,5 +1,6 @@
 // Browser detects changes by comparing sw.js byte-for-byte.
-// CACHE_VERSION: bump when cache format changes or to force purge.
+// CACHE_VERSION: bump when cache format changes or to force purge. The stamped
+// files are taken over all the same: their names vouch for them (addStamped).
 var CACHE_VERSION = 32;
 var CACHE_NAME = 'sy-subtitles-c' + CACHE_VERSION;
 
@@ -202,10 +203,12 @@ function putUnlessMisnamed(cache, request, response) {
 }
 
 // A stamp names one set of bytes for good, so what is kept under it is never
-// downloaded again.
+// downloaded again, nor when CACHE_VERSION moves: the cache of the worker before
+// stands until this one activates.
 function addStamped(cache, url) {
-  return cache.match(url).then(function(kept) {
-    if (kept) return;
+  return Promise.all([cache.match(url), caches.match(url)]).then(function(kept) {
+    if (kept[0]) return;
+    if (kept[1]) return cache.put(url, kept[1]);
     var request = new Request(url);
     return fetch(request).then(function(response) {
       if (!response.ok) throw new Error(url + ' answered ' + response.status);
@@ -228,12 +231,13 @@ function precache(assets) {
         return PAGE_KEYS.indexOf(a) === -1 && !stamps[a] && !stampOf(urlOf(a));
       });
       return caches.open(CACHE_NAME).then(function(c) {
-        var stamped = pageFiles.concat(FONT_FILES).map(function(url) { return addStamped(c, url); });
-        return Promise.all(stamped.concat(c.addAll(unstamped))).then(function() {
+        var fonts = FONT_FILES.map(function(url) { return addStamped(c, url).catch(function() {}); });
+        var needed = pageFiles.map(function(url) { return addStamped(c, url); });
+        return Promise.all(needed.concat(c.addAll(unstamped))).then(function() {
           return writePage(c, page);
         }).then(function() {
           return dropStampedFilesBut(c, pageFiles);
-        });
+        }).then(function() { return Promise.all(fonts); });
       });
     });
   });

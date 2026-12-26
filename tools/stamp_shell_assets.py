@@ -32,6 +32,10 @@ PAGE = "index.html"
 WORKER = "sw.js"
 OWN_ASSET = re.compile(r'((?:href|src)=")((?:css|js)/[\w./-]+\.(css|js))(\?[^"]*)?"')
 FONT = re.compile(r"""(fonts/[\w.-]+\.(?:ttf|woff2))(?=["')])""")
+# One of the site's files named in a way the two above do not know.
+BARE = re.compile(
+    r"""(?:href|src|url)\s*[=(]\s*["']?([\w./-]*\b(?:css|js|fonts)/[\w./-]+)(?=[\s"')>])""", re.IGNORECASE
+)
 CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"')
 SELF = re.compile(r"(?<=\s)'self'(?=\s|$)")
 
@@ -51,9 +55,9 @@ def stamped(read: Callable[[str], bytes]) -> dict[str, bytes]:
     def named(path: str) -> str:
         return f"{path}?shell={fingerprint(as_served(path))}"
 
+    # What these patterns miss would ship unstamped, without a word: hence every refusal here.
     page = read(PAGE).decode("utf-8")
     own = list(OWN_ASSET.finditer(page))
-    # Markup that moved away from these patterns would ship unstamped, without a word.
     if (kinds := {m.group(3) for m in own}) != {"css", "js"}:
         raise ValueError(f"expected the page's own css/ and js/, found only: {sorted(kinds)}")
     if stamped_before := [m.group(2) + m.group(4) for m in own if m.group(4)]:
@@ -66,6 +70,9 @@ def stamped(read: Callable[[str], bytes]) -> dict[str, bytes]:
         raise ValueError(f"no font named in {WORKER}, or in none of {sheets}")
 
     out[PAGE] = OWN_ASSET.sub(lambda m: f'{m.group(1)}{named(m.group(2))}"', page).encode("utf-8")
+    for path, data in out.items():
+        if bare := BARE.findall(data.decode("utf-8")):
+            raise ValueError(f"{path} names files in a way not known here: {bare}")
     return out
 
 

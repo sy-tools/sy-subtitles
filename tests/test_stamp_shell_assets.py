@@ -91,6 +91,23 @@ def test_a_page_stamped_already_is_refused():
         _published({"index.html": _published()["index.html"]})
 
 
+@pytest.mark.parametrize(
+    ("path", "bare"),
+    [
+        ("index.html", "<script src='js/i18n.js'></script>"),
+        ("index.html", '<script src="./js/i18n.js"></script>'),
+        ("index.html", '<script type="module" src="js/i18n.mjs"></script>'),
+        ("index.html", '<link rel="preload" as="font" href="fonts/Serif.ttf">'),
+        ("css/components.css", "@font-face { src: url('../fonts/sub/Mono.woff2'); }"),
+    ],
+    ids=["quotes", "a dot", "a module", "a preloaded font", "a folder of fonts"],
+)
+def test_a_file_named_in_another_way_is_refused(path, bare):
+    # It would be published by a name that never changes, without a word.
+    with pytest.raises(ValueError, match=f"{path} names"):
+        _published({path: FILES[path] + bare})
+
+
 @pytest.mark.parametrize("path", ["css/tokens.css", "sw.js"])
 def test_a_font_nobody_names_any_more_is_refused(path):
     with pytest.raises(ValueError, match="no font named"):
@@ -174,7 +191,7 @@ def test_the_command_rewrites_the_site_in_place(tmp_path):
 
 def test_the_deploy_pins_the_page_to_the_url_pages_serves_it_from():
     workflow = DEPLOY.read_text(encoding="utf-8")
-    step = workflow[workflow.index("- name: Stamp build info") :]
-    step = step[: step.index("- name:", 1)]
+    step = workflow[: workflow.index("- name: Upload artifact")]
+    step = step[step.rindex("- name:") :]
     assert "PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}" in step
     assert '--pages-url "$PAGES_BASE_URL"' in step

@@ -406,8 +406,8 @@ that live nowhere else.
   site's own css/, js/ and fonts. Pages caches every file for ten minutes under
   a URL that never changes, so without it a fresh index.html could run on the
   stylesheet and scripts a browser cached before the deploy. Per file, not per
-  deploy, so that a browser downloads only what a deploy changed: whatever a
-  deploy does to a css/, js/ or font file, it does before this step.
+  deploy, so that a browser downloads only what a deploy changed. It is the last
+  step to touch the site: a file changed after it is not the one its name says.
 - `visitor_list` — what a visit without a sign-in needs for the talk list,
   written into the site at deploy: every `meta.yaml` in one file, each under
   git's own sha, and the tree for when GitHub's API refuses (it answers an
