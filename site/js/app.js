@@ -363,7 +363,8 @@ SPA.passphrasePrompt = function(expectedHash) {
       backdrop.style.animation = 'sy-fade-in .12s reverse';
       setTimeout(function() { if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop); }, 120);
       document.removeEventListener('keydown', onKey, true);
-      if (prev && prev.focus) try { prev.focus(); } catch(_){}
+      // An address can ask for it with the list scrolled far from what had the focus.
+      if (prev && prev.focus) try { prev.focus({ preventScroll: true }); } catch(_){}
       resolve(val);
     }
     function submit() {
@@ -1004,12 +1005,13 @@ function searchNote(isFound) {
 }
 
 // A redraw puts new nodes in the place of the old, and whoever is on the
-// keyboard would start from the top of the page again. Called before it; what
-// it returns, called after, gives the focus to the same control drawn anew, and
-// to none if that is gone: Enter must not press another.
+// keyboard would start from the first of them again. Called before it; what it
+// returns, called after, gives the focus to the same control drawn anew, and to
+// none if that is gone: Enter must not press another. What a mouse pressed is let
+// go, and the keys are the page's again.
 function focusIn(box) {
   var was = document.activeElement;
-  if (!box.contains(was)) return function() {};
+  if (!box.contains(was) || !was.matches(':focus-visible')) return function() {};
   var name = controlName(was);
   return function() {
     var again = Array.prototype.find.call(box.querySelectorAll('a, button'), function(el) { return controlName(el) === name; });
