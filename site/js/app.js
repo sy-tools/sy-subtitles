@@ -520,6 +520,31 @@ function ensureManifest() {
   return loadManifest().then(function(m) { manifest = m; updateLastModifiedUI(); return m; });
 }
 
+// Every screen scrolls the one page, and the list is long: who comes back to
+// it from a talk finds it where they left it. null until a screen gives way to
+// another: a page just loaded is the browser's to scroll, which may put a
+// reloaded one back.
+var listScroll = null;
+
+window.addEventListener('scroll', function() {
+  // On Forward the browser scrolls to the next screen's place with the list
+  // still shown, and the address already changed.
+  if (!location.hash && document.getElementById('view-index').classList.contains('active')) listScroll = window.scrollY;
+}, { passive: true });
+
+function hideViews() {
+  var left = document.querySelector('.view.active');
+  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+  if (!left) return;
+  if (listScroll === null) listScroll = 0;
+  if (left.id === 'view-index') window.scrollTo(0, 0);
+}
+
+function showIndexWhereLeft() {
+  showIndex();
+  if (listScroll !== null) window.scrollTo(0, listScroll);
+}
+
 function route() {
   var hash = location.hash.slice(1) || '/';
   if (!parseProgressHash(hash)) stopAddProgress();
@@ -546,9 +571,9 @@ function route() {
     if (!gateAllowed()) {
       var target = hash;
       if (previewState && previewState.player) { try { previewState.player.pause(); } catch(e) {} }
-      document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+      hideViews();
       history.replaceState(null, '', location.pathname + location.search);
-      showIndex();
+      showIndexWhereLeft();
       ensureEditSync();
       ensureUnlocked().then(function(ok) { if (ok) location.hash = target; });
       return;
@@ -559,7 +584,7 @@ function route() {
     try { previewState.player.pause(); } catch(e) {}
   }
 
-  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+  hideViews();
   // showPreview / showReview draw it again for the talk they open.
   hideScreenNav();
   var sharing = ShareLink.isShareHash('#' + hash);
@@ -600,7 +625,7 @@ function route() {
     if (location.hash && location.hash !== '') {
       history.replaceState(null, '', location.pathname + location.search);
     }
-    showIndex();
+    showIndexWhereLeft();
   }
   // Edit auto-sync follows the view: engine for the open talk (signed-in),
   // torn down elsewhere. ensureMarkerSync tears the marker engine down when the
@@ -8533,7 +8558,7 @@ function showLinkedHelpVideo(file) {
 // does not reopen it; the gate asks first, as for any other deep link.
 function openHelpLink(file) {
   history.replaceState(null, '', location.pathname + location.search);
-  showIndex();
+  showIndexWhereLeft();
   ensureUnlocked().then(function(ok) { if (ok) showHelp(file); });
 }
 
