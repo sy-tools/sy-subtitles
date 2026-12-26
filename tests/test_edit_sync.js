@@ -2541,9 +2541,47 @@ describe('engine: a push that stopped halfway', () => {
     const { engine, gh, timers } = await edited({ putFails: [null, LOST] });
     gh._deleteBranch();
     await engine.pull(true);
+    gh.calls.length = 0;
     await engine.pull();
+    engine.flushSoon();                          // a field losing focus
     assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
+    await engine.flush();                        // `online`
+    await engine.flush({ keepalive: true });     // tab hidden, pagehide
+    assert.deepStrictEqual(gh.calls, []);
   });
+
+  it('nor when another tab has found that out', async () => {
+    const { engine, gh, timers, storage } = await edited({ putFails: [null, LOST] });
+    gh._deleteBranch();
+    await makeEngine({ branchGone: true }, {}, Object.assign({}, wired, { storage })).engine.pull(true);
+    await engine.pull(true);
+    assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
+    gh.calls.length = 0;
+    await engine.flush({ keepalive: true });
+    assert.deepStrictEqual(gh.calls, []);
+  });
+
+  for (const [name, send] of [
+    ['', (made) => made],
+    [', which sends it on the next visit if closed by then', (made) => {
+      made.engine.destroy();
+      const next = makeEngine({ branchGone: true }, {}, Object.assign({}, wired, { storage: made.storage }));
+      return next.engine.attach().then(() => next);
+    }],
+  ]) {
+    it('unless an edit is typed while the page is finding that out' + name, async () => {
+      const made = await edited({ putFails: [null, LOST] });
+      made.gh._deleteBranch();
+      atTheNext('getBranchHeadSha', made.gh, () => type(made, 2, 'y'));
+      await made.engine.pull(true);
+      const { engine, gh, timers } = await send(made);
+      gh.calls.length = 0;
+      timers.fire(15000);
+      await settle();
+      assert.deepStrictEqual(putsOf(gh), [STATE, FILE]);
+      assert.strictEqual(engine.getInfo().status, 'synced');
+    });
+  }
 
   it('coming back too soon to ask GitHub again still sends what is due', async () => {
     const { engine, gh, timers } = await edited({ putFails: [LOST] });

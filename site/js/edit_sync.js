@@ -1016,7 +1016,6 @@ function createSyncEngine(opts) {
       var prClosed = !!(e && e.syncPrClosed);
       if ((isBranchGone(e) || prClosed) && isFileAlone) {
         // A PR somebody has closed is opened again by an edit, not by a file left unsent.
-        if (editSeq === seqSent) clearDirty();
         setStatus('pending');
         return pull(true).then(function () { return e; });
       }
@@ -1067,6 +1066,7 @@ function createSyncEngine(opts) {
   //    whatever the block has become. Every other edit stays held.
   function markOrphanedIfBranchGone() {
     var shaAtProbe = meta.sha;
+    var seqAtProbe = editSeq;
     return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () {
       if (disposed) return;
       // A branch in place has no PR answer outstanding. A stamp left standing
@@ -1078,8 +1078,8 @@ function createSyncEngine(opts) {
       function holdBack(left) {
         resetBase();
         if (!Object.keys(left).length) { clearDirty(); setStatus('idle'); return; }
-        meta.orphaned = true;
-        saveMeta();
+        // One typed while we were asking opens the PR again, as any other does.
+        if (editSeq === seqAtProbe) { clearDirty(); meta.orphaned = true; saveMeta(); }
         setStatus('pending');
       }
       return mergedFileTexts().then(function (texts) {
@@ -1212,7 +1212,7 @@ function createSyncEngine(opts) {
 
   // What an earlier push did not get through goes out by itself, once the page is looked at again.
   function sendWhatIsLeft() {
-    if (!disposed && isToSend() && !meta.orphaned && debounceId === null && !inflight) armPush();
+    if (!disposed && isToSend() && debounceId === null && !inflight) armPush();
   }
 
   function takeRemoteIn() {
@@ -1230,6 +1230,7 @@ function createSyncEngine(opts) {
         // push is armed here rather than waiting for a fresh edit.
         var pending = mergeSyncDocs(meta.doc || {}, collect(), {});
         if (pending.changedVsRemote && meta.orphaned) {
+          clearDirty();
           setStatus('pending');
           return;
         }

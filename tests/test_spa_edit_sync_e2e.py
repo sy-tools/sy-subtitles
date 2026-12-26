@@ -2279,8 +2279,46 @@ def test_what_another_tab_corrects_is_drawn_once_this_one_is_looked_at(server, b
     here.wait_for_function("() => Object.values(reviewState.edits).join().includes(' там')", polling=50)
     cell = here.locator(REVIEW_CELL).nth(1)
     assert (cell.inner_text(), here.evaluate("window.__frames.length")) == ("Другий абзац.", 1)
-    here.evaluate("window.__frames[0]()")
-    assert cell.inner_text() == "Другий абзац. там"
+    there.keyboard.type("!")
+    here.wait_for_function("() => Object.values(reviewState.edits).join().includes(' там!')", polling=50)
+    here.evaluate("() => { document.hasFocus = () => true; window.__frames[0](); }")
+    assert (cell.inner_text(), here.evaluate("window.__frames.length")) == ("Другий абзац. там!", 1)
+    here.evaluate("(cell) => { document.hasFocus = () => false; document.querySelector(cell).focus(); }", REVIEW_CELL)
     there.keyboard.type("!")
     here.wait_for_function("() => window.__frames.length === 2", polling=50)
+    here.evaluate("() => { document.activeElement.blur(); window.__frames[1](); }")
+    assert cell.inner_text() == "Другий абзац. там!!"
+    ctx.close()
+
+
+def test_a_cell_entered_before_what_another_tab_corrected_is_drawn_keeps_its_caret(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(here, server)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(there, server)
+    here.evaluate(
+        "() => { window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw); }"
+    )
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function("() => window.__frames.length", polling=50)
+    _type(here, REVIEW_CELL, " ту")
+    here.evaluate("window.__frames[0]()")
+    here.keyboard.type("т")
+    assert here.locator(REVIEW_CELL).first.inner_text() == "Перший абзац. тут"
+    ctx.close()
+
+
+def test_a_talk_corrected_in_another_tab_does_not_redraw_this_one(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    for pg in (here, there):
+        _open_review(pg, server)
+    here.evaluate(
+        "() => { window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw);"
+        " window.addEventListener('storage', (e) => { window.__heard = e.key; }); }"
+    )
+    key = REVIEW_KEY.replace(TALK_ID, "1999-01-01_Another-Talk")
+    there.evaluate("(key) => localStorage.setItem(key, '{}')", key)
+    here.wait_for_function("(key) => window.__heard === key", arg=key, polling=50)
+    assert here.evaluate("window.__frames.length") == 0
     ctx.close()

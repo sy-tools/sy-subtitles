@@ -6348,8 +6348,11 @@ function onSyncRemoteApplied() {
   }
   if (_isRedrawAsked || syncUserIsTyping()) return;
   _isRedrawAsked = true;
+  var field = document.activeElement;
   requestAnimationFrame(function() {
     _isRedrawAsked = false;
+    // A caret put into a cell since would be lost, with the letters typed after it.
+    if (document.activeElement !== field && syncUserIsTyping()) return;
     if (isReviewOpen()) renderReview();
     if (isPreviewOpen()) renderEditList();
   });
