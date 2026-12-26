@@ -481,6 +481,7 @@ function loadSubtitleLang(lang) {
       // and overlay would silently mix the new srtLang with stale blocks.
       s.subtitles = parseSRT(text);
       s.srtLang = lang;
+      wakeOverlay();
       console.log('[SPA] SRT loaded (%s): %d blocks', lang, s.subtitles.length);
       retireLandedPreviewEdits(s, lang);
       // The block's layout is not the SRT's: a fault there must not read as
@@ -1708,7 +1709,7 @@ function openPipelineDialog(talkId, stages, kind) {
 // === PREVIEW VIEW ===
 var previewState = {};
 // Bumped whenever the subtitle face lands, which may be after a cue was already
-// laid out in the fallback: the render loop draws the cue anew when this moves,
+// laid out in the fallback: the next look draws the cue anew when this moves,
 // and the talk's line count is keyed on it. By no other face: half a dozen land
 // while a page opens, and a phone takes tens of milliseconds to count a talk.
 // Each face's own `loaded` promise, not the set's: WebKit never fires
@@ -1725,6 +1726,7 @@ function watchFontFaces() {
     face.loaded.then(function() {
       if (!drawsSubtitles(face)) return;
       subtitleFaceLanded++;
+      wakeOverlay();
       // The size line was counted in the fallback face; a held drag would
       // otherwise keep it there until the next move.
       if (fsSizing()) layoutFsTalkBand();
@@ -1739,10 +1741,22 @@ function drawsSubtitles(face) {
   // Engines differ on whether a family keeps the quotes it is written with.
   return subtitleFamilies().indexOf(face.family.replace(/["']/g, '')) !== -1;
 }
+
 if (document.fonts) {
   watchFontFaces();
   document.fonts.addEventListener('loading', watchFontFaces);
 }
+
+// A preview standing still is looked at only now and then (js/overlay_pace.js):
+// this has what changed drawn with the next frame.
+function wakeOverlay() {
+  if (previewState && previewState.pace) previewState.pace.wake();
+}
+// A visitor's hand may move, resize or reword the subtitle in any of a dozen
+// ways; that there was one is all the pace has to know. A pointer passing over
+// moves nothing.
+['click', 'keydown', 'input', 'resize'].forEach(function(ev) { window.addEventListener(ev, wakeOverlay); });
+window.addEventListener('pointermove', function(e) { if (e.buttons) wakeOverlay(); });
 
 // === WATCH PAGE (js/yt_watch.js) ===
 // Any YouTube video in the preview's player, with the YouTube caption track
@@ -2264,8 +2278,9 @@ function showPreview(talkId, videoSlug, watch) {
   document.getElementById('subtitle-overlay').textContent = '';
   // Clear renderOverlayAt's change detector with the overlay: on a same-video
   // re-entry (e.g. the freshness-bar refresh re-running showPreview) lastText
-  // would still equal the current subtitle, and the rAF loop would never repaint.
+  // would still equal the current subtitle, and it would never be painted again.
   if (previewState) { previewState.lastText = ''; previewState.lastSec = null; }
+  wakeOverlay();
   if (previewState && previewState.player) {
     try { previewState.player.pause(); } catch(e) {}
   }
@@ -2446,8 +2461,8 @@ function showPreview(talkId, videoSlug, watch) {
     if (ok && stillOnSameVideo() && previewState.mode === 'edit') renderEditList();
   });
 
-  // Hot-path DOM nodes: the overlay is rewritten from a requestAnimationFrame
-  // loop polling player.getCurrentTime() (a ~0.5ms page↔iframe postMessage), NOT
+  // Hot-path DOM nodes: while the video plays the overlay is rewritten at every
+  // frame, from player.getCurrentTime() (a ~0.5ms page↔iframe postMessage), NOT
   // from `timeupdate`, which fires only ~4×/sec — too coarse to show the
   // deliberate 80ms gaps between subtitles.
   var overlayEl = document.getElementById('subtitle-overlay');
@@ -2455,7 +2470,7 @@ function showPreview(talkId, videoSlug, watch) {
   var timeEl = document.getElementById('time-display');
   var viewEl = document.getElementById('view-preview');
 
-  // Sole writer of the overlay + time display, called every animation frame.
+  // Sole writer of the overlay + time display, called at every look (overlayLook).
   function renderOverlayAt(sec) {
     previewState.currentTime = sec;
     throttlePreviewPos();
@@ -2596,8 +2611,17 @@ function showPreview(talkId, videoSlug, watch) {
         });
       });
       var pollInFlight = false;
-      function overlayLoop() {
-        if (!isCurrentPlayer()) return;
+      var pace = createOverlayPace(overlayLook, window);
+      previewState.pace = pace;
+      player.on('play', function() { pace.setPlaying(true); });
+      ['pause', 'ended'].forEach(function(ev) {
+        player.on(ev, function() { pace.setPlaying(false); });
+      });
+      // `seeked` is all that Vimeo tells of a seek made while it stands still.
+      // `timeupdate` is for a start the page was too late to hear.
+      ['seeked', 'timeupdate'].forEach(function(ev) { player.on(ev, pace.wake); });
+      function overlayLook() {
+        if (!isCurrentPlayer()) return false;
         // In-flight guard: at most one getCurrentTime() outstanding. It resolves
         // in well under a frame, so most frames still get a fresh position.
         if (!pollInFlight) {
@@ -2635,7 +2659,7 @@ function showPreview(talkId, videoSlug, watch) {
             }
           }).catch(function() { pollInFlight = false; });
         }
-        requestAnimationFrame(overlayLoop);
+        return true;
       }
       player.ready().then(function() {
         console.log('[SPA] ' + player.provider + ' player ready');
@@ -2650,7 +2674,7 @@ function showPreview(talkId, videoSlug, watch) {
             console.warn('[SPA] preview resume setCurrentTime failed:', e);
           });
         }
-        requestAnimationFrame(overlayLoop);
+        pace.start();
         // Duration feeds the end-freeze threshold; fetched once per player
         // (sameVideo re-entries keep previewState, so the value survives).
         // Best-effort and strictly AFTER the loop starts: a player without
@@ -3146,7 +3170,7 @@ function recordBelowBox() {
   writeBelowBox(storage, container.clientWidth, container.clientHeight);
 }
 
-// Called every frame by the render loop: re-lays the band only when what it is
+// Called at every look of the render loop: re-lays the band only when what it is
 // measured from has changed (screen, scale, font, the cues or their edits).
 var _belowLaidOut = '';
 function layoutBelowBandIfStale() {
