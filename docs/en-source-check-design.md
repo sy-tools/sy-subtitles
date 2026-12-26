@@ -311,7 +311,9 @@ each finding.
    line, its video and time, and a click that moves the docked player there.
    Both the card's verdict mark and the pipeline node open that mode; the
    Markdown report on `state`, rendered by GitHub, is linked from the mode's
-   header.
+   header. The screen never opens on the findings by itself, however it was
+   left: only the mode list, a mark or an address that names them does.
+   (**owner**)
 4. **The review screen opens for a talk that has anything to review (owner):**
    the Review action is offered when the talk has an EN or a UK transcript, or
    subtitles — today it needs both transcripts (`site/js/talk_actions.js`).
