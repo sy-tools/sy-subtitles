@@ -410,7 +410,7 @@ that live nowhere else.
   written into the site at deploy: every `meta.yaml` in one file, each under
   git's own sha, and the tree for when GitHub's API refuses (it answers an
   address 60 times an hour). Also the names the list's search finds a talk by
-  besides its card.
+  besides its card, and how long each talk is.
 - `retime_snapshot` — carry a dry-run snapshot's timings onto a new block cut.
   Run it after changing `text_segmentation` or `subtitle_omit`, which move block
   boundaries; see `TESTING.md`.

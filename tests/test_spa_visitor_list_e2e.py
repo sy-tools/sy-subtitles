@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import pytest
 
-from tests.conftest import ROUTE_FULFILS_REDIRECTS
+from tests.conftest import E2E_BROWSER, ROUTE_FULFILS_REDIRECTS
 from tests.test_preview_spa import (  # noqa: F401 — fixtures
     MOCK_TREE,
     SAMPLE_META,
@@ -484,3 +484,166 @@ def test_names_that_did_not_come_are_asked_for_with_the_next_look_at_the_list(se
     page.wait_for_selector(".talk-item .talk-found")
     leave_and_return()
     assert len(asked) == 2
+
+
+@pytest.mark.mobile
+def test_a_card_says_how_long_its_talk_is_and_the_list_does_not_move(server, page):  # noqa: F811
+    held = []
+    _deployed(page, DEPLOYED)
+    page.route("**/repo/talks.json", lambda route: held.append(route))
+    _answered(page)
+    with page.expect_request("**/repo/talks.json"):
+        _open_list(page, server)
+    card = page.locator(".talk-item")
+    # In the list, not on screen: the list itself is still sliding into place.
+    place = """(el) => {
+        const own = el.getBoundingClientRect(), list = el.parentElement.getBoundingClientRect();
+        return [own.top - list.top, own.height, list.height].map((px) => Math.round(px * 10) / 10);
+    }"""
+    before = card.evaluate(place)
+    assert "min" not in card.inner_text()
+    card.locator(".review-link").focus()
+    held.pop().fulfill(json={TALK: {"minutes": 203}})
+    length = card.locator(".talk-length")
+    length.get_by_text("203 min", exact=True).wait_for()
+    assert card.evaluate(place) == before
+    assert card.evaluate("() => document.activeElement.className") == "review-link"
+
+    page.evaluate("SPA.toggleLang()")
+    assert length.inner_text() == "203 хв"
+    _search(page, "2001")
+    assert length.inner_text() == "203 хв"
+
+
+def test_a_talk_of_no_known_length_says_nothing_of_it(server, page):  # noqa: F811
+    _deployed(page, NAMED)
+    _answered(page)
+    _open_list_and_details(page, server)
+    assert page.locator(".talk-length").inner_text() == ""
+
+
+@pytest.mark.skipif(E2E_BROWSER != "chromium", reason="only Chromium tells what it gives a screen reader")
+def test_a_screen_reader_does_not_stop_at_a_line_with_nothing_in_it(server, page):  # noqa: F811
+    _deployed(page, NAMED)
+    _answered(page)
+    _open_list_and_details(page, server)
+    parts = page.context.new_cdp_session(page).send("Accessibility.getFullAXTree")["nodes"]
+    read = [part["name"]["value"] for part in parts if not part["ignored"] and part["role"]["value"] == "StaticText"]
+    assert "2001-01-01" in read
+    assert "\u200b" not in read
+
+
+EXPERT = "localStorage.setItem('sy_expert_mode', '1'); localStorage.setItem('sy_filter_expert', 'all');"
+LENGTHS = {**DEPLOYED, "talks.json": {TALK: {"minutes": 203}, "2002-01-01_No-Uk": {"minutes": 6}}}
+
+
+def test_every_card_says_the_length_of_its_own_talk(server, page):  # noqa: F811
+    page.add_init_script(EXPERT)
+    _deployed(page, LENGTHS)
+    _answered(page)
+    _open_list_and_details(page, server)
+    lengths = page.locator(".talk-length")
+    assert lengths.all_inner_texts() == ["203 min", "6 min"]
+    page.click(".stat-card[data-filter='pending']")
+    assert lengths.all_inner_texts() == ["6 min"]
+
+
+def room_of_the_length(pg, card):
+    """{width: [px the card grows by for the length, what does not end above it]}, where it is not [0, []].
+
+    A focused button is as large as the ring around it.
+    """
+    card.locator(".talk-length").get_by_text("203").wait_for()
+    taken = {}
+    for width in [*range(320, 451, 10), 900]:
+        pg.set_viewport_size({"width": width, "height": 900})
+        room = card.evaluate(
+            """(card) => {
+                const length = card.querySelector('.talk-length'), top = Math.round(length.getBoundingClientRect().top);
+                const all = [...card.querySelectorAll('.talk-date > *, .talk-title, a, button, .op-waiting, .pipe-detail')];
+                const lower = all.filter((el) =>
+                    Math.round(el.getBoundingClientRect().bottom) + (el.matches('a, button') ? 4 : 0) > top);
+                const height = () => card.getBoundingClientRect().height, tall = height(), said = length.textContent;
+                length.textContent = '';
+                const grown = Math.round(tall - height());
+                length.textContent = said;
+                return [grown, lower.map((el) => el.className)];
+            }"""
+        )
+        if room != [0, []]:
+            taken[width] = room
+    return taken
+
+
+@pytest.mark.mobile
+def test_the_length_takes_no_room_and_touches_nothing(server, page):  # noqa: F811
+    _deployed(page, LENGTHS)
+    _answered(page)
+    _open_list_and_details(page, server)
+    card = page.locator(".talk-item")
+    assert room_of_the_length(page, card) == {}
+    page.evaluate("SPA.toggleLang()")
+    assert room_of_the_length(page, card) == {}
+
+
+@pytest.mark.mobile
+def test_nor_where_the_reader_has_the_lines_set_wider(server, page):  # noqa: F811
+    _deployed(page, LENGTHS)
+    _answered(page)
+    _open_list_and_details(page, server)
+    page.add_style_tag(content="* { line-height: 1.5 !important; }")
+    assert room_of_the_length(page, page.locator(".talk-item")) == {}
+
+
+SMALLEST_LETTERS = {
+    "chromium": {"args": ["--blink-settings=minimumFontSize=24"]},
+    "firefox": {"firefox_user_prefs": {f"font.minimum-size.x-{script}": 24 for script in ("western", "cyrillic")}},
+}
+
+
+@pytest.mark.skipif(E2E_BROWSER not in SMALLEST_LETTERS, reason="WebKit is not told of a smallest size from outside")
+class TestWhereTheReaderHasSetASmallestSizeOfLetters:
+    """The letters grow, while an `em` stays what it was: no style of a page can do that."""
+
+    @pytest.fixture
+    def browser(self, browser):
+        enlarging = browser.started_with(**SMALLEST_LETTERS[E2E_BROWSER])
+        yield enlarging
+        enlarging.close()
+
+    @pytest.mark.mobile
+    def test_the_length_takes_no_room_and_touches_nothing(self, server, page):  # noqa: F811
+        _deployed(page, LENGTHS)
+        _answered(page)
+        _open_list_and_details(page, server)
+        length = page.locator(".talk-length")
+        length.get_by_text("203").wait_for()
+        assert length.bounding_box()["height"] >= 24
+        assert room_of_the_length(page, page.locator(".talk-item")) == {}
+
+
+@pytest.mark.mobile
+def test_the_length_stands_in_the_corner_of_its_card_under_the_status(server, page):  # noqa: F811
+    _deployed(page, LENGTHS)
+    _answered(page)
+    _open_list_and_details(page, server)
+    text, status, actions, card = page.evaluate("""() => {
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector('.talk-length'));
+        return [text, ...['.review-badge', '.talk-actions', '.talk-item'].map((part) => document.querySelector(part))]
+            .map((what) => what.getBoundingClientRect().toJSON());
+    }""")
+    assert abs(text["right"] - status["right"]) < 1
+    assert actions["bottom"] < (text["top"] + text["bottom"]) / 2 < card["bottom"]
+
+
+def test_nor_in_expert_view_with_the_details_shut_or_open(server, page):  # noqa: F811
+    page.add_init_script(EXPERT)
+    _deployed(page, LENGTHS)
+    _answered(page)
+    _open_list_and_details(page, server)
+    card = page.locator(f'.talk-item[data-talk-id="{TALK}"]')
+    assert room_of_the_length(page, card) == {}
+    card.locator(".talk-title").click()
+    card.locator(".pipe-detail").wait_for()
+    assert room_of_the_length(page, card) == {}
