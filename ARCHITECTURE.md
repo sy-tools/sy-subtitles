@@ -922,7 +922,7 @@ statuses, and `app.js`, which draws it, is the last script of the page. So
 `site/js/early_reads.js`, one of the first, asks for both while the rest are
 still on their way, and `app.js` takes the answers over. The statuses come from
 another host, and the page opens that connection before anything else. The
-loading mark waits a moment longer than the statuses usually take
+loading mark waits a moment longer than the two usually take
 (`site/js/boot_loader.js`): once up it has to stay for a while, or it would only
 flash, so a mark shown for a wait that is nearly over makes it several times as
 long.
