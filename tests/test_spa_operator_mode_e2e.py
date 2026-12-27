@@ -221,6 +221,20 @@ def test_missing_roles_file_means_no_operator(server, browser):  # noqa: F811
     ctx.close()
 
 
+def test_an_operator_stays_one_while_the_roles_file_is_refused(server, browser):  # noqa: F811
+    ctx, pg = _page(browser, [], OPERATOR)
+    pg.goto(f"{server}{SPA_URL}")
+    pg.wait_for_selector(".stat-card[data-filter='op-all']")
+    pg.route("**/raw.githubusercontent.com/**/roles.yaml", lambda r: r.fulfill(status=503, body="busy"))
+
+    pg.reload()
+
+    pg.wait_for_selector(".talk-item")
+    pg.evaluate("loadOperatorRoles()")
+    assert pg.locator(".stat-card[data-filter='op-all']").count() == 1
+    ctx.close()
+
+
 def test_a_cached_session_without_id_is_refreshed_into_operator_mode(server, browser):  # noqa: F811
     ctx, pg = _page(browser, [], {"login": "SlavaSubotskiy", "avatar_url": "icon.png"})
     pg.goto(f"{server}{SPA_URL}")

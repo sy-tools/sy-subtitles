@@ -100,25 +100,45 @@ def _refuse(pg, file, status=503):
     pg.route(f"**/raw.githubusercontent.com/**/{file}", lambda route: route.fulfill(status=status, body="busy"))
 
 
-def _what_the_review_says(pg):
-    return pg.wait_for_function("""() => {
-        const said = document.querySelector('#review-status.status-error');
-        const cells = document.querySelectorAll('#review-grid .cell').length;
-        const waiting = [...document.querySelectorAll('.skeleton-cell')].some((block) => block.offsetParent);
-        return (said || cells) && { said: said && said.textContent, cells: cells, waiting: waiting };
-    }""").json_value()
+def _list(pg, files):
+    body = json.dumps({**MOCK_TREE, "tree": files})
+    pg.route(
+        "**/api.github.com/**/git/trees/**",
+        lambda route: route.fulfill(status=200, content_type="application/json", body=body),
+    )
 
 
-def _failed(what):
-    return {"said": f"Failed to load {what}: Error: HTTP 503", "cells": 0, "waiting": False}
+def _the_review(pg):
+    return pg.evaluate("""() => {
+        const line = document.getElementById('review-status');
+        return {
+            line: line.style.display === 'none' ? null : line.textContent,
+            failed: line.classList.contains('status-error'),
+            cells: document.querySelectorAll('#review-grid .cell').length,
+            waiting: [...document.querySelectorAll('.skeleton-cell')].filter((block) => block.offsetParent).length,
+        };
+    }""")
+
+
+def _the_answered_review(pg):
+    pg.wait_for_function("""() => {
+        const line = document.getElementById('review-status');
+        return line.style.display === 'none' || line.classList.contains('status-error');
+    }""")
+    return _the_review(pg)
+
+
+def _failed(what, cells=0):
+    return {"line": f"Failed to load {what}: Error: HTTP 503", "failed": True, "cells": cells, "waiting": 0}
 
 
 @pytest.mark.parametrize("file", ["transcript_en.txt", "transcript_uk.txt"])
 def test_the_review_says_that_a_transcript_was_refused(server, page, file):  # noqa: F811
-    # An empty column looks like a talk nobody has translated yet, and can be typed into.
+    # An empty column looks like a talk nobody has translated yet, and what is
+    # typed into it is sent in place of the paragraph that did not come.
     _refuse(page, file)
     goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-    assert _what_the_review_says(page) == _failed("transcript")
+    assert _the_answered_review(page) == _failed("transcript")
 
 
 @pytest.mark.parametrize("file", ["transcript_en.txt", "transcript_uk.txt"])
@@ -126,7 +146,7 @@ def test_the_review_says_so_on_the_way_back_to_the_transcript(server, page, file
     _open_review(page, server)
     _refuse(page, file)
     page.evaluate("SPA.switchReviewMode('transcript')")
-    assert _what_the_review_says(page) == _failed("transcript")
+    assert _the_answered_review(page) == _failed("transcript")
 
 
 @pytest.mark.parametrize("file", ["en.srt", "uk.srt"])
@@ -134,32 +154,74 @@ def test_the_review_says_that_its_subtitles_were_refused(server, page, file):  #
     _open_review(page, server)
     _refuse(page, file)
     page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-    assert _what_the_review_says(page) == _failed("subtitles")
+    assert _the_answered_review(page) == _failed("subtitles")
 
 
-def test_a_video_without_english_subtitles_is_reviewed_without_them(server, page):  # noqa: F811
+@pytest.mark.parametrize(
+    "load",
+    [
+        "showReview('2001-01-01_Test-Talk')",
+        "SPA.switchReviewMode('transcript')",
+        "SPA.switchReviewMode('srt', 'Test-Video')",
+    ],
+)
+def test_the_load_after_a_refused_one_is_seen_to_be_on_its_way(server, page, load):  # noqa: F811
+    _open_review(page, server)
+    _refuse(page, "*")
+    page.evaluate(load)
+    assert _the_answered_review(page)["failed"]
+    page.route("**/raw.githubusercontent.com/**", lambda route: None)
+    page.evaluate(load)
+    assert _the_review(page) == {"line": "Loading transcripts...", "failed": False, "cells": 0, "waiting": 12}
+
+
+def test_subtitles_the_list_names_but_github_has_not_leave_their_column_empty(server, page):  # noqa: F811
     _open_review(page, server)
     _refuse(page, "en.srt", status=404)
     page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
-    shown = _what_the_review_says(page)
-    assert shown["said"] is None
+    shown = _the_answered_review(page)
+    assert shown["line"] is None
     assert shown["cells"] == page.locator("#review-grid .cell.uk").count() * 2 > 0
 
 
-@pytest.mark.parametrize("file", ["en.srt", "uk.srt"])
-def test_a_language_whose_subtitles_were_refused_leaves_the_review_as_it_was(server, page, file):  # noqa: F811
+def test_a_video_without_english_subtitles_needs_no_answer_about_them(server, page):  # noqa: F811
+    _list(page, [file for file in MOCK_TREE["tree"] if not file["path"].endswith("/Test-Video/source/en.srt")])
+    _refuse(page, "en.srt")
+    _open_review(page, server)
+    for load in ("SPA.switchReviewMode('srt', 'Test-Video')", "SPA.switchSrtLang('right', 'uk')"):
+        page.evaluate(load)
+        assert _the_answered_review(page)["line"] is None
+        assert "Перший субтитр" in page.text_content("#review-grid")
+
+
+@pytest.mark.parametrize("side, file", [("left", "source/hi.srt"), ("right", "final/hi.srt")])
+def test_a_language_whose_subtitles_were_refused_leaves_the_review_as_it_was(server, page, side, file):  # noqa: F811
+    _list(page, [*MOCK_TREE["tree"], {"path": f"talks/2001-01-01_Test-Talk/Test-Video/{file}", "type": "blob"}])
     _open_review(page, server)
     page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
     page.wait_for_selector("#review-grid .cell")
-    before = page.text_content("#review-grid")
+    grid = page.text_content("#review-grid")
     _refuse(page, file)
+    page.evaluate(f"SPA.switchSrtLang('{side}', 'hi')")
+    assert _the_answered_review(page) == _failed("subtitles", cells=page.locator("#review-grid .cell").count())
+    assert page.text_content("#review-grid") == grid
+    # What is typed now belongs to the language still on the screen.
+    page.locator(".cell.uk .cell-text").first.press_sequentially("Так. ")
+    kept = page.evaluate("Object.keys(localStorage).filter((key) => key.startsWith('srt_edits_'))")
+    assert kept == ["srt_edits_2001-01-01_Test-Talk_Test-Video_uk"]
+
+
+def test_a_language_picked_after_a_refused_one_is_seen_to_be_on_its_way(server, page):  # noqa: F811
+    _open_review(page, server)
+    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+    page.wait_for_selector("#review-grid .cell")
+    _refuse(page, "uk.srt")
     page.evaluate("SPA.switchSrtLang('right', 'uk')")
-    page.wait_for_function("""() => {
-        const line = document.getElementById('review-status');
-        return line.style.display === 'none' || line.classList.contains('status-error');
-    }""")
-    assert page.text_content("#review-status") == "Failed to load subtitles: Error: HTTP 503"
-    assert page.text_content("#review-grid") == before
+    assert _the_answered_review(page)["failed"]
+    page.route("**/raw.githubusercontent.com/**", lambda route: None)
+    page.evaluate("SPA.switchSrtLang('right', 'uk')")
+    now = _the_review(page)
+    assert (now["line"], now["failed"]) == ("Loading transcripts...", False)
 
 
 def test_a_transcript_s_video_says_that_its_subtitles_were_refused(server, page):  # noqa: F811
