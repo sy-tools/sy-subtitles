@@ -956,7 +956,8 @@ every push puts it in (`readByHand` in `site/js/edit_sync.js`,
 `site/js/file_merge.js`). The page knows its own commits by their message; the
 others that `main` does not have are the ones to keep. A sentence, or a block's
 time or text, that both have changed stays as the page has it. A PR whose
-corrections have all been taken back is closed only if nothing else is in it.
+corrections have all been taken back is closed only if nothing else has been
+changed in that file.
 
 ### Burned videos in the preview
 

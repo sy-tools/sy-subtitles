@@ -2815,6 +2815,22 @@ describe('engine: what others have committed to the corrected file', () => {
     assert.deepStrictEqual([content, reads], ['(built made c3)', ['built', 'c3']]);
   });
 
+  it('keeps the PR open once every edit is taken back, though main has changed the same place otherwise', async () => {
+    const h = makeEngine({
+      fileCommits: [{ sha: 'c1', parent: 'built', message: 'Repair' }],
+      commits: { built: { [FILE]: 'Один.' }, c1: { [FILE]: 'Один, полагоджено.' }, main: { [FILE]: 'Один, змінено.' } },
+    }, null, {
+      filePath: FILE, buildFiles: () => [{ path: FILE, content: 'Один.' }], mergeFile: (...versions) => mergeByHand('transcript', ...versions),
+    });
+    localEdit(h.storage, 1, 'x');
+    h.engine.notifyEdit();
+    await h.engine.flush();
+    h.storage.removeItem(RKEY);
+    h.engine.notifyEdit();
+    await h.engine.flush();
+    assert.deepStrictEqual([h.gh.calls.filter((c) => c[0] === 'closePull'), h.engine.getInfo().status], [[], 'synced']);
+  });
+
   it('puts the file back where somebody has deleted it', async () => {
     const { content } = await putOver([{ sha: 'c1', parent: 'built', message: 'Delete' }], { ...at('built'), c1: {} });
     assert.strictEqual(content, 'made');
