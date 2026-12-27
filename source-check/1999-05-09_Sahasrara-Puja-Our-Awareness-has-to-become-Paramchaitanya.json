@@ -35,35 +35,11 @@
      "text": "All the children from five to ten years. Tutti i bambini da cinque a dieci anni. Ganesh Sthuti, Sanskrit page 11. Yogi: Hindi 63. Seven ladies from the hosting countries to come to the puja, please.…"
     }
    ]
-  },
-  {
-   "kind": "wording",
-   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
-   "line": 40,
-   "line_end": null,
-   "at_ms": 2321390,
-   "text": "it’s -> is",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "wording",
-   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
-   "line": 43,
-   "line_end": null,
-   "at_ms": 2492184,
-   "text": "you will -> you’ll",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
   }
  ],
  "inputs": {
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/meta.yaml": "2b1fee7ba7d04e8e1af5c29f25f3d806098fd60a",
-  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/transcript_en.txt": "89734da6db506fb5c0a9b0722326501683413cb8",
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/transcript_en.txt": "054b1a27322853d6ab2617ffbbc4bce0f87dce51",
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/en.srt": "7b87a9652a5e8fd1b9a43bcd843c6a0f17551395",
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "78022d3be29eb518f57392df5df30a58e8d09c25",
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "22601b60caed5932621427778ba34990e9278af6",
@@ -74,6 +50,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 2
+  "wording": 0
  }
 }

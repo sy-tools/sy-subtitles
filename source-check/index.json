@@ -3183,13 +3183,13 @@
    "verdict": "clean"
   },
   "1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya": {
-   "computed_at": "2026-12-27T16:00:05Z",
+   "computed_at": "2026-12-27T16:18:33Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 2
+    "wording": 0
    },
    "inputs": {
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/en.srt": "7b87a9652a5e8fd1b9a43bcd843c6a0f17551395",
@@ -3197,7 +3197,7 @@
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "22601b60caed5932621427778ba34990e9278af6",
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "d005e12acc30b3f03dc98d4aefdb758c566bf00a",
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/meta.yaml": "2b1fee7ba7d04e8e1af5c29f25f3d806098fd60a",
-    "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/transcript_en.txt": "89734da6db506fb5c0a9b0722326501683413cb8"
+    "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/transcript_en.txt": "054b1a27322853d6ab2617ffbbc4bce0f87dce51"
    },
    "no_srt": [],
    "verdict": "clean"
@@ -3639,5 +3639,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-27T16:00:05Z"
+ "updated_at": "2026-12-27T16:18:33Z"
 }
