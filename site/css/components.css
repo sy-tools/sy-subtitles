@@ -542,6 +542,8 @@ a.pipe-run:hover { border-color: var(--fg4); }
   animation: skel-pulse 1.2s ease-in-out infinite;
 }
 .skeleton-cell:nth-child(even) { animation-delay: 0.3s; }
+/* Once the load has failed, nothing is on its way. */
+.status-error ~ .grid .skeleton-cell { display: none; }
 @keyframes skel-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.7; } }
 /* --- Branch selector --- */
 .branch-selector { position: relative; display: inline-block; }

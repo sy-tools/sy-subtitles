@@ -1,5 +1,5 @@
 """A read the view cannot do without survives one dropped request
-(js/manifest_fetch.js fetchRetrying)."""
+(js/manifest_fetch.js fetchRetrying), and one that is refused is said."""
 
 import json
 import re
@@ -40,6 +40,11 @@ def _drop_first(pg, pattern, fulfill):
     return asked
 
 
+def _open_review(pg, server):  # noqa: F811
+    goto_spa(pg, server, "#/review/2001-01-01_Test-Talk")
+    pg.wait_for_selector("#review-grid .cell")
+
+
 def test_the_index_opens_when_the_first_tree_request_is_dropped(server, page):  # noqa: F811
     asked = _drop_first(
         page,
@@ -76,6 +81,93 @@ def test_the_review_opens_when_the_first_transcript_request_is_dropped(server, p
     goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
     page.wait_for_function("() => document.querySelectorAll('.cell.uk').length > 0", timeout=15000)
     assert len(asked) == 2
+
+
+def test_a_transcript_s_video_opens_when_the_first_srt_request_is_dropped(server, page):  # noqa: F811
+    asked = _drop_first(
+        page,
+        "**/raw.githubusercontent.com/**/uk.srt",
+        lambda route: route.fulfill(status=200, content_type="text/plain", body=SAMPLE_SRT),
+    )
+    _open_review(page, server)
+    page.evaluate("SPA.openTranscriptVideo('Test-Video')")
+    page.wait_for_function("() => SyncPlayer.isActive()", timeout=15000)
+    assert len(asked) == 2
+
+
+# GitHub answers 429 to an address that has asked for too much, and 5xx on a bad day.
+def _refuse(pg, file, status=503):
+    pg.route(f"**/raw.githubusercontent.com/**/{file}", lambda route: route.fulfill(status=status, body="busy"))
+
+
+def _what_the_review_says(pg):
+    return pg.wait_for_function("""() => {
+        const said = document.querySelector('#review-status.status-error');
+        const cells = document.querySelectorAll('#review-grid .cell').length;
+        const waiting = [...document.querySelectorAll('.skeleton-cell')].some((block) => block.offsetParent);
+        return (said || cells) && { said: said && said.textContent, cells: cells, waiting: waiting };
+    }""").json_value()
+
+
+def _failed(what):
+    return {"said": f"Failed to load {what}: Error: HTTP 503", "cells": 0, "waiting": False}
+
+
+@pytest.mark.parametrize("file", ["transcript_en.txt", "transcript_uk.txt"])
+def test_the_review_says_that_a_transcript_was_refused(server, page, file):  # noqa: F811
+    # An empty column looks like a talk nobody has translated yet, and can be typed into.
+    _refuse(page, file)
+    goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
+    assert _what_the_review_says(page) == _failed("transcript")
+
+
+@pytest.mark.parametrize("file", ["transcript_en.txt", "transcript_uk.txt"])
+def test_the_review_says_so_on_the_way_back_to_the_transcript(server, page, file):  # noqa: F811
+    _open_review(page, server)
+    _refuse(page, file)
+    page.evaluate("SPA.switchReviewMode('transcript')")
+    assert _what_the_review_says(page) == _failed("transcript")
+
+
+@pytest.mark.parametrize("file", ["en.srt", "uk.srt"])
+def test_the_review_says_that_its_subtitles_were_refused(server, page, file):  # noqa: F811
+    _open_review(page, server)
+    _refuse(page, file)
+    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+    assert _what_the_review_says(page) == _failed("subtitles")
+
+
+def test_a_video_without_english_subtitles_is_reviewed_without_them(server, page):  # noqa: F811
+    _open_review(page, server)
+    _refuse(page, "en.srt", status=404)
+    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+    shown = _what_the_review_says(page)
+    assert shown["said"] is None
+    assert shown["cells"] == page.locator("#review-grid .cell.uk").count() * 2 > 0
+
+
+@pytest.mark.parametrize("file", ["en.srt", "uk.srt"])
+def test_a_language_whose_subtitles_were_refused_leaves_the_review_as_it_was(server, page, file):  # noqa: F811
+    _open_review(page, server)
+    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+    page.wait_for_selector("#review-grid .cell")
+    before = page.text_content("#review-grid")
+    _refuse(page, file)
+    page.evaluate("SPA.switchSrtLang('right', 'uk')")
+    page.wait_for_function("""() => {
+        const line = document.getElementById('review-status');
+        return line.style.display === 'none' || line.classList.contains('status-error');
+    }""")
+    assert page.text_content("#review-status") == "Failed to load subtitles: Error: HTTP 503"
+    assert page.text_content("#review-grid") == before
+
+
+def test_a_transcript_s_video_says_that_its_subtitles_were_refused(server, page):  # noqa: F811
+    _open_review(page, server)
+    _refuse(page, "uk.srt")
+    page.evaluate("SPA.openTranscriptVideo('Test-Video')")
+    page.wait_for_selector("#toast.show")
+    assert page.text_content("#toast") == "Failed to load subtitles: Error: HTTP 503"
 
 
 @pytest.mark.parametrize("page", ["youtube"], indirect=True)

@@ -750,6 +750,14 @@ function fetchRepoRead(url, init) {
   });
 }
 
+// A file that is not there reads as an empty one. Any other refusal is a failure
+// to be said: an empty column would show a talk nobody has translated.
+function textOrNone(r) {
+  if (r.ok) return r.text();
+  if (r.status === 404) return '';
+  throw new Error('HTTP ' + r.status);
+}
+
 // What the deploy left beside the page (tools/visitor_list.py), or null: only
 // a deploy has the files.
 function deployedAnswer(name) {
@@ -4972,8 +4980,8 @@ function showReview(talkId) {
   // edits under the wrong localStorage key.
   var loadToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetchRepoRead(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetchRepoRead(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    fetchRepoRead(leftUrl).then(textOrNone),
+    fetchRepoRead(rightUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     var left = parseTranscript(texts[0]);
@@ -5082,7 +5090,7 @@ SPA.openTranscriptVideo = function(videoSlug) {
   var sha = (talk._srtSha && talk._srtSha[videoSlug + '/' + srtLang]) || '';
   var url = rawPin('talks/' + reviewState.talkId + '/' + videoSlug + '/final/' + srtLang + '.srt', sha);
   var loadToken = bumpLoadToken(reviewState);
-  fetch(url).then(function(r) { return r.ok ? r.text() : ''; }).then(function(text) {
+  fetchRepoRead(url).then(textOrNone).then(function(text) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     if (!text) { showToast(t('review.srt_load_error', { err: 'SRT not found' })); return; }
     var blocks = parseSRT(text);
@@ -5695,8 +5703,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     var rightUrl = rawPin('talks/' + talkId + '/transcript_' + reviewState.rightLang + '.txt', rightSha);
     var tToken = bumpLoadToken(reviewState);
     Promise.all([
-      fetchRepoRead(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-      fetchRepoRead(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
+      fetchRepoRead(leftUrl).then(textOrNone),
+      fetchRepoRead(rightUrl).then(textOrNone)
     ]).then(function(texts) {
       if (!isCurrentLoad(reviewState, tToken)) return;
       var left = parseTranscript(texts[0]);
@@ -5755,8 +5763,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
   var srtToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetchRepoRead(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetchRepoRead(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    fetchRepoRead(enUrl).then(textOrNone),
+    fetchRepoRead(ukUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     var enBlocks = parseSRT(texts[0]);
@@ -6901,7 +6909,7 @@ var OPERATOR_BADGE_CLASS = {
 function loadOperatorRoles() {
   if (operatorRolesPromise) return operatorRolesPromise;
   return operatorRolesPromise = fetch(RAW + '/roles.yaml')
-    .then(function(r) { return r.ok ? r.text() : r.status === 404 ? '' : Promise.reject(new Error('HTTP ' + r.status)); })
+    .then(textOrNone)
     .then(function(text) {
       var roles = jsyaml.load(text) || null;
       if (sameData(roles, operatorRoles)) return;
@@ -7684,8 +7692,8 @@ SPA.switchSrtLang = function(side, lang) {
 
   var loadToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetchRepoRead(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetchRepoRead(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    fetchRepoRead(enUrl).then(textOrNone),
+    fetchRepoRead(ukUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     var enBlocks = parseSRT(texts[0]);
