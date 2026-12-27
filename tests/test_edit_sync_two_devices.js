@@ -82,6 +82,7 @@ function github() {
   };
 
   hub.file = () => hub.files[FILE].content;
+  hub.state = () => { const file = hub.files[STATE]; return file ? JSON.parse(file.content).entries[EDITS].edits : null; };
 
   const wait = (what) => new Promise((go) => { hub.waiting.push({ what, go }); });
   hub.clientOf = (page) => Object.fromEntries(Object.entries(requests).map(([name, take]) => [name, async (...args) => {
@@ -468,6 +469,10 @@ describe('two devices, one corrected file', () => {
   }
   const SUBMITTED = { 1: 'p0', 2: 'l1', 4: 'l2' };
   const WITH_ONE_MORE = { 1: 'p0', 2: 'l1', 3: 'p1', 4: 'l2' };
+  function assertGoesOnWith(hub, edits, dev) {
+    assert.deepStrictEqual([hub.state(), hub.file(), hub.prs[0].draft], [edits, correctedFile(edits), true]);
+    assert.deepStrictEqual([dev.edits(), dev.status()], [edits, 'synced']);
+  }
 
   for (const [name, prepare] of [
     ['has not looked since', async ({ phone }) => phone],
@@ -505,6 +510,101 @@ describe('two devices, one corrected file', () => {
       assert.strictEqual(hub.prs[0].draft, true);
     });
   }
+
+  for (const name of ['its page', 'another tab']) {
+    it('nor is it left out of the state file where ' + name + ' is looked at before the answer', async () => {
+      const { hub, phone, arrive, look, send } = await submittedFromTheLaptop();
+      const looked = name === 'its page' ? phone : device(hub, 'tab', phone.storage);
+      await arrive();
+      hub.isHeld = (what) => what === 'phone putFile state answered';
+      await send(phone, '3', 'p1');
+      await look(looked);
+      hub.isHeld = () => false;
+      await arrive();
+      assertGoesOnWith(hub, WITH_ONE_MORE, phone);
+    });
+  }
+
+  for (const isClosed of [false, true]) {
+    it('nor put back to an older text by a push sent before the last look' + (isClosed ? ', on a page closed since' : ''), async () => {
+      const { hub, phone, laptop, arrive, look, send, submit } = await both();
+      hub.isHeld = (what) => what === 'phone putFile state';
+      await send(phone, '3', 'p1');
+      await send(laptop, '2', 'l1');
+      await look(phone);
+      await submit(laptop);
+      if (isClosed) await phone.close();
+      hub.isHeld = () => false;
+      await arrive();
+      if (isClosed) {
+        phone.open();
+        await lookUntilNothingIsDue(hub, [phone]);
+      }
+      assertGoesOnWith(hub, { 1: 'p0', 2: 'l1', 3: 'p1' }, phone);
+    });
+  }
+
+  it('the first correction of a device that knows of no PR yet makes it a draft again', async () => {
+    const { hub, phone, laptop, arrive, send, submit } = await both({ isFirstPush: true });
+    await send(phone, '1', 'p0');
+    hub.isHeld = (what) => what === 'laptop putFile state';
+    await send(laptop, '2', 'l0');
+    await submit(phone);
+    hub.isHeld = () => false;
+    await arrive();
+    assertGoesOnWith(hub, { 1: 'p0', 2: 'l0' }, laptop);
+  });
+
+  it('nor is a PR taken for a draft that was submitted again since this device made it one', async () => {
+    const { hub, phone, laptop, look, send, submit } = await submittedFromTheLaptop();
+    await look(phone);
+    hub.lose = (what) => (what === 'phone putFile state' ? 'on its way' : null);
+    await send(phone, '3', 'p1');
+    hub.lose = () => null;
+    await send(laptop, '4', 'l3');
+    await submit(laptop);
+    await lookUntilNothingIsDue(hub, [phone]);
+    assertGoesOnWith(hub, { ...WITH_ONE_MORE, 4: 'l3' }, phone);
+  });
+
+  it('nor one that was still a draft when the page was opened', async () => {
+    const { hub, laptop, arrive, send } = await both();
+    hub.isHeld = (what) => what === 'laptop markPullReady';
+    laptop.engine.finalize();
+    await arrive();
+    const tablet = device(hub, 'tablet');
+    await arrive();
+    hub.isHeld = () => false;
+    await arrive();
+    await send(tablet, '3', 't1');
+    assertGoesOnWith(hub, { 1: 'p0', 2: 'l0', 3: 't1' }, tablet);
+  });
+
+  it('a state file made anew just before the history is read is no submitted one', async () => {
+    const { hub, phone, laptop, arrive, look, send } = await submittedFromTheLaptop();
+    await look(phone);
+    hub.isHeld = (what) => what === 'phone getFileVersions state';
+    await send(phone, '3', 'p1');
+    await send(laptop, '4', 'l3');
+    hub.isHeld = () => false;
+    await arrive();
+    assertGoesOnWith(hub, { ...WITH_ONE_MORE, 4: 'l3' }, phone);
+  });
+
+  it('the device it was submitted from can submit it again once another has gone on, after a reload too', async () => {
+    const { phone, laptop, arrive, look, send, submit } = await submittedFromTheLaptop();
+    const says = () => { const { status, isSubmitted } = laptop.engine.getInfo(); return [status, isSubmitted]; };
+    assert.deepStrictEqual(says(), ['ready', true]);
+    await send(phone, '3', 'p1');
+    await look(laptop);
+    assert.deepStrictEqual(says(), ['synced', false]);
+    const reload = async () => { await laptop.close(); laptop.open(); await arrive(); };
+    await reload();
+    assert.deepStrictEqual(says(), ['synced', false]);
+    await submit(phone);
+    await reload();
+    assert.deepStrictEqual(says(), ['ready', true], 'submitted from the other one this time');
+  });
 
   it('a push whose answer was lost, with nothing submitted before it, is finished with the corrected file alone', async () => {
     const { hub, phone, send } = await both();
@@ -695,6 +795,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
       const kept = Object.fromEntries(Object.entries(typed).filter(([, text]) => text !== null));
       assert.deepStrictEqual({ seed, ...inFile }, { seed, ...inFile, ...kept });
       assert.strictEqual(hub.prs[0].state, 'open', 'seed ' + seed);
+      if (hub.state()) assert.deepStrictEqual([seed, hub.state(), hub.prs[0].draft], [seed, inFile, true]);
     }
   });
 });

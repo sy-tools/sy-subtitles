@@ -875,6 +875,34 @@ def test_a_correction_joins_the_pr_that_was_submitted_from_another_device(server
     ctx.close()
 
 
+def test_a_pr_submitted_here_can_be_submitted_again_once_another_device_has_gone_on(server, browser):
+    known = {"0": "Перший абзац, подано."}
+    calls = []
+    sync_opts = {
+        "get_mode": "doc",
+        "doc_entries": {REVIEW_KEY: review_entry({**known, "1": "Другий абзац, звідти."})},
+        "doc_sha": "shaR3",
+    }
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    entry = review_entry(known)
+    _seed_once(pg, {REVIEW_KEY: entry, SYNC_BASE_KEY: _finalized_base({REVIEW_KEY: entry}, SYNC_BRANCH)})
+    _open_review(pg, server)
+    for is_reloaded in (False, True):
+        if is_reloaded:
+            pg.reload()
+            pg.wait_for_selector(REVIEW_CELL)
+        _wait_chip_synced(pg)
+        _open_chip_dropdown(pg)
+        expect(pg.locator("#sync-chip-dropdown div", has_text=re.compile(FINALIZE_LABEL_RE))).to_be_visible()
+        pg.click("#sync-chip-btn")
+    _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+    _wait_chip(pg, READY_LABEL_RE)
+    assert [c["url"].split("/contents/")[-1] for c in calls if c["method"] == "DELETE"] == [STATE_PATH]
+    _open_chip_dropdown(pg)
+    expect(pg.locator("#sync-chip-dropdown div", has_text=re.compile(FINALIZE_LABEL_RE))).to_have_count(0)
+    ctx.close()
+
+
 # ---------------------------------------------------------------------------
 # 7. The sync chip's dropdown opens the PR url.
 # ---------------------------------------------------------------------------

@@ -2082,6 +2082,19 @@ describe('engine: a PR submitted from another device', () => {
     });
   }
 
+  it('and where the look after our own write is still without it', async () => {
+    const made = make({ 1: 'one' }), { gh } = made;
+    const { getFileContent } = gh;
+    let isStale = true;
+    gh.getFileContent = async (...args) => {
+      if (!gh.puts.length || !isStale) return getFileContent(...args);
+      isStale = false;
+      return null;
+    };
+    await type(made);
+    assert.deepStrictEqual(stateOf(gh), { 1: 'one', 2: 'two', 5: 'x' });
+  });
+
   it('submitted on a branch made anew, it is no word on what only this device has', async () => {
     const made = make({ 1: 'one' }, { revision: 5, baseRevision: 5 }, { submitted: remoteDoc({ 2: 'two' }, 1, 'sha_last') });
     await type(made);
@@ -2123,6 +2136,53 @@ describe('engine: a PR submitted from another device', () => {
     assert.deepStrictEqual(requests(gh), ['getFileContent', 'put file']);
   });
 
+  it('what this device has yet to put back outlives a submission without it', async () => {
+    const made = make({ 1: 'one', 2: 'two' }, { sha: 'sha_ours', revision: 5, baseRevision: 5, client: 'client1', lacksSubmitted: true },
+      { submitted: remoteDoc({ 1: 'one' }, 5, 'sha_ours') }), { engine, gh, storage } = made;
+    await engine.attach();
+    await type(made);
+    assert.deepStrictEqual([stateOf(gh), edits(storage)], [{ 1: 'one', 2: 'two', 5: 'x' }, { 1: 'one', 2: 'two', 5: 'x' }]);
+  });
+
+  describe('a push of ours that landed without an answer', () => {
+    const OURS = { 1: 'one!', 3: 'three' };
+    const LANDED = { content: JSON.stringify(makeSyncDoc(TALK, { [RKEY]: { marks: {}, edits: OURS } }, 3, 'client1', '2026-07-13T21:00:00Z')), sha: 'sha_landed' };
+    function landed() {
+      const made = make(OURS, { doc: { [RKEY]: { marks: {}, edits: { 1: 'one', 3: 'three' } } }, unanswered: 3 }, { submitted: null });
+      made.gh._stateFile = LANDED;
+      made.gh._versions = [LANDED];
+      return made;
+    }
+
+    it('is asked about in the history once', async () => {
+      const { engine, gh } = landed();
+      await engine.pull(true);
+      await engine.pull(true);
+      assert.deepStrictEqual(requests(gh), ['getFileContent', 'getFileVersions', 'getFileContent']);
+    });
+
+    it('and what an older file brought in meanwhile is not taken for typed over it', async () => {
+      const { engine, gh, storage } = landed();
+      gh._stateFile = remoteDoc({ 1: 'one', 3: 'older' }, 1, 'sha_older');
+      await engine.pull(true);
+      gh._stateFile = LANDED;
+      await engine.pull(true);
+      assert.deepStrictEqual(edits(storage), OURS);
+    });
+
+    it('and what the history says of it does not outlive the next push', async () => {
+      const made = landed(), { engine, gh, storage } = made;
+      const tab = { ...makeEngine({}, {}, { storage, gh }), storage };
+      atTheNext('getFileVersions', gh, async () => {
+        await tab.engine.pull(true);
+        await type(tab, 1, 'one!!');
+      });
+      await engine.pull(true);
+      assert.deepStrictEqual([edits(storage), stateOf(gh)], [{ 1: 'one!!', 3: 'three' }, { 1: 'one!!', 3: 'three' }]);
+      assert.strictEqual(JSON.parse(storage.getItem(syncBaseKey(TALK))).sha, gh._stateFile.sha);
+    });
+  });
+
   it('one taken back since it was submitted from here stays taken back', async () => {
     const made = make({ 1: 'one', 2: 'two' }, { sha: null, revision: 4, baseRevision: 4, prDraft: false });
     await takeBack(made, 2);
@@ -2155,9 +2215,10 @@ describe('engine: a PR submitted from another device', () => {
     });
   }
 
-  for (const [name, known] of [['none', undefined], ['a part', { 1: 'one' }]]) {
+  const ALL = [{ 1: 'one', 2: 'two' }, { sha: 'sha_last', revision: 4, baseRevision: 4 }];
+  for (const [name, known, meta] of [['none'], ['a part', { 1: 'one' }], ['all', ...ALL]]) {
     it('a look, or a sync asked for with nothing typed, leaves the PR submitted on a device that has seen ' + name + ' of it', async () => {
-      const { engine, gh, timers } = make(known);
+      const { engine, gh, timers } = make(known, meta);
       await engine.attach();
       await engine.flush({ force: true });
       timers.fire(15000);
@@ -2166,6 +2227,29 @@ describe('engine: a PR submitted from another device', () => {
       assert.deepStrictEqual([writes, engine.getInfo().status], [[], 'ready']);
     });
   }
+
+  it('a correction typed while the PR is being looked up does not read as submitted', async () => {
+    const { engine, gh, storage } = make();
+    atTheNext('findOpenPrByHead', gh, () => { localEdit(storage, 5, 'x'); engine.notifyEdit(); });
+    await engine.attach();
+    assert.strictEqual(engine.getInfo().status, 'pending');
+  });
+
+  describe('a PR marked ready whose state file is there again has yet to be submitted', () => {
+    const says = ({ engine }) => [engine.getInfo().status, engine.getInfo().isSubmitted];
+    it('to a device that has seen none of it', async () => {
+      const made = make(undefined, {}, { remote: SUBMITTED });
+      await made.engine.attach();
+      assert.deepStrictEqual(says(made), ['synced', false]);
+    });
+
+    it('and to the one it was submitted from, where submitting it again fails', async () => {
+      const made = make({ 1: 'one' }, { sha: null, prDraft: false }, { remote: SUBMITTED, readyFails: true });
+      await made.engine.attach();
+      await assert.rejects(made.engine.finalize());
+      assert.deepStrictEqual(says(made), ['synced', false]);
+    });
+  });
 
   it('a PR whose branch never held a state file gets one of this device alone', async () => {
     const made = make(undefined, {}, { submitted: null });
