@@ -154,6 +154,10 @@ describe('loadReviewRowEdits', () => {
     const canonical = loadSrtEdits(TALK, VIDEO, 'uk', storage);
     assert.deepStrictEqual(mergeReviewEditsIntoCanonical(canonical, rowEdits, rowToBlock), { 7: 'інша' });
   });
+  it('leaves out the edit of a block that has no row in this view', () => {
+    const storage = memStorage({ [CANON_UK]: JSON.stringify({ 5: 'текст', 9: 'без рядка' }) });
+    assert.deepStrictEqual(loadReviewRowEdits(TALK, VIDEO, 'en', 'uk', [4, 5, -1], storage), { 1: 'текст' });
+  });
   it('dual-read: legacy row edits show for rows without a canonical value', () => {
     const storage = memStorage({
       [CANON_UK]: JSON.stringify({ 5: 'canon' }),
