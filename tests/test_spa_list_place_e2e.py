@@ -259,7 +259,7 @@ def test_the_phrase_asked_for_over_the_list_leaves_it_in_place(listed, server, a
         left = _open_from_deep_in_the_list(listed, "add")
     # By address: a click on a card is asked about before it goes anywhere.
     listed.evaluate("(address) => { location.hash = address; }", f"#/preview/{DEEP}/Test-Video")
-    listed.wait_for_selector("#sy-gate-input")
+    listed.wait_for_selector("#sy-gate-input:focus")
     assert _place(listed) == left
     listed.keyboard.press("Escape")
     listed.wait_for_selector("#sy-gate-input", state="detached")
