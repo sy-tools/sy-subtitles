@@ -6275,6 +6275,7 @@ function ensureEditSync() {
     storage: localStorage,
     gh: {
       getFileContent: getFileContent,
+      getFileVersions: getFileVersions,
       getFileSha: getFileSha,
       getBranchHeadSha: getBranchHeadSha,
       getLastCommit: getLastCommit,
