@@ -172,8 +172,11 @@ function loadReviewRowEdits(talkId, videoSlug, leftLang, rightLang, rowToBlock, 
   var legacy = coerceEditMap(legacyState && legacyState.edits);
   var out = {};
   Object.keys(legacy).forEach(function (rowIdx) { out[rowIdx] = legacy[rowIdx]; });
-  (rowToBlock || []).forEach(function (blockIdx, rowIdx) {
-    if (blockIdx >= 0 && canonical[blockIdx] !== undefined) out[rowIdx] = canonical[blockIdx];
+  // Only the first row of a block has a cell. A copy on another row would outlive
+  // the edit taken back in that cell, and be saved in its place.
+  Object.keys(canonical).forEach(function (blockIdx) {
+    var rowIdx = (rowToBlock || []).indexOf(Number(blockIdx));
+    if (rowIdx !== -1) out[rowIdx] = canonical[blockIdx];
   });
   return out;
 }

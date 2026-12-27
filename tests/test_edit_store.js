@@ -141,10 +141,18 @@ describe('loadPreviewLangEdits', () => {
 });
 
 describe('loadReviewRowEdits', () => {
-  it('maps canonical block edits back onto every row of the block', () => {
+  it('puts the edit of a block that spans rows on the first of them, the one with the cell', () => {
     const storage = memStorage({ [CANON_UK]: JSON.stringify({ 5: 'текст' }) });
-    const rowEdits = loadReviewRowEdits(TALK, VIDEO, 'en', 'uk', [5, 5, -1], storage);
-    assert.deepStrictEqual(rowEdits, { 0: 'текст', 1: 'текст' });
+    const rowEdits = loadReviewRowEdits(TALK, VIDEO, 'en', 'uk', [4, 5, 5, -1], storage);
+    assert.deepStrictEqual(rowEdits, { 1: 'текст' });
+  });
+  it('an edit of such a block taken back in its cell leaves the store', () => {
+    const storage = memStorage({ [CANON_UK]: JSON.stringify({ 5: 'текст', 7: 'інша' }) });
+    const rowToBlock = [4, 5, 5, 7];
+    const rowEdits = loadReviewRowEdits(TALK, VIDEO, 'en', 'uk', rowToBlock, storage);
+    delete rowEdits[1];
+    const canonical = loadSrtEdits(TALK, VIDEO, 'uk', storage);
+    assert.deepStrictEqual(mergeReviewEditsIntoCanonical(canonical, rowEdits, rowToBlock), { 7: 'інша' });
   });
   it('dual-read: legacy row edits show for rows without a canonical value', () => {
     const storage = memStorage({

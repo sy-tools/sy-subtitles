@@ -1122,6 +1122,27 @@ def test_review_srt_edit_equal_to_the_loaded_srt_is_retired(server, browser):
     ctx.close()
 
 
+def test_a_correction_taken_back_after_a_reload_stays_gone_beside_two_english_subtitles(server, browser):
+    """The Ukrainian subtitle stands over two rows then, and only the first of them has a cell."""
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    two = "1\n00:00:01,000 --> 00:00:03,000\nThe first\n\n2\n00:00:03,000 --> 00:00:05,000\nsubtitle\n"
+    pg.route(
+        "**/raw.githubusercontent.com/**/en.srt",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=two),
+    )
+    _seed_once(pg, {CANON_KEY: {"0": BLOCK0 + " ПРАВКА"}})
+    _open_review(pg, server)
+    pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
+    expect(pg.locator(".cell.uk.edited")).to_have_count(1)
+    assert pg.evaluate("reviewState.rowToBlock") == [0, 0, 1]
+    expect(pg.locator("#btn-revert-all")).to_contain_text("(1)")
+
+    pg.locator(".cell.uk.edited .cell-revert").click()
+
+    assert _stored(pg, CANON_KEY) is None
+    ctx.close()
+
+
 def _main_now_reads_as_the_synced_edit(pg, sync_opts, calls, block_text):
     (edit_text,) = _stored(pg, CANON_KEY).values()
     sync_opts.update(get_mode="doc", doc_entries=_video_state_docs(calls)[-1]["entries"], doc_sha="shaP1")
