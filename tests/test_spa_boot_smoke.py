@@ -17,17 +17,15 @@ the index renders its empty state without network.
 import http.server
 import json
 import threading
-from pathlib import Path
 
 import pytest
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.conftest import E2E_BROWSER
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = [pytest.mark.e2e, pytest.mark.smoke]
-
-SITE = Path(__file__).parent.parent / "site"
 
 
 @pytest.fixture
@@ -36,7 +34,7 @@ def smoke_server():
     # (the SPA derives owner/repo from the *.github.io host in production; off it,
     # an unresolvable host is a deliberate loud error → blank page).
     index_html = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace(
             "<head>",
@@ -45,7 +43,7 @@ def smoke_server():
         )
         .encode("utf-8")
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):

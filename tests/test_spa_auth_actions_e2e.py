@@ -23,11 +23,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
 
-SITE = Path(__file__).parent.parent / "site"
 SPA_URL = "/index.html"
 MOCK_PLAYER_JS = (Path(__file__).parent / "fixtures" / "mock_vimeo_player.js").read_text()
 
@@ -96,7 +96,7 @@ REVIEW_STATUS_UNASSIGNED = {
 @pytest.fixture(scope="module")
 def server():
     injected = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace(
             "<head>",
@@ -107,7 +107,7 @@ def server():
         )
         .encode("utf-8")
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):

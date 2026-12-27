@@ -9,15 +9,15 @@ between two real sites, and a loopback app is refused by Chromium outright.
 """
 
 import json
-from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
 import pytest
 import yaml
 
+from tests.spa_sources import SERVED_SITE
+
 pytestmark = pytest.mark.e2e
 
-SITE = Path(__file__).parent.parent / "site"
 APP = "https://sy-tools.github.io/sy-subtitles/"
 TALK_URL = "https://www.amruta.org/2020/05/05/my-test-talk/"
 OTHER_URL = "https://example.org/some/page/"
@@ -36,7 +36,7 @@ def _serve_page(context, url, html):
 
 
 def _serve_app(route):
-    file = SITE / (urlparse(route.request.url).path.removeprefix("/sy-subtitles/") or "index.html")
+    file = SERVED_SITE / (urlparse(route.request.url).path.removeprefix("/sy-subtitles/") or "index.html")
     if file.is_file():
         route.fulfill(path=file)
     else:

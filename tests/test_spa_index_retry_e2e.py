@@ -54,6 +54,18 @@ def test_try_again_loads_the_index_once_the_network_answers(server, page):  # no
     assert not page.locator(RETRY).is_visible()
 
 
+@pytest.mark.mobile
+def test_try_again_takes_the_error_away_at_once(server, page):  # noqa: F811
+    """Left there until the mark or the list comes, it reads as a button that did nothing."""
+    _fail_trees(page)
+    goto_spa(page, server)
+    page.wait_for_selector("#index-status.status-error", timeout=15000)
+    page.unroute(TREES)
+    page.route(TREES, lambda route: None)
+    page.locator(RETRY).click()
+    assert not page.locator("#index-status.status-error").is_visible()
+
+
 def test_no_try_again_while_the_index_is_loading(server, page):  # noqa: F811
     page.route(TREES, lambda route: None)
     goto_spa(page, server)

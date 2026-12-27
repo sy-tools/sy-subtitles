@@ -10,6 +10,7 @@ on:
       # those subtitles, and a viewer reads no newer ones.
       - 'talks/*/meta.yaml'
       - 'talks/*/*/final/*.srt'
+      - 'tools/shrink_site/**'
       - 'tools/share_pages.py'
       - 'tools/visitor_list.py'
       - 'tools/talk_list.js'
@@ -88,6 +89,13 @@ jobs:
 
       - name: Write the visitors' talk list
         run: python -m tools.visitor_list --talks talks --site site
+
+      - name: Install the locked esbuild
+        run: npm ci --ignore-scripts --prefix tools/shrink_site
+
+      # After every step that reads the site's code or runs it.
+      - name: Shrink the site's code
+        run: node tools/shrink_site/shrink.js site
 
       # Last of all: a file changed after it would not be the one its name says.
       - name: Name the site's files by their bytes

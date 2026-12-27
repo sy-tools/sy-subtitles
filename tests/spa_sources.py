@@ -7,10 +7,14 @@ green.
 JS twin: tests/spa_sources.js.
 """
 
+import os
 import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
+# What a browser is given. In CI that is the site as the deploy publishes it, its
+# code shrunk (tools/shrink_site); what a test reads as text stays the source.
+SERVED_SITE = Path(os.environ.get("SY_E2E_SITE") or SITE)
 INDEX = "index.html"
 # Third-party code answers to none of the app's conventions.
 VENDOR = "js/vendor/"

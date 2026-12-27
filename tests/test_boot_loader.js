@@ -164,9 +164,9 @@ test('the outcome reaches settle only after the held mark is released', () => {
 });
 
 test('the show delay is short enough to stay responsive, long enough for what a first visit waits for', () => {
-  // The app starts before the statuses its first list needs: measured, they
-  // are up to about 200 ms behind it.
-  assert.ok(LOADER_SHOW_DELAY_MS >= 200 && LOADER_SHOW_DELAY_MS <= 250,
+  // The app is ready before the list and the statuses it draws first: measured,
+  // up to 450 ms before them, on a slow link or far from the servers.
+  assert.ok(LOADER_SHOW_DELAY_MS >= 450 && LOADER_SHOW_DELAY_MS <= 500,
     'show delay out of the usable band: ' + LOADER_SHOW_DELAY_MS);
   assert.ok(LOADER_MIN_VISIBLE_MS >= LOADER_SHOW_DELAY_MS,
     'a mark shown must outlive the delay that gated it');

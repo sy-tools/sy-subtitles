@@ -4,7 +4,7 @@
 
 // Neither a list this browser kept nor, on an ordinary network, a first visit's
 // is waited for this long (js/early_reads.js), so neither meets the mark.
-var LOADER_SHOW_DELAY_MS = 250;
+var LOADER_SHOW_DELAY_MS = 500;
 
 var LOADER_MIN_VISIBLE_MS = 620;
 

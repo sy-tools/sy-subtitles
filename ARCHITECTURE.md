@@ -636,6 +636,20 @@ that lands on an old page is not repeated until those ten minutes are over. The
 same tool narrows the page's `script-src 'self'` to the site's own path: every
 Pages site of the owner shares the `<owner>.github.io` origin.
 
+Before that the deploy shrinks the site's own code (`tools/shrink_site`, esbuild
+at the one version its lock names): comments, spacing and long local names were
+half of what a first visit downloaded of it. Only those go: expressions written
+anew in fewer characters would save less than one percent more, some of them in
+words an older browser does not know. The YouTube bookmark, the one place where
+the site publishes a function's own text, carries the shrunk one. Each file
+stays a file of its own under its own name: glued together, a change of one line
+would have every visitor download all of it. The page stays as written: its
+comments come with the first packets. A file the minifier so much as warns of
+stops the deploy. The copy is made after the steps that read the code as text or
+run it, and kept nowhere: the page names the commit it was made from. The
+browser tests of `ci.yml` and `webkit-macos.yml` are served such a copy, so what
+they pass is what a visitor gets.
+
 ### glossary-release.yml
 Tags and packages glossary releases.
 
@@ -908,7 +922,7 @@ statuses, and `app.js`, which draws it, is the last script of the page. So
 `site/js/early_reads.js`, one of the first, asks for both while the rest are
 still on their way, and `app.js` takes the answers over. The statuses come from
 another host, and the page opens that connection before anything else. The
-loading mark waits a moment longer than the statuses usually take
+loading mark waits a moment longer than the two usually take
 (`site/js/boot_loader.js`): once up it has to stay for a while, or it would only
 flash, so a mark shown for a wait that is nearly over makes it several times as
 long.

@@ -78,6 +78,23 @@ suite alone does not prove the app renders. Open it with
 injects the auth hooks, and only port 8000 can complete a sign-in (see
 CLAUDE.md "Local Setup").
 
+### CI's browsers get the shrunk site
+
+A deploy publishes the site with its code shrunk (`tools/shrink_site`), and the
+browser tests in CI run on such a copy: `SY_E2E_SITE` names the folder they serve.
+Without it, so locally, they serve `site/` itself. To run a test on a copy like
+CI's:
+
+```bash
+npm ci --ignore-scripts --prefix tools/shrink_site
+cp -R site /tmp/shrunk && node tools/shrink_site/shrink.js /tmp/shrunk
+SY_E2E_SITE=/tmp/shrunk pytest -m smoke
+```
+
+A new browser test serves `SERVED_SITE` (`tests/spa_sources.py`), which the
+`server` fixture does already. One that reads the app's code as text reads `SITE`,
+the source: nothing in a shrunk file is spelled as it was written.
+
 ### Did the look change?
 
 `python -m tools.look_compare` shoots every screen of the SPA before your change

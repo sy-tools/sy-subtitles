@@ -11,6 +11,7 @@ import pytest
 from tests.e2e_csp import CSP
 from tests.e2e_i18n import I18N
 from tests.e2e_offline import GUARD, OfflineBrowser
+from tests.spa_sources import SERVED_SITE, SITE
 from tools.config import OptimizeConfig
 from tools.srt_utils import parse_srt
 
@@ -144,7 +145,15 @@ class _Shard:
         items[:] = kept
 
 
+def _serves_shrunk_code():
+    served, source = ((site / "js/app.js").stat().st_size for site in (SERVED_SITE, SITE))
+    return served < source
+
+
 def pytest_configure(config):
+    # On the source every test would pass as well, and say nothing of what visitors get.
+    if os.environ.get("REQUIRE_SHRUNK_SITE") and not _serves_shrunk_code():
+        raise pytest.UsageError(f"REQUIRE_SHRUNK_SITE: SY_E2E_SITE names no shrunk copy of the site: {SERVED_SITE}")
     if config.getoption("shard") is not None:
         # Refused here, before any xdist worker collects with it.
         shard_of([], config.getoption("shard"))
