@@ -6,5 +6,5 @@ faster-whisper==1.2.1
 av==18.1.1
 ctranslate2==4.9.4
 onnxruntime==1.32.0
-tokenizers==0.23.3
+tokenizers==1.0.0
 huggingface-hub==2.8.0
