@@ -12,11 +12,11 @@ const STATE = syncFilePath(TALK);
 const FILE = 'talks/' + TALK + '/transcript_uk.txt';
 const EDITS = 'review_' + TALK;
 
-const correctedFile = (edits) => JSON.stringify(Object.keys(edits).sort().map((i) => [i, edits[i]]));
+const correctedFile = (edits) => JSON.stringify(Object.keys(edits).sort().filter((i) => edits[i] !== undefined).map((i) => [i, edits[i]]));
 const mergedByHand = (...versions) => {
   const [before, made, after] = versions.map((file) => Object.fromEntries(JSON.parse(file)));
   Object.keys({ ...before, ...after }).forEach((i) => { if (made[i] === before[i]) made[i] = after[i]; });
-  return correctedFile(JSON.parse(JSON.stringify(made)));
+  return correctedFile(made);
 };
 const refusal = (status, message) => Object.assign(new Error(message), { status });
 const settle = () => new Promise((settled) => { setImmediate(settled); });
@@ -34,10 +34,9 @@ function memStorage() {
 }
 
 function github() {
-  const ofMain = { [FILE]: { content: correctedFile({}), sha: 'of main' } };
+  const ofMain = { [FILE]: { content: correctedFile({}), sha: 'blob of ' + correctedFile({}) } };
   const hub = { files: null, versions: {}, commits: [], prs: [], waiting: [], clock: 1770000000000,
     isHeld: () => false, lose: () => null, main: [{ sha: 'built', parent: null, message: 'Build', files: ofMain }] };
-  let writes = 0;
   const branch = () => { if (!hub.files) throw refusal(404, 'Branch sync/tester not found'); return hub.files; };
   const openPr = () => hub.prs.find((pr) => pr.state === 'open') || null;
   const prOf = (nodeId) => {
@@ -52,7 +51,8 @@ function github() {
     hub.log.unshift(made);
     return { sha: made.sha };
   };
-  const write = (path, content) => hub.versions[path].unshift(hub.files[path] = { content, sha: 'blob' + (writes += 1) });
+  // As git names a file: one put back to what it was has the sha it had.
+  const write = (path, content) => hub.versions[path].unshift(hub.files[path] = { content, sha: 'blob of ' + content });
   const filesAt = (ref) => (ref === 'sync/tester' ? hub.files : hub.log.find(({ sha }) => sha === ref).files);
   const isChangeOf = (path) => ({ files }, i, log) => files[path] !== (log[i + 1] || { files: {} }).files[path];
 
@@ -62,7 +62,6 @@ function github() {
     getFileCommits: (api, token, path, ref) => (ref === 'main' ? hub.main : hub.files ? hub.log : []).filter(isChangeOf(path))
       .map(({ sha, parent, message }) => ({ sha, parent, message })),
     getFileVersions: (api, token, path, name, count) => (hub.files && hub.versions[path] || []).slice(0, count),
-    getLastCommit() { branch(); return { sha: 'commit' + hub.commits.length, path: hub.commits.at(-1) }; },
     getBranchHeadSha(api, token, name) { if (name !== 'main') branch(); return 'head'; },
     createRef() {
       if (hub.files) throw refusal(422, 'Reference already exists');
@@ -882,7 +881,7 @@ describe('what somebody has changed in the corrected file by a commit of their o
 
   it('is told from what main has had before the branch, which a correction may take back', async () => {
     const hub = github();
-    const older = correctedFile({ 1: 'older' }), old = { [FILE]: { content: older, sha: 'older' } };
+    const older = correctedFile({ 1: 'older' }), old = { [FILE]: { content: older, sha: 'blob of ' + older } };
     hub.main = [{ ...hub.main[0], parent: 'older build' }, { sha: 'older build', parent: null, message: 'Build', files: old }];
     const phone = device(hub, 'phone');
     await hub.deliverAllButTheHeld();
@@ -905,6 +904,82 @@ describe('what somebody has changed in the corrected file by a commit of their o
     await lookUntilNothingIsDue(hub, [phone]);
     assertHolds({ 7: 'repair' });
     assert.deepStrictEqual(hub.prs.map((pr) => pr.state), ['open']);
+  });
+
+  it('keeps it open where there is no telling yet, for want of the rows to make the file of', async () => {
+    const { hub, phone, send, assertHolds } = await corrected();
+    hub.repair({ 7: 'repair' });
+    phone.hasRows = false;
+    await send(phone, '1', null);
+    assert.deepStrictEqual([hub.prs.map((pr) => pr.state), phone.status()], [['open'], 'pending']);
+    phone.hasRows = true;
+    await lookUntilNothingIsDue(hub, [phone]);
+    assertHolds({ 7: 'repair' });
+  });
+
+  for (const isListed of [false, true]) {
+    for (const [what, byHand] of [
+      ['was made in a correction taken back since', [{ 1: 'p1.' }]],
+      ['took that correction back itself', [{ 1: undefined }]],
+      ['has been taken back by hand as well', [{ 7: 'repair' }, { 7: undefined }]],
+    ]) {
+      it('leaves no PR open once every correction is taken back, where it ' + what + (isListed ? ', known here before' : ''), async () => {
+        const { hub, phone, send } = await corrected();
+        byHand.forEach(hub.repair);
+        if (isListed) {
+          await send(phone, '2', 'p2');
+          phone.type('2', null);
+        }
+        phone.type('1', null);
+        await lookUntilNothingIsDue(hub, [phone]);
+        assert.deepStrictEqual([hub.prs.map((pr) => pr.state), hub.files, phone.status()], [['closed'], null, 'idle']);
+      });
+    }
+  }
+
+  it('is not put in again once it has been taken back by hand', async () => {
+    const { hub, phone, send, assertHolds } = await corrected();
+    hub.repair({ 7: 'repair' });
+    hub.lose = (what) => (what === 'phone getFileSha file' ? 'on its way' : null);
+    await send(phone, '2', 'p2');
+    assert.strictEqual(phone.status(), 'pending');
+    hub.repair({ 7: undefined });
+    hub.lose = () => null;
+    await lookUntilNothingIsDue(hub, [phone]);
+    assertHolds({ 1: 'p1', 2: 'p2' });
+  });
+
+  for (const [what, act, left] of [
+    ['is not put in again where it is taken back by hand', ({ hub }) => hub.repair({ 7: undefined }), [correctedFile({}), 'synced']],
+    ['opens no other PR where its own is closed', ({ hub }) => { hub.files = null; hub.prs[0].state = 'closed'; }, [null, 'idle']],
+  ]) {
+    it(what + ' while the file without any correction is on its way', async () => {
+      const all = await corrected(), { hub, phone, arrive, send } = all;
+      hub.repair({ 7: 'repair' });
+      hub.isHeld = (what) => what === 'phone putFile state';
+      await send(phone, '1', null);
+      act(all);
+      hub.isHeld = () => false;
+      await arrive();
+      await lookUntilNothingIsDue(hub, [phone]);
+      assert.deepStrictEqual([hub.files && hub.file(), phone.status(), hub.prs.length], [...left, 1]);
+    });
+  }
+
+  it('is not taken for the file a device was closed before it had sent', async () => {
+    const { hub, phone, arrive, send, open } = await corrected();
+    const laptop = await open('laptop');
+    hub.isHeld = (what) => what === 'phone putFile state answered';
+    await send(phone, '2', 'p2');
+    await phone.close();
+    hub.isHeld = () => false;
+    await arrive();
+    hub.repair({ 7: 'repair' });
+    const submitted = laptop.engine.finalize();
+    await arrive();
+    await submitted;
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'p2', 7: 'repair' }));
+    assert.deepStrictEqual([hub.files[STATE], hub.prs[0].draft], [undefined, false]);
   });
 
   it('is not carried into the PR of a branch made anew', async () => {
@@ -964,7 +1039,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
       ...(isSubmitted && { submit(dev) { dev.engine.finalize().catch(() => {}); } }),
       ...(isRepaired && { repair() {
         if (!hub.files) return;
-        const repair = { [pick(['7', '8'])]: 'repair ' + (typings += 1) };
+        const repair = { [pick(['7', '8'])]: random() < 0.3 ? undefined : 'repair ' + (typings += 1) };
         hub.repair(repair);
         Object.assign(repaired, repair);
       } }),
@@ -1018,6 +1093,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
         const { 7: seventh, 8: eighth, ...inFile } = Object.fromEntries(JSON.parse(hub.file()));
         assert.deepStrictEqual({ seed, 7: seventh, 8: eighth }, { seed, 7: undefined, 8: undefined, ...repaired });
         assert.deepStrictEqual({ seed, ...inFile }, { seed, ...inFile, ...kept });
+        assert.strictEqual(hub.prs[0].state, 'open', 'seed ' + seed);
         if (!isSubmitted) assert.deepStrictEqual({ seed, ...devices[0].edits() }, { seed, ...inFile });
       }
     });

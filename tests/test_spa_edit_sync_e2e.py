@@ -308,8 +308,6 @@ def _wire(pg, calls, review_status, sync_opts):
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"object": {"sha": "sync1"}}))
 
     pg.route("**/api.github.com/repos/**/git/ref/heads/sync/**", sync_branch_head)
-    newest_commit = {"sha": "theirs", "files": [{"filename": TRANSCRIPT_PATH, "status": "modified"}]}
-    pg.route("**/api.github.com/repos/**/commits/sync**", _record(calls, 200, newest_commit))
 
     def state_history(route):
         commits = [{"sha": sha} for sha in sync_opts.get("state_commits", [])]
@@ -752,7 +750,12 @@ def test_finalize_deletes_state_and_marks_ready(server, browser):
         browser,
         calls,
         REVIEW_STATUS_UNASSIGNED,
-        {"get_mode": "doc", "doc_entries": entries, "doc_sha": "shaR1"},
+        {
+            "get_mode": "doc",
+            "doc_entries": entries,
+            "doc_sha": "shaR1",
+            "file_commits": [{"sha": "theirs", "parent": "built", "message": f"sync: {TALK_ID} edits"}],
+        },
     )
     # Seed an attached DRAFT sync PR + a matching local edit + matching remote
     # doc, all of which survive the reload. Nothing is dirty on open, so

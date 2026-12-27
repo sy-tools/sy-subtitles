@@ -381,17 +381,6 @@ function getBranchHeadSha(api, token, branch, fetchImpl) {
     .then(function (r) { return r.object.sha; });
 }
 
-// The newest commit of a branch and the file it wrote, null when it wrote none.
-// One file is asked for because putFile writes one a commit, while a merge of main
-// lists hundreds, a megabyte of them. Past the HTTP cache, like the branch's head above.
-function getLastCommit(api, token, branch, fetchImpl) {
-  return ghJson(api + '/commits/' + encodeURIComponent(branch) + '?per_page=1', token, BYPASS_HTTP_CACHE, fetchImpl)
-    .then(function (r) {
-      var file = r.files[0];
-      return { sha: r.sha, path: file && file.status !== 'removed' ? file.filename : null };
-    });
-}
-
 function createRef(api, token, branchName, sha, fetchImpl) {
   return ghJson(api + '/git/refs', token,
     { method: 'POST', body: { ref: 'refs/heads/' + branchName, sha: sha } }, fetchImpl);
@@ -760,7 +749,6 @@ if (typeof module !== 'undefined' && module.exports) {
     addAssignees: addAssignees,
     issueHasAssignee: issueHasAssignee,
     getBranchHeadSha: getBranchHeadSha,
-    getLastCommit: getLastCommit,
     createRef: createRef,
     getFileSha: getFileSha,
     getFileContent: getFileContent,

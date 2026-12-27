@@ -33,6 +33,11 @@ describe('a change made by hand in subtitles', () => {
     assert.strictEqual(mergedSrt([ONE, TWO, THREE], [ONE, corrected, THREE], [ONE, later, THREE]), srt(ONE, block(2100, 'Двоє', 2950), THREE));
   });
 
+  it('of several blocks in a row gives way in the one that is corrected, and there only', () => {
+    const corrected = block(2000, 'Двоє'), [one, two, three] = [ONE, TWO, THREE].map((b) => block(b.startMs + 50, b.text + '.', b.endMs + 50));
+    assert.strictEqual(mergedSrt([ONE, TWO, THREE], [ONE, corrected, THREE], [one, two, three]), srt(one, { ...two, text: 'Двоє' }, three));
+  });
+
   for (const [where, corrected] of [['before', block(2000, 'Двоє')], ['after', block(3000, 'Три!')], ['far from', block(1000, 'Раз')]]) {
     const made = [ONE, TWO, THREE].map((b) => (b.startMs === corrected.startMs ? corrected : b));
 
@@ -58,6 +63,7 @@ describe('a change made by hand in subtitles', () => {
     ['no number', written.replace('1\n', ''), written],
     ['an empty line in its text', written.replace('Два', 'Два\n\nі ще'), written.replace('Два', 'Два\n\nі ще')],
     ['no text', '1\n' + time + '\n\n', '1\n' + time + '\n\n\n'],
+    ['an arrow in its text', written.replace('Два', 'Два --> три'), written.replace('Два', 'Два --> три')],
     ['the line ends of Windows', written.replace('Два', 'Двоє').replace(/\n/g, '\r\n'), written.replace('Два', 'Двоє')],
   ]) {
     it('keeps a block written with ' + mistake, () => {
@@ -66,6 +72,12 @@ describe('a change made by hand in subtitles', () => {
         srt(ONE) + kept.replace('1\n', '2\n') + srt(corrected).replace('1\n', '3\n'));
     });
   }
+
+  it('keeps a text that is a number, with the number of the block after it left out', () => {
+    const added = block(1950, '108', 1990), corrected = block(3000, 'Три!');
+    assert.strictEqual(mergeByHand('srt', srt(ONE, TWO, THREE), srt(ONE, TWO, corrected), srt(ONE, added) + written.replace('1\n', '') + srt(THREE)),
+      srt(ONE, added, TWO, corrected));
+  });
 
   it('is not made twice where the page has it already', () => {
     const added = block(2920, 'І', 2980), corrected = block(2000, 'Двоє');
@@ -114,10 +126,27 @@ describe('a change made by hand in a transcript', () => {
       HEAD + 'Інше речення. Друге, речення. Третє.\n');
   });
 
+  it('gives way in the whole of a sentence with a full stop inside', () => {
+    assert.strictEqual(merged('Йому 3.5 роки. Далі.', 'Їй 3.5 роки. Далі.', 'Йому 3.5 років. Далі!'), HEAD + 'Їй 3.5 роки. Далі!\n');
+  });
+
   it('keeps the sentences it adds on both sides of the one that is corrected', () => {
     assert.strictEqual(merged('Один. Два. Три.', 'Один. Двоє. Три.', 'Один. Півтора. Два. Два з половиною. Три.'),
       HEAD + 'Один. Півтора. Двоє. Два з половиною. Три.\n');
   });
+
+  for (const [what, corrected, byHand, both] of [
+    ['a remark after the sentence that is corrected', 'Один. Двоє.', 'Один. Два. [сміх]', 'Один. Двоє. [сміх]'],
+    ['a sentence put in before the first one, which is corrected', 'Раз. Два.', 'Нуль. Один. Два.', 'Нуль. Раз. Два.'],
+    ['a sentence taken away after the one that is corrected', 'Раз. Два.', 'Один.', 'Раз.'],
+    ['a paragraph split after the sentence that is corrected', 'Раз. Два.', 'Один.\n\nДва.', 'Раз.\n\nДва.'],
+    ['two paragraphs joined after the sentence that is corrected', 'Один. Двоє.', 'Один. Два. Три.', 'Один. Двоє. Три.'],
+  ]) {
+    it('keeps ' + what, () => {
+      const next = byHand.endsWith('Три.') ? '' : '\n\nТри.';
+      assert.strictEqual(merged('Один. Два.\n\nТри.', corrected + '\n\nТри.', byHand + next), HEAD + both + next + '\n');
+    });
+  }
 
   it('keeps paragraphs joined, split and taken away', () => {
     const before = 'Один.\n\nДва.\n\nТри.\n\nЧотири. Пʼять.\n\nШість.\n\nСім.';
@@ -127,7 +156,18 @@ describe('a change made by hand in a transcript', () => {
 
   it('brings back no more of what it takes away than the sentence that is corrected', () => {
     assert.strictEqual(merged('Один.\n\nДва. Три. Чотири.\n\nПʼять.', 'Один.\n\nДва. Три! Чотири.\n\nПʼять.', 'Один.\n\nПʼять.'),
-      HEAD + 'Один.\n\nТри! Пʼять.\n');
+      HEAD + 'Один. Три!\n\nПʼять.\n');
+  });
+
+  it('is the whole of it where nothing is corrected, and nothing where nothing is changed by hand', () => {
+    let state = 1;
+    const random = (n) => { state = (state * 48271) % 0x7fffffff; return state % n; };
+    const text = () => Array.from({ length: random(9) }, () => ['Один.', 'Два?', 'Три', ' ', '\n', '\n\n', '…', ''][random(8)]).join('');
+    for (let round = 0; round < 20000; round++) {
+      const before = text(), other = text(), rounds = JSON.stringify([before, other]);
+      assert.strictEqual(mergeByHand('transcript', before, before, other), other, rounds);
+      assert.strictEqual(mergeByHand('transcript', before, other, before), other, rounds);
+    }
   });
 
   it('stays in the header', () => {

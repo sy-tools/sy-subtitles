@@ -452,7 +452,7 @@ function ghStub(over) {
         let at = over.commits[ref][path];
         if (typeof at === 'function') at = at();
         if (at instanceof Error) throw at;
-        return typeof at === 'string' ? { content: at, sha: 'blob_' + ref } : null;
+        return typeof at === 'string' ? { content: at, sha: 'blob_' + ref } : at || null;
       }
       if (branchGone) return null;                 // 404 on a missing branch -> null
       if ('remote' in over) {
@@ -513,10 +513,6 @@ function ghStub(over) {
     findOpenPrByHead: async (api, token, owner, branch) => {
       record('findOpenPrByHead', [owner, branch]);
       return over.existingPr || null;
-    },
-    getLastCommit: async (api, token, branch) => {
-      record('getLastCommit', [branch]);
-      return over.lastCommit || { sha: 'theirs', path: null };
     },
     getFileVersions: async (api, token, path, ref, count) => {
       record('getFileVersions', [path, ref]);
@@ -2790,7 +2786,7 @@ describe('engine: what others have committed to the corrected file', () => {
 
   it('goes in one change after another, the oldest first, and none that the page has made', async () => {
     const { content } = await putOver([
-      { sha: 'c4', parent: 'c3', message: 'Repair' }, { sha: 'c3', parent: 'c2', message: OWN },
+      { sha: 'c4', parent: 'c3', message: 'Revert "' + OWN + '"' }, { sha: 'c3', parent: 'c2', message: OWN },
       { sha: 'c2', parent: 'c1', message: 'Sync subtitles and transcript edits [skip ci]' }, { sha: 'c1', parent: 'built', message: OWN },
     ], at('c1', 'c2', 'c3', 'c4'));
     assert.strictEqual(content, '(c3 (c1 made c2) c4)');
@@ -2856,6 +2852,11 @@ describe('engine: a push that stopped halfway', () => {
     return made;
   }
   const SENT = { madeFrom: 'sha_remote1' };
+  const BY_HAND = { sha: 'repair', parent: 'theirs', message: 'Repair' };
+  // The last corrected file a page has sent, and the state file that stood beside it.
+  const sentWith = (state, ...since) => ({
+    fileCommits: [...since, { sha: 'theirs', parent: 'built', message: 'sync: ' + TALK + ' edits' }], commits: { theirs: { [STATE]: state } },
+  });
   const type = ({ engine, storage }, idx, text) => { localEdit(storage, idx, text); engine.notifyEdit(); };
   const isSubmission = (c) => ['deleteFile', 'markPullReady'].includes(c[0]);
   const anotherTab = ({ storage }) => makeEngine({ branchGone: true }, {}, Object.assign({}, wired, { storage }));
@@ -3055,6 +3056,27 @@ describe('engine: a push that stopped halfway', () => {
     assert.deepStrictEqual([pullsOf(gh), putsOf(gh)], [1, [FILE]]);
   });
 
+  it('and where the page that was left has sent the file since', async () => {
+    const { engine, gh, storage, timers } = reopened(NO_PR);
+    await engine.attach();
+    storage.setItem(syncBaseKey(TALK), JSON.stringify({ ...JSON.parse(storage.getItem(syncBaseKey(TALK))), ...SENT }));
+    await engine.pull(true);
+    assert.strictEqual(pullsOf(gh), 0);
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual([pullsOf(gh), putsOf(gh), engine.getInfo().status], [1, [], 'synced']);
+  });
+
+  it('and the next time it is looked at, where it could not ask about the PR as it was opened', async () => {
+    const { engine, gh, timers } = reopened({ ...SENT, ...NO_PR });
+    atTheNext('findOpenPrByHead', gh, () => { throw LOST; });
+    await engine.attach();
+    await engine.pull(true);
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual([pullsOf(gh), putsOf(gh), engine.getInfo().status], [1, [], 'synced']);
+  });
+
   for (const [name, how] of [
     ['another device wrote the state file', { client: 'other' }],
     ['the state file is gone', { over: { remote: null } }],
@@ -3251,16 +3273,17 @@ describe('engine: a push that stopped halfway', () => {
 
   for (const [name, how, put] of [
     ['one sent here', SENT, []],
-    ['one the other device sent', { client: 'other', over: { lastCommit: { sha: 'theirs', path: FILE } } }, []],
-    ['one the other device did not send', { client: 'other', over: { lastCommit: { sha: 'theirs', path: STATE } } }, [FILE]],
+    ['one the other device sent', { client: 'other', over: sentWith(OURS, BY_HAND) }, []],
+    ['one the other device did not send', { client: 'other', over: sentWith(remoteDoc({}, 1, 'an older state file'), BY_HAND) }, [FILE]],
+    ['the first of a branch, not sent by the device that made it', { client: 'other', over: { fileCommits: [BY_HAND] } }, [FILE]],
     ['one sent here that got in ahead of it',
-      { client: 'other', fileCommit: 'ours', over: { lastCommit: { sha: 'ours', path: null } } }, [FILE]],
+      { client: 'other', fileCommit: 'theirs', over: sentWith(OURS) }, [FILE]],
   ]) {
     it('before the PR is submitted, ' + name + (put.length ? ' is sent' : ' is not sent again'), async () => {
       const { engine, gh } = reopened(how);
       await engine.finalize();
       assert.deepStrictEqual(putsOf(gh), put);
-      assert.strictEqual(gh.calls.some((c) => c[0] === 'getLastCommit'), how !== SENT);
+      assert.strictEqual(gh.calls.some((c) => c[0] === 'getFileCommits'), how !== SENT);
       assert.strictEqual(engine.getInfo().status, 'ready');
     });
   }
@@ -3275,14 +3298,14 @@ describe('engine: a push that stopped halfway', () => {
 
   it('nor is it submitted while that cannot be told', async () => {
     const { engine, gh } = reopened({ client: 'other' });
-    atTheNext('getLastCommit', gh, () => { throw new Error('Bad Gateway'); });
+    atTheNext('getFileCommits', gh, () => { throw new Error('Bad Gateway'); });
     await assert.rejects(engine.finalize(), /Bad Gateway/);
     assert.deepStrictEqual(gh.calls.filter(isSubmission), []);
   });
 
   it('a file made from the state file before the newest is not the one that is to go', async () => {
     let remote = OURS;
-    const { engine, gh } = reopened({ over: { remote: () => remote, lastCommit: { sha: 'commit1', path: FILE } } });
+    const { engine, gh } = reopened({ over: { remote: () => remote, fileCommits: [{ sha: 'commit1', parent: 'built', message: 'sync: ' + TALK + ' edits' }] } });
     atTheNext('putFile', gh, () => { remote = remoteDoc({ 1: 'x', 2: 'y' }, 2, 'sha_remote2'); return engine.pull(true); });
     await engine.finalize();
     assert.deepStrictEqual(putsOf(gh), [FILE, FILE]);
@@ -3315,7 +3338,7 @@ describe('engine: a push that stopped halfway', () => {
   it('a correction typed while that is being asked goes before the PR is submitted too', async () => {
     const made = reopened({ client: 'other' });
     const { engine, gh } = made;
-    atTheNext('getLastCommit', gh, () => type(made, 2, 'y'));
+    atTheNext('getFileCommits', gh, () => type(made, 2, 'y'));
     await engine.finalize();
     const order = gh.calls.filter((c) => ['putFile', 'deleteFile', 'markPullReady'].includes(c[0])).map((c) => c[1]);
     assert.deepStrictEqual(order, [STATE, FILE, STATE, 'PR_n77']);

@@ -954,8 +954,9 @@ What is committed to that file on the sync branch itself, by a person, by the
 sync workflow or by a merge of `main`, is not in what the page read either. So
 every push puts it in (`readByHand` in `site/js/edit_sync.js`,
 `site/js/file_merge.js`). The page knows its own commits by their message; the
-others that `main` does not have are the ones to keep. A block or a sentence
-that both have changed stays as the page has it.
+others that `main` does not have are the ones to keep. A sentence, or a block's
+time or text, that both have changed stays as the page has it. A PR whose
+corrections have all been taken back is closed only if nothing else is in it.
 
 ### Burned videos in the preview
 

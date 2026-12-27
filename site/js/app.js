@@ -6284,7 +6284,6 @@ function ensureEditSync() {
       getFileCommits: getFileCommits,
       getFileSha: getFileSha,
       getBranchHeadSha: getBranchHeadSha,
-      getLastCommit: getLastCommit,
       createRef: createRef,
       putFile: putFile,
       deleteFile: deleteFile,

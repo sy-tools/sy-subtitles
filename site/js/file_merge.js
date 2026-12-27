@@ -15,7 +15,7 @@
       var step = isOneForOne ? 1 : isTakenAway ? unit : i - b;
       while (b < i || o < at) {
         var next = isOneForOne ? o + 1 : at;
-        changes.push({ from: b, to: b + step, items: other.slice(o, next) });
+        changes.push({ from: b, to: Math.min(b + step, i), items: other.slice(o, next) });
         b += step;
         o = next;
       }
@@ -52,7 +52,7 @@
   // A block's time and its text, each to itself: one is changed without the other. Both as they stand in the
   // file: parseSRT passes over a block with a mistake in it, and here that would take the block away.
   function linesOfSrt(text) {
-    return text.replace(/\r/g, '').split(/(?:^|\n)\s*(?:\d+[ \t]*\n)?([^\n]*-->[^\n]*)/).slice(1)
+    return text.replace(/\r/g, '').split(/(?:^|\n)\s*(?:\d+[ \t]*\n)?(\d[^\n]*-->[^\n]*)/).slice(1)
       .map(function (line) { return line.trim(); });
   }
 
@@ -61,15 +61,17 @@
   }
 
   // By sentence: a paragraph can hold dozens of them, and a repair would go with any other correction in it.
+  // The space after one is no part of it: a remark can be put in there, or the end of the paragraph.
   function sentencesOf(text) {
-    return text.match(/[^\n]*?(?:[.!?…]+[»”"')\]]*(?:\s+|$)|\n+|$)/g).filter(Boolean);
+    return text.match(/\s+|[^\n]*?(?:[.!?…]+[»”"')\]]*(?=\s|$)|(?=\n|$))/g).filter(Boolean);
   }
 
   // `before` and `after` are the file on both sides of a commit made by hand, `made` the one this page has
-  // made. Where both have changed the same place, the page's stays: it is what the translator sees.
+  // made. Where both have changed the same words, the page's stay: they are what the translator sees. Where
+  // both have added some at one place, both stay: a doubling can be seen, a loss cannot.
   function mergeByHand(fileKind, before, made, after) {
     if (fileKind === 'srt') return srtOfLines(mergeLists(linesOfSrt(before), linesOfSrt(made), linesOfSrt(after), 2));
-    return mergeLists(sentencesOf(before), sentencesOf(made), sentencesOf(after), 1).join('');
+    return mergeLists(sentencesOf(before), sentencesOf(made), sentencesOf(after), 2).join('');
   }
 
   if (isNode) module.exports = { mergeByHand: mergeByHand };
