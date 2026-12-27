@@ -507,7 +507,7 @@ function createSyncEngine(opts) {
 
   function info() {
     return { status: status, prUrl: meta.prUrl, prNumber: meta.prNumber, nodeId: meta.nodeId,
-      prDraft: meta.prDraft, branch: branch, dirty: dirty, isToSend: isToSend(), error: lastError };
+      prDraft: meta.prDraft, branch: branch, dirty: dirty, error: lastError };
   }
   function setStatus(s, err) { status = s; lastError = err || null; onStatus(s, info()); }
   function saveMeta() {
@@ -1421,6 +1421,7 @@ function createSyncEngine(opts) {
     finalize: finalize,
     destroy: destroy,
     getInfo: info,
+    isToSend: isToSend,
   };
 }
 

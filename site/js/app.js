@@ -6367,10 +6367,9 @@ function leaveEditSync() {
 }
 
 function endSyncIfSent(engine) {
-  var inf = engine.getInfo();
-  if (canMakeFile(engine) && inf.isToSend) return false;
+  if (canMakeFile(engine) && engine.isToSend()) return false;
   engine.destroy();
-  delete editSyncs[inf.branch];
+  delete editSyncs[engine.getInfo().branch];
   return true;
 }
 

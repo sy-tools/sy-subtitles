@@ -2045,7 +2045,7 @@ def test_a_file_the_last_visit_did_not_send_goes_out_by_itself(server, browser, 
     _open_review(pg, server)
     pg.wait_for_function("() => window.editSync && window.editSync.getInfo().status === 'pending'", timeout=5000)
     pg.evaluate(push)
-    pg.wait_for_function("() => Object.values(editSyncs).every((engine) => !engine.getInfo().isToSend)")
+    pg.wait_for_function("() => Object.values(editSyncs).every((engine) => !engine.isToSend())")
     assert _committed(calls, TRANSCRIPT_PATH) == [SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка.")]
     assert _review_sync_puts(calls) == []
     ctx.close()
@@ -2566,7 +2566,7 @@ def test_a_view_left_before_it_was_read_sends_nothing(server, browser):
     _seed_once(pg, {REVIEW_KEY: review_entry({"0": "Перший абзац, правка."})})
     _hold(pg, "**/transcript_uk.txt")
     pg.goto(f"{server}{SPA_URL}#/review/{TALK_ID}")
-    pg.wait_for_function("() => editSync && editSync.getInfo().isToSend")
+    pg.wait_for_function("() => editSync && editSync.isToSend()")
     pg.evaluate("() => { window._left = editSync; location.hash = '#/'; }")
     pg.wait_for_function("() => !editSync")
     assert pg.evaluate("Object.keys(editSyncs)") == []
@@ -2625,6 +2625,8 @@ def test_the_sync_of_a_view_left_does_not_show_in_the_next(server, browser):
         release()
     pg.wait_for_function("() => Object.keys(editSyncs).length === 1")
     assert "Другий абзац, звідти." in _committed(calls, TRANSCRIPT_PATH)[-1]
+    # What came from elsewhere is drawn in the next frame, and all these answers can fit into one.
+    pg.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))")
     expect(pg.locator("#sync-chip")).to_be_hidden()
     expect(pg.locator("#drawn-once")).to_have_count(1)
     ctx.close()
