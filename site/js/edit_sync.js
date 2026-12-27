@@ -784,19 +784,22 @@ function createSyncEngine(opts) {
     saveMeta();
   }
 
-  // What others have changed in the corrected file by commits of their own, the oldest first. Not by those
-  // main has: they are in the rows our file is made of, and a correction may well take back some of them.
+  // What others have changed in the corrected file, the oldest first. The first is the version the branch has
+  // from main, with its `sha`: the page may have read an older one, or a newer. The rest they have committed
+  // to the branch themselves.
   // Kept together with the sha of the version it is about: one written since stops our push (409).
   function readByHand() {
     return Promise.all([branch, baseBranch].map(function (name) {
       return gh.getFileCommits(api, token, filePath, name, fetchImpl);
     })).then(function (commits) {
       var onBranch = commits[0], ofMain = commits[1].map(function (c) { return c.sha; });
-      var byHand = changesOfOthers(onBranch.filter(function (c) { return ofMain.indexOf(c.sha) === -1; }));
-      var sha = onBranch.length ? gh.getFileSha(api, token, filePath, onBranch[0].sha, fetchImpl) : null;
-      return Promise.resolve(sha).then(function (newest) {
+      function isOfMain(c) { return ofMain.indexOf(c.sha) !== -1; }
+      var newestOfMain = onBranch.filter(isOfMain)[0];
+      var byHand = changesOfOthers(onBranch.filter(function (c) { return !isOfMain(c); }));
+      return Promise.all([onBranch[0], newestOfMain].map(function (c) { return c ? readFileAt(c.sha) : null; })).then(function (files) {
+        if (files[1]) byHand.unshift({ after: newestOfMain.sha, sha: files[1].sha });
         meta.byHand = byHand;
-        meta.fileShas[filePath] = newest;
+        meta.fileShas[filePath] = files[0] && files[0].sha;
         saveMeta();
       });
     });
@@ -826,7 +829,7 @@ function createSyncEngine(opts) {
 
   function readFile(ref) {
     return gh.getFileContent(api, token, filePath, ref, fetchImpl).then(function (file) {
-      return file && (sanitize ? sanitize(file.content) : file.content);
+      return file && { sha: file.sha, content: sanitize ? sanitize(file.content) : file.content };
     });
   }
 
@@ -836,26 +839,30 @@ function createSyncEngine(opts) {
     return (buildFiles() || []).filter(function (f) {
       return !filePath || f.path === filePath;
     }).map(function (f) {
-      return sanitize ? { path: f.path, content: sanitize(f.content) } : f;
+      return sanitize ? Object.assign({}, f, { content: sanitize(f.content), asRead: sanitize(f.asRead || '') }) : f;
     });
   }
 
-  function withChanges(content, changes) {
+  // Our file is made of the version `asRead`, whose sha is `sha`.
+  function withChanges(file, changes) {
     return changes.reduce(function (made, change) {
-      return Promise.all([readFileAt(change.before), made, readFileAt(change.after)]).then(function (files) {
-        return files[0] && files[2] ? mergeFile(files[0], files[1], files[2]) : files[1];
+      if (change.sha && change.sha === file.sha) return made;
+      var before = change.before ? readFileAt(change.before) : { content: file.asRead };
+      return Promise.all([before, made, readFileAt(change.after)]).then(function (files) {
+        var isThere = files[0] && files[0].content && files[2];
+        return isThere ? mergeFile(files[0].content, files[1], files[2].content) : files[1];
       });
-    }, Promise.resolve(content));
+    }, Promise.resolve(file.content));
   }
 
   // Would the PR hold anything without our edits? A change made by hand may have been taken back by hand
   // too, have been made in an edit that is taken back now, or have come from main.
   function holdsMoreThanEdits() {
-    if (!meta.byHand.length) return Promise.resolve(false);
-    var file = filesToSend()[0];
+    var ofMain = meta.byHand.filter(function (change) { return !change.before; }), file = filesToSend()[0];
+    if (ofMain.length === meta.byHand.length) return Promise.resolve(false);
     if (!file) return Promise.resolve(true);
-    return Promise.all([withChanges(file.content, meta.byHand), readFile(baseBranch)]).then(function (files) {
-      return files[0] !== file.content && files[0] !== files[1];
+    return Promise.all([withChanges(file, meta.byHand), withChanges(file, ofMain), readFile(baseBranch)]).then(function (made) {
+      return made[0] !== made[1] && made[0] !== (made[2] && made[2].content);
     });
   }
 
@@ -1050,7 +1057,7 @@ function createSyncEngine(opts) {
           function put() {
             var sha = meta.fileShas[file.path], byHand = meta.byHand;
             tries += 1;
-            return withChanges(file.content, byHand).then(function (content) {
+            return withChanges(file, byHand).then(function (content) {
               return gh.putFile(api, token, {
                 path: file.path, branch: branch,
                 message: FILE_MESSAGE,
@@ -1413,8 +1420,8 @@ function createSyncEngine(opts) {
         });
       });
     }
-    return readFile(pr.mergeCommitSha).then(function (content) {
-      var merged = textsOf(content);
+    return readFile(pr.mergeCommitSha).then(function (file) {
+      var merged = textsOf(file);
       var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
       return Promise.all(isAll ? [[], null] : [filesSentTo(pr, unfiled), lastStateOf(pr)]).then(function (read) {
         return { merged: merged, sent: read[0], lastState: read[1], prNumber: pr.number, isOfMerged: true };
@@ -1430,8 +1437,8 @@ function createSyncEngine(opts) {
     });
   }
 
-  function textsOf(content) {
-    try { return parseFile(content); } catch (e) { return null; }
+  function textsOf(file) {
+    try { return parseFile(file.content); } catch (e) { return null; }
   }
 
   // The last file the page has sent to this PR's branch, as it is and without what others had changed in it before:
@@ -1451,8 +1458,15 @@ function createSyncEngine(opts) {
         return withChanges(read[0], undone).then(function (made) {
           return [read[0], made].map(function (content) { return withEmptied(textsOf(content), edits); });
         });
-      });
-    });
+        return Promise.all([readFileAt(c.sha), gh.getFileContent(api, token, path, c.sha, fetchImpl)]).then(function (read) {
+          if (!read[0]) return [];
+          var edits = read[1] ? editsOf(parseRemote(read[1]).entries) : {};
+          return withChanges(read[0], undone).then(function (made) {
+            return [read[0], { content: made }].map(function (file) { return withEmptied(textsOf(file), edits); });
+          });
+        });
+      }));
+    }).then(function (files) { return [].concat.apply([], files); });
   }
 
   // A text that was emptied is not in the file, and all that follow it stand there under a lower index.

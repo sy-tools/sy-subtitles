@@ -496,13 +496,12 @@ def test_a_screen_left_before_github_answers_is_not_opened_again(server, page, g
 
 
 def _file_to_send(pg):
-    return pg.evaluate("() => canMakeFile(editSync) ? editSync.makeFile() : null")
+    return pg.evaluate("() => editSync.makeFile ? editSync.makeFile().content : null")
 
 
 def test_no_edit_is_sent_or_retired_on_a_list_github_has_not_confirmed(server, page, github):  # noqa: F811
-    # The engine commits the whole file as the page read it, and an edit is
-    # retired once that file says the same: an old file would undo what others
-    # have merged since, or take an edit back to its wording for a landed one.
+    # An edit is retired once the file says the same: an old file would take
+    # an edit back to its wording for a landed one.
     sign_in_as_writer(page)
     _first_visit(page, server)
     _keep_edit(page, "Перший субтитр")
@@ -593,52 +592,6 @@ def test_an_old_file_that_comes_late_does_not_replace_the_new_one(server, page, 
     page.evaluate("() => _oldFileRead")
 
     assert _subtitle(page) == "Оновлений субтитр"
-
-
-def _wait_for_review(pg):
-    pg.wait_for_function("() => reviewState.rightParsed")
-
-
-@pytest.mark.parametrize(
-    ("address", "wait_for_it", "path"),
-    [
-        pytest.param(PREVIEW, _wait_for_preview, SRT, id="preview"),
-        pytest.param(REVIEW, _wait_for_review, f"talks/{TALK}/transcript_uk.txt", id="review"),
-    ],
-)
-def test_a_refresh_leaves_no_old_file_to_send(server, page, github, address, wait_for_it, path):  # noqa: F811
-    sign_in_as_writer(page)
-    page.goto(f"{server}/index.html{address}")
-    wait_for_it(page)
-    page.wait_for_function("() => editSync")
-    assert _file_to_send(page)
-    github.change(path)
-    page.route(f"**/{NOW}/{path}*", lambda route: None)
-
-    with page.expect_request(f"**/{NOW}/{path}*"):
-        page.evaluate("() => { SPA.refreshManifest(); }")
-
-    assert _file_to_send(page) is None
-
-
-def test_an_old_file_that_comes_after_the_new_list_is_not_sent(server, page, github):  # noqa: F811
-    path = f"talks/{TALK}/transcript_uk.txt"
-    sign_in_as_writer(page)
-    late = []
-    page.route(f"**/{THEN}/{path}*", lambda route: late.append(route))
-    with page.expect_request(f"**/{THEN}/{path}*"):
-        page.goto(f"{server}/index.html{REVIEW}")
-    github.change(path)
-    # The list is here, and the refresh goes on to the statuses.
-    page.route("**/raw.githubusercontent.com/**/review-status.json*", lambda route: None)
-    page.evaluate("() => { SPA.refreshManifest(); }")
-    page.wait_for_function("(now) => manifest.commitSha === now", arg=NOW)
-
-    late[0].fulfill(content_type="text/plain", body=f"Talk Language: English\n\nAs of {THEN}.\n")
-
-    _wait_for_review(page)
-    page.wait_for_function("() => editSync")
-    assert _file_to_send(page) is None
 
 
 def test_a_refresh_moves_the_preview_to_the_new_file_before_an_edit(server, page, github):  # noqa: F811

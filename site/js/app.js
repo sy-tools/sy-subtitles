@@ -563,8 +563,6 @@ function anyManifest() {
 // than `manifest`, which is all isOnKeptList() looks at.
 function useManifest(m) {
   manifest = m;
-  // A file others have changed since its view was left is not sent any more.
-  eachEditSync(function(engine) { if (engine !== editSync) endSyncIfSent(engine); });
   var at = talkHashTarget(location.hash.slice(1) || '/');
   var isShown = at && at.view === 'preview' && previewState
     && previewState.talkId === at.talkId && previewState.videoSlug === at.videoSlug;
@@ -6265,8 +6263,8 @@ function ensureEditSync() {
     return;
   }
   if (!talkId) { leaveEditSync(); return; }
-  // The engine sends the whole file as this page read it (keepRowsForSync): an
-  // old one would undo what others have changed since. useManifest comes back.
+  // What is done to the text waits for today's file (onTodaysFile), and so does
+  // what sends it. useManifest comes back.
   if (isOnKeptList()) return;
   // Navigated to a different talk: leave the old talk's engine now; the new
   // view re-keys when its state is ready.
@@ -6297,7 +6295,6 @@ function ensureEditSync() {
       getFileContent: getFileContent,
       getFileVersions: getFileVersions,
       getFileCommits: getFileCommits,
-      getFileSha: getFileSha,
       getBranchHeadSha: getBranchHeadSha,
       createRef: createRef,
       putFile: putFile,
@@ -6312,7 +6309,7 @@ function ensureEditSync() {
     },
     isOffline: isOfflineError,
     buildFiles: function() {
-      return canMakeFile(engine) ? [{ path: tgt.filePath, content: engine.makeFile() }] : [];
+      return engine.makeFile ? [Object.assign({ path: tgt.filePath }, engine.makeFile())] : [];
     },
     filePath: tgt.filePath,
     editsKey: tgt.editsKey,
@@ -6328,7 +6325,6 @@ function ensureEditSync() {
   });
   engine.talkId = talkId;
   engine.target = tgt.slug;
-  engine.shaIn = tgt.shaIn;
   editSync = editSyncs[branch] = engine;
   keepRowsForSync();
   engine.attach();
@@ -6361,17 +6357,13 @@ function keepRowsForSync() {
   // On the legacy store the review's edits are still by row, not by block.
   var rowsKey = isSrt && isReview && reviewState._legacyEdits ? reviewStorageKey() : null;
   var rowToBlock = reviewState.rowToBlock;
-  editSync.rowsSha = tgt.shaIn(isReview ? reviewState.talk : previewState.talk);
+  var sha = tgt.shaIn(isReview ? reviewState.talk : previewState.talk);
+  var fileWith = isSrt ? applyEditsToSrt : editedTranscript;
   editSync.makeFile = function() {
     var stored = readJson(localStorage, rowsKey || tgt.editsKey) || {};
-    if (!isSrt) return editedTranscript(rows, stored.edits || {});
-    return applyEditsToSrt(rows, rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : coerceEditMap(stored));
+    var edits = rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : isSrt ? coerceEditMap(stored) : stored.edits || {};
+    return { content: fileWith(rows, edits), asRead: fileWith(rows, {}), sha: sha };
   };
-}
-
-// Not of the rows of a file others have changed since: it would undo what they did.
-function canMakeFile(engine) {
-  return !!engine.makeFile && engine.rowsSha === engine.shaIn(talkInManifest(engine.talkId));
 }
 
 // What is unsent as a view is left goes out at once, and its engine ends with the last of it. One
@@ -6384,7 +6376,7 @@ function leaveEditSync() {
 }
 
 function endSyncIfSent(engine) {
-  if (canMakeFile(engine) && engine.isToSend()) return false;
+  if (engine.makeFile && engine.isToSend()) return false;
   engine.destroy();
   delete editSyncs[engine.getInfo().branch];
   return true;

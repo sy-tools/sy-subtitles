@@ -92,15 +92,18 @@ SAMPLE_UK = "Мова промови: англійська\n\nПерший аб�
 # rightParas[0] == "Перший абзац." after the header line is stripped.
 PARA0 = "Перший абзац."
 
+# A corrected file as the page reads it, and as it is once others have changed it.
+READ_BLOB, CHANGED_BLOB = "blob1", "blob2"
+
 MOCK_TREE = {
     "sha": "test123",
     "tree": [
-        {"path": f"talks/{TALK_ID}/{VIDEO_SLUG}/final/uk.srt", "type": "blob"},
+        {"path": f"talks/{TALK_ID}/{VIDEO_SLUG}/final/uk.srt", "type": "blob", "sha": READ_BLOB},
         {"path": f"talks/{TALK_ID}/{VIDEO_SLUG}/source/en.srt", "type": "blob"},
         {"path": f"talks/{TALK_ID}/meta.yaml", "type": "blob"},
         {"path": f"talks/{TALK_ID}/review_report.md", "type": "blob"},
         {"path": f"talks/{TALK_ID}/transcript_en.txt", "type": "blob"},
-        {"path": f"talks/{TALK_ID}/transcript_uk.txt", "type": "blob"},
+        {"path": f"talks/{TALK_ID}/transcript_uk.txt", "type": "blob", "sha": READ_BLOB},
     ],
 }
 
@@ -232,10 +235,12 @@ def _wire(pg, calls, review_status, sync_opts):
       prs_by_head:       every PR ever opened from the sync branch, newest first
       state_commits:     the commits that touched the state file, newest first
       file_commits:      those of the sync branch that touched the corrected file, newest first
+      main_file_commits: those of main
       pr_file_commits:   those of the merged PR, whose branch is gone
       files_at_commit:   {sha: {repo path: text}} — what the Contents API answers for
                          ?ref=<sha>; a path the commit lacks is a 404, and an int in
-                         place of the text is the HTTP status of a failed read
+                         place of the text is the HTTP status of a failed read. Any
+                         other commit has the corrected file as the page reads it
 
     and the markers issue endpoint:
       stale_issue_bodies: a list the test may append to at any time; each single-issue
@@ -318,7 +323,7 @@ def _wire(pg, calls, review_status, sync_opts):
 
     def file_history(route):
         ref = re.search(r"[?&]sha=([^&]+)", route.request.url)[1]
-        kind = {"main": None, PR_HEAD: "pr_file_commits"}.get(ref, "file_commits")
+        kind = {"main": "main_file_commits", PR_HEAD: "pr_file_commits"}.get(ref, "file_commits")
         commits = [*sync_opts.get(kind, []), {"sha": "built", "parent": "root", "message": "Build"}]
         body = [
             {"sha": c["sha"], "commit": {"message": c["message"]}, "parents": [{"sha": c["parent"]}]} for c in commits
@@ -435,9 +440,10 @@ def _wire(pg, calls, review_status, sync_opts):
     def is_answered_from_a_commit(route):
         path, _, ref = route.request.url.split("/contents/", 1)[1].partition("?ref=")
         at_commit = sync_opts.get("files_at_commit", {}).get(ref)
-        if at_commit is None:
+        if at_commit is None and path.startswith(".review-sync/"):
             return False
-        text = at_commit.get(path, 404)
+        unchanged = {path: SAMPLE_UK_SRT if path.endswith(".srt") else SAMPLE_UK}
+        text = (unchanged if at_commit is None else at_commit).get(path, 404)
         if isinstance(text, int):
             route.fulfill(status=text, content_type="application/json", body=json.dumps({"message": "failed"}))
             return True
@@ -445,15 +451,14 @@ def _wire(pg, calls, review_status, sync_opts):
         route.fulfill(
             status=200,
             content_type="application/json",
-            body=json.dumps({"content": content, "sha": "blobAtCommit"}),
+            body=json.dumps({"content": content, "sha": READ_BLOB if at_commit is None else CHANGED_BLOB}),
         )
         return True
 
     def talks_contents(route):
         req = route.request
         if req.method == "GET":
-            if not is_answered_from_a_commit(route):
-                route.fulfill(status=200, content_type="application/json", body=json.dumps({"sha": "blob1"}))
+            is_answered_from_a_commit(route)
             return
         calls.append(
             {"method": req.method, "url": req.url, "body": json.loads(req.post_data) if req.post_data else None}
@@ -1146,9 +1151,12 @@ def _finalized_base(doc, branch):
 
 def _pr_merged_with(files):
     """The sync PR merged and GitHub deleted its branch; `files` is the merge commit."""
+    merge = [{"sha": MERGE_SHA, "parent": "built", "message": f"Edit sync (#{PR_NUMBER})"}]
     return {
         "get_mode": "404",
         "branch_gone": True,
+        "main_file_commits": merge,
+        "file_commits": merge,  # of the next branch, made from main
         "prs_by_head": [
             {
                 "number": PR_NUMBER,
@@ -1311,6 +1319,8 @@ def test_edits_of_a_merged_pr_are_cleared_and_never_overwrite_what_main_has_now(
     calls = []
     landed_then_rewritten = "Перший, правка з цього пристрою"
     sync_opts = _pr_merged_with({VIDEO_SRT_PATH: SAMPLE_UK_SRT.replace(BLOCK0, landed_then_rewritten)})
+    on_main = [{"sha": "rewritten", "parent": MERGE_SHA, "message": "Another PR"}, *sync_opts["main_file_commits"]]
+    sync_opts.update(main_file_commits=on_main, file_commits=on_main)
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
     _seed_once(
         pg,
@@ -1455,6 +1465,37 @@ def test_a_correction_somebody_changed_before_the_merge_does_not_go_out_with_the
     _edit_first_review_cell(pg, " Ще")
     _wait_chip_synced(pg)
     assert _committed(calls, TRANSCRIPT_PATH) == [on_main.replace(changed, changed + " Ще")]
+    ctx.close()
+
+
+@pytest.mark.parametrize("is_review", [True, False], ids=["review", "preview"])
+def test_the_file_goes_with_the_version_it_is_made_of(server, browser, is_review):
+    # Nothing is put into it where the branch has that very version.
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    (_open_review if is_review else _open_preview_in_edit_mode)(pg, server)
+    assert pg.evaluate("() => editSync.makeFile().sha") == READ_BLOB
+    ctx.close()
+
+
+def test_a_correction_typed_after_the_merge_goes_into_the_merged_file(server, browser):
+    # The page is still open, with the file as it was before its first correction.
+    calls, sync_opts = [], {"get_mode": "404"}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Перша")
+    _wait_chip_synced(pg)
+    merged = SAMPLE_UK.replace(PARA0, PARA0 + " Перша")
+    assert _committed(calls, TRANSCRIPT_PATH) == [merged]
+    calls.clear()
+
+    sync_opts.update(_pr_merged_with({TRANSCRIPT_PATH: merged}))
+    pg.evaluate("() => editSync.pull(true)")
+    pg.wait_for_function("k => localStorage.getItem(k) === null", arg=REVIEW_KEY, timeout=10000)
+
+    _type(pg, ".cell.uk .cell-text", " Друга", nth=1)
+    pg.keyboard.press("Tab")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [merged.replace("Другий абзац.", "Другий абзац. Друга")]
     ctx.close()
 
 
@@ -2060,7 +2101,7 @@ def test_a_paragraph_emptied_in_the_review_goes_out_of_the_file_with_its_line(se
 
 def _give_the_talk_another_video(pg, changed=None):
     meta = SAMPLE_META + f"- slug: {OTHER_VIDEO}\n  title: Other Video\n  video_ref: r1DBtMTl9VW1NC\n"
-    tree = [entry | {"sha": "5" * 40} if entry["path"] == changed else entry for entry in MOCK_TREE["tree"]] + [
+    tree = [entry | {"sha": CHANGED_BLOB} if entry["path"] == changed else entry for entry in MOCK_TREE["tree"]] + [
         {"path": OTHER_SRT_PATH, "type": "blob"},
         {"path": f"talks/{TALK_ID}/{OTHER_VIDEO}/source/en.srt", "type": "blob"},
     ]
@@ -2618,6 +2659,12 @@ def test_a_view_opened_again_goes_on_with_the_push_it_was_left_with(server, brow
     ctx.close()
 
 
+def _open_and_correct(pg, server):
+    _open_review(pg, server)
+    _type(pg, REVIEW_CELL, " Ще")
+    return lambda: None
+
+
 def _leave_a_correction_unsent(pg, server):
     """GitHub is lost to the push made on leaving and to the one the last letter armed. The answer brings it back."""
 
@@ -2673,46 +2720,23 @@ def test_a_push_is_made_again_once_the_page_is_looked_at(server, browser, target
     ctx.close()
 
 
-@pytest.mark.parametrize(
-    ("changed", "written"),
-    [
-        pytest.param(TRANSCRIPT_PATH, [], id="that-file"),
-        pytest.param(VIDEO_SRT_PATH, A_FIRST_PUSH, id="another-file-of-the-talk"),
-    ],
-)
-def test_a_file_others_have_changed_since_its_view_was_left_does_not_go_out(server, browser, changed, written):
+@pytest.mark.parametrize("is_known", [False, True], ids=["the-page-does-not-know", "the-page-knows"])
+@pytest.mark.parametrize("is_left", [False, True], ids=["open", "left"])
+def test_a_correction_goes_out_in_the_file_as_others_have_changed_it(server, browser, is_left, is_known):
     calls = []
-    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
-    _give_the_talk_another_video(pg)
-    find_github = _leave_a_correction_unsent(pg, server)
-    find_github()
-    _give_the_talk_another_video(pg, changed)
-    pg.evaluate("() => SPA.refreshManifest().then(() => null)")
-    _tell_the_page(pg, "window", "online")
-    pg.wait_for_function("() => !Object.keys(editSyncs).length")
-    pg.evaluate("() => _left.destroy()")  # resolves once a push that has begun is over
-    assert _written(calls) == written
-    ctx.close()
-
-
-def test_a_correction_goes_out_in_the_file_as_others_have_changed_it(server, browser):
-    calls = []
-    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
-    _give_the_talk_another_video(pg)
-    _open_review(pg, server)
-    _type(pg, REVIEW_CELL, " Ще")
-    _give_the_talk_another_video(pg, TRANSCRIPT_PATH)
     changed = SAMPLE_UK.replace("Другий", "Наступний")
-    file_url = "**/raw.githubusercontent.com/**/transcript_uk.txt"
-    pg.route(file_url, lambda r: r.fulfill(status=200, content_type="text/plain", body=changed))
-    release = _hold(pg, file_url)
-    with pg.expect_request(file_url):
-        pg.evaluate("() => { SPA.refreshManifest(); }")
-    _push_while_the_file_cannot_be_made(pg)
-    assert _committed(calls, TRANSCRIPT_PATH) == []
-    release()
-    pg.wait_for_selector(".cell.uk.edited")
-    with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith(TRANSCRIPT_PATH)):
+    theirs = [{"sha": "theirs", "parent": "built", "message": "Another PR"}]
+    sync_opts = {"get_mode": "404", "main_file_commits": theirs, "file_commits": theirs}
+    sync_opts["files_at_commit"] = {"theirs": {TRANSCRIPT_PATH: changed}}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _give_the_talk_another_video(pg)
+    find_github = _leave_a_correction_unsent(pg, server) if is_left else _open_and_correct(pg, server)
+    find_github()
+    if is_known:
+        _give_the_talk_another_video(pg, TRANSCRIPT_PATH)
+        _hold(pg, "**/raw.githubusercontent.com/**/transcript_uk.txt")
+        pg.evaluate("() => SPA.refreshManifest().then(() => null)")
+    with pg.expect_response(_opens_the_pr):
         _tell_the_page(pg, "window", "online")
     assert _committed(calls, TRANSCRIPT_PATH) == [changed.replace(PARA0, PARA0 + " Ще")]
     ctx.close()
@@ -2753,7 +2777,7 @@ def test_what_an_older_bug_left_among_the_edits_never_reaches_the_file(server, b
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
     _seed_once(pg, {CANON_KEY: {"0": None, "1": "Другий, правка"}})
     _open_preview_in_edit_mode(pg, server)
-    assert pg.evaluate("() => editSync.makeFile()") == SAMPLE_UK_SRT.replace(BLOCK1, "Другий, правка") + "\n"
+    assert pg.evaluate("() => editSync.makeFile().content") == SAMPLE_UK_SRT.replace(BLOCK1, "Другий, правка") + "\n"
     ctx.close()
 
 
