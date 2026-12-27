@@ -119,8 +119,10 @@ def _open_preview(page, server, experiments=True):  # noqa: F811
 
 
 def _drawn(page, where):  # noqa: F811
+    # A closed map keeps its drawing.
     page.wait_for_function(
-        "(sel) => ['subs', 'ticks'].every((part) => document.querySelector(sel + ' .speech-map__' + part).getAttribute('d'))",
+        """(sel) => !document.querySelector(sel).hidden
+          && ['subs', 'ticks'].every((part) => document.querySelector(sel + ' .speech-map__' + part).getAttribute('d'))""",
         arg=where,
     )
 
@@ -157,7 +159,8 @@ def _leave_for_the_list(page):  # noqa: F811
     # The mock player takes the frame's place, and by its name the page finds the video still open.
     page.evaluate("document.getElementById('mock-player').id = 'vimeo-player'")
     page.evaluate("location.hash = ''")
-    page.wait_for_selector("#view-index.active")
+    # The map closes as the list is drawn, not as the screen changes.
+    page.wait_for_selector("#view-index.active .talk-item")
 
 
 def _press_at(page, where, second, length=HOUR):  # noqa: F811
