@@ -341,6 +341,12 @@ describe('applyEditsToSrt', () => {
     assert.strictEqual(out, applyEditsToSrt(blocks, {}));
   });
 
+  it('takes out a block that was emptied and numbers the rest in a row', () => {
+    assert.strictEqual(applyEditsToSrt(blocks, { 1: '' }),
+      '1\n00:00:01,000 --> 00:00:05,000\nFirst\n\n' +
+      '2\n00:00:11,000 --> 00:00:15,000\nThird\n\n');
+  });
+
   it('returns empty string for empty blocks', () => {
     assert.strictEqual(applyEditsToSrt([], {}), '');
   });

@@ -55,6 +55,14 @@ describe('parseTranscript / serializeTranscript', () => {
     );
   });
 
+  it('takes out a paragraph that was emptied, line and all', () => {
+    for (var separator of ['\n', '\n\n']) {
+      var file = (...paragraphs) => HEADER_LINE + '\n\n' + paragraphs.join(separator) + '\n';
+      var parsed = parseTranscript(file('Перший.', 'Другий.', 'Третій.', 'Четвертий.'));
+      assert.strictEqual(serializeTranscript(parsed, ['Перший.', '', 'Третій.', 'Четвертий.']), file('Перший.', 'Третій.', 'Четвертий.'));
+    }
+  });
+
   it('file with no header line treats all content as body', () => {
     var src = 'Перший.\nДругий.\nТретій.\n';
     var parsed = parseTranscript(src);

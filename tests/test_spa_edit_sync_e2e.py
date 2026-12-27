@@ -2041,6 +2041,23 @@ def _committed(calls, path):
     ]
 
 
+def test_a_paragraph_emptied_in_the_review_goes_out_of_the_file_with_its_line(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    transcript = "Мова промови: англійська\n\nПерший абзац.\nСередній абзац.\nДругий абзац.\n"
+    pg.route(
+        "**/raw.githubusercontent.com/**/transcript_uk.txt",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=transcript),
+    )
+    _open_review(pg, server)
+    cell = pg.locator(".cell.uk .cell-text").nth(1)
+    cell.fill("")
+    cell.press("Tab")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [transcript.replace("Середній абзац.\n", "")]
+    ctx.close()
+
+
 def _give_the_talk_another_video(pg, changed=None):
     meta = SAMPLE_META + f"- slug: {OTHER_VIDEO}\n  title: Other Video\n  video_ref: r1DBtMTl9VW1NC\n"
     tree = [entry | {"sha": "5" * 40} if entry["path"] == changed else entry for entry in MOCK_TREE["tree"]] + [

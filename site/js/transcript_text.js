@@ -30,9 +30,10 @@ function parseTranscript(text) {
   };
 }
 
-// Back to a file-identical string.
+// Back to a file-identical string. An emptied paragraph goes with its line: a blank one among single lines
+// is read as the only break between paragraphs, and makes two of a whole talk.
 function serializeTranscript(parsed, paragraphs) {
-  var body = paragraphs.join(parsed.separator);
+  var body = paragraphs.filter(function(p) { return p.trim(); }).join(parsed.separator);
   var text = parsed.header ? parsed.header + '\n\n' + body + '\n' : body + '\n';
   if (parsed.lineEnding === '\r\n') text = text.replace(/\n/g, '\r\n');
   return text;
