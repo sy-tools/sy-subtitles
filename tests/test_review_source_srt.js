@@ -143,8 +143,8 @@ test('index.html loads the module and no longer hard-codes source/ for the left 
     'the left SRT URL must come from resolveReviewSourceSrt, not a literal source/ path');
   assert.deepStrictEqual(sourcesMentioning(/_srcSrtLangs\[(reviewState\.)?videoSlug\]/), [],
     'the left language list must come from reviewSourceSrtLangs');
-  assert.equal((INDEX.match(/resolveReviewSourceSrt\(/g) || []).length, 4,
-    'the initial load, the language switch, the column header and the words being said all resolve the file');
+  assert.equal((INDEX.match(/resolveReviewSourceSrt\(/g) || []).length, 3,
+    'the column itself, its header and the words being said all resolve the file');
   assert.deepStrictEqual(sourcesMentioning("' (source) "), [],
     'the left header must name the folder resolveReviewSourceSrt picked, not a literal');
   assert.equal((INDEX.match(/reviewSourceSrtLangs\(/g) || []).length, 2,

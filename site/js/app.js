@@ -750,6 +750,14 @@ function fetchRepoRead(url, init) {
   });
 }
 
+// A file that is not there reads as an empty one. Any other refusal is a failure
+// to be said: an empty column would show a talk nobody has translated.
+function textOrNone(r) {
+  if (r.ok) return r.text();
+  if (r.status === 404) return '';
+  throw new Error('HTTP ' + r.status);
+}
+
 // What the deploy left beside the page (tools/visitor_list.py), or null: only
 // a deploy has the files.
 function deployedAnswer(name) {
@@ -4887,8 +4895,7 @@ function showReview(talkId) {
   updateRevertBtn();
 
   var statusEl = document.getElementById('review-status');
-  t('review.loading').paint(statusEl);
-  statusEl.style.display = 'block';
+  showReviewLoading(statusEl);
   renderReviewSkeleton();
   setReviewFindingsPane(false);
 
@@ -4972,8 +4979,8 @@ function showReview(talkId) {
   // edits under the wrong localStorage key.
   var loadToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetchRepoRead(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetchRepoRead(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    fetchRepoRead(leftUrl).then(textOrNone),
+    fetchRepoRead(rightUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     var left = parseTranscript(texts[0]);
@@ -4984,7 +4991,6 @@ function showReview(talkId) {
     loadReviewEditsForMode();
     renderReview();
     statusEl.style.display = 'none';
-    statusEl.classList.remove('status-error');
     updateTranscriptSyncBtn();
     var savedSlug = (reviewState.handoff && reviewState.handoff.videoSlug)
       || localStorage.getItem(transcriptVideoStorageKey(talkId)) || '';
@@ -5082,7 +5088,7 @@ SPA.openTranscriptVideo = function(videoSlug) {
   var sha = (talk._srtSha && talk._srtSha[videoSlug + '/' + srtLang]) || '';
   var url = rawPin('talks/' + reviewState.talkId + '/' + videoSlug + '/final/' + srtLang + '.srt', sha);
   var loadToken = bumpLoadToken(reviewState);
-  fetch(url).then(function(r) { return r.ok ? r.text() : ''; }).then(function(text) {
+  fetchRepoRead(url).then(textOrNone).then(function(text) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     if (!text) { showToast(t('review.srt_load_error', { err: 'SRT not found' })); return; }
     var blocks = parseSRT(text);
@@ -5194,6 +5200,14 @@ function readTalkFile(talk, relPath, sha) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.text();
   });
+}
+
+// The left column's subtitles. A video without any is reviewed without them, and
+// a refusal to say so must not take the right column along.
+function readReviewSourceSrt(talk, videoSlug, lang) {
+  if (!hasReviewSourceSrt(talk, videoSlug, lang)) return Promise.resolve('');
+  var srt = resolveReviewSourceSrt(talk, videoSlug, lang);
+  return fetchRepoRead(rawPin('talks/' + talk.id + '/' + srt.relPath, srt.sha)).then(textOrNone);
 }
 
 // What whisper heard, asked for at once by the review's words and by the map
@@ -5685,8 +5699,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'transcript' }));
     updateColHeaders();
     ensureEditSync();   // re-key: transcript target
-    t('review.loading').paint(statusEl);
-    statusEl.style.display = 'block';
+    showReviewLoading(statusEl);
     renderReviewSkeleton();
     var talk = reviewState.talk;
     var leftSha = (talk && talk._transcriptSha && talk._transcriptSha[reviewState.leftLang]) || '';
@@ -5695,8 +5708,8 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     var rightUrl = rawPin('talks/' + talkId + '/transcript_' + reviewState.rightLang + '.txt', rightSha);
     var tToken = bumpLoadToken(reviewState);
     Promise.all([
-      fetchRepoRead(leftUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-      fetchRepoRead(rightUrl).then(function(r) { return r.ok ? r.text() : ''; })
+      fetchRepoRead(leftUrl).then(textOrNone),
+      fetchRepoRead(rightUrl).then(textOrNone)
     ]).then(function(texts) {
       if (!isCurrentLoad(reviewState, tToken)) return;
       var left = parseTranscript(texts[0]);
@@ -5707,7 +5720,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
       loadReviewEditsForMode();
       renderReview();
       statusEl.style.display = 'none';
-      statusEl.classList.remove('status-error');
       updateTranscriptSyncBtn();
       // Re-open the last-chosen video so leaving and returning to the
       // same talk restores the player (memory). Skipped when no saved
@@ -5731,8 +5743,7 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   reviewState.mode = 'srt';
   reviewState.videoSlug = videoSlug || '';
   localStorage.setItem('sy_review_mode_' + talkId, JSON.stringify({ mode: 'srt', video: videoSlug }));
-  t('review.loading').paint(statusEl);
-  statusEl.style.display = 'block';
+  showReviewLoading(statusEl);
   renderReviewSkeleton();
 
   SyncPlayer.init(talkId, videoSlug, takeReviewStartMs(videoSlug));
@@ -5748,15 +5759,13 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   reviewState.srtRightLang = rightLang;
   updateColHeaders();
   ensureEditSync();   // re-key: <video>-<rightLang> SRT target
-  var leftSrt = resolveReviewSourceSrt(talk, videoSlug, leftLang);
   var rightSha = (talk && talk._srtSha && talk._srtSha[videoSlug + '/' + rightLang]) || '';
-  var enUrl = rawPin('talks/' + talkId + '/' + leftSrt.relPath, leftSrt.sha);
   var ukUrl = rawPin('talks/' + talkId + '/' + videoSlug + '/final/' + rightLang + '.srt', rightSha);
 
   var srtToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetchRepoRead(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetchRepoRead(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    readReviewSourceSrt(talk, videoSlug, leftLang),
+    fetchRepoRead(ukUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     var enBlocks = parseSRT(texts[0]);
@@ -5779,7 +5788,6 @@ SPA.switchReviewMode = function(mode, videoSlug) {
 
     renderReview();
     statusEl.style.display = 'none';
-    statusEl.classList.remove('status-error');
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     clearReviewContent();
@@ -5812,6 +5820,13 @@ function renderReview() {
   updateRevertBtn();
   SyncPlayer.invalidateHighlight();
   refreshReviewMap();
+}
+
+// An error left by the load before would read as the answer to this one.
+function showReviewLoading(statusEl) {
+  t('review.loading').paint(statusEl);
+  statusEl.classList.remove('status-error');
+  statusEl.style.display = 'block';
 }
 
 function renderReviewSkeleton() {
@@ -6901,7 +6916,7 @@ var OPERATOR_BADGE_CLASS = {
 function loadOperatorRoles() {
   if (operatorRolesPromise) return operatorRolesPromise;
   return operatorRolesPromise = fetch(RAW + '/roles.yaml')
-    .then(function(r) { return r.ok ? r.text() : r.status === 404 ? '' : Promise.reject(new Error('HTTP ' + r.status)); })
+    .then(textOrNone)
     .then(function(text) {
       var roles = jsyaml.load(text) || null;
       if (sameData(roles, operatorRoles)) return;
@@ -7672,20 +7687,17 @@ SPA.switchSrtLang = function(side, lang) {
   var videoSlug = reviewState.videoSlug;
   var talk = reviewState.talk;
   var statusEl = document.getElementById('review-status');
-  t('review.loading').paint(statusEl);
-  statusEl.style.display = 'block';
+  showReviewLoading(statusEl);
 
   var leftLang = side === 'left' ? lang : (reviewState.srtLeftLang);
   var rightLang = side === 'right' ? lang : (reviewState.srtRightLang);
-  var leftSrt = resolveReviewSourceSrt(talk, videoSlug, leftLang);
   var rightSha = (talk && talk._srtSha && talk._srtSha[videoSlug + '/' + rightLang]) || '';
-  var enUrl = rawPin('talks/' + talkId + '/' + leftSrt.relPath, leftSrt.sha);
   var ukUrl = rawPin('talks/' + talkId + '/' + videoSlug + '/final/' + rightLang + '.srt', rightSha);
 
   var loadToken = bumpLoadToken(reviewState);
   Promise.all([
-    fetchRepoRead(enUrl).then(function(r) { return r.ok ? r.text() : ''; }),
-    fetchRepoRead(ukUrl).then(function(r) { return r.ok ? r.text() : ''; })
+    readReviewSourceSrt(talk, videoSlug, leftLang),
+    fetchRepoRead(ukUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     var enBlocks = parseSRT(texts[0]);
@@ -7715,7 +7727,6 @@ SPA.switchSrtLang = function(side, lang) {
     renderReview();
     updateColHeaders();
     statusEl.style.display = 'none';
-    statusEl.classList.remove('status-error');
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     (isOfflineError(err, navigator.onLine)
