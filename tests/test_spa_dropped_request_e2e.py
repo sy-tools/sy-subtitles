@@ -83,6 +83,15 @@ def test_the_review_opens_when_the_first_transcript_request_is_dropped(server, p
     assert len(asked) == 2
 
 
+@pytest.mark.parametrize("file", ["en.srt", "uk.srt"])
+def test_the_review_shows_its_subtitles_when_the_first_request_for_them_is_dropped(server, page, file):  # noqa: F811
+    _open_review(page, server)
+    asked = _drop_first(page, f"**/raw.githubusercontent.com/**/{file}", lambda route: route.fallback())
+    page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+    assert _the_answered_review(page)["line"] is None
+    assert len(asked) == 2
+
+
 def test_a_transcript_s_video_opens_when_the_first_srt_request_is_dropped(server, page):  # noqa: F811
     asked = _drop_first(
         page,
@@ -175,6 +184,21 @@ def test_the_load_after_a_refused_one_is_seen_to_be_on_its_way(server, page, loa
     assert _the_review(page) == {"line": "Loading transcripts...", "failed": False, "cells": 0, "waiting": 12}
 
 
+def test_a_refusal_of_a_load_already_left_says_nothing(server, page):  # noqa: F811
+    _open_review(page, server)
+    held = []
+    page.route("**/raw.githubusercontent.com/**/en.srt", lambda route: held.append(route))
+    with page.expect_request("**/en.srt"):
+        page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
+    page.evaluate("SPA.switchReviewMode('transcript')")
+    transcript = _the_answered_review(page)
+    assert transcript["cells"]
+    with page.expect_event("requestfinished", lambda request: request.url.endswith("/en.srt")):
+        held[0].fulfill(status=503, body="busy")
+    page.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))")
+    assert _the_review(page) == transcript
+
+
 def test_subtitles_the_list_names_but_github_has_not_leave_their_column_empty(server, page):  # noqa: F811
     _open_review(page, server)
     _refuse(page, "en.srt", status=404)
@@ -187,11 +211,15 @@ def test_subtitles_the_list_names_but_github_has_not_leave_their_column_empty(se
 def test_a_video_without_english_subtitles_needs_no_answer_about_them(server, page):  # noqa: F811
     _list(page, [file for file in MOCK_TREE["tree"] if not file["path"].endswith("/Test-Video/source/en.srt")])
     _refuse(page, "en.srt")
+    asked = []
+    page.on("request", lambda request: asked.append(request.url))
     _open_review(page, server)
     for load in ("SPA.switchReviewMode('srt', 'Test-Video')", "SPA.switchSrtLang('right', 'uk')"):
         page.evaluate(load)
         assert _the_answered_review(page)["line"] is None
         assert "Перший субтитр" in page.text_content("#review-grid")
+    # Without a network even the question fails, whatever its answer would mean.
+    assert [url for url in asked if "/en.srt" in url] == []
 
 
 @pytest.mark.parametrize("side, file", [("left", "source/hi.srt"), ("right", "final/hi.srt")])
@@ -205,9 +233,11 @@ def test_a_language_whose_subtitles_were_refused_leaves_the_review_as_it_was(ser
     page.evaluate(f"SPA.switchSrtLang('{side}', 'hi')")
     assert _the_answered_review(page) == _failed("subtitles", cells=page.locator("#review-grid .cell").count())
     assert page.text_content("#review-grid") == grid
-    # What is typed now belongs to the language still on the screen.
+    assert page.evaluate("[reviewState.srtLeftLang, reviewState.srtRightLang]") == ["en", "uk"]
+    # What is typed now belongs to the language still on the screen, and the
+    # next visit opens in it too.
     page.locator(".cell.uk .cell-text").first.press_sequentially("Так. ")
-    kept = page.evaluate("Object.keys(localStorage).filter((key) => key.startsWith('srt_edits_'))")
+    kept = page.evaluate("Object.keys(localStorage).filter((key) => /^(srt_edits|sy_review_srt)_/.test(key))")
     assert kept == ["srt_edits_2001-01-01_Test-Talk_Test-Video_uk"]
 
 

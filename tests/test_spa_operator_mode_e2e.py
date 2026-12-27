@@ -232,6 +232,7 @@ def test_an_operator_stays_one_while_the_roles_file_is_refused(server, browser):
     pg.wait_for_selector(".talk-item")
     pg.evaluate("loadOperatorRoles()")
     assert pg.locator(".stat-card[data-filter='op-all']").count() == 1
+    assert pg.evaluate("localStorage.getItem('sy_roles__main')"), "the next visit starts from the kept copy too"
     ctx.close()
 
 
