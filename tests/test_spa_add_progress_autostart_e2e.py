@@ -79,6 +79,28 @@ def _repolled(pg, times=2):
         pg.wait_for_timeout(300)
 
 
+def _poll_over(pg):
+    pg.wait_for_function("() => !addProgress.poller.polling", polling=50)
+
+
+def _next_poll(pg):
+    """The poll the page has booked, begun and ended (or held, if the page may not ask). The clock that brings it on
+    also times the page's requests: it moves only while none is on its way, and in one jump, because a clock run
+    through that minute ends the poll it has just begun."""
+    _poll_over(pg)
+    pg.clock.fast_forward(65000)
+    _poll_over(pg)
+
+
+def _verdict_starts_the_run(pg):
+    """The verdict comes between two polls: seen by one already on its way, it would have the clock moved on over the
+    start's own requests."""
+    _poll_over(pg)
+    _en_check_finished(pg, "clean")
+    _next_poll(pg)
+    pg.wait_for_selector(STOP_5 + ".add-thread__stop--running")
+
+
 def _open_choice(pg):
     pg.click(BOX)
     pg.wait_for_selector(".sy-modal .pipe-form", timeout=5000)
@@ -141,12 +163,7 @@ def test_a_hidden_tab_fires_at_the_verdict_without_being_shown(server, browser):
     pg.wait_for_selector(BOX, timeout=10000)
     _choose(pg)
     pg.evaluate(HIDE, True)
-    _en_check_finished(pg, "clean")
-    for _ in range(4):
-        pg.clock.run_for(35000)
-        pg.wait_for_timeout(400)
-        if _dispatches(calls):
-            break
+    _verdict_starts_the_run(pg)
     assert pg.evaluate("document.hidden")
     assert len(_dispatches(calls)) == 1
     ctx.close()
@@ -487,9 +504,7 @@ def test_a_choice_is_checked_against_the_workflow_as_it_is_when_it_fires(server,
 
 def _held_hidden(pg):
     pg.evaluate(HIDE, True)
-    for _ in range(3):
-        pg.clock.run_for(65000)
-        pg.wait_for_timeout(300)
+    _next_poll(pg)
     assert pg.evaluate("addProgress.poller.waitingVisible"), "held for the tab to be shown"
 
 
@@ -506,12 +521,7 @@ def test_a_hidden_tab_on_hold_wakes_for_a_choice_saved_in_another_tab(server, br
     other.evaluate(_store())
     other.close()
     hidden.wait_for_selector(BOX + ":checked", state="attached", timeout=5000)
-    _en_check_finished(hidden, "clean")
-    for _ in range(4):
-        hidden.clock.run_for(65000)
-        hidden.wait_for_timeout(400)
-        if _dispatches(calls):
-            break
+    _verdict_starts_the_run(hidden)
     assert hidden.evaluate("document.hidden")
     assert len(_dispatches(calls)) == 1
     ctx.close()
@@ -527,21 +537,14 @@ def test_a_hidden_tab_whose_choice_cannot_fire_stops_asking(server, browser):  #
     asked = []
     pg.on("request", lambda req: asked.append(req.url) if "source-check.yml/runs" in req.url else None)
     pg.evaluate(HIDE, True)
-    for _ in range(10):
-        pg.clock.run_for(65000)
-        pg.wait_for_timeout(300)
-        if asked:
-            break
+    _next_poll(pg)
     assert asked, "a hidden tab with a choice to fire goes on asking"
     pg.evaluate("localStorage.setItem('sy_operator_mode', '0')")
-    for _ in range(2):
-        pg.clock.run_for(65000)
-        pg.wait_for_timeout(1000)
+    _next_poll(pg)
     assert pg.evaluate("addProgress.poller.waitingVisible"), "held: nothing here may fire the choice"
     before = len(asked)
     for _ in range(3):
-        pg.clock.run_for(65000)
-        pg.wait_for_timeout(300)
+        _next_poll(pg)
     assert len(asked) == before
     assert _kept(pg) is not None
     ctx.close()
@@ -597,10 +600,7 @@ def test_a_hidden_tab_held_with_operator_mode_off_wakes_when_another_tab_turns_i
     _, other = _operator_view(_SameContext(ctx), calls, EN_CHECK_RUNNING, runs=[])
     other.goto(f"{server}{SPA_URL}")
     other.evaluate("localStorage.setItem('sy_operator_mode', '0'); localStorage.setItem('sy_operator_mode', '1')")
-    for _ in range(20):
-        hidden.wait_for_timeout(250)
-        if _dispatches(calls):
-            break
+    hidden.wait_for_selector(STOP_5 + ".add-thread__stop--running")
     assert hidden.evaluate("document.hidden")
     assert len(_dispatches(calls)) == 1
     ctx.close()
