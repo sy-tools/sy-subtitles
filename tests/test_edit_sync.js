@@ -2017,7 +2017,8 @@ describe('engine: a PR submitted from another device', () => {
     await made.engine.flush();
   }
   async function takeBack(made, idx) {
-    const { [idx]: _, ...left } = edits(made.storage);
+    const left = edits(made.storage);
+    delete left[idx];
     if (Object.keys(left).length) made.storage.setItem(RKEY, JSON.stringify({ marks: {}, edits: left }));
     else made.storage.removeItem(RKEY);
     made.engine.notifyEdit();
