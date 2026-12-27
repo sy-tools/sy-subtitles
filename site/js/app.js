@@ -1250,8 +1250,8 @@ function dismissIndexLoader(done) {
   el.classList.add('app-loader--out');
   setTimeout(function() {
     el.hidden = true;
-    // A retry that succeeded before the mark was due still has to clear the
-    // error left on screen by the attempt before it.
+    // A load that succeeded before the mark was due still has to clear the
+    // error left on screen by the one before it.
     el.classList.remove('app-loader--out', 'status-error');
     done();
   }, LOADER_FADE_MS);
@@ -1267,7 +1267,12 @@ function showIndexLoadError(msg) {
   el.hidden = false;
 }
 
-SPA.retryIndex = function() { route(); };
+// What comes next takes a while, and an error still there meanwhile reads as a
+// button that did nothing.
+SPA.retryIndex = function() {
+  document.getElementById('index-status').hidden = true;
+  route();
+};
 
 // One-shot entrance for freshly rendered content, so it arrives with the
 // loader's fade instead of snapping in. The class is taken off again once it
