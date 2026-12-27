@@ -53,7 +53,7 @@ function github() {
   };
   // As git names a file: one put back to what it was has the sha it had.
   const write = (path, content) => hub.versions[path].unshift(hub.files[path] = { content, sha: 'blob of ' + content });
-  const filesAt = (ref) => (ref === 'sync/tester' ? hub.files : hub.log.find(({ sha }) => sha === ref).files);
+  const filesAt = (ref) => (ref === 'sync/tester' ? hub.files : ref === 'main' ? hub.main[0].files : hub.log.find(({ sha }) => sha === ref).files);
   const isChangeOf = (path) => ({ files }, i, log) => files[path] !== (log[i + 1] || { files: {} }).files[path];
 
   const requests = {
@@ -103,6 +103,12 @@ function github() {
   hub.repair = (changes) => {
     write(FILE, correctedFile({ ...Object.fromEntries(JSON.parse(hub.file())), ...changes }));
     commit('Repair', FILE);
+  };
+  // Somebody else's change to the file is merged.
+  hub.changeOnMain = (changes) => {
+    const content = correctedFile({ ...Object.fromEntries(JSON.parse(hub.main[0].files[FILE].content)), ...changes });
+    hub.main = [{ sha: 'main' + hub.main.length, parent: hub.main[0].sha, message: 'Another PR',
+      files: { [FILE]: { content, sha: 'blob of ' + content } } }, ...hub.main];
   };
   hub.state = () => { const file = hub.files[STATE]; return file ? JSON.parse(file.content).entries[EDITS].edits : null; };
 
@@ -310,6 +316,17 @@ describe('two devices, one corrected file', () => {
     await lookUntilNothingIsDue(hub, [phone, laptop]);
     assert.deepStrictEqual([phone.edits(), laptop.edits()], [{ 1: 'p0', 2: 'l0' }, { 1: 'p0', 2: 'l0' }]);
     assert.strictEqual(hub.file(), correctedFile({ 1: 'p0', 2: 'l0' }));
+  });
+
+  it('every correction taken back before a PR could be opened leaves no branch behind', async () => {
+    const { hub, phone, send } = await both({ isFirstPush: true });
+    hub.lose = (what) => (what === 'phone createPull' ? 'on its way' : null);
+    await send(phone, '1', 'p1');
+    assert.deepStrictEqual([hub.file(), hub.prs.length], [correctedFile({ 1: 'p1' }), 0]);
+    hub.lose = () => null;
+    phone.type('1', null);
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.deepStrictEqual([hub.files, hub.prs.length, phone.status()], [null, 0, 'idle']);
   });
 
   it('a push of another device that bears the number of one lost on its way is not taken for it', async () => {
@@ -926,6 +943,7 @@ describe('what somebody has changed in the corrected file by a commit of their o
       it('leaves no PR open once every correction is taken back, where it ' + what + (isListed ? ', known here before' : ''), async () => {
         const { hub, phone, send } = await corrected();
         byHand.forEach(hub.repair);
+        hub.changeOnMain({ 9: 'on main' });
         if (isListed) {
           await send(phone, '2', 'p2');
           phone.type('2', null);
@@ -937,6 +955,19 @@ describe('what somebody has changed in the corrected file by a commit of their o
     }
   }
 
+  it('leaves no PR open once every correction is taken back and main has it too', async () => {
+    const { hub, phone, send } = await corrected();
+    hub.repair({ 7: 'repair' });
+    phone.type('1', null);
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.deepStrictEqual([hub.prs.map((pr) => pr.state), phone.status()], [['open'], 'synced']);
+    hub.changeOnMain({ 7: 'repair' });
+    await send(phone, '1', 'p1');
+    phone.type('1', null);
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.deepStrictEqual([hub.prs.map((pr) => pr.state), hub.files, phone.status()], [['closed'], null, 'idle']);
+  });
+
   it('is not put in again once it has been taken back by hand', async () => {
     const { hub, phone, send, assertHolds } = await corrected();
     hub.repair({ 7: 'repair' });
@@ -947,6 +978,22 @@ describe('what somebody has changed in the corrected file by a commit of their o
     hub.lose = () => null;
     await lookUntilNothingIsDue(hub, [phone]);
     assertHolds({ 1: 'p1', 2: 'p2' });
+  });
+
+  it('is not put in again where another tab has heard of it and it was taken back before the file on its way arrived', async () => {
+    const { hub, phone, arrive, send, assertHolds } = await corrected();
+    const laptop = device(hub, 'laptop', phone.storage);
+    await arrive();
+    hub.isHeld = (what) => what === 'phone putFile file';
+    await send(phone, '2', 'p2');
+    hub.repair({ 7: 'repair' });
+    await send(laptop, '3', 'l3');
+    // The very version that file is to replace.
+    hub.repair({ 2: undefined, 3: undefined, 7: undefined });
+    hub.isHeld = () => false;
+    await arrive();
+    await send(phone, '1', 'p1 again');
+    assertHolds({ 1: 'p1 again', 2: 'p2', 3: 'l3' });
   });
 
   for (const [what, act, left] of [
@@ -965,6 +1012,22 @@ describe('what somebody has changed in the corrected file by a commit of their o
       assert.deepStrictEqual([hub.files && hub.file(), phone.status(), hub.prs.length], [...left, 1]);
     });
   }
+
+  it('opens no other PR where another tab has closed it while this one was finding out what is in it', async () => {
+    const { hub, phone, arrive, send } = await corrected();
+    const laptop = device(hub, 'laptop', phone.storage);
+    await arrive();
+    hub.repair({ 7: 'repair' });
+    hub.isHeld = (what) => what === 'phone getFileContent file';
+    await send(phone, '1', null);
+    hub.repair({ 7: undefined });
+    await send(laptop, '2', 'l2');
+    await send(laptop, '2', null);
+    assert.strictEqual(hub.files, null);
+    hub.isHeld = () => false;
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    assert.deepStrictEqual([hub.files, hub.prs.length, phone.status()], [null, 1, 'idle']);
+  });
 
   it('is not taken for the file a device was closed before it had sent', async () => {
     const { hub, phone, arrive, send, open } = await corrected();

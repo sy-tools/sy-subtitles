@@ -9,13 +9,16 @@
   // stretch does not bring all of it back.
   function changesIn(base, other, unit) {
     var changes = [], b = 0, o = 0;
-    lib.pairWords(other, base).concat(other.length).forEach(function (at, i) {
+    pairsOf(other, base).concat(other.length).forEach(function (at, i) {
       if (at === -1) return;
-      var isOneForOne = i - b === at - o, isTakenAway = o === at;
-      var step = isOneForOne ? 1 : isTakenAway ? unit : i - b;
-      while (b < i || o < at) {
-        var next = isOneForOne ? o + 1 : at;
-        changes.push({ from: b, to: Math.min(b + step, i), items: other.slice(o, next) });
+      var toB = i, toO = at;
+      while (b < toB && o < toO && base[toB - 1] === other[toO - 1]) { toB--; toO--; }
+      while (b < toB && o < toO && base[b] === other[o]) { b++; o++; }
+      var isOneForOne = toB - b === toO - o, isTakenAway = o === toO;
+      var step = isOneForOne ? 1 : isTakenAway ? unit : toB - b;
+      while (b < toB || o < toO) {
+        var next = isOneForOne ? o + 1 : toO;
+        if (!isOneForOne || base[b] !== other[o]) changes.push({ from: b, to: Math.min(b + step, toB), items: other.slice(o, next) });
         b += step;
         o = next;
       }
@@ -23,6 +26,19 @@
       o = at + 1;
     });
     return changes;
+  }
+
+  // Where each item of `base` stands in `other`, or -1. No space is paired: it is as good as any other, and
+  // would weigh as much as the sentence beside it.
+  function pairsOf(other, base) {
+    function sentencesIn(items) {
+      return items.map(function (_, i) { return i; }).filter(function (i) { return items[i].trim(); });
+    }
+    var at = sentencesIn(other), of = sentencesIn(base), pairs = base.map(function () { return -1; });
+    lib.pairWords(at.map(function (i) { return other[i]; }), of.map(function (i) { return base[i]; })).forEach(function (k, i) {
+      if (k !== -1) pairs[of[i]] = at[k];
+    });
+    return pairs;
   }
 
   function holds(items, part) {
@@ -67,8 +83,8 @@
   }
 
   // `before` and `after` are the file on both sides of a commit made by hand, `made` the one this page has
-  // made. Where both have changed the same words, the page's stay: they are what the translator sees. Where
-  // both have added some at one place, both stay: a doubling can be seen, a loss cannot.
+  // made. Where both have changed one sentence, or one block's text, the page's stays: it is what the
+  // translator sees. Where both have added some at one place, both stay: a doubling can be seen, a loss cannot.
   function mergeByHand(fileKind, before, made, after) {
     if (fileKind === 'srt') return srtOfLines(mergeLists(linesOfSrt(before), linesOfSrt(made), linesOfSrt(after), 2));
     return mergeLists(sentencesOf(before), sentencesOf(made), sentencesOf(after), 2).join('');

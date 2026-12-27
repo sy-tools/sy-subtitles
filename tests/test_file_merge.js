@@ -140,11 +140,23 @@ describe('a change made by hand in a transcript', () => {
     ['a sentence put in before the first one, which is corrected', 'Раз. Два.', 'Нуль. Один. Два.', 'Нуль. Раз. Два.'],
     ['a sentence taken away after the one that is corrected', 'Раз. Два.', 'Один.', 'Раз.'],
     ['a paragraph split after the sentence that is corrected', 'Раз. Два.', 'Один.\n\nДва.', 'Раз.\n\nДва.'],
+    ['a paragraph split between two sentences that are both corrected', 'Раз. Двоє.', 'Один.\n\nДва.', 'Раз.\n\nДвоє.'],
     ['two paragraphs joined after the sentence that is corrected', 'Один. Двоє.', 'Один. Два. Три.', 'Один. Двоє. Три.'],
   ]) {
     it('keeps ' + what, () => {
       const next = byHand.endsWith('Три.') ? '' : '\n\nТри.';
       assert.strictEqual(merged('Один. Два.\n\nТри.', corrected + '\n\nТри.', byHand + next), HEAD + both + next + '\n');
+    });
+  }
+
+  for (const [what, one, other, both] of [
+    ['a sentence corrected between one put in and one taken away', 'Один. Двоє. Три. Чотири.', 'Один. Нове. Два. Чотири.', 'Один. Нове. Двоє. Чотири.'],
+    ['two sentences joined after one taken away', 'Два. Три. Чотири.', 'Один. Два, три. Чотири.', 'Два, три. Чотири.'],
+  ]) {
+    it('is found with as many spaces the same elsewhere: ' + what, () => {
+      for (const [corrected, byHand] of [[one, other], [other, one]]) {
+        assert.strictEqual(merged('Один. Два. Три. Чотири.', corrected, byHand), HEAD + both + '\n');
+      }
     });
   }
 

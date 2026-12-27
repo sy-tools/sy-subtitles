@@ -807,12 +807,16 @@ function createSyncEngine(opts) {
   var fileAt = {};
   function readFileAt(commit) {
     if (!fileAt[commit]) {
-      fileAt[commit] = gh.getFileContent(api, token, filePath, commit, fetchImpl).then(function (file) {
-        return file && (sanitize ? sanitize(file.content) : file.content);
-      });
+      fileAt[commit] = readFile(commit);
       fileAt[commit].catch(function () { delete fileAt[commit]; });
     }
     return fileAt[commit];
+  }
+
+  function readFile(ref) {
+    return gh.getFileContent(api, token, filePath, ref, fetchImpl).then(function (file) {
+      return file && (sanitize ? sanitize(file.content) : file.content);
+    });
   }
 
   function filesToSend() {
@@ -834,11 +838,14 @@ function createSyncEngine(opts) {
   }
 
   // Would the PR hold anything without our edits? A change made by hand may have been taken back by hand
-  // too, or have been made in an edit that is taken back now.
+  // too, have been made in an edit that is taken back now, or have come from main.
   function holdsMoreThanEdits() {
     if (!meta.byHand.length) return Promise.resolve(false);
     var file = filesToSend()[0];
-    return file ? withByHand(file.content).then(function (content) { return content !== file.content; }) : Promise.resolve(true);
+    if (!file) return Promise.resolve(true);
+    return Promise.all([withByHand(file.content), readFile(baseBranch)]).then(function (files) {
+      return files[0] !== file.content && files[0] !== files[1];
+    });
   }
 
   // Everything was reverted locally. Before destroying the shared branch, pull
@@ -911,11 +918,13 @@ function createSyncEngine(opts) {
     var keepalive = fopts && fopts.keepalive;
     var seqSent = editSeq;
     loadMeta();
-    if (!hasEdits() && (healed || !(fopts && fopts.isToStay))) {
+    var isSynced = meta.prNumber || meta.sha !== null;
+    // Another tab may have torn it down since this one found that it is to stay.
+    if (!hasEdits() && !(isSynced && fopts && fopts.isToStay)) {
       // Everything was reverted. If a PR/state was already synced, tear it
       // down ("no edits = no PR"); otherwise just stay idle without a request —
       // attach() covers remote adoption and a mode toggle must not cost one.
-      if (meta.prNumber || meta.sha !== null) return teardown(seqSent);
+      if (isSynced) return teardown(seqSent);
       clearDirty();
       if (status !== 'idle') setStatus('idle');
       return Promise.resolve();
@@ -1027,7 +1036,7 @@ function createSyncEngine(opts) {
         chain = chain.then(function () {
           var tries = 0;
           function put() {
-            var sha = meta.fileShas[file.path];
+            var sha = meta.fileShas[file.path], byHand = meta.byHand;
             tries += 1;
             return withByHand(file.content).then(function (content) {
               return gh.putFile(api, token, {
@@ -1038,6 +1047,8 @@ function createSyncEngine(opts) {
               }, fetchImpl);
             }).then(function (res) {
               meta.fileShas[file.path] = (res && res.content && res.content.sha) || null;
+              // Another tab may have asked again meanwhile, about a version that this one did not replace.
+              meta.byHand = byHand;
               meta.fileCommit = (res && res.commit && res.commit.sha) || null;
               meta.madeFrom = isAhead ? null : madeFrom;
               saveMeta();
