@@ -602,8 +602,10 @@ describe('two devices, one corrected file', () => {
     await reload();
     assert.deepStrictEqual(says(), ['synced', false]);
     await submit(phone);
-    await reload();
+    await look(laptop);
     assert.deepStrictEqual(says(), ['ready', true], 'submitted from the other one this time');
+    await reload();
+    assert.deepStrictEqual(says(), ['ready', true]);
   });
 
   it('a push whose answer was lost, with nothing submitted before it, is finished with the corrected file alone', async () => {

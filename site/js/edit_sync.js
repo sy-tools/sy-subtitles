@@ -1010,7 +1010,7 @@ function createSyncEngine(opts) {
         // GitHub does not refuse a write over a file that has been taken away: submitted since our base,
         // it may have held more than ours.
         if (shaAtPut && res && res.isNew) throw Object.assign(new Error('The state file was submitted'), { status: 409 });
-        // Unless a read has got there first: then the base is this push, or a newer one on top of it.
+        // Unless a read has moved the base meanwhile: it may hold more than this push.
         if (meta.sha !== shaAtPut) return;
         delete meta.unanswered;
         baseMoved(local, (res && res.content && res.content.sha) || null, revision, clientId);
@@ -1071,7 +1071,8 @@ function createSyncEngine(opts) {
         : ensureDraft().then(askFileSha).then(push).then(pushFiles);
       return step.then(refreshPrIfStale).then(ensurePr).then(function () {
         if (disposed || meta.sha === null || meta.prDraft !== false) return;
-        // A PR found only now was submitted before our push, or with it, and then the state file is gone again.
+        // Last heard of as submitted, or found only now. While its state file is there somebody goes on
+        // correcting it; without one it was submitted together with this push.
         return readRemote().then(function (remote) { return remote && ensureDraft(); });
       }).then(function () {
         if (disposed) return;
@@ -1153,7 +1154,7 @@ function createSyncEngine(opts) {
       // A branch in place has no PR answer outstanding. A stamp left standing
       // would let a merge long after give up on its first stale read.
       if (meta.unsettledSince !== undefined) { delete meta.unsettledSince; saveMeta(); }
-      if (status === 'pending') setStatus(restingStatus());
+      if (status === 'pending' || status === 'synced') setStatus(restingStatus());
     }, function (e) {
       if (!e || e.status !== 404) throw e;
       function holdBack(left) {
