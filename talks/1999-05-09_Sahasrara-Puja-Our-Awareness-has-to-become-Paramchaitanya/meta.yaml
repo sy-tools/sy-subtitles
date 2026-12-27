@@ -20,3 +20,10 @@ videos:
   - r2MxcAbjIxPj16KigZPhUYHQ1ZRwI8ITA_GTIPATwZEgZQUgUU
   - r2FAZDWQwqGjZVDyxRP1U2RCgkICYhViQ8ci4kXRBiVSRQUgUU
   sync: derived
+source_check:
+  accept:
+  - kind: "not_in_video"
+    text: "All the children from five to ten years. Tutti i bambini da cinque a dieci anni. Ganesh Sthuti, Sanskrit page 11. Yogi: Hindi 63. Seven ladies from the hosting countries to come to the puja, please.…"
+    reason: "Ці обяви є, але не в той час і на більшій кількості мов - немає в них потреби - це стандартна протокольна річ"
+    by: "SlavaSubotskiy"
+    by_id: 11644864
