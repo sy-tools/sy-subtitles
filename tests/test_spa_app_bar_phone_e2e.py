@@ -50,7 +50,9 @@ ONLINE = "delete navigator.onLine; updateStaleIndicator()"
 CLEARANCE = 4
 SEGMENT = "talk-nav__item"
 
-MEASURE = """() => {
+MEASURE = """async () => {
+  // The page learns of the bar's new height in the frame after the change (ResizeObserver).
+  await new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)));
   const bar = document.getElementById('freshness-bar');
   const box = bar.getBoundingClientRect();
   const padding = getComputedStyle(bar);
@@ -100,7 +102,6 @@ def bar(browser, server, mock_player_js, mock_youtube_js):  # noqa: F811
             measured = [pg.evaluate(MEASURE)]
             for change in changes:
                 pg.evaluate(f"() => {{ {change}; }}")
-                pg.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)))")
                 measured.append({**pg.evaluate(MEASURE), "spoken": pg.locator("#freshness-bar").aria_snapshot()})
             return measured if changes else measured[0]
         finally:
