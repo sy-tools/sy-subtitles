@@ -6281,6 +6281,7 @@ function ensureEditSync() {
     gh: {
       getFileContent: getFileContent,
       getFileVersions: getFileVersions,
+      getFileCommits: getFileCommits,
       getFileSha: getFileSha,
       getBranchHeadSha: getBranchHeadSha,
       getLastCommit: getLastCommit,
@@ -6304,6 +6305,7 @@ function ensureEditSync() {
     legacyEditsKeys: tgt.legacyEditsKeys,
     editsLang: tgt.editsLang,
     parseFile: syncFileTexts(tgt.fileKind),
+    mergeFile: function(before, made, after) { return mergeByHand(tgt.fileKind, before, made, after); },
     // Invisible characters only -- these are whole rebuilt files.
     sanitize: sanitizeInvisible,
     // One let go may still be waiting for an answer.

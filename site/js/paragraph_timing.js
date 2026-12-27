@@ -368,6 +368,7 @@
     voiceAt: voiceAt,
     heardWords: heardWords,
     wordStartMs: wordStartMs,
+    pairWords: pairWords,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.keys(api).forEach(function (name) { root[name] = api[name]; });

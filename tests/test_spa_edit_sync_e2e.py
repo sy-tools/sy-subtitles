@@ -231,6 +231,7 @@ def _wire(pg, calls, review_status, sync_opts):
       open_pr:           the PR open from the sync branch (default: none)
       prs_by_head:       every PR ever opened from the sync branch, newest first
       state_commits:     the commits that touched the state file, newest first
+      file_commits:      those of the sync branch that touched the corrected file, newest first
       files_at_commit:   {sha: {repo path: text}} — what the Contents API answers for
                          ?ref=<sha>; a path the commit lacks is a 404, and an int in
                          place of the text is the HTTP status of a failed read
@@ -315,6 +316,16 @@ def _wire(pg, calls, review_status, sync_opts):
         route.fulfill(status=200, content_type="application/json", body=json.dumps(commits))
 
     pg.route(re.compile(r"api\.github\.com/repos/[^?]+/commits\?.*path=\.review-sync"), state_history)
+
+    def file_history(route):
+        on_branch = [] if "sha=main&" in route.request.url else sync_opts.get("file_commits", [])
+        commits = [*on_branch, {"sha": "built", "parent": "root", "message": "Build"}]
+        body = [
+            {"sha": c["sha"], "commit": {"message": c["message"]}, "parents": [{"sha": c["parent"]}]} for c in commits
+        ]
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    pg.route(re.compile(r"api\.github\.com/repos/[^?]+/commits\?.*path=talks"), file_history)
 
     def delete_ref(route):
         # DELETE /git/refs/heads/<branch> — teardown drops the sync branch.
@@ -2646,6 +2657,37 @@ def test_a_correction_goes_out_in_the_file_as_others_have_changed_it(server, bro
     with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith(TRANSCRIPT_PATH)):
         _tell_the_page(pg, "window", "online")
     assert _committed(calls, TRANSCRIPT_PATH) == [changed.replace(PARA0, PARA0 + " Ще")]
+    ctx.close()
+
+
+def _changed_by_hand(path, text, changed):
+    """The sync branch of a PR that is open, on which somebody has changed the corrected file by a commit of their own."""
+    return {
+        "get_mode": "doc",
+        "file_commits": [{"sha": "repair", "parent": "built", "message": "Fix a typo"}],
+        "files_at_commit": {"built": {path: text}, "repair": {path: changed}},
+    }
+
+
+def test_a_correction_goes_beside_what_somebody_has_committed_to_the_transcript(server, browser):
+    changed = SAMPLE_UK.replace("Другий", "Наступний")
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, _changed_by_hand(TRANSCRIPT_PATH, SAMPLE_UK, changed))
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Ще")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [changed.replace(PARA0, PARA0 + " Ще")]
+    ctx.close()
+
+
+def test_a_correction_goes_beside_what_somebody_has_committed_to_the_subtitles(server, browser):
+    changed = SAMPLE_UK_SRT.replace(BLOCK1, "Наступний субтитр").replace("00:00:10,000", "00:00:09,000")
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, _changed_by_hand(VIDEO_SRT_PATH, SAMPLE_UK_SRT, changed))
+    _open_preview_in_edit_mode(pg, server)
+    _edit_preview_block_at(pg, 2, " Ще")
+    _wait_chip_synced(pg)
+    assert _committed_srts(calls) == [changed.replace(BLOCK0, BLOCK0 + " Ще") + "\n"]
     ctx.close()
 
 

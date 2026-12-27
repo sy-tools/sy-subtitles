@@ -950,6 +950,13 @@ confirmed list, a preview is always of that list. An answer nobody can read
 leaves the kept list up and says so: the next edit asks GitHub again, and a
 review opens off the branch, without a list.
 
+What is committed to that file on the sync branch itself, by a person, by the
+sync workflow or by a merge of `main`, is not in what the page read either. So
+every push puts it in (`readByHand` in `site/js/edit_sync.js`,
+`site/js/file_merge.js`). The page knows its own commits by their message; the
+others that `main` does not have are the ones to keep. A block or a sentence
+that both have changed stays as the page has it.
+
 ### Burned videos in the preview
 
 The download menu's video item renders; it never downloads. A click opens two

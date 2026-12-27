@@ -87,6 +87,7 @@ var SHELL_ASSETS = [
   'js/github_api.js',
   'js/review_status_live.js',
   'js/meta_batch.js',
+  'js/file_merge.js',
   'js/edit_sync.js',
   'js/marker_sync.js',
   'js/sync_status_view.js',

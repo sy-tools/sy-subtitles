@@ -429,6 +429,7 @@ function createSyncEngine(opts) {
   var path = syncFilePath(talkId, target);
   function collect() { return collectSyncEntries(talkId, storage, entryFilter); }
   function apply(entries) { return applySyncEntries(talkId, entries, storage, entryFilter); }
+  function hasEdits() { return Object.keys(collect()).length > 0; }
 
   var DEBOUNCE_MS = 15000;   // push this long after the LAST edit
   var COALESCE_MS = 1500;    // push shortly after a field blur
@@ -455,6 +456,7 @@ function createSyncEngine(opts) {
         prDraft: null, fileShas: {}, branch: branch };
     }
     if (!meta.fileShas) meta.fileShas = {};
+    if (!meta.byHand) meta.byHand = [];
   }
   loadMeta();
   // The base goes with the edits it is saved beside. While a request is out, another tab or a view
@@ -470,6 +472,10 @@ function createSyncEngine(opts) {
   var buildFiles = opts.buildFiles || function () { return []; };
   // The one file this engine's target commits, and so the file its PR merges.
   var filePath = opts.filePath || null;
+  // Never to be changed: on every sync branch there is, the page knows its own commits by it (readByHand).
+  var FILE_MESSAGE = 'sync: ' + talkId + ' edits';
+  // Puts what a commit made by hand has changed in that file into the one made here.
+  var mergeFile = opts.mergeFile;
   // How that file is read back once the PR has merged (see mergedFileTexts):
   // the entry whose edits are keyed by the file's own index, and the parser
   // giving the file's text at each index.
@@ -767,16 +773,57 @@ function createSyncEngine(opts) {
   function resetBase() {
     var tombstone = meta.tombstone;
     meta = { doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
-      prDraft: null, fileShas: {}, branch: branch };
+      prDraft: null, fileShas: {}, byHand: [], branch: branch };
     if (tombstone) meta.tombstone = tombstone;
     saveMeta();
+  }
+
+  // What others have changed in the corrected file by commits of their own, the oldest first. Whatever main
+  // has is in the rows our file is made of, and a correction may well take back some of it.
+  // Resolves to the sha of the version all this is about: one written since stops our push (409).
+  function readByHand() {
+    return Promise.all([branch, baseBranch].map(function (name) {
+      return gh.getFileCommits(api, token, filePath, name, fetchImpl);
+    })).then(function (commits) {
+      var onBranch = commits[0], ofMain = commits[1].map(function (c) { return c.sha; });
+      meta.byHand = [];
+      onBranch.slice().reverse().forEach(function (c) {
+        if (c.message === FILE_MESSAGE || ofMain.indexOf(c.sha) !== -1) return;
+        var last = meta.byHand[meta.byHand.length - 1];
+        if (last && last.after === c.parent) last.after = c.sha;
+        else meta.byHand.push({ before: c.parent, after: c.sha });
+      });
+      saveMeta();
+      return onBranch.length ? gh.getFileSha(api, token, filePath, onBranch[0].sha, fetchImpl) : null;
+    });
+  }
+
+  // The corrected file as it stood after a commit, null where there was none.
+  var fileAt = {};
+  function readFileAt(commit) {
+    if (!fileAt[commit]) {
+      fileAt[commit] = gh.getFileContent(api, token, filePath, commit, fetchImpl).then(function (file) {
+        return file && (sanitize ? sanitize(file.content) : file.content);
+      });
+      fileAt[commit].catch(function () { delete fileAt[commit]; });
+    }
+    return fileAt[commit];
+  }
+
+  function withByHand(content) {
+    return meta.byHand.reduce(function (made, change) {
+      return Promise.all([readFileAt(change.before), made, readFileAt(change.after)]).then(function (files) {
+        return files[0] && files[2] ? mergeFile(files[0], files[1], files[2]) : files[1];
+      });
+    }, Promise.resolve(content));
   }
 
   // Everything was reverted locally. Before destroying the shared branch, pull
   // its current state and three-way merge: a concurrent device may have synced
   // edits we never pulled. If the merged result is still empty, close the PR +
-  // delete the branch and go idle (the chip hides); if it carries edits, keep
-  // the PR and re-arm a normal flush to push the merged doc back. seqAtStart
+  // delete the branch and go idle (the chip hides); if it carries edits, or
+  // somebody has changed the corrected file there by hand, keep the PR and
+  // re-arm a normal flush to push the merged doc back. seqAtStart
   // guards a re-edit that lands mid-teardown (undo -> redo): it must re-create
   // from the pristine base, never be dropped under a lying 'idle'. Idempotent:
   // closePull swallows an already-gone PR, deleteRef an already-gone branch.
@@ -792,16 +839,16 @@ function createSyncEngine(opts) {
     }
     return readRemoteOrSubmitted().then(function (remote) {
       if (disposed) return;
-      if (remote) {
-        var merged = integrate(remote);
-        saveMeta();
-        if (Object.keys(merged.entries).length) {
-          dirty = true;
-          editSeq += 1;
-          armDebounce();
-          setStatus('pending');
-          return;
-        }
+      if (remote) { integrate(remote); saveMeta(); }
+      return hasEdits() || readByHand();
+    }).then(function () {
+      if (disposed) return;
+      if (hasEdits() || meta.byHand.length) {
+        dirty = true;
+        editSeq += 1;
+        armDebounce();
+        setStatus('pending');
+        return;
       }
       var prNumber = meta.prNumber;
       var chain = prNumber
@@ -840,7 +887,7 @@ function createSyncEngine(opts) {
     var keepalive = fopts && fopts.keepalive;
     var seqSent = editSeq;
     loadMeta();
-    if (!Object.keys(collect()).length) {
+    if (!hasEdits() && !meta.byHand.length) {
       // Everything was reverted. If a PR/state was already synced, tear it
       // down ("no edits = no PR"); otherwise just stay idle without a request —
       // attach() covers remote adoption and a mode toggle must not cost one.
@@ -940,9 +987,7 @@ function createSyncEngine(opts) {
     // that another device writes after that is newer than ours, and must stop it (409).
     function askFileSha() {
       if (keepalive || !filePath || meta.fileShas[filePath]) return Promise.resolve();
-      return gh.getFileSha(api, token, filePath, branch, fetchImpl).then(function (sha) {
-        meta.fileShas[filePath] = sha;
-      });
+      return readByHand().then(function (sha) { meta.fileShas[filePath] = sha; });
     }
 
     // Commit the rebuilt real file (the target's transcript/SRT) so the PR diff
@@ -962,30 +1007,34 @@ function createSyncEngine(opts) {
       var chain = Promise.resolve();
       files.forEach(function (file) {
         chain = chain.then(function () {
+          var tries = 0;
           function put(sha) {
-            return gh.putFile(api, token, {
-              path: file.path, branch: branch,
-              message: 'sync: ' + talkId + ' edits',
-              content: file.content, sha: sha || undefined,
-              keepalive: keepalive,
-            }, fetchImpl).then(function (res) {
+            tries += 1;
+            return withByHand(file.content).then(function (content) {
+              return gh.putFile(api, token, {
+                path: file.path, branch: branch,
+                message: FILE_MESSAGE,
+                content: content, sha: sha || undefined,
+                keepalive: keepalive,
+              }, fetchImpl);
+            }).then(function (res) {
               meta.fileShas[file.path] = (res && res.content && res.content.sha) || null;
               meta.fileCommit = (res && res.commit && res.commit.sha) || null;
               meta.madeFrom = isAhead ? null : madeFrom;
               saveMeta();
-            });
-          }
-          return put(meta.fileShas[file.path]).catch(function (e) {
-            if (!e || (e.status !== 409 && e.status !== 422)) throw e;
-            // Somebody else has written the file. It is the older one only while the state file is
-            // still the one ours was made from.
-            return gh.getFileSha(api, token, file.path, branch, fetchImpl).then(function (sha) {
-              return readRemoteOrTornDown().then(function (remote) {
-                if (remote && remote.sha === madeFrom) return put(sha);
-                if (remote && isNewer(remote)) integrateRemote(remote);
+            }, function (e) {
+              if (!e || (e.status !== 409 && e.status !== 422) || tries === MAX_PUT_ATTEMPTS) throw e;
+              // Somebody else has written the file. It is the older one only while the state file is
+              // still the one ours was made from.
+              return readByHand().then(function (sha) {
+                return readRemoteOrTornDown().then(function (remote) {
+                  if (remote && remote.sha === madeFrom) return put(sha);
+                  if (remote && isNewer(remote)) integrateRemote(remote);
+                });
               });
             });
-          });
+          }
+          return put(meta.fileShas[file.path]);
         });
       });
       return chain;
