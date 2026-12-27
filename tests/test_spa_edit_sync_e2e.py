@@ -36,6 +36,7 @@ GitHub routes are registered first; specific routes after (later routes win).
 import base64
 import http.server
 import json
+import re
 import threading
 from pathlib import Path
 from urllib.parse import urlparse
@@ -196,6 +197,11 @@ def decode_put_doc(call):
 # --- routing ---------------------------------------------------------------
 
 
+def _put_status(body):
+    """GitHub answers 200 to an update of the version `sha` names, and 201 where the PUT made the file."""
+    return 200 if (body or {}).get("sha") else 201
+
+
 def _record(calls, status, payload):
     def handle(route):
         req = route.request
@@ -222,7 +228,9 @@ def _wire(pg, calls, review_status, sync_opts):
       conflict_entries:  the remote doc served after the 409 (CAS merge input)
       conflict_sha:      sha for the conflict doc (default "shaRemote")
       branch_gone:       the sync branch's head answers 404 (deleted, e.g. by a merge)
+      open_pr:           the PR open from the sync branch (default: none)
       prs_by_head:       every PR ever opened from the sync branch, newest first
+      state_commits:     the commits that touched the state file, newest first
       files_at_commit:   {sha: {repo path: text}} — what the Contents API answers for
                          ?ref=<sha>; a path the commit lacks is a 404, and an int in
                          place of the text is the HTTP status of a failed read
@@ -302,6 +310,12 @@ def _wire(pg, calls, review_status, sync_opts):
     newest_commit = {"sha": "theirs", "files": [{"filename": TRANSCRIPT_PATH, "status": "modified"}]}
     pg.route("**/api.github.com/repos/**/commits/sync**", _record(calls, 200, newest_commit))
 
+    def state_history(route):
+        commits = [{"sha": sha} for sha in sync_opts.get("state_commits", [])]
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(commits))
+
+    pg.route(re.compile(r"api\.github\.com/repos/[^?]+/commits\?.*path=\.review-sync"), state_history)
+
     def delete_ref(route):
         # DELETE /git/refs/heads/<branch> — teardown drops the sync branch.
         req = route.request
@@ -313,9 +327,9 @@ def _wire(pg, calls, review_status, sync_opts):
     def pulls(route):
         req = route.request
         if req.method == "GET":
-            # findOpenPrByHead — cosmetic re-attach lookup; report none. With
-            # state=all it is listPrsByHead: what became of the sync PR.
-            prs = sync_opts.get("prs_by_head", []) if "state=all" in req.url else []
+            # findOpenPrByHead, or with state=all listPrsByHead: what became of the sync PR.
+            is_history = "state=all" in req.url
+            prs = sync_opts.get("prs_by_head", []) if is_history else [pr for pr in [sync_opts.get("open_pr")] if pr]
             route.fulfill(status=200, content_type="application/json", body=json.dumps(prs))
             return
         calls.append(
@@ -407,29 +421,37 @@ def _wire(pg, calls, review_status, sync_opts):
 
     pg.route("**/api.github.com/repos/**/issues**", issues)
 
+    def is_answered_from_a_commit(route):
+        path, _, ref = route.request.url.split("/contents/", 1)[1].partition("?ref=")
+        at_commit = sync_opts.get("files_at_commit", {}).get(ref)
+        if at_commit is None:
+            return False
+        text = at_commit.get(path, 404)
+        if isinstance(text, int):
+            route.fulfill(status=text, content_type="application/json", body=json.dumps({"message": "failed"}))
+            return True
+        content = base64.b64encode(text.encode("utf-8")).decode("ascii")
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"content": content, "sha": "blobAtCommit"}),
+        )
+        return True
+
     def talks_contents(route):
         req = route.request
         if req.method == "GET":
-            path, _, ref = req.url.split("/contents/", 1)[1].partition("?ref=")
-            at_commit = sync_opts.get("files_at_commit", {}).get(ref)
-            if at_commit is None:
+            if not is_answered_from_a_commit(route):
                 route.fulfill(status=200, content_type="application/json", body=json.dumps({"sha": "blob1"}))
-                return
-            text = at_commit.get(path, 404)
-            if isinstance(text, int):
-                route.fulfill(status=text, content_type="application/json", body=json.dumps({"message": "failed"}))
-                return
-            content = base64.b64encode(text.encode("utf-8")).decode("ascii")
-            route.fulfill(
-                status=200,
-                content_type="application/json",
-                body=json.dumps({"content": content, "sha": "blobAtCommit"}),
-            )
             return
         calls.append(
             {"method": req.method, "url": req.url, "body": json.loads(req.post_data) if req.post_data else None}
         )
-        route.fulfill(status=201, content_type="application/json", body=json.dumps({"content": {"sha": "blobP"}}))
+        route.fulfill(
+            status=_put_status(calls[-1]["body"]),
+            content_type="application/json",
+            body=json.dumps({"content": {"sha": "blobP"}}),
+        )
 
     pg.route("**/api.github.com/repos/**/contents/talks/**", talks_contents)
 
@@ -437,6 +459,8 @@ def _wire(pg, calls, review_status, sync_opts):
         req = route.request
         method = req.method
         if method == "GET":
+            if is_answered_from_a_commit(route):
+                return
             serve_doc = state["conflicted"] or sync_opts.get("get_mode") == "doc"
             if serve_doc:
                 if state["conflicted"]:
@@ -460,7 +484,11 @@ def _wire(pg, calls, review_status, sync_opts):
                 state["conflicted"] = True
                 route.fulfill(status=409, content_type="application/json", body=json.dumps({"message": "conflict"}))
                 return
-            route.fulfill(status=201, content_type="application/json", body=json.dumps({"content": {"sha": "shaP1"}}))
+            route.fulfill(
+                status=_put_status(calls[-1]["body"]),
+                content_type="application/json",
+                body=json.dumps({"content": {"sha": "shaP1"}}),
+            )
             return
         # DELETE
         route.fulfill(status=200, content_type="application/json", body=json.dumps({}))
@@ -500,15 +528,19 @@ def _open_review(pg, server):
     pg.wait_for_function("() => document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
 
 
-def _wait_chip_synced(pg, timeout=10000):
+def _wait_chip(pg, label_re, timeout=10000):
     pg.wait_for_function(
         "() => {"
         "  const chip = document.getElementById('sync-chip');"
         "  const txt = document.getElementById('sync-chip-text');"
-        f"  return chip && chip.style.display !== 'none' && txt && /{SYNCED_LABEL_RE}/.test(txt.textContent);"
+        f"  return chip && chip.style.display !== 'none' && txt && /{label_re}/.test(txt.textContent);"
         "}",
         timeout=timeout,
     )
+
+
+def _wait_chip_synced(pg, timeout=10000):
+    _wait_chip(pg, SYNCED_LABEL_RE, timeout)
 
 
 def _edit_first_review_cell(pg, appended):
@@ -535,8 +567,6 @@ def _open_chip_dropdown(pg):
 
 def _click_dropdown_item(pg, label_re):
     """Open the dropdown and click the item whose text matches label_re."""
-    import re
-
     _open_chip_dropdown(pg)
     pg.locator("#sync-chip-dropdown div", has_text=re.compile(label_re)).first.click()
 
@@ -596,8 +626,6 @@ def test_first_edit_bootstraps_branch_state_and_draft_pr(server, browser):
     assert pull["body"]["base"] == "main"
 
     assert pg.locator("#sync-chip").is_visible()
-    import re
-
     assert re.search(SYNCED_LABEL_RE, pg.locator("#sync-chip-text").text_content())
     ctx.close()
 
@@ -662,8 +690,6 @@ def test_cas_conflict_merges_and_retries(server, browser):
     merged = decode_put_doc(puts[1])["entries"][REVIEW_KEY]["edits"]
     assert any("LOCAL_CAS" in str(v) for v in merged.values()), "local edit preserved"
     assert merged.get("1") == "REMOTE_CAS", "remote edit merged in"
-
-    import re
 
     assert re.search(SYNCED_LABEL_RE, pg.locator("#sync-chip-text").text_content())
     ctx.close()
@@ -765,8 +791,6 @@ def test_finalize_deletes_state_and_marks_ready(server, browser):
     assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls")]
 
     # Chip now shows the ready ("In review") state.
-    import re
-
     pg.wait_for_function(
         "() => { const txt = document.getElementById('sync-chip-text');"
         f"  return txt && /{READY_LABEL_RE}/.test(txt.textContent); }}",
@@ -801,12 +825,7 @@ def test_edit_after_finalize_redrafts(server, browser):
     _open_review(pg, server)
 
     # Attach surfaces the ready PR as the 'ready' chip state.
-    pg.wait_for_function(
-        "() => { const chip = document.getElementById('sync-chip');"
-        "  const txt = document.getElementById('sync-chip-text');"
-        f"  return chip && chip.style.display !== 'none' && txt && /{READY_LABEL_RE}/.test(txt.textContent); }}",
-        timeout=10000,
-    )
+    _wait_chip(pg, READY_LABEL_RE)
 
     # A fresh edit must silently re-draft the PR and re-create the state file.
     _edit_first_review_cell(pg, " AFTER_FINAL")
@@ -823,6 +842,64 @@ def test_edit_after_finalize_redrafts(server, browser):
     # No new branch/PR — the finalized PR is reused.
     assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith("/git/refs")]
     assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls")]
+    ctx.close()
+
+
+def test_a_correction_joins_the_pr_that_was_submitted_from_another_device(server, browser):
+    submitted = sync_doc({REVIEW_KEY: review_entry({"1": "Другий абзац, подано."})}, revision=3)
+    sync_opts = {
+        "get_mode": "404",
+        "open_pr": {"number": PR_NUMBER, "html_url": PR_URL, "node_id": PR_NODE_ID, "draft": False},
+        "state_commits": ["submission", "correction"],
+        "files_at_commit": {"submission": {}, "correction": {STATE_PATH: json.dumps(submitted)}},
+    }
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_review(pg, server)
+    _wait_chip(pg, READY_LABEL_RE)
+
+    _edit_first_review_cell(pg, " Правка")
+    # WebKit's Tab goes on to the next cell, and nothing is redrawn around a cell that is being typed into.
+    pg.evaluate("document.activeElement.blur()")
+    _wait_chip_synced(pg)
+
+    both = {"0": "Перший абзац. Правка", "1": "Другий абзац, подано."}
+    assert decode_put_doc(_review_sync_puts(calls)[-1])["entries"][REVIEW_KEY]["edits"] == both
+    assert _committed(calls, TRANSCRIPT_PATH) == [
+        SAMPLE_UK.replace("Перший абзац.", both["0"]).replace("Другий абзац.", both["1"])
+    ]
+    assert pg.locator(".cell.uk.edited .cell-text").all_inner_texts() == list(both.values())
+    drafted = [c for c in calls if "convertPullRequestToDraft" in ((c["body"] or {}).get("query") or "")]
+    assert [c["body"]["variables"]["id"] for c in drafted] == [PR_NODE_ID]
+    assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith(("/git/refs", "/pulls"))]
+    ctx.close()
+
+
+def test_a_pr_submitted_here_can_be_submitted_again_once_another_device_has_gone_on(server, browser):
+    known = {"0": "Перший абзац, подано."}
+    calls = []
+    sync_opts = {
+        "get_mode": "doc",
+        "doc_entries": {REVIEW_KEY: review_entry({**known, "1": "Другий абзац, звідти."})},
+        "doc_sha": "shaR3",
+    }
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    entry = review_entry(known)
+    _seed_once(pg, {REVIEW_KEY: entry, SYNC_BASE_KEY: _finalized_base({REVIEW_KEY: entry}, SYNC_BRANCH)})
+    _open_review(pg, server)
+    for is_reloaded in (False, True):
+        if is_reloaded:
+            pg.reload()
+            pg.wait_for_selector(REVIEW_CELL)
+        _wait_chip_synced(pg)
+        _open_chip_dropdown(pg)
+        expect(pg.locator("#sync-chip-dropdown div", has_text=re.compile(FINALIZE_LABEL_RE))).to_be_visible()
+        pg.click("#sync-chip-btn")
+    _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+    _wait_chip(pg, READY_LABEL_RE)
+    assert [c["url"].split("/contents/")[-1] for c in calls if c["method"] == "DELETE"] == [STATE_PATH]
+    _open_chip_dropdown(pg)
+    expect(pg.locator("#sync-chip-dropdown div", has_text=re.compile(FINALIZE_LABEL_RE))).to_have_count(0)
     ctx.close()
 
 

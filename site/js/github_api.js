@@ -432,8 +432,15 @@ function putFile(api, token, opts, fetchImpl) {
     content: utf8ToBase64(opts.content),
   };
   if (opts.sha) body.sha = opts.sha;
+  // A write over a version of a file that has been taken away is not refused: the file is made anew,
+  // and only the HTTP status says so.
+  var isNew = false;
+  function noteStatus(url, init) {
+    return (fetchImpl || fetch)(url, init).then(function (r) { isNew = r.status === 201; return r; });
+  }
   return contentsJson(api, token, opts.path, null,
-    { method: 'PUT', body: body, keepalive: opts.keepalive }, fetchImpl);
+    { method: 'PUT', body: body, keepalive: opts.keepalive }, noteStatus)
+    .then(function (r) { return Object.assign({ isNew: isNew }, r); });
 }
 
 // null on 404: for the sync branch that means "no sync yet".
@@ -444,6 +451,18 @@ function getFileContent(api, token, path, ref, fetchImpl) {
       if (e.status === 404) return null;
       throw e;
     });
+}
+
+// What a file held after each of its newest commits on a branch, the newest first: null after one
+// that took it away. None for a file that never was there, and for a branch that is gone.
+function getFileVersions(api, token, path, branch, count, fetchImpl) {
+  var url = api + '/commits?sha=' + encodeURIComponent(branch) + '&path=' + encodeURIComponent(path) + '&per_page=' + count;
+  return ghJson(url, token, BYPASS_HTTP_CACHE, fetchImpl).then(function (commits) {
+    return Promise.all(commits.map(function (commit) { return getFileContent(api, token, path, commit.sha, fetchImpl); }));
+  }, function (e) {
+    if (e.status === 404) return [];
+    throw e;
+  });
 }
 
 function deleteFile(api, token, opts, fetchImpl) {
@@ -727,6 +746,7 @@ if (typeof module !== 'undefined' && module.exports) {
     createRef: createRef,
     getFileSha: getFileSha,
     getFileContent: getFileContent,
+    getFileVersions: getFileVersions,
     deleteFile: deleteFile,
     putFile: putFile,
     createPull: createPull,

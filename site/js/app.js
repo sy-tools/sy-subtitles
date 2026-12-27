@@ -6280,6 +6280,7 @@ function ensureEditSync() {
     storage: localStorage,
     gh: {
       getFileContent: getFileContent,
+      getFileVersions: getFileVersions,
       getFileSha: getFileSha,
       getBranchHeadSha: getBranchHeadSha,
       getLastCommit: getLastCommit,
@@ -6515,12 +6516,12 @@ function toggleSyncDropdown(inf) {
       window.open(inf.prUrl || ('https://github.com/' + REPO + '/tree/' + inf.branch), '_blank', 'noopener');
     });
   }
-  // Finalize: only meaningful while the PR is still a draft. After it, the
+  // Finalize: only meaningful until the PR is submitted. After it, the
   // chip shows 'ready'; any further edit silently re-drafts the PR. While one
   // is in flight the item is not offered at all — the chip already says the
   // work is happening, and a second click would fire a second chain.
   var finKey = finalizeLockKey(inf);
-  if (inf.prNumber && inf.prDraft !== false && finKey && !actionLock.isBusy(finKey)) {
+  if (inf.prNumber && !inf.isSubmitted && finKey && !actionLock.isBusy(finKey)) {
     item(t('sync.finalize'), function() { SPA.syncFinalize(); });
   }
   if (inf.status === 'pending' || inf.status === 'error' || inf.dirty) {

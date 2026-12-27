@@ -507,7 +507,7 @@ function createSyncEngine(opts) {
 
   function info() {
     return { status: status, prUrl: meta.prUrl, prNumber: meta.prNumber, nodeId: meta.nodeId,
-      prDraft: meta.prDraft, branch: branch, dirty: dirty, error: lastError };
+      prDraft: meta.prDraft, isSubmitted: isSubmitted(), branch: branch, dirty: dirty, error: lastError };
   }
   function setStatus(s, err) { status = s; lastError = err || null; onStatus(s, info()); }
   function saveMeta() {
@@ -546,19 +546,34 @@ function createSyncEngine(opts) {
   // Another device's push on top of the state file our base is.
   function isNewer(remote) { return remote.sha !== meta.sha && builtOnOurBase(remote); }
 
+  function isOwnUnanswered(remote) { return remote.client === clientId && remote.revision === meta.unanswered; }
+
   // Fold a fetched state file into local state: merge, write remote-won items
   // into storage, advance the base to the remote. The caller saves the base.
   function integrate(remote) {
-    var neverSawBase = !builtOnOurBase(remote);
+    // The file our base is has nothing to add, and may lack a part of the base (lacksSubmitted).
+    if (remote.sha === meta.sha) {
+      if (remote.isSubmitted) { meta.sha = null; meta.prDraft = false; }
+      return mergeSyncDocs(meta.doc, collect(), meta.doc);
+    }
+    // Our push has landed where a submission had taken the file away. All it holds was here, so only
+    // what was submitted is new; the base is the two together, and the file has ours until the next push.
+    var submitted = remote.submitted, news = submitted || remote;
+    var held = submitted ? mergeSyncDocs(meta.doc, remote.entries, submitted.entries).entries : remote.entries;
     // What our own unanswered push holds was all here: whatever is missing now was taken back since.
-    var isOurs = remote.client === clientId && remote.revision === meta.unanswered;
-    var base = isOurs ? remote.entries : meta.doc || {};
-    var merged = mergeSyncDocs(base, collect(), remote.entries,
-      { remoteNeverSawBase: neverSawBase });
+    var base = isOwnUnanswered(news) ? news.entries : meta.doc || {};
+    var neverSawBase = !builtOnOurBase(news);
+    var merged = mergeSyncDocs(base, collect(), news.entries, { remoteNeverSawBase: neverSawBase });
     var changedKeys = apply(merged.entries);
     if (changedKeys.length) onRemoteApplied(changedKeys);
-    baseMoved(remote.entries, remote.sha, remote.revision, remote.client);
-    meta.revision = Math.max(meta.revision || 0, remote.revision || 0);
+    // A base that names no file has known of the submission, or has just asked for the PR.
+    if (meta.sha !== null && news.isSubmitted) meta.prDraft = false;
+    // A newer file of another device says nothing of a push of ours still on its way. An older one, from
+    // a read that lags, brings older texts in, and beside that push they would read as typed here.
+    if (neverSawBase || isOwnUnanswered(remote)) delete meta.unanswered;
+    baseMoved(held, remote.isSubmitted ? null : remote.sha, remote.revision, remote.client);
+    if (submitted) meta.lacksSubmitted = true;
+    meta.revision = Math.max(meta.revision || 0, remote.revision || 0, submitted ? submitted.revision : 0);
     merged.remoteNeverSawBase = neverSawBase;
     return merged;
   }
@@ -573,7 +588,7 @@ function createSyncEngine(opts) {
     meta.sha = sha;
     meta.baseRevision = fileRevision;
     meta.client = client;
-    delete meta.unanswered;
+    delete meta.lacksSubmitted;
     isStateGone = false;
     delete meta.unsettledSince;
   }
@@ -586,6 +601,8 @@ function createSyncEngine(opts) {
   // Submitting a PR takes the state file away, and sends the corrected one first.
   var isStateGone = false;
   function isToSend() { return dirty || isFileDue(); }
+  // With a state file on the branch somebody goes on correcting, whatever was known of the PR before.
+  function isSubmitted() { return (meta.sha === null || isStateGone) && meta.prDraft === false; }
 
   // The PR coordinates of a base are those of the branch its state file was
   // on. Once a file created anew is adopted they name the PR of the branch
@@ -636,22 +653,30 @@ function createSyncEngine(opts) {
 
   var TORN_DOWN = {};
 
+  // The sha alone comes back to null with every submission.
+  function whichBase() { return meta.sha + ' ' + meta.revision; }
+
   // Every read that would ADOPT the remote state goes through one of these
   // two, so no path can merge a torn-down file back in.
   function readRemoteOrTornDown() {
-    var shaAtRequest = meta.sha;
+    var baseAtRequest = whichBase();
     return gh.getFileContent(api, token, path, branch, fetchImpl).then(function (file) {
       // A push (or a teardown, or a read in another view) moved the base while
       // this GET was out, so the response cannot be ordered against it: it may
       // be the file from BEFORE our own write, and merging that against the new
       // base reads as "the remote reverted everything we just pushed".
-      if (meta.sha !== shaAtRequest) return readRemoteOrTornDown();
+      if (whichBase() !== baseAtRequest) return readRemoteOrTornDown();
       isStateGone = !file;
       if (!file) return null;
       var remote = parseRemote(file);
       // The file we are based on is never a ghost, whatever the tombstone says.
       if (remote.sha !== meta.sha && isTornDown(remote)) return TORN_DOWN;
-      return remote;
+      if (meta.sha === null || !isOwnUnanswered(remote)) return remote;
+      return readSubmittedBefore(remote).then(function (submitted) {
+        if (whichBase() !== baseAtRequest) return readRemoteOrTornDown();
+        remote.submitted = submitted;
+        return remote;
+      });
     });
   }
 
@@ -660,6 +685,38 @@ function createSyncEngine(opts) {
     return readRemoteOrTornDown().then(function (remote) {
       return remote === TORN_DOWN ? null : remote;
     });
+  }
+
+  function readRemoteOrSubmitted(isAgain) {
+    return readRemote().then(function (remote) { return remote || readSubmitted(isAgain); });
+  }
+
+  // Submitting a PR takes its state file away. What it held last is then only in the history of the
+  // branch, and a push made without it takes it out of the corrected file.
+  function readSubmitted(isAgain) {
+    var baseAtRequest = whichBase();
+    return gh.getFileVersions(api, token, path, branch, 2, fetchImpl).then(function (versions) {
+      if (whichBase() !== baseAtRequest) return readRemoteOrSubmitted();
+      // There was no file a moment ago: this one was written since, or its removal is not told yet.
+      if (versions[0] && !isAgain) return readRemoteOrSubmitted(true);
+      return lastSubmitted(versions);
+    });
+  }
+
+  // The same for a push of ours that has landed: was there no file under it?
+  function readSubmittedBefore(own) {
+    return gh.getFileVersions(api, token, path, branch, 3, fetchImpl).then(function (versions) {
+      if (versions[0] && versions[0].sha === own.sha) versions = versions.slice(1);
+      return versions[0] ? null : lastSubmitted(versions);
+    });
+  }
+
+  function lastSubmitted(versions) {
+    var last = versions.filter(Boolean)[0];
+    if (!last) return null;
+    var submitted = parseRemote(last);
+    submitted.isSubmitted = true;
+    return isTornDown(submitted) ? null : submitted;
   }
 
   function armDebounce() {
@@ -733,10 +790,10 @@ function createSyncEngine(opts) {
       else setStatus('error', { kind: 'sync', message: msg || String(e), httpStatus: st });
       return e;
     }
-    return gh.getFileContent(api, token, path, branch, fetchImpl).then(function (file) {
+    return readRemoteOrSubmitted().then(function (remote) {
       if (disposed) return;
-      if (file) {
-        var merged = integrate(parseRemote(file));
+      if (remote) {
+        var merged = integrate(remote);
         saveMeta();
         if (Object.keys(merged.entries).length) {
           dirty = true;
@@ -816,35 +873,40 @@ function createSyncEngine(opts) {
     // First push of this session (or right after a finalize): adopt whatever
     // the sync branch already holds, re-attach its PR, or create the branch.
     function ensureRemoteBase() {
-      if (meta.sha !== null) return Promise.resolve();
+      if (meta.sha !== null && !isStateGone) return Promise.resolve();
       return readRemote().then(function (remote) {
-        if (remote) { integrateRemote(remote); return; }
-        // A known PR with no state file is a finalized one — as long as its
-        // branch is still there, and then the push below simply recreates
-        // the file. A finalized PR is also the kind that gets merged, which
-        // deletes the branch: say so in the words the self-heal reads.
-        if (meta.prNumber) {
-          return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () {}, function (e) {
-            if (!e || e.status !== 404) throw e;
-            var gone = new Error('Branch ' + branch + ' not found');
-            gone.status = 404;
-            throw gone;
-          });
+        if (remote) return remote;
+        return ensureBranch().then(function (isMadeAnew) { return isMadeAnew ? null : readSubmitted(); });
+      }).then(function (remote) { if (remote) integrateRemote(remote); });
+    }
+
+    // Resolves to true for a branch that was not there before.
+    function ensureBranch() {
+      // A known PR with no state file is a finalized one — as long as its
+      // branch is still there, and then the push below simply recreates
+      // the file. A finalized PR is also the kind that gets merged, which
+      // deletes the branch: say so in the words the self-heal reads.
+      if (meta.prNumber) {
+        return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () { return false; }, function (e) {
+          if (!e || e.status !== 404) throw e;
+          var gone = new Error('Branch ' + branch + ' not found');
+          gone.status = 404;
+          throw gone;
+        });
+      }
+      return gh.findOpenPrByHead(api, token, owner, branch, fetchImpl).then(function (pr) {
+        if (pr) {
+          // existing PR on the deterministic branch (finalized on another
+          // device, or the state file was lost) — reuse it
+          meta.prNumber = pr.number; meta.prUrl = pr.html_url; meta.nodeId = pr.node_id;
+          meta.prDraft = pr.draft !== false;
+          saveMeta();
+          return false;
         }
-        return gh.findOpenPrByHead(api, token, owner, branch, fetchImpl).then(function (pr) {
-          if (pr) {
-            // existing PR on the deterministic branch (finalized on another
-            // device, or the state file was lost) — reuse it
-            meta.prNumber = pr.number; meta.prUrl = pr.html_url; meta.nodeId = pr.node_id;
-            meta.prDraft = pr.draft !== false;
-            saveMeta();
-            return;
-          }
-          return gh.getBranchHeadSha(api, token, baseBranch, fetchImpl).then(function (sha) {
-            return gh.createRef(api, token, branch, sha, fetchImpl).catch(function (e) {
-              if (e && e.status === 422) return; // branch already exists — fine
-              throw e;
-            });
+        return gh.getBranchHeadSha(api, token, baseBranch, fetchImpl).then(function (sha) {
+          return gh.createRef(api, token, branch, sha, fetchImpl).then(function () { return true; }, function (e) {
+            if (e && e.status === 422) return false; // branch already exists — fine
+            throw e;
           });
         });
       });
@@ -852,13 +914,15 @@ function createSyncEngine(opts) {
 
     // A submitted (ready) PR silently returns to draft when editing resumes —
     // new commits must never land on a PR that looks review-ready.
+    // With no state file to go by it may have been submitted since it was heard of as a draft. One that
+    // is a draft still, GitHub leaves as it is.
     // GitHub refuses the conversion for a PR that is merged or closed, and
     // this is the first request of the push to go out: left as a plain error
     // it would stop every push short of the request that finds the branch
     // gone, for as long as the base says "submitted". What the refusal says
     // is not parsed; the PR list is asked what became of the PR.
     function ensureDraft() {
-      if (disposed || !meta.prNumber || meta.prDraft !== false) return Promise.resolve();
+      if (disposed || !meta.prNumber || (meta.sha !== null && meta.prDraft !== false)) return Promise.resolve();
       return gh.convertPullToDraft(token, meta.nodeId, fetchImpl).then(function () {
         meta.prDraft = true;
         saveMeta();
@@ -945,19 +1009,23 @@ function createSyncEngine(opts) {
         sha: meta.sha || undefined,
         keepalive: keepalive,
       }, fetchImpl).then(function (res) {
-        // Unless a read has got there first: then the base is this push, or a newer one on top of it.
+        // GitHub does not refuse a write over a file that has been taken away: submitted since our base,
+        // it may have held more than ours.
+        if (shaAtPut && res && res.isNew) throw Object.assign(new Error('The state file was submitted'), { status: 409 });
+        // Unless a read has moved the base meanwhile: it may hold more than this push.
         if (meta.sha !== shaAtPut) return;
+        delete meta.unanswered;
         baseMoved(local, (res && res.content && res.content.sha) || null, revision, clientId);
         meta.revision = revision;
         saveMeta();
-      }, function (e) {
+      }).catch(function (e) {
         // CAS: someone else wrote the file since our base sha. Refresh, merge,
         // retry — the sha is the lock, the merge preserves both sides.
         if (e && e.status === 409 && attempt < MAX_PUT_ATTEMPTS) {
-          return readRemote().then(function (remote) {
-            if (remote) integrateRemote(remote);
-            else meta.sha = null;
-            return push();
+          return readRemoteOrSubmitted().then(function (remote) {
+            if (!remote) { meta.sha = null; return push(); }
+            integrateRemote(remote);
+            return ensureDraft().then(push);
           });
         }
         throw e;
@@ -997,18 +1065,23 @@ function createSyncEngine(opts) {
       if (disposed) return;
       // Same doc as the last push (e.g. an edit typed and reverted): no PUT,
       // but still make sure the PR exists (its creation may have failed).
-      var unchanged = meta.sha !== null
+      var unchanged = (meta.sha !== null || isSubmitted()) && !meta.lacksSubmitted
         && JSON.stringify(collect()) === JSON.stringify(meta.doc || {});
       isFileAlone = unchanged && isFileDue();
       var step = isFileAlone ? ensureDraft().then(pushFiles)
         : unchanged ? Promise.resolve()
         : ensureDraft().then(askFileSha).then(push).then(pushFiles);
       return step.then(refreshPrIfStale).then(ensurePr).then(function () {
+        if (disposed || meta.sha === null || meta.prDraft !== false) return;
+        // Last heard of as submitted, or found only now. While its state file is there somebody goes on
+        // correcting it; without one it was submitted together with this push.
+        return readRemote().then(function (remote) { return remote && ensureDraft(); });
+      }).then(function () {
         if (disposed) return;
         if (editSeq === seqSent) clearDirty();
         // A finalize that pre-flushed owns the chip until it is done: 'synced'
         // here would flash a green "done" three requests too early.
-        if (!finalizing) setStatus(isToSend() ? 'pending' : 'synced');
+        if (!finalizing) setStatus(isToSend() ? 'pending' : isSubmitted() ? 'ready' : 'synced');
       });
     }).catch(function (e) {
       if (disposed) return;
@@ -1083,7 +1156,7 @@ function createSyncEngine(opts) {
       // A branch in place has no PR answer outstanding. A stamp left standing
       // would let a merge long after give up on its first stale read.
       if (meta.unsettledSince !== undefined) { delete meta.unsettledSince; saveMeta(); }
-      if (status === 'pending') setStatus(restingStatus());
+      if (status === 'pending' || (status === 'synced' && isSubmitted())) setStatus(restingStatus());
     }, function (e) {
       if (!e || e.status !== 404) throw e;
       function holdBack(left) {
@@ -1312,7 +1385,7 @@ function createSyncEngine(opts) {
         // edits are on no branch" and 'error' its revoked token, and a cached
         // PR answers neither.
         var quiet = status === 'idle' || status === 'synced';
-        if (meta.prDraft === false && !dirty && quiet) setStatus('ready');
+        if (isSubmitted() && !dirty && quiet) setStatus('ready');
         return;
       }
       return gh.findOpenPrByHead(api, token, owner, branch, fetchImpl).then(function (pr) {
@@ -1322,7 +1395,7 @@ function createSyncEngine(opts) {
         meta.prNumber = pr.number; meta.prUrl = pr.html_url; meta.nodeId = pr.node_id;
         meta.prDraft = pr.draft !== false;
         saveMeta();
-        if (meta.prDraft === false && !isToSend()) setStatus('ready');
+        if (isSubmitted() && !dirty) setStatus('ready');
         else onStatus(status, info());
       }).catch(function () { /* PR lookup is cosmetic — never fail attach */ });
     });
@@ -1337,7 +1410,7 @@ function createSyncEngine(opts) {
   function restingStatus() {
     if (status === 'error') return null;
     if (isToSend()) return 'pending';
-    return meta.prDraft === false ? 'ready' : 'synced';
+    return isSubmitted() ? 'ready' : 'synced';
   }
 
   // Resolves to the sha of the state file (null with none) once the corrected file holds all of it.

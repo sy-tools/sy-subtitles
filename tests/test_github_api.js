@@ -183,7 +183,7 @@ describe('backToQa', () => {
 // ---------------------------------------------------------------------------
 const {
   utf8ToBase64, makeBranchName, createIssue, addAssignees, issueHasAssignee,
-  getBranchHeadSha, getLastCommit, createRef, getFileSha, putFile, createPull, submitFilesPr,
+  getBranchHeadSha, getLastCommit, getFileVersions, createRef, getFileSha, putFile, createPull, submitFilesPr,
   isIntegrationAccessError, enablePullAutoMerge, updatePullBody,
 } = require('../site/js/github_api');
 
@@ -335,6 +335,29 @@ describe('branch + contents + pull primitives', () => {
     assert.deepStrictEqual(commits, [{ sha: 'c1', path: 'a/b.json' }, { sha: 'c2', path: 'c.srt' },
       { sha: 'c3', path: null }, { sha: 'c4', path: null }]);
     assert.deepStrictEqual(seen[0], [API + '/commits/sync%2Fu%2Ft?per_page=1', 'no-store']);
+  });
+  it('getFileVersions gives what a file held after each of its newest commits, past the HTTP cache', async () => {
+    const seen = [];
+    const f = async (url, init) => {
+      seen.push([url, init.cache]);
+      if (/commits/.test(url)) return new Response(JSON.stringify([{ sha: 'gone' }, { sha: 'before' }]));
+      return /gone/.test(url) ? new Response('{"message":"Not Found"}', { status: 404 })
+        : new Response(JSON.stringify({ content: Buffer.from('Привіт').toString('base64'), sha: 'blob1' }));
+    };
+    assert.deepStrictEqual(await getFileVersions(API, 'gho_x', 'a/b c.json', 'sync/u/t', 2, f), [null, { content: 'Привіт', sha: 'blob1' }]);
+    assert.deepStrictEqual(seen, [[API + '/commits?sha=sync%2Fu%2Ft&path=a%2Fb%20c.json&per_page=2', 'no-store'],
+      [API + '/contents/a/b%20c.json?ref=gone', 'no-store'], [API + '/contents/a/b%20c.json?ref=before', 'no-store']]);
+  });
+  it('getFileVersions gives none for a file never held, and for a branch that is gone', async () => {
+    const of = (status, body) => getFileVersions(API, 'gho_x', 'a.json', 'b', 2, async () => new Response(body, { status }));
+    assert.deepStrictEqual([await of(200, '[]'), await of(404, '{}')], [[], []]);
+    await assert.rejects(of(502, '{}'), /502/);
+  });
+  it('putFile tells a file made anew from a new version of one that was there', async () => {
+    const put = async (status) => (await putFile(API, 'gho_x', { path: 'a', branch: 'b', message: 'm', content: 'x', sha: 'old' },
+      async () => new Response('{"content":{"sha":"new"}}', { status })));
+    assert.deepStrictEqual([await put(201), await put(200)],
+      [{ isNew: true, content: { sha: 'new' } }, { isNew: false, content: { sha: 'new' } }]);
   });
   it('getFileSha bypasses the HTTP cache: a write is refused over the version before the newest', async () => {
     let seenInit = null;
