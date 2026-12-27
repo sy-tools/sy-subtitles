@@ -913,15 +913,19 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   #freshness-bar { padding-left: var(--space-4); padding-right: var(--space-4); }
   #freshness-bar button, #freshness-bar a { white-space: nowrap; }
   .gh-avatar-wrap.gh-avatar--none { display: none; }
-  /* Nor is there room for the words that say a mode is on: the gear that turns
-     it off wears the look of a choice made (.prefs-seg) instead. */
-  #freshness-bar .expert-flag { display: none; }
+  /* Nor is there room for the words that say a mode is on: they are left to a
+     screen reader, and the gear that turns the mode off wears the look of a
+     choice made (.prefs-seg) instead. */
+  #freshness-bar .expert-flag {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
   #freshness-bar .expert-flag:not([hidden]) ~ .prefs .prefs-trigger { background: var(--stat-active-bg); color: var(--fg2); }
   /* The notice of a cached list is as long as all the rest, so it takes a row
      of its own. The row is made of margins: the sticky headers follow the bar's
      content box (js/sticky_offsets.js), which a padding would not change. */
   #freshness-bar.freshness-bar--stale > * { margin-bottom: var(--space-7); }
-  #stale-indicator { position: absolute; right: var(--space-4); bottom: var(--space-1); white-space: nowrap; }
+  #stale-indicator { position: absolute; right: var(--space-4); bottom: var(--space-1); }
 }
 /* The narrowest phones need the spacing between the bar's controls too. */
 @media (max-width: 360px) {
