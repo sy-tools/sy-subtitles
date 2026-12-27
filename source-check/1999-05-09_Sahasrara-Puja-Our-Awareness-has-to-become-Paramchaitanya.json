@@ -1,6 +1,6 @@
 {
  "talk_id": "1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya",
- "verdict": "attention",
+ "verdict": "clean",
  "reasons": [],
  "videos": [
   {
@@ -23,9 +23,18 @@
    "at_ms": 2872772,
    "text": "All the children from five to ten years. Tutti i bambini da cinque a dieci anni. Ganesh Sthuti, Sanskrit page 11. Yogi: Hindi 63. Seven ladies from the hosting countries to come to the puja, please.…",
    "witness": "srt",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
+   "accepted": "Ці обяви є, але не в той час і на більшій кількості мов - немає в них потреби - це стандартна протокольна річ",
+   "accepted_by": {
+    "login": "SlavaSubotskiy",
+    "id": 11644864
+   },
+   "accepted_declarations": [
+    {
+     "kind": "not_in_video",
+     "video": null,
+     "text": "All the children from five to ten years. Tutti i bambini da cinque a dieci anni. Ganesh Sthuti, Sanskrit page 11. Yogi: Hindi 63. Seven ladies from the hosting countries to come to the puja, please.…"
+    }
+   ]
   },
   {
    "kind": "wording",
@@ -53,7 +62,7 @@
   }
  ],
  "inputs": {
-  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/meta.yaml": "883566723fc442916af32f481b5bc786be3863f9",
+  "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/meta.yaml": "2b1fee7ba7d04e8e1af5c29f25f3d806098fd60a",
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/transcript_en.txt": "89734da6db506fb5c0a9b0722326501683413cb8",
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/en.srt": "7b87a9652a5e8fd1b9a43bcd843c6a0f17551395",
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "78022d3be29eb518f57392df5df30a58e8d09c25",
@@ -61,7 +70,7 @@
   "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "d005e12acc30b3f03dc98d4aefdb758c566bf00a"
  },
  "counts": {
-  "not_in_video": 1,
+  "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,

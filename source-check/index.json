@@ -3183,11 +3183,11 @@
    "verdict": "clean"
   },
   "1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya": {
-   "computed_at": "2026-12-27T15:47:49Z",
+   "computed_at": "2026-12-27T16:00:05Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
-    "not_in_video": 1,
+    "not_in_video": 0,
     "order": 0,
     "wording": 2
    },
@@ -3196,11 +3196,11 @@
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/whisper.json": "78022d3be29eb518f57392df5df30a58e8d09c25",
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/en.srt": "22601b60caed5932621427778ba34990e9278af6",
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW/source/whisper.json": "d005e12acc30b3f03dc98d4aefdb758c566bf00a",
-    "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/meta.yaml": "883566723fc442916af32f481b5bc786be3863f9",
+    "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/meta.yaml": "2b1fee7ba7d04e8e1af5c29f25f3d806098fd60a",
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/transcript_en.txt": "89734da6db506fb5c0a9b0722326501683413cb8"
    },
    "no_srt": [],
-   "verdict": "attention"
+   "verdict": "clean"
   },
   "1999-09-05_Shri-Virata-Puja-First-of-all-you-have-to-rise-above-your-ego": {
    "computed_at": "2026-11-29T07:50:15Z",
@@ -3639,5 +3639,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-27T15:47:49Z"
+ "updated_at": "2026-12-27T16:00:05Z"
 }
