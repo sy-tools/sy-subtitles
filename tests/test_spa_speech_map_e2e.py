@@ -119,8 +119,10 @@ def _open_preview(page, server, experiments=True):  # noqa: F811
 
 
 def _drawn(page, where):  # noqa: F811
+    # A map that has left the screen keeps its drawing.
     page.wait_for_function(
-        "(sel) => ['subs', 'ticks'].every((part) => document.querySelector(sel + ' .speech-map__' + part).getAttribute('d'))",
+        """(sel) => !document.querySelector(sel).hidden
+          && ['subs', 'ticks'].every((part) => document.querySelector(sel + ' .speech-map__' + part).getAttribute('d'))""",
         arg=where,
     )
 
