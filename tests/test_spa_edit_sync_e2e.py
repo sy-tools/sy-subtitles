@@ -299,6 +299,8 @@ def _wire(pg, calls, review_status, sync_opts):
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"object": {"sha": "sync1"}}))
 
     pg.route("**/api.github.com/repos/**/git/ref/heads/sync/**", sync_branch_head)
+    newest_commit = {"sha": "theirs", "files": [{"filename": TRANSCRIPT_PATH, "status": "modified"}]}
+    pg.route("**/api.github.com/repos/**/commits/sync**", _record(calls, 200, newest_commit))
 
     def delete_ref(route):
         # DELETE /git/refs/heads/<branch> — teardown drops the sync branch.
@@ -1938,6 +1940,14 @@ def _hold(pg, url):
     return release
 
 
+def _push_while_the_file_cannot_be_made(pg):
+    """The PR is opened last of all, so a file that was to go has gone by then."""
+    with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/pulls")):
+        pg.evaluate("window.dispatchEvent(new Event('online'))")
+    pg.wait_for_function("() => window.editSync.getInfo().status !== 'syncing'")
+    assert pg.evaluate("window.editSync.getInfo().status") == "pending"
+
+
 @pytest.mark.parametrize(
     ("switch", "file_url", "path", "waiting", "landed"),
     [
@@ -1972,8 +1982,7 @@ def test_waiting_edits_never_go_out_in_the_text_of_the_view_before(
 
     pg.evaluate(switch)
     _wait_for_an_armed_push(pg)
-    pg.evaluate("window.dispatchEvent(new Event('online'))")
-    _wait_chip_synced(pg)
+    _push_while_the_file_cannot_be_made(pg)
     assert _committed(calls, path) == [], "the file is not here yet, so there is nothing right to commit"
 
     release()
@@ -2010,9 +2019,63 @@ def test_subtitles_never_go_out_as_the_transcript_under_the_en_check(server, bro
     pg.evaluate("SPA.switchReviewMode('findings')")
     pg.evaluate("updateAuthUI()")
     _wait_for_an_armed_push(pg)
+    _push_while_the_file_cannot_be_made(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == []
+    ctx.close()
+
+
+def _the_last_visit_sent_only_the_state(pg, edits, seed=None):
+    """The page was closed between the two writes of a push."""
+    base = {**_finalized_base({REVIEW_KEY: edits}, SYNC_BRANCH), "sha": "shaR1", "prDraft": True, "client": "7"}
+    _seed_once(pg, {REVIEW_KEY: edits, SYNC_BASE_KEY: base, "sy_sync_client": 7, **(seed or {})})
+
+
+def test_a_file_the_last_visit_did_not_send_goes_out_by_itself(server, browser):
+    calls = []
+    edits = review_entry({"0": "Перший абзац, правка."})
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": {REVIEW_KEY: edits}})
+    _the_last_visit_sent_only_the_state(pg, edits)
+    _open_review(pg, server)
+    pg.wait_for_function("() => window.editSync && window.editSync.getInfo().status === 'pending'", timeout=5000)
     pg.evaluate("window.dispatchEvent(new Event('online'))")
     _wait_chip_synced(pg)
-    assert _committed(calls, TRANSCRIPT_PATH) == []
+    assert _committed(calls, TRANSCRIPT_PATH) == [SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка.")]
+    assert _review_sync_puts(calls) == []
+    ctx.close()
+
+
+def test_a_pr_is_not_submitted_without_the_file_it_is_to_merge(server, browser):
+    """The file is made from the rows of its own view, and the EN check has none of them."""
+    calls = []
+    edits = review_entry({"0": "Перший абзац, правка."})
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": {REVIEW_KEY: edits}})
+    _the_last_visit_sent_only_the_state(pg, edits, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}})
+    _open_review(pg, server)
+    pg.evaluate("SPA.switchReviewMode('findings')")
+    pg.evaluate("updateAuthUI()")
+    _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+    expect(pg.locator("#toast.show")).to_have_text(pg.evaluate("t('sync.file_due').plainText()"))
+    assert [c for c in calls if c["method"] == "DELETE" or c["url"].endswith("/graphql")] == []
+    ctx.close()
+
+
+def test_a_correction_to_a_long_transcript_goes_out_when_the_page_is_being_closed(server, browser):
+    """A browser refuses a request that is to outlive its page when it carries more than 64 KB, as most of these files do."""
+    calls = []
+    transcript = SAMPLE_UK + "".join(f"\n{'Слова промови. ' * 40}Абзац {n}.\n" for n in range(60))
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    pg.route(
+        "**/raw.githubusercontent.com/**/transcript_uk.txt",
+        lambda r: r.fulfill(status=200, content_type="text/plain; charset=utf-8", body=transcript),
+    )
+    _open_review(pg, server)
+    cell = pg.locator(".cell.uk .cell-text").first
+    cell.click()
+    caret_to_end(pg)
+    cell.type(" Ще")
+    pg.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [transcript.replace(PARA0, PARA0 + " Ще")]
     ctx.close()
 
 
@@ -2092,4 +2155,170 @@ def test_no_file_is_copied_for_pasting_until_the_transcript_is_here(server, brow
     pg.wait_for_selector(".cell.uk.edited", timeout=10000)
     pg.evaluate("SPA.openEditor()")
     assert pg.evaluate("window.__copied") == [SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка.")]
+    ctx.close()
+
+
+REVIEW_CELL = ".cell.uk .cell-text"
+PREVIEW_CELL = ".edit-item .edited"
+
+
+def _type(pg, cell, text, nth=0):
+    field = pg.locator(cell).nth(nth)
+    field.click()
+    caret_to_end(pg)
+    field.type(text)
+
+
+def _open_the_subtitles_in_the_review(pg, server):
+    _seed_once(pg, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}})
+    _open_review(pg, server)
+
+
+def _open_the_preview_on_a_correction(pg, server):
+    _open_preview_in_edit_mode(pg, server)
+    pg.evaluate("window._vimeoPlayer._currentTime = 3; window.previewState.currentTime = 3;")
+    pg.evaluate("SPA.addEdit()")
+
+
+def _opens_the_pr(response):
+    """The last request of a first push."""
+    return response.request.method == "POST" and response.url.endswith("/pulls")
+
+
+@pytest.mark.parametrize(
+    ("open_here", "cell", "edits", "open_there", "path", "landed"),
+    [
+        pytest.param(
+            _open_review,
+            REVIEW_CELL,
+            "reviewState.edits",
+            _open_review,
+            TRANSCRIPT_PATH,
+            SAMPLE_UK.replace("Перший абзац.", "Перший абзац. тут!").replace("Другий абзац.", "Другий абзац. там"),
+            id="the-transcript",
+        ),
+        *(
+            pytest.param(
+                open_here,
+                cell,
+                edits,
+                _open_the_subtitles_in_the_review,
+                VIDEO_SRT_PATH,
+                SAMPLE_UK_SRT.replace(BLOCK0, BLOCK0 + " тут!").replace(BLOCK1, BLOCK1 + " там") + "\n",
+                id=name,
+            )
+            for name, open_here, cell, edits in (
+                ("the-subtitles", _open_the_subtitles_in_the_review, REVIEW_CELL, "reviewState.edits"),
+                ("the-preview", _open_the_preview_on_a_correction, PREVIEW_CELL, "previewState.edits.uk"),
+            )
+        ),
+    ],
+)
+def test_two_tabs_on_one_file_keep_the_corrections_of_each_other(
+    server, browser, open_here, cell, edits, open_there, path, landed
+):
+    calls = []
+    ctx, here = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    open_here(here, server)
+    there = _tab(ctx, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    open_there(there, server)
+    _type(here, cell, " тут")
+    there.wait_for_function("() => Object.values(reviewState.edits).join().includes('тут')")
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function(f"() => Object.values({edits}).join().includes('там')")
+    here.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))")
+    here.keyboard.type("!")
+    with here.expect_response(_opens_the_pr):
+        here.evaluate("window.dispatchEvent(new Event('online'))")
+    assert _committed(calls, path) == [landed]
+    ctx.close()
+
+
+def test_a_tab_does_not_take_back_what_another_has_corrected_in_another_language(server, browser):
+    tree = [*MOCK_TREE["tree"], {"path": f"talks/{TALK_ID}/{VIDEO_SLUG}/final/en.srt", "type": "blob"}]
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    for pg in (here, there):
+        pg.route("**/git/trees/**", lambda r: r.fulfill(status=200, body=json.dumps({"sha": "test123", "tree": tree})))
+        pg.route("**/final/en.srt*", lambda r: r.fulfill(status=200, body=SAMPLE_UK_SRT))
+        _open_preview_in_edit_mode(pg, server)
+    there.evaluate("SPA.switchSubLang('en')")
+    there.wait_for_function("() => previewState.srtLang === 'en'")
+    _edit_preview_block_at(there, 3, " there")
+    here.wait_for_function("() => Object.values(previewState.edits.en).join().includes('there')")
+    _edit_preview_block_at(here, 3, " тут")
+    assert _stored(here, CANON_KEY.removesuffix("uk") + "en") == {"0": BLOCK0 + " there"}
+    ctx.close()
+
+
+def test_another_tab_changes_neither_the_mode_nor_the_markers_of_a_preview(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    for pg in (here, there):
+        _open_preview_in_edit_mode(pg, server)
+    here.evaluate("() => { window.addEventListener('storage', (e) => { window.__heard = e.newValue; }); }")
+    there.evaluate("SPA.setPreviewMode('marker')")
+    there.evaluate("() => { previewState.currentTime = 3; previewState.lastText = 'Sub one'; SPA.addMarker(); }")
+    here.wait_for_function("() => (window.__heard || '').includes('Sub one')")
+    assert here.evaluate("[previewState.mode, previewState.markers]") == ["edit", []]
+    ctx.close()
+
+
+def test_what_another_tab_corrects_is_drawn_once_this_one_is_looked_at(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(here, server)
+    _type(here, REVIEW_CELL, " тут")
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(there, server)
+    # A browser takes the focus from a tab in the background and gives it no frames; a mocked one does neither.
+    here.evaluate(
+        "() => { document.hasFocus = () => false;"
+        " window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw); }"
+    )
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function("() => Object.values(reviewState.edits).join().includes(' там')", polling=50)
+    cell = here.locator(REVIEW_CELL).nth(1)
+    assert (cell.inner_text(), here.evaluate("window.__frames.length")) == ("Другий абзац.", 1)
+    there.keyboard.type("!")
+    here.wait_for_function("() => Object.values(reviewState.edits).join().includes(' там!')", polling=50)
+    here.evaluate("() => { document.hasFocus = () => true; window.__frames[0](); }")
+    assert (cell.inner_text(), here.evaluate("window.__frames.length")) == ("Другий абзац. там!", 1)
+    here.evaluate("(cell) => { document.hasFocus = () => false; document.querySelector(cell).focus(); }", REVIEW_CELL)
+    there.keyboard.type("!")
+    here.wait_for_function("() => window.__frames.length === 2", polling=50)
+    here.evaluate("() => { document.activeElement.blur(); window.__frames[1](); }")
+    assert cell.inner_text() == "Другий абзац. там!!"
+    ctx.close()
+
+
+def test_a_cell_entered_before_what_another_tab_corrected_is_drawn_keeps_its_caret(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(here, server)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(there, server)
+    here.evaluate(
+        "() => { window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw); }"
+    )
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function("() => window.__frames.length", polling=50)
+    _type(here, REVIEW_CELL, " ту")
+    here.evaluate("window.__frames[0]()")
+    here.keyboard.type("т")
+    assert here.locator(REVIEW_CELL).first.inner_text() == "Перший абзац. тут"
+    ctx.close()
+
+
+def test_a_talk_corrected_in_another_tab_does_not_redraw_this_one(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    for pg in (here, there):
+        _open_review(pg, server)
+    here.evaluate(
+        "() => { window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw);"
+        " window.addEventListener('storage', (e) => { window.__heard = e.key; }); }"
+    )
+    key = REVIEW_KEY.replace(TALK_ID, "1999-01-01_Another-Talk")
+    there.evaluate("(key) => localStorage.setItem(key, '{}')", key)
+    here.wait_for_function("(key) => window.__heard === key", arg=key, polling=50)
+    assert here.evaluate("window.__frames.length") == 0
     ctx.close()

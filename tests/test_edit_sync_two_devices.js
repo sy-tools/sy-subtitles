@@ -1,0 +1,524 @@
+/**
+ * The edit sync (site/js/edit_sync.js) between two devices of one reviewer, against a GitHub that keeps its
+ * locks: a file is written only over the version its writer has seen. A request can wait, be lost on its way or
+ * lose its answer, and a page can be left or closed at any moment.
+ */
+const { describe, it } = require('node:test');
+const assert = require('node:assert');
+const { createSyncEngine, syncFilePath } = require('../site/js/edit_sync');
+
+const TALK = '2001-01-01_Talk';
+const STATE = syncFilePath(TALK);
+const FILE = 'talks/' + TALK + '/transcript_uk.txt';
+const EDITS = 'review_' + TALK;
+
+const correctedFile = (edits) => JSON.stringify(Object.keys(edits).sort().map((i) => [i, edits[i]]));
+const refusal = (status, message) => Object.assign(new Error(message), { status });
+const settle = () => new Promise((settled) => { setImmediate(settled); });
+
+function memStorage() {
+  const m = new Map();
+  return {
+    tabs: [],
+    get length() { return m.size; },
+    key: (i) => [...m.keys()][i] ?? null,
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => { m.set(k, String(v)); },
+    removeItem: (k) => { m.delete(k); },
+  };
+}
+
+function github() {
+  const hub = { files: null, commits: [], prs: [], waiting: [], clock: 1770000000000,
+    isHeld: () => false, lose: () => null };
+  let writes = 0;
+  const branch = () => { if (!hub.files) throw refusal(404, 'Branch sync/tester not found'); return hub.files; };
+  const openPr = () => hub.prs.find((pr) => pr.state === 'open') || null;
+  const prOf = (nodeId) => {
+    const pr = hub.prs.find((p) => p.node_id === nodeId && p.state === 'open');
+    if (!pr) throw new Error('The PR is closed');
+    return pr;
+  };
+
+  const requests = {
+    getFileContent: (api, token, path) => (hub.files && hub.files[path]) || null,
+    getFileSha: (api, token, path) => (hub.files && hub.files[path] ? hub.files[path].sha : null),
+    getLastCommit() { branch(); return { sha: 'commit' + hub.commits.length, path: hub.commits.at(-1) }; },
+    getBranchHeadSha(api, token, name) { if (name !== 'main') branch(); return 'head'; },
+    createRef() {
+      if (hub.files) throw refusal(422, 'Reference already exists');
+      hub.files = { [FILE]: { content: correctedFile({}), sha: 'of main' } };
+    },
+    putFile(api, token, { path, content, sha }) {
+      const there = branch()[path];
+      if (there && !sha) throw refusal(422, "sha wasn't supplied");
+      if ((there ? there.sha : undefined) !== sha) throw refusal(409, 'does not match ' + sha);
+      const isSame = !!there && there.content === content;
+      if (!isSame) hub.files[path] = { content, sha: 'blob' + (writes += 1) };
+      hub.commits.push(isSame ? null : path);
+      return { content: { sha: hub.files[path].sha }, commit: { sha: 'commit' + hub.commits.length } };
+    },
+    deleteFile(api, token, { path, sha }) {
+      if (!branch()[path] || hub.files[path].sha !== sha) throw refusal(409, 'does not match ' + sha);
+      delete hub.files[path];
+      hub.commits.push(null);
+    },
+    createPull() {
+      branch();
+      if (openPr()) throw refusal(422, 'A pull request already exists');
+      hub.prs.unshift({ number: 70 + hub.prs.length, html_url: 'u', node_id: 'pr' + hub.prs.length, draft: true,
+        state: 'open', merged: false });
+      return { ...hub.prs[0] };
+    },
+    findOpenPrByHead: () => openPr() && { ...openPr() },
+    listPrsByHead: () => hub.prs.map((pr) => ({ ...pr })),
+    markPullReady(token, nodeId) { prOf(nodeId).draft = false; },
+    convertPullToDraft(token, nodeId) { prOf(nodeId).draft = true; },
+    closePull(api, token, number) { hub.prs.find((pr) => pr.number === number).state = 'closed'; },
+    deleteRef() { hub.files = null; hub.prs.forEach((pr) => { pr.state = 'closed'; }); },
+  };
+
+  hub.file = () => hub.files[FILE].content;
+
+  const wait = (what) => new Promise((go) => { hub.waiting.push({ what, go }); });
+  hub.clientOf = (page) => Object.fromEntries(Object.entries(requests).map(([name, take]) => [name, async (...args) => {
+    const what = [page.owner, name, { [STATE]: 'state', [FILE]: 'file' }[args[2] && (args[2].path || args[2])]].join(' ').trim();
+    await wait(what);
+    const lost = hub.lose(what);
+    let result, error = null;
+    if (lost !== 'on its way') try { result = take(...args); } catch (e) { error = e; }
+    await wait(what + ' answered');
+    if (page.isClosed) return new Promise(() => {});
+    if (lost) throw new Error('fetch failed');
+    if (error) throw error;
+    return result;
+  }]));
+
+  hub.deliverAllButTheHeld = async () => {
+    await settle();
+    for (let next = 0, delivered = 0; next !== -1; delivered++) {
+      assert.ok(delivered < 1000, 'requests without end');
+      next = hub.waiting.findIndex((request) => !hub.isHeld(request.what, request));
+      if (next !== -1) hub.waiting.splice(next, 1)[0].go();
+      await settle();
+    }
+  };
+  return hub;
+}
+
+// Given the storage of another, it is a second tab of the same browser.
+function device(hub, name, shared = memStorage()) {
+  const dev = { timers: new Map(), page: { isClosed: true } };
+  let armed = 0;
+  // As the page does: a tab takes in what another has written (`storage` in app.js).
+  shared.tabs.push(dev);
+  const tellTheOthers = (key) => {
+    if (key === EDITS) shared.tabs.forEach((tab) => { if (tab !== dev) tab.view = tab.edits(); });
+  };
+  const storage = Object.assign(Object.create(shared), {
+    setItem(key, value) { shared.setItem(key, value); tellTheOthers(key); },
+    removeItem(key) { shared.removeItem(key); tellTheOthers(key); },
+  });
+  dev.edits = () => (JSON.parse(storage.getItem(EDITS)) || { edits: {} }).edits;
+  dev.status = () => dev.engine.getInfo().status;
+
+  dev.open = ({ hasRows = true } = {}) => {
+    if (dev.page.isClosed) dev.page = { owner: name, isClosed: false };
+    dev.timers.clear();
+    dev.view = dev.edits();
+    dev.hasRows = hasRows;
+    const engine = createSyncEngine({
+      api: 'A', owner: 'o', token: 't', login: 'tester', talkId: TALK, base: 'main', branch: 'sync/tester',
+      storage, gh: hub.clientOf(dev.page), now: () => hub.clock,
+      setTimeoutFn: (fn) => { armed += 1; dev.timers.set(armed, fn); return armed; },
+      clearTimeoutFn: (id) => dev.timers.delete(id),
+      isOffline: (e) => /fetch failed/.test(e.message),
+      onRemoteApplied: () => { dev.view = dev.edits(); },
+      filePath: FILE, editsKey: EDITS, parseFile: () => ({}),
+      buildFiles: () => (dev.engine === engine && dev.hasRows ? [{ path: FILE, content: correctedFile(dev.view) }] : []),
+    });
+    dev.engine = engine;
+    engine.attach();
+  };
+  dev.type = (i, text) => {
+    if (text === null) delete dev.view[i]; else dev.view[i] = text;
+    if (Object.keys(dev.view).length) storage.setItem(EDITS, JSON.stringify({ marks: {}, edits: dev.view }));
+    else storage.removeItem(EDITS);
+    dev.engine.notifyEdit();
+  };
+  dev.fireTimer = (id) => { const fire = dev.timers.get(id); dev.timers.delete(id); fire(); };
+  dev.look = () => { hub.clock += 61000; dev.engine.pull(); };
+  dev.leave = () => { dev.engine.destroy(); };
+  dev.close = async () => { dev.engine.flush({ keepalive: true }); await settle(); dev.page.isClosed = true; };
+  dev.open();
+  return dev;
+}
+
+async function lookUntilNothingIsDue(hub, devices) {
+  await hub.deliverAllButTheHeld();
+  for (let round = 0; round < 6; round++) {
+    for (const dev of devices) {
+      dev.look();
+      await hub.deliverAllButTheHeld();
+      for (let fired = 0; dev.timers.size; fired++) {
+        assert.ok(fired < 20, 'pushes without end');
+        dev.fireTimer([...dev.timers.keys()][0]);
+        await hub.deliverAllButTheHeld();
+      }
+    }
+  }
+}
+
+describe('two devices, one corrected file', () => {
+  async function both({ isFirstPush = false } = {}) {
+    const hub = github();
+    const phone = device(hub, 'phone'), laptop = device(hub, 'laptop');
+    const arrive = () => hub.deliverAllButTheHeld();
+    const look = async (dev) => { dev.look(); await arrive(); };
+    const send = async (dev, i, text) => { dev.type(i, text); dev.engine.flush(); await arrive(); };
+    await arrive();
+    if (!isFirstPush) {
+      await send(phone, '1', 'p0');
+      await look(laptop);
+      await send(laptop, '2', 'l0');
+      await look(phone);
+    }
+    return { hub, phone, laptop, arrive, look, send };
+  }
+
+  async function closeThePhoneBeforeItsFileIsSent({ hub, phone, send, arrive }, i, text) {
+    hub.isHeld = (what) => what === 'phone putFile state answered';
+    await send(phone, i, text);
+    await phone.close();
+    hub.isHeld = () => false;
+    await arrive();
+  }
+
+  for (const isFirstPush of [false, true]) {
+    it((isFirstPush ? 'the first file' : 'a file') + ' that goes out late does not take back what another device has sent since', async () => {
+      const { hub, phone, laptop, arrive, look, send } = await both({ isFirstPush });
+      hub.isHeld = (what) => what === 'phone putFile file';
+      await send(phone, '1', 'p1');
+      await look(laptop);
+      await send(laptop, '2', 'l1');
+      hub.isHeld = () => false;
+      await arrive();
+      assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l1' }));
+      assert.deepStrictEqual(phone.edits(), { 1: 'p1', 2: 'l1' });
+      assert.deepStrictEqual([phone.status(), laptop.status()], ['synced', 'synced']);
+    });
+  }
+
+  it('nor does one sent again after the connection was lost', async () => {
+    const { hub, phone, laptop, look, send, arrive } = await both();
+    hub.lose = (what) => (what === 'phone putFile file' ? 'on its way' : null);
+    await send(phone, '1', 'p1');
+    hub.lose = () => null;
+    assert.strictEqual(phone.status(), 'pending');
+    await look(laptop);
+    await send(laptop, '2', 'l1');
+    phone.engine.flush();
+    await arrive();
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l1' }));
+    assert.strictEqual(phone.status(), 'synced');
+  });
+
+  it('a file the page was closed before is sent at the next visit of the same device, and of no other', async () => {
+    const all = await both();
+    const { hub, phone, laptop, look } = all;
+    await closeThePhoneBeforeItsFileIsSent(all, '1', 'p1');
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p0', 2: 'l0' }));
+    await look(laptop);
+    assert.deepStrictEqual([laptop.edits(), laptop.status(), laptop.timers.size], [{ 1: 'p1', 2: 'l0' }, 'synced', 0]);
+    phone.open();
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l0' }));
+    assert.strictEqual(phone.status(), 'synced');
+  });
+
+  it('it is not sent once another device has sent a newer one', async () => {
+    const all = await both();
+    const { hub, phone, laptop, look, send } = all;
+    await closeThePhoneBeforeItsFileIsSent(all, '1', 'p1');
+    await look(laptop);
+    await send(laptop, '2', 'l1');
+    const { sha } = hub.files[FILE];
+    phone.open();
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.deepStrictEqual([hub.files[FILE].sha, phone.status()], [sha, 'synced']);
+  });
+
+  it('a PR submitted from another device takes along the correction whose file was never sent', async () => {
+    const all = await both();
+    const { hub, laptop, look, arrive } = all;
+    await closeThePhoneBeforeItsFileIsSent(all, '1', 'p1');
+    await look(laptop);
+    const submitted = laptop.engine.finalize();
+    await arrive();
+    await submitted;
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l0' }));
+    assert.deepStrictEqual([hub.files[STATE], hub.prs[0].draft], [undefined, false]);
+  });
+
+  it('a correction taken back while its file was on the way leaves the file too', async () => {
+    const { hub, phone, send, arrive } = await both({ isFirstPush: true });
+    hub.isHeld = (what) => what === 'phone putFile state answered';
+    await send(phone, '1', 'p1');
+    phone.type('1', 'p2');
+    hub.isHeld = (what) => what === 'phone putFile file answered';
+    await arrive();
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p2' }));
+    phone.type('1', 'p1');
+    hub.isHeld = () => false;
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1' }));
+  });
+
+  it('a correction taken back while its push went unanswered does not return', async () => {
+    const { hub, phone, laptop, send } = await both();
+    hub.lose = (what) => (what === 'phone putFile state' ? 'on its way back' : null);
+    await send(phone, '3', 'p1');
+    hub.lose = () => null;
+    phone.type('3', null);
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    assert.deepStrictEqual([phone.edits(), laptop.edits()], [{ 1: 'p0', 2: 'l0' }, { 1: 'p0', 2: 'l0' }]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p0', 2: 'l0' }));
+  });
+
+  it('a push of another device that bears the number of one lost on its way is not taken for it', async () => {
+    const { hub, phone, laptop, send } = await both();
+    hub.lose = (what) => (what === 'phone putFile state' ? 'on its way' : null);
+    await send(phone, '3', 'p1');
+    hub.lose = () => null;
+    await send(laptop, '4', 'l1');
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    const all = { 1: 'p0', 2: 'l0', 3: 'p1', 4: 'l1' };
+    assert.deepStrictEqual([phone.edits(), laptop.edits(), hub.file()], [all, all, correctedFile(all)]);
+  });
+
+  it('a second tab of the same browser has nothing to send once the first has', async () => {
+    const hub = github(), storage = memStorage();
+    const first = device(hub, 'first tab', storage), second = device(hub, 'second tab', storage);
+    await hub.deliverAllButTheHeld();
+    first.type('1', 'x');
+    first.engine.flush();
+    await hub.deliverAllButTheHeld();
+    second.look();
+    await hub.deliverAllButTheHeld();
+    assert.deepStrictEqual([second.status(), second.timers.size], ['synced', 0]);
+  });
+
+  it('a file of one tab that lands over that of another, with a correction taken back since, is sent anew', async () => {
+    const hub = github(), storage = memStorage();
+    const first = device(hub, 'first tab', storage), second = device(hub, 'second tab', storage);
+    hub.isHeld = (what) => what === 'first tab putFile state answered';
+    first.type('1', 'x');
+    first.engine.flush();
+    await hub.deliverAllButTheHeld();
+    first.type('3', 'y');
+    hub.isHeld = (what) => what === 'first tab putFile file';
+    await hub.deliverAllButTheHeld();
+    first.type('3', null);
+    await lookUntilNothingIsDue(hub, [second]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
+    hub.isHeld = () => false;
+    await lookUntilNothingIsDue(hub, [first, second]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
+  });
+
+  it('a view that was left does not put back what it knew of the branch', async () => {
+    const { hub, phone, laptop, arrive, look, send } = await both({ isFirstPush: true });
+    hub.isHeld = (what) => what === 'phone createPull answered';
+    await send(phone, '1', 'p1');
+    await look(laptop);
+    await send(laptop, '2', 'l1');
+    phone.leave();
+    phone.open();
+    await arrive();
+    hub.isHeld = () => false;
+    await arrive();
+    await phone.close();
+    await send(laptop, '2', 'l2');
+    phone.open();
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l2' }));
+  });
+
+  it('a push answered after a look that has seen a newer one does not put the older back', async () => {
+    const { hub, phone, laptop, arrive, look, send } = await both();
+    await send(phone, '1', 'p1');
+    hub.isHeld = (what) => ['phone putFile state answered', 'laptop putFile file'].includes(what);
+    await send(phone, '1', 'p2');
+    await look(laptop);
+    await send(laptop, '2', 'l1');
+    await look(phone);
+    hub.isHeld = (what) => what === 'laptop putFile file';
+    await arrive();
+    hub.isHeld = () => false;
+    await arrive();
+    await send(laptop, '2', 'l2');
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p2', 2: 'l2' }));
+  });
+
+  it('nor does a read answered after a newer one', async () => {
+    const { hub, phone, laptop, look, send } = await both({ isFirstPush: true });
+    await send(laptop, '2', 'l1');
+    hub.isHeld = (what) => what === 'phone getFileContent state answered';
+    await send(phone, '1', 'p1');
+    const [older] = hub.waiting;
+    hub.isHeld = (what, request) => request === older;
+    await send(laptop, '4', 'l2');
+    await look(phone);
+    await send(laptop, '4', 'l3');
+    hub.isHeld = () => false;
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l1', 4: 'l3' }));
+  });
+
+  it('a file on its way when another device submits the PR is not sent after it', async () => {
+    const { hub, phone, laptop, arrive, look, send } = await both();
+    hub.isHeld = (what) => what === 'phone putFile file';
+    await send(phone, '1', 'p1');
+    await look(laptop);
+    const submitted = laptop.engine.finalize();
+    await arrive();
+    await submitted;
+    const { sha } = hub.files[FILE];
+    hub.isHeld = () => false;
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l0' }));
+    assert.deepStrictEqual([hub.files[FILE].sha, hub.prs[0].draft, phone.status()], [sha, false, 'synced']);
+  });
+
+  it('a device that could not make its file says nothing is waiting once the PR is submitted from another', async () => {
+    const { phone, laptop, arrive, look, send } = await both();
+    phone.hasRows = false;
+    await send(phone, '1', 'p1');
+    assert.strictEqual(phone.status(), 'pending');
+    await look(laptop);
+    const submitted = laptop.engine.finalize();
+    await arrive();
+    await submitted;
+    await look(phone);
+    assert.deepStrictEqual([phone.status(), phone.timers.size], ['synced', 0]);
+  });
+
+  it('nor does the one it did not wait for, at its next visit, take a submitted PR back to draft', async () => {
+    const { hub, phone, laptop, arrive, look, send } = await both({ isFirstPush: true });
+    hub.lose = (what) => (what === 'phone putFile file' ? 'on its way' : null);
+    await send(phone, '1', 'p1');
+    await phone.close();
+    await arrive();
+    hub.lose = () => null;
+    await look(laptop);
+    await send(laptop, '2', 'l1');
+    const submitted = laptop.engine.finalize();
+    await arrive();
+    await submitted;
+    const { sha } = hub.files[FILE];
+    phone.open();
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l1' }));
+    assert.deepStrictEqual([hub.files[FILE].sha, hub.prs[0].draft, phone.status()], [sha, false, 'ready']);
+  });
+
+  it('a correction sent as another device submits the PR goes with it', async () => {
+    const { hub, phone, laptop, arrive, look, send } = await both({ isFirstPush: true });
+    await send(phone, '1', 'p0');
+    hub.isHeld = (what) => ['phone putFile file', 'laptop putFile file'].includes(what);
+    await send(phone, '1', 'p1');
+    const submitted = phone.engine.finalize();
+    await look(laptop);
+    await send(laptop, '2', 'l1');
+    hub.isHeld = (what) => what === 'laptop putFile file';
+    await arrive();
+    await submitted;
+    hub.isHeld = () => false;
+    await lookUntilNothingIsDue(hub, [phone, laptop]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l1' }));
+    assert.deepStrictEqual([hub.files[STATE], hub.prs[0].draft], [undefined, false]);
+  });
+
+  it('submitting takes in what another device has sent since the last look', async () => {
+    const { hub, phone, laptop, arrive, send } = await both();
+    await send(phone, '1', 'p1');
+    const sent = hub.commits.length;
+    const submitted = laptop.engine.finalize();
+    await arrive();
+    await submitted;
+    assert.strictEqual(hub.commits.length, sent + 1, 'the state file taken away, and nothing sent again');
+    assert.deepStrictEqual(laptop.edits(), { 1: 'p1', 2: 'l0' });
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1', 2: 'l0' }));
+    assert.deepStrictEqual([hub.files[STATE], hub.prs[0].draft], [undefined, false]);
+  });
+
+  it('a correction sent while its page is still opening is sent once', async () => {
+    const hub = github(), phone = device(hub, 'phone');
+    phone.type('1', 'x');
+    phone.engine.flush();
+    await lookUntilNothingIsDue(hub, [phone]);
+    assert.deepStrictEqual([hub.commits, phone.status()], [[STATE, FILE], 'synced']);
+  });
+});
+
+for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at random' : 'two devices at random', () => {
+  function randomFrom(seed) {
+    let state = seed;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(state ^ (state >>> 15), state | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+    };
+  }
+
+  async function runAtRandom(seed) {
+    const random = randomFrom(seed);
+    const pick = (list) => list[Math.floor(random() * list.length)];
+    const hub = github(), storage = isOneBrowser ? memStorage() : undefined;
+    const devices = [device(hub, 'phone', storage), device(hub, 'laptop', storage)];
+    const typed = {};
+    let typings = 0;
+    const type = (dev, block, text) => { typed[block] = text; dev.type(block, text); };
+    // Of the two blocks a device corrects, one always keeps a correction: with none left the PR is closed.
+    const blocksOf = (dev) => (isOneBrowser || dev === devices[0] ? ['1', '3'] : ['2', '4']);
+    const acts = {
+      type(dev) { type(dev, pick(blocksOf(dev)), 'text ' + (typings += 1)); },
+      takeBack(dev) { type(dev, blocksOf(dev)[1], null); },
+      timer(dev) { if (dev.timers.size) dev.fireTimer(pick([...dev.timers.keys()])); },
+      look(dev) { dev.look(); },
+      rowsArrive(dev) { dev.hasRows = true; },
+      comeBack(dev) { dev.leave(); dev.open({ hasRows: random() < 0.7 }); },
+      async reload(dev) { await dev.close(); dev.open({ hasRows: random() < 0.7 }); },
+    };
+    const likely = Object.keys(acts).flatMap((act) => Array(1 + Math.floor(9 * random() * random())).fill(act));
+    const lossRate = 0.4 * random() * random(), actRate = 0.2 + 0.5 * random();
+    hub.lose = () => (random() < lossRate ? pick(['on its way', 'on its way back']) : null);
+
+    devices.forEach((dev) => type(dev, blocksOf(dev)[0], 'text ' + (typings += 1)));
+    for (let step = 0; step < 120; step++) {
+      if (random() < actRate) await acts[pick(likely)](pick(devices));
+      else if (hub.waiting.length) hub.waiting.splice(Math.floor(random() * hub.waiting.length), 1)[0].go();
+      await settle();
+    }
+    hub.lose = () => null;
+    devices.forEach(acts.rowsArrive);
+    await lookUntilNothingIsDue(hub, devices);
+    return { hub, devices, typed };
+  }
+
+  it('whatever is lost, late, left or closed, the corrected file ends up with every correction and an open PR', async () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const { hub, devices, typed } = await runAtRandom(seed);
+      const [onPhone, onLaptop] = devices.map((dev) => dev.edits());
+      const kept = Object.fromEntries(Object.entries(typed).filter(([, text]) => text !== null));
+      // One taken back can return from another device, sent on by it before this one was told that it had arrived.
+      const returned = isOneBrowser ? {} : onPhone;
+      assert.deepStrictEqual({ seed, onPhone, onLaptop }, { seed, onPhone: { ...returned, ...kept }, onLaptop: onPhone });
+      assert.strictEqual(hub.file(), correctedFile(onPhone), 'seed ' + seed);
+      assert.strictEqual(hub.prs[0].state, 'open', 'seed ' + seed);
+      assert.deepStrictEqual(devices.map((dev) => dev.status()), ['synced', 'synced'], 'seed ' + seed);
+    }
+  });
+});

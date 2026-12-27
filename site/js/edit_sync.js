@@ -410,7 +410,7 @@ function makeSyncDoc(talkId, entries, revision, client, nowIso) {
 // Node suite drives it without HTTP or real time.
 function createSyncEngine(opts) {
   var api = opts.api, token = opts.token, talkId = opts.talkId;
-  var storage = opts.storage, gh = opts.gh, fetchImpl = opts.fetchImpl;
+  var storage = opts.storage, fetchImpl = opts.fetchImpl;
   var setT = opts.setTimeoutFn || setTimeout;
   var clearT = opts.clearTimeoutFn || clearTimeout;
   var now = opts.now || function () { return Date.now(); };
@@ -445,12 +445,23 @@ function createSyncEngine(opts) {
 
   // Base meta = last synced doc + CAS sha + PR coordinates; survives reloads.
   var meta = null;
-  try { meta = JSON.parse(storage.getItem(syncBaseKey(talkId, target))); } catch (e) { /* corrupted -> fresh */ }
-  if (!meta || meta.branch !== branch) {
-    meta = { doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
-      prDraft: null, fileShas: {}, branch: branch };
+  function loadMeta() {
+    try { meta = JSON.parse(storage.getItem(syncBaseKey(talkId, target))); } catch (e) { /* corrupted -> fresh */ }
+    if (!meta || meta.branch !== branch) {
+      meta = { doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
+        prDraft: null, fileShas: {}, branch: branch };
+    }
+    if (!meta.fileShas) meta.fileShas = {};
   }
-  if (!meta.fileShas) meta.fileShas = {};
+  loadMeta();
+  // The base goes with the edits it is saved beside. While a request is out, another tab or a view
+  // that was left can move both, so the base is read again with every answer.
+  var gh = {};
+  Object.keys(opts.gh).forEach(function (name) {
+    gh[name] = function () {
+      return opts.gh[name].apply(opts.gh, arguments).finally(loadMeta);
+    };
+  });
   // Rebuilds the real edited files for the currently open view (wiring
   // provides it); their commits make the draft PR diff human-readable.
   var buildFiles = opts.buildFiles || function () { return []; };
@@ -510,6 +521,7 @@ function createSyncEngine(opts) {
       entries: foldLegacyEntries((doc && doc.entries) || {}, legacyEditsKeys, editsKey, editsLang),
       revision: (doc && doc.revision) || 0,
       writtenAt: Date.parse(doc && doc.updatedAt),
+      client: doc && doc.client,
       sha: file.sha,
     };
   }
@@ -529,27 +541,49 @@ function createSyncEngine(opts) {
     return remote.sha === meta.sha || remote.revision > baseRevision;
   }
 
+  // Another device's push on top of the state file our base is.
+  function isNewer(remote) { return remote.sha !== meta.sha && builtOnOurBase(remote); }
+
   // Fold a fetched state file into local state: merge, write remote-won items
   // into storage, advance the base to the remote. The caller saves the base.
   function integrate(remote) {
     var neverSawBase = !builtOnOurBase(remote);
-    var merged = mergeSyncDocs(meta.doc || {}, collect(), remote.entries,
+    // What our own unanswered push holds was all here: whatever is missing now was taken back since.
+    var isOurs = remote.client === clientId && remote.revision === meta.unanswered;
+    var base = isOurs ? remote.entries : meta.doc || {};
+    var merged = mergeSyncDocs(base, collect(), remote.entries,
       { remoteNeverSawBase: neverSawBase });
     var changedKeys = apply(merged.entries);
     if (changedKeys.length) onRemoteApplied(changedKeys);
-    baseMoved(remote.entries, remote.sha, remote.revision);
+    baseMoved(remote.entries, remote.sha, remote.revision, remote.client);
     meta.revision = Math.max(meta.revision || 0, remote.revision || 0);
     merged.remoteNeverSawBase = neverSawBase;
     return merged;
   }
 
+  // Has anything been typed over what the base holds? One only taken back does not count: that is
+  // no reason to put a state file where there is none.
+  function isTypedOverBase() { return mergeSyncDocs(meta.doc || {}, collect(), {}).changedVsRemote; }
+
   // The base is now this state file: one fetched and merged, or one just pushed.
-  function baseMoved(entries, sha, fileRevision) {
+  function baseMoved(entries, sha, fileRevision, client) {
     meta.doc = entries;
     meta.sha = sha;
     meta.baseRevision = fileRevision;
+    meta.client = client;
+    delete meta.unanswered;
+    isStateGone = false;
     delete meta.unsettledSince;
   }
+
+  // Has this browser written a corrected file made from the very state file our base is?
+  function isFileSent() { return !opts.buildFiles || meta.sha === null || meta.madeFrom === meta.sha; }
+  // A push writes the state file and then the corrected file, and can stop between the two.
+  // Whoever wrote the state file last owes the other.
+  function isFileDue() { return meta.client === clientId && !isStateGone && !isFileSent(); }
+  // Submitting a PR takes the state file away, and sends the corrected one first.
+  var isStateGone = false;
+  function isToSend() { return dirty || isFileDue(); }
 
   // The PR coordinates of a base are those of the branch its state file was
   // on. Once a file created anew is adopted they name the PR of the branch
@@ -603,7 +637,14 @@ function createSyncEngine(opts) {
   // Every read that would ADOPT the remote state goes through one of these
   // two, so no path can merge a torn-down file back in.
   function readRemoteOrTornDown() {
+    var shaAtRequest = meta.sha;
     return gh.getFileContent(api, token, path, branch, fetchImpl).then(function (file) {
+      // A push (or a teardown, or a read in another view) moved the base while
+      // this GET was out, so the response cannot be ordered against it: it may
+      // be the file from BEFORE our own write, and merging that against the new
+      // base reads as "the remote reverted everything we just pushed".
+      if (meta.sha !== shaAtRequest) return readRemoteOrTornDown();
+      isStateGone = !file;
       if (!file) return null;
       var remote = parseRemote(file);
       // The file we are based on is never a ghost, whatever the tombstone says.
@@ -626,11 +667,16 @@ function createSyncEngine(opts) {
 
   function notifyEdit() {
     if (disposed) return;
+    loadMeta();
     // A real edit ends the wait an orphaned base imposes (markOrphanedIfBranchGone) —
     // in storage too, so that a page closed before the push still pushes it.
     if (meta.orphaned) { delete meta.orphaned; saveMeta(); }
     dirty = true;
     editSeq += 1;
+    armPush();
+  }
+
+  function armPush() {
     armDebounce();
     if (status === 'synced' || status === 'idle' || status === 'ready') setStatus('pending');
   }
@@ -641,13 +687,14 @@ function createSyncEngine(opts) {
     coalesceId = setT(function () { coalesceId = null; flush(); }, COALESCE_MS);
   }
 
+  // Never rejects: resolves to the error that stopped the push, if one did.
   function flush(fopts) {
     // force bypasses the dirty gate: the recovery path ("Retry now") must be
     // able to re-run the PR-creation tail even after the state itself pushed.
-    if (disposed || (!dirty && !(fopts && fopts.force))) return Promise.resolve();
+    if (disposed || (!isToSend() && !(fopts && fopts.force))) return Promise.resolve();
     if (inflight) return inflight.then(function () { return flush(fopts); });
-    inflight = doFlush(fopts)
-      .then(function () { inflight = null; }, function () { inflight = null; });
+    function settled(stoppedBy) { inflight = null; return stoppedBy; }
+    inflight = doFlush(fopts).then(settled, settled);
     return inflight;
   }
 
@@ -677,11 +724,12 @@ function createSyncEngine(opts) {
   function teardown(seqAtStart) {
     setStatus('syncing');
     function fail(e) {
-      if (disposed) return;
+      if (disposed) return e;
       var msg = e && e.message;
       var st = e && e.status;
-      if (isOffline(e)) { setStatus('pending', { kind: 'offline', message: msg }); return; }
-      setStatus('error', { kind: 'sync', message: msg || String(e), httpStatus: st });
+      if (isOffline(e)) setStatus('pending', { kind: 'offline', message: msg });
+      else setStatus('error', { kind: 'sync', message: msg || String(e), httpStatus: st });
+      return e;
     }
     return gh.getFileContent(api, token, path, branch, fetchImpl).then(function (file) {
       if (disposed) return;
@@ -731,25 +779,31 @@ function createSyncEngine(opts) {
 
   function doFlush(fopts, healed) {
     var keepalive = fopts && fopts.keepalive;
-    var seqAtStart = editSeq;
-    var local = collect();
-    if (!Object.keys(local).length) {
+    var seqSent = editSeq;
+    loadMeta();
+    if (!Object.keys(collect()).length) {
       // Everything was reverted. If a PR/state was already synced, tear it
       // down ("no edits = no PR"); otherwise just stay idle without a request —
       // attach() covers remote adoption and a mode toggle must not cost one.
-      if (meta.prNumber || meta.sha !== null) return teardown(seqAtStart);
+      if (meta.prNumber || meta.sha !== null) return teardown(seqSent);
       clearDirty();
       if (status !== 'idle') setStatus('idle');
       return Promise.resolve();
     }
+    // Another tab has found the PR closed, and this one has not been looked at since.
+    if (meta.orphaned && !(fopts && fopts.force)) {
+      clearDirty();
+      setStatus('pending');
+      return Promise.resolve();
+    }
     setStatus('syncing');
     var attempt = 0;
+    var isFileAlone = false;
 
     var prMayBeStale = false;
     function integrateRemote(remote) {
-      var merged = integrate(remote);
-      local = merged.entries;
-      if (merged.remoteNeverSawBase) prMayBeStale = true;
+      if (integrate(remote).remoteNeverSawBase) prMayBeStale = true;
+      saveMeta();
     }
     function refreshPrIfStale() {
       if (!prMayBeStale) return Promise.resolve();
@@ -816,9 +870,17 @@ function createSyncEngine(opts) {
       });
     }
 
+    // The version the corrected file is to replace, asked for before the state file goes up: one
+    // that another device writes after that is newer than ours, and must stop it (409).
+    function askFileSha() {
+      if (keepalive || !filePath || meta.fileShas[filePath]) return Promise.resolve();
+      return gh.getFileSha(api, token, filePath, branch, fetchImpl).then(function (sha) {
+        meta.fileShas[filePath] = sha;
+      });
+    }
+
     // Commit the rebuilt real files (the open view's transcript/SRT) so the
-    // PR diff stays human-readable. Blob shas are cached per path; a stale
-    // sha (409/422) is refreshed once and retried.
+    // PR diff stays human-readable. Blob shas are cached per path.
     function pushFiles() {
       if (disposed) return Promise.resolve();
       // Invisible characters ONLY: `content` is a whole rebuilt file, and the
@@ -828,30 +890,35 @@ function createSyncEngine(opts) {
       }).map(function (f) {
         return sanitize ? { path: f.path, content: sanitize(f.content) } : f;
       });
+      var madeFrom = meta.sha;
+      // Edits typed since are in this file too, and may yet be taken back.
+      var isAhead = mergeSyncDocs(meta.doc, collect(), meta.doc).changedVsRemote;
       var chain = Promise.resolve();
       files.forEach(function (file) {
         chain = chain.then(function () {
-          var known = meta.fileShas[file.path]
-            ? Promise.resolve(meta.fileShas[file.path])
-            : gh.getFileSha(api, token, file.path, branch, fetchImpl);
-          return known.then(function (sha) {
-            function put(shaToUse) {
-              return gh.putFile(api, token, {
-                path: file.path, branch: branch,
-                message: 'sync: ' + talkId + ' edits',
-                content: file.content, sha: shaToUse || undefined,
-                keepalive: keepalive,
-              }, fetchImpl);
-            }
-            return put(sha).catch(function (e) {
-              if (e && (e.status === 409 || e.status === 422)) {
-                return gh.getFileSha(api, token, file.path, branch, fetchImpl).then(put);
-              }
-              throw e;
+          function put(sha) {
+            return gh.putFile(api, token, {
+              path: file.path, branch: branch,
+              message: 'sync: ' + talkId + ' edits',
+              content: file.content, sha: sha || undefined,
+              keepalive: keepalive,
+            }, fetchImpl).then(function (res) {
+              meta.fileShas[file.path] = (res && res.content && res.content.sha) || null;
+              meta.fileCommit = (res && res.commit && res.commit.sha) || null;
+              meta.madeFrom = isAhead ? null : madeFrom;
+              saveMeta();
             });
-          }).then(function (res) {
-            meta.fileShas[file.path] = (res && res.content && res.content.sha) || null;
-            saveMeta();
+          }
+          return put(meta.fileShas[file.path]).catch(function (e) {
+            if (!e || (e.status !== 409 && e.status !== 422)) throw e;
+            // Somebody else has written the file. It is the older one only while the state file is
+            // still the one ours was made from.
+            return gh.getFileSha(api, token, file.path, branch, fetchImpl).then(function (sha) {
+              return readRemoteOrTornDown().then(function (remote) {
+                if (remote && remote.sha === madeFrom) return put(sha);
+                if (remote && isNewer(remote)) integrateRemote(remote);
+              });
+            });
           });
         });
       });
@@ -861,7 +928,12 @@ function createSyncEngine(opts) {
     function push() {
       if (disposed) return Promise.resolve();
       attempt += 1;
+      // Not what the push began with: a pull may have landed since and moved the base.
+      var local = collect(), shaAtPut = meta.sha;
+      seqSent = editSeq;
       var revision = (meta.revision || 0) + 1;
+      meta.unanswered = revision;
+      saveMeta();
       var doc = makeSyncDoc(talkId, local, revision, clientId, new Date(now()).toISOString());
       return gh.putFile(api, token, {
         path: path,
@@ -871,9 +943,10 @@ function createSyncEngine(opts) {
         sha: meta.sha || undefined,
         keepalive: keepalive,
       }, fetchImpl).then(function (res) {
-        baseMoved(local, (res && res.content && res.content.sha) || null, revision);
+        // Unless a read has got there first: then the base is this push, or a newer one on top of it.
+        if (meta.sha !== shaAtPut) return;
+        baseMoved(local, (res && res.content && res.content.sha) || null, revision, clientId);
         meta.revision = revision;
-        if (editSeq === seqAtStart) clearDirty();
         saveMeta();
       }, function (e) {
         // CAS: someone else wrote the file since our base sha. Refresh, merge,
@@ -923,16 +996,17 @@ function createSyncEngine(opts) {
       // Same doc as the last push (e.g. an edit typed and reverted): no PUT,
       // but still make sure the PR exists (its creation may have failed).
       var unchanged = meta.sha !== null
-        && JSON.stringify(local) === JSON.stringify(meta.doc || {});
-      var step = unchanged
-        ? Promise.resolve()
-        : ensureDraft().then(push).then(pushFiles);
+        && JSON.stringify(collect()) === JSON.stringify(meta.doc || {});
+      isFileAlone = unchanged && isFileDue();
+      var step = isFileAlone ? ensureDraft().then(pushFiles)
+        : unchanged ? Promise.resolve()
+        : ensureDraft().then(askFileSha).then(push).then(pushFiles);
       return step.then(refreshPrIfStale).then(ensurePr).then(function () {
         if (disposed) return;
-        if (unchanged && editSeq === seqAtStart) clearDirty();
+        if (editSeq === seqSent) clearDirty();
         // A finalize that pre-flushed owns the chip until it is done: 'synced'
         // here would flash a green "done" three requests too early.
-        if (!finalizing) setStatus('synced');
+        if (!finalizing) setStatus(isToSend() ? 'pending' : 'synced');
       });
     }).catch(function (e) {
       if (disposed) return;
@@ -950,6 +1024,11 @@ function createSyncEngine(opts) {
       // only the PR is forgotten. Wiping the base there would turn an edit
       // removed here since the last push into one the remote "added".
       var prClosed = !!(e && e.syncPrClosed);
+      if ((isBranchGone(e) || prClosed) && isFileAlone) {
+        // A PR somebody has closed is opened again by an edit, not by a file left unsent.
+        setStatus('pending');
+        return pull(true).then(function () { return e; });
+      }
       if ((isBranchGone(e) || prClosed) && !healed) {
         return mergedSyncPr().then(function (mergedPr) {
           var branchOutlivedPr = !mergedPr && prClosed ? syncBranchExists() : Promise.resolve(false);
@@ -967,13 +1046,14 @@ function createSyncEngine(opts) {
       }
       throw e;
     }).catch(function (e) {
-      if (disposed) return;
+      if (disposed) return e;
       // A rejected promise can carry a falsy reason, so read through e defensively.
       var msg = e && e.message;
       var status = e && e.status;
-      if (isOffline(e)) { setStatus('pending', { kind: 'offline', message: msg }); return; }
-      if (status === 401) { setStatus('error', { kind: 'auth', message: msg }); return; }
-      setStatus('error', { kind: 'sync', message: msg || String(e), httpStatus: status });
+      if (isOffline(e)) setStatus('pending', { kind: 'offline', message: msg });
+      else if (status === 401) setStatus('error', { kind: 'auth', message: msg });
+      else setStatus('error', { kind: 'sync', message: msg || String(e), httpStatus: status });
+      return e;
     });
   }
 
@@ -997,16 +1077,19 @@ function createSyncEngine(opts) {
   function markOrphanedIfBranchGone() {
     var shaAtProbe = meta.sha;
     return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () {
+      if (disposed) return;
       // A branch in place has no PR answer outstanding. A stamp left standing
       // would let a merge long after give up on its first stale read.
-      if (!disposed && meta.unsettledSince !== undefined) { delete meta.unsettledSince; saveMeta(); }
+      if (meta.unsettledSince !== undefined) { delete meta.unsettledSince; saveMeta(); }
+      if (status === 'pending') setStatus(restingStatus());
     }, function (e) {
       if (!e || e.status !== 404) throw e;
       function holdBack(left) {
+        // One typed while we were asking, in this tab or another, opens the PR again, as any other does.
+        var isTypedSince = isTypedOverBase();
         resetBase();
         if (!Object.keys(left).length) { clearDirty(); setStatus('idle'); return; }
-        meta.orphaned = true;
-        saveMeta();
+        if (!isTypedSince) { clearDirty(); meta.orphaned = true; saveMeta(); }
         setStatus('pending');
       }
       return mergedFileTexts().then(function (texts) {
@@ -1132,16 +1215,18 @@ function createSyncEngine(opts) {
   function pull(force) {
     if (disposed) return Promise.resolve();
     var t = now();
-    if (!force && t - lastPullAt < PULL_THROTTLE_MS) return Promise.resolve();
-    lastPullAt = t;
-    var shaAtRequest = meta.sha;
+    var isTooSoon = !force && t - lastPullAt < PULL_THROTTLE_MS;
+    if (!isTooSoon) lastPullAt = t;
+    return (isTooSoon ? Promise.resolve() : takeRemoteIn()).then(sendWhatIsLeft);
+  }
+
+  // What an earlier push did not get through goes out by itself, once the page is looked at again.
+  function sendWhatIsLeft() {
+    if (!disposed && isToSend() && debounceId === null && !inflight) armPush();
+  }
+
+  function takeRemoteIn() {
     return readRemoteOrTornDown().then(function (remote) {
-      // A push (or a teardown) moved the base while this GET was out, so the
-      // response cannot be ordered against it: it may be the file from BEFORE
-      // our own write, and merging that against the new base reads as "the
-      // remote reverted everything we just pushed". Drop it; the next pull asks
-      // again.
-      if (meta.sha !== shaAtRequest) { lastPullAt = 0; return; }
       if (remote === TORN_DOWN) {
         // With no base it is plainly "no file". With a base — the branch was
         // re-created after the teardown — the stale read says nothing about
@@ -1153,12 +1238,13 @@ function createSyncEngine(opts) {
       if (!remote) {
         // Un-synced edits from a previous session fire no notifyEdit(), so a
         // push is armed here rather than waiting for a fresh edit.
-        var pending = mergeSyncDocs(meta.doc || {}, collect(), {});
-        if (pending.changedVsRemote && meta.orphaned) {
+        var isUnsent = isTypedOverBase();
+        if (isUnsent && meta.orphaned) {
+          clearDirty();
           setStatus('pending');
           return;
         }
-        if (pending.changedVsRemote) {
+        if (isUnsent) {
           dirty = true;
           editSeq += 1;
           armDebounce();
@@ -1180,7 +1266,7 @@ function createSyncEngine(opts) {
         return;
       }
       if (remote.sha === meta.sha) {
-        if (dirty || finalizing) return;
+        if (isToSend() || finalizing) return;
         // Storage can move away from the base with no notifyEdit behind it —
         // the SPA retires an edit once the loaded file already has its text.
         // Nobody would push that, and the PR would go on proposing it.
@@ -1201,7 +1287,7 @@ function createSyncEngine(opts) {
         editSeq += 1;
         armDebounce();
         setStatus('pending');
-      } else if (!dirty && !finalizing) {
+      } else if (!isToSend() && !finalizing) {
         setStatus('synced');
       }
       if (merged.remoteNeverSawBase) return refreshSyncPr();
@@ -1228,11 +1314,13 @@ function createSyncEngine(opts) {
         return;
       }
       return gh.findOpenPrByHead(api, token, owner, branch, fetchImpl).then(function (pr) {
+        // The last push from this browser may have stopped just short of opening it.
+        if (!pr && meta.client === clientId && !isStateGone && !isToSend()) return flush({ force: true });
         if (!pr) return;
         meta.prNumber = pr.number; meta.prUrl = pr.html_url; meta.nodeId = pr.node_id;
         meta.prDraft = pr.draft !== false;
         saveMeta();
-        if (meta.prDraft === false && !dirty) setStatus('ready');
+        if (meta.prDraft === false && !isToSend()) setStatus('ready');
         else onStatus(status, info());
       }).catch(function () { /* PR lookup is cosmetic — never fail attach */ });
     });
@@ -1246,8 +1334,30 @@ function createSyncEngine(opts) {
   // forever). An error already on the chip is a diagnosis — never overwrite it.
   function restingStatus() {
     if (status === 'error') return null;
-    if (dirty) return 'pending';
+    if (isToSend()) return 'pending';
     return meta.prDraft === false ? 'ready' : 'synced';
+  }
+
+  // Resolves to the sha of the state file (null with none) once the corrected file holds all of it.
+  // Submitting deletes it, and with it the only other copy of what was not sent.
+  function sendAll() {
+    return (isToSend() ? flush({ force: true }) : inflight || Promise.resolve()).then(function (stoppedBy) {
+      if (stoppedBy) throw stoppedBy;
+      if (isFileDue()) throw Object.assign(new Error('The corrected file could not be made'), { isFileDue: true });
+      if (disposed && dirty) throw new Error('The last correction was not sent');
+      return readRemoteOrTornDown();
+    }).then(function (remote) {
+      if (remote && isNewer(remote)) { integrate(remote); saveMeta(); }
+      if (!remote || isFileSent()) return remote;
+      // Another device wrote this state file. It may not have come to the corrected one, or ours,
+      // made from the state file before, may have got in ahead of it.
+      return gh.getLastCommit(api, token, branch, fetchImpl).then(function (last) {
+        if (last.path === path || last.sha === meta.fileCommit) { meta.client = clientId; saveMeta(); }
+        return remote;
+      });
+    }).then(function (remote) {
+      return isToSend() ? sendAll() : remote && meta.sha;
+    });
   }
 
   // Fully reversible: the next edit re-drafts the PR and recreates the state
@@ -1265,16 +1375,12 @@ function createSyncEngine(opts) {
     // be skipped, leaving the chip claiming "synced" for a PR nobody finalized.
     finalizing = true;
     setStatus('syncing');
-    var pre = dirty ? flush() : Promise.resolve();
-    return pre.then(function () {
-      return gh.getFileContent(api, token, path, branch, fetchImpl);
-    }).then(function (file) {
-      if (file) {
-        return gh.deleteFile(api, token, {
-          path: path, branch: branch,
-          message: 'sync: finalize ' + talkId, sha: file.sha,
-        }, fetchImpl);
-      }
+    return sendAll().then(function (stateSha) {
+      if (!stateSha) return;
+      return gh.deleteFile(api, token, {
+        path: path, branch: branch,
+        message: 'sync: finalize ' + talkId, sha: stateSha,
+      }, fetchImpl);
     }).then(function () {
       return gh.markPullReady(token, meta.nodeId, fetchImpl);
     }).then(function () {

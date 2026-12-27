@@ -68,6 +68,11 @@ function getViewer(token, fetchImpl) {
 // browser may answer from its HTTP cache with the body from before the write.
 var BYPASS_HTTP_CACHE = { cache: 'no-store' };
 
+// A browser refuses a keepalive request with more body than this (Fetch standard),
+// and most subtitle files are bigger. Without it the request is lost only if the
+// page closes meanwhile.
+var KEEPALIVE_MAX_BYTES = 64 * 1024;
+
 function ghJson(url, token, opts, fetchImpl) {
   var f = fetchImpl || fetch;
   var init = { method: (opts && opts.method) || 'GET', headers: authHeaders(token) };
@@ -77,7 +82,7 @@ function ghJson(url, token, opts, fetchImpl) {
   }
   // keepalive lets a final sync flush survive the page being torn down
   // (pagehide) — the browser finishes the request after the document dies.
-  if (opts && opts.keepalive) init.keepalive = true;
+  if (opts && opts.keepalive && new TextEncoder().encode(init.body).length <= KEEPALIVE_MAX_BYTES) init.keepalive = true;
   if (opts && opts.cache) init.cache = opts.cache;
   return f(url, init).then(function (r) {
     return r.json().catch(function () { return {}; }).then(function (body) {
@@ -376,6 +381,17 @@ function getBranchHeadSha(api, token, branch, fetchImpl) {
     .then(function (r) { return r.object.sha; });
 }
 
+// The newest commit of a branch and the file it wrote, null when it wrote none.
+// One file is asked for because putFile writes one a commit, while a merge of main
+// lists hundreds, a megabyte of them. Past the HTTP cache, like the branch's head above.
+function getLastCommit(api, token, branch, fetchImpl) {
+  return ghJson(api + '/commits/' + encodeURIComponent(branch) + '?per_page=1', token, BYPASS_HTTP_CACHE, fetchImpl)
+    .then(function (r) {
+      var file = r.files[0];
+      return { sha: r.sha, path: file && file.status !== 'removed' ? file.filename : null };
+    });
+}
+
 function createRef(api, token, branchName, sha, fetchImpl) {
   return ghJson(api + '/git/refs', token,
     { method: 'POST', body: { ref: 'refs/heads/' + branchName, sha: sha } }, fetchImpl);
@@ -401,7 +417,7 @@ function contentsJson(api, token, path, ref, opts, fetchImpl) {
 }
 
 function getFileSha(api, token, path, ref, fetchImpl) {
-  return contentsJson(api, token, path, ref, null, fetchImpl)
+  return contentsJson(api, token, path, ref, BYPASS_HTTP_CACHE, fetchImpl)
     .then(function (r) { return r.sha; })
     .catch(function (e) {
       if (e.status === 404) return null;
@@ -550,7 +566,7 @@ function _checkBaseShas(api, token, opts, fetchImpl) {
   opts.files.forEach(function (file) {
     if (!file.baseSha) return;
     chain = chain.then(function () {
-      return getFileSha(api, token, file.path, opts.base, freshFetch(fetchImpl));
+      return getFileSha(api, token, file.path, opts.base, fetchImpl);
     }).then(function (sha) {
       if (sha === file.baseSha) return;
       var e = new Error(file.path + ' changed on ' + opts.base + ' since it was read');
@@ -707,6 +723,7 @@ if (typeof module !== 'undefined' && module.exports) {
     addAssignees: addAssignees,
     issueHasAssignee: issueHasAssignee,
     getBranchHeadSha: getBranchHeadSha,
+    getLastCommit: getLastCommit,
     createRef: createRef,
     getFileSha: getFileSha,
     getFileContent: getFileContent,

@@ -414,7 +414,7 @@ function timerHarness() {
 }
 
 // Drain resolved promise chains (gh stubs resolve immediately).
-async function settle() { for (let i = 0; i < 50; i++) await Promise.resolve(); }
+const settle = () => new Promise((settled) => { setImmediate(settled); });
 
 // gh double: every call recorded as [name, ...detail]; behavior overridable.
 function ghStub(over) {
@@ -430,6 +430,7 @@ function ghStub(over) {
   const gh = {
     calls,
     puts: [],
+    _deleteBranch: () => { branchGone = true; gh._stateFile = null; },
     // Stateful like the real Contents API: a PUT to the state path makes the
     // file visible to later GETs, a DELETE removes it. An explicit
     // over.remote (value or function) takes precedence.
@@ -479,7 +480,7 @@ function ghStub(over) {
       if (opts.path.indexOf('.review-sync/') === 0) {
         gh._stateFile = { content: opts.content, sha };
       }
-      return { content: { sha } };
+      return { content: { sha }, commit: { sha: 'commit' + putCount } };
     },
     createPull: async (api, token, opts) => {
       pullCount += 1;
@@ -498,6 +499,10 @@ function ghStub(over) {
     findOpenPrByHead: async (api, token, owner, branch) => {
       record('findOpenPrByHead', [owner, branch]);
       return over.existingPr || null;
+    },
+    getLastCommit: async (api, token, branch) => {
+      record('getLastCommit', [branch]);
+      return over.lastCommit || { sha: 'theirs', path: null };
     },
     getFileSha: async (api, token, path, ref) => {
       record('getFileSha', [path, ref]);
@@ -2336,7 +2341,7 @@ describe('engine: self-heal on an externally deleted branch', () => {
 describe('engine: real-file commits', () => {
   it('pushes the rebuilt real file alongside the state file', async () => {
     const files = [{ path: 'talks/' + TALK + '/transcript_uk.txt', content: 'ПОВНИЙ ФАЙЛ' }];
-    const { engine, gh, storage } = makeEngine({}, null, { buildFiles: () => files });
+    const { engine, gh, storage } = makeEngine({}, null, { buildFiles: () => files, filePath: files[0].path });
     localEdit(storage, 1, 'x');
     engine.notifyEdit();
     await engine.flush();
@@ -2349,7 +2354,7 @@ describe('engine: real-file commits', () => {
   });
   it('caches the real file sha across pushes', async () => {
     const files = [{ path: 'talks/' + TALK + '/transcript_uk.txt', content: 'V1' }];
-    const { engine, gh, storage } = makeEngine({}, null, { buildFiles: () => files });
+    const { engine, gh, storage } = makeEngine({}, null, { buildFiles: () => files, filePath: files[0].path });
     localEdit(storage, 1, 'x');
     engine.notifyEdit();
     await engine.flush();
@@ -2422,15 +2427,20 @@ describe('engine: a state file that went up without its file', () => {
     assert.strictEqual(base(first.storage).orphaned, true);
   });
 
-  it('the file did go up and merged: the edit is cleared', async () => {
-    const first = makeEngine({}, null, Object.assign({ buildFiles: () => [{ path: FILE, content: 'p0\nx' }] }, FACT));
-    localEdit(first.storage, 1, 'x');
-    first.engine.notifyEdit();
-    await first.engine.flush();
-    await first.engine.destroy();
-    await reopenedAfterMerge(first.storage, 'p0\nx');
-    assert.strictEqual(first.storage.getItem(RKEY), null);
-  });
+  for (const [name, merged, left] of [
+    ['merged: the edit is cleared', 'p0\nx', null],
+    ['was written over before the PR merged: the edit stays', 'p0\np1', '{"marks":{},"edits":{"1":"x"}}'],
+  ]) {
+    it('the file did go up and ' + name, async () => {
+      const first = makeEngine({}, null, Object.assign({ buildFiles: () => [{ path: FILE, content: 'p0\nx' }] }, FACT));
+      localEdit(first.storage, 1, 'x');
+      first.engine.notifyEdit();
+      await first.engine.flush();
+      await first.engine.destroy();
+      await reopenedAfterMerge(first.storage, merged);
+      assert.strictEqual(first.storage.getItem(RKEY), left);
+    });
+  }
 
   it('an edit only ever adopted from another device is cleared by the same reading', async () => {
     const OPEN_PR = { number: 77, html_url: 'https://github.com/x/pull/77', node_id: 'PR_n77', draft: true };
@@ -2449,8 +2459,593 @@ describe('engine: a state file that went up without its file', () => {
     engine.notifyEdit();
     await engine.flush();
     assert.deepStrictEqual(Object.keys(base(storage)).sort(),
-      ['baseRevision', 'branch', 'doc', 'fileShas', 'nodeId', 'prDraft', 'prNumber', 'prUrl', 'revision', 'sha']);
+      ['baseRevision', 'branch', 'client', 'doc', 'fileCommit', 'fileShas', 'madeFrom', 'nodeId', 'prDraft', 'prNumber', 'prUrl', 'revision', 'sha']);
   });
+});
+
+describe('engine: a push that stopped halfway', () => {
+  // The state file goes up first, then the file the PR merges, then the PR is opened.
+  const STATE = syncFilePath(TALK);
+  const FILE = 'talks/' + TALK + '/transcript_uk.txt';
+  const LOST = { message: 'fetch failed' };
+  const OURS = { content: remoteDoc({ 1: 'x' }).content.replace('"other"', '"client1"'), sha: 'sha_remote1' };
+  const wired = { filePath: FILE, buildFiles: () => [{ path: FILE, content: 'p0\nx' }] };
+  const putsOf = (gh) => gh.calls.filter((c) => c[0] === 'putFile').map((c) => c[1]);
+
+  async function edited(over, engineOver) {
+    const made = makeEngine(over, null, Object.assign({}, wired, engineOver));
+    await made.engine.pull();
+    localEdit(made.storage, 1, 'x');
+    made.engine.notifyEdit();
+    made.timers.fire(15000);
+    await settle();
+    return made;
+  }
+
+  function reopened({ over, engineOver, ...base } = {}) {
+    const entries = { [RKEY]: { marks: {}, edits: { 1: 'x' } } };
+    const made = makeEngine(over, {
+      [RKEY]: JSON.stringify(entries[RKEY]),
+      [syncBaseKey(TALK)]: JSON.stringify({ doc: entries, sha: 'sha_remote1', client: 'client1', madeFrom: 'an older state file',
+        revision: 1, prNumber: 77, prUrl: 'https://github.com/x/pull/77', nodeId: 'PR_n77', prDraft: true, fileShas: {},
+        branch: BRANCH_NAME, ...base }),
+    }, Object.assign({}, wired, engineOver));
+    made.gh._stateFile = OURS;
+    return made;
+  }
+  const SENT = { madeFrom: 'sha_remote1' };
+  const type = ({ engine, storage }, idx, text) => { localEdit(storage, idx, text); engine.notifyEdit(); };
+  function atTheNext(name, gh, act) {
+    const request = gh[name];
+    gh[name] = async (...args) => { gh[name] = request; await act(); return request(...args); };
+  }
+  const isSubmission = (c) => ['deleteFile', 'markPullReady'].includes(c[0]);
+  const anotherTab = ({ storage }) => makeEngine({ branchGone: true }, {}, Object.assign({}, wired, { storage }));
+
+  it('the connection was lost between the two writes: not synced, and the next push sends the file alone', async () => {
+    const { engine, gh } = await edited({ putFails: [null, LOST] });
+    assert.deepStrictEqual(putsOf(gh), [STATE, FILE]);
+    assert.strictEqual(engine.getInfo().status, 'pending');
+    gh.calls.length = 0;
+    await engine.flush();
+    assert.deepStrictEqual(putsOf(gh), [FILE]);
+    assert.strictEqual(engine.getInfo().status, 'synced');
+    await engine.flush();
+    assert.deepStrictEqual(putsOf(gh), [FILE], 'and once');
+  });
+
+  it('coming back to the page does not call it synced, and sends it', async () => {
+    const { engine, gh, timers } = await edited({ putFails: [null, LOST] });
+    assert.deepStrictEqual(timers.delays(), []);
+    await engine.pull(true);
+    assert.strictEqual(engine.getInfo().status, 'pending');
+    gh.calls.length = 0;
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual(putsOf(gh), [FILE]);
+    assert.strictEqual(engine.getInfo().status, 'synced');
+  });
+
+  it('nor when only the PR could not be opened', async () => {
+    const { engine, gh, timers } = await edited({ pullFails: [{ status: 502, message: 'Bad Gateway' }] });
+    await engine.pull(true);
+    assert.strictEqual(engine.getInfo().status, 'error');
+    gh.calls.length = 0;
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual(putsOf(gh), []);
+    assert.strictEqual(engine.getInfo().prNumber, 77);
+    assert.strictEqual(engine.getInfo().status, 'synced');
+  });
+
+  it('nor opens anew a PR that was closed meanwhile, its branch deleted', async () => {
+    const { engine, gh, timers } = await edited({ putFails: [null, LOST] });
+    gh._deleteBranch();
+    await engine.pull(true);
+    gh.calls.length = 0;
+    await engine.pull();
+    engine.flushSoon();                          // a field losing focus
+    assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
+    await engine.flush();                        // `online`
+    await engine.flush({ keepalive: true });     // tab hidden, pagehide
+    assert.deepStrictEqual(gh.calls, []);
+  });
+
+  for (const [name, look] of [
+    ['', (engine) => engine.pull(true)],
+    [' and this one has not been looked at since', () => {}],
+  ]) {
+    it('nor when another tab has found that out' + name, async () => {
+      const made = await edited({ putFails: [null, { status: 502, message: 'Bad Gateway' }] });
+      const { engine, gh, timers } = made;
+      gh._deleteBranch();
+      await anotherTab(made).engine.pull(true);
+      await look(engine);
+      assert.deepStrictEqual(timers.delays(), []);
+      gh.calls.length = 0;
+      await engine.flush({ keepalive: true });
+      assert.deepStrictEqual(gh.calls, []);
+      assert.deepStrictEqual([engine.getInfo().status, engine.getInfo().dirty], ['pending', false]);
+    });
+  }
+
+  it('nor for an edit typed and taken back while the page is finding that out', async () => {
+    const made = await edited({ putFails: [null, LOST] });
+    const { engine, gh, storage, timers } = made;
+    const asTyped = storage.getItem(RKEY);
+    gh._deleteBranch();
+    atTheNext('getBranchHeadSha', gh, () => { type(made, 2, 'y'); storage.setItem(RKEY, asTyped); engine.notifyEdit(); });
+    await engine.pull(true);
+    assert.deepStrictEqual([engine.getInfo().status, timers.delays()], ['pending', []]);
+  });
+
+  it('but submitting it from a tab that has not heard of that does', async () => {
+    const made = reopened();
+    const { engine, gh } = made;
+    gh._deleteBranch();
+    await anotherTab(made).engine.pull(true);
+    await engine.finalize();
+    const ofThePr = (c) => c[0] === 'createPull' || isSubmission(c);
+    assert.deepStrictEqual(putsOf(gh), [STATE, FILE]);
+    assert.deepStrictEqual(gh.calls.filter(ofThePr).map((c) => c[0]), ['createPull', 'deleteFile', 'markPullReady']);
+  });
+
+  for (const [name, asking, send] of [
+    ['', (made) => made, (made) => made],
+    [', which sends it on the next visit if closed by then', (made) => made, (made) => {
+      made.engine.destroy();
+      const next = anotherTab(made);
+      return next.engine.attach().then(() => next);
+    }],
+    [' in another tab', anotherTab, (made) => made.engine.pull(true).then(() => made)],
+  ]) {
+    it('unless an edit is typed while the page is finding that out' + name, async () => {
+      const made = await edited({ putFails: [null, LOST] });
+      const page = asking(made);
+      made.gh._deleteBranch();
+      atTheNext('getBranchHeadSha', page.gh, () => type(made, 2, 'y'));
+      await page.engine.pull(true);
+      const { engine, gh, timers } = await send(made);
+      gh.calls.length = 0;
+      timers.fire(15000);
+      await settle();
+      assert.deepStrictEqual(putsOf(gh), [STATE, FILE]);
+      assert.strictEqual(engine.getInfo().status, 'synced');
+    });
+  }
+
+  it('coming back too soon to ask GitHub again still sends what is due', async () => {
+    const { engine, gh, timers } = await edited({ putFails: [LOST] });
+    gh.calls.length = 0;
+    await engine.pull();
+    assert.deepStrictEqual(gh.calls, []);
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual(putsOf(gh), [STATE, FILE]);
+  });
+
+  it('coming back does not put off a push that is armed already', async () => {
+    const { set, clear } = timerHarness();
+    const armed = [];
+    const { engine, storage } = makeEngine({}, null, Object.assign({}, wired,
+      { setTimeoutFn: (fn, ms) => { armed.push(ms); return set(fn, ms); }, clearTimeoutFn: clear }));
+    await engine.pull();
+    localEdit(storage, 1, 'x');
+    engine.notifyEdit();
+    await engine.pull();
+    assert.deepStrictEqual(armed, [15000]);
+  });
+
+  it('a file that cannot be made yet stays due until it can be', async () => {
+    let files = [];
+    const { engine, gh } = await edited({}, { buildFiles: () => files });
+    assert.deepStrictEqual(putsOf(gh), [STATE]);
+    assert.strictEqual(engine.getInfo().status, 'pending');
+    files = wired.buildFiles();
+    await engine.flush();
+    assert.deepStrictEqual(putsOf(gh), [STATE, FILE]);
+    assert.strictEqual(engine.getInfo().status, 'synced');
+  });
+
+  it('an edit made while the file is on its way is still due after it', async () => {
+    let made = null;
+    const buildFiles = () => {
+      localEdit(made.storage, 2, 'y');
+      made.engine.notifyEdit();
+      return wired.buildFiles();
+    };
+    made = makeEngine({}, null, Object.assign({}, wired, { buildFiles }));
+    localEdit(made.storage, 1, 'x');
+    made.engine.notifyEdit();
+    await made.engine.flush();
+    assert.strictEqual(made.engine.getInfo().dirty, true);
+  });
+
+  for (const [name, how] of [
+    ['between the two writes', {}],
+    ['before the answer to the first', { doc: {}, sha: 'an older state file', revision: 0, client: 'other' }],
+  ]) {
+    it('opened again after the page was closed ' + name + ', it sends the file', async () => {
+      const { engine, gh, timers, statuses } = reopened(how);
+      await engine.attach();
+      assert.deepStrictEqual(statuses, ['pending']);
+      timers.fire(15000);
+      await settle();
+      assert.deepStrictEqual(putsOf(gh), [FILE]);
+      assert.strictEqual(engine.getInfo().status, 'synced');
+    });
+  }
+
+  const NO_PR = { prNumber: null, prUrl: null, nodeId: null, prDraft: null };
+  const pullsOf = (gh) => gh.calls.filter((c) => c[0] === 'createPull').length;
+
+  it('opened again after the page was closed before the PR was there, it opens the PR', async () => {
+    const { engine, gh } = reopened({ ...SENT, ...NO_PR });
+    await engine.attach();
+    assert.deepStrictEqual([pullsOf(gh), putsOf(gh)], [1, []]);
+    assert.deepStrictEqual([engine.getInfo().status, engine.getInfo().prNumber], ['synced', 77]);
+  });
+
+  it('and with the file unsent too, once the file can be made', async () => {
+    let files = [];
+    const { engine, gh, timers } = reopened({ ...NO_PR, engineOver: { buildFiles: () => files } });
+    await engine.attach();
+    assert.strictEqual(pullsOf(gh), 0);
+    files = wired.buildFiles();
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual([pullsOf(gh), putsOf(gh)], [1, [FILE]]);
+  });
+
+  for (const [name, how] of [
+    ['another device wrote the state file', { client: 'other' }],
+    ['the state file is gone', { over: { remote: null } }],
+    ['it is open, and only the answer was lost', { over: { existingPr: { number: 77, node_id: 'PR_n77' } } }],
+  ]) {
+    it('but opens none when ' + name, async () => {
+      const { engine, gh } = reopened({ ...SENT, ...NO_PR, ...how });
+      await engine.attach();
+      assert.deepStrictEqual([pullsOf(gh), putsOf(gh)], [0, []]);
+    });
+  }
+
+  for (const [name, how] of [
+    ['the file was sent', SENT],
+    ['another device wrote the state file', { client: 'other' }],
+    ['the base is from before it said who wrote the state file', { client: null }],
+    ['the engine was not told how to make its file', { engineOver: { buildFiles: undefined } }],
+  ]) {
+    it('opened again when ' + name + ', it sends nothing and asks nothing more', async () => {
+      const { engine, gh, timers } = reopened(how);
+      await engine.attach();
+      assert.strictEqual(engine.getInfo().status, 'synced');
+      assert.deepStrictEqual(timers.delays(), []);
+      assert.deepStrictEqual(gh.calls.map((c) => c[0]), ['getFileContent']);
+    });
+  }
+
+  it('what is typed before the state file goes up goes with it, and once', async () => {
+    const made = makeEngine({}, null, wired);
+    atTheNext('getFileSha', made.gh, () => type(made, 2, 'y'));
+    type(made, 1, 'x');
+    await made.engine.flush();
+    assert.deepStrictEqual(made.gh.puts.map((doc) => doc.entries[RKEY].edits), [{ 1: 'x', 2: 'y' }]);
+    assert.deepStrictEqual([made.engine.getInfo().status, made.timers.delays()], ['synced', []]);
+  });
+
+  it('what is typed while a file is due goes up in its own state file first', async () => {
+    const made = reopened();
+    type(made, 2, 'y');
+    await made.engine.flush();
+    assert.deepStrictEqual(putsOf(made.gh), [STATE, FILE]);
+    assert.deepStrictEqual(made.gh.puts[0].entries[RKEY].edits, { 1: 'x', 2: 'y' });
+  });
+
+  it('a correction of another tab that got in the file and was taken back is taken out of it', async () => {
+    const made = reopened(SENT);
+    const { engine, gh, storage, timers } = made;
+    type(made, 1, 'xy');
+    const asTyped = storage.getItem(RKEY);
+    atTheNext('putFile', gh, () => localEdit(storage, 2, 'y'));
+    await engine.flush();
+    storage.setItem(RKEY, asTyped);
+    await engine.pull();
+    timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual(putsOf(gh), [STATE, FILE, FILE]);
+  });
+
+  it('what another tab has sent is not sent again', async () => {
+    const one = reopened(SENT);
+    const other = makeEngine({}, null, Object.assign({}, wired, { storage: one.storage, gh: one.gh }));
+    type(one, 2, 'y');
+    await other.engine.flush({ force: true });
+    await one.engine.flush();
+    assert.deepStrictEqual(putsOf(one.gh), [STATE, FILE]);
+  });
+
+  it('nor does an edit put back the base another tab has moved', async () => {
+    const one = reopened({ doc: {}, sha: null, prNumber: null, orphaned: true });
+    const other = makeEngine({ remote: null }, null, Object.assign({}, wired, { storage: one.storage }));
+    type(other, 2, 'y');
+    await other.engine.flush();
+    const base = one.storage.getItem(syncBaseKey(TALK));
+    type(one, 3, 'z');
+    assert.strictEqual(one.storage.getItem(syncBaseKey(TALK)), base);
+  });
+
+  it('a look taken during a push arms no other', async () => {
+    const made = reopened(SENT);
+    let armed = null;
+    type(made, 2, 'y');
+    made.timers.fire(15000);
+    atTheNext('putFile', made.gh, async () => { await made.engine.pull(); armed = made.timers.delays(); });
+    await settle();
+    assert.deepStrictEqual(armed, []);
+    assert.deepStrictEqual(made.statuses, ['pending', 'syncing', 'synced']);
+  });
+
+  for (const isSubmitted of [false, true]) {
+    it('a view left while it was looking says nothing more' + (isSubmitted ? ', a PR submitted meanwhile included' : ''), async () => {
+      const { engine, gh, timers, statuses } = await edited({}, { buildFiles: () => [] });
+      if (isSubmitted) gh._stateFile = null;
+      statuses.length = 0;
+      const looking = engine.pull(true);
+      engine.destroy();
+      await looking;
+      assert.deepStrictEqual([statuses, timers.delays()], [[], []]);
+    });
+  }
+
+  it('a look at a PR submitted from another device repaints nothing', async () => {
+    const { engine, statuses } = reopened(Object.assign({ over: { remote: null } }, SENT));
+    await engine.pull();
+    assert.deepStrictEqual(statuses, []);
+  });
+
+  for (const status of [409, 422]) {
+    it('a file refused with ' + status + ' goes over the version there is now', async () => {
+      const { engine, gh } = await edited({ putFails: [null, { status }] });
+      assert.deepStrictEqual(putsOf(gh), [STATE, FILE, FILE]);
+      assert.strictEqual(engine.getInfo().status, 'synced');
+    });
+  }
+
+  it('one refused while a state file taken down is still being served stays due', async () => {
+    let served = null;
+    const made = await edited({ remote: () => served, putFails: [null, null, null, { status: 409 }] });
+    served = made.gh._stateFile;
+    made.storage.removeItem(RKEY);
+    made.engine.notifyEdit();
+    await made.engine.flush();
+    served = { content: OURS.content, sha: 'sha_after_put1' };
+    type(made, 1, 'z');
+    await made.engine.flush();
+    assert.strictEqual(made.engine.getInfo().status, 'pending');
+    await made.engine.flush();
+    assert.deepStrictEqual(putsOf(made.gh), [STATE, FILE, STATE, FILE, FILE]);
+  });
+
+  it('the version of the file to replace is asked for before the state file goes up', async () => {
+    const { gh } = await edited();
+    const order = gh.calls.filter((c) => ['getFileSha', 'putFile'].includes(c[0])).map((c) => c[1]);
+    assert.deepStrictEqual(order, [FILE, STATE, FILE]);
+  });
+
+  it('but not by a page that is being closed, which may have time for one request', async () => {
+    const { engine, gh, storage } = reopened({ client: 'other' });
+    localEdit(storage, 2, 'y');
+    engine.notifyEdit();
+    await engine.flush({ keepalive: true });
+    assert.deepStrictEqual(gh.calls.map((c) => c.slice(0, 2)), [['putFile', STATE], ['putFile', FILE]]);
+  });
+
+  it('a file due to a branch that is gone is not due to the one made anew elsewhere', async () => {
+    const { engine, gh } = await edited({}, { buildFiles: () => [] });
+    gh._deleteBranch();
+    await engine.pull(true);
+    await gh.createRef();
+    gh._stateFile = remoteDoc({ 1: 'x' });
+    await engine.pull(true);
+    await engine.flush({ force: true });
+    assert.strictEqual(engine.getInfo().status, 'synced');
+  });
+
+  it('a submitted PR has no file due', async () => {
+    const { engine, gh, timers } = await edited();
+    await engine.finalize();
+    await engine.flush();
+    await engine.pull(true);
+    timers.fire(15000);
+    await settle();
+    assert.strictEqual(engine.getInfo().status, 'ready');
+    assert.deepStrictEqual(gh.calls.filter((c) => c[0] === 'convertPullToDraft'), []);
+  });
+
+  it('a PR found submitted is not called so while its file is due', async () => {
+    const existingPr = { number: 77, html_url: 'https://github.com/x/pull/77', node_id: 'PR_n77', draft: false };
+    const { engine } = reopened({ prNumber: null, over: { existingPr } });
+    await engine.attach();
+    assert.strictEqual(engine.getInfo().status, 'pending');
+  });
+
+  it('what is due goes before the PR is submitted', async () => {
+    const { engine, gh, statuses } = reopened();
+    await engine.finalize();
+    assert.deepStrictEqual([...new Set(statuses)], ['syncing', 'ready']);
+    const order = gh.calls.filter((c) => ['putFile', 'deleteFile', 'markPullReady'].includes(c[0])).map((c) => c.slice(0, 2));
+    assert.deepStrictEqual(order, [['putFile', FILE], ['deleteFile', STATE], ['markPullReady', 'PR_n77']]);
+  });
+
+  for (const [name, how, put] of [
+    ['one sent here', SENT, []],
+    ['one the other device sent', { client: 'other', over: { lastCommit: { sha: 'theirs', path: FILE } } }, []],
+    ['one the other device did not send', { client: 'other', over: { lastCommit: { sha: 'theirs', path: STATE } } }, [FILE]],
+    ['one sent here that got in ahead of it',
+      { client: 'other', fileCommit: 'ours', over: { lastCommit: { sha: 'ours', path: null } } }, [FILE]],
+  ]) {
+    it('before the PR is submitted, ' + name + (put.length ? ' is sent' : ' is not sent again'), async () => {
+      const { engine, gh } = reopened(how);
+      await engine.finalize();
+      assert.deepStrictEqual(putsOf(gh), put);
+      assert.strictEqual(gh.calls.some((c) => c[0] === 'getLastCommit'), how !== SENT);
+      assert.strictEqual(engine.getInfo().status, 'ready');
+    });
+  }
+
+  it('an answer from before the last push changes nothing as the PR is submitted', async () => {
+    const older = remoteDoc({ 1: 'older' }, 1, 'an older state file');
+    const { engine, gh, storage } = reopened({ revision: 2, over: { remote: older }, ...SENT });
+    await engine.finalize();
+    assert.strictEqual(JSON.parse(storage.getItem(RKEY)).edits[1], 'x');
+    assert.deepStrictEqual(gh.calls.find((c) => c[0] === 'deleteFile'), ['deleteFile', STATE, BRANCH_NAME, 'sha_remote1']);
+  });
+
+  it('nor is it submitted while that cannot be told', async () => {
+    const { engine, gh } = reopened({ client: 'other' });
+    atTheNext('getLastCommit', gh, () => { throw new Error('Bad Gateway'); });
+    await assert.rejects(engine.finalize(), /Bad Gateway/);
+    assert.deepStrictEqual(gh.calls.filter(isSubmission), []);
+  });
+
+  it('a file made from the state file before the newest is not the one that is to go', async () => {
+    let remote = OURS;
+    const { engine, gh } = reopened({ over: { remote: () => remote, lastCommit: { sha: 'commit1', path: FILE } } });
+    atTheNext('putFile', gh, () => { remote = remoteDoc({ 1: 'x', 2: 'y' }, 2, 'sha_remote2'); return engine.pull(true); });
+    await engine.finalize();
+    assert.deepStrictEqual(putsOf(gh), [FILE, FILE]);
+  });
+
+  it('a PR whose state file is gone already is submitted', async () => {
+    const { engine, gh } = reopened({ client: 'other', over: { remote: null } });
+    await engine.finalize();
+    assert.deepStrictEqual(gh.calls.map((c) => c[0]), ['getFileContent', 'markPullReady']);
+  });
+
+  it('a push on its way goes before the PR is submitted', async () => {
+    const { engine, gh } = await edited();
+    await engine.finalize();
+    atTheNext('putFile', gh, settle);
+    const pushing = engine.flush({ force: true });
+    await engine.finalize();
+    await pushing;
+    assert.strictEqual(gh._stateFile, null);
+  });
+
+  it('a PR is not submitted without the correction its view was left with', async () => {
+    const made = reopened(SENT);
+    atTheNext('getFileSha', made.gh, () => { made.engine.destroy(); });
+    type(made, 2, 'y');
+    await assert.rejects(made.engine.finalize(), /was not sent/);
+    assert.deepStrictEqual(made.gh.calls.filter(isSubmission), []);
+  });
+
+  it('a correction typed while that is being asked goes before the PR is submitted too', async () => {
+    const made = reopened({ client: 'other' });
+    const { engine, gh } = made;
+    atTheNext('getLastCommit', gh, () => type(made, 2, 'y'));
+    await engine.finalize();
+    const order = gh.calls.filter((c) => ['putFile', 'deleteFile', 'markPullReady'].includes(c[0])).map((c) => c[1]);
+    assert.deepStrictEqual(order, [STATE, FILE, STATE, 'PR_n77']);
+    assert.deepStrictEqual(gh.puts[0].entries[RKEY].edits, { 1: 'x', 2: 'y' });
+  });
+
+  for (const [name, putFails] of [['the file', [null, null, null, LOST]], ['the correction', [null, null, LOST]]]) {
+    it('a PR is not submitted while ' + name + ' cannot be sent', async () => {
+      const { engine, gh, storage } = await edited({ putFails });
+      localEdit(storage, 1, 'xy');
+      engine.notifyEdit();
+      await assert.rejects(engine.finalize(), /fetch failed/);
+      assert.deepStrictEqual(gh.calls.filter(isSubmission), []);
+      assert.strictEqual(engine.getInfo().status, 'pending');
+      assert.strictEqual(engine.getInfo().prDraft, true);
+    });
+  }
+
+  it('nor while its last correction, taken back, cannot be withdrawn', async () => {
+    const { engine, gh, storage } = await edited({ closePullFails: 502 });
+    storage.removeItem(RKEY);
+    engine.notifyEdit();
+    await assert.rejects(engine.finalize(), /close failed/);
+    assert.deepStrictEqual(gh.calls.filter(isSubmission), []);
+  });
+
+  it('what is due is not missed behind an edit typed and taken back', async () => {
+    const { engine, gh } = reopened();
+    engine.notifyEdit();
+    await engine.finalize();
+    const writes = gh.calls.filter((c) => ['putFile', 'deleteFile'].includes(c[0]));
+    assert.deepStrictEqual(writes.map((c) => c[1]), [FILE, STATE]);
+  });
+
+  it('a PR is not submitted while the file cannot be made', async () => {
+    const { engine, gh } = await edited({}, { buildFiles: () => [] });
+    await assert.rejects(engine.finalize(), (e) => e.isFileDue === true);
+    assert.deepStrictEqual(gh.calls.filter(isSubmission), []);
+    assert.strictEqual(engine.getInfo().status, 'pending');
+  });
+
+  it('a file refused while its own state file cannot be read back yet goes out once it can', async () => {
+    let made = null, isRead = false;
+    made = await edited({ putFails: [null, { status: 409 }], remote: () => (isRead ? made.gh._stateFile : null) });
+    isRead = true;
+    await made.engine.pull(true);
+    made.timers.fire(15000);
+    await settle();
+    assert.deepStrictEqual(putsOf(made.gh), [STATE, FILE, FILE]);
+    assert.strictEqual(made.engine.getInfo().status, 'synced');
+  });
+
+  const CLOSED = { prs: [{ number: 77, state: 'closed', merged: false }] };
+  const onItsBranch = { prDraft: false, over: Object.assign({ draftFails: 'The PR is closed' }, CLOSED) };
+
+  it('a PR somebody has closed is not submitted, nor sent the file it was due', async () => {
+    const { engine, gh } = reopened(onItsBranch);
+    await assert.rejects(engine.finalize(), /The PR is closed/);
+    assert.deepStrictEqual([putsOf(gh), gh.calls.filter(isSubmission)], [[], []]);
+  });
+
+  for (const [where, how, refused] of [
+    ['with its branch', { over: CLOSED }, 'putFile'],
+    ['and its branch is there', onItsBranch, 'convertPullToDraft'],
+  ]) {
+    const closed = async () => {
+      const made = reopened(how);
+      await made.engine.attach();
+      if (refused === 'putFile') made.gh._deleteBranch();
+      made.gh.calls.length = 0;
+      return made;
+    };
+
+    for (const [what, act] of [['a file left unsent', () => {}], ['an edit typed and taken back', (made) => made.engine.notifyEdit()]]) {
+      it('a PR somebody has closed ' + where + ' is not opened again by ' + what, async () => {
+        const made = await closed();
+        act(made);
+        made.timers.fire(15000);
+        await settle();
+        assert.strictEqual(made.engine.getInfo().status, 'pending');
+        await made.engine.pull(true);
+        made.timers.fire(15000);
+        await settle();
+        await made.engine.flush();
+        assert.deepStrictEqual(putsOf(made.gh), []);
+      });
+    }
+
+    it('a PR somebody has closed ' + where + ' is opened again by an edit made meanwhile, though the look at it then fails', async () => {
+      const made = await closed();
+      atTheNext(refused, made.gh, () => {
+        type(made, 2, 'y');
+        atTheNext('getFileContent', made.gh, () => { throw new Error('Bad Gateway'); });
+      });
+      made.timers.fire(15000);
+      await settle();
+      made.timers.fire(15000);
+      await settle();
+      assert.deepStrictEqual(putsOf(made.gh), [STATE, FILE]);
+      assert.strictEqual(made.gh.calls.filter((c) => c[0] === 'createPull').length, 1);
+    });
+  }
 });
 
 describe('engine: finalize + re-draft lifecycle', () => {
@@ -2517,11 +3112,14 @@ describe('engine: finalize + re-draft lifecycle', () => {
     assert.strictEqual(engine.getInfo().status, 'synced');
   });
   it('restores pending, not synced, when an edit landed while finalize ran', async () => {
-    const { engine, storage } = await bootstrapped({ readyFails: true });
-    const p = engine.finalize();
-    localEdit(storage, 2, 'нове');
-    engine.notifyEdit();
-    await assert.rejects(p, /graphql down/);
+    const { engine, gh, storage } = await bootstrapped({ readyFails: true });
+    const { markPullReady } = gh;
+    gh.markPullReady = (...a) => {
+      localEdit(storage, 2, 'нове');
+      engine.notifyEdit();
+      return markPullReady(...a);
+    };
+    await assert.rejects(engine.finalize(), /graphql down/);
     assert.strictEqual(engine.getInfo().status, 'pending', 'an unflushed edit is not "synced"');
   });
   it('keeps the progress tone across its own pre-flush', async () => {
@@ -2570,11 +3168,10 @@ describe('engine: finalize + re-draft lifecycle', () => {
       // null = let the bootstrap push through; the finalize pre-flush is the
       // second put, and that is the one that fails.
       putFails: [null, { status: 500, message: 'Server error' }],
-      readyFails: true,
     });
     localEdit(storage, 2, 'нове');
     engine.notifyEdit();
-    await assert.rejects(engine.finalize(), /graphql down/);
+    await assert.rejects(engine.finalize(), /Server error/);
     const inf = engine.getInfo();
     assert.strictEqual(inf.status, 'error', 'the push really did fail');
     assert.ok(inf.error && inf.error.message, 'and still says why');
@@ -2703,6 +3300,17 @@ describe('engine: CAS conflict', () => {
     assert.strictEqual(JSON.parse(storage.getItem(RKEY)).edits[9], 'віддалений');
     assert.strictEqual(applied.length, 1);
     assert.strictEqual(engine.getInfo().status, 'synced');
+  });
+  it('409 with no state file left -> made anew, and the next push goes over that one', async () => {
+    const { engine, gh, storage } = makeEngine({ putFails: [null, { status: 409 }] });
+    for (const i of [1, 2, 3]) {
+      if (i === 2) gh._stateFile = null;
+      localEdit(storage, i, 'x');
+      engine.notifyEdit();
+      await engine.flush();
+    }
+    const shas = gh.calls.filter((c) => c[0] === 'putFile').map((c) => c[2]);
+    assert.deepStrictEqual(shas, [null, 'sha_after_put1', null, 'sha_after_put3']);
   });
   it('persistent 409s end in an error status after 3 attempts', async () => {
     const { engine, gh, storage } = makeEngine({

@@ -183,7 +183,7 @@ describe('backToQa', () => {
 // ---------------------------------------------------------------------------
 const {
   utf8ToBase64, makeBranchName, createIssue, addAssignees, issueHasAssignee,
-  getBranchHeadSha, createRef, getFileSha, putFile, createPull, submitFilesPr,
+  getBranchHeadSha, getLastCommit, createRef, getFileSha, putFile, createPull, submitFilesPr,
   isIntegrationAccessError, enablePullAutoMerge, updatePullBody,
 } = require('../site/js/github_api');
 
@@ -321,6 +321,29 @@ describe('branch + contents + pull primitives', () => {
     ], []);
     assert.strictEqual(await getFileSha(API, 'gho_x', 'talks/a.txt', 'main', f), 'blob1');
     assert.strictEqual(await getFileSha(API, 'gho_x', 'none.txt', 'main', f), null);
+  });
+  it('getLastCommit gives the newest commit of a branch and the file it wrote, past the HTTP cache', async () => {
+    const seen = [];
+    const answers = [[{ filename: 'a/b.json', status: 'modified' }], [{ filename: 'c.srt', status: 'added' }],
+      [{ filename: 'gone.json', status: 'removed' }], []];
+    const f = async (url, init) => {
+      seen.push([url, init.cache]);
+      return new Response(JSON.stringify({ sha: 'c' + seen.length, files: answers[seen.length - 1] }));
+    };
+    const commits = [];
+    for (let i = 0; i < answers.length; i++) commits.push(await getLastCommit(API, 'gho_x', 'sync/u/t', f));
+    assert.deepStrictEqual(commits, [{ sha: 'c1', path: 'a/b.json' }, { sha: 'c2', path: 'c.srt' },
+      { sha: 'c3', path: null }, { sha: 'c4', path: null }]);
+    assert.deepStrictEqual(seen[0], [API + '/commits/sync%2Fu%2Ft?per_page=1', 'no-store']);
+  });
+  it('getFileSha bypasses the HTTP cache: a write is refused over the version before the newest', async () => {
+    let seenInit = null;
+    const f = async (url, init) => {
+      seenInit = init;
+      return new Response(JSON.stringify({ sha: 'blob1' }), { status: 200 });
+    };
+    await getFileSha(API, 'gho_x', 'talks/a.txt', 'main', f);
+    assert.strictEqual(seenInit.cache, 'no-store');
   });
   it('putFile PUTs base64 content to the branch, sha only when updating', async () => {
     const calls = [];
@@ -701,6 +724,18 @@ describe('keepalive passthrough', () => {
     const f = async (url, init) => { seenInit = init; return new Response('{}', { status: 201 }); };
     await putFile(API, 'gho_x', { path: 'x.json', branch: 'b', message: 'm', content: 'x' }, f);
     assert.ok(!('keepalive' in seenInit));
+  });
+  it('is dropped for a body over 64 KiB, which a browser would refuse to send with it', async () => {
+    const seen = [];
+    const f = async (url, init) => { seen.push(init); return new Response('{}', { status: 201 }); };
+    const put = (message) => putFile(API, 'gho_x',
+      { path: 'x.srt', branch: 'b', message, content: 'x', keepalive: true }, f);
+    await put('');
+    const room = 64 * 1024 - seen[0].body.length;
+    await put('m'.repeat(room));
+    await put('m'.repeat(room + 1));
+    await put('і'.repeat(room - 1)); // two bytes a letter
+    assert.deepStrictEqual(seen.map((init) => !!init.keepalive), [true, true, false, false]);
   });
 });
 
