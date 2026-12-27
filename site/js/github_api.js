@@ -512,7 +512,7 @@ function listPrsByHead(api, token, owner, branch, fetchImpl) {
     .then(function (list) {
       return (list || []).map(function (r) {
         return { number: r.number, state: r.state, merged: !!r.merged_at,
-          mergeCommitSha: (r.merged_at && r.merge_commit_sha) || null, html_url: r.html_url };
+          mergeCommitSha: (r.merged_at && r.merge_commit_sha) || null, headSha: r.head.sha, html_url: r.html_url };
       });
     });
 }

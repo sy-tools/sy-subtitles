@@ -13,8 +13,9 @@ const FILE = 'talks/' + TALK + '/transcript_uk.txt';
 const EDITS = 'review_' + TALK;
 
 const correctedFile = (edits) => JSON.stringify(Object.keys(edits).sort().filter((i) => edits[i] !== undefined).map((i) => [i, edits[i]]));
+const textsOf = (file) => Object.fromEntries(JSON.parse(file));
 const mergedByHand = (...versions) => {
-  const [before, made, after] = versions.map((file) => Object.fromEntries(JSON.parse(file)));
+  const [before, made, after] = versions.map(textsOf);
   Object.keys({ ...before, ...after }).forEach((i) => { if (made[i] === before[i]) made[i] = after[i]; });
   return correctedFile(made);
 };
@@ -45,21 +46,24 @@ function github() {
     return pr;
   };
 
+  // A commit is there to be read when its branch is not any more.
+  const logs = new Map([['built', hub.main]]);
   const commit = (message, path = null) => {
     hub.commits.push(path);
     const made = { sha: 'commit' + hub.commits.length, parent: hub.log[0].sha, message, files: { ...hub.files } };
-    hub.log.unshift(made);
+    logs.set(made.sha, hub.log = [made, ...hub.log]);
     return { sha: made.sha };
   };
   // As git names a file: one put back to what it was has the sha it had.
   const write = (path, content) => hub.versions[path].unshift(hub.files[path] = { content, sha: 'blob of ' + content });
-  const filesAt = (ref) => (ref === 'sync/tester' ? hub.files : ref === 'main' ? hub.main[0].files : hub.log.find(({ sha }) => sha === ref).files);
+  const logOf = (ref) => (ref === 'main' ? hub.main : ref !== 'sync/tester' ? logs.get(ref) : hub.files ? hub.log : []);
+  const filesAt = (ref) => (ref === 'sync/tester' ? hub.files : logOf(ref)[0].files);
   const isChangeOf = (path) => ({ files }, i, log) => files[path] !== (log[i + 1] || { files: {} }).files[path];
 
   const requests = {
     getFileContent: (api, token, path, ref) => (filesAt(ref) || {})[path] || null,
     getFileSha: (api, token, path, ref) => ((filesAt(ref) || {})[path] || { sha: null }).sha,
-    getFileCommits: (api, token, path, ref) => (ref === 'main' ? hub.main : hub.files ? hub.log : []).filter(isChangeOf(path))
+    getFileCommits: (api, token, path, ref) => logOf(ref).filter(isChangeOf(path))
       .map(({ sha, parent, message }) => ({ sha, parent, message })),
     getFileVersions: (api, token, path, name, count) => (hub.files && hub.versions[path] || []).slice(0, count),
     getBranchHeadSha(api, token, name) { if (name !== 'main') branch(); return 'head'; },
@@ -101,14 +105,23 @@ function github() {
   hub.file = () => hub.files[FILE].content;
   // Somebody changes the corrected file on the branch by a commit of their own.
   hub.repair = (changes) => {
-    write(FILE, correctedFile({ ...Object.fromEntries(JSON.parse(hub.file())), ...changes }));
+    write(FILE, correctedFile({ ...textsOf(hub.file()), ...changes }));
     commit('Repair', FILE);
   };
   // Somebody else's change to the file is merged.
   hub.changeOnMain = (changes) => {
-    const content = correctedFile({ ...Object.fromEntries(JSON.parse(hub.main[0].files[FILE].content)), ...changes });
+    const content = correctedFile({ ...textsOf(hub.main[0].files[FILE].content), ...changes });
     hub.main = [{ sha: 'main' + hub.main.length, parent: hub.main[0].sha, message: 'Another PR',
       files: { [FILE]: { content, sha: 'blob of ' + content } } }, ...hub.main];
+    logs.set(hub.main[0].sha, hub.main);
+  };
+  // The PR merges by one commit, and its branch is deleted.
+  hub.merge = () => {
+    const pr = openPr();
+    const merged = { sha: 'merge' + pr.number, parent: hub.main[0].sha, message: 'Edits (#' + pr.number + ')', files: { [FILE]: hub.files[FILE] } };
+    logs.set(merged.sha, hub.main = [merged, ...hub.main]);
+    Object.assign(pr, { state: 'closed', merged: true, mergeCommitSha: merged.sha, headSha: hub.log[0].sha });
+    hub.files = null;
   };
   hub.state = () => { const file = hub.files[STATE]; return file ? JSON.parse(file.content).entries[EDITS].edits : null; };
 
@@ -166,8 +179,9 @@ function device(hub, name, shared = memStorage()) {
       clearTimeoutFn: (id) => dev.timers.delete(id),
       isOffline: (e) => /fetch failed/.test(e.message),
       onRemoteApplied: () => { dev.view = dev.edits(); },
-      filePath: FILE, editsKey: EDITS, parseFile: () => ({}), mergeFile: mergedByHand,
-      buildFiles: () => (dev.engine === engine && dev.hasRows ? [{ path: FILE, content: correctedFile(dev.view) }] : []),
+      filePath: FILE, editsKey: EDITS, parseFile: textsOf, mergeFile: mergedByHand,
+      buildFiles: () => (dev.engine === engine && dev.hasRows
+        ? [{ path: FILE, content: correctedFile({ ...textsOf(hub.main[0].files[FILE].content), ...dev.view }) }] : []),
     });
     dev.engine = engine;
     engine.attach();
@@ -1081,7 +1095,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
     };
   }
 
-  async function runAtRandom(seed, { isSubmitted = false, isRepaired = false } = {}) {
+  async function runAtRandom(seed, { isSubmitted = false, isRepaired = false, isMerged = false } = {}) {
     const random = randomFrom(seed);
     const pick = (list) => list[Math.floor(random() * list.length)];
     const hub = github(), storage = isOneBrowser ? memStorage() : undefined;
@@ -1106,13 +1120,22 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
         hub.repair(repair);
         Object.assign(repaired, repair);
       } }),
+      ...(isMerged && {
+        mend() {
+          if (!hub.files) return;
+          const block = pick(['1', '2', '3', '4']), text = 'mended ' + (typings += 1);
+          if (textsOf(hub.file())[block] === typed[block]) typed[block] = text;
+          hub.repair({ [block]: text });
+        },
+        merge() { if (hub.files && hub.prs.some((pr) => pr.state === 'open')) hub.merge(); },
+      }),
     };
     const likely = Object.keys(acts).flatMap((act) => Array(1 + Math.floor(9 * random() * random())).fill(act));
     const lossRate = 0.4 * random() * random(), actRate = 0.2 + 0.5 * random();
     hub.lose = () => (random() < lossRate ? pick(['on its way', 'on its way back']) : null);
 
     devices.forEach((dev) => type(dev, blocksOf(dev)[0], 'text ' + (typings += 1)));
-    for (let step = 0; step < 120; step++) {
+    for (let step = 0; step < (isMerged ? 250 : 120); step++) {
       if (random() < actRate) await acts[pick(likely)](pick(devices));
       else if (hub.waiting.length) hub.waiting.splice(Math.floor(random() * hub.waiting.length), 1)[0].go();
       await settle();
@@ -1146,6 +1169,21 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
       assert.strictEqual(hub.prs[0].state, 'open', 'seed ' + seed);
       if (hub.state()) assert.deepStrictEqual([seed, hub.state(), hub.prs[0].draft], [seed, inFile, true]);
     }
+  });
+
+  if (isOneBrowser) it('nor does a merge lose a correction, or let one come back over what it was mended to', async () => {
+    let merges = 0;
+    for (let seed = 1; seed <= 500; seed++) {
+      const { hub, devices, typed } = await runAtRandom(seed, { isMerged: true });
+      merges += hub.prs.filter((pr) => pr.merged).length;
+      // Whatever was held back goes out with the next one.
+      devices[0].type('5', 'one more');
+      await lookUntilNothingIsDue(hub, devices);
+      const inFile = textsOf(hub.file());
+      const kept = Object.fromEntries(Object.entries(typed).filter(([, text]) => text !== null));
+      assert.deepStrictEqual({ seed, ...inFile }, { seed, ...inFile, ...kept });
+    }
+    assert.ok(merges > 50, merges + ' merges');
   });
 
   for (const isSubmitted of [false, true]) {

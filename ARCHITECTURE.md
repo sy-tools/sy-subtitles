@@ -959,6 +959,15 @@ time or text, that both have changed stays as the page has it. A PR whose
 corrections have all been taken back is closed only if nothing else has been
 changed in that file.
 
+Once the PR has merged, the edits it decided on leave the browser
+(`filesOfMerged`). The merged file tells of those that went in as they were
+made. One that somebody changed on the branch, or that stands there under
+another number, is looked for in the files the page had sent: as they were, and
+with what others had committed before taken out again, so that they count as
+the page's own rows do. Kept, it would go out again with the next edit, over
+what it was changed to. An edit that no file has held waits in the browser until
+the next one is made.
+
 ### Burned videos in the preview
 
 The download menu's video item renders; it never downloads. A click opens two
