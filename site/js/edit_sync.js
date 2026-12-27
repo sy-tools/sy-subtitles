@@ -465,11 +465,10 @@ function createSyncEngine(opts) {
       return opts.gh[name].apply(opts.gh, arguments).finally(loadMeta);
     };
   });
-  // Rebuilds the real edited files for the currently open view (wiring
-  // provides it); their commits make the draft PR diff human-readable.
+  // Rebuilds the real edited file (wiring provides it); its commits make the
+  // draft PR diff human-readable.
   var buildFiles = opts.buildFiles || function () { return []; };
-  // The one file this engine's target commits. buildFiles rebuilds whichever
-  // view is open, and only this path is the file the target's PR merges.
+  // The one file this engine's target commits, and so the file its PR merges.
   var filePath = opts.filePath || null;
   // How that file is read back once the PR has merged (see mergedFileTexts):
   // the entry whose edits are keyed by the file's own index, and the parser
@@ -882,8 +881,8 @@ function createSyncEngine(opts) {
       });
     }
 
-    // Commit the rebuilt real files (the open view's transcript/SRT) so the
-    // PR diff stays human-readable. Blob shas are cached per path.
+    // Commit the rebuilt real file (the target's transcript/SRT) so the PR diff
+    // stays human-readable. Blob shas are cached per path.
     function pushFiles() {
       if (disposed) return Promise.resolve();
       // Invisible characters ONLY: `content` is a whole rebuilt file, and the
@@ -1405,9 +1404,7 @@ function createSyncEngine(opts) {
     });
   }
 
-  // Resolves once any in-flight flush settles — the app's finalize (js/app.js)
-  // awaits it so a PUT in the air cannot race its read-then-delete of the
-  // state file.
+  // Resolves once any in-flight flush settles.
   function destroy() {
     disposed = true;
     if (debounceId !== null) { clearT(debounceId); debounceId = null; }

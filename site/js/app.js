@@ -563,6 +563,8 @@ function anyManifest() {
 // than `manifest`, which is all isOnKeptList() looks at.
 function useManifest(m) {
   manifest = m;
+  // A file others have changed since its view was left is not sent any more.
+  eachEditSync(function(engine) { if (engine !== editSync) endSyncIfSent(engine); });
   var at = talkHashTarget(location.hash.slice(1) || '/');
   var isShown = at && at.view === 'preview' && previewState
     && previewState.talkId === at.talkId && previewState.videoSlug === at.videoSlug;
@@ -696,7 +698,7 @@ function route() {
   }
   placeScreen(left);
   // Edit auto-sync follows the view: engine for the open talk (signed-in),
-  // torn down elsewhere. ensureMarkerSync tears the marker engine down when the
+  // left elsewhere. ensureMarkerSync tears the marker engine down when the
   // view is no longer preview-marker, so its chip can't linger on the index.
   ensureEditSync();
   ensureMarkerSync();
@@ -6327,7 +6329,7 @@ function syncFileTexts(fileKind) {
 }
 
 function eachEditSync(act) {
-  Object.keys(editSyncs).forEach(function(branch) { act(editSyncs[branch], branch); });
+  Object.keys(editSyncs).forEach(function(branch) { act(editSyncs[branch]); });
 }
 
 // The corrected file is made of the rows its view has read and of the edits this browser holds by
@@ -6346,7 +6348,7 @@ function keepRowsForSync() {
   editSync.makeFile = function() {
     var stored = readJson(localStorage, rowsKey || tgt.editsKey) || {};
     if (!isSrt) return editedTranscript(rows, stored.edits || {});
-    return applyEditsToSrt(rows, rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : stored);
+    return applyEditsToSrt(rows, rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : coerceEditMap(stored));
   };
 }
 

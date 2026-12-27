@@ -2413,14 +2413,25 @@ def test_a_correction_typed_just_before_its_view_is_left_goes_out_in_its_file(
         "**/raw.githubusercontent.com/**/final/hi.srt",
         lambda r: r.fulfill(status=200, content_type="text/plain", body=SAMPLE_HI_SRT),
     )
+    pg.clock.install()
     open_view(pg, server)
     _type(pg, cell, " Ще")
+    # The timers of the last letter and of the field left would send it too, a little later.
+    pg.clock.pause_at(pg.evaluate("Date.now() / 1000 + 5"))
     with pg.expect_response(_opens_the_pr):
         pg.evaluate(leave)
     assert _committed(calls, path) == [landed]
+    pg.clock.resume()
     pg.wait_for_function("() => Object.keys(editSyncs).every((branch) => editSyncs[branch] === editSync)")
     expect(pg.locator("#sync-chip")).to_be_hidden()
     ctx.close()
+
+
+def _written(calls):
+    return [method for method, url in _methods_urls(calls) if method != "GET" and "graphql" not in url]
+
+
+A_FIRST_PUSH = ["POST", "PUT", "PUT", "POST"]  # the branch, the state, the file and the PR
 
 
 def test_a_view_opened_again_goes_on_with_the_push_it_was_left_with(server, browser):
@@ -2436,8 +2447,7 @@ def test_a_view_opened_again_goes_on_with_the_push_it_was_left_with(server, brow
     pg.wait_for_function("() => editSync")
     release()
     _wait_chip_synced(pg)
-    written = [method for method, url in _methods_urls(calls) if method != "GET" and "graphql" not in url]
-    assert written == ["POST", "PUT", "PUT", "POST"], "the branch, the state, the file and the PR, each once"
+    assert _written(calls) == A_FIRST_PUSH
     ctx.close()
 
 
@@ -2497,13 +2507,13 @@ def test_a_push_is_made_again_once_the_page_is_looked_at(server, browser, target
 
 
 @pytest.mark.parametrize(
-    ("changed", "landed"),
+    ("changed", "written"),
     [
         pytest.param(TRANSCRIPT_PATH, [], id="that-file"),
-        pytest.param(VIDEO_SRT_PATH, [TRANSCRIPT_CORRECTED], id="another-file-of-the-talk"),
+        pytest.param(VIDEO_SRT_PATH, A_FIRST_PUSH, id="another-file-of-the-talk"),
     ],
 )
-def test_a_file_others_have_changed_since_its_view_was_left_does_not_go_out(server, browser, changed, landed):
+def test_a_file_others_have_changed_since_its_view_was_left_does_not_go_out(server, browser, changed, written):
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
     _give_the_talk_another_video(pg)
@@ -2513,7 +2523,8 @@ def test_a_file_others_have_changed_since_its_view_was_left_does_not_go_out(serv
     pg.evaluate("() => SPA.refreshManifest().then(() => null)")
     _tell_the_page(pg, "window", "online")
     pg.wait_for_function("() => !Object.keys(editSyncs).length")
-    assert _committed(calls, TRANSCRIPT_PATH) == landed
+    pg.evaluate("() => _left.destroy()")  # resolves once a push that has begun is over
+    assert _written(calls) == written
     ctx.close()
 
 
@@ -2537,6 +2548,14 @@ def test_a_correction_goes_out_in_the_file_as_others_have_changed_it(server, bro
     with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith(TRANSCRIPT_PATH)):
         _tell_the_page(pg, "window", "online")
     assert _committed(calls, TRANSCRIPT_PATH) == [changed.replace(PARA0, PARA0 + " Ще")]
+    ctx.close()
+
+
+def test_what_an_older_bug_left_among_the_edits_never_reaches_the_file(server, browser):
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _seed_once(pg, {CANON_KEY: {"0": None, "1": "Другий, правка"}})
+    _open_preview_in_edit_mode(pg, server)
+    assert pg.evaluate("() => editSync.makeFile()") == SAMPLE_UK_SRT.replace(BLOCK1, "Другий, правка") + "\n"
     ctx.close()
 
 
@@ -2629,6 +2648,7 @@ def test_a_correction_typed_once_a_submission_has_begun_goes_out_after_it(server
     """Sent into the middle of one, it would leave its state file on a PR marked ready."""
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    pg.clock.install()
     _open_review(pg, server)
     _edit_first_review_cell(pg, " Раз")
     _wait_chip_synced(pg)
@@ -2642,7 +2662,8 @@ def test_a_correction_typed_once_a_submission_has_begun_goes_out_after_it(server
     pg.evaluate("() => _left.pull(true)")
     release()
     pg.wait_for_function("() => _left.getInfo().prDraft === false")
-    pg.evaluate("() => _left.flush()")
+    with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith(TRANSCRIPT_PATH)):
+        pg.clock.run_for(15_000)
     submitted = next(i for i, call in enumerate(calls) if "markPullRequestReadyForReview" in str(call["body"]))
     assert len(_review_sync_puts(calls[:submitted])) == 1
     assert "convertPullRequestToDraft" in str(calls[submitted + 1]["body"])
