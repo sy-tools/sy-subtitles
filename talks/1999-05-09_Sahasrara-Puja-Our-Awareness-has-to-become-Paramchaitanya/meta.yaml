@@ -27,3 +27,6 @@ source_check:
     reason: "Ці обяви є, але не в той час і на більшій кількості мов - немає в них потреби - це стандартна протокольна річ"
     by: "SlavaSubotskiy"
     by_id: 11644864
+amruta_delivery:
+- date: '2026-12-27'
+  commit: a82816595ac14fa8c89d26ec58dd813896b425b9
