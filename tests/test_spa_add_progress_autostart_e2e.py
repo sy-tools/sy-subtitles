@@ -600,10 +600,7 @@ def test_a_hidden_tab_held_with_operator_mode_off_wakes_when_another_tab_turns_i
     _, other = _operator_view(_SameContext(ctx), calls, EN_CHECK_RUNNING, runs=[])
     other.goto(f"{server}{SPA_URL}")
     other.evaluate("localStorage.setItem('sy_operator_mode', '0'); localStorage.setItem('sy_operator_mode', '1')")
-    for _ in range(20):
-        hidden.wait_for_timeout(250)
-        if _dispatches(calls):
-            break
+    hidden.wait_for_selector(STOP_5 + ".add-thread__stop--running")
     assert hidden.evaluate("document.hidden")
     assert len(_dispatches(calls)) == 1
     ctx.close()
