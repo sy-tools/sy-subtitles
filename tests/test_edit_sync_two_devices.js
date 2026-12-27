@@ -362,7 +362,7 @@ describe('two devices, one corrected file', () => {
   });
 
   it('nor does a read answered after a newer one', async () => {
-    const { hub, phone, laptop, arrive, look, send } = await both({ isFirstPush: true });
+    const { hub, phone, laptop, look, send } = await both({ isFirstPush: true });
     await send(laptop, '2', 'l1');
     hub.isHeld = (what) => what === 'phone getFileContent state answered';
     await send(phone, '1', 'p1');
