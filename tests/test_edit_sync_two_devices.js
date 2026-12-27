@@ -591,6 +591,18 @@ describe('two devices, one corrected file', () => {
     assertGoesOnWith(hub, { ...WITH_ONE_MORE, 4: 'l3' }, phone);
   });
 
+  it('a look in the middle of a submission leaves the chip at work', async () => {
+    const { hub, laptop, arrive, look } = await both();
+    hub.isHeld = (what) => what === 'laptop markPullReady';
+    laptop.engine.finalize();
+    await arrive();
+    await look(laptop);
+    assert.strictEqual(laptop.status(), 'syncing');
+    hub.isHeld = () => false;
+    await arrive();
+    assert.strictEqual(laptop.status(), 'ready');
+  });
+
   it('the device it was submitted from can submit it again once another has gone on, after a reload too', async () => {
     const { phone, laptop, arrive, look, send, submit } = await submittedFromTheLaptop();
     const says = () => { const { status, isSubmitted } = laptop.engine.getInfo(); return [status, isSubmitted]; };

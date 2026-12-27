@@ -3087,6 +3087,14 @@ describe('engine: a push that stopped halfway', () => {
     assert.deepStrictEqual(statuses, []);
   });
 
+  it('nor does one from the page it was corrected on, which was never told', async () => {
+    const { engine, gh, statuses } = await edited();
+    gh._stateFile = null;
+    statuses.length = 0;
+    await engine.pull(true);
+    assert.deepStrictEqual(statuses, []);
+  });
+
   for (const status of [409, 422]) {
     it('a file refused with ' + status + ' goes over the version there is now', async () => {
       const { engine, gh } = await edited({ putFails: [null, { status }] });

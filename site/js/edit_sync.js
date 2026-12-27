@@ -1154,7 +1154,7 @@ function createSyncEngine(opts) {
       // A branch in place has no PR answer outstanding. A stamp left standing
       // would let a merge long after give up on its first stale read.
       if (meta.unsettledSince !== undefined) { delete meta.unsettledSince; saveMeta(); }
-      if (status === 'pending' || status === 'synced') setStatus(restingStatus());
+      if (status === 'pending' || (status === 'synced' && isSubmitted())) setStatus(restingStatus());
     }, function (e) {
       if (!e || e.status !== 404) throw e;
       function holdBack(left) {
