@@ -926,6 +926,7 @@ function createSyncEngine(opts) {
     var keepalive = fopts && fopts.keepalive;
     var seqSent = editSeq;
     loadMeta();
+    var synced = meta.doc || {};
     var isSynced = meta.prNumber || meta.sha !== null;
     // Another tab may have torn it down since this one found that it is to stay.
     if (!hasEdits() && !(isSynced && fopts && fopts.isToStay)) {
@@ -1197,7 +1198,7 @@ function createSyncEngine(opts) {
             if (outlived) { forgetSyncPr(); return doFlush(fopts, true); }
             return filesOfMerged(mergedPr).then(function (files) {
               if (disposed) return;
-              dropDecided(files);
+              dropDecided(files, synced);
               resetBase();
               return doFlush(fopts, true);
             });
@@ -1230,10 +1231,10 @@ function createSyncEngine(opts) {
   //    PR, and opening a page must not reopen it. `orphaned` holds the push
   //    back, across reloads, until the user edits (notifyEdit) or asks for a
   //    sync (a forced flush).
-  //    A MERGED PR is the third case, and the merged file is what tells it
-  //    apart per edit: one the file holds has landed and is dropped here, on
-  //    the device, so that it is never proposed a second time — by then over
-  //    whatever the block has become. Every other edit stays held.
+  //    A MERGED PR is the third case, and its files are what tells it apart
+  //    per edit: one it has decided on is dropped here, on the device, so
+  //    that it is never proposed a second time — by then over whatever the
+  //    block has become. Every other edit stays held.
   function markOrphanedIfBranchGone() {
     var shaAtProbe = meta.sha;
     return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () {
@@ -1255,7 +1256,7 @@ function createSyncEngine(opts) {
       return mergedSyncPr().then(filesOfMerged).then(function (files) {
         // A push re-created the branch while we were asking: its base stands.
         if (disposed || meta.sha !== shaAtProbe) return;
-        holdBack(dropDecided(files));
+        holdBack(dropDecided(files, meta.doc || {}));
       }, function (lookupError) {
         if (lookupError && lookupError.status === 401) throw lookupError;
         if (disposed || meta.sha !== shaAtProbe) return;
@@ -1324,8 +1325,13 @@ function createSyncEngine(opts) {
     return files.reduce(function (left, texts) { return dropEditsInFile(left, editsKey, texts, sanitize); }, collect());
   }
 
-  function dropDecided(files) {
-    var left = withoutDecided(files);
+  // `synced` are the edits as of the last sync. One typed since was in no file the page had sent, though its wording
+  // may have been, as an earlier one or as the original: only the merged file tells of it.
+  function dropDecided(files, synced) {
+    var edits = editsOf(collect()), before = editsOf(synced), typedSince = {};
+    Object.keys(edits).forEach(function (i) { if (edits[i] !== before[i]) typedSince[i] = null; });
+    var sent = files.sent.map(function (texts) { return Object.assign({}, texts, typedSince); });
+    var left = withoutDecided([files.merged].concat(sent));
     var changedKeys = apply(left);
     if (changedKeys.length) onRemoteApplied(changedKeys);
     return left;
@@ -1365,9 +1371,10 @@ function createSyncEngine(opts) {
     });
   }
 
-  // The files that tell which edits a merged PR has decided on, each as its
-  // texts by the index the edits are keyed with. None when there is nothing to
-  // compare the edits with (no merge, no such file, an unreadable one).
+  // The files that tell which edits a merged PR has decided on: the `merged`
+  // one and those the page had `sent`, each as its texts by the index the
+  // edits are keyed with. Null for one there is nothing to compare with (no
+  // merge, no such file, an unreadable one).
   // The merged file tells of most. One it reads otherwise was changed on the
   // branch by somebody else, or stands there under another index; it is
   // decided on as well, if a file the page had sent held it. Kept, it would go
@@ -1380,14 +1387,15 @@ function createSyncEngine(opts) {
   // A failed request rejects. It is not "nothing landed" — the caller must
   // neither clear on it nor forget the PR that finds the merge.
   function filesOfMerged(pr) {
-    if (!canReadBack) return Promise.resolve([]);
+    if (!canReadBack) return Promise.resolve({ merged: null, sent: [] });
     if (!pr || !pr.mergeCommitSha) {
-      return newestSyncPr().then(function (newest) { return newest && newest.merged ? filesSentTo(newest) : []; });
+      return newestSyncPr().then(function (newest) { return newest && newest.merged ? filesSentTo(newest) : []; })
+        .then(function (sent) { return { merged: null, sent: sent }; });
     }
     return readFile(pr.mergeCommitSha).then(function (content) {
       var merged = textsOf(content);
-      if (!Object.keys(editsOf(withoutDecided([merged]))).length) return [merged];
-      return filesSentTo(pr).then(function (sent) { return [merged].concat(sent); });
+      var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
+      return Promise.resolve(isAll ? [] : filesSentTo(pr)).then(function (sent) { return { merged: merged, sent: sent }; });
     });
   }
 
@@ -1428,10 +1436,11 @@ function createSyncEngine(opts) {
   var isHoldChecked = false;
   function letGoOfDecided() {
     if (isHoldChecked) return Promise.resolve();
+    var held = collect();
     return filesOfMerged(null).then(function (files) {
       isHoldChecked = true;
       if (disposed) return;
-      dropDecided(files);
+      dropDecided(files, held);
       endHoldOfNothing();
     });
   }

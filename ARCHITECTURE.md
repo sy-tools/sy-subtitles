@@ -965,8 +965,9 @@ made. One that somebody changed on the branch, or that stands there under
 another number, is looked for in the files the page had sent: as they were, and
 with what others had committed before taken out again, so that they count as
 the page's own rows do. Kept, it would go out again with the next edit, over
-what it was changed to. An edit that no file has held waits in the browser until
-the next one is made.
+what it was changed to. One typed since the last sync is not looked for there:
+an earlier file may have held the same words. What is left waits in the browser
+until the next edit is made.
 
 ### Burned videos in the preview
 

@@ -1492,6 +1492,45 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       assert.deepStrictEqual([edits(made.storage), base(made.storage).orphaned], [ENTRY.edits, true]);
     });
 
+    describe('and that has been typed since the last sync', () => {
+      const SENT = { 1: 'one', 2: 'two, at last', 3: 'three' }, MERGED = 'ZERO\none\ntwo, at last\nTHREE';
+      const over = mergedAfter(MERGED, ['fix3', 'Repair', MERGED], ['own3', OWN, 'ZERO\none\ntwo, at last\nthree', SENT],
+        ['fix2', 'Repair', 'ZERO\none\ntwo\n3'], ['own2', OWN, 'zero\none\ntwo\n3', { 1: 'one', 2: 'two' }],
+        ['fix1', 'Repair', 'zero\none\n2\n3'], ['own1', OWN, '0\none\n2\n3', { 1: 'one' }]);
+      const HELD = { doc: {}, sha: null, orphaned: true };
+
+      for (const [what, text] of [['as it had been sent before', 'two'], ['back as it was', '2']]) {
+        const type = ({ engine, storage }) => { localEdit(storage, 2, text); engine.notifyEdit(); };
+
+        it('stays: ' + what + ', and then pushed', async () => {
+          const made = makeEngine(over, synced(SENT), FACT);
+          type(made);
+          await made.engine.flush();
+          assert.deepStrictEqual([edits(made.storage), made.gh.puts.at(-1).entries[RKEY].edits], [{ 2: text }, { 2: text }]);
+        });
+
+        it('stays: ' + what + ', and pushed as the PR was merged', async () => {
+          const made = makeEngine(Object.assign({}, over, { branchGone: false }), synced(SENT), Object.assign({ buildFiles: () => [{ path: FILE, content: 'made' }] }, FACT));
+          made.gh._stateFile = Object.assign(remoteDoc(SENT, 3), { sha: 'sha_gone' });
+          type(made);
+          atTheNext('putFile', made.gh, () => atTheNext('putFile', made.gh, made.gh._deleteBranch));
+          await made.engine.flush();
+          assert.deepStrictEqual([edits(made.storage), made.gh.puts.map((doc) => doc.entries[RKEY].edits)], [{ 2: text }, [Object.assign({}, SENT, { 2: text }), { 2: text }]]);
+        });
+
+        for (const [whose, meta] of [['the merge', {}], ['what was held back', HELD]]) {
+          it('stays: ' + what + ', while GitHub was asked about ' + whose, async () => {
+            const init = synced(SENT);
+            if (meta.orphaned) init[syncBaseKey(TALK)] = seeded(meta)[syncBaseKey(TALK)];
+            const made = makeEngine(over, init, FACT);
+            atTheNext('getFileCommits', made.gh, () => type(made));
+            await made.engine.attach();
+            assert.deepStrictEqual([edits(made.storage), made.engine.isToSend()], [{ 2: text }, true]);
+          });
+        }
+      }
+    });
+
     it('is not taken back into a new PR by the next one', async () => {
       const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, ENTRY.edits]);
       const { engine, gh, storage } = makeEngine(over, seeded(cachedPr), FACT);

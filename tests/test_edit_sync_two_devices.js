@@ -1095,7 +1095,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
     };
   }
 
-  async function runAtRandom(seed, { isSubmitted = false, isRepaired = false, isMerged = false } = {}) {
+  async function runAtRandom(seed, { isSubmitted = false, isRepaired = false, isMerged = false, wordings = null } = {}) {
     const random = randomFrom(seed);
     const pick = (list) => list[Math.floor(random() * list.length)];
     const hub = github(), storage = isOneBrowser ? memStorage() : undefined;
@@ -1106,7 +1106,7 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
     // Of the two blocks a device corrects, one always keeps a correction: with none left the PR is closed.
     const blocksOf = (dev) => (isOneBrowser || dev === devices[0] ? ['1', '3'] : ['2', '4']);
     const acts = {
-      type(dev) { type(dev, pick(blocksOf(dev)), 'text ' + (typings += 1)); },
+      type(dev) { type(dev, pick(blocksOf(dev)), wordings ? pick(wordings) : 'text ' + (typings += 1)); },
       takeBack(dev) { type(dev, blocksOf(dev)[1], null); },
       timer(dev) { if (dev.timers.size) dev.fireTimer(pick([...dev.timers.keys()])); },
       look(dev) { dev.look(); },
@@ -1184,6 +1184,17 @@ for (const isOneBrowser of [false, true]) describe(isOneBrowser ? 'two tabs at r
       assert.deepStrictEqual({ seed, ...inFile }, { seed, ...inFile, ...kept });
     }
     assert.ok(merges > 50, merges + ' merges');
+  });
+
+  if (isOneBrowser) it('nor one that brings an earlier wording back', async () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const { hub, devices, typed } = await runAtRandom(seed, { isMerged: true, wordings: ['one', 'another', 'a third'] });
+      devices[0].type('5', 'one more');
+      await lookUntilNothingIsDue(hub, devices);
+      // Typed again as it is held, it gives way to what it was mended to, as it did before.
+      const inFile = textsOf(hub.file()), lost = Object.keys(typed).filter((block) => typed[block] !== null && !(block in inFile));
+      assert.deepStrictEqual({ seed, lost }, { seed, lost: [] });
+    }
   });
 
   for (const isSubmitted of [false, true]) {
