@@ -429,6 +429,7 @@ function createSyncEngine(opts) {
   var path = syncFilePath(talkId, target);
   function collect() { return collectSyncEntries(talkId, storage, entryFilter); }
   function apply(entries) { return applySyncEntries(talkId, entries, storage, entryFilter); }
+  function hasEdits() { return Object.keys(collect()).length > 0; }
 
   var DEBOUNCE_MS = 15000;   // push this long after the LAST edit
   var COALESCE_MS = 1500;    // push shortly after a field blur
@@ -455,6 +456,7 @@ function createSyncEngine(opts) {
         prDraft: null, fileShas: {}, branch: branch };
     }
     if (!meta.fileShas) meta.fileShas = {};
+    if (!meta.byHand) meta.byHand = [];
   }
   loadMeta();
   // The base goes with the edits it is saved beside. While a request is out, another tab or a view
@@ -470,6 +472,10 @@ function createSyncEngine(opts) {
   var buildFiles = opts.buildFiles || function () { return []; };
   // The one file this engine's target commits, and so the file its PR merges.
   var filePath = opts.filePath || null;
+  // Never to be changed: on every sync branch there is, the page knows its own commits by it (readByHand).
+  var FILE_MESSAGE = 'sync: ' + talkId + ' edits';
+  // Puts what a commit made by hand has changed in that file into the one made here.
+  var mergeFile = opts.mergeFile;
   // How that file is read back once the PR has merged (see mergedFileTexts):
   // the entry whose edits are keyed by the file's own index, and the parser
   // giving the file's text at each index.
@@ -594,10 +600,12 @@ function createSyncEngine(opts) {
   }
 
   // Has this browser written a corrected file made from the very state file our base is?
-  function isFileSent() { return !opts.buildFiles || meta.sha === null || meta.madeFrom === meta.sha; }
-  // A push writes the state file and then the corrected file, and can stop between the two.
-  // Whoever wrote the state file last owes the other.
-  function isFileDue() { return meta.client === clientId && !isStateGone && !isFileSent(); }
+  function isFileSent() { return !opts.buildFiles || meta.madeFrom === meta.sha; }
+  // A push writes the state file and then the corrected file, opens the PR, and can stop between them.
+  // Whoever wrote the state file last owes the rest.
+  function isOwing() { return meta.client === clientId && meta.sha !== null && !isStateGone; }
+  function isFileDue() { return isOwing() && !isFileSent(); }
+  function isPrDue() { return isOwing() && !meta.prNumber; }
   // Submitting a PR takes the state file away, and sends the corrected one first.
   var isStateGone = false;
   function isToSend() { return dirty || isFileDue(); }
@@ -750,7 +758,7 @@ function createSyncEngine(opts) {
   function flush(fopts) {
     // force bypasses the dirty gate: the recovery path ("Retry now") must be
     // able to re-run the PR-creation tail even after the state itself pushed.
-    if (disposed || (!isToSend() && !(fopts && fopts.force))) return Promise.resolve();
+    if (disposed || !(isToSend() || isPrDue() || (fopts && fopts.force))) return Promise.resolve();
     if (inflight) return inflight.then(function () { return flush(fopts); });
     function settled(stoppedBy) { inflight = null; return stoppedBy; }
     inflight = doFlush(fopts).then(settled, settled);
@@ -767,16 +775,85 @@ function createSyncEngine(opts) {
   function resetBase() {
     var tombstone = meta.tombstone;
     meta = { doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
-      prDraft: null, fileShas: {}, branch: branch };
+      prDraft: null, fileShas: {}, byHand: [], branch: branch };
     if (tombstone) meta.tombstone = tombstone;
     saveMeta();
+  }
+
+  // What others have changed in the corrected file by commits of their own, the oldest first. Not by those
+  // main has: they are in the rows our file is made of, and a correction may well take back some of them.
+  // Kept together with the sha of the version it is about: one written since stops our push (409).
+  function readByHand() {
+    return Promise.all([branch, baseBranch].map(function (name) {
+      return gh.getFileCommits(api, token, filePath, name, fetchImpl);
+    })).then(function (commits) {
+      var onBranch = commits[0], ofMain = commits[1].map(function (c) { return c.sha; }), byHand = [];
+      onBranch.slice().reverse().forEach(function (c) {
+        if (c.message === FILE_MESSAGE || ofMain.indexOf(c.sha) !== -1) return;
+        var last = byHand[byHand.length - 1];
+        if (last && last.after === c.parent) last.after = c.sha;
+        else byHand.push({ before: c.parent, after: c.sha });
+      });
+      var sha = onBranch.length ? gh.getFileSha(api, token, filePath, onBranch[0].sha, fetchImpl) : null;
+      return Promise.resolve(sha).then(function (newest) {
+        meta.byHand = byHand;
+        meta.fileShas[filePath] = newest;
+        saveMeta();
+      });
+    });
+  }
+
+  // The corrected file as it stood after a commit, null where there was none.
+  var fileAt = {};
+  function readFileAt(commit) {
+    if (!fileAt[commit]) {
+      fileAt[commit] = readFile(commit);
+      fileAt[commit].catch(function () { delete fileAt[commit]; });
+    }
+    return fileAt[commit];
+  }
+
+  function readFile(ref) {
+    return gh.getFileContent(api, token, filePath, ref, fetchImpl).then(function (file) {
+      return file && (sanitize ? sanitize(file.content) : file.content);
+    });
+  }
+
+  function filesToSend() {
+    // Invisible characters ONLY: `content` is a whole rebuilt file, and the
+    // field-level rule would collapse its newlines and destroy the SRT.
+    return (buildFiles() || []).filter(function (f) {
+      return !filePath || f.path === filePath;
+    }).map(function (f) {
+      return sanitize ? { path: f.path, content: sanitize(f.content) } : f;
+    });
+  }
+
+  function withByHand(content) {
+    return meta.byHand.reduce(function (made, change) {
+      return Promise.all([readFileAt(change.before), made, readFileAt(change.after)]).then(function (files) {
+        return files[0] && files[2] ? mergeFile(files[0], files[1], files[2]) : files[1];
+      });
+    }, Promise.resolve(content));
+  }
+
+  // Would the PR hold anything without our edits? A change made by hand may have been taken back by hand
+  // too, have been made in an edit that is taken back now, or have come from main.
+  function holdsMoreThanEdits() {
+    if (!meta.byHand.length) return Promise.resolve(false);
+    var file = filesToSend()[0];
+    if (!file) return Promise.resolve(true);
+    return Promise.all([withByHand(file.content), readFile(baseBranch)]).then(function (files) {
+      return files[0] !== file.content && files[0] !== files[1];
+    });
   }
 
   // Everything was reverted locally. Before destroying the shared branch, pull
   // its current state and three-way merge: a concurrent device may have synced
   // edits we never pulled. If the merged result is still empty, close the PR +
   // delete the branch and go idle (the chip hides); if it carries edits, keep
-  // the PR and re-arm a normal flush to push the merged doc back. seqAtStart
+  // the PR and re-arm a normal flush to push the merged doc back. A PR with
+  // changes made by hand in it stays too, without our edits. seqAtStart
   // guards a re-edit that lands mid-teardown (undo -> redo): it must re-create
   // from the pristine base, never be dropped under a lying 'idle'. Idempotent:
   // closePull swallows an already-gone PR, deleteRef an already-gone branch.
@@ -792,16 +869,17 @@ function createSyncEngine(opts) {
     }
     return readRemoteOrSubmitted().then(function (remote) {
       if (disposed) return;
-      if (remote) {
-        var merged = integrate(remote);
-        saveMeta();
-        if (Object.keys(merged.entries).length) {
-          dirty = true;
-          editSeq += 1;
-          armDebounce();
-          setStatus('pending');
-          return;
-        }
+      if (remote) { integrate(remote); saveMeta(); }
+      return readByHand().then(holdsMoreThanEdits);
+    }).then(function (isToStay) {
+      if (disposed) return;
+      if (isToStay) return doFlush({ isToStay: true });
+      if (hasEdits()) {
+        dirty = true;
+        editSeq += 1;
+        armDebounce();
+        setStatus('pending');
+        return;
       }
       var prNumber = meta.prNumber;
       var chain = prNumber
@@ -840,11 +918,13 @@ function createSyncEngine(opts) {
     var keepalive = fopts && fopts.keepalive;
     var seqSent = editSeq;
     loadMeta();
-    if (!Object.keys(collect()).length) {
+    var isSynced = meta.prNumber || meta.sha !== null;
+    // Another tab may have torn it down since this one found that it is to stay.
+    if (!hasEdits() && !(isSynced && fopts && fopts.isToStay)) {
       // Everything was reverted. If a PR/state was already synced, tear it
       // down ("no edits = no PR"); otherwise just stay idle without a request —
       // attach() covers remote adoption and a mode toggle must not cost one.
-      if (meta.prNumber || meta.sha !== null) return teardown(seqSent);
+      if (isSynced) return teardown(seqSent);
       clearDirty();
       if (status !== 'idle') setStatus('idle');
       return Promise.resolve();
@@ -940,52 +1020,49 @@ function createSyncEngine(opts) {
     // that another device writes after that is newer than ours, and must stop it (409).
     function askFileSha() {
       if (keepalive || !filePath || meta.fileShas[filePath]) return Promise.resolve();
-      return gh.getFileSha(api, token, filePath, branch, fetchImpl).then(function (sha) {
-        meta.fileShas[filePath] = sha;
-      });
+      return readByHand();
     }
 
     // Commit the rebuilt real file (the target's transcript/SRT) so the PR diff
     // stays human-readable. Blob shas are cached per path.
     function pushFiles() {
       if (disposed) return Promise.resolve();
-      // Invisible characters ONLY: `content` is a whole rebuilt file, and the
-      // field-level rule would collapse its newlines and destroy the SRT.
-      var files = (buildFiles() || []).filter(function (f) {
-        return !filePath || f.path === filePath;
-      }).map(function (f) {
-        return sanitize ? { path: f.path, content: sanitize(f.content) } : f;
-      });
+      var files = filesToSend();
       var madeFrom = meta.sha;
       // Edits typed since are in this file too, and may yet be taken back.
       var isAhead = mergeSyncDocs(meta.doc, collect(), meta.doc).changedVsRemote;
       var chain = Promise.resolve();
       files.forEach(function (file) {
         chain = chain.then(function () {
-          function put(sha) {
-            return gh.putFile(api, token, {
-              path: file.path, branch: branch,
-              message: 'sync: ' + talkId + ' edits',
-              content: file.content, sha: sha || undefined,
-              keepalive: keepalive,
-            }, fetchImpl).then(function (res) {
+          var tries = 0;
+          function put() {
+            var sha = meta.fileShas[file.path], byHand = meta.byHand;
+            tries += 1;
+            return withByHand(file.content).then(function (content) {
+              return gh.putFile(api, token, {
+                path: file.path, branch: branch,
+                message: FILE_MESSAGE,
+                content: content, sha: sha || undefined,
+                keepalive: keepalive,
+              }, fetchImpl);
+            }).then(function (res) {
               meta.fileShas[file.path] = (res && res.content && res.content.sha) || null;
+              // Another tab may have asked again meanwhile, about a version that this one did not replace.
+              meta.byHand = byHand;
               meta.fileCommit = (res && res.commit && res.commit.sha) || null;
               meta.madeFrom = isAhead ? null : madeFrom;
               saveMeta();
-            });
-          }
-          return put(meta.fileShas[file.path]).catch(function (e) {
-            if (!e || (e.status !== 409 && e.status !== 422)) throw e;
-            // Somebody else has written the file. It is the older one only while the state file is
-            // still the one ours was made from.
-            return gh.getFileSha(api, token, file.path, branch, fetchImpl).then(function (sha) {
-              return readRemoteOrTornDown().then(function (remote) {
-                if (remote && remote.sha === madeFrom) return put(sha);
+            }, function (e) {
+              if (!e || (e.status !== 409 && e.status !== 422) || tries === MAX_PUT_ATTEMPTS) throw e;
+              // Somebody else has written the file. It is the older one only while the state file is
+              // still the one ours was made from.
+              return readByHand().then(readRemoteOrTornDown).then(function (remote) {
+                if (remote && remote.sha === madeFrom) return put();
                 if (remote && isNewer(remote)) integrateRemote(remote);
               });
             });
-          });
+          }
+          return put();
         });
       });
       return chain;
@@ -1297,7 +1374,9 @@ function createSyncEngine(opts) {
 
   // What an earlier push did not get through goes out by itself, once the page is looked at again.
   function sendWhatIsLeft() {
-    if (!disposed && isToSend() && debounceId === null && !inflight) armPush();
+    if (disposed || debounceId !== null || inflight) return;
+    if (isToSend()) armPush();
+    else if (isPrDue()) armDebounce();
   }
 
   function takeRemoteIn() {
@@ -1389,8 +1468,7 @@ function createSyncEngine(opts) {
         return;
       }
       return gh.findOpenPrByHead(api, token, owner, branch, fetchImpl).then(function (pr) {
-        // The last push from this browser may have stopped just short of opening it.
-        if (!pr && meta.client === clientId && !isStateGone && !isToSend()) return flush({ force: true });
+        if (!pr && isPrDue() && !isToSend()) return flush();
         if (!pr) return;
         meta.prNumber = pr.number; meta.prUrl = pr.html_url; meta.nodeId = pr.node_id;
         meta.prDraft = pr.draft !== false;
@@ -1426,8 +1504,11 @@ function createSyncEngine(opts) {
       if (!remote || isFileSent()) return remote;
       // Another device wrote this state file. It may not have come to the corrected one, or ours,
       // made from the state file before, may have got in ahead of it.
-      return gh.getLastCommit(api, token, branch, fetchImpl).then(function (last) {
-        if (last.path === path || last.sha === meta.fileCommit) { meta.client = clientId; saveMeta(); }
+      return gh.getFileCommits(api, token, filePath, branch, fetchImpl).then(function (commits) {
+        var last = commits.filter(function (c) { return c.message === FILE_MESSAGE; })[0];
+        return last && last.sha !== meta.fileCommit ? gh.getFileContent(api, token, path, last.sha, fetchImpl) : null;
+      }).then(function (besideIt) {
+        if (!besideIt || besideIt.sha !== remote.sha) { meta.client = clientId; saveMeta(); }
         return remote;
       });
     }).then(function (remote) {

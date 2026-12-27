@@ -381,17 +381,6 @@ function getBranchHeadSha(api, token, branch, fetchImpl) {
     .then(function (r) { return r.object.sha; });
 }
 
-// The newest commit of a branch and the file it wrote, null when it wrote none.
-// One file is asked for because putFile writes one a commit, while a merge of main
-// lists hundreds, a megabyte of them. Past the HTTP cache, like the branch's head above.
-function getLastCommit(api, token, branch, fetchImpl) {
-  return ghJson(api + '/commits/' + encodeURIComponent(branch) + '?per_page=1', token, BYPASS_HTTP_CACHE, fetchImpl)
-    .then(function (r) {
-      var file = r.files[0];
-      return { sha: r.sha, path: file && file.status !== 'removed' ? file.filename : null };
-    });
-}
-
 function createRef(api, token, branchName, sha, fetchImpl) {
   return ghJson(api + '/git/refs', token,
     { method: 'POST', body: { ref: 'refs/heads/' + branchName, sha: sha } }, fetchImpl);
@@ -453,16 +442,34 @@ function getFileContent(api, token, path, ref, fetchImpl) {
     });
 }
 
-// What a file held after each of its newest commits on a branch, the newest first: null after one
-// that took it away. None for a file that never was there, and for a branch that is gone.
-function getFileVersions(api, token, path, branch, count, fetchImpl) {
+// The newest commits of a branch that have changed a file, the newest first. None for a file that never
+// was there, and for a branch that is gone.
+function listFileCommits(api, token, path, branch, count, page, fetchImpl) {
   var url = api + '/commits?sha=' + encodeURIComponent(branch) + '&path=' + encodeURIComponent(path) + '&per_page=' + count;
-  return ghJson(url, token, BYPASS_HTTP_CACHE, fetchImpl).then(function (commits) {
-    return Promise.all(commits.map(function (commit) { return getFileContent(api, token, path, commit.sha, fetchImpl); }));
-  }, function (e) {
+  return ghJson(page ? url + '&page=' + page : url, token, BYPASS_HTTP_CACHE, fetchImpl).catch(function (e) {
     if (e.status === 404) return [];
     throw e;
   });
+}
+
+// What a file held after each of those: null after one that took it away.
+function getFileVersions(api, token, path, branch, count, fetchImpl) {
+  return listFileCommits(api, token, path, branch, count, null, fetchImpl).then(function (commits) {
+    return Promise.all(commits.map(function (commit) { return getFileContent(api, token, path, commit.sha, fetchImpl); }));
+  });
+}
+
+// All of them, each with the commit it was made on top of.
+function getFileCommits(api, token, path, branch, fetchImpl) {
+  function readFrom(page) {
+    return listFileCommits(api, token, path, branch, 100, page, fetchImpl).then(function (commits) {
+      var read = commits.map(function (c) {
+        return { sha: c.sha, parent: c.parents.length ? c.parents[0].sha : null, message: c.commit.message };
+      });
+      return commits.length < 100 ? read : readFrom(page + 1).then(function (older) { return read.concat(older); });
+    });
+  }
+  return readFrom(1);
 }
 
 function deleteFile(api, token, opts, fetchImpl) {
@@ -742,11 +749,11 @@ if (typeof module !== 'undefined' && module.exports) {
     addAssignees: addAssignees,
     issueHasAssignee: issueHasAssignee,
     getBranchHeadSha: getBranchHeadSha,
-    getLastCommit: getLastCommit,
     createRef: createRef,
     getFileSha: getFileSha,
     getFileContent: getFileContent,
     getFileVersions: getFileVersions,
+    getFileCommits: getFileCommits,
     deleteFile: deleteFile,
     putFile: putFile,
     createPull: createPull,

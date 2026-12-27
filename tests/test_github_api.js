@@ -183,7 +183,7 @@ describe('backToQa', () => {
 // ---------------------------------------------------------------------------
 const {
   utf8ToBase64, makeBranchName, createIssue, addAssignees, issueHasAssignee,
-  getBranchHeadSha, getLastCommit, getFileVersions, createRef, getFileSha, putFile, createPull, submitFilesPr,
+  getBranchHeadSha, getFileVersions, getFileCommits, createRef, getFileSha, putFile, createPull, submitFilesPr,
   isIntegrationAccessError, enablePullAutoMerge, updatePullBody,
 } = require('../site/js/github_api');
 
@@ -322,20 +322,6 @@ describe('branch + contents + pull primitives', () => {
     assert.strictEqual(await getFileSha(API, 'gho_x', 'talks/a.txt', 'main', f), 'blob1');
     assert.strictEqual(await getFileSha(API, 'gho_x', 'none.txt', 'main', f), null);
   });
-  it('getLastCommit gives the newest commit of a branch and the file it wrote, past the HTTP cache', async () => {
-    const seen = [];
-    const answers = [[{ filename: 'a/b.json', status: 'modified' }], [{ filename: 'c.srt', status: 'added' }],
-      [{ filename: 'gone.json', status: 'removed' }], []];
-    const f = async (url, init) => {
-      seen.push([url, init.cache]);
-      return new Response(JSON.stringify({ sha: 'c' + seen.length, files: answers[seen.length - 1] }));
-    };
-    const commits = [];
-    for (let i = 0; i < answers.length; i++) commits.push(await getLastCommit(API, 'gho_x', 'sync/u/t', f));
-    assert.deepStrictEqual(commits, [{ sha: 'c1', path: 'a/b.json' }, { sha: 'c2', path: 'c.srt' },
-      { sha: 'c3', path: null }, { sha: 'c4', path: null }]);
-    assert.deepStrictEqual(seen[0], [API + '/commits/sync%2Fu%2Ft?per_page=1', 'no-store']);
-  });
   it('getFileVersions gives what a file held after each of its newest commits, past the HTTP cache', async () => {
     const seen = [];
     const f = async (url, init) => {
@@ -352,6 +338,24 @@ describe('branch + contents + pull primitives', () => {
     const of = (status, body) => getFileVersions(API, 'gho_x', 'a.json', 'b', 2, async () => new Response(body, { status }));
     assert.deepStrictEqual([await of(200, '[]'), await of(404, '{}')], [[], []]);
     await assert.rejects(of(502, '{}'), /502/);
+  });
+  it('getFileCommits gives every commit that has changed a file, the newest first, past the HTTP cache', async () => {
+    const commit = (n) => ({ sha: 'c' + n, commit: { message: 'Repair ' + n + '\n\nWhy.' }, parents: n ? [{ sha: 'c' + (n - 1) }, { sha: 'main' }] : [] });
+    const all = Array.from({ length: 101 }, (_, i) => commit(100 - i)), seen = [];
+    const f = async (url, init) => {
+      seen.push([url, init.cache]);
+      return new Response(JSON.stringify(/page=1$/.test(url) ? all.slice(0, 100) : all.slice(100)));
+    };
+    const commits = await getFileCommits(API, 'gho_x', 'a/b c.srt', 'sync/u/t', f);
+    assert.deepStrictEqual([commits.length, commits[0], commits[100]],
+      [101, { sha: 'c100', parent: 'c99', message: 'Repair 100\n\nWhy.' }, { sha: 'c0', parent: null, message: 'Repair 0\n\nWhy.' }]);
+    const url = API + '/commits?sha=sync%2Fu%2Ft&path=a%2Fb%20c.srt&per_page=100&page=';
+    assert.deepStrictEqual(seen, [[url + 1, 'no-store'], [url + 2, 'no-store']]);
+  });
+  it('getFileCommits gives none for a branch that is gone, and refuses to guess otherwise', async () => {
+    const of = (status) => getFileCommits(API, 'gho_x', 'a.srt', 'b', async () => new Response('{}', { status }));
+    assert.deepStrictEqual(await of(404), []);
+    await assert.rejects(of(502), /502/);
   });
   it('putFile tells a file made anew from a new version of one that was there', async () => {
     const put = async (status) => (await putFile(API, 'gho_x', { path: 'a', branch: 'b', message: 'm', content: 'x', sha: 'old' },
