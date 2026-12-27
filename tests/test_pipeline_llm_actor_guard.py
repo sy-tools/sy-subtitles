@@ -3,6 +3,7 @@ that spends Claude tokens (tools.roles.may_spend_llm; tests/test_roles.py)."""
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 WORKFLOW = Path(__file__).parent.parent / ".github" / "workflows" / "subtitle-pipeline.yml"
@@ -49,3 +50,35 @@ def test_guard_reads_roles_yaml_from_main_not_from_the_dispatched_ref():
     assert "git fetch" in run and "origin main" in run
     assert "FETCH_HEAD:roles.yaml" in run
     assert '--roles "$RUNNER_TEMP/roles.yaml"' in run
+
+
+# "Re-run job" and "Re-run failed jobs" keep discover's answer from the attempt
+# before, so the job that holds the Claude token asks again for itself.
+
+
+def _jobs():
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+
+
+def _holds_claude_token(step):
+    return "secrets.CLAUDE_CODE_OAUTH_TOKEN" in yaml.safe_dump(step, width=10_000)
+
+
+TOKEN_JOBS = [job_id for job_id, job in _jobs().items() if any(map(_holds_claude_token, job.get("steps", [])))]
+
+
+def test_the_jobs_that_hold_the_claude_token_are_the_known_ones():
+    assert TOKEN_JOBS == ["translate-and-review", "build-timecodes"]
+
+
+@pytest.mark.parametrize("job_id", TOKEN_JOBS)
+def test_a_rerun_job_asks_again_before_it_holds_the_token(job_id):
+    steps = _jobs()[job_id]["steps"]
+    [guard] = [s for s in steps if "tools.roles may-spend-llm" in s.get("run", "")]
+    at = steps.index(guard)
+    assert at < min(i for i, s in enumerate(steps) if _holds_claude_token(s))
+    assert any("requirements-secret-jobs.txt" in s.get("run", "") for s in steps[:at]), "roles.py reads YAML"
+    assert guard["if"] == "inputs.dry_run != true"
+    assert "continue-on-error" not in guard
+    _, first = _guard_step()
+    assert (guard["run"], guard["env"]) == (first["run"], first["env"])

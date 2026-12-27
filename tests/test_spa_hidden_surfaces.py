@@ -24,15 +24,14 @@ import http.server
 import json
 import re
 import threading
-from pathlib import Path
 
 import pytest
 
+from tests.spa_sources import SERVED_SITE, SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = [pytest.mark.e2e, pytest.mark.smoke]
 
-SITE = Path(__file__).parent.parent / "site"
 
 # Surfaces hidden from JS ALONE, so they ship no `hidden` attribute in the
 # markup for the derivation below to find. Keep in step with the `.hidden =`
@@ -85,7 +84,7 @@ def served_site():
     # the SPA resolves its repo off GitHub Pages instead of failing loudly to a
     # blank page (which would carry no styled markup to measure).
     index_html = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace(
             "<head>",
@@ -94,7 +93,7 @@ def served_site():
         )
         .encode("utf-8")
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -142,7 +141,9 @@ def booted_page(served_site, browser):
     pg.goto(f"{served_site}/index.html")
     # The app has to have booted and applied its stylesheet, or every element
     # would measure as "correctly hidden" for the wrong reason.
-    pg.wait_for_function("document.title.includes('Index')", timeout=10000)
+    pg.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     yield pg
     ctx.close()
 

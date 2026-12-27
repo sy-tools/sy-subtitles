@@ -629,3 +629,34 @@ def test_cli_back_to_qa_prints_decision(monkeypatch, capsys):
     monkeypatch.setattr(op, "Gh", lambda: gh)
     op.main(["back-to-qa", "--issue", "7", "--sender-id", str(OPERATOR_ID)])
     assert capsys.readouterr().out.strip() == "moved"
+
+
+@pytest.mark.parametrize("target", ["transcript-en", "Talk-en"])
+def test_english_target_changes_no_label_on_ready_or_merge(target):
+    gh = FakeGh([_operator_issue(7, ["op:translator"]), _review_issue()])
+    branch = f"sync/someone/{TALK}--{target}"
+    op.on_pr_ready(gh, branch, 5)
+    op.on_pr_merged(gh, branch, 5)
+    assert gh.calls == []
+    assert gh.issues[7]["labels"] == {"talk-operator", "op:translator"}
+
+
+def test_english_target_creates_no_issue():
+    gh = FakeGh()
+    op.on_pr_ready(gh, f"sync/someone/{TALK}--transcript-en", 5)
+    op.on_pr_merged(gh, f"sync/someone/{TALK}--transcript-en", 5)
+    assert gh.calls == []
+
+
+def test_ukrainian_target_still_moves_to_review():
+    gh = FakeGh([_operator_issue(7, ["op:translator"])])
+    op.on_pr_ready(gh, f"sync/someone/{TALK}--Talk-uk", 5)
+    assert gh.issues[7]["labels"] == {"talk-operator", "op:review"}
+
+
+def test_open_english_pr_is_not_another_ready_pr():
+    english = {"number": 1301, "headRefName": f"sync/op/{TALK}--transcript-en"}
+    gh = FakeGh([_operator_issue(7, ["op:review"]), _review_issue()], open_prs=[english])
+    op.on_pr_merged(gh, BRANCH, 1240)
+    assert gh.issues[7]["labels"] == {"talk-operator", "op:qa"}
+    assert gh.issues[411]["state"] == "CLOSED"

@@ -24,9 +24,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-import yaml
-
-from tools.schemas import SchemaError, validate_whisper_json
+from tools.schemas import SchemaError, validate_meta_yaml, validate_whisper_json
 from tools.video_media import download_candidates, transport_args
 
 MODEL = "medium"
@@ -51,7 +49,10 @@ def load_meta(talk_dir: Path) -> dict:
     meta_path = talk_dir / "meta.yaml"
     if not meta_path.is_file():
         raise PlanError(f"{meta_path}: no meta.yaml")
-    return yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
+    try:
+        return validate_meta_yaml(str(meta_path))
+    except SchemaError as e:
+        raise PlanError(str(e)) from None
 
 
 def _records_duration(whisper_path: Path) -> bool:
@@ -101,7 +102,9 @@ def check_downloader() -> None:
     is then silently unused, so yt-dlp itself is asked.
     """
     listing = subprocess.run(
-        [sys.executable, "-m", "yt_dlp", "--list-impersonate-targets"], capture_output=True, text=True
+        [sys.executable, "-m", "yt_dlp", "--ignore-config", "--list-impersonate-targets"],
+        capture_output=True,
+        text=True,
     )
     usable = [line for line in listing.stdout.splitlines() if "curl_cffi" in line and "(unavailable)" not in line]
     if listing.returncode != 0 or not usable:
@@ -117,6 +120,7 @@ def download_audio(url: str, dest_dir) -> Path:
         sys.executable,
         "-m",
         "yt_dlp",
+        "--ignore-config",
         "--no-progress",
         *provider_flags(url),
         "-f",

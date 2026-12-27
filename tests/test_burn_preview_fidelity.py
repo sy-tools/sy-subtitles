@@ -95,6 +95,10 @@ def _shown_lines(page, width, height, text, scale):  # noqa: F811 — the fixtur
             fillFullscreenSubtitle(ov, text);
             await document.fonts.load(getComputedStyle(ov).fontSize + ' "SY Subtitle Serif"');
             await document.fonts.ready;
+            // As the render loop draws a cue once the face is in: filled
+            // again, then its lines set.
+            fillFullscreenSubtitle(ov, text);
+            BalanceLines.balanceSubtitle(ov);
             // Two frames: the swap to the loaded face must be painted before
             // the screenshot, not merely laid out.
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

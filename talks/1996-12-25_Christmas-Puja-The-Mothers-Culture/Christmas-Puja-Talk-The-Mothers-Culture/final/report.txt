@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja-Talk-The-Mothers-Culture/final/uk.srt
+  Transcript: talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/transcript_uk.txt
+  EN SRT: talks/1996-12-25_Christmas-Puja-The-Mothers-Culture/Christmas-Puja-Talk-The-Mothers-Culture/source/en.srt
+  SRT blocks: 619
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 619
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 619
+  CPS: avg=9.4, median=9.1, max=25.5
+  CPS > target: 36 (5.8%)
+  CPS > hard max: 1 (0.2%)
+  CPL: avg=47.9, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 7
+  Duration > max: 2
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #619: CPS=25.5 (35ch/1.4s) "Нехай Бог благословить усіх вас...."
+    #426: CPS=16.5 (33ch/2.0s) "Ви мусите прийти до мене додому»."
+    #476: CPS=15.1 (38ch/2.5s) "Тобто Я сказала: «Усе це провалиться»."
+    #65: CPS=15.0 (29ch/1.9s) "Ні! Чи був Він білою людиною?"
+    #67: CPS=15.0 (22ch/1.5s) "Якого кольору Він був?"
+    #239: CPS=15.0 (28ch/1.9s) "Ви – люди, народжені вдруге."
+    #330: CPS=15.0 (28ch/1.9s) "У цьому сенсі індійці кращі."
+    #456: CPS=15.0 (28ch/1.9s) "Обов’язково індійський шлюб!"
+    #335: CPS=15.0 (31ch/2.1s) "Я з’ясувала, що причина в тому,"
+    #355: CPS=15.0 (31ch/2.1s) "Іноді буває, але не так сильно."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 9.4 (target ≤15.0)
+  CPS > 15.0: 36 blocks
+  CPS > 20.0: 1 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 7 blocks
+  Duration > 21000ms: 2 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

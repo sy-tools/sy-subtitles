@@ -118,7 +118,6 @@ class Sandbox:
         _git("remote", "add", "origin", str(self.origin), cwd=clone)
         if with_main_pushed:
             (clone / "tools.py").write_text("code\n", encoding="utf-8")
-            (clone / FILE).write_text("frozen copy on main\n", encoding="utf-8")
             _git("add", "-A", cwd=clone)
             _git("commit", "-m", "init", cwd=clone)
             _git("push", "-u", "origin", "main", cwd=clone)
@@ -250,4 +249,4 @@ def test_the_checkout_it_runs_from_is_left_as_it_was(sandbox: Sandbox) -> None:
     assert _git("rev-parse", "--abbrev-ref", "HEAD", cwd=sandbox.main_checkout) == "main"
     assert _git("rev-parse", "HEAD", cwd=sandbox.main_checkout) == head
     assert _git("status", "--porcelain", cwd=sandbox.main_checkout) == ""
-    assert (sandbox.main_checkout / FILE).read_text(encoding="utf-8") == "frozen copy on main\n"
+    assert sorted(p.name for p in sandbox.main_checkout.iterdir() if p.name != ".git") == ["tools.py"]

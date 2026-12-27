@@ -8,6 +8,7 @@ import time
 
 import pytest
 
+from tests.conftest import ROUTE_FULFILS_REDIRECTS
 from tests.test_spa_auth_actions_e2e import REVIEW_STATUS_UNASSIGNED, SPA_URL, _page, server  # noqa: F401
 
 pytestmark = pytest.mark.e2e
@@ -40,7 +41,9 @@ def _serve_issues(pg, seen, review_issues, etag='"live1"', status=200):
         if status != 200:
             route.fulfill(status=status, content_type="application/json", body=json.dumps({"message": "nope"}))
             return
-        if req.headers.get("if-none-match") == etag:
+        # Where a route cannot answer 304, the full answer stands in for it, as
+        # a server that ignores If-None-Match would send.
+        if req.headers.get("if-none-match") == etag and ROUTE_FULFILS_REDIRECTS:
             route.fulfill(status=304, headers=exposed)
             return
         rows = review_issues if "labels=talk-review" in req.url else []
@@ -55,7 +58,7 @@ def _in_review_count(pg):
 
 def _wait_in_review(pg, count):
     pg.wait_for_function(
-        f'document.querySelector("{IN_REVIEW_COUNT}")'
+        f'() => document.querySelector("{IN_REVIEW_COUNT}")'
         f' && document.querySelector("{IN_REVIEW_COUNT}").textContent.trim() === "{count}"',
         timeout=10000,
     )
@@ -91,6 +94,8 @@ def test_a_failing_issues_api_keeps_the_file_statuses_and_the_session(server, br
     _serve_issues(pg, seen, CLAIMED_ON_GITHUB, status=500)
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
+    while not seen:  # the route handler runs only while Playwright waits
+        pg.wait_for_timeout(50)
     pg.wait_for_timeout(500)
     assert seen, "the live path was tried"
     assert _in_review_count(pg) == "0"
@@ -104,11 +109,12 @@ def test_a_revoked_token_signs_out_and_keeps_the_file_statuses(server, browser):
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
     _serve_issues(pg, seen, CLAIMED_ON_GITHUB, status=401)
     pg.goto(f"{server}{SPA_URL}")
-    pg.wait_for_function("localStorage.getItem('sy_gh_token') === null", timeout=10000)
+    pg.wait_for_function("() => localStorage.getItem('sy_gh_token') === null", timeout=10000)
     assert _in_review_count(pg) == "0"
     ctx.close()
 
 
+@pytest.mark.skipif(not ROUTE_FULFILS_REDIRECTS, reason="Playwright's WebKit cannot fulfil a route with a 304")
 def test_a_reload_revalidates_with_the_etag_and_a_304_still_overlays(server, browser):  # noqa: F811
     seen = []
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED)
@@ -286,7 +292,7 @@ def test_a_primary_rate_limit_stops_live_requests_until_its_reset(server, browse
     pg.route(ISSUES_BY_LABEL, rate_limited)
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_selector(".take-review-btn", timeout=10000)
-    pg.wait_for_function("liveStatusBlockedUntil > 0", timeout=10000)
+    pg.wait_for_function("() => liveStatusBlockedUntil > 0", timeout=10000)
     assert pg.evaluate("liveStatusBlockedUntil") == reset_s * 1000
     _wait_for_requests(pg, seen, 2)
     del seen[:]
@@ -297,7 +303,8 @@ def test_a_primary_rate_limit_stops_live_requests_until_its_reset(server, browse
 
     pg.clock.fast_forward(601_000)
     pg.evaluate("refreshLiveReviewStatus()")
-    assert len(seen) == 2, "asked again once the reset has passed"
+    # The first 403 settles the refresh, whether or not the other label's request has reached its handler.
+    _wait_for_requests(pg, seen, 2)
     ctx.close()
 
 
@@ -376,7 +383,7 @@ def test_a_failed_claim_frees_the_take_button_a_live_repaint_rebuilt(server, bro
 
     held[0].fulfill(status=403, content_type="application/json", body=json.dumps({"message": "nope"}))
     pg.wait_for_function(
-        "document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
+        "() => document.querySelector('.take-review-btn') && !document.querySelector('.take-review-btn').disabled",
         timeout=5000,
     )
     assert pg.evaluate("Object.keys(claimsInFlight)") == []

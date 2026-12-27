@@ -2,16 +2,19 @@
 
 The Worker (workers/oauth-exchange/) must be deployed through CI, not from a
 laptop: the workflow deploys on merge to main (paths-filtered) and on manual
-dispatch, and injects the GitHub App credentials as Worker secrets from repo
-secrets — never inline.
+dispatch, and injects the GitHub App credentials as Worker secrets from the
+`main` environment's secrets — never inline, never repo secrets (those would be
+readable from any branch).
 """
 
+import json
 from pathlib import Path
 
 import yaml
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 WF = WORKFLOWS / "deploy-worker.yml"
+WORKER = WORKFLOWS.parents[1] / "workers" / "oauth-exchange"
 
 
 def _load():
@@ -45,8 +48,16 @@ def test_wrangler_action_is_sha_pinned() -> None:
     assert re.fullmatch(r"[0-9a-f]{40}", ref), f"not SHA-pinned: {ref}"
 
 
-def test_worker_secrets_come_from_repo_secrets_not_inline() -> None:
-    """GH_CLIENT_ID / GH_CLIENT_SECRET must flow repo-secret -> env -> wrangler
+def test_job_reads_secrets_of_main_environment() -> None:
+    """The secrets live only in the `main` environment, which admits only
+    branch main. A job without `environment: main` sees none of them, and
+    wrangler fails on "Value for secret GH_CLIENT_ID not found"."""
+    data = _load()
+    assert data["jobs"]["deploy"].get("environment") == "main"
+
+
+def test_worker_secrets_come_from_secrets_not_inline() -> None:
+    """GH_CLIENT_ID / GH_CLIENT_SECRET must flow secret -> env -> wrangler
     `secrets:` input; a literal value in the workflow would leak the secret."""
     text = WF.read_text(encoding="utf-8")
     assert "${{ secrets.CLOUDFLARE_API_TOKEN }}" in text
@@ -64,3 +75,22 @@ def test_worker_secrets_come_from_repo_secrets_not_inline() -> None:
 def test_minimal_permissions() -> None:
     data = _load()
     assert data["permissions"] == {"contents": "read"}
+
+
+def test_wrangler_comes_from_the_lock_and_never_beside_the_secrets() -> None:
+    """Left to itself the action runs `npm i wrangler@4` in the step that holds
+    all four secrets. It uses an installed wrangler when no version is asked for."""
+    steps = _load()["jobs"]["deploy"]["steps"]
+    deploy = next(i for i, s in enumerate(steps) if "wrangler-action" in str(s.get("uses", "")))
+    assert "wranglerVersion" not in steps[deploy]["with"]
+    install = next(s for s in steps[:deploy] if "npm" in s.get("run", ""))
+    # --ignore-scripts: a dependency's install script is code nobody pinned a use for
+    assert install["run"].split("&&")[0].strip() == "npm ci --ignore-scripts"
+    assert install["working-directory"] == steps[deploy]["with"]["workingDirectory"]
+    assert "env" not in install and "secrets" not in str(install)
+
+
+def test_the_worker_installs_wrangler_4_and_nothing_else() -> None:
+    package = json.loads((WORKER / "package.json").read_text(encoding="utf-8"))
+    assert list(package["devDependencies"]) == ["wrangler"]
+    assert package["devDependencies"]["wrangler"].startswith("4.")

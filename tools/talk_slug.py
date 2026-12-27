@@ -11,9 +11,10 @@ against the shared fixture ``tests/fixtures/slug_cases.json``
 
 import re
 
-# The one length limit for a slug. tools/workflow_validation.py builds TALK_ID_RE
-# from it; the JS twin and the SPA's talk-id patterns are pinned to it by tests
-# through tests/fixtures/slug_cases.json.
+# The one length limit for every slug, a talk's and a video's.
+# tools/workflow_validation.py builds TALK_ID_RE and VIDEO_SLUG_RE from it; the
+# JS twin and the SPA's slug patterns are pinned to it by tests through
+# tests/fixtures/slug_cases.json.
 SLUG_MAX_LEN = 108
 
 

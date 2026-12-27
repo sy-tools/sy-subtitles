@@ -58,7 +58,7 @@ TAKE = "op:take"
 # Trigger label: the operator sends a delivered (or packaged) talk back to QA,
 # to fix it and deliver again. The bot removes it.
 BACK_TO_QA = "op:back-to-qa"
-SYNC_BRANCH = re.compile(r"^sync/[^/]+/(?P<talk>.+?)--[^/]+$")
+SYNC_BRANCH = re.compile(r"^sync/[^/]+/(?P<talk>.+?)--(?P<target>[^/]+)$")
 
 
 def talk_id_from_branch(branch: str) -> str | None:
@@ -66,6 +66,23 @@ def talk_id_from_branch(branch: str) -> str | None:
     if not m or not TALK_ID_RE.fullmatch(m.group("talk")):
         return None
     return m.group("talk")
+
+
+def sync_target_from_branch(branch: str) -> str | None:
+    m = SYNC_BRANCH.match(branch or "")
+    return m.group("target") if m else None
+
+
+def is_english_only_target(target: str) -> bool:
+    # An English target (`transcript-en`, `{video_slug}-en`) is the operator
+    # correcting the sources, not the translator's work: it must neither move
+    # the stage nor hold back the translator's merge.
+    return target.endswith("-en")
+
+
+def _is_english_only_branch(branch: str) -> bool:
+    target = sync_target_from_branch(branch)
+    return target is not None and is_english_only_target(target)
 
 
 def talk_exists(talk_id: str) -> bool:
@@ -243,6 +260,9 @@ def on_pr_ready(gh, branch: str, pr_number: int, talk_exists=talk_exists, text_o
     talk_id = talk_id_from_branch(branch)
     if not talk_id or not talk_exists(talk_id):
         return
+    if _is_english_only_branch(branch):
+        print(f"{branch}: English-only sync PR, operator stage untouched")
+        return
     issue = gh.find_issue(operator_title(talk_id), OPERATOR_LABEL)
     if issue is None:
         gh.create_issue(
@@ -265,7 +285,14 @@ def on_pr_merged(gh, branch: str, pr_number: int, talk_exists=talk_exists, text_
     talk_id = talk_id_from_branch(branch)
     if not talk_id or not talk_exists(talk_id):
         return
-    others = [p for p in gh.open_sync_prs(talk_id) if p["number"] != pr_number]
+    if _is_english_only_branch(branch):
+        print(f"{branch}: English-only sync PR, operator stage untouched")
+        return
+    others = [
+        p
+        for p in gh.open_sync_prs(talk_id)
+        if p["number"] != pr_number and not _is_english_only_branch(p["headRefName"])
+    ]
     issue = gh.find_issue(operator_title(talk_id), OPERATOR_LABEL)
     if issue is None:
         stage = "op:review" if others else "op:qa"

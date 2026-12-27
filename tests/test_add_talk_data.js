@@ -63,6 +63,69 @@ describe('parseAddTalkHash — routing states', () => {
     const res = parseAddTalkHash('#/add?data=' + encodeURIComponent('{not-json'));
     assert.strictEqual(res.state, 'parse_error');
   });
+
+  for (const query of ['mydata=1', 'foo=data=1']) {
+    it(`returns setup when only another parameter holds "data=" (${query})`, () => {
+      assert.deepStrictEqual(parseAddTalkHash('#/add?' + query), { state: 'setup', data: null });
+    });
+  }
+
+  for (const json of ['null', '5', '"text"', 'true', '[]', '[{"u":"https://www.amruta.org/1978/10/02/x/"}]']) {
+    it(`returns parse_error for JSON that is not an object (${json})`, () => {
+      const res = parseAddTalkHash('#/add?data=' + encodeURIComponent(json));
+      assert.deepStrictEqual(res, { state: 'parse_error', data: null });
+    });
+  }
+});
+
+describe('parseAddTalkHash — payload fields of the wrong type', () => {
+  const AMRUTA = 'https://www.amruta.org/1978/10/02/x/';
+  const malformed = {
+    'v is a string': { u: AMRUTA, v: 'abc' },
+    'v is an object with a length': { u: AMRUTA, v: { length: 1 } },
+    'v is a number': { u: AMRUTA, v: 5 },
+    'v is null': { u: AMRUTA, v: null },
+    'a video is a number': { u: AMRUTA, v: [5] },
+    'a video is null': { u: AMRUTA, v: [null] },
+    'a video is an array': { u: AMRUTA, v: [['123456']] },
+    'a video title is a number': { u: AMRUTA, v: [{ id: '123456', h: 'abcd', l: 5 }] },
+    'a video id is an object': { u: AMRUTA, v: [{ id: {}, h: 'abcd' }] },
+    'a video hash is a number': { u: AMRUTA, v: [{ id: '123456', h: 7 }] },
+    'a video provider is a number': { u: AMRUTA, v: [{ p: 1, id: 'AbCdEfGhIjK' }] },
+    'Drive ids are a string': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: 'abc' }] },
+    'a Drive id is a number': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: [1] }] },
+    'a Bunny id is a number': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: [], bn: 1 }] },
+    'the title is a number': { u: AMRUTA, t: 5 },
+    'the date is an object': { u: AMRUTA, d: {} },
+    'the location is null': { u: AMRUTA, loc: null },
+    'the transcript is an array': { u: AMRUTA, tx: ['line'] },
+    // String([url]) is the url, so the host check alone lets an array through.
+    'the url is an array holding an amruta url': { u: [AMRUTA] },
+    'the url is a number': { u: 5 },
+  };
+  for (const [name, payload] of Object.entries(malformed)) {
+    it(`returns parse_error when ${name}`, () => {
+      assert.deepStrictEqual(parseAddTalkHash(hashFor(payload)), { state: 'parse_error', data: null });
+    });
+  }
+
+  const legitimate = {
+    'only t, d and u': { t: 'T', d: '2002-02-02', u: AMRUTA },
+    'no videos found on the page': { ...validTalk, v: [] },
+    'a video with no title': { u: AMRUTA, v: [{ id: '1234', h: 'abcd' }] },
+    'a video whose link could not be found': { u: AMRUTA, v: [{ id: '', h: '', l: 'Mystery' }] },
+    'the legacy bare-id string video': { u: AMRUTA, v: ['123456'] },
+    'a YouTube video with Drive and Bunny mirrors': {
+      u: AMRUTA,
+      v: [{ p: 'yt', id: 'AbCdEfGhIjK', gd: ['1Syntheticdriveid00abcdefghijklmn'], bn: '1/x', l: 'T' }],
+    },
+    'a YouTube video without Drive ids': { u: AMRUTA, v: [{ p: 'yt', id: 'AbCdEfGhIjK', l: 'T' }] },
+  };
+  for (const [name, payload] of Object.entries(legitimate)) {
+    it(`returns form for ${name}`, () => {
+      assert.deepStrictEqual(parseAddTalkHash(hashFor(payload)), { state: 'form', data: payload });
+    });
+  }
 });
 
 // A payload's url must be an actual amruta.org host, not merely contain the
@@ -161,7 +224,7 @@ describe('buildMetaYaml — YAML-safe quoting', () => {
     });
     assert.match(yaml, /^date: '1993-07-04'$/m);
     assert.match(yaml, /^language: en$/m);
-    assert.match(yaml, /^amruta_url: https:\/\/www\.amruta\.org\/x\/$/m);
+    assert.match(yaml, /^amruta_url: 'https:\/\/www\.amruta\.org\/x\/'$/m);
     assert.match(yaml, /^videos:$/m);
     assert.match(yaml, /^- slug: A$/m);
     // The link is stored obfuscated as video_ref — no plaintext vimeo anywhere.
@@ -189,6 +252,30 @@ describe('buildMetaYaml — YAML-safe quoting', () => {
     assert.doesNotMatch(yaml, /^amruta_url:/m);
     assert.doesNotMatch(yaml, /^videos:/m);
     assert.doesNotMatch(yaml, /^transcript_en_base64:/m);
+  });
+});
+
+describe('addTalkPrBody: the progress link', () => {
+  it('links the talk being added when it knows the address', () => {
+    const body = addTalkPrBody('https://www.amruta.org/x/', '2002-02-02_T', 'https://app/',
+      'https://app/#/add/progress/2002-02-02_T/9');
+    assert.match(body, /\(https:\/\/app\/#\/add\/progress\/2002-02-02_T\/9\)/);
+  });
+  it('is unchanged without one', () => {
+    assert.strictEqual(addTalkPrBody('u', 'id', 'https://app/', undefined), addTalkPrBody('u', 'id', 'https://app/'));
+    assert.doesNotMatch(addTalkPrBody('u', 'id', 'https://app/'), /add\/progress/);
+  });
+});
+
+describe('buildMetaYaml: the pending-setup mark', () => {
+  // The PR is opened with auto-merge on; this mark keeps its gate red until
+  // new-talk.yml has set the talk up and cleared it (tests/test_talks_set_up.py).
+  it('marks every new talk as waiting for its setup', () => {
+    assert.match(buildMetaYaml({ title: 'T', date: '1993-07-04', language: 'en' }),
+      /^new_talk_setup: pending$/m);
+    assert.match(buildMetaYaml({ title: 'T', date: '1993-07-04', language: 'en',
+      videos: [{ slug: 'A', title: 'A', url: '' }], transcriptBase64: 'QQ==' }),
+      /^new_talk_setup: pending$/m);
   });
 });
 
@@ -537,10 +624,10 @@ describe('buildMetaYamlChecked — a failed build yields no YAML', () => {
       ],
     };
     assert.deepStrictEqual(buildMetaYamlChecked(fields), {
-      ok: true, yaml: buildMetaYaml(fields), badVideos: [],
+      ok: true, yaml: buildMetaYaml(fields), badVideos: [], badSlugs: [],
     });
     assert.deepStrictEqual(buildMetaYamlChecked(base), {
-      ok: true, yaml: buildMetaYaml(base), badVideos: [],
+      ok: true, yaml: buildMetaYaml(base), badVideos: [], badSlugs: [],
     });
   });
 
@@ -553,7 +640,7 @@ describe('buildMetaYamlChecked — a failed build yields no YAML', () => {
         { slug: 'C', title: 'C', url: 'https://youtu.b' },
       ],
     });
-    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [1, 2] });
+    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [1, 2], badSlugs: [] });
   });
 
   it('treats a mirror that cannot be stored as that video\'s failure', () => {
@@ -561,13 +648,35 @@ describe('buildMetaYamlChecked — a failed build yields no YAML', () => {
       ...base,
       videos: [{ slug: 'A', title: 'A', url: YT_URL, mediaUrls: [GD_URLS[0], 'https://drive.google.com/file/d/short/view'] }],
     });
-    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [0] });
+    assert.deepStrictEqual(res, { ok: false, yaml: '', badVideos: [0], badSlugs: [] });
   });
 
   it('does not throw where buildMetaYaml does', () => {
     const fields = { ...base, videos: [{ slug: 'A', title: 'A', url: 'nope' }] };
     assert.throws(() => buildMetaYaml(fields));
     assert.doesNotThrow(() => buildMetaYamlChecked(fields));
+  });
+
+  it('names the video whose slug the workflows would refuse and returns no YAML', () => {
+    const fields = {
+      ...base,
+      videos: [
+        { slug: 'A', title: 'A', url: 'https://vimeo.com/1/2' },
+        { slug: '', title: 'Пуджа', url: 'https://vimeo.com/3/4' },
+        { slug: '-rf', title: '-rf', url: '' },
+      ],
+    };
+    assert.deepStrictEqual(buildMetaYamlChecked(fields), {
+      ok: false, yaml: '', badVideos: [], badSlugs: [1, 2],
+    });
+    assert.throws(() => buildMetaYaml(fields), /slug/);
+  });
+
+  it('builds a talk whose video slug is as long as a long amruta title makes it', () => {
+    const slug = 'What-happens-if-our-human-awareness-moves-to-the-left-or-to-the-right-Munich';
+    const res = buildMetaYamlChecked({ ...base, videos: [{ slug, title: 'T', url: YT_URL }] });
+    assert.strictEqual(res.ok, true);
+    assert.ok(res.yaml.includes('- slug: ' + slug + '\n'), res.yaml);
   });
 });
 
@@ -590,5 +699,66 @@ describe('syncRolesAcceptable — what tools/video_roles.py accepts', () => {
   });
   it('accepts a talk that declares nothing (a lone video)', () => {
     assert.strictEqual(syncRolesAcceptable([]), true);
+  });
+});
+
+describe('isBookmarkHandOver', () => {
+  const { isBookmarkHandOver } = require('../site/js/add_talk_data.js');
+  const hash = '#/add?data=x';
+  const how = 'navigate';
+
+  it('trusts the hash the page was opened with, from an amruta.org page', () => {
+    assert.equal(isBookmarkHandOver(hash, { hash, how, referrer: 'https://www.amruta.org/' }), true);
+  });
+
+  it('trusts no other site, look-alike, plain http or missing referrer', () => {
+    for (const referrer of ['', 'https://evil.example/', 'https://amruta.org.evil.example/', 'http://www.amruta.org/']) {
+      assert.equal(isBookmarkHandOver(hash, { hash, how, referrer }), false, referrer);
+    }
+  });
+
+  it('does not trust a link followed later in a page the bookmark opened', () => {
+    // document.referrer outlives a hash change
+    assert.equal(isBookmarkHandOver('#/add?data=y', { hash, how, referrer: 'https://www.amruta.org/' }), false);
+  });
+
+  it('does not trust a page reloaded or gone back to', () => {
+    // document.referrer outlives both, and by then the hash may be another link's
+    for (const again of ['reload', 'back_forward', undefined]) {
+      assert.equal(isBookmarkHandOver(hash, { hash, how: again, referrer: 'https://www.amruta.org/' }), false, again);
+    }
+  });
+});
+
+describe('amrutaTalkKey (twin of tools/amruta_url.py talk_key)', () => {
+  const { amrutaTalkKey } = require('../site/js/add_talk_data');
+  const fixture = require('./fixtures/amruta_url_keys.json');
+  for (const c of fixture.cases) {
+    it(`${JSON.stringify(c.input)} -> ${JSON.stringify(c.expected)}`, () => {
+      assert.strictEqual(amrutaTalkKey(c.input), c.expected);
+    });
+  }
+});
+
+describe('talkFromSameAmrutaPage', () => {
+  const { talkFromSameAmrutaPage } = require('../site/js/add_talk_data');
+  const PAGE = 'https://www.amruta.org/2001/07/29/shri-krishna-puja-new-york-2001/';
+  const delivered = { id: '2001-07-29_Shri-Krishna-Puja-New-York', amrutaUrl: PAGE };
+  const other = { id: '1979-09-27_Jesus', amrutaUrl: 'https://www.amruta.org/1979/09/27/shri-jesus-bombay-1979/' };
+
+  it('finds the talk already added from the page, whatever the URL dressing', () => {
+    assert.strictEqual(
+      talkFromSameAmrutaPage([other, delivered], 'http://amruta.org/uk/2001/07/29/Shri-Krishna-Puja-New-York-2001?lang=uk#x'),
+      delivered,
+    );
+  });
+  it('finds nothing for a page no talk came from', () => {
+    assert.strictEqual(talkFromSameAmrutaPage([other, delivered], 'https://www.amruta.org/2002/01/01/new/'), null);
+  });
+  it('finds nothing for a URL with no key, even beside talks with no amruta page', () => {
+    assert.strictEqual(talkFromSameAmrutaPage([{ id: 'x', amrutaUrl: '' }], ''), null);
+  });
+  it('survives talks the index has not read the meta of yet', () => {
+    assert.strictEqual(talkFromSameAmrutaPage([{ id: 'x' }, delivered], PAGE), delivered);
   });
 });

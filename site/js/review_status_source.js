@@ -1,9 +1,8 @@
 // Where review-status.json is read from.
 //
 // The file lives on a data branch that sync-review-status.yml pushes to
-// directly, not on the branch the app is showing: statuses are derived from
-// issue labels, and a commit on `main` per label change bought a pull request
-// and a CI run for a file nobody reviews.
+// directly, not on the branch the app is showing: a commit on `main` per label
+// change would cost a pull request and a CI run for a file nobody reviews.
 //
 // It is read from raw.githubusercontent, by branch name. That costs no API
 // request — an anonymous visitor has 60 an hour, and a conditional request
@@ -12,9 +11,6 @@
 // minutes old, and nothing in a URL can make it look again. So freshness is
 // kept by never going BACKWARDS instead (newerStatus): the copy this browser
 // already holds is replaced only by a later one.
-//
-// Single source: loaded via <script src="js/review_status_source.js"> in
-// site/index.html AND required by the Node test suite — no inline mirror.
 
 // tests/test_sync_review_status_state_branch.py holds this to the branch the
 // workflow publishes on.
@@ -51,19 +47,14 @@ function fetchStatusDocument(url, init, fetchImpl) {
   });
 }
 
-// The statuses on the data branch; `fallbackUrl`, when given, is asked only if
-// that read fails — the branch does not exist until the workflow's first run.
-// Rejects with the data branch's error when neither answers.
+// The statuses on the data branch. No other ref carries them, so a failed read
+// rejects and the caller keeps what it already holds.
 //
-// opts: { stateUrl, fallbackUrl, fetchImpl }
+// opts: { stateUrl, fetchImpl }
 function fetchReviewStatusFile(opts) {
-  var f = opts.fetchImpl || fetch;
   // no-store: raw answers `max-age=300`, and the browser's HTTP cache would
   // add its own five minutes to whatever the CDN is already behind.
-  return fetchStatusDocument(opts.stateUrl, { cache: 'no-store' }, f).catch(function (stateError) {
-    if (!opts.fallbackUrl) throw stateError;
-    return fetchStatusDocument(opts.fallbackUrl, undefined, f).catch(function () { throw stateError; });
-  });
+  return fetchStatusDocument(opts.stateUrl, { cache: 'no-store' }, opts.fetchImpl || fetch);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

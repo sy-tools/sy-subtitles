@@ -1,0 +1,77 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Guru-Puja/final/uk.srt
+  Transcript: talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/transcript_uk.txt
+  Whisper: talks/1979-12-02_Guru-Puja-The-Declaration-of-Shri-Mataji/Guru-Puja/source/whisper.json
+  SRT blocks: 75
+  Whisper segments: 67
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs whisper)
+============================================================
+  whisper range: 00:00:02,580 — 00:12:47,130
+  SRT range:       00:00:02,580 — 00:12:49,130
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 75
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 75
+  CPS: avg=7.0, median=6.2, max=15.0
+  CPS > target: 0 (0.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=57.1, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #36: CPS=15.0 (75ch/5.0s) "Можете звинувачувати що завгодно, можете назвати це промисло..."
+    #20: CPS=15.0 (65ch/4.3s) "[Він] прийшов на цю землю, щоб наставляти, Мойсей ніколи не ..."
+    #53: CPS=15.0 (75ch/5.0s) "Тоді вони захотіли з’ясувати, що ж, зрештою, відбувається з ..."
+    #16: CPS=15.0 (47ch/3.1s) "Авраам ніколи не казав, що Він був Інкарнацією,"
+    #12: CPS=14.6 (73ch/5.0s) "У певному сенсі Він змусив Себе забути, обернув Свою майю на..."
+    #52: CPS=13.5 (48ch/3.6s) "Але це незмінно траплялося з багатьма кораблями."
+    #61: CPS=12.3 (60ch/4.9s) "Багато святих, які перебувають далеко від безумного натовпу,"
+    #45: CPS=12.1 (55ch/4.5s) "найскладніша річ – пробудження Кундаліні – відбувається"
+    #49: CPS=11.0 (72ch/6.5s) "І їх було важко відвести назад, і доводилося докладати подві..."
+    #55: CPS=10.5 (79ch/7.5s) "Тож вони спробували з’ясувати, і коли пішли в джунглі, то зн..."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 7.0 (target ≤15.0)
+  CPS > 15.0: 0 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

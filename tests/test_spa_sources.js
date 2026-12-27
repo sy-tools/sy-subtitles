@@ -5,6 +5,8 @@ const path = require('node:path');
 const {
   loadedScriptPaths,
   loadedScripts,
+  ownScriptPaths,
+  pageWithOwnCode,
   spaSources,
   sourcesMentioning,
   linesInLoadOrder,
@@ -33,10 +35,11 @@ describe('the sources of the real page', () => {
     const onDisk = fs.readdirSync(path.join(SITE, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f);
     const loaded = loadedScripts().map((s) => s.name);
     assert.deepStrictEqual(loaded.filter((name) => !onDisk.includes(name)), [], 'a tag names a file that is not there');
-    // Not loaded by a tag: a worker, the service worker's router and the
-    // bookmarklet run in scopes of their own.
+    // Not loaded by a tag: a worker and the dictionary it opens, the service
+    // worker's router and the bookmarklet run in scopes of their own, and the
+    // styleguide's navigation is loaded by styleguide.html alone.
     assert.deepStrictEqual(onDisk.filter((name) => !loaded.includes(name)).sort(),
-      ['js/bookmarklet.js', 'js/sw_routing.js', 'js/typo_worker.js'],
+      ['js/bookmarklet.js', 'js/styleguide_nav.js', 'js/sw_routing.js', 'js/typo_dictionary.js', 'js/typo_worker.js'],
       'a site/js file the page does not load is outside every source guard: load it, or list it here');
   });
 
@@ -81,5 +84,25 @@ describe('lines in load order', () => {
   it('hold every line of the real page and of each script it loads', () => {
     const expected = spaSources().reduce((sum, s) => sum + s.text.split('\n').length, 0);
     assert.strictEqual(linesInLoadOrder().length, expected);
+  });
+});
+
+describe("the page's own code", () => {
+  const files = { 'js/mod.js': 'x();\nmodule.exports = { x };', 'js/app.js': 'boot();' };
+  const read = (name) => files[name];
+  const page = '<script src="js/mod.js"></script>\n<p>\n<script src="js/app.js"></script>\n</body>';
+
+  it('is each loaded script no test can require', () => {
+    assert.deepStrictEqual(ownScriptPaths(page, read), ['js/app.js']);
+  });
+
+  it('is written out right after its tag, which stays, and nothing else is', () => {
+    assert.strictEqual(pageWithOwnCode(page, read),
+      '<script src="js/mod.js"></script>\n<p>\n<script src="js/app.js"></script>\nboot();\n</body>');
+  });
+
+  it('of the real page is the app body and the instances built from its globals', () => {
+    assert.deepStrictEqual(ownScriptPaths(),
+      ['js/preview_resizers_init.js', 'js/sync_player_init.js', 'js/burn_driver_init.js', 'js/app.js']);
   });
 });

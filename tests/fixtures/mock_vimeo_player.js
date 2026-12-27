@@ -55,17 +55,25 @@ window.Vimeo = {
       this._callbacks[event] = this._callbacks[event] || [];
       this._callbacks[event].push(callback);
     }
-    getCurrentTime() { return Promise.resolve(this._currentTime); }
+    // The real player answers over postMessage, which can come after the frame
+    // is laid out; a test asks for that order with window.__mockClockLate.
+    getCurrentTime() {
+      var t = this._currentTime;
+      if (!window.__mockClockLate) return Promise.resolve(t);
+      return new Promise(function(resolve) { setTimeout(function() { resolve(t); }, 0); });
+    }
     // The metadata length, as Vimeo's getDuration() reports it at ready (the
     // SPA asks it then), before playback loads the media: a whole number of seconds
     // that can run past the media's true end (see _setMediaDuration). A test
-    // delays the answer with window.__mockDurationDelayMs and waits on
-    // window.__mockDurationAnswered to know it has landed.
+    // holds the answer with window.__mockDurationHeld until it calls
+    // window.__releaseMockDuration(), and waits on window.__mockDurationAnswered
+    // to know it has landed. Held, not delayed: a loaded runner can spend any
+    // delay before the test gets its turn.
     getDuration() {
-      var d = this._duration, ms = window.__mockDurationDelayMs;
-      if (!ms) return Promise.resolve(d);
+      var d = this._duration;
+      if (!window.__mockDurationHeld) return Promise.resolve(d);
       return new Promise(function(resolve) {
-        setTimeout(function() { resolve(d); }, ms);
+        window.__releaseMockDuration = function() { resolve(d); };
       }).then(function(v) {
         // Flagged on a later task, so the SPA's own .then has run first.
         setTimeout(function() { window.__mockDurationAnswered = true; }, 0);

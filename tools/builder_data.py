@@ -66,7 +66,6 @@ def _format_block(block, segments):
         lines.append(f"Text: {block['text']}")
         lines.append(f"Timing: {ms_to_time(speech_start_ms)} → {ms_to_time(speech_end_ms)}")
 
-        # Word timestamps with start→end — pipe-separated
         word_parts = []
         for w in words:
             w_start = _seconds_to_tc(w["start"])
@@ -74,7 +73,6 @@ def _format_block(block, segments):
             word_parts.append(f"{w['word']} {w_start}→{w_end}")
         lines.append(f"Words: {' | '.join(word_parts)}")
     else:
-        # No whisper words found — show EN SRT timing as fallback
         srt_start = ms_to_time(block["start_ms"])
         srt_end = ms_to_time(block["end_ms"])
         lines.append(f"=== #{block['idx']} ===")
@@ -82,11 +80,6 @@ def _format_block(block, segments):
         lines.append(f"Timing: {srt_start} → {srt_end} (EN SRT, no whisper words)")
 
     return lines
-
-
-# ---------------------------------------------------------------------------
-# Subcommands
-# ---------------------------------------------------------------------------
 
 
 def cmd_info(args):
@@ -123,13 +116,7 @@ def cmd_search(args):
             print()
 
 
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
-
-
 def main():
-    # Common args shared by all subcommands
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--en-srt", required=True, help="Path to EN SRT file")
     common.add_argument("--whisper-json", required=True, help="Path to whisper.json file")

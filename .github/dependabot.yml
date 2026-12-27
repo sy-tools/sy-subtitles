@@ -1,8 +1,7 @@
 version: 2
 updates:
-  # Keep third-party GitHub Actions up to date via weekly PRs.
-  # SHA pins in workflows are authoritative; Dependabot bumps the commented
-  # tag AND the SHA together so we never silently drift off a pinned action.
+  # SHA pins in workflows are authoritative; Dependabot bumps the SHA and its
+  # trailing `# vX` tag comment together.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -21,7 +20,7 @@ updates:
     commit-message:
       prefix: chore(actions)
 
-  # Python deps. Grouped by severity so the PR volume stays manageable.
+  # Grouped so the PR volume stays manageable.
   - package-ecosystem: pip
     directory: /
     schedule:
@@ -39,3 +38,29 @@ updates:
       - python
     commit-message:
       prefix: chore(pip)
+
+  # wrangler, which deploys the OAuth worker. A merge redeploys it.
+  - package-ecosystem: npm
+    directory: /workers/oauth-exchange
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Kyiv
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore(npm)
+
+  # esbuild, which shrinks the site's code at deploy. Monthly: a version that
+  # writes the same code another way has every visitor download all of it again.
+  - package-ecosystem: npm
+    directory: /tools/shrink_site
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Kyiv
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore(npm)

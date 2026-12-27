@@ -61,3 +61,27 @@ def test_the_loader_is_stdlib_only():
     with open("tools/burn_geometry.py", encoding="utf-8") as f:
         imports = re.findall(r"^(?:import|from) (\S+)", f.read(), re.M)
     assert set(imports) <= {"json", "re", "pathlib", "__future__"}, imports
+
+
+def test_the_below_band_numbers_live_in_the_same_file():
+    """The band under the picture is burned too, so its numbers have one copy."""
+    g = burn_geometry.GEOMETRY
+    assert g["belowMaxShare"] == 0.45
+    assert (g["belowScaleMin"], g["belowScaleMax"]) == (0.5, 4)
+    assert g["belowDefaultLines"] == 2
+    assert (g["belowPadTopEm"], g["belowPadBottomEm"]) == (0.35, 0.5)
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("BELOW_MAX_SHARE", "belowMaxShare"),
+        ("BELOW_SCALE_MIN", "belowScaleMin"),
+        ("BELOW_SCALE_MAX", "belowScaleMax"),
+        ("BELOW_DEFAULT_LINES", "belowDefaultLines"),
+        ("BELOW_PAD_TOP_EM", "belowPadTopEm"),
+        ("BELOW_PAD_BOTTOM_EM", "belowPadBottomEm"),
+    ],
+)
+def test_the_loader_names_every_below_number(name, key):
+    assert getattr(burn_geometry, name) == burn_geometry.GEOMETRY[key]

@@ -21,17 +21,37 @@ def _run_text(job):
 
 def test_operator_workflow_triggers():
     on = _op()["on"]
-    assert set(on) == {"pull_request_target", "issues", "push"}
+    assert set(on) == {"pull_request", "issues", "push"}
     assert on["push"] == {"branches": ["main"], "paths": ["talks/*/meta.yaml"]}
-    assert on["pull_request_target"]["types"] == ["opened", "ready_for_review", "closed"]
+    assert on["pull_request"]["types"] == ["opened", "ready_for_review", "closed"]
     assert on["issues"]["types"] == ["labeled", "closed"]
+
+
+def test_no_workflow_triggers_on_pull_request_target():
+    # GitHub's default Actions policy blocks pull_request_target on public
+    # repositories (enforced from 2026-12-02): every such run ends in
+    # startup_failure before any job is evaluated.
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        on = _load(path.name)["on"]
+        triggers = {on} if isinstance(on, str) else set(on)
+        assert "pull_request_target" not in triggers, path.name
 
 
 def test_pr_job_never_checks_out_pr_head():
     for job in _op()["jobs"].values():
         for step in job.get("steps", []):
             ref = str((step.get("with") or {}).get("ref", ""))
-            assert "pull_request" not in ref and "head" not in ref, "pull_request_target must never run PR code"
+            assert "pull_request" not in ref and "head" not in ref, "the operator must never run PR code"
+
+
+def test_pr_job_runs_main_code_not_the_pr_merge():
+    # Under pull_request a bare checkout is the PR's merge commit.
+    checkouts = [s for s in _op()["jobs"]["pr"]["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
+    assert checkouts and all(s.get("with", {}).get("ref") == "main" for s in checkouts)
+
+
+def test_pr_job_listens_to_the_pull_request_event():
+    assert "github.event_name == 'pull_request'" in _op()["jobs"]["pr"]["if"]
 
 
 def test_pr_job_only_for_ready_sync_branches():

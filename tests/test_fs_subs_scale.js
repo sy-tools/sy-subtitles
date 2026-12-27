@@ -10,7 +10,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert');
 
 const G = require('../site/js/burn_geometry');
-const { fsScaleBand, fsBandLines, fsScaleForDrag } = require('../site/js/fs_subs_scale');
+const { fsScaleBand, fsBandLines, fsScaleForDrag, fsMaxBandPx } = require('../site/js/fs_subs_scale');
 
 const MIN = 0.5, MAX = 4;
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' != ' + b);
@@ -92,5 +92,29 @@ describe('fsScaleForDrag', () => {
     close(drag({ startScale: NaN }), 1);
     close(drag({ lines: 0, dyUp: 30 }), drag({ lines: 1, dyUp: 30 }));
     close(drag({ dyUp: NaN }), 1);
+  });
+});
+
+describe('fsMaxBandPx', () => {
+  const at = (over) => fsMaxBandPx(Object.assign({
+    lines: 3, fontPx: 40, padTop: 80, padBottom: 36, bandH: 120, videoH: 1080,
+  }, over), G);
+
+  it('is the pads plus the talk\'s lines at the line advance', () => {
+    assert.strictEqual(at({}), 80 + 3 * 1.325 * 40 + 36); // 275
+  });
+  it('never stands below the band on screen', () => {
+    assert.strictEqual(at({ bandH: 300 }), 300);
+  });
+  it('stops at the video height', () => {
+    assert.strictEqual(at({ videoH: 200 }), 200);
+  });
+  it('a count it cannot use stands at the band on screen', () => {
+    assert.strictEqual(at({ lines: NaN }), 120);
+    assert.strictEqual(at({ lines: 0 }), 120);
+  });
+  it('a video height or band it cannot read is no limit, never NaN', () => {
+    assert.strictEqual(at({ videoH: NaN }), 275);
+    assert.strictEqual(at({ bandH: NaN }), 275);
   });
 });

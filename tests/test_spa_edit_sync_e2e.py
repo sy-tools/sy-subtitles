@@ -36,17 +36,20 @@ GitHub routes are registered first; specific routes after (later routes win).
 import base64
 import http.server
 import json
+import re
 import threading
 from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
+from playwright.sync_api import expect
 
+from tests.e2e_caret import caret_to_end
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
 
-SITE = Path(__file__).parent.parent / "site"
 SPA_URL = "/index.html"
 MOCK_PLAYER_JS = (Path(__file__).parent / "fixtures" / "mock_vimeo_player.js").read_text()
 
@@ -59,7 +62,7 @@ VIDEO_SLUG = "Test-Video"
 SYNC_TARGET = "transcript-uk"
 SYNC_BRANCH = f"sync/{LOGIN}/{TALK_ID}--{SYNC_TARGET}"
 STATE_PATH = f".review-sync/{TALK_ID}/{SYNC_TARGET}.json"
-REVIEW_KEY = f"review_{TALK_ID}"
+REVIEW_KEY = f"review_transcript_{TALK_ID}_uk"
 SYNC_BASE_KEY = f"sy_sync_base_{TALK_ID}__{SYNC_TARGET}"
 
 PR_NUMBER = 88
@@ -124,18 +127,18 @@ OPEN_PR_LABEL_RE = "View on GitHub|Переглянути на GitHub"
 @pytest.fixture(scope="module")
 def server():
     injected = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace(
             "<head>",
             "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';"
             "window.__SY_GH_CLIENT_ID='Iv1.test';"
-            "window.__SY_GH_EXCHANGE_URL='https://oauth-exchange.test/exchange';</script>",
+            "window.__SY_GH_EXCHANGE_URL='https://sy-subtitles-oauth.sy-tools.workers.dev/exchange';</script>",
             1,
         )
         .encode("utf-8")
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -194,6 +197,11 @@ def decode_put_doc(call):
 # --- routing ---------------------------------------------------------------
 
 
+def _put_status(body):
+    """GitHub answers 200 to an update of the version `sha` names, and 201 where the PUT made the file."""
+    return 200 if (body or {}).get("sha") else 201
+
+
 def _record(calls, status, payload):
     def handle(route):
         req = route.request
@@ -220,7 +228,10 @@ def _wire(pg, calls, review_status, sync_opts):
       conflict_entries:  the remote doc served after the 409 (CAS merge input)
       conflict_sha:      sha for the conflict doc (default "shaRemote")
       branch_gone:       the sync branch's head answers 404 (deleted, e.g. by a merge)
+      open_pr:           the PR open from the sync branch (default: none)
       prs_by_head:       every PR ever opened from the sync branch, newest first
+      state_commits:     the commits that touched the state file, newest first
+      file_commits:      those of the sync branch that touched the corrected file, newest first
       files_at_commit:   {sha: {repo path: text}} — what the Contents API answers for
                          ?ref=<sha>; a path the commit lacks is a 404, and an int in
                          place of the text is the HTTP status of a failed read
@@ -298,6 +309,22 @@ def _wire(pg, calls, review_status, sync_opts):
 
     pg.route("**/api.github.com/repos/**/git/ref/heads/sync/**", sync_branch_head)
 
+    def state_history(route):
+        commits = [{"sha": sha} for sha in sync_opts.get("state_commits", [])]
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(commits))
+
+    pg.route(re.compile(r"api\.github\.com/repos/[^?]+/commits\?.*path=\.review-sync"), state_history)
+
+    def file_history(route):
+        on_branch = [] if "sha=main&" in route.request.url else sync_opts.get("file_commits", [])
+        commits = [*on_branch, {"sha": "built", "parent": "root", "message": "Build"}]
+        body = [
+            {"sha": c["sha"], "commit": {"message": c["message"]}, "parents": [{"sha": c["parent"]}]} for c in commits
+        ]
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    pg.route(re.compile(r"api\.github\.com/repos/[^?]+/commits\?.*path=talks"), file_history)
+
     def delete_ref(route):
         # DELETE /git/refs/heads/<branch> — teardown drops the sync branch.
         req = route.request
@@ -309,9 +336,9 @@ def _wire(pg, calls, review_status, sync_opts):
     def pulls(route):
         req = route.request
         if req.method == "GET":
-            # findOpenPrByHead — cosmetic re-attach lookup; report none. With
-            # state=all it is listPrsByHead: what became of the sync PR.
-            prs = sync_opts.get("prs_by_head", []) if "state=all" in req.url else []
+            # findOpenPrByHead, or with state=all listPrsByHead: what became of the sync PR.
+            is_history = "state=all" in req.url
+            prs = sync_opts.get("prs_by_head", []) if is_history else [pr for pr in [sync_opts.get("open_pr")] if pr]
             route.fulfill(status=200, content_type="application/json", body=json.dumps(prs))
             return
         calls.append(
@@ -403,29 +430,37 @@ def _wire(pg, calls, review_status, sync_opts):
 
     pg.route("**/api.github.com/repos/**/issues**", issues)
 
+    def is_answered_from_a_commit(route):
+        path, _, ref = route.request.url.split("/contents/", 1)[1].partition("?ref=")
+        at_commit = sync_opts.get("files_at_commit", {}).get(ref)
+        if at_commit is None:
+            return False
+        text = at_commit.get(path, 404)
+        if isinstance(text, int):
+            route.fulfill(status=text, content_type="application/json", body=json.dumps({"message": "failed"}))
+            return True
+        content = base64.b64encode(text.encode("utf-8")).decode("ascii")
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"content": content, "sha": "blobAtCommit"}),
+        )
+        return True
+
     def talks_contents(route):
         req = route.request
         if req.method == "GET":
-            path, _, ref = req.url.split("/contents/", 1)[1].partition("?ref=")
-            at_commit = sync_opts.get("files_at_commit", {}).get(ref)
-            if at_commit is None:
+            if not is_answered_from_a_commit(route):
                 route.fulfill(status=200, content_type="application/json", body=json.dumps({"sha": "blob1"}))
-                return
-            text = at_commit.get(path, 404)
-            if isinstance(text, int):
-                route.fulfill(status=text, content_type="application/json", body=json.dumps({"message": "failed"}))
-                return
-            content = base64.b64encode(text.encode("utf-8")).decode("ascii")
-            route.fulfill(
-                status=200,
-                content_type="application/json",
-                body=json.dumps({"content": content, "sha": "blobAtCommit"}),
-            )
             return
         calls.append(
             {"method": req.method, "url": req.url, "body": json.loads(req.post_data) if req.post_data else None}
         )
-        route.fulfill(status=201, content_type="application/json", body=json.dumps({"content": {"sha": "blobP"}}))
+        route.fulfill(
+            status=_put_status(calls[-1]["body"]),
+            content_type="application/json",
+            body=json.dumps({"content": {"sha": "blobP"}}),
+        )
 
     pg.route("**/api.github.com/repos/**/contents/talks/**", talks_contents)
 
@@ -433,6 +468,8 @@ def _wire(pg, calls, review_status, sync_opts):
         req = route.request
         method = req.method
         if method == "GET":
+            if is_answered_from_a_commit(route):
+                return
             serve_doc = state["conflicted"] or sync_opts.get("get_mode") == "doc"
             if serve_doc:
                 if state["conflicted"]:
@@ -456,7 +493,11 @@ def _wire(pg, calls, review_status, sync_opts):
                 state["conflicted"] = True
                 route.fulfill(status=409, content_type="application/json", body=json.dumps({"message": "conflict"}))
                 return
-            route.fulfill(status=201, content_type="application/json", body=json.dumps({"content": {"sha": "shaP1"}}))
+            route.fulfill(
+                status=_put_status(calls[-1]["body"]),
+                content_type="application/json",
+                body=json.dumps({"content": {"sha": "shaP1"}}),
+            )
             return
         # DELETE
         route.fulfill(status=200, content_type="application/json", body=json.dumps({}))
@@ -493,24 +534,28 @@ def _tab(ctx, calls, review_status, sync_opts=None, signed_in=True):
 
 def _open_review(pg, server):
     pg.goto(f"{server}{SPA_URL}#/review/{TALK_ID}")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
 
 
-def _wait_chip_synced(pg, timeout=10000):
+def _wait_chip(pg, label_re, timeout=10000):
     pg.wait_for_function(
         "() => {"
         "  const chip = document.getElementById('sync-chip');"
         "  const txt = document.getElementById('sync-chip-text');"
-        f"  return chip && chip.style.display !== 'none' && txt && /{SYNCED_LABEL_RE}/.test(txt.textContent);"
+        f"  return chip && chip.style.display !== 'none' && txt && /{label_re}/.test(txt.textContent);"
         "}",
         timeout=timeout,
     )
 
 
+def _wait_chip_synced(pg, timeout=10000):
+    _wait_chip(pg, SYNCED_LABEL_RE, timeout)
+
+
 def _edit_first_review_cell(pg, appended):
     cell = pg.locator(".cell.uk .cell-text").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(appended)
     cell.press("Tab")  # blur -> engine.flushSoon() (1.5s coalesce)
 
@@ -531,8 +576,6 @@ def _open_chip_dropdown(pg):
 
 def _click_dropdown_item(pg, label_re):
     """Open the dropdown and click the item whose text matches label_re."""
-    import re
-
     _open_chip_dropdown(pg)
     pg.locator("#sync-chip-dropdown div", has_text=re.compile(label_re)).first.click()
 
@@ -592,8 +635,6 @@ def test_first_edit_bootstraps_branch_state_and_draft_pr(server, browser):
     assert pull["body"]["base"] == "main"
 
     assert pg.locator("#sync-chip").is_visible()
-    import re
-
     assert re.search(SYNCED_LABEL_RE, pg.locator("#sync-chip-text").text_content())
     ctx.close()
 
@@ -621,8 +662,7 @@ def test_cross_device_pull_adopts_remote_edits_without_push(server, browser):
         timeout=10000,
     )
 
-    # Settle: no debounce is armed (no local edit), so nothing may push.
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert not _review_sync_puts(calls), "clean local state must not push"
     assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls")]
     assert not [c for c in calls if c["url"].endswith("/git/refs")]
@@ -659,8 +699,6 @@ def test_cas_conflict_merges_and_retries(server, browser):
     merged = decode_put_doc(puts[1])["entries"][REVIEW_KEY]["edits"]
     assert any("LOCAL_CAS" in str(v) for v in merged.values()), "local edit preserved"
     assert merged.get("1") == "REMOTE_CAS", "remote edit merged in"
-
-    import re
 
     assert re.search(SYNCED_LABEL_RE, pg.locator("#sync-chip-text").text_content())
     ctx.close()
@@ -712,7 +750,12 @@ def test_finalize_deletes_state_and_marks_ready(server, browser):
         browser,
         calls,
         REVIEW_STATUS_UNASSIGNED,
-        {"get_mode": "doc", "doc_entries": entries, "doc_sha": "shaR1"},
+        {
+            "get_mode": "doc",
+            "doc_entries": entries,
+            "doc_sha": "shaR1",
+            "file_commits": [{"sha": "theirs", "parent": "built", "message": f"sync: {TALK_ID} edits"}],
+        },
     )
     # Seed an attached DRAFT sync PR + a matching local edit + matching remote
     # doc, all of which survive the reload. Nothing is dirty on open, so
@@ -738,7 +781,7 @@ def test_finalize_deletes_state_and_marks_ready(server, browser):
     _wait_chip_synced(pg)
     _click_dropdown_item(pg, FINALIZE_LABEL_RE)
     # finalize resolves -> success dialog (auto-confirmed) -> window.open(prUrl).
-    pg.wait_for_function("window.__opened.length > 0", timeout=10000)
+    pg.wait_for_function("() => window.__opened.length > 0", timeout=10000)
     assert pg.evaluate("window.__opened[0]") == PR_URL
 
     # State file removed on the sync branch.
@@ -762,8 +805,6 @@ def test_finalize_deletes_state_and_marks_ready(server, browser):
     assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith("/pulls")]
 
     # Chip now shows the ready ("In review") state.
-    import re
-
     pg.wait_for_function(
         "() => { const txt = document.getElementById('sync-chip-text');"
         f"  return txt && /{READY_LABEL_RE}/.test(txt.textContent); }}",
@@ -798,12 +839,7 @@ def test_edit_after_finalize_redrafts(server, browser):
     _open_review(pg, server)
 
     # Attach surfaces the ready PR as the 'ready' chip state.
-    pg.wait_for_function(
-        "() => { const chip = document.getElementById('sync-chip');"
-        "  const txt = document.getElementById('sync-chip-text');"
-        f"  return chip && chip.style.display !== 'none' && txt && /{READY_LABEL_RE}/.test(txt.textContent); }}",
-        timeout=10000,
-    )
+    _wait_chip(pg, READY_LABEL_RE)
 
     # A fresh edit must silently re-draft the PR and re-create the state file.
     _edit_first_review_cell(pg, " AFTER_FINAL")
@@ -823,6 +859,64 @@ def test_edit_after_finalize_redrafts(server, browser):
     ctx.close()
 
 
+def test_a_correction_joins_the_pr_that_was_submitted_from_another_device(server, browser):
+    submitted = sync_doc({REVIEW_KEY: review_entry({"1": "Другий абзац, подано."})}, revision=3)
+    sync_opts = {
+        "get_mode": "404",
+        "open_pr": {"number": PR_NUMBER, "html_url": PR_URL, "node_id": PR_NODE_ID, "draft": False},
+        "state_commits": ["submission", "correction"],
+        "files_at_commit": {"submission": {}, "correction": {STATE_PATH: json.dumps(submitted)}},
+    }
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_review(pg, server)
+    _wait_chip(pg, READY_LABEL_RE)
+
+    _edit_first_review_cell(pg, " Правка")
+    # WebKit's Tab goes on to the next cell, and nothing is redrawn around a cell that is being typed into.
+    pg.evaluate("document.activeElement.blur()")
+    _wait_chip_synced(pg)
+
+    both = {"0": "Перший абзац. Правка", "1": "Другий абзац, подано."}
+    assert decode_put_doc(_review_sync_puts(calls)[-1])["entries"][REVIEW_KEY]["edits"] == both
+    assert _committed(calls, TRANSCRIPT_PATH) == [
+        SAMPLE_UK.replace("Перший абзац.", both["0"]).replace("Другий абзац.", both["1"])
+    ]
+    assert pg.locator(".cell.uk.edited .cell-text").all_inner_texts() == list(both.values())
+    drafted = [c for c in calls if "convertPullRequestToDraft" in ((c["body"] or {}).get("query") or "")]
+    assert [c["body"]["variables"]["id"] for c in drafted] == [PR_NODE_ID]
+    assert not [c for c in calls if c["method"] == "POST" and c["url"].endswith(("/git/refs", "/pulls"))]
+    ctx.close()
+
+
+def test_a_pr_submitted_here_can_be_submitted_again_once_another_device_has_gone_on(server, browser):
+    known = {"0": "Перший абзац, подано."}
+    calls = []
+    sync_opts = {
+        "get_mode": "doc",
+        "doc_entries": {REVIEW_KEY: review_entry({**known, "1": "Другий абзац, звідти."})},
+        "doc_sha": "shaR3",
+    }
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    entry = review_entry(known)
+    _seed_once(pg, {REVIEW_KEY: entry, SYNC_BASE_KEY: _finalized_base({REVIEW_KEY: entry}, SYNC_BRANCH)})
+    _open_review(pg, server)
+    for is_reloaded in (False, True):
+        if is_reloaded:
+            pg.reload()
+            pg.wait_for_selector(REVIEW_CELL)
+        _wait_chip_synced(pg)
+        _open_chip_dropdown(pg)
+        expect(pg.locator("#sync-chip-dropdown div", has_text=re.compile(FINALIZE_LABEL_RE))).to_be_visible()
+        pg.click("#sync-chip-btn")
+    _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+    _wait_chip(pg, READY_LABEL_RE)
+    assert [c["url"].split("/contents/")[-1] for c in calls if c["method"] == "DELETE"] == [STATE_PATH]
+    _open_chip_dropdown(pg)
+    expect(pg.locator("#sync-chip-dropdown div", has_text=re.compile(FINALIZE_LABEL_RE))).to_have_count(0)
+    ctx.close()
+
+
 # ---------------------------------------------------------------------------
 # 7. The sync chip's dropdown opens the PR url.
 # ---------------------------------------------------------------------------
@@ -837,7 +931,7 @@ def test_sync_chip_dropdown_opens_pr(server, browser):
     _wait_chip_synced(pg)
 
     _click_dropdown_item(pg, OPEN_PR_LABEL_RE)
-    pg.wait_for_function("window.__opened.length > 0", timeout=5000)
+    pg.wait_for_function("() => window.__opened.length > 0", timeout=5000)
     assert pg.evaluate("window.__opened[0]") == PR_URL
     ctx.close()
 
@@ -919,7 +1013,7 @@ def test_torn_down_edits_stay_gone_when_github_still_serves_the_old_state_file(s
 
     with pg.expect_response(_is_state_file_read, timeout=10000):
         pg.reload()
-    pg.wait_for_function("document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk .cell-text').length > 0", timeout=10000)
     pg.wait_for_timeout(500)
 
     assert "SYNCED123" not in pg.locator(".cell.uk .cell-text").first.inner_text()
@@ -944,7 +1038,7 @@ def test_preview_edit_syncs_to_video_scoped_target(server, browser):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(" PREVIEWSYNC")
     cell.press("Tab")  # blur -> flushSoon
 
@@ -1022,7 +1116,7 @@ def _edit_preview_block_at(pg, seconds, appended):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").last
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(appended)
     cell.press("Tab")
 
@@ -1112,10 +1206,31 @@ def test_review_srt_edit_equal_to_the_loaded_srt_is_retired(server, browser):
     _seed_once(pg, {CANON_KEY: {"0": BLOCK0, "1": BLOCK1 + " ПРАВКА"}})
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length > 0", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length > 0", timeout=10000)
 
     assert _stored(pg, CANON_KEY) == {"1": BLOCK1 + " ПРАВКА"}
     assert pg.locator(".cell.uk.edited").count() == 1
+    ctx.close()
+
+
+def test_a_correction_taken_back_after_a_reload_stays_gone_beside_two_english_subtitles(server, browser):
+    """The Ukrainian subtitle stands over two rows then, and only the first of them has a cell."""
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    two = "1\n00:00:01,000 --> 00:00:03,000\nThe first\n\n2\n00:00:03,000 --> 00:00:05,000\nsubtitle\n"
+    pg.route(
+        "**/raw.githubusercontent.com/**/en.srt",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=two),
+    )
+    _seed_once(pg, {CANON_KEY: {"0": BLOCK0 + " ПРАВКА"}})
+    _open_review(pg, server)
+    pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
+    expect(pg.locator(".cell.uk.edited")).to_have_count(1)
+    assert pg.evaluate("reviewState.rowToBlock") == [0, 0, 1]
+    expect(pg.locator("#btn-revert-all")).to_contain_text("(1)")
+
+    pg.locator(".cell.uk.edited .cell-revert").click()
+
+    assert _stored(pg, CANON_KEY) is None
     ctx.close()
 
 
@@ -1156,7 +1271,7 @@ def test_review_srt_rereading_an_srt_that_now_holds_a_synced_edit_arms_its_withd
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("(window.reviewState.ukBlocks || []).length > 0", timeout=10000)
+    pg.wait_for_function("() => (window.reviewState.ukBlocks || []).length > 0", timeout=10000)
     _edit_first_review_cell(pg, " NEWEDIT")
     _wait_chip_synced(pg)
     _main_now_reads_as_the_synced_edit(pg, sync_opts, calls, BLOCK0)
@@ -1203,7 +1318,7 @@ def test_edits_of_a_merged_pr_are_cleared_and_never_overwrite_what_main_has_now(
     _open_preview_in_edit_mode(pg, server)
 
     pg.wait_for_function("k => localStorage.getItem(k) === null", arg=CANON_KEY, timeout=10000)
-    pg.wait_for_function("document.querySelectorAll('.edit-item').length === 0", timeout=5000)
+    pg.wait_for_function("() => document.querySelectorAll('.edit-item').length === 0", timeout=5000)
     assert pg.locator("#sync-chip").is_hidden(), "a merged PR is not one 'in review'"
     assert calls == [], "opening the page writes nothing"
 
@@ -1311,6 +1426,14 @@ def test_transcript_edits_of_a_merged_pr_are_cleared_paragraph_by_paragraph(serv
 # ---------------------------------------------------------------------------
 
 
+def _no_push_coming(pg):
+    """Every push waits on `dirty`, and only a pull's reconcile sets it with no
+    edit behind it: once a pull has run to the end with `dirty` still false, no
+    push is coming. Waiting instead would have to outlast the 15 s debounce."""
+    info = pg.evaluate("async () => { await window.editSync.pull(true); return window.editSync.getInfo(); }")
+    assert info["dirty"] is False and info["status"] != "pending", info
+
+
 def _capture_in_fullscreen_at(pg, seconds):
     pg.evaluate(f"window._vimeoPlayer._currentTime = {seconds}; window.previewState.currentTime = {seconds};")
     pg.evaluate(
@@ -1343,7 +1466,7 @@ def test_a_row_captured_in_fullscreen_survives_a_reload_until_it_is_typed_into(s
 
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}
     assert pg.locator(".edit-item").count() == 1
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert len(_video_state_docs(calls)) == pushes, "nothing was retired, so nothing is pushed"
 
     _edit_preview_block_at(pg, 3, " ДОПИСАНО")
@@ -1358,7 +1481,7 @@ def test_a_placeholder_row_is_not_retired_by_the_review_srt_view(server, browser
     _seed_once(pg, {CANON_KEY: {"0": BLOCK0, "1": BLOCK1}, HELD_KEY: {"0": BLOCK0}})
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
 
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}, "block 1 has landed, block 0 is waiting to be typed into"
     assert _stored(pg, HELD_KEY) == {"0": BLOCK0}
@@ -1370,14 +1493,14 @@ def test_a_row_captured_on_another_device_is_not_swept_from_this_one(server, bro
     captured_elsewhere = {CANON_KEY: {"0": BLOCK0}, HELD_KEY: {"0": BLOCK0}}
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": captured_elsewhere})
     _open_preview_in_edit_mode(pg, server)
-    pg.wait_for_function("document.querySelectorAll('.edit-item').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.edit-item').length === 1", timeout=10000)
 
     assert pg.evaluate("loadSubtitleLang('uk')") is True
 
     assert _stored(pg, CANON_KEY) == {"0": BLOCK0}
     assert _stored(pg, HELD_KEY) == {"0": BLOCK0}
     assert pg.locator(".edit-item").count() == 1
-    pg.wait_for_timeout(2500)
+    _no_push_coming(pg)
     assert not _review_sync_puts(calls), "the capture must not be taken off the other device's PR"
     ctx.close()
 
@@ -1411,12 +1534,12 @@ def test_switching_the_review_srt_language_retires_the_landed_edits_of_that_lang
     _seed_once(pg, {HI_CANON_KEY: {"0": "पहला उपशीर्षक", "1": "दूसरा, संपादित"}})
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("(window.reviewState.ukBlocks || []).length > 0", timeout=10000)
+    pg.wait_for_function("() => (window.reviewState.ukBlocks || []).length > 0", timeout=10000)
     assert _stored(pg, HI_CANON_KEY) == {"0": "पहला उपशीर्षक", "1": "दूसरा, संपादित"}, "uk is open, hi is untouched"
 
     pg.evaluate("SPA.switchSrtLang('right', 'hi')")
 
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
     assert _stored(pg, HI_CANON_KEY) == {"1": "दूसरा, संपादित"}
     ctx.close()
 
@@ -1433,7 +1556,7 @@ def test_review_srt_on_the_legacy_store_retires_nothing(server, browser):
     _refuse_canonical_store_writes(pg)
     _open_review(pg, server)
     pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
-    pg.wait_for_function("document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.cell.uk.edited').length === 1", timeout=10000)
 
     assert pg.evaluate("window.reviewState._legacyEdits") is True
     assert _stored(pg, CANON_KEY) == {"1": BLOCK1}
@@ -1755,7 +1878,7 @@ def test_edit_chip_is_hidden_in_marker_mode(server, browser):
     pg.evaluate("SPA.addEdit()")
     cell = pg.locator(".edit-item .edited").first
     cell.click()
-    cell.press("End")
+    caret_to_end(pg)
     cell.type(" X")
     cell.press("Tab")  # blur -> flushSoon
     pg.wait_for_selector("#sync-chip", state="visible", timeout=5000)
@@ -1839,7 +1962,7 @@ def _open_index_recording_meta_reads(browser, server, signed_in):
     pg.on("request", on_request)
     pg.goto(f"{server}{SPA_URL}")
     pg.wait_for_function(
-        "document.body.innerText.indexOf('Test Talk: Subtitle Preview') !== -1",
+        "() => document.body.innerText.indexOf('Test Talk: Subtitle Preview') !== -1",
         timeout=10000,
     )
     return ctx, reads
@@ -1860,4 +1983,834 @@ def test_signed_out_index_reads_meta_over_raw_without_credentials(server, browse
     assert reads["graphql"] == []
     assert len(reads["raw"]) == 1
     assert "authorization" not in reads["raw"][0].headers
+    ctx.close()
+
+
+OTHER_VIDEO = "Other-Video"
+OTHER_CANON_KEY = f"srt_edits_{TALK_ID}_{OTHER_VIDEO}_uk"
+OTHER_SRT_PATH = f"talks/{TALK_ID}/{OTHER_VIDEO}/final/uk.srt"
+OTHER_UK_SRT = """1
+00:00:01,000 --> 00:00:05,000
+Рядок другого відео
+"""
+
+
+def _committed(calls, path):
+    return [
+        base64.b64decode(c["body"]["content"]).decode("utf-8")
+        for c in calls
+        if c["method"] == "PUT" and c["url"].split("?")[0].endswith("/contents/" + path)
+    ]
+
+
+def _give_the_talk_another_video(pg, changed=None):
+    meta = SAMPLE_META + f"- slug: {OTHER_VIDEO}\n  title: Other Video\n  video_ref: r1DBtMTl9VW1NC\n"
+    tree = [entry | {"sha": "5" * 40} if entry["path"] == changed else entry for entry in MOCK_TREE["tree"]] + [
+        {"path": OTHER_SRT_PATH, "type": "blob"},
+        {"path": f"talks/{TALK_ID}/{OTHER_VIDEO}/source/en.srt", "type": "blob"},
+    ]
+    pg.route(
+        "**/api.github.com/repos/**/git/trees/**",
+        lambda r: r.fulfill(
+            status=200, content_type="application/json", body=json.dumps({"sha": "test123", "tree": tree})
+        ),
+    )
+    pg.route(
+        "**/raw.githubusercontent.com/**/meta.yaml",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=meta),
+    )
+    pg.route(
+        f"**/raw.githubusercontent.com/**/{OTHER_VIDEO}/final/uk.srt",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=OTHER_UK_SRT),
+    )
+
+    def graphql(route):
+        body = json.loads(route.request.post_data or "{}")
+        if "object(expression" not in body.get("query", ""):
+            route.fallback()
+            return
+        blobs = {a: {"text": meta, "isTruncated": False} for a in body["variables"] if a not in ("owner", "name")}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": {"repository": blobs}}))
+
+    pg.route("**/api.github.com/graphql", graphql)
+
+
+def _hold(pg, url):
+    """Keep every request for `url` waiting, as a hanging CDN does; the answer lets them all go."""
+    held = []
+
+    def hold(route):
+        held.append(route)
+
+    pg.route(url, hold)
+
+    def release():
+        pg.unroute(url, hold)
+        for route in held:
+            route.fallback()
+
+    return release
+
+
+def _push_while_the_file_cannot_be_made(pg):
+    """The PR is opened last of all, so a file that was to go has gone by then."""
+    with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/pulls")):
+        pg.evaluate("window.dispatchEvent(new Event('online'))")
+    pg.wait_for_function("() => window.editSync.getInfo().status !== 'syncing'")
+    assert pg.evaluate("window.editSync.getInfo().status") == "pending"
+
+
+@pytest.mark.parametrize(
+    ("switch", "file_url", "path", "waiting", "landed"),
+    [
+        pytest.param(
+            f"SPA.switchReviewMode('srt', '{OTHER_VIDEO}')",
+            f"**/raw.githubusercontent.com/**/{OTHER_VIDEO}/final/uk.srt",
+            OTHER_SRT_PATH,
+            {OTHER_CANON_KEY: {"0": "Рядок другого відео, правка"}},
+            OTHER_UK_SRT.replace("другого відео", "другого відео, правка Ще") + "\n",
+            id="to-another-video",
+        ),
+        pytest.param(
+            "SPA.switchReviewMode('transcript')",
+            "**/raw.githubusercontent.com/**/transcript_uk.txt",
+            TRANSCRIPT_PATH,
+            {REVIEW_KEY: {"marks": {}, "edits": {"0": "Перший абзац, правка."}}},
+            SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка. Ще"),
+            id="to-the-transcript",
+        ),
+    ],
+)
+def test_waiting_edits_never_go_out_in_the_text_of_the_view_before(
+    server, browser, switch, file_url, path, waiting, landed
+):
+    """Corrections left unsent last time go out by themselves, and the file they belong to may still be on its way."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _give_the_talk_another_video(pg)
+    _seed_once(pg, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}, **waiting})
+    _open_review(pg, server)
+    release = _hold(pg, file_url)
+
+    pg.evaluate(switch)
+    _wait_for_an_armed_push(pg)
+    _push_while_the_file_cannot_be_made(pg)
+    assert _committed(calls, path) == [], "the file is not here yet, so there is nothing right to commit"
+
+    release()
+    pg.wait_for_selector(".cell.uk.edited", timeout=10000)
+    with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.split("?")[0].endswith(path)):
+        _edit_first_review_cell(pg, " Ще")
+    assert _committed(calls, path) == [landed]
+    ctx.close()
+
+
+def test_a_correction_typed_just_before_the_en_check_goes_out_in_its_file(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Ще")
+    pg.evaluate("SPA.switchReviewMode('findings')")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [SAMPLE_UK.replace(PARA0, PARA0 + " Ще")]
+    ctx.close()
+
+
+def test_subtitles_never_go_out_as_the_transcript_under_the_en_check(server, browser):
+    """The check has no file of its own, so a sync attached anew while it is open is the transcript's."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _seed_once(
+        pg,
+        {
+            f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG},
+            REVIEW_KEY: {"marks": {}, "edits": {"0": "Перший абзац, правка."}},
+        },
+    )
+    _open_review(pg, server)
+    pg.evaluate("SPA.switchReviewMode('findings')")
+    pg.evaluate("updateAuthUI()")
+    _wait_for_an_armed_push(pg)
+    _push_while_the_file_cannot_be_made(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == []
+    ctx.close()
+
+
+def _the_last_visit_sent_only_the_state(pg, edits, seed=None):
+    """The page was closed between the two writes of a push."""
+    base = {**_finalized_base({REVIEW_KEY: edits}, SYNC_BRANCH), "sha": "shaR1", "prDraft": True, "client": "7"}
+    _seed_once(pg, {REVIEW_KEY: edits, SYNC_BASE_KEY: base, "sy_sync_client": 7, **(seed or {})})
+
+
+@pytest.mark.parametrize(
+    "push",
+    [
+        pytest.param("window.dispatchEvent(new Event('online'))", id="once-back-online"),
+        pytest.param("location.hash = '#/'", id="once-its-view-is-left"),
+    ],
+)
+def test_a_file_the_last_visit_did_not_send_goes_out_by_itself(server, browser, push):
+    calls = []
+    edits = review_entry({"0": "Перший абзац, правка."})
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": {REVIEW_KEY: edits}})
+    _the_last_visit_sent_only_the_state(pg, edits)
+    _open_review(pg, server)
+    pg.wait_for_function("() => window.editSync && window.editSync.getInfo().status === 'pending'", timeout=5000)
+    pg.evaluate(push)
+    pg.wait_for_function("() => Object.values(editSyncs).every((engine) => !engine.isToSend())")
+    assert _committed(calls, TRANSCRIPT_PATH) == [SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка.")]
+    assert _review_sync_puts(calls) == []
+    ctx.close()
+
+
+def test_a_pr_is_not_submitted_without_the_file_it_is_to_merge(server, browser):
+    """The file is made from the rows of its own view, and the EN check has none of them."""
+    calls = []
+    edits = review_entry({"0": "Перший абзац, правка."})
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "doc", "doc_entries": {REVIEW_KEY: edits}})
+    _the_last_visit_sent_only_the_state(pg, edits, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}})
+    _open_review(pg, server)
+    pg.evaluate("SPA.switchReviewMode('findings')")
+    pg.evaluate("updateAuthUI()")
+    _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+    expect(pg.locator("#toast.show")).to_have_text(pg.evaluate("t('sync.file_due').plainText()"))
+    assert [c for c in calls if c["method"] == "DELETE" or c["url"].endswith("/graphql")] == []
+    ctx.close()
+
+
+def test_a_correction_to_a_long_transcript_goes_out_when_the_page_is_being_closed(server, browser):
+    """A browser refuses a request that is to outlive its page when it carries more than 64 KB, as most of these files do."""
+    calls = []
+    transcript = SAMPLE_UK + "".join(f"\n{'Слова промови. ' * 40}Абзац {n}.\n" for n in range(60))
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    pg.route(
+        "**/raw.githubusercontent.com/**/transcript_uk.txt",
+        lambda r: r.fulfill(status=200, content_type="text/plain; charset=utf-8", body=transcript),
+    )
+    _open_review(pg, server)
+    cell = pg.locator(".cell.uk .cell-text").first
+    cell.click()
+    caret_to_end(pg)
+    cell.type(" Ще")
+    pg.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [transcript.replace(PARA0, PARA0 + " Ще")]
+    ctx.close()
+
+
+def _switch_to_the_other_video(pg):
+    pg.evaluate(f"SPA.switchReviewMode('srt', '{OTHER_VIDEO}')")
+
+
+def _open_the_review_anew(pg):
+    pg.evaluate("location.hash = '#/'")
+    pg.wait_for_selector("#view-index.active", timeout=10000)
+    pg.evaluate(f"location.hash = '#/review/{TALK_ID}'")
+    pg.wait_for_selector("#view-review.active", timeout=10000)
+
+
+@pytest.mark.parametrize(
+    ("before", "file_url", "go_on"),
+    [
+        pytest.param(
+            {
+                f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG},
+                CANON_KEY: {"1": BLOCK1 + " правка"},
+            },
+            f"**/raw.githubusercontent.com/**/{OTHER_VIDEO}/final/uk.srt",
+            _switch_to_the_other_video,
+            id="another-video",
+        ),
+        pytest.param(
+            {REVIEW_KEY: {"marks": {}, "edits": {"0": "Перший абзац, правка."}}},
+            "**/raw.githubusercontent.com/**/transcript_uk.txt",
+            _open_the_review_anew,
+            id="another-visit",
+        ),
+    ],
+)
+def test_reverting_is_not_offered_before_there_is_anything_to_revert(server, browser, before, file_url, go_on):
+    """The button counts the corrections on the screen, and none are while the next file is on its way."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _give_the_talk_another_video(pg)
+    _seed_once(pg, before)
+    _open_review(pg, server)
+    revert = pg.locator("#btn-revert-all")
+    expect(revert).to_be_visible()
+
+    _hold(pg, file_url)
+    go_on(pg)
+    expect(revert).to_be_hidden()
+    ctx.close()
+
+
+@pytest.mark.parametrize("opened_on", ["transcript", "subtitles"])
+def test_no_file_is_copied_for_pasting_until_the_transcript_is_here(server, browser, opened_on):
+    """Corrections kept from last time are here at once, and a file made of them alone would be blank."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    pg.add_init_script(
+        "window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {"
+        " writeText: function(text) { window.__copied.push(text); return Promise.resolve(); } } });"
+    )
+    waiting = {REVIEW_KEY: {"marks": {}, "edits": {"0": "Перший абзац, правка."}}}
+    held = "**/raw.githubusercontent.com/**/transcript_uk.txt"
+    if opened_on == "subtitles":
+        _seed_once(pg, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}, **waiting})
+        _open_review(pg, server)
+        release = _hold(pg, held)
+        pg.evaluate("SPA.switchReviewMode('transcript')")
+    else:
+        _seed_once(pg, waiting)
+        release = _hold(pg, held)
+        pg.goto(f"{server}{SPA_URL}#/review/{TALK_ID}")
+        pg.wait_for_selector("#review-grid .skeleton-cell", timeout=10000)
+
+    pg.evaluate("SPA.openEditor()")
+    assert pg.evaluate("window.__copied") == []
+
+    release()
+    pg.wait_for_selector(".cell.uk.edited", timeout=10000)
+    pg.evaluate("SPA.openEditor()")
+    assert pg.evaluate("window.__copied") == [SAMPLE_UK.replace("Перший абзац.", "Перший абзац, правка.")]
+    ctx.close()
+
+
+REVIEW_CELL = ".cell.uk .cell-text"
+PREVIEW_CELL = ".edit-item .edited"
+
+
+def _type(pg, cell, text, nth=0):
+    field = pg.locator(cell).nth(nth)
+    field.click()
+    caret_to_end(pg)
+    field.type(text)
+
+
+def _open_the_subtitles_in_the_review(pg, server, **stored):
+    _seed_once(pg, {f"sy_review_mode_{TALK_ID}": {"mode": "srt", "video": VIDEO_SLUG}, **stored})
+    _open_review(pg, server)
+
+
+def _put_the_frame_back(pg):
+    """The mock player took its place, and a preview opened after this one looks for it."""
+    pg.locator("#mock-player").evaluate("(player) => { player.id = 'vimeo-player'; }")
+
+
+def _open_the_preview_on_a_correction(pg, server):
+    _open_preview_in_edit_mode(pg, server)
+    _put_the_frame_back(pg)
+    pg.evaluate("window._vimeoPlayer._currentTime = 3; window.previewState.currentTime = 3;")
+    pg.evaluate("SPA.addEdit()")
+
+
+def _opens_the_pr(response):
+    """The last request of a first push."""
+    return response.request.method == "POST" and response.url.endswith("/pulls")
+
+
+@pytest.mark.parametrize(
+    ("open_here", "cell", "edits", "open_there", "path", "landed"),
+    [
+        pytest.param(
+            _open_review,
+            REVIEW_CELL,
+            "reviewState.edits",
+            _open_review,
+            TRANSCRIPT_PATH,
+            SAMPLE_UK.replace("Перший абзац.", "Перший абзац. тут!").replace("Другий абзац.", "Другий абзац. там"),
+            id="the-transcript",
+        ),
+        *(
+            pytest.param(
+                open_here,
+                cell,
+                edits,
+                _open_the_subtitles_in_the_review,
+                VIDEO_SRT_PATH,
+                SAMPLE_UK_SRT.replace(BLOCK0, BLOCK0 + " тут!").replace(BLOCK1, BLOCK1 + " там") + "\n",
+                id=name,
+            )
+            for name, open_here, cell, edits in (
+                ("the-subtitles", _open_the_subtitles_in_the_review, REVIEW_CELL, "reviewState.edits"),
+                ("the-preview", _open_the_preview_on_a_correction, PREVIEW_CELL, "previewState.edits.uk"),
+            )
+        ),
+    ],
+)
+def test_two_tabs_on_one_file_keep_the_corrections_of_each_other(
+    server, browser, open_here, cell, edits, open_there, path, landed
+):
+    calls = []
+    ctx, here = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    open_here(here, server)
+    there = _tab(ctx, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    open_there(there, server)
+    _type(here, cell, " тут")
+    there.wait_for_function("() => Object.values(reviewState.edits).join().includes('тут')")
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function(f"() => Object.values({edits}).join().includes('там')")
+    here.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))")
+    here.keyboard.type("!")
+    with here.expect_response(_opens_the_pr):
+        here.evaluate("window.dispatchEvent(new Event('online'))")
+    assert _committed(calls, path) == [landed]
+    ctx.close()
+
+
+def test_a_tab_does_not_take_back_what_another_has_corrected_in_another_language(server, browser):
+    tree = [*MOCK_TREE["tree"], {"path": f"talks/{TALK_ID}/{VIDEO_SLUG}/final/en.srt", "type": "blob"}]
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    for pg in (here, there):
+        pg.route("**/git/trees/**", lambda r: r.fulfill(status=200, body=json.dumps({"sha": "test123", "tree": tree})))
+        pg.route("**/final/en.srt*", lambda r: r.fulfill(status=200, body=SAMPLE_UK_SRT))
+        _open_preview_in_edit_mode(pg, server)
+    there.evaluate("SPA.switchSubLang('en')")
+    there.wait_for_function("() => previewState.srtLang === 'en'")
+    _edit_preview_block_at(there, 3, " there")
+    here.wait_for_function("() => Object.values(previewState.edits.en).join().includes('there')")
+    _edit_preview_block_at(here, 3, " тут")
+    assert _stored(here, CANON_KEY.removesuffix("uk") + "en") == {"0": BLOCK0 + " there"}
+    ctx.close()
+
+
+def test_another_tab_changes_neither_the_mode_nor_the_markers_of_a_preview(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    for pg in (here, there):
+        _open_preview_in_edit_mode(pg, server)
+    here.evaluate("() => { window.addEventListener('storage', (e) => { window.__heard = e.newValue; }); }")
+    there.evaluate("SPA.setPreviewMode('marker')")
+    there.evaluate("() => { previewState.currentTime = 3; previewState.lastText = 'Sub one'; SPA.addMarker(); }")
+    here.wait_for_function("() => (window.__heard || '').includes('Sub one')")
+    assert here.evaluate("[previewState.mode, previewState.markers]") == ["edit", []]
+    ctx.close()
+
+
+def test_what_another_tab_corrects_is_drawn_once_this_one_is_looked_at(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(here, server)
+    _type(here, REVIEW_CELL, " тут")
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(there, server)
+    # A browser takes the focus from a tab in the background and gives it no frames; a mocked one does neither.
+    here.evaluate(
+        "() => { document.hasFocus = () => false;"
+        " window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw); }"
+    )
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function("() => Object.values(reviewState.edits).join().includes(' там')", polling=50)
+    cell = here.locator(REVIEW_CELL).nth(1)
+    assert (cell.inner_text(), here.evaluate("window.__frames.length")) == ("Другий абзац.", 1)
+    there.keyboard.type("!")
+    here.wait_for_function("() => Object.values(reviewState.edits).join().includes(' там!')", polling=50)
+    here.evaluate("() => { document.hasFocus = () => true; window.__frames[0](); }")
+    assert (cell.inner_text(), here.evaluate("window.__frames.length")) == ("Другий абзац. там!", 1)
+    here.evaluate("(cell) => { document.hasFocus = () => false; document.querySelector(cell).focus(); }", REVIEW_CELL)
+    there.keyboard.type("!")
+    here.wait_for_function("() => window.__frames.length === 2", polling=50)
+    here.evaluate("() => { document.activeElement.blur(); window.__frames[1](); }")
+    assert cell.inner_text() == "Другий абзац. там!!"
+    ctx.close()
+
+
+def test_a_cell_entered_before_what_another_tab_corrected_is_drawn_keeps_its_caret(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(here, server)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(there, server)
+    here.evaluate(
+        "() => { window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw); }"
+    )
+    _type(there, REVIEW_CELL, " там", nth=1)
+    here.wait_for_function("() => window.__frames.length", polling=50)
+    _type(here, REVIEW_CELL, " ту")
+    here.evaluate("window.__frames[0]()")
+    here.keyboard.type("т")
+    assert here.locator(REVIEW_CELL).first.inner_text() == "Перший абзац. тут"
+    ctx.close()
+
+
+def test_a_talk_corrected_in_another_tab_does_not_redraw_this_one(server, browser):
+    ctx, here = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    there = _tab(ctx, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    for pg in (here, there):
+        _open_review(pg, server)
+    here.evaluate(
+        "() => { window.__frames = []; window.requestAnimationFrame = (draw) => window.__frames.push(draw);"
+        " window.addEventListener('storage', (e) => { window.__heard = e.key; }); }"
+    )
+    key = REVIEW_KEY.replace(TALK_ID, "1999-01-01_Another-Talk")
+    there.evaluate("(key) => localStorage.setItem(key, '{}')", key)
+    here.wait_for_function("(key) => window.__heard === key", arg=key, polling=50)
+    assert here.evaluate("window.__frames.length") == 0
+    ctx.close()
+
+
+def _open_the_subtitles_on_the_legacy_store(pg, server):
+    _refuse_canonical_store_writes(pg)
+    row_edits = {LEGACY_REVIEW_SRT_KEY: review_entry({"1": "Другий, рядкова правка"})}
+    _open_the_subtitles_in_the_review(pg, server, **row_edits)
+    pg.wait_for_function("() => reviewState._legacyEdits")
+
+
+TRANSCRIPT_CORRECTED = SAMPLE_UK.replace(PARA0, PARA0 + " Ще")
+SRT_CORRECTED = SAMPLE_UK_SRT.replace(BLOCK0, BLOCK0 + " Ще") + "\n"
+
+
+@pytest.mark.parametrize(
+    ("open_view", "cell", "leave", "path", "landed"),
+    [
+        pytest.param(view, cell, leave, path, landed, id=f"{name}-for-{where}")
+        for name, view, cell, path, landed, ways in (
+            (
+                "the-transcript",
+                _open_review,
+                REVIEW_CELL,
+                TRANSCRIPT_PATH,
+                TRANSCRIPT_CORRECTED,
+                {
+                    "the-list": "location.hash = '#/'",
+                    "the-subtitles": f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')",
+                    "the-preview": f"location.hash = '#/preview/{TALK_ID}/{VIDEO_SLUG}'",
+                    "another-talk": "location.hash = '#/review/2002-02-02_Another-Talk'",
+                },
+            ),
+            (
+                "the-subtitles",
+                _open_the_subtitles_in_the_review,
+                REVIEW_CELL,
+                VIDEO_SRT_PATH,
+                SRT_CORRECTED,
+                {
+                    "the-list": "location.hash = '#/'",
+                    "the-transcript": "SPA.switchReviewMode('transcript')",
+                    "another-video": f"SPA.switchReviewMode('srt', '{OTHER_VIDEO}')",
+                    "another-language": "SPA.switchSrtLang('right', 'hi')",
+                },
+            ),
+            (
+                "the-subtitles-on-the-legacy-store",
+                _open_the_subtitles_on_the_legacy_store,
+                REVIEW_CELL,
+                VIDEO_SRT_PATH,
+                SRT_CORRECTED.replace("Другий субтитр", "Другий, рядкова правка"),
+                {"the-list": "location.hash = '#/'"},
+            ),
+            (
+                "the-preview",
+                _open_the_preview_on_a_correction,
+                PREVIEW_CELL,
+                VIDEO_SRT_PATH,
+                SRT_CORRECTED,
+                {
+                    "the-list": "location.hash = '#/'",
+                    "another-video": f"location.hash = '#/preview/{TALK_ID}/{OTHER_VIDEO}'",
+                    "another-language": "SPA.switchSubLang('hi')",
+                },
+            ),
+        )
+        for where, leave in ways.items()
+    ],
+)
+def test_a_correction_typed_just_before_its_view_is_left_goes_out_in_its_file(
+    server, browser, open_view, cell, leave, path, landed
+):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _give_the_talk_another_video(pg)
+    pg.route(
+        "**/raw.githubusercontent.com/**/final/hi.srt",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=SAMPLE_HI_SRT),
+    )
+    pg.clock.install()
+    open_view(pg, server)
+    _type(pg, cell, " Ще")
+    # The timers of the last letter and of the field left would send it too, a little later.
+    pg.clock.pause_at(pg.evaluate("Date.now() / 1000 + 5"))
+    with pg.expect_response(_opens_the_pr):
+        pg.evaluate(leave)
+    assert _committed(calls, path) == [landed]
+    pg.clock.resume()
+    pg.wait_for_function("() => Object.keys(editSyncs).every((branch) => editSyncs[branch] === editSync)")
+    expect(pg.locator("#sync-chip")).to_be_hidden()
+    ctx.close()
+
+
+def _written(calls):
+    return [method for method, url in _methods_urls(calls) if method != "GET" and "graphql" not in url]
+
+
+A_FIRST_PUSH = ["POST", "PUT", "PUT", "POST"]  # the branch, the state, the file and the PR
+
+
+def test_a_view_opened_again_goes_on_with_the_push_it_was_left_with(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(pg, server)
+    release = _hold(pg, "**/git/refs")
+    _type(pg, REVIEW_CELL, " Ще")
+    with pg.expect_request("**/git/refs"):
+        pg.evaluate("location.hash = '#/'")
+    pg.evaluate(f"location.hash = '#/review/{TALK_ID}'")
+    pg.wait_for_selector(".cell.uk.edited")
+    pg.wait_for_function("() => editSync")
+    release()
+    _wait_chip_synced(pg)
+    assert _written(calls) == A_FIRST_PUSH
+    ctx.close()
+
+
+def _leave_a_correction_unsent(pg, server):
+    """GitHub is lost to the push made on leaving and to the one the last letter armed. The answer brings it back."""
+
+    def lost(route):
+        route.abort("internetdisconnected")
+
+    pg.clock.install()
+    _open_review(pg, server)
+    _type(pg, REVIEW_CELL, " Ще")
+    pg.route("**/api.github.com/**", lost)
+    leave = "() => { window._left = editSync; location.hash = '#/'; }"
+    for push in (lambda: pg.evaluate(leave), lambda: pg.clock.run_for(15_000)):
+        with pg.expect_event("requestfailed", lambda r: STATE_PATH in r.url):
+            push()
+        pg.wait_for_function("() => _left.getInfo().error")
+    return lambda: pg.unroute("**/api.github.com/**", lost)
+
+
+def _tell_the_page(pg, target, event, visibility="visible"):
+    pg.evaluate(
+        "([target, event, state]) => {"
+        "  Object.defineProperty(document, 'visibilityState', { get: () => state, configurable: true });"
+        "  window[target].dispatchEvent(new Event(event)); }",
+        [target, event, visibility],
+    )
+
+
+@pytest.mark.parametrize(
+    ("target", "event", "visibility"),
+    [("window", "online", "visible"), ("window", "pagehide", "hidden"), ("document", "visibilitychange", "hidden")],
+)
+def test_what_could_not_go_out_as_its_view_was_left_goes_out_later(server, browser, target, event, visibility):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    find_github = _leave_a_correction_unsent(pg, server)
+    find_github()
+    with pg.expect_response(_opens_the_pr):
+        _tell_the_page(pg, target, event, visibility)
+    assert _committed(calls, TRANSCRIPT_PATH) == [TRANSCRIPT_CORRECTED]
+    ctx.close()
+
+
+@pytest.mark.parametrize(("target", "event"), [("window", "focus"), ("document", "visibilitychange")])
+def test_a_push_is_made_again_once_the_page_is_looked_at(server, browser, target, event):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    find_github = _leave_a_correction_unsent(pg, server)
+    find_github()
+    _tell_the_page(pg, target, event)
+    with pg.expect_response(_opens_the_pr):
+        pg.clock.run_for(15_000)
+    assert _committed(calls, TRANSCRIPT_PATH) == [TRANSCRIPT_CORRECTED]
+    ctx.close()
+
+
+@pytest.mark.parametrize(
+    ("changed", "written"),
+    [
+        pytest.param(TRANSCRIPT_PATH, [], id="that-file"),
+        pytest.param(VIDEO_SRT_PATH, A_FIRST_PUSH, id="another-file-of-the-talk"),
+    ],
+)
+def test_a_file_others_have_changed_since_its_view_was_left_does_not_go_out(server, browser, changed, written):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _give_the_talk_another_video(pg)
+    find_github = _leave_a_correction_unsent(pg, server)
+    find_github()
+    _give_the_talk_another_video(pg, changed)
+    pg.evaluate("() => SPA.refreshManifest().then(() => null)")
+    _tell_the_page(pg, "window", "online")
+    pg.wait_for_function("() => !Object.keys(editSyncs).length")
+    pg.evaluate("() => _left.destroy()")  # resolves once a push that has begun is over
+    assert _written(calls) == written
+    ctx.close()
+
+
+def test_a_correction_goes_out_in_the_file_as_others_have_changed_it(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _give_the_talk_another_video(pg)
+    _open_review(pg, server)
+    _type(pg, REVIEW_CELL, " Ще")
+    _give_the_talk_another_video(pg, TRANSCRIPT_PATH)
+    changed = SAMPLE_UK.replace("Другий", "Наступний")
+    file_url = "**/raw.githubusercontent.com/**/transcript_uk.txt"
+    pg.route(file_url, lambda r: r.fulfill(status=200, content_type="text/plain", body=changed))
+    release = _hold(pg, file_url)
+    with pg.expect_request(file_url):
+        pg.evaluate("() => { SPA.refreshManifest(); }")
+    _push_while_the_file_cannot_be_made(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == []
+    release()
+    pg.wait_for_selector(".cell.uk.edited")
+    with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith(TRANSCRIPT_PATH)):
+        _tell_the_page(pg, "window", "online")
+    assert _committed(calls, TRANSCRIPT_PATH) == [changed.replace(PARA0, PARA0 + " Ще")]
+    ctx.close()
+
+
+def _changed_by_hand(path, text, changed):
+    """The sync branch of a PR that is open, on which somebody has changed the corrected file by a commit of their own."""
+    return {
+        "get_mode": "doc",
+        "file_commits": [{"sha": "repair", "parent": "built", "message": "Fix a typo"}],
+        "files_at_commit": {"built": {path: text}, "repair": {path: changed}},
+    }
+
+
+def test_a_correction_goes_beside_what_somebody_has_committed_to_the_transcript(server, browser):
+    changed = SAMPLE_UK.replace("Другий", "Наступний")
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, _changed_by_hand(TRANSCRIPT_PATH, SAMPLE_UK, changed))
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Ще")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [changed.replace(PARA0, PARA0 + " Ще")]
+    ctx.close()
+
+
+def test_a_correction_goes_beside_what_somebody_has_committed_to_the_subtitles(server, browser):
+    changed = SAMPLE_UK_SRT.replace(BLOCK1, "Наступний субтитр").replace("00:00:10,000", "00:00:09,000")
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, _changed_by_hand(VIDEO_SRT_PATH, SAMPLE_UK_SRT, changed))
+    _open_preview_in_edit_mode(pg, server)
+    _edit_preview_block_at(pg, 2, " Ще")
+    _wait_chip_synced(pg)
+    assert _committed_srts(calls) == [changed.replace(BLOCK0, BLOCK0 + " Ще") + "\n"]
+    ctx.close()
+
+
+def test_what_an_older_bug_left_among_the_edits_never_reaches_the_file(server, browser):
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _seed_once(pg, {CANON_KEY: {"0": None, "1": "Другий, правка"}})
+    _open_preview_in_edit_mode(pg, server)
+    assert pg.evaluate("() => editSync.makeFile()") == SAMPLE_UK_SRT.replace(BLOCK1, "Другий, правка") + "\n"
+    ctx.close()
+
+
+def test_a_view_left_before_it_was_read_sends_nothing(server, browser):
+    """Its corrected file cannot be made, and the state would go out alone."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _seed_once(pg, {REVIEW_KEY: review_entry({"0": "Перший абзац, правка."})})
+    _hold(pg, "**/transcript_uk.txt")
+    pg.goto(f"{server}{SPA_URL}#/review/{TALK_ID}")
+    pg.wait_for_function("() => editSync && editSync.isToSend()")
+    pg.evaluate("() => { window._left = editSync; location.hash = '#/'; }")
+    pg.wait_for_function("() => !editSync")
+    assert pg.evaluate("Object.keys(editSyncs)") == []
+    pg.evaluate("() => _left.flush()")
+    assert calls == []
+    ctx.close()
+
+
+def test_signing_out_ends_the_sync_of_a_view_left_before(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    find_github = _leave_a_correction_unsent(pg, server)
+    assert pg.evaluate("Object.values(editSyncs).includes(_left)")
+    pg.evaluate("clearAuth(); updateAuthUI();")
+    find_github()
+    assert pg.evaluate("Object.keys(editSyncs)") == []
+    pg.evaluate("() => _left.flush()")
+    assert calls == []
+    ctx.close()
+
+
+def test_an_answer_that_comes_after_its_view_was_left_breaks_nothing(server, browser):
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _seed_once(pg, {SYNC_BASE_KEY: _finalized_base({}, SYNC_BRANCH)})
+    broken = []
+    pg.on("pageerror", lambda error: broken.append(str(error)))
+    release = _hold(pg, f"**/contents/{STATE_PATH}*")
+    with pg.expect_request(f"**/contents/{STATE_PATH}*"):
+        _open_review(pg, server)
+    pg.evaluate("() => { window._left = editSync; location.hash = '#/'; }")
+    pg.wait_for_function("() => !editSync")
+    release()
+    pg.wait_for_function("() => _left.getInfo().status === 'ready'")
+    assert broken == []
+    ctx.close()
+
+
+def test_the_sync_of_a_view_left_does_not_show_in_the_next(server, browser):
+    calls = []
+    from_elsewhere = {REVIEW_KEY: review_entry({"1": "Другий абзац, звідти."})}
+    ctx, pg = _page(
+        browser,
+        calls,
+        REVIEW_STATUS_UNASSIGNED,
+        {"get_mode": "404", "put_conflict_once": True, "conflict_entries": from_elsewhere},
+    )
+    _open_review(pg, server)
+    release = _hold(pg, "**/git/refs")
+    _type(pg, REVIEW_CELL, " Ще")
+    with pg.expect_request("**/git/refs"):
+        pg.evaluate(f"SPA.switchReviewMode('srt', '{VIDEO_SLUG}')")
+    expect(pg.locator(REVIEW_CELL).first).to_have_text(BLOCK0)
+    pg.evaluate("(cell) => { document.querySelector(cell).id = 'drawn-once'; }", REVIEW_CELL)
+    expect(pg.locator("#sync-chip")).to_be_hidden()
+    with pg.expect_response(_opens_the_pr):
+        release()
+    pg.wait_for_function("() => Object.keys(editSyncs).length === 1")
+    assert "Другий абзац, звідти." in _committed(calls, TRANSCRIPT_PATH)[-1]
+    # What came from elsewhere is drawn in the next frame, and all these answers can fit into one.
+    pg.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))")
+    expect(pg.locator("#sync-chip")).to_be_hidden()
+    expect(pg.locator("#drawn-once")).to_have_count(1)
+    ctx.close()
+
+
+def test_a_pr_submitted_as_its_view_is_left_holds_the_last_correction(server, browser):
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Раз")
+    _wait_chip_synced(pg)
+    _type(pg, REVIEW_CELL, " Ще")
+    with pg.expect_response("**/graphql"):
+        _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+        pg.evaluate("location.hash = '#/'")
+    assert _committed(calls, TRANSCRIPT_PATH)[-1] == SAMPLE_UK.replace(PARA0, PARA0 + " Раз Ще")
+    ctx.close()
+
+
+def test_a_correction_typed_once_a_submission_has_begun_goes_out_after_it(server, browser):
+    """Sent into the middle of one, it would leave its state file on a PR marked ready."""
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    pg.clock.install()
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Раз")
+    _wait_chip_synced(pg)
+    release = _hold(pg, "**/graphql")
+    with pg.expect_request("**/graphql"):
+        _click_dropdown_item(pg, FINALIZE_LABEL_RE)
+    _type(pg, REVIEW_CELL, " Ще")
+    pg.evaluate("() => { window._left = editSync; location.hash = '#/'; }")
+    pg.wait_for_function("() => !editSync")
+    # A push begun on leaving would have read the PR as a draft by the time this is answered.
+    pg.evaluate("() => _left.pull(true)")
+    release()
+    pg.wait_for_function("() => _left.getInfo().prDraft === false")
+    with pg.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith(TRANSCRIPT_PATH)):
+        pg.clock.run_for(15_000)
+    submitted = next(i for i, call in enumerate(calls) if "markPullRequestReadyForReview" in str(call["body"]))
+    assert len(_review_sync_puts(calls[:submitted])) == 1
+    assert "convertPullRequestToDraft" in str(calls[submitted + 1]["body"])
+    assert _committed(calls[submitted:], TRANSCRIPT_PATH) == [SAMPLE_UK.replace(PARA0, PARA0 + " Раз Ще")]
     ctx.close()

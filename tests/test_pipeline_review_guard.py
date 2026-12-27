@@ -18,7 +18,9 @@ from pathlib import Path
 
 import yaml
 
-WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+TEMPLATES = ROOT / "templates"
 
 
 def _review_job_steps() -> list[dict]:
@@ -60,9 +62,7 @@ def test_review_outputs_are_verified_after_review_step() -> None:
 
 
 def test_review_prompt_makes_report_the_final_action() -> None:
-    steps = _review_job_steps()
-    review = _review_job_steps()[_step_index(steps, "Review translation (2+1)")]
-    prompt = review["with"]["prompt"]
+    prompt = (TEMPLATES / "review_prompt.md").read_text(encoding="utf-8")
     assert "final action" in prompt.lower(), (
         "prompt must instruct the agent to save the report as its FINAL action, "
         "so a fresh report implies the correction pass completed"

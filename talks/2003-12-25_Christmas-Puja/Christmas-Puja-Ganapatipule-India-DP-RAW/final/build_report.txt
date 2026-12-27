@@ -1,0 +1,10 @@
+Build complete: 105 blocks
+  Time range: 00:00:00,060 → 00:20:02,735
+  CPS: avg=8.1, median=7.4, max=20.0
+  CPS > 15.0: 2
+  CPS > 20.0: 0
+  CPL > 84: 0
+  Duration < 1200ms: 0
+  Duration > 21000ms: 0
+  Gaps < 80ms: 0
+  Overlaps: 0

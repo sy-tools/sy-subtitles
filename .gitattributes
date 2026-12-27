@@ -8,6 +8,7 @@
 *.jpg binary
 *.mp4 binary
 *.ttf binary
+*.dawg binary
 
 # Fixtures are captured raw input (amruta page dumps, pipeline snapshots) and
 # may deliberately carry CRLF or other oddities; never renormalize them. The

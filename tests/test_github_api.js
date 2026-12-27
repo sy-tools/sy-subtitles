@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { authHeaders, exchangeCode, getViewer, listIssueComments, passQa,
+const { authHeaders, exchangeCode, revokeToken, revokeUrlFor, getViewer, listIssueComments, passQa,
   withDeadline, GH_REQUEST_TIMEOUT_MS } = require('../site/js/github_api');
 
 // Statuses the Fetch spec forbids a body on; Response throws otherwise.
@@ -34,6 +34,11 @@ describe('exchangeCode', () => {
     assert.strictEqual(capture.init.method, 'POST');
     assert.deepStrictEqual(JSON.parse(capture.init.body), { code: 'c1' });
   });
+  it('sends the PKCE verifier with the code when there is one', async () => {
+    const capture = {};
+    await exchangeCode('https://w.example/exchange', 'c1', fetchDouble(200, { token: 'gho_t' }, capture), 'v'.repeat(43));
+    assert.deepStrictEqual(JSON.parse(capture.init.body), { code: 'c1', code_verifier: 'v'.repeat(43) });
+  });
   it('rejects with Error{status} on an {error} payload', async () => {
     await assert.rejects(
       exchangeCode('https://w.example/exchange', 'c1', fetchDouble(502, { error: 'bad_verification_code' })),
@@ -41,6 +46,24 @@ describe('exchangeCode', () => {
   });
   it('rejects on a 200 without token (malformed worker reply)', async () => {
     await assert.rejects(exchangeCode('https://w.example/exchange', 'c1', fetchDouble(200, {})));
+  });
+});
+
+describe('revokeToken', () => {
+  it('POSTs {token} to the Worker and resolves on 204', async () => {
+    const capture = {};
+    await revokeToken('https://w.example/revoke', 'ghu_t', fetchDouble(204, null, capture));
+    assert.strictEqual(capture.url, 'https://w.example/revoke');
+    assert.strictEqual(capture.init.method, 'POST');
+    assert.deepStrictEqual(JSON.parse(capture.init.body), { token: 'ghu_t' });
+  });
+  it('rejects with Error{status} when the Worker could not revoke', async () => {
+    await assert.rejects(revokeToken('https://w.example/revoke', 'ghu_t', fetchDouble(502, { error: 'x' })),
+      (e) => e.status === 502);
+  });
+  it('finds the revoke endpoint beside the exchange one', () => {
+    assert.strictEqual(revokeUrlFor('https://w.example/exchange'), 'https://w.example/revoke');
+    assert.strictEqual(revokeUrlFor('http://localhost:8787/exchange'), 'http://localhost:8787/revoke');
   });
 });
 
@@ -160,8 +183,8 @@ describe('backToQa', () => {
 // ---------------------------------------------------------------------------
 const {
   utf8ToBase64, makeBranchName, createIssue, addAssignees, issueHasAssignee,
-  getBranchHeadSha, createRef, getFileSha, putFile, createPull, submitFilesPr,
-  isIntegrationAccessError,
+  getBranchHeadSha, getFileVersions, getFileCommits, createRef, getFileSha, putFile, createPull, submitFilesPr,
+  isIntegrationAccessError, enablePullAutoMerge, updatePullBody,
 } = require('../site/js/github_api');
 
 describe('isIntegrationAccessError', () => {
@@ -275,6 +298,15 @@ describe('branch + contents + pull primitives', () => {
     await getBranchHeadSha(API, 'gho_x', 'sync/u/t', f);
     assert.strictEqual(seenInit.cache, 'no-store');
   });
+  it('getBranchHeadSha encodes each segment of the branch, keeping its slashes', async () => {
+    let asked = null;
+    const f = async (url) => {
+      asked = url;
+      return new Response(JSON.stringify({ object: { sha: 'abc123' } }), { status: 200 });
+    };
+    await getBranchHeadSha(API, 'gho_x', 'feat/a b?c', f);
+    assert.strictEqual(asked, API + '/git/ref/heads/feat/a%20b%3Fc');
+  });
   it('createRef POSTs refs/heads/<name> with the sha', async () => {
     const calls = [];
     const f = routerFetch([{ method: 'POST', match: '/git/refs', status: 201,
@@ -289,6 +321,56 @@ describe('branch + contents + pull primitives', () => {
     ], []);
     assert.strictEqual(await getFileSha(API, 'gho_x', 'talks/a.txt', 'main', f), 'blob1');
     assert.strictEqual(await getFileSha(API, 'gho_x', 'none.txt', 'main', f), null);
+  });
+  it('getFileVersions gives what a file held after each of its newest commits, past the HTTP cache', async () => {
+    const seen = [];
+    const f = async (url, init) => {
+      seen.push([url, init.cache]);
+      if (/commits/.test(url)) return new Response(JSON.stringify([{ sha: 'gone' }, { sha: 'before' }]));
+      return /gone/.test(url) ? new Response('{"message":"Not Found"}', { status: 404 })
+        : new Response(JSON.stringify({ content: Buffer.from('Привіт').toString('base64'), sha: 'blob1' }));
+    };
+    assert.deepStrictEqual(await getFileVersions(API, 'gho_x', 'a/b c.json', 'sync/u/t', 2, f), [null, { content: 'Привіт', sha: 'blob1' }]);
+    assert.deepStrictEqual(seen, [[API + '/commits?sha=sync%2Fu%2Ft&path=a%2Fb%20c.json&per_page=2', 'no-store'],
+      [API + '/contents/a/b%20c.json?ref=gone', 'no-store'], [API + '/contents/a/b%20c.json?ref=before', 'no-store']]);
+  });
+  it('getFileVersions gives none for a file never held, and for a branch that is gone', async () => {
+    const of = (status, body) => getFileVersions(API, 'gho_x', 'a.json', 'b', 2, async () => new Response(body, { status }));
+    assert.deepStrictEqual([await of(200, '[]'), await of(404, '{}')], [[], []]);
+    await assert.rejects(of(502, '{}'), /502/);
+  });
+  it('getFileCommits gives every commit that has changed a file, the newest first, past the HTTP cache', async () => {
+    const commit = (n) => ({ sha: 'c' + n, commit: { message: 'Repair ' + n + '\n\nWhy.' }, parents: n ? [{ sha: 'c' + (n - 1) }, { sha: 'main' }] : [] });
+    const all = Array.from({ length: 101 }, (_, i) => commit(100 - i)), seen = [];
+    const f = async (url, init) => {
+      seen.push([url, init.cache]);
+      return new Response(JSON.stringify(/page=1$/.test(url) ? all.slice(0, 100) : all.slice(100)));
+    };
+    const commits = await getFileCommits(API, 'gho_x', 'a/b c.srt', 'sync/u/t', f);
+    assert.deepStrictEqual([commits.length, commits[0], commits[100]],
+      [101, { sha: 'c100', parent: 'c99', message: 'Repair 100\n\nWhy.' }, { sha: 'c0', parent: null, message: 'Repair 0\n\nWhy.' }]);
+    const url = API + '/commits?sha=sync%2Fu%2Ft&path=a%2Fb%20c.srt&per_page=100&page=';
+    assert.deepStrictEqual(seen, [[url + 1, 'no-store'], [url + 2, 'no-store']]);
+  });
+  it('getFileCommits gives none for a branch that is gone, and refuses to guess otherwise', async () => {
+    const of = (status) => getFileCommits(API, 'gho_x', 'a.srt', 'b', async () => new Response('{}', { status }));
+    assert.deepStrictEqual(await of(404), []);
+    await assert.rejects(of(502), /502/);
+  });
+  it('putFile tells a file made anew from a new version of one that was there', async () => {
+    const put = async (status) => (await putFile(API, 'gho_x', { path: 'a', branch: 'b', message: 'm', content: 'x', sha: 'old' },
+      async () => new Response('{"content":{"sha":"new"}}', { status })));
+    assert.deepStrictEqual([await put(201), await put(200)],
+      [{ isNew: true, content: { sha: 'new' } }, { isNew: false, content: { sha: 'new' } }]);
+  });
+  it('getFileSha bypasses the HTTP cache: a write is refused over the version before the newest', async () => {
+    let seenInit = null;
+    const f = async (url, init) => {
+      seenInit = init;
+      return new Response(JSON.stringify({ sha: 'blob1' }), { status: 200 });
+    };
+    await getFileSha(API, 'gho_x', 'talks/a.txt', 'main', f);
+    assert.strictEqual(seenInit.cache, 'no-store');
   });
   it('putFile PUTs base64 content to the branch, sha only when updating', async () => {
     const calls = [];
@@ -501,7 +583,7 @@ describe('getFileContent', () => {
       payload: { content: utf8ToBase64('{"a":"Привіт"}') + '\n', sha: 'blob9' } }], calls);
     const res = await getFileContent(API, 'gho_x', '.review-sync/t.json', 'sync/u/t', f);
     assert.deepStrictEqual(res, { content: '{"a":"Привіт"}', sha: 'blob9' });
-    assert.strictEqual(calls[0].url, API + '/contents/.review-sync/t.json?ref=sync/u/t');
+    assert.strictEqual(calls[0].url, API + '/contents/.review-sync/t.json?ref=sync%2Fu%2Ft');
   });
   it('resolves null on 404 (no sync yet)', async () => {
     const f = routerFetch([{ method: 'GET', match: '/contents/', status: 404,
@@ -609,6 +691,53 @@ describe('deleteFile', () => {
   });
 });
 
+describe('contents paths', () => {
+  const okFetch = (calls) => async (url, init) => {
+    calls.push({ method: (init && init.method) || 'GET', url });
+    return new Response(JSON.stringify({ sha: 's', content: '' }), { status: 200 });
+  };
+  const everyCall = (path, ref, f) => [
+    getFileSha(API, 'gho_x', path, ref, f),
+    getFileContent(API, 'gho_x', path, ref, f),
+    putFile(API, 'gho_x', { path, branch: 'b', message: 'm', content: 'x' }, f),
+    deleteFile(API, 'gho_x', { path, branch: 'b', message: 'm', sha: 's' }, f),
+  ];
+
+  it('leaves the paths the repo really has as they are', async () => {
+    const calls = [];
+    const path = 'talks/_SAHAJ_TIMES_PODCAST_S.3_E.15/Talk-1/final/uk.srt';
+    await Promise.all(everyCall(path, 'main', okFetch(calls)));
+    calls.forEach((c) => assert.strictEqual(c.url.split('?')[0], API + '/contents/' + path));
+  });
+
+  it('encodes each segment, so a space, Cyrillic or "?" stays inside its file name', async () => {
+    const calls = [];
+    await Promise.all(everyCall('talks/t/for Amruta/Привіт?x=1#y.txt', 'main', okFetch(calls)));
+    calls.forEach((c) => assert.strictEqual(c.url.split('?ref=')[0],
+      API + '/contents/talks/t/for%20Amruta/%D0%9F%D1%80%D0%B8%D0%B2%D1%96%D1%82%3Fx%3D1%23y.txt'));
+  });
+
+  it('encodes the ref, so it cannot add a query parameter', async () => {
+    const calls = [];
+    await getFileSha(API, 'gho_x', 'a.txt', 'x&per_page=1', okFetch(calls));
+    await getFileContent(API, 'gho_x', 'a.txt', 'x&per_page=1', okFetch(calls));
+    calls.forEach((c) => assert.strictEqual(c.url, API + '/contents/a.txt?ref=x%26per_page%3D1'));
+  });
+
+  it('refuses a dot segment instead of sending it, so the request cannot climb out of /contents/', async () => {
+    for (const path of [
+      'talks/t/transcript_uk/../../pulls/1/merge?x=.txt',
+      'talks/t/./transcript_uk.txt',
+      '../pulls/1/merge',
+    ]) {
+      const calls = [];
+      const results = await Promise.allSettled(everyCall(path, 'main', okFetch(calls)));
+      results.forEach((r) => assert.strictEqual(r.status, 'rejected', path));
+      assert.deepStrictEqual(calls, [], path);
+    }
+  });
+});
+
 describe('keepalive passthrough', () => {
   it('putFile with keepalive:true sets keepalive on the fetch init', async () => {
     let seenInit = null;
@@ -622,6 +751,39 @@ describe('keepalive passthrough', () => {
     const f = async (url, init) => { seenInit = init; return new Response('{}', { status: 201 }); };
     await putFile(API, 'gho_x', { path: 'x.json', branch: 'b', message: 'm', content: 'x' }, f);
     assert.ok(!('keepalive' in seenInit));
+  });
+  it('is dropped for a body over 64 KiB, which a browser would refuse to send with it', async () => {
+    const seen = [];
+    const f = async (url, init) => { seen.push(init); return new Response('{}', { status: 201 }); };
+    const put = (message) => putFile(API, 'gho_x',
+      { path: 'x.srt', branch: 'b', message, content: 'x', keepalive: true }, f);
+    await put('');
+    const room = 64 * 1024 - seen[0].body.length;
+    await put('m'.repeat(room));
+    await put('m'.repeat(room + 1));
+    await put('і'.repeat(room - 1)); // two bytes a letter
+    assert.deepStrictEqual(seen.map((init) => !!init.keepalive), [true, true, false, false]);
+  });
+});
+
+describe('updatePullBody', () => {
+  it('PATCHes the PR with its new body', async () => {
+    const calls = [];
+    const f = routerFetch([{ method: 'PATCH', match: '/pulls/9', payload: { number: 9 } }], calls);
+    await updatePullBody(API, 'gho_x', 9, 'new body', f);
+    assert.strictEqual(calls[0].url, API + '/pulls/9');
+    assert.deepStrictEqual(calls[0].body, { body: 'new body' });
+  });
+});
+
+describe('enablePullAutoMerge', () => {
+  it('asks GraphQL to merge the PR once its required checks pass', async () => {
+    const calls = [];
+    const f = routerFetch([{ method: 'POST', match: '/graphql',
+      payload: { data: { enablePullRequestAutoMerge: { pullRequest: { autoMergeRequest: { mergeMethod: 'SQUASH' } } } } } }], calls);
+    await enablePullAutoMerge('gho_x', 'PR_node', 'SQUASH', f);
+    assert.match(calls[0].body.query, /enablePullRequestAutoMerge/);
+    assert.deepStrictEqual(calls[0].body.variables, { id: 'PR_node', method: 'SQUASH' });
   });
 });
 
@@ -663,6 +825,23 @@ describe('submitFilesPr', () => {
     assert.strictEqual(calls[3].body.sha, 'old1');
     assert.ok(!('sha' in calls[5].body));
   });
+  it('refuses before making a branch when a file moved on since it was read', async () => {
+    const calls = [];
+    const f = routerFetch(Object.values(routes()), calls);
+    await assert.rejects(submitFilesPr(API, 'gho_x', {
+      branch: 'review/b', base: 'main', files: [{ path: 'talks/t/transcript_uk.txt', content: 'x', baseSha: 'read-earlier' }],
+      commitMessage: 'edit', prTitle: 'T', prBody: 'B',
+    }, f), (e) => e.code === 'stale_base' && !e.branch);
+    assert.ok(!calls.some((c) => c.method === 'POST'));
+  });
+  it('goes ahead when a file is still the one that was read', async () => {
+    const f = routerFetch(Object.values(routes()), []);
+    const res = await submitFilesPr(API, 'gho_x', {
+      branch: 'review/b', base: 'main', files: [{ path: 'talks/t/transcript_uk.txt', content: 'x', baseSha: 'old1' }],
+      commitMessage: 'edit', prTitle: 'T', prBody: 'B',
+    }, f);
+    assert.strictEqual(res.number, 5);
+  });
   it('a failure after the branch exists rejects with .branch for the UI link', async () => {
     const f = routerFetch(Object.values(routes({
       put: { method: 'PUT', match: '/contents/', status: 409, payload: { message: 'Conflict' } },
@@ -680,6 +859,38 @@ describe('submitFilesPr', () => {
       branch: 'review/b', base: 'main', files: FILES,
       commitMessage: 'edit', prTitle: 'T', prBody: 'B',
     }, f), (e) => e.status === 401 && !e.branch);
+  });
+  it('turns auto-merge on when asked and says so', async () => {
+    const calls = [];
+    const f = routerFetch(Object.values(routes({
+      pull: { method: 'POST', match: '/pulls', status: 201,
+        payload: { number: 5, html_url: 'https://github.com/x/pull/5', node_id: 'PR_5' } },
+      gql: { method: 'POST', match: '/graphql', payload: { data: {} } },
+    })), calls);
+    const res = await submitFilesPr(API, 'gho_x', {
+      branch: 'add-talk/b', base: 'main', files: FILES,
+      commitMessage: 'add', prTitle: 'T', prBody: 'B', autoMerge: 'SQUASH',
+    }, f);
+    assert.strictEqual(res.autoMerge, true);
+    const last = calls[calls.length - 1];
+    assert.match(last.url, /graphql$/);
+    assert.deepStrictEqual(last.body.variables, { id: 'PR_5', method: 'SQUASH' });
+  });
+  it('an auto-merge GitHub refuses still resolves with the PR, marked off', async () => {
+    // The PR exists either way; someone with merge rights can still merge it.
+    const f = routerFetch(Object.values(routes({
+      pull: { method: 'POST', match: '/pulls', status: 201,
+        payload: { number: 5, html_url: 'https://github.com/x/pull/5', node_id: 'PR_5' } },
+      gql: { method: 'POST', match: '/graphql',
+        payload: { errors: [{ message: 'Viewer does not have permission' }] } },
+    })), []);
+    const res = await submitFilesPr(API, 'gho_x', {
+      branch: 'add-talk/b', base: 'main', files: FILES,
+      commitMessage: 'add', prTitle: 'T', prBody: 'B', autoMerge: 'SQUASH',
+    }, f);
+    assert.strictEqual(res.number, 5);
+    assert.strictEqual(res.autoMerge, false);
+    assert.match(res.autoMergeError, /permission/);
   });
   it('announces each phase through onStep BEFORE its requests go out', async () => {
     // The busy button reads its label off these steps, so the name must land
@@ -1187,7 +1398,7 @@ describe('freshFetch — a read that guards a create must not come from the HTTP
     assert.strictEqual(init.cache, undefined, 'the caller init is not mutated');
   });
   it('the review-claim issue list goes through freshFetch', () => {
-    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'site', 'index.html'), 'utf8');
+    const html = require('./spa_sources').pageWithOwnCode();
     assert.match(html, /listIssuesByLabel\(API, token, REVIEW_ISSUE_LABEL, freshFetch\(f\)\)/);
   });
 });

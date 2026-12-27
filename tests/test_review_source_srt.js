@@ -9,11 +9,12 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { sourcesMentioning } = require('./spa_sources');
+const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
 
 const {
   REVIEW_TARGET_LANG,
   reviewSourceSrtLangs,
+  hasReviewSourceSrt,
   resolveReviewSourceSrt,
 } = require('../site/js/review_source_srt.js');
 
@@ -117,6 +118,15 @@ test('nothing known falls back to English, as before', () => {
   assert.deepEqual(reviewSourceSrtLangs({}, 'V'), ['en']);
 });
 
+test('a file is there to fetch only where one is known, in either place', () => {
+  assert.equal(hasReviewSourceSrt(talk(['uk'], ['en']), 'V', 'en'), true);
+  assert.equal(hasReviewSourceSrt(talk(['en', 'uk'], null), 'V', 'en'), true);
+  assert.equal(hasReviewSourceSrt(talk(['uk'], ['en']), 'V', 'hi'), false);
+  assert.equal(hasReviewSourceSrt(talk(['uk'], null), 'V', 'en'), false, 'though the list falls back to English');
+  assert.equal(hasReviewSourceSrt(talk(['uk'], null), 'V', 'uk'), false, 'the translation is no source');
+  assert.equal(hasReviewSourceSrt(null, 'V', 'en'), false);
+});
+
 test('the manifest arrays are not handed out (the dropdown sorts what it is given in place)', () => {
   const t = talk(['uk', 'en'], ['hi', 'en']);
   reviewSourceSrtLangs(t, 'V').push('zz');
@@ -125,7 +135,7 @@ test('the manifest arrays are not handed out (the dropdown sorts what it is give
 });
 
 
-const INDEX = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
+const INDEX = pageWithOwnCode();
 
 test('index.html loads the module and no longer hard-codes source/ for the left column', () => {
   assert.ok(INDEX.includes('<script src="js/review_source_srt.js"></script>'));
@@ -134,7 +144,7 @@ test('index.html loads the module and no longer hard-codes source/ for the left 
   assert.deepStrictEqual(sourcesMentioning(/_srcSrtLangs\[(reviewState\.)?videoSlug\]/), [],
     'the left language list must come from reviewSourceSrtLangs');
   assert.equal((INDEX.match(/resolveReviewSourceSrt\(/g) || []).length, 3,
-    'the initial load, the language switch and the column header all resolve the file');
+    'the column itself, its header and the words being said all resolve the file');
   assert.deepStrictEqual(sourcesMentioning("' (source) "), [],
     'the left header must name the folder resolveReviewSourceSrt picked, not a literal');
   assert.equal((INDEX.match(/reviewSourceSrtLangs\(/g) || []).length, 2,

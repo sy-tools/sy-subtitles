@@ -1,12 +1,102 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const { findUnknownWords, isKnownWith } = require('../site/js/typo_hints');
+const { openDictionary } = require('../site/js/typo_dictionary');
+const { buildDictionary } = require('../tools/build_typo_dictionary');
 
 // The real composition, over a wordlist standing in for the shipped one and a
 // dictionary that knows nothing. Built this way rather than as a bare set so
 // these tests exercise the same path the browser does — the words below are
 // judged exactly as the worker would judge them.
 const knows = (...words) => isKnownWith(new Set(words), () => false);
+
+describe('the worker', () => {
+  const WORDS = '../dict/words_uk.txt';
+  const PAGE = () => new Response('<!doctype html>Sign in', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+  // Run over what a browser gives it. `disk` is what it keeps from one start to
+  // the next, null where the browser keeps nothing.
+  async function start(disk, answers) {
+    const asked = {};
+    const open = async (name) => {
+      const files = disk.get(name) || disk.set(name, new Map()).get(name);
+      return {
+        match: async (url) => files.get(url) && files.get(url).clone(),
+        put: async (url, answer) => { files.set(url, answer); },
+      };
+    };
+    const said = await new Promise((resolve) => {
+      vm.runInNewContext(fs.readFileSync('site/js/typo_worker.js', 'utf8'), {
+        self: { postMessage: (message) => resolve({ ...message }) },
+        importScripts() {},
+        ...(disk && { caches: { open, delete: async (name) => disk.delete(name) } }),
+        fetch(url, init) {
+          const name = url.split('?')[0];
+          asked[name] = init && init.cache;
+          return Promise.resolve(answers[name]());
+        },
+        Response, Promise, Set, openDictionary, isKnownWith, findUnknownWords,
+      });
+    });
+    // What it keeps, it keeps after saying it is ready.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { asked: Object.keys(asked).sort(), said, cacheOf: asked };
+  }
+
+  const DICTIONARY = '../dict/uk_UA.dawg';
+  const dictionary = () => new Response(buildDictionary(['мова']));
+  const good = { [DICTIONARY]: dictionary, [WORDS]: () => new Response('ґрантхі\n') };
+  const keptIn = (disk) => [...disk.values()].flatMap((files) => [...files.keys()]);
+
+  it('fetches the dictionary once, and the wordlist of every deploy', async () => {
+    const disk = new Map();
+    const first = await start(disk, good);
+    const second = await start(disk, good);
+
+    assert.deepStrictEqual([first.said, second.said], [{ ready: true }, { ready: true }]);
+    assert.deepStrictEqual([first.asked, second.asked], [[DICTIONARY, WORDS], [WORDS]]);
+    assert.strictEqual(second.cacheOf[WORDS], 'no-cache', 'not a copy the browser holds from the last one');
+  });
+
+  it('drops the dictionary it kept once another is asked for', async () => {
+    const disk = new Map([['sy-typo-dictionary', new Map([[DICTIONARY + '?v=of-another', dictionary()]])]]);
+    const { asked, said } = await start(disk, good);
+
+    assert.deepStrictEqual([said, asked], [{ ready: true }, [DICTIONARY, WORDS]]);
+    assert.strictEqual(keptIn(disk).length, 1);
+    assert.doesNotMatch(keptIn(disk)[0], /of-another/);
+  });
+
+  it('starts where the browser keeps nothing, and where what it kept is no dictionary', async () => {
+    assert.deepStrictEqual((await start(null, good)).said, { ready: true });
+
+    const disk = new Map();
+    await start(disk, good);
+    for (const files of disk.values()) for (const url of files.keys()) files.set(url, new Response('of a format before'));
+    const { asked, said } = await start(disk, good);
+
+    assert.deepStrictEqual([said, asked], [{ ready: true }, [DICTIONARY, WORDS]]);
+  });
+
+  it('keeps nothing but a dictionary', async () => {
+    const disk = new Map();
+    const { said, cacheOf } = await start(disk, { ...good, [DICTIONARY]: PAGE });
+
+    assert.match(said.failed, /dawg|not a dictionary/);
+    assert.deepStrictEqual(keptIn(disk), []);
+    assert.strictEqual(cacheOf[DICTIONARY], 'no-cache', 'the browser may hold that page, and would give it again');
+  });
+
+  it('gives up over a page that answers for the wordlist', async () => {
+    // Read as a list it knows nothing, and the project's own words are
+    // underlined all over the talk.
+    const { said } = await start(new Map(), { ...good, [WORDS]: PAGE });
+
+    assert.match(said.failed, /words_uk/);
+  });
+});
 
 describe('findUnknownWords', () => {
   it('reports the span of a word the oracle does not know', () => {
@@ -123,7 +213,7 @@ describe('findUnknownWords', () => {
 
   it('says nothing about a single letter', () => {
     // `Ч. П. Шрівастава` — initials, and the only thing the whole corpus still
-    // tripped on. A lone letter is never a correction anyone can act on, and
+    // tripped on. A lone Cyrillic letter is never a correction anyone can act on, and
     // the real one-letter Ukrainian words (я, у, в, і, з) are in the dictionary
     // anyway, so there is nothing to lose by staying quiet.
     assert.deepStrictEqual(findUnknownWords('пані Ч. П. Шрівастава', knows('пані', 'шрівастава')), []);
@@ -156,12 +246,80 @@ describe('findUnknownWords', () => {
   });
 });
 
+// A Latin letter standing as a word --------------------------------------------
+//
+// `дочки, a також` with a Latin a: not a mixed-script word, since the whole
+// word is one letter, and exactly as invisible. But the talks also carry lone
+// Latin letters that are meant — a formula, an axis, a grade, initials — so the
+// letter alone decides nothing. What decides is whether it stands where a
+// Ukrainian one-letter word stands.
+describe('findUnknownWords — a Latin letter where a one-letter word belongs', () => {
+  const knowsEverything = () => true;
+  const flagged = (text) => findUnknownWords(text, knowsEverything).map((h) => h.word);
+
+  it('reports the letter, and the word that was meant', () => {
+    const text = 'взаємини дочки, a також материнські';
+
+    assert.deepStrictEqual(findUnknownWords(text, knowsEverything), [
+      { start: 16, end: 17, word: 'a', lone: true, latin: [{ char: 'a', at: 0, cyrillic: 'а' }] },
+    ]);
+  });
+
+  const SLIPS = [
+    { why: 'a subtitle block may begin mid-sentence', text: 'a потім ви кажете: «Нехай»', word: 'a', meant: 'а' },
+    { why: 'the conjunction і', text: 'Шива i Шакті', word: 'i', meant: 'і' },
+    { why: 'the preposition о', text: 'прийшли o п’ятій годині', word: 'o', meant: 'о' },
+    { why: 'a capital opening a sentence', text: 'не можете бути чистим. A чистота – це', word: 'A', meant: 'А' },
+    { why: 'a capital opening a block', text: 'I тоді ви побачите', word: 'I', meant: 'І' },
+    { why: 'a capital opening direct speech', text: 'є звичка: «O, я куплю будинок»', word: 'O', meant: 'О' },
+    { why: 'a sentence after a quoted question', text: '«Що це?» A потім він пішов', word: 'A', meant: 'А' },
+    { why: 'the preposition У, whose lowercase twin names an axis', text: 'Так. Y нас є', word: 'Y', meant: 'У' },
+    { why: 'the preposition В, whose lowercase has no Latin twin', text: 'B Індії кажуть', word: 'B', meant: 'В' },
+    { why: 'the next word may open a quotation', text: 'сказав, a «Нехай» додав', word: 'a', meant: 'а' },
+  ];
+  for (const c of SLIPS) {
+    it(`flags ${c.word} in "${c.text}" — ${c.why}`, () => {
+      const hits = findUnknownWords(c.text, knowsEverything);
+
+      assert.deepStrictEqual(hits.map((h) => [h.word, h.latin[0].cyrillic]), [[c.word, c.meant]]);
+    });
+  }
+
+  const MEANT = [
+    { why: 'an axis is named with y in the very place a word takes', text: 'вздовж осі y всередину піраміди' },
+    { why: 'formula letters are not the twin of any word', text: 'діаметр D кола й довжина кола C дорівнюють' },
+    { why: 'a multiplication sign', text: 'тобто 50 x 10 x 4 мільйонів миль' },
+    { why: 'a capital inside a sentence is a label, never a word', text: 'вітамін A корисний, а група B рідкісна' },
+    { why: 'a Roman numeral after a name', text: 'король Карл I правив недовго' },
+    { why: 'a grade in quotes', text: 'щонайменше чотири «A» й одну «B+»' },
+    { why: 'a list marker', text: 'Додаток (a)) їхав на мотоциклі' },
+    { why: 'a list marker opening a line', text: 'a) перший пункт' },
+    { why: 'a house number', text: '4A Кастлтаун Роуд, Лондон' },
+    { why: 'initials', text: 'є й «магістри божевілля» (M.A.D.), то нехай' },
+    { why: 'spaced initials', text: 'A. I. Іваненко сказав' },
+    { why: 'an English phrase keeps its article', text: 'казку «Once upon a time» читали' },
+    { why: 'and its pronoun', text: 'Вона сказала: «I am the Spirit»' },
+    { why: 'a placeholder before a full stop', text: 'сповідує релігію Y. Він' },
+    { why: 'a letter that is being talked about', text: 'літера a – перша в абетці' },
+  ];
+  for (const c of MEANT) {
+    it(`leaves "${c.text}" alone — ${c.why}`, () => {
+      assert.deepStrictEqual(flagged(c.text), []);
+    });
+  }
+
+  it('still says nothing about a Cyrillic letter standing alone', () => {
+    assert.deepStrictEqual(findUnknownWords('дочки, а також Ч. П. Шрівастава', () => false).map((h) => h.word), [
+      'дочки', 'також', 'Шрівастава',
+    ]);
+  });
+});
+
 // Twin parity ---------------------------------------------------------------
 //
 // tools/build_wordlist.py folds the shipped list; this module folds what the
 // user types before looking it up. Both read this fixture, so the two cannot
 // drift apart into a list keyed one way and queried another.
-const fs = require('fs');
 const path = require('path');
 const { normalizeWord } = require('../site/js/typo_hints');
 
@@ -184,16 +342,14 @@ describe('normalizeWord — twin of tools/build_wordlist.py', () => {
 // translated and belongs to the SPA's i18n table.
 describe('mixedScriptMessage', () => {
   const { mixedScriptMessage } = require('../site/js/typo_hints');
-  const PHRASES = {
-    title: 'Різні розкладки в одному слові',
-    instead: 'латинська «{lat}» замість «{cyr}»',
-    stray: 'латинська «{lat}»',
-  };
+  const { create: createI18n } = require('../site/js/i18n_msg');
+  const { I18N, PLURALS } = require('../site/js/i18n_strings');
+  const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true });
 
   it('names the letter and what belonged in its place', () => {
-    const msg = mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], PHRASES);
+    const msg = mixedScriptMessage([{ char: 'M', at: 0, cyrillic: 'М' }], i18n.t);
 
-    assert.equal(msg, 'Різні розкладки в одному слові: латинська «M» замість «М»');
+    assert.equal(msg.plainText(), 'Різні розкладки в одному слові: латинська «M» замість «М»');
   });
 
   it('lists every offending letter in the order they appear', () => {
@@ -202,16 +358,53 @@ describe('mixedScriptMessage', () => {
         { char: 'T', at: 0, cyrillic: 'Т' },
         { char: 'o', at: 1, cyrillic: 'о' },
       ],
-      PHRASES
+      i18n.t
     );
 
-    assert.equal(msg, 'Різні розкладки в одному слові: латинська «T» замість «Т», латинська «o» замість «о»');
+    assert.equal(msg.plainText(), 'Різні розкладки в одному слові: латинська «T» замість «Т», латинська «o» замість «о»');
   });
 
   it('does not invent a replacement for a letter that has none', () => {
-    const msg = mixedScriptMessage([{ char: 'q', at: 0, cyrillic: null }], PHRASES);
+    const msg = mixedScriptMessage([{ char: 'q', at: 0, cyrillic: null }], i18n.t);
 
-    assert.equal(msg, 'Різні розкладки в одному слові: латинська «q»');
+    assert.equal(msg.plainText(), 'Різні розкладки в одному слові: латинська «q»');
+  });
+
+  it('is one message, so the tip it is painted on follows a language switch', () => {
+    const latin = [{ char: 'T', at: 0, cyrillic: 'Т' }, { char: 'q', at: 1, cyrillic: null }, { char: 'o', at: 2, cyrillic: 'о' }];
+    const l = createI18n({ dict: I18N, plurals: PLURALS, lang: 'uk', strict: true });
+    const attrs = {};
+    const tip = { setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: (k) => { delete attrs[k]; }, textContent: '' };
+    mixedScriptMessage(latin, l.t).paint(tip);
+    assert.equal(tip.textContent,
+      'Різні розкладки в одному слові: латинська «T» замість «Т», латинська «q», латинська «o» замість «о»');
+    l.setLang('en');
+    const again = l.fromStamp(attrs['data-i18n'], attrs['data-i18n-args']);
+    assert.equal(again.plainText(),
+      'Two keyboard layouts in one word: Latin «T» where «Т» belongs, Latin «q», Latin «o» where «о» belongs');
+  });
+});
+
+describe('latinHintMessage', () => {
+  const { latinHintMessage, mixedScriptMessage } = require('../site/js/typo_hints');
+  const { create: createI18n } = require('../site/js/i18n_msg');
+  const { I18N, PLURALS } = require('../site/js/i18n_strings');
+  const i18n = (lang) => createI18n({ dict: I18N, plurals: PLURALS, lang: lang, strict: true });
+  const loneA = { word: 'a', lone: true, latin: [{ char: 'a', at: 0, cyrillic: 'а' }] };
+
+  it('does not call a one-letter word two layouts in one word', () => {
+    assert.equal(latinHintMessage(loneA, i18n('uk').t).plainText(), 'Латинська «a» замість українського слова «а»');
+  });
+
+  it('says the same in English', () => {
+    assert.equal(latinHintMessage(loneA, i18n('en').t).plainText(), 'Latin «a» where the Ukrainian word «а» belongs');
+  });
+
+  it('keeps the mixed-script sentence for a mixed-script word', () => {
+    const mixed = { word: 'Mати', latin: [{ char: 'M', at: 0, cyrillic: 'М' }] };
+    const t = i18n('uk').t;
+
+    assert.equal(latinHintMessage(mixed, t).plainText(), mixedScriptMessage(mixed.latin, t).plainText());
   });
 });
 
@@ -284,25 +477,22 @@ describe('isKnownWith', () => {
 
 // Against the real dictionary -------------------------------------------------
 //
-// Everything above judges words through a stand-in oracle, and the e2e serves a
-// six-word dictionary — which is exactly how a case bug once shipped that
-// underlined `Ісус`, `Христос`, `Крішна` and `Лакшмі`, 610 forms of this
-// material's own vocabulary. This asks the real dictionary and the real shipped
-// list, through the real composition. Its twin in tests/test_build_wordlist.py
-// puts the same table to the builder, so the two halves cannot drift apart.
+// Everything above judges words through a stand-in oracle — which is exactly
+// how a case bug once shipped that underlined `Ісус`, `Христос`, `Крішна` and
+// `Лакшмі`, 610 forms of this material's own vocabulary. This asks the real
+// dictionary and the real shipped list, through the real composition. Its twin
+// in tests/test_build_wordlist.py puts the same table to the builder, so the two
+// halves cannot drift apart.
 //
 // The table itself lives in tests/fixtures/typo_oracle_cases.json, read by both
 // twins — copied into each file, it could drift, which is the one thing this
 // pair exists to prevent.
-//
-// Loading 9 MB of hunspell costs a few seconds; it runs once for the file.
 describe('the real dictionary and the shipped list', () => {
-  const Typo = require('../site/js/vendor/typo.js');
   const dictDir = path.join(__dirname, '..', 'site', 'dict');
-  const read = (f) => fs.readFileSync(path.join(dictDir, f), 'utf8');
-  const dictionary = new Typo('uk_UA', read('uk_UA.aff'), read('uk_UA.dic'), {});
-  const shipped = new Set(read('words_uk.txt').split('\n').filter(Boolean));
-  const known = isKnownWith(shipped, (w) => dictionary.check(w));
+  const read = (f) => fs.readFileSync(path.join(dictDir, f));
+  const { spells } = openDictionary(new Uint8Array(read('uk_UA.dawg')).buffer);
+  const shipped = new Set(read('words_uk.txt').toString('utf8').split('\n').filter(Boolean));
+  const known = isKnownWith(shipped, spells);
 
   const ORACLE_CASES = JSON.parse(
     fs.readFileSync(path.join(__dirname, 'fixtures', 'typo_oracle_cases.json'), 'utf8')

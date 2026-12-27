@@ -1,6 +1,4 @@
-// SRT parser for subtitle preview pages. Single source: loaded by the browser
-// via <script src="js/preview_srt_parser.js"> in site/index.html AND required
-// by the Node test suite — no inline mirror.
+// SRT parser for subtitle preview pages.
 
 function timeToMs(t) {
   var parts = t.split(':');
@@ -14,7 +12,7 @@ function timeToMs(t) {
 }
 
 function parseSRT(text) {
-  text = text.replace(/^\uFEFF/, ''); // strip BOM
+  text = text.replace(/^\uFEFF/, '');
   var blocks = text.trim().split(/\n\s*\n/);
   var result = [];
   for (var i = 0; i < blocks.length; i++) {

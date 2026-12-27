@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1981-07-03_The-Search-for-Truth/The-Search-For-Truth-Cambridge-NITL-HD/final/uk.srt
+  Transcript: talks/1981-07-03_The-Search-for-Truth/transcript_uk.txt
+  Whisper: talks/1981-07-03_The-Search-for-Truth/The-Search-For-Truth-Cambridge-NITL-HD/source/whisper.json
+  SRT blocks: 1120
+  Whisper segments: 1263
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 1: Text preservation
+============================================================
+  Transcript chars: 58126
+  SRT chars: 58126
+  Exact normalized match: OK
+  Transcript words: 9469
+  SRT words: 9469
+  Word-level match: OK
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs whisper)
+============================================================
+  whisper range: 00:00:04,420 — 01:25:44,740
+  SRT range:       00:00:00,000 — 01:25:46,667
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 1120
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 1120
+  CPS: avg=12.3, median=13.2, max=20.0
+  CPS > target: 126 (11.2%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=50.9, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #514: CPS=20.0 (34ch/1.7s) "надзвичайний Прохолодний Вітерець."
+    #546: CPS=20.0 (36ch/1.8s) "Як те, чого Ви навчаєте, вписується?"
+    #547: CPS=20.0 (49ch/2.5s) "Шрі Матаджі: Я розповім вам, сідайте, будь ласка."
+    #548: CPS=20.0 (82ch/4.1s) "Тепер, скажімо, одна проста річ: коли Христос постане перед ..."
+    #807: CPS=20.0 (30ch/1.5s) "Шрі Матаджі: Що саме, зокрема?"
+    #808: CPS=20.0 (31ch/1.6s) "Жінка: ...спробувати медитацію."
+    #809: CPS=20.0 (64ch/3.2s) "Інша жінка: [нерозбірливо] тож спершу ви отримаєте це від Не..."
+    #810: CPS=20.0 (81ch/4.0s) "Шрі Матаджі: Розумієте, ви маєте бути в медитації, ви не мож..."
+    #812: CPS=20.0 (49ch/2.5s) "Шрі Матаджі: Добре? Жінка: ...робити медитацію..."
+    #813: CPS=20.0 (70ch/3.5s) "Шрі Матаджі: Ви маєте бути в медитації, і це стан, якого ви ..."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 12.3 (target ≤15.0)
+  CPS > 15.0: 126 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

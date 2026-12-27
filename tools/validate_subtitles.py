@@ -72,11 +72,8 @@ def strip_header(text):
 
 def normalize_text(text):
     """Normalize text for comparison: collapse whitespace, strip punctuation dashes."""
-    # NFKC normalize unicode
     text = unicodedata.normalize("NFKC", text)
-    # Replace all whitespace (including newlines) with single space
     text = re.sub(r"\s+", " ", text)
-    # Strip leading/trailing
     text = text.strip()
     return text
 
@@ -84,7 +81,7 @@ def normalize_text(text):
 def extract_words(text):
     """Extract word tokens from text, ignoring punctuation-only tokens."""
     normalized = normalize_text(text)
-    # Split on whitespace, keep only tokens that contain at least one letter or digit
+    # Keep only tokens with at least one letter or digit.
     tokens = normalized.split()
     return [t for t in tokens if re.search(r"[\w]", t)]
 
@@ -113,10 +110,8 @@ def check_text_preservation(srt_blocks, transcript_path, report):
     report.append("  CHECK 1: Text preservation")
     report.append("=" * 60)
 
-    # Exact normalized match
     exact_match = transcript_norm == srt_norm
 
-    # Word-level comparison
     words_match = transcript_words == srt_words
 
     report.append(f"  Transcript chars: {len(transcript_norm)}")
@@ -127,8 +122,6 @@ def check_text_preservation(srt_blocks, transcript_path, report):
     report.append(f"  Word-level match: {'OK' if words_match else 'MISMATCH'}")
 
     if not words_match:
-        # Find missing and extra words
-        # Use sequential comparison to find first divergence
         min_len = min(len(transcript_words), len(srt_words))
         first_diff = min_len
         for i in range(min_len):
@@ -231,12 +224,9 @@ def check_time_range(srt_blocks, anchor, report):
     report.append(f"  {anchor.label} range: {ms_to_time(anchor.start_ms)} — {ms_to_time(anchor.end_ms)}")
     report.append(f"  SRT range:       {ms_to_time(srt_start_ms)} — {ms_to_time(srt_end_ms)}")
 
-    # Asymmetric tolerance. Title-card / intro subtitles commonly sit before
-    # the first spoken word — many transcripts include a title paragraph
-    # ("Пуджа …, Мумбай (Індія), 22 березня 1984.") that legitimately plays
-    # over up to ~60s of pre-speech silence or music. Subtitles running
-    # *past* the last whisper word, in contrast, usually signal a mapping
-    # bug, so the post-anchor tolerance stays tight.
+    # Asymmetric tolerance: a title paragraph ("Пуджа …, Мумбай (Індія), 22 березня
+    # 1984.") may legitimately play over up to ~60s of pre-speech silence, while
+    # subtitles running past the last whisper word usually mean a mapping bug.
     pre_anchor_tolerance_ms = 60_000
     post_anchor_tolerance_ms = 5_000
     before = srt_start_ms < anchor.start_ms - pre_anchor_tolerance_ms
@@ -307,7 +297,6 @@ def check_statistics(srt_blocks, config, report):
     report.append("")
     report.append(format_stats(stats, "SUBTITLE STATISTICS"))
 
-    # Worst CPS blocks
     report.append("")
     report.append("  Worst CPS blocks (top 10):")
     cps_list = []
@@ -339,27 +328,22 @@ def manifest_validate_flags(srt_path) -> dict:
     srt_path = Path(srt_path)
     manifest_path = srt_path.parent / "build_manifest.yaml"
     if not manifest_path.is_file():
-        return {}  # legacy: strict validate
+        return {}
     with open(manifest_path, encoding="utf-8") as f:
         manifest = yaml.safe_load(f) or {}
     role = manifest.get("role")
     mode = manifest.get("mode")
-    # All manifest-aware calls share the pipeline's --skip-duration-check:
-    # long title blocks and short interjection blocks are tolerated by the
-    # pipeline's primary+secondary validates, so re-checks must not be
-    # stricter.
+    # Every manifest-aware call shares the pipeline's --skip-duration-check: a
+    # re-check must not be stricter than the pipeline's own validates.
     flags: dict = {"skip_duration_check": True}
     if role == "secondary":
-        # Secondary = derivative (offset / resync from primary). Text came
-        # from primary (already validated); timing is shifted/warped, CPS
-        # may spike in a few places where primary's silences collapse.
+        # Secondary = derived from primary: text already validated there, and warped
+        # timing may spike CPS where primary's silences collapse.
         flags.update(skip_text_check=True, skip_time_check=True, skip_cps_check=True)
         return flags
     if manifest.get("slice"):
-        # One of several videos built from the same transcript: the SRT holds
-        # only what its own recording speaks, so text preservation against the
-        # whole transcript cannot hold. The pipeline checks coverage across
-        # the slices instead (tools.slice_coverage).
+        # One of several videos built from the same transcript holds only what its own
+        # recording speaks; coverage is checked across the slices (tools.slice_coverage).
         flags["skip_text_check"] = True
         en_srt = timing_en_srt(srt_path.parent.parent) if mode == "en-srt" else None
         if en_srt is not None:
@@ -367,16 +351,14 @@ def manifest_validate_flags(srt_path) -> dict:
             flags["compare_block_count"] = True
         return flags
     if role in ("primary", "independent") and mode == "en-srt":
-        # En-srt build: transcript-only content is legitimately dropped
-        # by the builder agent (no EN counterpart), so text preservation is replaced by
-        # a block-count sanity against the EN SRT.
+        # En-srt build: the builder drops transcript-only content (no EN counterpart),
+        # so a block-count sanity against the EN SRT replaces text preservation.
         flags["skip_text_check"] = True
         en_srt = timing_en_srt(srt_path.parent.parent)
         if en_srt is not None:
             flags["en_srt_path"] = str(en_srt)
             flags["compare_block_count"] = True
         return flags
-    # Primary + whisper mode: only duration-skip (matches pipeline).
     return flags
 
 
@@ -413,7 +395,6 @@ def validate(
     if whisper_json_path:
         report.append(f"  Whisper: {whisper_json_path}")
 
-    # Parse inputs
     srt_blocks = parse_srt(srt_path)
     report.append(f"  SRT blocks: {len(srt_blocks)}")
 
@@ -428,7 +409,6 @@ def validate(
     if skip_duration_check:
         report.append("  (duration hard fail skipped — builder mode)")
 
-    # Run checks
     text_ok = True if skip_text_check else check_text_preservation(srt_blocks, transcript_path, report)
     overlap_ok = check_overlaps(srt_blocks, report)
     if anchor is None:
@@ -443,14 +423,11 @@ def validate(
     numbering_ok = check_sequential_numbering(srt_blocks, report)
     stats = check_statistics(srt_blocks, config, report)
 
-    # Optional en-srt-mode sanity: UK block count not wildly above EN.
-    # Enabled via --compare-block-count; requires --en-srt.
     if compare_block_count and en_srt_path:
         block_count_ok = check_block_count_vs_en_srt(srt_blocks, en_srt_path, report)
     else:
         block_count_ok = True
 
-    # Summary
     report.append("")
     report.append("=" * 60)
     report.append("  SUMMARY")
@@ -477,7 +454,6 @@ def validate(
         if not passed:
             all_passed = False
 
-    # Quality metrics (informational)
     report.append("")
     report.append(f"  Avg CPS: {stats['avg_cps']:.1f} (target ≤{config.target_cps})")
     report.append(f"  CPS > {config.target_cps}: {stats['cps_over_target']} blocks")

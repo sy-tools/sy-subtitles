@@ -2,10 +2,8 @@
 // YouTube, Google Drive, Bunny Stream — the module keeps the name of its first
 // provider).
 //
-// Twin of tools/vimeo_codec.py — the two MUST stay behaviorally identical
-// (produce identical output for the same input), enforced by the shared vectors
-// in tests/fixtures/vimeo_codec_vectors.json, asserted from both
-// tests/test_vimeo_codec.js and tests/test_vimeo_codec.py.
+// Twin of tools/vimeo_codec.py — the two MUST produce identical output for the
+// same input (shared vectors in tests/fixtures/vimeo_codec_vectors.json).
 //
 // This is OBFUSCATION, NOT encryption: this file ships in the public SPA, so
 // the algorithm and KEY are public. It only breaks plaintext harvesting and
@@ -14,16 +12,12 @@
 // Format — the version prefix selects the payload:
 //   r1<base64url( reverse( xor("<id>[/<hash>]", KEY) ) )>     Vimeo
 //   r2<base64url( reverse( xor("<provider>:<id>", KEY) ) )>   yt | gd | bn
-//
-// Single source: loaded by the browser via <script src="js/vimeo_codec.js">
-// in site/index.html (before add_talk_data.js) AND required by the Node tests.
 
 (function () {
-  // Fixed project constant. Not a secret (ships in the public client) — it only
-  // diffuses the bytes so a naive base64 decode reveals nothing useful.
+  // Not a secret: it ships in the public client.
   var KEY = 'sahaja-yoga-subtitles';
-  var V1 = 'r1'; // Vimeo path
-  var V2 = 'r2'; // "<provider>:<id>"
+  var V1 = 'r1';
+  var V2 = 'r2';
   // Tolerant of protocol/www/trailing-slash; decode reconstructs the canonical
   // https://vimeo.com/... form.
   var PATH_RE = /^(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(.+?)\/?$/i;
@@ -112,8 +106,6 @@
     return text;
   }
 
-  // Vimeo URL -> r1 ref; YouTube, Google Drive file or Bunny Stream player
-  // URL -> r2 ref.
   function encodeVideoRef(url) {
     var text = String(url == null ? '' : url).trim();
     var match = text.match(PATH_RE);
@@ -131,8 +123,6 @@
     throw new Error('not a supported video url: ' + url);
   }
 
-  // video_ref -> {provider, id, watchUrl}; provider is 'vimeo', 'yt', 'gd' or
-  // 'bn'.
   // Throws on an unknown version or provider, or an id that does not fit it.
   function decodeVideoSource(ref) {
     ref = String(ref == null ? '' : ref).trim();
@@ -156,7 +146,6 @@
     throw new Error('unknown video_ref version: ' + ref);
   }
 
-  // video_ref -> canonical watch URL.
   function decodeVideoRef(ref) {
     return decodeVideoSource(ref).watchUrl;
   }
@@ -168,9 +157,8 @@
   };
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = api; // Node (tests)
+    module.exports = api;
   } else {
-    // Browser: expose as globals so index.html and add_talk_data.js can call them.
     this.encodeVideoRef = encodeVideoRef;
     this.decodeVideoRef = decodeVideoRef;
     this.decodeVideoSource = decodeVideoSource;

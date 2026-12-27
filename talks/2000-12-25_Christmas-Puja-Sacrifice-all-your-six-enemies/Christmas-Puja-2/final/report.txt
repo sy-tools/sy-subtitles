@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-2/final/uk.srt
+  Transcript: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/transcript_uk.txt
+  EN SRT: talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-2/source/en.srt
+  SRT blocks: 227
+  EN SRT blocks: 224
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:23:56,830 — 00:46:22,650
+  SRT range:       00:23:56,830 — 00:46:24,650
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 227
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 227
+  CPS: avg=9.8, median=9.8, max=15.0
+  CPS > target: 9 (4.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=52.8, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #182: CPS=15.0 (25ch/1.7s) "Вони думають: «Чому не я?"
+    #38: CPS=15.0 (37ch/2.5s) "Вони можуть образитися через будь-що,"
+    #197: CPS=15.0 (23ch/1.5s) "Чому ми маємо пишатися,"
+    #29: CPS=15.0 (35ch/2.3s) "Коли Я бачу тут усі ці світильники,"
+    #169: CPS=15.0 (47ch/3.1s) "Тож вони вам лестять, кажуть: «Це дуже величне,"
+    #69: CPS=15.0 (50ch/3.3s) "Але потім ви не реагуєте, ви просто спостерігаєте,"
+    #74: CPS=15.0 (50ch/3.3s) "спостерігаєте й по-справжньому насолоджуєтеся цим."
+    #54: CPS=15.0 (59ch/3.9s) "Або, якщо вони в Мене є: «Навіщо Мені комусь їх віддавати?»"
+    #204: CPS=15.0 (62ch/4.1s) "Але ті, хто називає себе [християнами], – найбільш егоїстичн..."
+    #65: CPS=15.0 (78ch/5.2s) "Це ознака того, що він [така людина] ще не сахаджа йоґ, йому..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 227
+  EN SRT blocks: 224
+  Ratio UK/EN: 1.01 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.8 (target ≤15.0)
+  CPS > 15.0: 9 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

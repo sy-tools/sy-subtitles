@@ -66,10 +66,8 @@ def _check_timecodes(
         idx = int(m.group(1))
         if idx in seen_ids:
             _fail(f"timecodes {path}:{line_no}: duplicate block id #{idx}")
-        # IDs must be strictly ascending. With `allow_skipped_ids` (en-srt
-        # mode — the builder agent may drop UK blocks without an EN counterpart), gaps
-        # are fine; without the flag (whisper mode), every id must follow
-        # its predecessor exactly.
+        # IDs strictly ascend. en-srt mode (`allow_skipped_ids`) may skip ids, since the
+        # builder drops UK blocks without an EN counterpart; whisper mode may not.
         if allow_skipped_ids:
             if idx <= last_id:
                 _fail(f"timecodes {path}:{line_no}: id #{idx} not strictly after previous #{last_id}")

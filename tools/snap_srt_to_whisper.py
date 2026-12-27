@@ -144,10 +144,8 @@ def distribute_pauses(blocks, matched_idx, target_cps, min_gap_ms):
         wb = _want(b, target_cps) if b["idx"] in matched_idx else 0
         if wa + wb == 0:
             continue
-        # Lead-in priority: the NEXT block claims the pause first (appearing on
-        # time matters more than the previous subtitle lingering — and whisper
-        # marks word onsets late, so a lead-in keeps the subtitle from coming up
-        # after its words). The previous block lingers with whatever is left.
+        # The NEXT block claims the pause first: appearing on time matters more than
+        # the previous subtitle lingering, and whisper marks word onsets late.
         gb = min(avail, wb)
         ga = min(avail - gb, wa)
         if a["idx"] in matched_idx:
@@ -179,7 +177,6 @@ def rebalance_short_blocks(blocks, wwords, target_cps=15, min_gap_ms=80, min_dur
     Pairs where either block is unmatched (idx not in matched_idx) are skipped:
     an unmatched block keeps its stale SRT timing, which is neither a valid
     balance window nor allowed to move (contract: untouched, reviewed by hand)."""
-    # candidate boundaries = every whisper word edge; pauses are naturally included
     edges = sorted({w[0] for w in wwords} | {w[1] for w in wwords})
     pauses = {ge for _gs, ge in _word_gaps(wwords)} | {gs for gs, _ge in _word_gaps(wwords)}
     for i in range(len(blocks) - 1):
@@ -235,11 +232,6 @@ def snap_to_whisper(blocks, segments, min_gap_ms=80, min_duration_ms=1000, targe
 
     matched_idx = {b["idx"] for b in blocks if b["idx"] not in unmatched}
 
-    # Readability without breaking sync, in two steps:
-    # 1) hand each inter-speech pause to the neighbour(s) that need reading time
-    #    (lead-in for a dense block, linger for the previous one);
-    # 2) where speech is continuous (no pause) but a block still reads too fast,
-    #    even out the shared boundary with the next block at a real word edge.
     distribute_pauses(blocks, matched_idx, target_cps, min_gap_ms)
     rebalance_short_blocks(blocks, wwords, target_cps=target_cps, min_gap_ms=min_gap_ms, matched_idx=matched_idx)
 

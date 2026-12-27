@@ -3,6 +3,6 @@ import exchange from './exchange.js';
 
 export default {
   fetch(request, env) {
-    return exchange.handleExchange(request, env, fetch);
+    return exchange.handleRequest(request, env, fetch);
   },
 };

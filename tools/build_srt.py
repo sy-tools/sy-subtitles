@@ -27,23 +27,17 @@ def apply_padding(blocks, config=None):
     result = []
 
     for i, b in enumerate(blocks):
-        b = dict(b)  # copy
+        b = dict(b)
         original_end = b["end_ms"]
-        # Cap so block doesn't exceed max duration
         max_end = b["start_ms"] + config.max_duration_ms
 
         if i < len(blocks) - 1:
             next_start = blocks[i + 1]["start_ms"]
-            # Extend into silence: up to next block start minus gap
             padded_end = next_start - config.min_gap_ms
-            # Cap at max padding
             padded_end = min(padded_end, original_end + max_pad_ms)
-            # Cap at max duration
             padded_end = min(padded_end, max_end)
-            # Never shrink below original end
             b["end_ms"] = max(padded_end, original_end)
         else:
-            # Last block: modest extension, capped at max duration
             padded_end = min(original_end + last_block_pad_ms, max_end)
             if config.media_end_ms is not None:
                 padded_end = max(original_end, min(padded_end, config.media_end_ms))
@@ -64,7 +58,7 @@ def enforce_gaps(blocks, config=None):
         config = OptimizeConfig()
 
     warnings = []
-    result = [dict(b) for b in blocks]  # deep copy
+    result = [dict(b) for b in blocks]
 
     for i in range(1, len(result)):
         gap = result[i]["start_ms"] - result[i - 1]["end_ms"]
@@ -73,15 +67,12 @@ def enforce_gaps(blocks, config=None):
                 warnings.append(
                     f"  Large overlap: #{result[i - 1]['idx']}→#{result[i]['idx']} = {-gap}ms (possible mapping error)"
                 )
-            # Shrink previous block's end to create the gap
             result[i - 1]["end_ms"] = result[i]["start_ms"] - config.min_gap_ms
-            # Ensure prev block doesn't become zero/negative duration
             if result[i - 1]["end_ms"] <= result[i - 1]["start_ms"]:
-                # Can't fix by shrinking prev — move current start forward instead
+                # Can't fix by shrinking prev: move current start forward instead.
                 result[i - 1]["end_ms"] = result[i - 1]["start_ms"] + config.min_duration_ms
                 result[i]["start_ms"] = result[i - 1]["end_ms"] + config.min_gap_ms
-                # Moving start forward can pass the block's own end (nested
-                # mapping error) — keep start < end invariant
+                # Moving start forward can pass the block's own end (nested mapping error).
                 if result[i]["end_ms"] <= result[i]["start_ms"]:
                     result[i]["end_ms"] = result[i]["start_ms"] + config.min_duration_ms
                 warnings.append(
@@ -112,14 +103,12 @@ def _extend_block(blocks, i, deficit, config, max_cascade=10):
     Tries rightward first, then leftward.
     Returns remaining deficit (0 = fully resolved).
     """
-    # === Extend END: eat the adjacent gap directly ===
     if i + 1 < len(blocks):
         gap = blocks[i + 1]["start_ms"] - blocks[i]["end_ms"]
         take = min(deficit, max(0, gap - config.min_gap_ms))
         blocks[i]["end_ms"] += take
         deficit -= take
 
-    # === Extend END: shift blocks to the right into gaps ===
     if deficit > 0:
         right_slack = 0
         for j in range(i + 1, min(i + 1 + max_cascade, len(blocks) - 1)):
@@ -143,7 +132,6 @@ def _extend_block(blocks, i, deficit, config, max_cascade=10):
             blocks[i]["end_ms"] += extend_right
             deficit -= extend_right
 
-    # === Extend START: eat the adjacent gap (or lead-in silence) directly ===
     if deficit > 0:
         if i > 0:
             gap = blocks[i]["start_ms"] - blocks[i - 1]["end_ms"]
@@ -153,7 +141,6 @@ def _extend_block(blocks, i, deficit, config, max_cascade=10):
         blocks[i]["start_ms"] -= take
         deficit -= take
 
-    # === Extend START: shift blocks to the left into gaps ===
     if deficit > 0 and i > 0:
         left_slack = 0
         for j in range(i - 1, max(i - 1 - max_cascade, 0), -1):
@@ -286,11 +273,9 @@ def build_srt_from_blocks(blocks, output_path, report_path=None, media_end_ms=No
     print(f"  {total} blocks parsed")
     print(f"  Time range: {ms_to_time(blocks[0]['start_ms'])} → {ms_to_time(blocks[-1]['end_ms'])}")
 
-    # Phase 0: Fix raw mapping overlaps (agent errors)
     print("Fixing raw overlaps...")
     blocks = enforce_gaps(blocks, config)
 
-    # Phase 1: Fix timing issues using clean silence gaps
     print("Balancing CPS (hard max ≤20)...")
     blocks = balance_cps(blocks, config, threshold=config.hard_max_cps)
 
@@ -300,7 +285,6 @@ def build_srt_from_blocks(blocks, output_path, report_path=None, media_end_ms=No
     print("Balancing CPS (target ≤15)...")
     blocks = balance_cps(blocks, config, threshold=config.target_cps)
 
-    # Phase 2: Pad remaining silence for readability
     print("Applying padding (capped at max duration)...")
     blocks = apply_padding(blocks, config)
 
@@ -310,11 +294,9 @@ def build_srt_from_blocks(blocks, output_path, report_path=None, media_end_ms=No
     if clamp_to_media_end(blocks, config.media_end_ms):
         print(f"Clamped to the media end {ms_to_time(config.media_end_ms)}")
 
-    # Write SRT
     print(f"Writing SRT: {output_path}")
     write_srt(blocks, output_path)
 
-    # Summary
     from .srt_utils import calc_stats
 
     stats = calc_stats(blocks, config)

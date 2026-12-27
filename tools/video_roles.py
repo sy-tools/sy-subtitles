@@ -61,8 +61,7 @@ def resolve_roles(talk_dir: str | Path) -> dict[str, str]:
     talk_dir = Path(talk_dir)
     videos = _load_videos(talk_dir)
     if not videos:
-        # Text-only talks (no video at all). Nothing to disambiguate, so
-        # nothing to declare; callers needing a primary fail below.
+        # Text-only talk: callers needing a primary fail below.
         return {}
 
     for v in videos:
@@ -78,9 +77,8 @@ def resolve_roles(talk_dir: str | Path) -> dict[str, str]:
     # nothing to disambiguate. A declaration always outranks this: a
     # derived video whose SRT has not been built yet is still derived.
     if not any(v.get("sync") for v in videos) and len(subtitled) <= 1:
-        # Before the first build a talk has no uk.srt at all, and the pipeline
-        # still has to ask which video is primary. One video answers itself;
-        # several must declare, which is the guessing this module removes.
+        # Before the first build there is no uk.srt, yet the pipeline must know the
+        # primary: one video answers itself, several must declare.
         lone = videos[0]["slug"] if len(videos) == 1 else None
         return {v["slug"]: ("primary" if v["slug"] in subtitled or v["slug"] == lone else "ignored") for v in videos}
 

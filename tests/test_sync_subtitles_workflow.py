@@ -47,6 +47,47 @@ def test_workflow_has_a_concurrency_group_per_pr():
     assert wf["concurrency"]["cancel-in-progress"] is True
 
 
+def _render_group(event_pr: dict) -> str:
+    """Render the concurrency group for a pull_request event payload.
+
+    Only plain `github.event.pull_request.<field>` paths are supported — a
+    group built from anything cleverer is rejected, so the test can never
+    agree with a rendering GitHub would not produce.
+    """
+    import re
+
+    def sub(m):
+        expr = m.group(1).strip()
+        prefix = "github.event.pull_request."
+        assert expr.startswith(prefix) and re.fullmatch(r"[\w.]+", expr), (
+            f"concurrency group expression must be a plain PR field path: {expr!r}"
+        )
+        value = event_pr[expr[len(prefix) :]]
+        return str(value).lower() if isinstance(value, bool) else str(value)
+
+    return re.sub(r"\$\{\{(.*?)\}\}", sub, _load()["concurrency"]["group"])
+
+
+def test_a_draft_run_cannot_cancel_the_ready_for_review_run():
+    """Finalizing an edit-sync PR pushes the last commit, then flips it ready.
+
+    The `synchronize` run for that push carries a payload snapshot taken while
+    the PR was still a draft, and GitHub may queue it AFTER the
+    `ready_for_review` run. Sharing one cancel-in-progress group, the
+    draft-payload run cancelled the real one and was then skipped by the
+    draft guard — so the sync never ran at all. A run that will be skipped
+    must not be able to cancel one that would sync.
+    """
+    ready = _render_group({"number": 1928, "draft": False})
+    draft = _render_group({"number": 1928, "draft": True})
+    assert ready != draft, "draft-payload runs must not share the ready run's group"
+
+
+def test_two_non_draft_runs_of_one_pr_still_share_a_group():
+    assert _render_group({"number": 7, "draft": False}) == _render_group({"number": 7, "draft": False})
+    assert _render_group({"number": 7, "draft": False}) != _render_group({"number": 8, "draft": False})
+
+
 def test_workflow_does_not_pass_a_base_sha():
     """The baseline comes from git history, not from the PR base.
 

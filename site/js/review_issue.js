@@ -1,6 +1,4 @@
-// Resolving a talk's review-tracking issue. Single source: loaded by the
-// browser via <script src="js/review_issue.js"> in site/index.html AND
-// required by the Node test suite — no inline mirror.
+// Resolving a talk's review-tracking issue.
 //
 // The title/label contract is shared with .github/scripts/sync-review-status.py:
 // issues labelled `talk-review` and titled "Review: <talk_id>" are the sole

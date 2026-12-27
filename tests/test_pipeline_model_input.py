@@ -14,7 +14,10 @@ import yaml
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
+
+# Every other model a run may be dispatched on.
+OTHER_MODELS = ("claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5")
 
 # Retired models must not come back as a selectable option.
 RETIRED_MODELS = ("claude-opus-5", "claude-opus-4-8", "claude-fable-5-1")
@@ -38,7 +41,8 @@ def test_model_input_on_dispatch_and_call() -> None:
     assert dispatch["model"].get("type") == "choice"
     options = dispatch["model"].get("options", [])
     assert DEFAULT_MODEL in options
-    assert "claude-fable-5-2" in options
+    for other in OTHER_MODELS:
+        assert other in options, f"{other} is no longer offered"
     for retired in RETIRED_MODELS:
         assert retired not in options, f"retired model {retired} is still offered"
 
@@ -62,7 +66,8 @@ def test_build_model_input_on_dispatch_and_call() -> None:
     assert dispatch["build_model"].get("type") == "choice"
     options = dispatch["build_model"].get("options", [])
     assert DEFAULT_MODEL in options
-    assert "claude-fable-5-2" in options
+    for other in OTHER_MODELS:
+        assert other in options, f"{other} is no longer offered"
     # first option is the default for a choice input without explicit default;
     # an explicit empty-string default is not representable in choice, so the
     # sentinel option "same-as-model" must come first.

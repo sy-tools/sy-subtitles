@@ -18,15 +18,14 @@ LIGHT/DARK maps here in lockstep.
 import http.server
 import json
 import threading
-from pathlib import Path
 
 import pytest
 
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
 
-SITE = Path(__file__).parent.parent / "site"
 
 # Canonical palette (subset that fully exercises the consolidation, incl. the
 # tokens that used to leak). Values are the rendered hex/rgb the app ships.
@@ -47,6 +46,7 @@ LIGHT = {
     "--cell-edit-bg": "#EDEAD4",
     "--cell-edited-bg": "#EFE6CC",
     "--mark-bg": "rgba(198, 138, 42, 0.14)",
+    "--spoken-bg": "rgba(138, 74, 46, 0.15)",
     "--primary-bg": "#E6E9D6",
     "--issue-bg": "#F1E4D3",
     "--danger-bg": "#F2DCD2",
@@ -68,6 +68,7 @@ DARK = {
     "--cell-edit-bg": "#1F2A1C",
     "--cell-edited-bg": "#2A2518",
     "--mark-bg": "rgba(227, 151, 112, 0.14)",
+    "--spoken-bg": "rgba(227, 151, 112, 0.22)",
     "--primary-bg": "#223020",
     "--issue-bg": "#2E241A",
     "--danger-bg": "#2E1F1A",
@@ -78,12 +79,12 @@ NAMES = list(LIGHT)
 @pytest.fixture
 def served_site():
     index_html = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace("<head>", "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';</script>", 1)
         .encode()
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):

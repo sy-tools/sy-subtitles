@@ -1,10 +1,9 @@
 """End-state checks that gate the sync commit.
 
-Phase 1 made a failed run leave the working tree untouched. This decides what
-counts as a failure. The sync is a TEXT tool: it may rewrite what a subtitle
-says and it may drop a block whose sentence is gone, but it may never move a
-timecode or invent one. Timing comes from whisper or from an EN SRT and is
-never derived from a text edit (feedback_no_proportional).
+The sync is a TEXT tool: it may rewrite what a subtitle says and it may drop
+a block whose sentence is gone, but it may never move a timecode or invent
+one. Timing comes from whisper or from an EN SRT and is never derived from a
+text edit.
 
 The checks run on planned CONTENT, before anything reaches disk, so a
 violation costs nothing.

@@ -115,4 +115,11 @@ describe('operator filters', () => {
       assert.strictEqual(readIndexFilter('?f=' + f), f);
     });
   });
+
+  it('every operator chip can be linked to', () => {
+    const { OPERATOR_FILTERS } = require('../site/js/operator');
+    OPERATOR_FILTERS.forEach(function (f) {
+      assert.strictEqual(readIndexFilter('?f=' + f), f, f);
+    });
+  });
 });

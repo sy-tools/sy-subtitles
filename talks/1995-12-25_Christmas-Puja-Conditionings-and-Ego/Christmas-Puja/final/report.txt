@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja/final/uk.srt
+  Transcript: talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/transcript_uk.txt
+  EN SRT: talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja/source/en.srt
+  SRT blocks: 874
+  EN SRT blocks: 813
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:00:02,000 — 01:42:28,988
+  SRT range:       00:24:28,096 — 01:42:30,988
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 874
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 874
+  CPS: avg=10.2, median=9.9, max=15.3
+  CPS > target: 36 (4.1%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=48.3, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 2
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #245: CPS=15.3 (23ch/1.5s) "«Тоді навіщо ви писали?"
+    #646: CPS=15.1 (45ch/3.0s) "і ми думаємо, що маємо повне право реагувати."
+    #409: CPS=15.1 (53ch/3.5s) "Він (Хілпіл) прийшов до царя (Шахпеша) і сказав йому:"
+    #634: CPS=15.0 (42ch/2.8s) "Баба [друже], то заплатіть за це тепер ви."
+    #867: CPS=15.0 (25ch/1.7s) "Хто піклується [про них]?"
+    #643: CPS=15.0 (28ch/1.9s) "Якщо ви не можете допомогти,"
+    #608: CPS=15.0 (31ch/2.1s) "«Чому ти вбила свого чоловіка?»"
+    #807: CPS=15.0 (37ch/2.5s) "А вони так не вміють, тож вони п’ють."
+    #252: CPS=15.0 (40ch/2.7s) "Хоч би що в ній сказано, ми в це віримо."
+    #863: CPS=15.0 (40ch/2.7s) "Не хвилюйтеся, вам не треба хвилюватися."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 874
+  EN SRT blocks: 813
+  Ratio UK/EN: 1.08 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 10.2 (target ≤15.0)
+  CPS > 15.0: 36 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 2 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

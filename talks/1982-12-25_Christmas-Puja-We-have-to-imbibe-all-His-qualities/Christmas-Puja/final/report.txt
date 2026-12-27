@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/final/uk.srt
+  Transcript: talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/transcript_uk.txt
+  EN SRT: talks/1982-12-25_Christmas-Puja-We-have-to-imbibe-all-His-qualities/Christmas-Puja/source/en.srt
+  SRT blocks: 157
+  EN SRT blocks: 202
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:06:58,588 — 00:19:39,769
+  SRT range:       00:06:58,588 — 00:19:41,769
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 157
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 157
+  CPS: avg=11.8, median=12.4, max=15.0
+  CPS > target: 5 (3.2%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=52.4, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #152: CPS=15.0 (31ch/2.1s) "Я впевнена, що так і станеться."
+    #66: CPS=15.0 (40ch/2.7s) "А як щодо внутрішнього бруду й нечистот?"
+    #145: CPS=15.0 (40ch/2.7s) "що могло б до чогось прилипнути, нічого!"
+    #142: CPS=15.0 (61ch/4.1s) "«Мати, ми хотіли б подарувати Вам те, се», – гаразд, даруйте..."
+    #109: CPS=15.0 (64ch/4.3s) "Матеріаліст – як вони [матеріалісти] можуть говорити про Хри..."
+    #63: CPS=15.0 (45ch/3.0s) "Як учора: якщо вам не сподобалася та картина,"
+    #64: CPS=15.0 (60ch/4.0s) "це добрий знак, що ви не можете жити з брудом і нечистотами."
+    #110: CPS=15.0 (72ch/4.8s) "Я просто не можу зрозуміти, бо в Його тілі не було нічого ма..."
+    #114: CPS=15.0 (60ch/4.0s) "То як матеріаліст може хоч на щось претендувати щодо Христа?"
+    #141: CPS=15.0 (79ch/5.3s) "прив’язаності, і Я іноді просто всміхаюся людям, коли вони н..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 157
+  EN SRT blocks: 202
+  Ratio UK/EN: 0.78 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 11.8 (target ≤15.0)
+  CPS > 15.0: 5 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

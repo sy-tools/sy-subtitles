@@ -3,8 +3,8 @@
 The step's own `run:` script is taken from the workflow file and executed
 against a local `origin`, with `gh` replaced by a double that lists issues.
 Everything between the issues and the pushed commit is therefore the real
-thing: the quoting that hands `$STATE_DIR` to the generator, push-state.sh,
-sync-review-status.py and its seed.
+thing: the quoting that hands `$STATE_DIR` to the generator, push-state.sh and
+sync-review-status.py.
 
 The checkout is a `--depth=1` clone, as actions/checkout leaves it.
 """
@@ -25,8 +25,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "sync-review-status.yml"
 SCRIPTS = REPO_ROOT / ".github" / "scripts"
 TALK = "1987-04-19_Easter-Puja-Materialism"
-ISSUELESS_TALK = "1970-01-01_Entered-By-Hand"
-SEED_STAMP = "2026-11-28T06:11:38.128059+00:00"
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git required")
 
@@ -76,22 +74,16 @@ class Runner:
         (self.bin / "python3").symlink_to(sys.executable)
 
     def _push_main(self) -> None:
-        seed = self.tmp / "seed"
-        seed.mkdir()
-        _git("init", "-b", "main", cwd=seed)
-        shutil.copytree(SCRIPTS, seed / ".github" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
-        (seed / "talks" / TALK).mkdir(parents=True)
-        (seed / "talks" / TALK / "meta.yaml").write_text("title: t\n", encoding="utf-8")
-        frozen = {
-            "version": 1,
-            "updated_at": SEED_STAMP,
-            "talks": {ISSUELESS_TALK: {"status": "approved", "reviewer": "someone", "issue_number": None}},
-        }
-        (seed / "review-status.json").write_text(json.dumps(frozen), encoding="utf-8")
-        _git("add", "-A", cwd=seed)
-        _git("commit", "-m", "init", cwd=seed)
-        _git("remote", "add", "origin", str(self.origin), cwd=seed)
-        _git("push", "origin", "main", cwd=seed)
+        main = self.tmp / "main"
+        main.mkdir()
+        _git("init", "-b", "main", cwd=main)
+        shutil.copytree(SCRIPTS, main / ".github" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        (main / "talks" / TALK).mkdir(parents=True)
+        (main / "talks" / TALK / "meta.yaml").write_text("title: t\n", encoding="utf-8")
+        _git("add", "-A", cwd=main)
+        _git("commit", "-m", "init", cwd=main)
+        _git("remote", "add", "origin", str(self.origin), cwd=main)
+        _git("push", "origin", "main", cwd=main)
 
     def publish(self, issues: list[dict]) -> subprocess.CompletedProcess:
         self.issues_json.write_text(json.dumps(issues), encoding="utf-8")
@@ -126,14 +118,13 @@ def _succeeded(result: subprocess.CompletedProcess) -> None:
     assert result.returncode == 0, f"publish step failed:\n{result.stdout}\n{result.stderr}"
 
 
-def test_first_run_creates_the_state_branch_seeded_from_the_copy_on_main(runner: Runner) -> None:
+def test_first_run_creates_the_state_branch_from_the_issues(runner: Runner) -> None:
     _succeeded(runner.publish([_review_issue("review:in-progress")]))
 
     document = runner.published()
+    assert list(document["talks"]) == [TALK]
     assert document["talks"][TALK]["status"] == "in-progress"
     assert document["talks"][TALK]["reviewer"] == "IrynaFilSY"
-    assert ISSUELESS_TALK in document["talks"], "the entry no issue covers was not carried over from main"
-    assert document["updated_at"] > SEED_STAMP
     assert _git("ls-tree", "-r", "--name-only", "state", cwd=runner.origin) == "review-status.json"
     assert runner.state_commits() == 1
 

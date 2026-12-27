@@ -19,6 +19,7 @@ obfuscated, and a public Actions log must not undo that.
 from __future__ import annotations
 
 import argparse
+import html
 import io
 import os
 import re
@@ -45,12 +46,28 @@ CAPTIONS_ZIP_URL = "https://raw.githubusercontent.com/amrutadotorg/captions_zip/
 
 # A caption track is tens of kilobytes; anything near this is not one.
 _MAX_VTT_BYTES = 5 * 1024 * 1024
+# The zip holds the tracks of every language.
+_MAX_ZIP_BYTES = 50 * 1024 * 1024
 
 _TIMESTAMP = r"(?:(\d{2,}):)?(\d{2}):(\d{2})\.(\d{3})"
 _TIMING_RE = re.compile(rf"^\s*{_TIMESTAMP}\s+-->\s+{_TIMESTAMP}(?:\s.*)?$")
 # A non-cue block is its keyword followed by whitespace or the end of the
 # line; "NOTEBOOK" above a timing line is an ordinary cue identifier.
 _NON_CUE_BLOCK_RE = re.compile(r"^(NOTE|STYLE|REGION)(\s|$)")
+
+
+# Cue spans SRT has no meaning for: voice, class, language, ruby and the
+# karaoke timestamps. <i>, <b> and <u> mean the same in SRT and stay. A tag
+# holds no "<": a match allowed to run over one rescans the line from each "<"
+# of a line that closes none, which is hours on a crafted track.
+_WEBVTT_ONLY_TAG_RE = re.compile(r"</?(?:v|c|lang|ruby|rt)(?:[.\s][^<>]*)?>|<\d[\d:.]*>")
+
+
+def _cue_text(line: str) -> str:
+    """A WebVTT cue line as SRT text: WebVTT-only markup dropped, then the
+    entities WebVTT requires for & < > decoded — the order matters, or a
+    decoded "&lt;v&gt;" would be taken for markup."""
+    return html.unescape(_WEBVTT_ONLY_TAG_RE.sub("", line))
 
 
 def _srt_time(hours: str | None, minutes: str, seconds: str, millis: str) -> str:
@@ -61,8 +78,9 @@ def vtt_to_srt(text: str) -> str:
     """Convert a WebVTT document to SRT.
 
     The header, ``NOTE``/``STYLE``/``REGION`` blocks, cue identifiers and cue
-    settings are dropped; cues are numbered from 1 in order; cue text is kept
-    as written. Raises ``ValueError`` if ``text`` is not WebVTT.
+    settings are dropped; cues are numbered from 1 in order; cue text loses
+    the markup SRT cannot show and has its entities decoded. Raises
+    ``ValueError`` if ``text`` is not WebVTT.
     """
     text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     if not text.startswith("WEBVTT"):
@@ -80,7 +98,7 @@ def vtt_to_srt(text: str) -> str:
                 break
         else:
             continue  # the WEBVTT header, or anything else that is not a cue
-        body = lines[at + 1 :]
+        body = [text for text in map(_cue_text, lines[at + 1 :]) if text.strip()]
         if not body:
             continue
         groups = match.groups()
@@ -94,11 +112,14 @@ def _http_get(url: str) -> bytes | None:
     request = urllib.request.Request(url, headers={"User-Agent": "sy-subtitles"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - fixed https host
-            return response.read()
+            payload = response.read(_MAX_ZIP_BYTES + 1)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
         raise
+    if len(payload) > _MAX_ZIP_BYTES:
+        raise ValueError("the captions zip is implausibly large")
+    return payload
 
 
 def fetch_en_srt(

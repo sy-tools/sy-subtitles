@@ -97,6 +97,17 @@ class TestPlan:
         with pytest.raises(local_whisper.PlanError, match="meta.yaml"):
             local_whisper.plan(tmp_path / "talks" / "nope")
 
+    def test_a_slug_that_leaves_the_talk_directory_is_refused(self, tmp_path):
+        talk = make_talk(tmp_path, [video("../escaped")])
+        with pytest.raises(local_whisper.PlanError, match="slug"):
+            local_whisper.plan(talk)
+        assert not (talk.parent / "escaped").exists()
+
+    def test_a_meta_that_fails_the_schema_is_refused(self, tmp_path):
+        talk = make_talk(tmp_path, [video("Main")], language="klingon")
+        with pytest.raises(local_whisper.PlanError, match="language"):
+            local_whisper.plan(talk)
+
 
 class TestLanguage:
     def test_talk_language(self):
@@ -298,7 +309,7 @@ class TestDownloaderCheck:
     def test_asks_this_interpreters_yt_dlp_for_impersonate_targets(self, monkeypatch):
         calls = fake_yt_dlp(monkeypatch, IMPERSONATION_AVAILABLE)
         local_whisper.check_downloader()
-        assert calls == [[sys.executable, "-m", "yt_dlp", "--list-impersonate-targets"]]
+        assert calls == [[sys.executable, "-m", "yt_dlp", "--ignore-config", "--list-impersonate-targets"]]
 
     def test_curl_cffi_installed_but_unusable_is_reported(self, monkeypatch):
         fake_yt_dlp(monkeypatch, IMPERSONATION_UNAVAILABLE)

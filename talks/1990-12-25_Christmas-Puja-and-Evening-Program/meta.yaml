@@ -1,0 +1,30 @@
+title: Christmas Puja and Evening Program
+date: '1990-12-25'
+location: Ganapatipule (India)
+amruta_url: https://www.amruta.org/1990/12/25/christmas-puja-1990/
+language: en
+videos:
+- slug: Christmas-Puja-Talk
+  title: Christmas Puja Talk
+  video_ref: r2PEpdIy4AQUhYGSlSFQo
+  media_refs:
+  - r2AFlWEkEBChBdEFNFXh1VV1dUFVFdVUVUF0FWQRJcTFFNQBtXSF9AG1dbWVIPEQ
+  - r2DiUSdFI4Nz1HEgZTGREYGF1dPiAQBRZeTi5SAQB8GAxQUgUU
+  - r2GxYqeFRXLjR-Awc3LioFFBADMV4hAwJCQC4fJhprWStQUgUU
+  sync: derived
+- slug: Christmas-Puja
+  title: Christmas Puja
+  video_ref: r2Fh4fMA0NEVcpPDJSFQo
+  media_refs:
+  - r2UglZQ0sEDUwNQwFBXhxWX1ZUGVhcVUUFRBBRQUFfQAFDEExQSF9AG1dbWVIPEQ
+  - r2IyoAGA8tXwpbVQMZAw8gRA0LAlpHBBkKaxIRJTV8EF9QUgUU
+  - r2EAU5XQUDFz59Uw0QPwkYNB1UMlk3EjkFfSw1PwtEVBtQUgUU
+  sync: primary
+- slug: Evening-Program-after-Christmas-Puja
+  title: Evening Program after Christmas Puja
+  video_ref: r2IDB5ET8fS2AbGzdSFQo
+  media_refs:
+  - r2BF9ZFRYBXBFYQgBDXhVYUldUHlVaVUUHQhZTQRUKTVpEQRsFSF9AG1dbWVIPEQ
+  - r2IxAieFQqFil4LyQFKVQjLCIWRhkZKC8abiYlCEpqAA9QUgUU
+  - r2Bk0pZjEAXxx5TCAqGhIWHQBZA0Q-OBgsXExfAzsfVgdQUgUU
+  sync: ignored

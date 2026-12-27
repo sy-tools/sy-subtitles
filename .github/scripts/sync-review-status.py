@@ -12,8 +12,8 @@ Preserves manually-set entries for talk_ids not covered by any issue.
 
 Run from a checkout of `main`: `talks/` there says which talks exist. The file
 itself is published on a data branch (.github/scripts/push-state.sh), so
-`--status-file` names it; `--seed` is what a status file that does not exist
-yet starts from.
+`--status-file` names it, and has no default: one in the current directory
+would put the statuses back into a checkout of `main`.
 
 Requires GH_TOKEN in env (for `gh issue list`).
 """
@@ -27,7 +27,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-STATUS_FILE = Path("review-status.json")
 GATE_LABEL = "talk-review"
 TITLE_PREFIX = "Review: "
 OPERATOR_LABEL = "talk-operator"
@@ -42,8 +41,8 @@ OPERATOR_STAGES = (
 )
 
 
-def read_status(path: Path | None) -> dict:
-    if path is None or not path.exists():
+def read_status(path: Path) -> dict:
+    if not path.exists():
         return {}
     try:
         document = json.loads(path.read_text())
@@ -132,9 +131,8 @@ def apply_issues(talks: dict, issues: list[dict], talk_exists: Callable[[str], b
     SPA. tests/fixtures/review_status_mapping.json holds both to one answer.
     """
     # Group first: a talk can carry more than one `talk-review` issue (the
-    # pipeline creates one; the SPA's "take for review" creates another when its
-    # cached review-status has no issue number yet). One of them must win, and
-    # the choice must not depend on list order.
+    # pipeline's, plus one the SPA's "take for review" creates when its cached
+    # status has no issue number yet), and the winner must not depend on list order.
     by_talk: dict[str, list[dict]] = {}
     by_talk_operator: dict[str, list[dict]] = {}
     for issue in issues:
@@ -191,19 +189,26 @@ def apply_issues(talks: dict, issues: list[dict], talk_exists: Callable[[str], b
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Rebuild review-status.json from GitHub review-tracking issues.")
-    parser.add_argument("--status-file", type=Path, default=STATUS_FILE, help="the file to rebuild")
-    parser.add_argument("--seed", type=Path, help="statuses to start from while --status-file does not exist")
+    parser.add_argument("--status-file", type=Path, required=True, help="the file to rebuild")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or [])
     published = args.status_file.exists()
-    base = read_status(args.status_file if published else args.seed)
+    base = read_status(args.status_file)
+
+    # Without the talks every status would read as removed and be dropped.
+    if not Path("talks").is_dir():
+        print("error: no talks/ here — run from a checkout of main", file=sys.stderr)
+        return 1
 
     talks = copy.deepcopy(base.get("talks", {}))
     issues = fetch_issues()
     apply_issues(talks, issues)
+    # A removed talk's entry would otherwise be carried from file to file for
+    # ever, and its closed `Review:` issue would put it back on every run.
+    talks = {talk_id: entry for talk_id, entry in talks.items() if talk_dir_exists(talk_id)}
 
     # Rewriting an unchanged file would only move its stamp: a commit on the
     # data branch for nothing, and every reader's cached copy thrown away.

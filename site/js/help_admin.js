@@ -1,18 +1,13 @@
-// The help sheet's admin: edits to the tutorial catalog, and uploads of new
-// recordings, written to the help repository with the signed-in user's token.
+// Catalog edits and recording uploads, written to the help repository with the
+// user's token; push access there is the only permission check.
 //
-// Who may use it is GitHub's answer, not the portal's: the sheet shows the
-// admin to a user with push access to the help repository, and a user
-// without it could not write there whatever the page showed.
+// A browser cannot upload a release asset (uploads.github.com and Git LFS
+// answer no CORS preflight), but api.github.com takes a blob of about 40 MiB.
+// So a recording goes up as 30 MiB parts on a branch inbox/<file>, with
+// inbox/entry.json, for the help repository's ingest workflow. The branch is
+// created last, so a half-finished upload never starts an ingest.
 //
-// A browser cannot upload a release asset (uploads.github.com answers no
-// CORS preflight, nor does Git LFS), but api.github.com takes a git blob of
-// up to about 40 MiB. So a recording goes up as 30 MiB parts committed to a
-// branch inbox/<file>, with inbox/entry.json saying what it is, and the help
-// repository's ingest workflow does the rest. The branch is created last, so
-// a half-finished upload never starts an ingest.
-//
-// Every edit returns a new catalog and leaves the one it was given as it was.
+// Every edit returns a new catalog and leaves its input unchanged.
 
 (function () {
   var GH = typeof module !== 'undefined' && module.exports ? require('./github_api') : window;
@@ -124,15 +119,27 @@
   // URL), so a replacement takes the next version of the name it replaces,
   // and a name still held by a recording in the release (`released`, the
   // asset names without .bin) is never handed out again.
+  //
+  // The name apart from its -vN suffix is the video's identity: its share
+  // link (the help repository's s/<stem>/) and its old #/help/ links follow
+  // it to the newest version. So a NEW video never takes a stem already in
+  // use, even by a recording only in the release; it is numbered -2, -3, ...
+  function stemOf(file) { return String(file).replace(/-v\d+$/, ''); }
+
   function nextFile(cat, base, replaces, released) {
     var taken = {};
-    cat.sections.forEach(function (s) { s.videos.forEach(function (v) { taken[v.file] = true; }); });
-    (released || []).forEach(function (name) { taken[name] = true; });
-    var version = /-v(\d+)$/.exec(replaces || '');
-    var stem = replaces ? replaces.replace(/-v\d+$/, '') : base;
-    var n = replaces ? (version ? +version[1] + 1 : 2) : 1;
-    var name = n === 1 ? stem : stem + '-v' + n;
-    while (taken[name]) { n++; name = stem + '-v' + n; }
+    var stems = {};
+    function take(name) { taken[name] = true; stems[stemOf(name)] = true; }
+    cat.sections.forEach(function (s) { s.videos.forEach(function (v) { take(v.file); }); });
+    (released || []).forEach(take);
+    if (replaces) {
+      var version = /-v(\d+)$/.exec(replaces);
+      var v = version ? +version[1] + 1 : 2;
+      while (taken[stemOf(replaces) + '-v' + v]) v++;
+      return stemOf(replaces) + '-v' + v;
+    }
+    var name = base;
+    for (var n = 2; stems[stemOf(name)]; n++) name = base + '-' + n;
     return name;
   }
 
@@ -144,6 +151,7 @@
   function validateCatalog(cat) {
     var errors = [];
     var seen = {};
+    var stems = {};
     var ids = {};
     if (cat.version !== 1) errors.push('version must be 1');
     (cat.sections || []).forEach(function (section) {
@@ -157,7 +165,12 @@
       section.videos.forEach(function (v) {
         if (!FILE_RE.test(String(v.file))) errors.push("file '" + v.file + "' is not a lowercase slug");
         else if (seen[v.file]) errors.push("duplicate file '" + v.file + "'");
+        else if (stems[stemOf(v.file)]) {
+          errors.push("'" + v.file + "' shares the name '" + stemOf(v.file) + "' with '" + stems[stemOf(v.file)] +
+            "'; a -vN suffix marks a replacement");
+        }
         seen[v.file] = true;
+        if (!stems[stemOf(v.file)]) stems[stemOf(v.file)] = v.file;
         if (section.order === 'chronological' && !v.date) errors.push("'" + v.file + "' has no date, which its section sorts by");
         if (v.date && !DATE_RE.test(v.date)) errors.push("'" + v.file + "' has date '" + v.date + "', not YYYY-MM-DD");
       });

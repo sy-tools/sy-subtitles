@@ -79,9 +79,9 @@ describe('embedUrl', () => {
       'https://player.vimeo.com/video/123456');
   });
 
-  it('builds the YouTube embed with the JS API on, captions, related videos and annotations off', () => {
+  it('builds the YouTube embed with the JS API on, captions, related videos, annotations and its own fullscreen off', () => {
     const yt = 'https://www.youtube.com/embed/AbCdEfGhIjK?enablejsapi=1&cc_load_policy=0&rel=0'
-      + '&iv_load_policy=3&playsinline=1&origin=' + encodeURIComponent(ORIGIN);
+      + '&iv_load_policy=3&playsinline=1&fs=0&origin=' + encodeURIComponent(ORIGIN);
     assert.strictEqual(embedUrl(YT_SOURCE, { origin: ORIGIN }), yt);
     assert.strictEqual(embedUrl(YT_SOURCE, { origin: ORIGIN, preview: true }), yt);
   });
@@ -151,8 +151,56 @@ describe('createVideoPlayer — Vimeo', () => {
     assert.strictEqual(await player.getAspect(), '1280 / 720');
   });
 
-  it('throws when the SDK is missing, as the call sites expect', () => {
-    assert.throws(() => createVideoPlayer({}, VIMEO_SOURCE, { Vimeo: undefined }));
+  // The page carries no Vimeo SDK: it is loaded when a Vimeo video is opened.
+  function lazyVimeoPlayer() {
+    const win = loadMock('mock_vimeo_player.js', {
+      document: { createElement: () => ({ style: {} }), body: { appendChild() {} } },
+    });
+    let release;
+    const sdk = new Promise((resolve) => { release = () => resolve(win.Vimeo); });
+    let loads = 0;
+    const player = createVideoPlayer({ getAttribute: () => 'src' }, VIMEO_SOURCE, {
+      loadVimeoApi: () => { loads += 1; return sdk; },
+    });
+    return { win, player, release, loads: () => loads };
+  }
+
+  it('loads the SDK when no page script gave it, and builds the player then', async () => {
+    const { win, player, release, loads } = lazyVimeoPlayer();
+    assert.strictEqual(player.provider, 'vimeo');
+    assert.strictEqual(loads(), 1);
+    assert.strictEqual(win._vimeoPlayer, undefined);
+    // Asked before the SDK is there: answered once it is.
+    const seen = [];
+    player.on('timeupdate', (d) => seen.push(d.seconds));
+    const seek = player.setCurrentTime(42);
+    const aspect = player.getAspect();
+    release();
+    await player.ready();
+    await seek;
+    assert.strictEqual(await player.getCurrentTime(), 42);
+    assert.strictEqual(await aspect, '1280 / 720');
+    win._vimeoPlayer._setTime(7);
+    assert.deepStrictEqual(seen, [7]);
+  });
+
+  it('builds no player when destroyed before the SDK arrives', async () => {
+    const { win, player, release } = lazyVimeoPlayer();
+    await player.destroy();
+    release();
+    await assert.rejects(player.ready());
+    assert.strictEqual(win._vimeoPlayer, undefined);
+  });
+
+  it('marks an SDK that fails to load, apart from a player that fails', async () => {
+    const player = createVideoPlayer({}, VIMEO_SOURCE, {
+      loadVimeoApi: () => Promise.reject(new Error('blocked')),
+    });
+    await assert.rejects(player.ready(), (e) => e.noPlayer === true);
+    await assert.rejects(player.getCurrentTime(), (e) => e.noPlayer === true);
+    const { player: built, win } = vimeoPlayer();
+    win._vimeoPlayer.ready = () => Promise.reject(new Error('privacy'));
+    await assert.rejects(built.ready(), (e) => !e.noPlayer);
   });
 });
 
@@ -168,6 +216,61 @@ describe('createVideoPlayer — YouTube', () => {
     mock()._fire('play');
     mock()._fire('ended');
     assert.deepStrictEqual(seen.map((e) => e[0]), ['play', 'pause', 'play', 'ended']);
+  });
+
+  it('a play tells how long ago it was asked for: a press is answered at once, by buffering', async () => {
+    const { player, mock, timers } = ytPlayer();
+    const plays = record(player, ['play']);
+    await player.ready();
+    timers.advance(5000);
+    mock()._stateTo(3);
+    timers.advance(700);
+    mock()._fire('play');
+    mock()._fire('pause');
+    timers.advance(5000);
+    mock()._fire('play');
+    assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [700, 0], 'the second had nothing to wait for');
+  });
+
+  it('also a press that finds the video buffering already, which is not told of again', async () => {
+    for (const isSought of [true, false]) {
+      const { player, mock, timers } = ytPlayer();
+      const plays = record(player, ['play']);
+      await player.ready();
+      timers.advance(5000);
+      if (isSought) await player.setCurrentTime(90);
+      mock()._stateTo(3);
+      timers.advance(400);
+      mock().playVideo = () => {};
+      await player.play();
+      timers.advance(700);
+      mock()._fire('play');
+      assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [700], isSought ? 'for a seek' : "by the player's own button");
+    }
+  });
+
+  it('a start that came to nothing is not waited for in the next one', async () => {
+    for (const [end, why] of [[-1, 'refused by the browser'], [2, 'paused before it came']]) {
+      const { player, mock, timers } = ytPlayer();
+      const plays = record(player, ['play']);
+      await player.ready();
+      timers.advance(5000);
+      mock()._stateTo(3);
+      timers.advance(9000);
+      mock()._stateTo(end);
+      timers.advance(9000);
+      mock()._fire('play');
+      assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [0], why);
+    }
+    const { player, mock, timers } = ytPlayer();
+    const plays = record(player, ['play']);
+    await player.ready();
+    timers.advance(5000);
+    mock().playVideo = () => {};
+    await player.play();
+    timers.advance(9000);
+    mock()._fire('play');
+    assert.deepStrictEqual(plays.map((e) => e[1].waitedMs), [0], 'refused without a word');
   });
 
   it('resolves getCurrentTime to the player value', async () => {
@@ -231,6 +334,20 @@ describe('createVideoPlayer — YouTube', () => {
     assert.deepStrictEqual(seen.map((e) => e[1].seconds), [50]);
   });
 
+  it('tells once where a paused video was sent, though it is there before the poll looks', async () => {
+    const { player, mock, timers } = ytPlayer();
+    const seen = record(player, ['timeupdate']);
+    await player.ready();
+    mock()._fire('play');
+    mock()._fire('pause');
+    timers.tick();
+    await player.setCurrentTime(50);
+    assert.strictEqual(mock().getCurrentTime(), 50);
+    timers.tick();
+    timers.tick();
+    assert.deepStrictEqual(seen.map((e) => e[1].seconds), [0, 50]);
+  });
+
   it('the poll emits durationchange when the length changes', async () => {
     const { player, mock, timers } = ytPlayer();
     const seen = record(player, ['durationchange']);
@@ -257,6 +374,82 @@ describe('createVideoPlayer — YouTube', () => {
     assert.ok(mock()._unloaded.includes('captions'));
   });
 
+  // Off is only the default: a viewer who turns them on (to set YouTube's
+  // English beside the Ukrainian) keeps them through pause and play.
+  it('leaves YouTube captions as the viewer set them on every later start', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock()._fire('play');
+    mock()._fire('pause');
+    mock()._fire('play');
+    mock()._fire('ended');
+    mock()._fire('play');
+    assert.deepStrictEqual(Array.from(mock()._unloaded), ['captions']);
+  });
+
+  // Where YouTube shows captions by default: the silent start of a stopped
+  // seek is paused before the module loads, so the default arrives on the
+  // viewer's first play — which is the start that must take it off.
+  it("YouTube's default captions stay off on the viewer's first play after a stopped seek", async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.setCurrentTime(60);
+    await settle();
+    await player.play();
+    await settle();
+    assert.strictEqual(mock()._captionsOn, false);
+  });
+
+  it("YouTube's default captions stay off on a first play from the start", async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.play();
+    await settle();
+    assert.strictEqual(mock()._captionsOn, false);
+  });
+
+  it("YouTube's default captions stay off on the starts after the first", async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.play();
+    await settle();
+    await player.pause();
+    await player.play();
+    await settle();
+    assert.strictEqual(mock()._captionsOn, false);
+  });
+
+  it('a viewer who turns captions on keeps them across pause and play', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.play();
+    await settle();
+    mock()._toggleCaptions(true);
+    await player.pause();
+    await player.play();
+    await settle();
+    assert.strictEqual(mock()._captionsOn, true);
+  });
+
+  it('after a stopped seek, a viewer who turns captions on keeps them across pause and play', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().__ccDefaultOn = true;
+    await player.setCurrentTime(60);
+    await settle();
+    await player.play();
+    await settle();
+    mock()._toggleCaptions(true);
+    mock()._fire('pause');
+    mock()._fire('play');
+    await settle();
+    assert.strictEqual(mock()._captionsOn, true);
+  });
+
   it('rejects ready when the player reports an error first', async () => {
     const win = loadMock('mock_youtube_player.js');
     win.__mockReadyReject = true;
@@ -273,6 +466,17 @@ describe('createVideoPlayer — YouTube', () => {
     timers.tick();
     assert.deepStrictEqual(seen, []);
     assert.strictEqual(mock()._destroyed, true);
+  });
+
+  it('a command issued just before destroy never reaches the torn-down player', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().playVideo();
+    const calls = [player.pause(), player.play(), player.setCurrentTime(5)];
+    player.destroy();
+    const settled = await Promise.allSettled(calls);
+    assert.deepStrictEqual(settled.map((r) => r.status), ['fulfilled', 'fulfilled', 'fulfilled']);
+    assert.strictEqual(mock()._currentTime, 0);
   });
 
   it('stops polling once its iframe has left the page (the preview replaces it on a video switch)', async () => {
@@ -391,6 +595,33 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     assert.deepStrictEqual(seen.map((e) => e[0]), ['seeked'], 'the viewer never saw it play');
   });
 
+  it('the start a seek makes is silent, and the sound is back once it is stopped', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    await player.setCurrentTime(60);
+    await settle();
+    assert.deepStrictEqual(Array.from(mock()._startsMuted), [true], 'not a moment of the talk is heard');
+    assert.strictEqual(mock().isMuted(), false);
+  });
+
+  it('a viewer who muted the player finds it still muted after the stopped start', async () => {
+    const { player, mock } = ytPlayer();
+    await player.ready();
+    mock().mute();
+    await player.setCurrentTime(60);
+    await settle();
+    assert.strictEqual(mock().isMuted(), true);
+  });
+
+  it('the stopped start announces the frame it left showing, so the poster can step aside', async () => {
+    const { player } = ytPlayer();
+    const seen = record(player, ['frame', 'play']);
+    await player.ready();
+    await player.setCurrentTime(60);
+    await settle();
+    assert.deepStrictEqual(seen, [['frame', { seconds: 60 }]]);
+  });
+
   it("the start it stops still has YouTube's captions unloaded (they would sit under ours, paused)", async () => {
     const { player, mock } = ytPlayer();
     await player.ready();
@@ -449,8 +680,8 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     assert.strictEqual(seen.length, 1);
   });
 
-  it('play() right behind a seek plays', async () => {
-    const { player } = ytPlayer();
+  it('play() right behind a seek plays, with sound', async () => {
+    const { player, mock } = ytPlayer();
     const seen = record(player, ['play']);
     await player.ready();
     await player.setCurrentTime(60);
@@ -458,6 +689,7 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     await settle();
     assert.strictEqual(await player.getPaused(), false);
     assert.strictEqual(seen.length, 1);
+    assert.strictEqual(mock().isMuted(), false);
   });
 
   it("after the stop, YouTube's own play button plays", async () => {
@@ -483,6 +715,7 @@ describe('createVideoPlayer — YouTube: a seek does not start playback', () => 
     mock().playVideo();
     assert.strictEqual(await player.getPaused(), false);
     assert.strictEqual(seen.length, 1);
+    assert.deepStrictEqual(Array.from(mock()._startsMuted), [false], 'the sound the seek took is back for the viewer\'s play');
   });
 
   it('the hold lasts through a slow buffer', async () => {
@@ -511,6 +744,9 @@ describe('createVideoPlayer — unplayable', () => {
 // place of YouTube's own title bar and centred button.
 describe('video poster', () => {
   const { attachPoster, posterImageUrl, POSTER_FALLBACK_MS } = require('../site/js/video_player.js');
+  const { create: createI18n } = require('../site/js/i18n_msg');
+  const { I18N, PLURALS } = require('../site/js/i18n_strings');
+  const i18n = createI18n({ dict: I18N, plurals: PLURALS, lang: 'en', strict: true });
 
   function fakeDocument() {
     function el(tag) {
@@ -519,6 +755,7 @@ describe('video poster', () => {
         className: '', src: '', alt: null, type: '', innerHTML: '',
         setAttribute(k, v) { this.attrs[k] = String(v); },
         getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+        removeAttribute(k) { delete this.attrs[k]; },
         appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
         removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; },
         addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
@@ -555,7 +792,7 @@ describe('video poster', () => {
     const timers = [];
     const env = {
       document: doc,
-      label: 'Play video',
+      label: i18n.t('preview.play_video'),
       setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length; },
       clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].live = false; },
     };
@@ -589,6 +826,8 @@ describe('video poster', () => {
     assert.strictEqual(poster.el.type, 'button');
     assert.strictEqual(poster.el.className, 'video-poster');
     assert.strictEqual(poster.el.getAttribute('aria-label'), 'Play video');
+    assert.strictEqual(poster.el.getAttribute('data-i18n-aria-label'), 'preview.play_video',
+      'the name carries its key, so a language switch redraws it');
     const img = poster.el.children.find((c) => c.tagName === 'IMG');
     assert.strictEqual(img.src, 'https://i.ytimg.com/vi/AbCdEfGhIjK/hqdefault.jpg');
     assert.strictEqual(img.alt, '');
@@ -611,6 +850,12 @@ describe('video poster', () => {
     assert.strictEqual(player.plays, 1);
   });
 
+  it('a frame left showing away from the start takes the poster away: it stands only for the start', () => {
+    const { player, poster } = setup();
+    player.emit('frame', { seconds: 120 });
+    assert.strictEqual(poster.el.parentNode, null);
+  });
+
   it('playback started elsewhere (keyboard, sync) takes the poster away too', () => {
     const { container, player } = setup();
     player.emit('play', { seconds: 12 });
@@ -620,8 +865,7 @@ describe('video poster', () => {
   it('when the browser does not let the page start it, the poster steps aside for the player\'s own button', () => {
     const { container, player, poster, timers } = setup();
     poster.el.dispatch('click');
-    const t = timers.find((x) => x.live);
-    assert.strictEqual(t.ms, POSTER_FALLBACK_MS);
+    const t = timers.find((x) => x.live && x.ms === POSTER_FALLBACK_MS);
     t.fn();
     assert.strictEqual(container.children.length, 0);
     player.emit('play', { seconds: 0 }); // late play: nothing left to remove, no throw
@@ -642,6 +886,123 @@ describe('video poster', () => {
     poster.remove();
     assert.strictEqual(container.children.length, 0);
     assert.ok(timers.every((x) => !x.live));
+  });
+});
+
+// A phone on a cellular link drops or stalls the still's download midway, and
+// the browser paints whatever rows of the JPEG it has: a band of picture over
+// black. The still shows only once it has arrived and decoded whole.
+describe('video poster still arrives whole or not at all', () => {
+  const {
+    attachPoster, POSTER_STILL_TRIES, POSTER_STILL_STALL_MS, POSTER_STILL_RETRY_MS,
+  } = require('../site/js/video_player.js');
+  const STILL = 'https://i.ytimg.com/vi/AbCdEfGhIjK/hqdefault.jpg';
+
+  function el(tag) {
+    return {
+      tagName: tag.toUpperCase(), children: [], parentNode: null, attrs: {}, listeners: {},
+      className: '', src: '', alt: null, type: '', innerHTML: '', decodeResult: null,
+      decode() { return this.decodeResult || Promise.resolve(); },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+      appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
+      removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; },
+      addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
+      dispatch(ev) { (this.listeners[ev] || []).forEach((fn) => fn({ preventDefault() {}, stopPropagation() {} })); },
+    };
+  }
+
+  function setup() {
+    const timers = [];
+    const env = {
+      document: { createElement: el },
+      setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length; },
+      clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].live = false; },
+    };
+    const player = { on() {}, play() { return new Promise(() => {}); } };
+    const poster = attachPoster(el('div'), player, YT_SOURCE, env);
+    const img = poster.el.children.find((c) => c.tagName === 'IMG');
+    const live = (ms) => timers.filter((t) => t.live && t.ms === ms);
+    const fire = (ms) => { const t = live(ms)[0]; t.live = false; t.fn(); };
+    return { poster, img, timers, live, fire };
+  }
+
+  const settle = () => new Promise((r) => setImmediate(r));
+  const shown = (poster) => poster.el.getAttribute('data-still') === '';
+
+  it('does not show the still while it is still downloading', () => {
+    const { poster, img } = setup();
+    assert.strictEqual(img.src, STILL);
+    assert.ok(!shown(poster));
+  });
+
+  it('shows the still once it has loaded and decoded', async () => {
+    const { poster, img, timers } = setup();
+    img.dispatch('load');
+    await settle();
+    assert.ok(shown(poster));
+    assert.ok(timers.every((t) => !t.live), 'no retry left waiting');
+  });
+
+  it('a still that loads but will not decode is not shown, and is asked for again', async () => {
+    const { poster, img, live, fire } = setup();
+    img.decodeResult = Promise.reject(new Error('EncodingError'));
+    img.dispatch('load');
+    await settle();
+    assert.ok(!shown(poster));
+    fire(POSTER_STILL_RETRY_MS);
+    assert.strictEqual(img.src, STILL + '?retry=1');
+    assert.strictEqual(live(POSTER_STILL_RETRY_MS).length, 0);
+  });
+
+  it('a download that fails is asked for again under a fresh address, and shows when it arrives', async () => {
+    const { poster, img, fire } = setup();
+    img.dispatch('error');
+    assert.ok(!shown(poster));
+    fire(POSTER_STILL_RETRY_MS);
+    assert.strictEqual(img.src, STILL + '?retry=1');
+    img.dispatch('load');
+    await settle();
+    assert.ok(shown(poster));
+  });
+
+  it('a download that stalls is asked for again under a fresh address', () => {
+    const { poster, img, fire } = setup();
+    fire(POSTER_STILL_STALL_MS);
+    assert.strictEqual(img.src, STILL + '?retry=1');
+    assert.ok(!shown(poster));
+  });
+
+  it(`gives up after ${POSTER_STILL_TRIES} tries: the poster stays, its play mark on the bare letterbox`, () => {
+    const { poster, img, live, fire } = setup();
+    for (let n = 1; n < POSTER_STILL_TRIES; n += 1) {
+      img.dispatch('error');
+      fire(POSTER_STILL_RETRY_MS);
+      assert.strictEqual(img.src, STILL + '?retry=' + n);
+    }
+    img.dispatch('error');
+    assert.strictEqual(live(POSTER_STILL_RETRY_MS).length, 0);
+    assert.strictEqual(live(POSTER_STILL_STALL_MS).length, 0);
+    assert.ok(poster.el.parentNode, 'the poster still covers the player');
+    assert.ok(!shown(poster));
+  });
+
+  it('a decode that settles after the still was asked for again does not show the old picture', async () => {
+    const { poster, img, fire } = setup();
+    let decoded;
+    img.decodeResult = new Promise((r) => { decoded = r; });
+    img.dispatch('load');
+    fire(POSTER_STILL_STALL_MS);
+    decoded();
+    await settle();
+    assert.ok(!shown(poster));
+  });
+
+  it('remove cancels the retries', () => {
+    const { poster, img, timers } = setup();
+    img.dispatch('error');
+    poster.remove();
+    assert.ok(timers.every((t) => !t.live));
   });
 });
 

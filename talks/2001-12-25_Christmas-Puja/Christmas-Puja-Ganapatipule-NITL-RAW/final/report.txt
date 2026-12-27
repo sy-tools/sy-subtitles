@@ -3,20 +3,12 @@
 ============================================================
   SRT: talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/final/uk.srt
   Transcript: talks/2001-12-25_Christmas-Puja/transcript_uk.txt
-  Whisper: talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/source/whisper.json
-  SRT blocks: 406
-  Whisper segments: 391
+  EN SRT: talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/final/en.srt
+  SRT blocks: 412
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
   (duration hard fail skipped — builder mode)
-
-============================================================
-  CHECK 1: Text preservation
-============================================================
-  Transcript chars: 20660
-  SRT chars: 20660
-  Exact normalized match: OK
-  Transcript words: 3465
-  SRT words: 3465
-  Word-level match: OK
 
 ============================================================
   CHECK 2: Timing overlaps
@@ -24,45 +16,42 @@
   Overlapping blocks: 0
 
 ============================================================
-  CHECK 3: Time range (vs whisper)
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
 ============================================================
-  whisper range: 00:00:23,540 — 01:22:45,570
-  SRT range:       00:05:44,100 — 00:46:59,200
-  Time range: OK
 
 ============================================================
   CHECK 4: Sequential numbering
 ============================================================
-  Total blocks: 406
+  Total blocks: 412
   Numbering errors: 0
 
 ============================================================
   SUBTITLE STATISTICS
 ============================================================
-  Total blocks: 406
-  CPS: avg=9.3, median=8.9, max=15.0
-  CPS > target: 0 (0.0%)
+  Total blocks: 412
+  CPS: avg=9.0, median=8.9, max=15.0
+  CPS > target: 7 (1.7%)
   CPS > hard max: 0 (0.0%)
-  CPL: avg=49.9, max=84
+  CPL: avg=48.9, max=84
   CPL > max: 0 (0.0%)
   Chars > max block: 0 (0.0%)
   Lines > max: 0
-  Duration < min: 0
+  Duration < min: 2
   Duration > max: 0
   Overlaps: 0
   Gaps < min: 0
 
   Worst CPS blocks (top 10):
-    #42: CPS=15.0 (82ch/5.5s) "убити всіх Шадріпу [санскритське слово, що означає шість вор..."
-    #231: CPS=15.0 (67ch/4.5s) "І він сказав: «За один місяць усіх тих листів накопичилося с..."
-    #247: CPS=15.0 (67ch/4.5s) "Тож Я запитала її, за яким ґуру вона йде, і вона назвала Мен..."
-    #104: CPS=15.0 (55ch/3.7s) "[Шрі Матаджі сміється], що ці всі речі можна виправити."
-    #154: CPS=15.0 (43ch/2.9s) "Це не означає, що Я люблю, коли люди п’ють."
-    #279: CPS=15.0 (43ch/2.9s) "Вони турбуються лише про когось із родичів,"
-    #137: CPS=15.0 (83ch/5.5s) "Я була здивована: «Як це вони збираються пити шампанське з т..."
-    #200: CPS=15.0 (71ch/4.7s) "Тепер вам треба зрозуміти: чи відмовилися ви від усієї цієї ..."
-    #298: CPS=15.0 (31ch/2.1s) "Є багато дівчат, які заявляють:"
-    #139: CPS=15.0 (56ch/3.7s) "Один священник прийшов у Сахаджа Йоґу, Я була дуже рада."
+    #140: CPS=15.0 (73ch/4.9s) "Я сказала: «Чому?» – «Тому що в Біблії написано, що треба пи..."
+    #151: CPS=15.0 (71ch/4.7s) "А виноградний сік в івриті позначається тим самим словом, що..."
+    #152: CPS=15.0 (31ch/2.1s) "Я сказала: «Я можу це зробити»."
+    #282: CPS=15.0 (62ch/4.1s) "вони не турбуються про родичів, яких ви маєте по всьому світ..."
+    #40: CPS=15.0 (84ch/5.6s) "убивати всіх шадріпу [санскритське слово, що означає шість в..."
+    #355: CPS=15.0 (68ch/4.5s) "Тож, будь ласка, спробуйте подумати, кому ви можете дати Реа..."
+    #103: CPS=15.0 (55ch/3.7s) "[Шрі Матаджі сміється], що всі ці речі можна виправити."
+    #311: CPS=15.0 (28ch/1.9s) "Ми нічим не можемо зарадити."
+    #256: CPS=15.0 (25ch/1.7s) "А сахаджа йоґи не будуть."
+    #259: CPS=15.0 (63ch/4.2s) "і в Мене була Сахаджа Йоґа з ним (зі Мною), і Я була здивова..."
 
 ============================================================
   SUMMARY
@@ -73,13 +62,12 @@
   [PASS] Sequential numbering
   [PASS] CPL ≤ 84
   [PASS] Gap ≥ 80ms
-  [PASS] CPS ≤ 20.0
 
-  Avg CPS: 9.3 (target ≤15.0)
-  CPS > 15.0: 0 blocks
+  Avg CPS: 9.0 (target ≤15.0)
+  CPS > 15.0: 7 blocks
   CPS > 20.0: 0 blocks
   CPL > 84: 0 blocks
-  Duration < 1200ms: 0 blocks
+  Duration < 1200ms: 2 blocks
   Duration > 21000ms: 0 blocks
   Gaps < 80ms: 0 blocks
 

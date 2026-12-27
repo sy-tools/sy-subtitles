@@ -9,9 +9,10 @@ const {
   metaShaIndex,
   reuseHydratedMeta,
   applyMetaText,
+  decodeSources,
   hydrateTalkMeta,
 } = require('../site/js/meta_batch');
-const { sourcesMentioning } = require('./spa_sources');
+const { pageWithOwnCode, sourcesMentioning } = require('./spa_sources');
 
 const SHA = 'a'.repeat(40);
 
@@ -94,7 +95,13 @@ describe('parseMetaBatch', () => {
   it('maps each alias back to its talk id', () => {
     const out = parseMetaBatch({ data: { repository: { m0: { text: 'title: A' }, m1: { text: 'title: B' } } } },
       { m0: 'a', m1: 'b' });
-    assert.deepStrictEqual(out, { a: 'title: A', b: 'title: B' });
+    assert.deepStrictEqual({ ...out }, { a: 'title: A', b: 'title: B' });
+  });
+
+  it('answers a talk named __proto__ like any other', () => {
+    const out = parseMetaBatch({ data: { repository: { m0: { text: 'title: P' } } } }, { m0: '__proto__' });
+    assert.ok(Object.prototype.hasOwnProperty.call(out, '__proto__'));
+    assert.strictEqual(out['__proto__'], 'title: P');
   });
 
   it('leaves a missing blob, a non-blob and a binary blob unanswered', () => {
@@ -105,12 +112,12 @@ describe('parseMetaBatch', () => {
       m0: null, m1: {}, m2: { text: null, isTruncated: false }, m3: { text: 'ok', isTruncated: false },
       m4: { text: '', isTruncated: false },
     } } }, aliases);
-    assert.deepStrictEqual(out, { d: 'ok', e: '' });
+    assert.deepStrictEqual({ ...out }, { d: 'ok', e: '' });
   });
 
   it('leaves a truncated blob unanswered, so the caller reads it another way', () => {
     const out = parseMetaBatch({ data: { repository: { m0: { text: 'half', isTruncated: true } } } }, { m0: 'a' });
-    assert.deepStrictEqual(out, {});
+    assert.deepStrictEqual({ ...out }, {});
   });
 
   it('throws when the reply carries no repository', () => {
@@ -135,7 +142,13 @@ describe('metaShaIndex', () => {
       { path: 'talks/a/transcript_en.txt', sha: 'no' },
       { path: 'meta.yaml', sha: 'no' },
     ]);
-    assert.deepStrictEqual(idx, { a: 's1', b: 's2' });
+    assert.deepStrictEqual({ ...idx }, { a: 's1', b: 's2' });
+  });
+
+  it('indexes a talk folder named __proto__ like any other', () => {
+    const idx = metaShaIndex([{ path: 'talks/__proto__/meta.yaml', sha: 's1' }]);
+    assert.strictEqual(idx['__proto__'], 's1');
+    assert.strictEqual(idx.toString, undefined);
   });
 });
 
@@ -218,6 +231,23 @@ describe('reuseHydratedMeta', () => {
   });
 });
 
+describe('decodeSources', () => {
+  it('makes of a list with masked refs the one applyMetaText makes', () => {
+    const text = JSON.stringify({
+      title: 'T', videos: [{ slug: 'v1', video_ref: 'REF' }, { slug: 'v2' }, { slug: 'v3', video_ref: 'BAD' }],
+    });
+    const decoded = talk('x');
+    const masked = talk('x');
+    const said = [];
+    applyMetaText(decoded, text, deps);
+    applyMetaText(masked, text, Object.assign({}, deps, { decodeVideoSource: (ref) => ref }));
+    assert.deepStrictEqual(masked.videos.map((v) => v.source), ['REF', null, 'BAD']);
+    decodeSources([masked, talk('y')], Object.assign({}, deps, { warn: (msg) => said.push(msg) }));
+    assert.deepStrictEqual(masked, decoded);
+    assert.deepStrictEqual(said, ['bad video_ref for x']);
+  });
+});
+
 describe('applyMetaText', () => {
   it('fills title, date, amruta url and videos, decoding video_ref', () => {
     const t = talk('1990-01-01_x', { _srtSlugs: ['v1'] });
@@ -233,6 +263,15 @@ describe('applyMetaText', () => {
       { slug: 'v1', title: 'One', source: { provider: 'vimeo', id: 'REF', watchUrl: 'https://vimeo.com/REF' }, sync: 'ignored', hasSrt: true },
       { slug: 'v2', title: 'v2', source: null, sync: '', hasSrt: false },
     ]);
+  });
+
+  it('keeps the language the talk is spoken in, English when none is declared', () => {
+    const hi = talk('x');
+    applyMetaText(hi, JSON.stringify({ title: 'T', language: 'hi' }), deps);
+    assert.strictEqual(hi.language, 'hi');
+    const en = talk('y');
+    applyMetaText(en, JSON.stringify({ title: 'T' }), deps);
+    assert.strictEqual(en.language, 'en');
   });
 
   it('falls back to the id for the title and to its date prefix for the date', () => {
@@ -476,7 +515,7 @@ describe('hydrateTalkMeta', () => {
 });
 
 describe('meta batch wiring', () => {
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
   const sw = fs.readFileSync('site/sw.js', 'utf8');
 
   function fnBody(name) {
@@ -505,16 +544,6 @@ describe('meta batch wiring', () => {
     assert.ok(raw.includes('fetch('), 'the raw path fetches');
     assert.ok(!/Authorization|token|headers/i.test(raw), 'the raw fetch carries no credentials');
     assert.ok(body.includes('ghGraphql('), 'GraphQL goes through the shared api.github.com helper');
-  });
-
-  it('a fresh tree reuses hydrated meta by blob sha before fetching anything', () => {
-    assert.ok(fnBody('loadManifest')
-      .includes('reuseHydratedMeta(m.talks, cache && cache.talks, metaShaIndex(data.tree), isCommitSha(m.commitSha))'));
-  });
-
-  it('the commit is known before reuse decides whether a sha may be recorded', () => {
-    const body = fnBody('loadManifest');
-    assert.ok(body.indexOf('m.commitSha = ') > -1 && body.indexOf('m.commitSha = ') < body.indexOf('reuseHydratedMeta('));
   });
 
   it('a dead token found while hydrating is handled the way loadManifest handles it', () => {

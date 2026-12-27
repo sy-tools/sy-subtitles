@@ -1,13 +1,9 @@
 """Planning half of the sync driver.
 
-`sync_pr` used to write the transcript and each SRT as it went, and the
-workflow committed whatever had landed even when the job failed
-(`if: always()`). A run could therefore leave the transcript updated and a
-second video untouched, then push that split state and go red.
-
-Here the work happens against a *shadow* copy of the talk. The existing
-sync steps write into the shadow as freely as they like; the working tree
-is written only after every target of every talk has succeeded.
+The work happens against a *shadow* copy of the talk. The sync steps write
+into the shadow as freely as they like; the working tree is written only
+after every target of every talk has succeeded, so a failed run can never
+leave (and the workflow can never commit) a half-synced talk.
 """
 
 import shutil
@@ -15,14 +11,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # The shadow is a whitelist, not a copytree: `final/` also holds the
-# burned-in mp4 (close to a gigabyte in the largest talk), and nothing in
-# the sync reads it. Talk-level files first, then per-video ones.
+# burned-in mp4 (up to a gigabyte), and nothing in the sync reads it.
 SHADOW_TALK_FILES = ("meta.yaml", "transcript_uk.txt")
-# The EN SRTs are read, never written: validate_subtitles resolves one from
-# the UK SRT it is handed (final/en.srt before source/en.srt), so a shadow
-# missing it silently drops compare_block_count — the last text guard on an
-# en-srt primary — or checks against the downloaded file instead of the
-# corrected one.
+# The EN SRTs are read, never written: validate_subtitles resolves one next
+# to the UK SRT (final/en.srt before source/en.srt), and without it silently
+# skips compare_block_count or checks against the uncorrected file.
 SHADOW_VIDEO_FILES = ("final/uk.srt", "final/build_manifest.yaml", "source/en.srt", "final/en.srt")
 
 

@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja/final/uk.srt
+  Transcript: talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/transcript_uk.txt
+  EN SRT: talks/1981-12-25_Christmas-Puja-You-Have-To-Be-Peaceful/Christmas-Puja/source/en.srt
+  SRT blocks: 840
+  EN SRT blocks: 816
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:33:41,510 — 02:04:28,674
+  SRT range:       00:33:41,510 — 02:04:30,528
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 840
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 840
+  CPS: avg=9.6, median=9.4, max=15.0
+  CPS > target: 17 (2.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=47.2, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 0
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #791: CPS=15.0 (38ch/2.5s) "Шрі Матаджі: Це в тебе є. Маркус: Так."
+    #834: CPS=15.0 (25ch/1.7s) "Йоґиня: Її написав Г’юґо."
+    #832: CPS=15.0 (31ch/2.1s) "Йоґиня: Її написав Г’юґо, Мати."
+    #297: CPS=15.0 (40ch/2.7s) "деякі брешуть, деякі створюють проблеми,"
+    #789: CPS=15.0 (40ch/2.7s) "Шрі Матаджі: Маркусе? Маркус: Так, Мати."
+    #792: CPS=15.0 (49ch/3.3s) "Шрі Матаджі: Гаразд [говорить убік тихим голосом."
+    #347: CPS=15.0 (55ch/3.7s) "а вона була в Бомбеї, вона приїхала, щоб побачити Мене."
+    #352: CPS=15.0 (67ch/4.5s) "Вона сказала: «Мати, вибачте, що я не прийшла до Вас, бо цьо..."
+    #760: CPS=15.0 (67ch/4.5s) "ліва – ліва [Вона піднімає лівий вказівний палець] Вішуддхі ..."
+    #698: CPS=15.0 (70ch/4.7s) "[Шрі Матаджі дивиться й опускає руку у воду, якою омивали Її..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 840
+  EN SRT blocks: 816
+  Ratio UK/EN: 1.03 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 9.6 (target ≤15.0)
+  CPS > 15.0: 17 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 0 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

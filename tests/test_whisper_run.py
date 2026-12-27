@@ -107,8 +107,11 @@ class TestWhisperRunExecutesConfig:
         assert kwargs["word_timestamps"] is True
         assert kwargs["language"] == "en"
         assert kwargs["hallucination_silence_threshold"] > 0
-        assert kwargs["repetition_penalty"] > 1
         assert kwargs["vad_parameters"]["min_silence_duration_ms"] > 0
+
+    def test_words_a_speaker_repeats_are_not_penalised(self, run):
+        kwargs, _init, _out = run
+        assert kwargs.get("repetition_penalty", 1.0) == 1.0
 
     def test_model_instantiated_from_faster_whisper(self, run):
         _kwargs, init, _out = run

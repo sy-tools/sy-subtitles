@@ -17,7 +17,7 @@ import yaml
 
 from tools.download import AmrutaDownloader
 
-SENTINEL_CONTENT = ""  # empty file = 404 sentinel
+SENTINEL_CONTENT = ""
 
 
 def load_index(index_path):
@@ -47,7 +47,7 @@ def fetch_and_save(downloader, url, output_path, label):
     except Exception as e:
         error_str = str(e)
         if "404" in error_str:
-            # Write empty sentinel so we don't retry
+            # A 404 sentinel (empty file) stops future retries.
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
             with open(output_path, "w", encoding="utf-8") as f:
                 f.write(SENTINEL_CONTENT)
@@ -59,10 +59,8 @@ def fetch_and_save(downloader, url, output_path, label):
     text = downloader.extract_transcript(soup)
 
     if not text:
-        # No sentinel: an empty extraction usually means an expired cookie or
-        # a layout change, not a missing transcript — stamping the slug
-        # complete would skip it on every future run. Only a real 404 above
-        # writes the sentinel.
+        # No sentinel: an empty extraction usually means an expired cookie or a
+        # layout change, not a missing transcript, so the slug must stay retryable.
         print(f"    {label}: no transcript found (will retry next run)")
         return "empty"
 
@@ -98,7 +96,6 @@ def fetch_transcripts(downloader, entries, corpus_dir, delay=2.0, slug_filter=No
         en_path = os.path.join(slug_dir, "en.txt")
         uk_path = os.path.join(slug_dir, "uk.txt")
 
-        # Fetch EN
         en_ok = True
         if not os.path.exists(en_path):
             result = fetch_and_save(downloader, entry["en_url"], en_path, "EN")
@@ -107,7 +104,6 @@ def fetch_transcripts(downloader, entries, corpus_dir, delay=2.0, slug_filter=No
             if result != "error":
                 time.sleep(delay)
 
-        # Fetch UK
         if not os.path.exists(uk_path):
             result = fetch_and_save(downloader, entry["uk_url"], uk_path, "UK")
             if result == "error" or not en_ok:

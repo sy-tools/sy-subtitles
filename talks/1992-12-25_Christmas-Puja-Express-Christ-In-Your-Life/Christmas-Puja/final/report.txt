@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja/final/uk.srt
+  Transcript: talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/transcript_uk.txt
+  EN SRT: talks/1992-12-25_Christmas-Puja-Express-Christ-In-Your-Life/Christmas-Puja/source/en.srt
+  SRT blocks: 429
+  EN SRT blocks: 480
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:10:43,363 — 00:50:42,802
+  SRT range:       00:10:41,363 — 00:50:44,802
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 429
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 429
+  CPS: avg=10.5, median=10.4, max=15.3
+  CPS > target: 42 (9.8%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=53.6, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 1
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #340: CPS=15.3 (43ch/2.8s) "«О, він дуже хороший, він дуже агресивний»."
+    #108: CPS=15.1 (56ch/3.7s) "Це дуже, дуже сумно, і сьогодні, в Його день народження,"
+    #212: CPS=15.0 (32ch/2.1s) "Гадаю, щось не так із генетикою."
+    #125: CPS=15.0 (28ch/1.9s) "Ну, Я не можу цього зробити."
+    #37: CPS=15.0 (31ch/2.1s) "що ви народилися знову, і край."
+    #172: CPS=15.0 (34ch/2.3s) "Ви не знаєте, де вони є насправді."
+    #293: CPS=15.0 (34ch/2.3s) "Серед сахаджа йоґів також лише ті,"
+    #365: CPS=15.0 (54ch/3.6s) "Але ви не кажете: «Я доброчесний», ви цього не кажете,"
+    #165: CPS=15.0 (37ch/2.5s) "яке у Ведах вживається для Аді Шакті."
+    #94: CPS=15.0 (43ch/2.9s) "Не знаю, чи могли б ви це якось влаштувати."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 429
+  EN SRT blocks: 480
+  Ratio UK/EN: 0.89 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 10.5 (target ≤15.0)
+  CPS > 15.0: 42 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 1 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED

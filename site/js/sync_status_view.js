@@ -8,20 +8,15 @@
 //   - error    (red)   the last sync failed             -> cloud + "!"
 // There is deliberately no separate "waiting" glyph: once an edit is queued we
 // know a sync is coming, so 'pending' folds straight into progress.
-//
-// Single source shared by index.html (<script src>) and the node test suite.
 (function (root) {
   'use strict';
 
-  // Shared cloud silhouette: a symmetric, puffy cloud (three rounded top lobes
-  // over a flat bottom) drawn in a 24x24 viewBox. Reads clearly as a cloud even
-  // at ~19px. The inner glyph is layered on top, centred on the body (~12,13).
+  // The inner glyph is layered on top, centred on the body (~12,13).
   var CLOUD = '<path d="M7 18C4.79 18 3 16.21 3 14C3 11.95 4.54 10.26 6.53 10.03C7.14 7.7 9.36 6 12 6C14.64 6 16.86 7.7 17.47 10.03C19.46 10.26 21 11.95 21 14C21 16.21 19.21 18 17 18Z"/>';
 
   var GLYPHS = {
-    // Two static sync arrows (upper arc heading right, lower arc heading left) —
-    // the universal "syncing" mark, no animation. Kept compact + thin so the
-    // arrows sit inside the cloud body without touching the silhouette.
+    // Thin so the arrows sit inside the cloud body without touching the
+    // silhouette.
     progress: '<g stroke-width="1.4">'
       + '<path d="M10.1 11.4A2.35 2.35 0 0 1 14.3 11.8"/>'
       + '<polyline points="14.5 10.1 14.5 12 12.6 12"/>'
@@ -38,8 +33,6 @@
       + 'stroke-linejoin="round" aria-hidden="true">' + CLOUD + inner + '</svg>';
   }
 
-  // Map an engine status to the chip's tone. `hidden` means the chip should not
-  // show at all (idle / unknown).
   function syncStatusVisual(status) {
     switch (status) {
       case 'pending':
@@ -55,7 +48,6 @@
     }
   }
 
-  // The cloud SVG for a tone, or '' for an unknown tone.
   function syncCloudSvg(tone) {
     var g = GLYPHS[tone];
     return g ? cloud(g) : '';

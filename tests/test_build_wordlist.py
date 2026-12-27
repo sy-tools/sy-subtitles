@@ -66,6 +66,12 @@ def test_never_vouches_for_a_word_wearing_a_latin_lookalike():
     assert words == {"ми", "вирішили"}
 
 
+def test_never_vouches_for_a_latin_letter_standing_as_a_word():
+    words = collect_words("взаємини дочки, a також материнські")
+
+    assert words == {"взаємини", "дочки", "також", "материнські"}
+
+
 def test_ignores_latin_and_digits():
     """The list vouches for Ukrainian words. A Latin run in a Ukrainian talk is
     a name or a code the hint engine does not judge, and a digit is not a word."""
@@ -109,7 +115,7 @@ def test_judges_a_word_as_the_corpus_writes_it_and_stores_it_folded():
 
 
 def test_never_ships_a_letter_the_browser_will_never_ask_about():
-    """site/js/typo_hints.js does not judge a lone letter — an initial
+    """site/js/typo_hints.js never asks about a lone letter — an initial
     (`Ч. П. Шрівастава`) or a stray keystroke is not a correction anyone can act
     on. An entry for one is therefore never consulted: dead weight that also
     claims to vouch for something it is never asked about."""

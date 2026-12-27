@@ -30,6 +30,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.spa_sources import SERVED_SITE
+from tools.balance_lines import balance_cues
 from tools.burn_subtitles import (
     DEFAULT_FONT_FILE,
     LINE_ADVANCE,
@@ -44,7 +46,6 @@ from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = pytest.mark.e2e
 
-SITE = Path(__file__).parent.parent / "site"
 SUBTITLE_FAMILY = "SY Subtitle Serif"
 
 # Every cue of the talk the mismatch was first seen on (2000 Guru Puja) —
@@ -60,12 +61,12 @@ CUES = sorted(
 @pytest.fixture
 def served_site():
     index_html = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace("<head>", "<head><script>window.__SY_REPO='sy-tools/sy-subtitles';</script>", 1)
         .encode()
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -292,6 +293,13 @@ def test_embedded_tuned_subtitles_keep_their_own_padding(page):
 
 def _browser_lines(page, vw, vh, aspect, texts, scale=None):
     """Lay each text out in the fullscreen band and read back its lines."""
+    return _lay_out(page, vw, vh, aspect, texts, scale)["wrapped"]
+
+
+def _lay_out(page, vw, vh, aspect, texts, scale=None):
+    """Each text in the fullscreen band, as the render loop puts it there: its
+    lines as the browser wrapped them, then as they stand once set even, with
+    how far the widest of those runs past the text box and the box itself."""
     page.set_viewport_size({"width": vw, "height": vh})
     return page.evaluate(
         """async ({aspect, texts, family, scale}) => {
@@ -308,19 +316,31 @@ def _browser_lines(page, vw, vh, aspect, texts, scale=None):
             }
             ov.textContent = 'x';
             await document.fonts.load(getComputedStyle(ov).fontSize + ' "' + family + '"');
-            const out = [];
+            const cs = getComputedStyle(ov);
+            const textWidth = ov.getBoundingClientRect().width
+                - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            const drawn = () => {
+                const lines = [];
+                let top = null, left = 0, widest = 0;
+                for (const w of ov.querySelectorAll('.fs-word')) {
+                    const box = w.getBoundingClientRect();
+                    const t = Math.round(box.top);
+                    if (top === null || Math.abs(t - top) > 2) { lines.push(w.textContent); top = t; left = box.left; }
+                    else lines[lines.length - 1] += ' ' + w.textContent;
+                    widest = Math.max(widest, box.right - left);
+                }
+                return {lines, widest};
+            };
+            const out = {wrapped: [], even: [], spill: [], textWidth, fontPx: parseFloat(cs.fontSize)};
             for (const text of texts) {
                 ov.style.removeProperty('height');
-                // The app's own fill (the render loop calls the same function).
+                // The app's own fill and set (the render loop calls the same two).
                 fillFullscreenSubtitle(ov, text);
-                const lines = [];
-                let top = null;
-                for (const w of ov.querySelectorAll('.fs-word')) {
-                    const t = Math.round(w.getBoundingClientRect().top);
-                    if (top === null || Math.abs(t - top) > 2) { lines.push(w.textContent); top = t; }
-                    else lines[lines.length - 1] += ' ' + w.textContent;
-                }
-                out.push(lines);
+                out.wrapped.push(drawn().lines);
+                const moved = BalanceLines.balanceSubtitle(ov);
+                const set = drawn();
+                out.even.push(set.lines);
+                out.spill.push(moved ? set.widest - textWidth : 0);
             }
             return out;
         }""",
@@ -391,6 +411,172 @@ def test_fullscreen_breaks_lines_where_the_burn_does(page, vw, vh, aspect, ar, s
     judged = [(b, s, _tie_slack(b, s, measure, limit)) for b, s in zip(burned, shown, strict=True) if b != s]
     mismatched = [(b, s, round(slack, 3)) for b, s, slack in judged if abs(slack) >= TIE_PX]
     assert not mismatched, f"{len(mismatched)} of {len(CUES)} cues break differently: {mismatched[:3]}"
+
+
+# The coarsest grid a browser snaps a length to: Firefox's app unit. It rounds
+# the font size to it as well, which Chromium and WebKit leave alone.
+SUBPIXEL = 1 / 60
+
+
+@pytest.mark.parametrize(
+    ("vw", "vh", "aspect", "ar"),
+    [
+        (1440, 1080, "4 / 3", 4 / 3),
+        (1920, 1080, "16 / 9", 16 / 9),
+        (844, 390, "16 / 9", 16 / 9),  # a phone on its side: the smallest font, the coarsest snapping
+    ],
+)
+@pytest.mark.parametrize("scale", [None, 0.6, 1.5])
+def test_fullscreen_sets_lines_even_where_the_burn_does(page, vw, vh, aspect, ar, scale):
+    """The breaks are moved on both sides by one module (site/js/balance_lines.js,
+    which the burn runs under node), so all that can part them is what each
+    hands it: the lines its own wrap made, and how wide a line may be. The
+    wraps are held together by the test above. This holds the width — the page
+    reads it off the box and the font it draws with, the burn computes it from
+    the frame — and that the page then draws the very lines the module chose."""
+    box = _box(vw, vh, ar)
+    width, height = box["width"], box["height"]
+    ratio = page.evaluate(
+        "(g) => measureBurnRatios(g).font_ratio",
+        {"videoWidth": width, "videoHeight": height, "subsScale": scale or 1},
+    )
+    font_px = css_font_px(ratio, height)
+    measure = text_measurer(DEFAULT_FONT_FILE, font_px)
+    wrapped = [wrap_text(t, measure, wrap_width_for(width)) for t in CUES]
+    shown = _lay_out(page, vw, vh, aspect, CUES, scale)
+
+    burn_limit, page_limit = page.evaluate(
+        "(boxes) => boxes.map(([w, f]) => BalanceLines.limitUnits(w, f))",
+        [[wrap_width_for(width) * WRAP_SAFETY, font_px], [shown["textWidth"], shown["fontPx"]]],
+    )
+    # A unit is a thousandth of the font's size. What the page draws with is
+    # snapped to the browser's grid: the font by half a step at the most, the
+    # box by half a step at each of the three lengths it is read from.
+    snapped = burn_limit * (SUBPIXEL / 2 / font_px + 3 * SUBPIXEL / 2 / shown["textWidth"])
+    assert abs(page_limit - burn_limit) <= snapped + 1, (page_limit, burn_limit, snapped)
+
+    burned = balance_cues(wrapped, shown["textWidth"], shown["fontPx"])
+    same_wrap = [i for i, lines in enumerate(wrapped) if lines == shown["wrapped"][i]]
+    moved = [i for i in same_wrap if burned[i] != wrapped[i]]
+    assert len(moved) > len(CUES) // 10, "the cues must be long enough for breaks to move, or this proves nothing"
+    differ = [(burned[i], shown["even"][i]) for i in same_wrap if burned[i] != shown["even"][i]]
+    assert not differ, f"{len(differ)} of {len(same_wrap)} cues are set differently: {differ[:3]}"
+    spilled = [(round(s, 3), shown["even"][i]) for i, s in enumerate(shown["spill"]) if s > TIE_PX]
+    assert not spilled, f"{len(spilled)} cues have a line wider than the text box: {spilled[:3]}"
+
+
+# Each has a word wider than the text box of a 4:3 picture at the largest letters.
+WIDER_THAN_THE_BOX = [
+    "Учора Я казала вам, що коли ми робимо дх’яна-дхарана-самадхі",
+    "Тож братерсько-сестринські стосунки мають бути в порядку.",
+    "І людині, яка є реалізованою душею, не треба [присягатися/вклонятися?] заради цього.",
+]
+
+
+def test_a_word_wider_than_the_box_leaves_the_cues_other_lines_as_the_burn_sets_them(page):
+    """The burn has no other way with such a word than to let it run out, and
+    fullscreen lets it too. That is no reason to break the rest of the cue
+    anywhere else than the burned video does."""
+    width, height = 1440, 1080
+    ratio = page.evaluate(
+        "(g) => measureBurnRatios(g).font_ratio", {"videoWidth": width, "videoHeight": height, "subsScale": 2.25}
+    )
+    measure = text_measurer(DEFAULT_FONT_FILE, css_font_px(ratio, height))
+    wrapped = [wrap_text(t, measure, wrap_width_for(width)) for t in WIDER_THAN_THE_BOX]
+    assert all(max(map(measure, t.split())) > wrap_width_for(width) for t in WIDER_THAN_THE_BOX)
+    shown = _lay_out(page, width, height, "4 / 3", WIDER_THAN_THE_BOX, 2.25)
+    burned = balance_cues(wrapped, shown["textWidth"], shown["fontPx"])
+    assert burned != wrapped, "no break of these cues moves, so this proves nothing"
+    assert shown["even"] == burned
+
+
+@pytest.mark.parametrize(
+    ("layout", "size"),
+    [("over the video", (844, 390)), ("below the video", (844, 390)), ("embedded", (390, 844))],
+)
+def test_a_cue_whose_set_lines_do_not_fit_keeps_the_browsers_wrap(page, layout, size):
+    """The lines are counted in the subtitle face. Until it lands, or for good
+    where its fetch fails, the letters are a fallback's, and Android's serif
+    runs 8% wider: a line set full has no room. Whatever the letters, a cue
+    takes as many lines as the browser gives it, and none past its box."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    got = page.evaluate(
+        """async ({layout, texts, family}) => {
+            const vp = document.getElementById('view-preview');
+            const ov = document.getElementById('subtitle-overlay');
+            vp.classList.add('active');
+            vp.classList.toggle('fs-mode', layout !== 'embedded');
+            vp.style.setProperty('--preview-aspect', '16 / 9');
+            if (layout === 'below the video') { vp.setAttribute('data-fs-layout', 'below'); layoutBelowBand(); }
+            ov.textContent = 'x';
+            const cs = getComputedStyle(ov);
+            await document.fonts.load(cs.fontSize + ' "' + family + '"');
+            ov.style.letterSpacing = '0.04em';
+            const box = ov.getBoundingClientRect();
+            const right = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+            const width = right - box.left - parseFloat(cs.borderLeftWidth) - parseFloat(cs.paddingLeft);
+            const limit = BalanceLines.limitUnits(width, parseFloat(cs.fontSize));
+            const read = () => {
+                const boxes = [...ov.querySelectorAll('.fs-word')].map((w) => w.getBoundingClientRect());
+                const starts = boxes.map((_, i) => i).filter((i) => !i || boxes[i].top - boxes[i - 1].top > boxes[i].height / 2);
+                return {starts, past: Math.max(...boxes.map((box) => box.right)) - right};
+            };
+            const out = {set: 0, refused: 0, moreLines: [], past: []};
+            for (const text of texts) {
+                fillFullscreenSubtitle(ov, text);
+                const wrap = read();
+                const words = [...ov.querySelectorAll('.fs-word')].map((w) => w.textContent);
+                const moves = BalanceLines.balanceStarts(words, wrap.starts, limit).join() !== wrap.starts.join();
+                if (BalanceLines.balanceSubtitle(ov)) out.set++;
+                else if (moves) out.refused++;
+                const drawn = read();
+                if (drawn.starts.length !== wrap.starts.length) out.moreLines.push(text);
+                if (drawn.past > 0.5) out.past.push([Math.round(drawn.past), text]);
+            }
+            return out;
+        }""",
+        {"layout": layout, "texts": CUES, "family": SUBTITLE_FAMILY},
+    )
+    assert got["set"] > 0 and got["refused"] > 0, f"both kinds of cue must be here, or this proves nothing: {got}"
+    assert got["moreLines"] == []
+    assert got["past"] == []
+
+
+@pytest.mark.parametrize("vw", [1280, 390])
+def test_the_styleguide_shows_one_cue_as_wrapped_and_as_set(served_site, browser, vw):
+    ctx = browser.new_context(viewport={"width": vw, "height": 900})
+    try:
+        pg = ctx.new_page()
+        pg.goto(served_site.replace("index.html", "styleguide.html"))
+        pg.wait_for_load_state("load")
+        r = pg.evaluate(
+            """async () => {
+                await document.fonts.ready;
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                const read = (id) => {
+                    const el = document.getElementById(id);
+                    const lines = [];
+                    let top = null;
+                    for (const w of el.querySelectorAll('.fs-word')) {
+                        const box = w.getBoundingClientRect();
+                        if (top === null || box.top - top > box.height / 2) { lines.push(w.textContent); top = box.top; }
+                        else lines[lines.length - 1] += ' ' + w.textContent;
+                    }
+                    return {lines, breaks: el.querySelectorAll('.fs-break').length,
+                            spills: el.scrollWidth > el.clientWidth + 1,
+                            face: getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/"/g, '')};
+                };
+                return {wrapped: read('sg-lines-wrapped'), set: read('sg-lines-set'),
+                        pageSpills: document.documentElement.scrollWidth > document.documentElement.clientWidth};
+            }"""
+        )
+    finally:
+        ctx.close()
+    assert r["wrapped"]["lines"] == ["Не знаючи цього, ви не можете пізнати", "Бога."]
+    assert r["set"]["lines"] == ["Не знаючи цього,", "ви не можете пізнати Бога."]
+    assert (r["wrapped"]["breaks"], r["set"]["breaks"]) == (0, 1)
+    assert r["set"]["face"] == r["wrapped"]["face"] == SUBTITLE_FAMILY
+    assert not (r["wrapped"]["spills"] or r["set"]["spills"] or r["pageSpills"]), r
 
 
 def test_fullscreen_draws_the_burn_font_with_its_line_advance(page):
@@ -500,7 +686,10 @@ def test_the_scale_handle_is_fullscreen_only(page):
 def test_dragging_the_edge_moves_it_with_the_pointer(page, dy):
     """Held to a cue that stays on one line. A cue that rewraps under the drag
     gains or loses a whole line at once, and no font size puts the edge inside
-    that jump — the handle then follows the font, not the pointer."""
+    that jump — the handle then follows the font, not the pointer. No cues are
+    loaded here, so the slope is the band's own; with a talk loaded the size
+    line follows the hand instead
+    (test_the_size_line_follows_the_hand_and_jumps_on_a_rewrap)."""
     _measure(page, 1280, 800, "16 / 9")
     page.evaluate("() => { document.getElementById('subtitle-overlay').textContent = 'Так.'; }")
     _settle(page)
@@ -510,6 +699,211 @@ def test_dragging_the_edge_moves_it_with_the_pointer(page, dy):
     assert after["band"]["top"] - before["band"]["top"] == pytest.approx(dy, abs=1.5)
     assert (after["font"] > before["font"]) == (dy < 0)
     _assert_grip_sits_over_the_text(after)
+
+
+def test_a_cue_taller_than_the_video_is_cut_at_its_edges(page):
+    """The burned band is capped at the frame, and so is this one: nothing of it
+    may be drawn in the margins above and under the picture."""
+    _measure(page, 1280, 900, "16 / 9", scale=4)
+    margins = [{"x": 0, "y": y, "width": 1280, "height": 90} for y in (0, 810)]
+    page.evaluate("() => { document.getElementById('subtitle-overlay').textContent = ''; }")
+    _settle(page)
+    empty = [page.screenshot(clip=clip) for clip in margins]
+    assert _natural_height(page, " ".join(CUES[:12])) == 720, "the cue must be taller than the video"
+    page.evaluate(
+        "(text) => fillFullscreenSubtitle(document.getElementById('subtitle-overlay'), text)", " ".join(CUES[:12])
+    )
+    _settle(page)
+    words = page.evaluate("""() => {
+        const lines = [...document.querySelectorAll('#subtitle-overlay .fs-word')].map((w) => w.getBoundingClientRect());
+        return [lines[0].top, lines[lines.length - 1].bottom];
+    }""")
+    assert words[0] < 90 and words[1] > 810, ("no line reaches past the picture, so nothing is there to be cut", words)
+    assert [page.screenshot(clip=clip) for clip in margins] == empty
+
+
+# --- The size line: the talk's tallest block, shown while the band is sized ---
+
+
+def _load_cues(page, texts):
+    page.evaluate(
+        "(t) => { previewState.subtitles = t.map((text) => ({ text })); previewState.srtLang = 'uk'; previewState.edits = {}; }",
+        texts,
+    )
+
+
+def _size_line(page):
+    return page.evaluate(
+        """() => {
+            const vp = document.getElementById('view-preview');
+            const el = document.getElementById('fs-subs-max');
+            const ov = document.getElementById('subtitle-overlay');
+            const r = el ? el.getBoundingClientRect() : null;
+            const cs = getComputedStyle(ov);
+            return {
+                sizing: vp.getAttribute('data-subs-sizing'),
+                display: el ? getComputedStyle(el).display : null,
+                top: r && r.top, height: r && r.height, left: r && r.left,
+                width: r && r.width, bottom: r && r.bottom,
+                font: parseFloat(cs.fontSize),
+                padTop: parseFloat(cs.paddingTop), padBottom: parseFloat(cs.paddingBottom),
+                backdrop: getComputedStyle(ov, '::before').content !== 'none',
+                maxH: document.querySelector('.player-container').style.getPropertyValue('--fs-max-h'),
+            };
+        }"""
+    )
+
+
+def _natural_height(page, text):
+    """The band's own height holding `text` at the font now drawn."""
+    return page.evaluate(
+        """(text) => {
+            const ov = document.getElementById('subtitle-overlay');
+            fillFullscreenSubtitle(ov, text);
+            ov.style.removeProperty('height');
+            const h = ov.offsetHeight;
+            ov.textContent = 'Так.';
+            return h;
+        }""",
+        text,
+    )
+
+
+def _press_grip_with_a_talk(page, cues):
+    page.evaluate("() => { document.getElementById('subtitle-overlay').textContent = 'Так.'; }")
+    _load_cues(page, cues)
+    _settle(page)
+    s = _handle_state(page)
+    x, y = s["handle"]["left"] + s["handle"]["width"] / 2, s["handle"]["mid"]
+    page.mouse.move(x, y)
+    page.mouse.down()
+    _settle(page)
+    return s, x, y
+
+
+def test_a_press_shows_the_size_line_at_the_talks_tallest_block_across_the_video(page):
+    _measure(page, 1280, 800, "4 / 3")  # pillarboxed: the line stops at the picture
+    s, _, _ = _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    held = _size_line(page)
+    natural = _natural_height(page, CUES[0])
+    page.mouse.up()
+    _settle(page)
+    after = _size_line(page)
+    assert held["sizing"] == "1" and held["display"] != "none"
+    assert not held["backdrop"], "the two gradients must not stack"
+    assert held["left"] == pytest.approx(s["band"]["left"], abs=0.6)
+    assert held["width"] == pytest.approx(s["band"]["width"], abs=0.6)
+    assert held["height"] == pytest.approx(natural, abs=1.5)
+    assert after["sizing"] is None and after["display"] == "none"
+    assert after["backdrop"]
+
+
+def test_the_size_line_follows_the_hand_and_jumps_on_a_rewrap(page):
+    """The slope is held from the press, so the line stays under the hand until
+    the talk's tallest cue takes one more line, then jumps exactly that line."""
+    _measure(page, 1280, 800, "16 / 9")
+    ceiling = 0.12 * _box(1280, 800, 16 / 9)["height"]
+    _, x, y = _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    records = [(0, _size_line(page), _natural_height(page, CUES[0]))]
+    for dy in range(-12, -361, -12):
+        page.mouse.move(x, y + dy)
+        _settle(page)
+        line = _size_line(page)
+        if line["font"] >= ceiling - 0.5:
+            break
+        records.append((dy, line, _natural_height(page, CUES[0])))
+    page.mouse.up()
+    _settle(page)
+    assert _size_line(page)["display"] == "none"
+
+    def lines(line):
+        return round((line["height"] - line["padTop"] - line["padBottom"]) / (LINE_ADVANCE * line["font"]))
+
+    for dy, line, natural in records:
+        assert line["height"] == pytest.approx(natural, abs=1.5), dy
+    n0 = lines(records[0][1])
+    rewrapped = False
+    for (dy0, a, _), (dy1, b, _) in zip(records, records[1:], strict=False):
+        if lines(a) == n0 and lines(b) == n0:
+            assert b["top"] - a["top"] == pytest.approx(dy1 - dy0, abs=1.5), (dy0, dy1)
+        elif lines(a) == n0 and lines(b) == n0 + 1:
+            jump = (b["top"] - a["top"]) - (dy1 - dy0)
+            assert jump == pytest.approx(-LINE_ADVANCE * b["font"], abs=1.5), (dy0, dy1)
+            rewrapped = True
+            break
+    assert rewrapped, "no rewrap seen: pick a longer cue"
+
+
+def test_the_hit_strip_stays_its_size_while_sizing(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    s = _handle_state(page)
+    line = _size_line(page)
+    hit = page.evaluate("([x, y]) => document.elementFromPoint(x, y).id", [640, s["handle"]["mid"]])
+    on_line = page.evaluate("([x, y]) => document.elementFromPoint(x, y).id", [640, line["top"] + 2])
+    page.mouse.up()
+    assert s["handle"]["width"] < s["band"]["width"] / 8
+    assert hit != "fs-subs-resize"
+    assert on_line != "fs-subs-max", "the line takes no presses"
+
+
+def test_the_size_line_recounts_when_the_subtitle_face_lands_mid_drag(page):
+    """A cold phone can press before the subtitle face is in: the count runs in
+    the fallback face, and the line must move the moment the face lands."""
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так."])
+    before = _size_line(page)["maxH"]
+    # What the landed face would change, without the page re-measuring on its own.
+    _load_cues(page, ["Так.", CUES[0]])
+    page.evaluate(
+        """() => {
+            const face = new FontFace('SY Subtitle Serif', 'url(fonts/SYSubtitleSerif-Regular.ttf)');
+            document.fonts.add(face);
+            return face.load().then(() => new Promise(r => setTimeout(r)));
+        }"""
+    )
+    after = _size_line(page)
+    page.mouse.up()
+    assert before and after["maxH"]
+    assert float(after["maxH"].removesuffix("px")) > float(before.removesuffix("px")) + 10
+
+
+def test_a_resize_while_held_re_lays_the_size_line_at_the_new_video(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    before = _size_line(page)
+    page.set_viewport_size({"width": 900, "height": 800})
+    _settle(page)
+    after = _size_line(page)
+    natural = _natural_height(page, CUES[0])
+    page.mouse.up()
+    assert after["font"] < before["font"] - 1, "the narrower video must draw a smaller font"
+    assert float(after["maxH"].removesuffix("px")) == pytest.approx(natural, abs=1.5)
+
+
+def test_with_no_cues_the_size_line_stands_at_the_band_not_a_previous_talks_block(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    assert _size_line(page)["maxH"], "the first talk wrote its block"
+    page.mouse.up()
+    _settle(page)
+    _press_grip_with_a_talk(page, [])
+    held = _size_line(page)
+    band = page.evaluate("() => document.getElementById('subtitle-overlay').offsetHeight")
+    page.mouse.up()
+    assert held["display"] == "block"
+    assert held["maxH"] == ""
+    assert held["height"] == pytest.approx(band, abs=1.5)
+
+
+def test_the_grip_hides_while_the_size_line_shows(page):
+    _measure(page, 1280, 800, "16 / 9")
+    _press_grip_with_a_talk(page, ["Так.", CUES[0]])
+    # The grip eases its opacity, so the held value is waited for, not read.
+    page.wait_for_function(
+        "() => getComputedStyle(document.getElementById('fs-subs-resize'), '::before').opacity === '0'"
+    )
+    page.mouse.up()
 
 
 def test_a_drag_is_stored_as_the_embedded_handles_own_value(page):
@@ -631,6 +1025,7 @@ def test_a_press_on_the_embedded_handle_stores_nothing(page):
     page.mouse.down()
     page.mouse.up()
     assert _handle_state(page)["stored"] is None
+    assert page.evaluate("document.getElementById('view-preview').getAttribute('data-subs-tuned')") is None
 
 
 def test_both_subtitle_handles_say_a_double_click_resets(page):
@@ -642,3 +1037,21 @@ def test_both_subtitle_handles_say_a_double_click_resets(page):
         }"""
     )
     assert titles == ["Drag to resize the subtitles; double-click to reset"] * 2
+
+
+def test_fullscreen_text_kerns_as_the_burn_does(page):
+    """The burn kerns the whole line, pairs with a space included. Firefox
+    applies those only when kerning is set explicitly; under `auto` its lines
+    run wider and break early in a face that has them. The overlay and the
+    talk's line counter both set it."""
+    kerning = page.evaluate(
+        """() => {
+          document.getElementById('view-preview').classList.add('fs-mode');
+          const probe = document.createElement('div');
+          probe.className = 'talk-probe';
+          document.body.appendChild(probe);
+          const k = (el) => getComputedStyle(el).fontKerning;
+          return [k(document.getElementById('subtitle-overlay')), k(probe)];
+        }"""
+    )
+    assert kerning == ["normal", "normal"]

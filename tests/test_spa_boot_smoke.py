@@ -17,16 +17,15 @@ the index renders its empty state without network.
 import http.server
 import json
 import threading
-from pathlib import Path
 
 import pytest
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from tests.conftest import E2E_BROWSER
+from tests.spa_sources import SERVED_SITE
 from tools.serve_auth_local import SpaHTTPServer
 
 pytestmark = [pytest.mark.e2e, pytest.mark.smoke]
-
-SITE = Path(__file__).parent.parent / "site"
 
 
 @pytest.fixture
@@ -35,7 +34,7 @@ def smoke_server():
     # (the SPA derives owner/repo from the *.github.io host in production; off it,
     # an unresolvable host is a deliberate loud error → blank page).
     index_html = (
-        (SITE / "index.html")
+        (SERVED_SITE / "index.html")
         .read_text()
         .replace(
             "<head>",
@@ -44,7 +43,7 @@ def smoke_server():
         )
         .encode("utf-8")
     )
-    directory = str(SITE)
+    directory = str(SERVED_SITE)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -99,6 +98,7 @@ def smoke_page(browser):
 _UNSTYLED_BG = {"rgba(0, 0, 0, 0)", "transparent", ""}
 
 
+@pytest.mark.mobile
 def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page):
     page = smoke_page
     # pageerror = an UNCAUGHT JS exception. That is the unambiguous "app is
@@ -115,7 +115,9 @@ def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page
     # 1. JS actually BOOTED and rendered the index view: the router sets the
     #    per-view title. A halted boot (the blank-page failure) never reaches
     #    this, so the wait times out and the test fails loudly.
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
 
     # 2. The stylesheet loaded AND applied (catches a missing/unlinked/404 sheet,
     #    which renders a functional-but-unstyled page no string grep would catch).
@@ -132,25 +134,76 @@ def test_spa_boots_renders_and_is_styled_without_errors(smoke_server, smoke_page
     assert not page_errors, "uncaught JS error(s) during boot:\n  " + "\n  ".join(page_errors)
 
 
+def _hold_github(page):
+    """Everything the boot does before the data lands — the view's title, and a
+    loader that is `hidden` from the markup on — is already true with no index
+    on screen, so a wait on any of it passes only while the mocks happen to
+    outrun Playwright's round trips. Holding the data makes that wait fail
+    every time instead of now and then.
+    """
+    gate = {"open": False, "held": []}
+
+    def hold(route):
+        if gate["open"]:
+            route.fallback()
+        else:
+            gate["held"].append(route)
+
+    def release():
+        gate["open"] = True
+        for route in gate["held"]:
+            route.fallback()
+
+    page.route("**/api.github.com/**", hold)
+    return release
+
+
+@pytest.mark.mobile
 def test_the_boot_loader_gives_way_to_the_index(smoke_server, smoke_page):
     """The centred loading mark must hand over, not linger.
 
     The mark is deliberately allowed to be skipped entirely (js/boot_loader.js
-    holds a show back for LOADER_SHOW_DELAY_MS, and these mocks answer faster
-    than that), so this does NOT assert it appears. What it pins is the exit:
-    once the index has settled, the loader is gone and the list it was waiting
-    for is on screen. A hand-over that never completes leaves a breathing mark
-    over a blank page — a failure no string grep would see.
+    holds a show back for LOADER_SHOW_DELAY_MS, and the data may land before
+    that), so this does NOT assert it appears. What it pins is the exit: once
+    the index has rendered, the loader is gone. A hand-over that never
+    completes leaves a breathing mark over a blank page — a failure no string
+    grep would see.
     """
     page = smoke_page
+    release_github = _hold_github(page)
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
+    assert not page.evaluate("!!document.getElementById('index-toolbar').offsetParent"), (
+        "the index is on screen without its data"
+    )
+    release_github()
 
-    page.wait_for_function("document.getElementById('index-status').hidden", timeout=10000)
-    # The index rendered in the mark's place: the toolbar is only revealed by
-    # renderIndex, and offsetParent is null while an ancestor stays display:none.
-    assert page.evaluate("!!document.getElementById('index-toolbar').offsetParent"), (
-        "the loader let go but the index never rendered"
+    # The toolbar is only revealed by renderIndex, which runs once the data has
+    # landed and the loader has let go; offsetParent is null while an ancestor
+    # stays display:none.
+    try:
+        page.wait_for_function("() => !!document.getElementById('index-toolbar').offsetParent", timeout=10000)
+    except PlaywrightTimeoutError:
+        pytest.fail("the data landed but the index never rendered")
+    assert page.evaluate("document.getElementById('index-status').hidden"), (
+        "the index rendered under a loader that never let go"
+    )
+
+
+@pytest.mark.mobile
+def test_the_index_does_not_wait_for_a_picture(smoke_server, smoke_page):
+    """The load event waits for every picture and font on the page, so the app
+    must not wait for it: on a poor link one of them may never arrive.
+    """
+    page = smoke_page
+    page.route("**/icon.png", lambda route: None)
+    page.goto(f"{smoke_server}/index.html", wait_until="domcontentloaded")
+
+    page.wait_for_function("() => !!document.getElementById('index-toolbar').offsetParent", timeout=10000)
+    assert page.evaluate("performance.getEntriesByType('navigation')[0].loadEventEnd") == 0, (
+        "the page finished loading, so this proves nothing"
     )
 
 
@@ -238,7 +291,9 @@ def index_page(smoke_server, smoke_page):
     # The titles below are Ukrainian; the browser's own language would pick English.
     smoke_page.add_init_script("localStorage.setItem('sy_lang', 'uk')")
     smoke_page.goto(f"{smoke_server}/index.html")
-    smoke_page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    smoke_page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     return smoke_page
 
 
@@ -248,16 +303,22 @@ def _open_help(page):
     page.wait_for_selector("#help-sheet .help-video")
 
 
-def test_the_settings_menu_ends_with_the_video_tutorials_entry(index_page):
+def test_the_settings_menu_ends_with_the_tutorials_then_the_watch_page(index_page):
     page = index_page
     page.click("#prefs-btn")
+    help_entry = page.locator("#prefs-menu > :nth-last-child(2)")
+    assert help_entry.get_attribute("id") == "prefs-help"
+    assert help_entry.evaluate("el => el.tagName") == "BUTTON"
+    assert help_entry.is_visible()
+    assert help_entry.locator("svg").count() == 1
     last = page.locator("#prefs-menu > :last-child")
-    assert last.get_attribute("id") == "prefs-help"
-    assert last.evaluate("el => el.tagName") == "BUTTON"
+    assert last.get_attribute("id") == "prefs-watch"
+    assert last.evaluate("el => el.tagName") == "A"
     assert last.is_visible()
     assert last.locator("svg").count() == 1
 
 
+@pytest.mark.mobile
 def test_the_help_sheet_opens_over_the_index_with_the_catalog(index_page):
     page = index_page
     page_errors = []
@@ -284,6 +345,7 @@ def test_the_help_sheet_opens_over_the_index_with_the_catalog(index_page):
     assert not page_errors, "uncaught JS error(s) opening the help sheet:\n  " + "\n  ".join(page_errors)
 
 
+@pytest.mark.mobile
 def test_a_shared_link_opens_the_sheet_on_that_video(smoke_server, smoke_page):
     page = smoke_page
     page_errors = []
@@ -299,7 +361,7 @@ def test_a_shared_link_opens_the_sheet_on_that_video(smoke_server, smoke_page):
     assert linked.get_attribute("data-file") == "security"
     # Scrolled into view below the sheet's sticky head, not under it.
     page.wait_for_function(
-        "document.querySelector('#help-sheet .help-video--linked').getBoundingClientRect().top"
+        "() => document.querySelector('#help-sheet .help-video--linked').getBoundingClientRect().top"
         " >= document.querySelector('#help-sheet .help-sheet__head').getBoundingClientRect().bottom"
     )
     # Dropped at once, so closing the sheet leaves a clean index.
@@ -324,10 +386,9 @@ def test_each_video_copies_its_own_link(index_page):
     _open_help(page)
     assert page.locator("#help-sheet .help-video .help-video__link").count() == HELP_VIDEO_COUNT
     page.click("#help-sheet .help-video[data-file='security'] .help-video__link")
-    page.wait_for_function("window.__copied.length === 1")
+    page.wait_for_function("() => window.__copied.length === 1")
     copied = page.evaluate("window.__copied[0]")
-    assert copied.endswith("/index.html?f=needs-review#/help/security"), copied
-    assert copied.startswith(page.evaluate("location.origin")), copied
+    assert copied == "https://sy-tools.github.io/sy-help/s/security/?f=needs-review", copied
     assert page.locator("#toast.show").is_visible()
     # Over the sheet, not hidden under its scrim.
     assert page.evaluate(
@@ -344,15 +405,17 @@ def test_a_copied_link_carries_the_index_search_and_filter(smoke_server, smoke_p
     # No ?f= in the address: the filter on screen is the reader's saved default,
     # which the one who opens the link may not share.
     page.goto(f"{smoke_server}/index.html?q=puja")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     page.evaluate(
         "() => { window.__copied = []; navigator.clipboard.writeText = (t) => { window.__copied.push(t); return Promise.resolve(); }; }"
     )
     _open_help(page)
     page.click("#help-sheet .help-video[data-file='security'] .help-video__link")
-    page.wait_for_function("window.__copied.length === 1")
+    page.wait_for_function("() => window.__copied.length === 1")
     copied = page.evaluate("window.__copied[0]")
-    assert copied.endswith("/index.html?q=puja&f=needs-review#/help/security"), copied
+    assert copied == "https://sy-tools.github.io/sy-help/s/security/?q=puja&f=needs-review", copied
 
 
 def test_a_shared_link_opens_on_the_index_it_was_copied_from(smoke_server, smoke_page):
@@ -391,7 +454,9 @@ def test_a_catalog_that_does_not_load_says_so_and_is_tried_again(smoke_server, s
     page = smoke_page
     page.route("**/sy-tools.github.io/sy-help/**", lambda r: r.fulfill(status=503, body="down"))
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     page.click("#prefs-btn")
     page.click("#prefs-help")
     page.wait_for_selector("#help-sheet .help-sheet__error")
@@ -421,7 +486,13 @@ def _open_help_holding_track_selection(page):
     # waits on frames for its actionability checks: the clicks are made, or
     # rehearsed with `trial`, before the pause, and the one under it is a
     # plain DOM click.
+    #
+    # Virtual time is Chromium's (CDP); elsewhere the sheet opens plainly and
+    # the settle wait alone reads the modes.
     page.click("#prefs-btn")
+    if E2E_BROWSER != "chromium":
+        page.click("#prefs-help")
+        return
     page.click("#prefs-help", trial=True)
     cdp = page.context.new_cdp_session(page)
 
@@ -461,7 +532,7 @@ def test_help_videos_carry_subtitles_shown_only_for_an_english_interface(smoke_s
     _serve_help(page)
     page.add_init_script(f"localStorage.setItem('sy_lang', '{lang}')")
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.length > 0", timeout=10000)
+    page.wait_for_function("() => document.title.length > 0", timeout=10000)
 
     _open_help_holding_track_selection(page)
 
@@ -480,7 +551,7 @@ def test_switching_the_interface_language_rebuilds_the_sheet_in_it(index_page):
     page.evaluate("SPA.toggleLang()")
     _open_help_holding_track_selection(page)
     _assert_track_modes_settle_to(page, {"uk": "disabled", "en": "showing"})
-    assert page.evaluate("currentLang") == "en"
+    assert page.evaluate("i18n.lang()") == "en"
     titles = page.eval_on_selector_all("#help-sheet .help-video__title", "hs => hs.map(h => h.textContent)")
     assert titles[0] == "1.1 Introduction"
     assert titles[1] == "1.2 Безпека", "an empty English title falls back to Ukrainian"
@@ -492,11 +563,13 @@ def test_the_tutorials_wait_behind_the_passphrase_gate(smoke_server, smoke_page)
     _serve_help(page, requests)
     page.add_init_script(f"window.__SY_GATE_HASH = '{GATE_TEST_HASH}';")
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
 
     page.click("#prefs-btn")
     page.click("#prefs-help")
-    page.wait_for_selector("#sy-gate-input", timeout=4000)
+    page.wait_for_selector("#sy-gate-input")
     assert page.locator("#help-sheet").is_hidden()
     assert not requests, "the catalog was fetched before the passphrase"
 
@@ -568,7 +641,9 @@ def _admin_page(smoke_server, page, push=True, put_status=200):
         "localStorage.setItem('sy_gh_user', JSON.stringify({login: 'owner', id: 1}));"
     )
     page.goto(f"{smoke_server}/index.html")
-    page.wait_for_function("document.title.includes('Index')", timeout=10000)
+    page.wait_for_function(
+        "() => typeof i18n !== 'undefined' && document.title === t('page.title_index').plainText()", timeout=10000
+    )
     _open_help(page)
     return calls
 
@@ -653,6 +728,55 @@ def test_a_catalog_the_site_would_refuse_is_not_saved(smoke_server, smoke_page):
     page.wait_for_selector(".help-admin__status .help-sheet__error")
     assert "'intro' has no date" in page.text_content(".help-admin__status")
     assert calls["put"] == []
+
+
+def _admin_form_labels(page):
+    return page.evaluate(
+        """() => {
+          const q = (s) => document.querySelector('#help-sheet ' + s);
+          return {
+            save: q('.help-admin__save').textContent,
+            cardSection: q('.help-admin__video .help-admin__section').getAttribute('aria-label'),
+            newSection: q('.help-admin__new select').getAttribute('aria-label'),
+            replace: q('.help-admin__video .help-admin__file-input').getAttribute('aria-label'),
+            file: q('.help-admin__new .help-admin__file-input').getAttribute('aria-label'),
+            saveFirst: q('.help-admin__video .help-admin__send').title,
+          };
+        }"""
+    )
+
+
+def test_the_edit_form_follows_a_language_switch_made_while_it_was_closed(smoke_server, smoke_page):
+    page = smoke_page
+    _admin_page(smoke_server, page)
+    page.click("#help-sheet-edit")
+    page.wait_for_selector(".help-admin__bar")
+    # A move redraws the form dirty, so the upload button carries its tooltip.
+    page.click(".help-admin__video[data-file='intro'] .help-admin__down")
+    page.wait_for_selector(".help-admin__save:enabled")
+    assert _admin_form_labels(page) == {
+        "save": "Зберегти",
+        "cardSection": "Розділ",
+        "newSection": "Розділ",
+        "replace": "Замінити відео",
+        "file": "Файл відео",
+        "saveFirst": "Спершу збережіть або скасуйте зміни.",
+    }
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#help-sheet", state="hidden")
+
+    page.evaluate("SPA.toggleLang()")
+    _open_help(page)
+    page.wait_for_selector(".help-admin__bar")
+    assert _admin_form_labels(page) == {
+        "save": "Save",
+        "cardSection": "Section",
+        "newSection": "Section",
+        "replace": "Replace video",
+        "file": "Video file",
+        "saveFirst": "Save or discard your changes first.",
+    }, "the edit form stayed in the language it was drawn in"
+    assert page.locator(".help-admin__save").is_enabled(), "the redraw lost the unsaved edit"
 
 
 def _start_video(page, n):

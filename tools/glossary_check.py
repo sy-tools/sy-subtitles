@@ -222,7 +222,6 @@ def load_glossary_terms(glossary_path):
             term = variant.strip().lower()
             if term:
                 terms.add(term)
-                # Also add individual words for multi-word terms
                 for word in term.split():
                     terms.add(word)
     return terms
@@ -230,7 +229,6 @@ def load_glossary_terms(glossary_path):
 
 def extract_candidates(text, known_terms):
     """Extract candidate terms from EN transcript."""
-    # Find capitalized words not at sentence start
     sentences = re.split(r"[.!?]+\s+", text)
     candidates = Counter()
 
@@ -240,12 +238,11 @@ def extract_candidates(text, known_terms):
             clean = re.sub(r"[^a-zA-Z'-]", "", word)
             if not clean or len(clean) < 3:
                 continue
-            if clean[0].isupper() and i > 0:  # Not sentence start
+            if clean[0].isupper() and i > 0:  # a sentence start proves nothing
                 lower = clean.lower()
                 if lower not in STOPWORDS and lower not in known_terms:
                     candidates[clean] += 1
 
-            # Check bigrams (two consecutive capitalized words)
             if i > 0 and i < len(words) - 1:
                 next_clean = re.sub(r"[^a-zA-Z'-]", "", words[i + 1])
                 if clean[0].isupper() and next_clean and next_clean[0].isupper():
@@ -254,7 +251,6 @@ def extract_candidates(text, known_terms):
                     if bigram_lower not in known_terms:
                         candidates[bigram] += 1
 
-    # Filter: keep only terms appearing 2+ times
     return {term: count for term, count in candidates.items() if count >= 2}
 
 
@@ -290,7 +286,6 @@ def main():
     transcript = Path(args.transcript).read_text(encoding="utf-8")
     known = load_glossary_terms(args.glossary)
 
-    # Extract talk_id from path
     talk_id = Path(args.transcript).parent.name
 
     candidates = extract_candidates(transcript, known)

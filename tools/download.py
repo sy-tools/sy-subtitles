@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
@@ -32,6 +33,7 @@ import yaml
 from bs4 import BeautifulSoup, Tag
 from dotenv import load_dotenv
 
+from tools.amruta_captions import vtt_to_srt
 from tools.talk_slug import slugify
 from tools.text_normalize import fix_text
 from tools.vimeo_codec import decode_video_source, encode_video_ref, to_player_url
@@ -52,9 +54,7 @@ def parse_amruta_url(url):
     year, month, day, raw_slug = match.groups()
     raw_slug = raw_slug.rstrip("/")
     date = f"{year}-{month}-{day}"
-    # Strip trailing year (e.g. "ganesha-puja-cabella-1993" → "ganesha-puja-cabella")
     raw_slug = re.sub(r"-\d{4}$", "", raw_slug)
-    # Title-case: ganesha-puja-cabella → Ganesha-Puja-Cabella
     slug = "-".join(part.capitalize() for part in raw_slug.split("-"))
     return date, slug
 
@@ -130,9 +130,8 @@ def normalize_vimeo_url(url):
     return url
 
 
-# YouTube-era pages. amruta.org moved its talks from Vimeo to YouTube, each with
-# a Bunny Stream copy (the player on the page) and Google Drive copies of the
-# file. Every link is read by tools/vimeo_codec.py —
+# YouTube-era pages carry a Bunny Stream copy (the player on the page) and
+# Google Drive copies of the file. Every link is read by tools/vimeo_codec.py —
 # the one place that knows the URL shapes — so a link taken here is by
 # construction one setup_talk can store, and its URL is the canonical one.
 
@@ -232,11 +231,17 @@ def slugify_video_name(name):
     return name.strip("-")
 
 
-def _normalize_in_place(path):
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(fix_text(text, uk=False))
+def https_amruta_url(url):
+    """The URL with https for http when it is amruta.org's, any other unchanged.
+
+    Links to it are still written with http, and the login cookie goes out only
+    over https: asked for as written, the page would come back logged out.
+    """
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme == "http" and (host == "amruta.org" or host.endswith(".amruta.org")):
+        parts = parts._replace(scheme="https")
+    return urlunsplit(parts)
 
 
 class AmrutaDownloader:
@@ -254,11 +259,11 @@ class AmrutaDownloader:
             for part in self.session_cookie.split("; "):
                 if "=" in part:
                     name, value = part.split("=", 1)
-                    self.session.cookies.set(name, value, domain=".amruta.org")
+                    self.session.cookies.set(name, value, domain=".amruta.org", secure=True)
 
     def fetch_talk_page(self, url):
         """Fetch and parse a talk page."""
-        resp = self.session.get(url)
+        resp = self.session.get(https_amruta_url(url))
         if resp.status_code != 200:
             print(f"  HTTP {resp.status_code} for {url}")
             print(f"  Response body (first 500 chars): {resp.text[:500]}")
@@ -290,14 +295,12 @@ class AmrutaDownloader:
         h4 = content.find("h4")
         if not h4:
             return ""
-        # Split text by <br> tags — get text nodes between them
         lines = []
         for child in h4.children:
             if isinstance(child, str):
                 t = child.strip()
                 if t:
                     lines.append(t)
-        # Find the line before "Talk Language:"
         for i, line in enumerate(lines):
             if line.startswith("Talk Language:") and i > 0:
                 return lines[i - 1]
@@ -373,7 +376,6 @@ class AmrutaDownloader:
                     }
                 )
 
-        # Ensure unique slugs within the talk
         seen = {}
         for v in videos:
             s = v["slug"]
@@ -397,9 +399,7 @@ class AmrutaDownloader:
         text = meta_div.get_text(strip=True)
         if not text:
             return None
-        # Strip leading date "YYYY-MM-DD "
         text = re.sub(r"^\d{4}-\d{2}-\d{2}\s+", "", text)
-        # Split by comma, take first part as title
         parts = text.split(",")
         if parts:
             return parts[0].strip()
@@ -407,7 +407,6 @@ class AmrutaDownloader:
 
     def _find_preceding_label(self, iframe):
         """Find the text/heading before an iframe element."""
-        # Walk backwards through siblings
         node = iframe
         while True:
             node = node.previous_sibling
@@ -445,42 +444,50 @@ class AmrutaDownloader:
         return links
 
     def download_vimeo_subs(self, vimeo_url, output_dir):
-        """Download English subtitles from Vimeo via yt-dlp, rename to en.srt."""
+        """Download English subtitles from Vimeo via yt-dlp as ``{lang}.srt``."""
         if not shutil.which("yt-dlp"):
             raise RuntimeError("yt-dlp not found in PATH. Install: pip install yt-dlp")
         os.makedirs(output_dir, exist_ok=True)
-        cmd = [
-            "yt-dlp",
-            "--referer",
-            "https://www.amruta.org/",
-            "--write-subs",
-            "--sub-langs",
-            "en",
-            "--skip-download",
-            "--sub-format",
-            "srt/vtt/best",
-            "--convert-subs",
-            "srt",
-            "-o",
-            os.path.join(output_dir, "%(id)s.%(ext)s"),
-            to_player_url(vimeo_url),
-        ]
-        subprocess.run(cmd, check=True)
+        # yt-dlp names its files by the video id. Fetched into a scratch dir so
+        # nothing so named can reach output_dir: new-talk.yml commits the whole
+        # talk directory, and an id in a pushed filename is a plaintext id.
+        with tempfile.TemporaryDirectory() as scratch:
+            cmd = [
+                "yt-dlp",
+                "--ignore-config",
+                "--referer",
+                "https://www.amruta.org/",
+                "--write-subs",
+                "--sub-langs",
+                "en",
+                "--skip-download",
+                "--sub-format",
+                "vtt/srt",
+                "-o",
+                os.path.join(scratch, "%(id)s.%(ext)s"),
+                to_player_url(vimeo_url),
+            ]
+            subprocess.run(cmd, check=True)
 
-        # Rename {vimeo_id}.{lang}.srt -> {lang}.srt
-        downloaded = []
-        for f in globmod.glob(os.path.join(output_dir, "*.srt")):
-            # Vimeo tracks can carry a BOM inside a cue, which yt-dlp keeps.
-            _normalize_in_place(f)
-            basename = os.path.basename(f)
-            parts = basename.rsplit(".", 2)  # e.g. ['333507352', 'en', 'srt']
-            if len(parts) == 3:
-                lang = parts[1]
-                new_path = os.path.join(output_dir, f"{lang}.srt")
-                os.rename(f, new_path)
-                downloaded.append(new_path)
-            else:
-                downloaded.append(f)
+            downloaded = []
+            for f in sorted(
+                globmod.glob(os.path.join(scratch, "*.vtt")) + globmod.glob(os.path.join(scratch, "*.srt"))
+            ):
+                with open(f, encoding="utf-8") as fh:
+                    text = fh.read()
+                # Converted here, not by yt-dlp's --convert-subs: that needs
+                # ffmpeg, and installing it was what new-talk.yml waited on.
+                if f.endswith(".vtt"):
+                    text = vtt_to_srt(text)
+                if not text.strip():
+                    continue  # an empty en.srt would read as "has EN subtitles"
+                parts = os.path.basename(f).rsplit(".", 2)  # e.g. ['123456789', 'en', 'vtt']
+                lang = parts[1] if len(parts) == 3 else "en"
+                out = os.path.join(output_dir, f"{lang}.srt")
+                # Vimeo tracks can carry a BOM inside a cue, which yt-dlp keeps.
+                with open(out, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(fix_text(text, uk=False))
+                downloaded.append(out)
         return downloaded
 
     def extract_transcript(self, soup):
@@ -495,7 +502,6 @@ class AmrutaDownloader:
         if not content:
             return None
 
-        # Remove all non-transcript elements
         for tag in content.find_all(["script", "style", "iframe"]):
             tag.decompose()
         for cls in [
@@ -540,19 +546,14 @@ class AmrutaDownloader:
             ws = r"[^\S\n]+" if el.name in HEADINGS else r"\s+"
             raw = re.sub(ws, " ", raw)
             raw = raw.replace(BR, "\n")
-            # Trim each line and drop empties
             block_lines = [ln.strip() for ln in raw.split("\n")]
             block_text = "\n".join(ln for ln in block_lines if ln)
             if block_text:
-                # Blank line after heading to separate header from body
                 if prev_was_heading and el.name not in HEADINGS:
                     lines.append("")
                 lines.append(block_text)
             prev_was_heading = el.name in HEADINGS
 
-        # Deduplicate: amruta.org sometimes has duplicate paragraph blocks
-        # in the HTML. Remove consecutive runs of paragraphs that are
-        # exact copies of earlier paragraphs.
         lines = self._deduplicate_paragraphs(lines)
 
         text = "\n".join(lines)
@@ -566,20 +567,17 @@ class AmrutaDownloader:
         verbatim later in the page. Detects runs of 3+ consecutive lines
         where each is an exact copy of an earlier line, and removes them.
         """
-        # Build index: line text → first occurrence index
         first_seen = {}
         for i, line in enumerate(lines):
             if line and line not in first_seen:
                 first_seen[line] = i
 
-        # Find duplicate runs: consecutive lines that all appeared earlier
         i = 0
         to_remove = set()
         while i < len(lines):
             if not lines[i] or lines[i] not in first_seen or first_seen[lines[i]] == i:
                 i += 1
                 continue
-            # This line is a duplicate — check how long the run is
             run_start = i
             while i < len(lines) and lines[i] and lines[i] in first_seen and first_seen[lines[i]] < run_start:
                 i += 1
@@ -598,7 +596,7 @@ class AmrutaDownloader:
     def download_file(self, url, output_path):
         """Download a file to disk."""
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        resp = self.session.get(url, stream=True)
+        resp = self.session.get(https_amruta_url(url), stream=True)
         resp.raise_for_status()
         with open(output_path, "wb") as f:
             for chunk in resp.iter_content(chunk_size=8192):
@@ -610,6 +608,7 @@ class AmrutaDownloader:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         cmd = [
             "yt-dlp",
+            "--ignore-config",
             "--referer",
             "https://www.amruta.org/",
             "-o",
@@ -657,7 +656,6 @@ class AmrutaDownloader:
             "transcript_path": None,
         }
 
-        # Download SRTs per video
         if do_all or "srt" in what_set:
             for video in videos:
                 source_dir = os.path.join(talk_dir, video["slug"], "source")
@@ -675,7 +673,6 @@ class AmrutaDownloader:
         # (process_single_url) so a single EN page fetch can drive transcript_en
         # while /uk/, /ru/, ... pages drive transcript_uk, transcript_ru, etc.
 
-        # Download videos
         if do_all or "video" in what_set:
             for video in videos:
                 source_dir = os.path.join(talk_dir, video["slug"], "source")
@@ -748,17 +745,14 @@ def setup_talk(talk_dir, url, date, slug, title, location, videos):
     """
     os.makedirs(talk_dir, exist_ok=True)
 
-    # Create video subdirectories
     for video in videos:
         video_dir = os.path.join(talk_dir, video["slug"])
         os.makedirs(os.path.join(video_dir, "source"), exist_ok=True)
         os.makedirs(os.path.join(video_dir, "work"), exist_ok=True)
         os.makedirs(os.path.join(video_dir, "final"), exist_ok=True)
 
-    # Detect talk language from transcript header
     talk_lang, other_langs = _detect_talk_language(talk_dir)
 
-    # meta.yaml at talk root
     meta = {
         "title": title or slug,
         "date": date,

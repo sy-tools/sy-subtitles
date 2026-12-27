@@ -28,11 +28,15 @@ function pageJs() {
 // <link rel="stylesheet" href="css/x.css"> and <link href="css/x.css" rel=…> both
 // match — a sheet on the page but missing from the precache would leave offline
 // boot unstyled, exactly the failure the js lockstep below guards against.
+// Only a stylesheet link counts: the page also preloads each sheet, by name.
 function extractPageCss(html) {
   const out = [];
-  const re = /<link\b[^>]*\bhref="(css\/[^"]+\.css)"/g;
+  const re = /<link\b[^>]*>/g;
   let m;
-  while ((m = re.exec(html)) !== null) out.push(m[1]);
+  while ((m = re.exec(html)) !== null) {
+    const href = /\bhref="(css\/[^"]+\.css)"/.exec(m[0]);
+    if (href && /\brel="stylesheet"/.test(m[0])) out.push(href[1]);
+  }
   return out;
 }
 
@@ -61,7 +65,6 @@ function cssFonts() {
 }
 
 const shellAssets = () => swArray('SHELL_ASSETS');
-const shellCdn = () => swArray('SHELL_CDN');
 
 describe('SW shell precache', () => {
   it('precaches the app shell roots (./, index.html, icon.png)', () => {
@@ -92,14 +95,18 @@ describe('SW shell precache', () => {
     for (const font of fonts) assert.ok(assets.includes(font), `SHELL_ASSETS must precache '${font}'`);
   });
 
-  it('precaches the scripts the typo worker imports', () => {
+  it('precaches the typo worker and exactly the scripts it imports', () => {
     // These load inside a Worker, so no <script src> tag names them and the
-    // shell lockstep above cannot. Left uncached, switching the hints on while
+    // shell lockstep above cannot. Left uncached, text opened for editing while
     // offline starts a worker whose script 404s: it dies silently, and every
     // later scan is posted into a corpse. The dictionary itself is deliberately
-    // NOT here — 9 MB has no business in an install-time precache.
-    const worker = swArray('WORKER_ASSETS');
-    assert.deepStrictEqual(worker.sort(), ['js/typo_worker.js', 'js/vendor/typo.js']);
+    // NOT here — whoever never edits has no use for its 2 MB.
+    const worker = fs.readFileSync('site/js/typo_worker.js', 'utf8');
+    const imported = [...worker.matchAll(/importScripts\(([^)]*)\)/g)]
+      .flatMap((call) => [...call[1].matchAll(/'([^']+)'/g)]).map((m) => 'js/' + m[1]);
+    assert.ok(imported.includes('js/typo_hints.js'), 'read the import list');
+    const notInShell = ['js/typo_worker.js', ...imported].filter((script) => !shellAssets().includes(script));
+    assert.deepStrictEqual(swArray('WORKER_ASSETS').sort(), notInShell.sort());
   });
 
   it('precaches exactly the css index.html links (no drift)', () => {
@@ -117,6 +124,7 @@ describe('SW shell precache', () => {
     const html = [
       '<link rel="stylesheet" href="css/tokens.css">',
       '<link href="css/components.css" rel="stylesheet">',
+      '<link rel="preload" as="style" href="css/tokens.css">',
     ].join('\n');
     assert.deepStrictEqual(extractPageCss(html).sort(), ['css/components.css', 'css/tokens.css']);
   });
@@ -131,54 +139,23 @@ describe('SW shell precache', () => {
   });
 });
 
-describe('SW CDN precache', () => {
-  it('every precached CDN url is loaded verbatim by index.html (catches version drift)', () => {
-    const html = fs.readFileSync('site/index.html', 'utf8');
-    const cdn = shellCdn();
-    assert.ok(cdn.length > 0, 'expected at least one SHELL_CDN entry');
-    for (const url of cdn) {
-      assert.ok(
-        html.includes('<script src="' + url + '"'),
-        `SHELL_CDN '${url}' is not loaded verbatim by index.html — a version/url bump on the page would silently break offline boot`,
-      );
-    }
-  });
-
+describe('SW precache of the vendored libraries', () => {
   it('precaches js-yaml (essential to parse meta.yaml offline)', () => {
     assert.ok(
-      shellCdn().some((u) => /js-yaml/.test(u)),
-      'js-yaml must stay in SHELL_CDN — without it, meta.yaml cannot be parsed on an offline first visit',
+      shellAssets().includes('js/vendor/js-yaml.min.js'),
+      'js-yaml must stay in SHELL_ASSETS — without it, meta.yaml cannot be parsed on an offline first visit',
     );
   });
 });
 
-describe('CACHE_VERSION ↔ E2E lockstep', () => {
-  // The Playwright E2E (tests/test_service_worker.py) hardcodes the cache name
-  // "sy-subtitles-c<N>" in ~15 embedded JS strings to mirror CACHE_VERSION in
-  // sw.js. The documented rule ("routing changes must bump CACHE_VERSION") means
-  // that number keeps moving (this very PR moved it 3→5). Without this guard, a
-  // bump that misses the py test surfaces as a confusing cache-name mismatch deep
-  // in a slow Playwright run; here it fails fast and loud at the Node layer.
-  // The py file legitimately references OLD versions too (e.g. sy-subtitles-c2 in
-  // the cache-purge tests), so the invariant is "the highest version referenced
-  // in the py file equals sw.js's CACHE_VERSION", not "every reference equals N".
-  it('test_service_worker.py references the current sw.js CACHE_VERSION', () => {
-    const sw = fs.readFileSync('site/sw.js', 'utf8');
-    const v = sw.match(/var CACHE_VERSION = (\d+);/);
-    assert.ok(v, 'CACHE_VERSION not found in site/sw.js');
-    const version = Number(v[1]);
-
+describe('CACHE_VERSION has one home', () => {
+  // routing changes bump CACHE_VERSION in sw.js; a cache name written into
+  // the Playwright E2E as well would have to move with it, and the run would
+  // fail deep in a slow browser test when it did not.
+  it('test_service_worker.py reads the cache name from sw.js instead of spelling it', () => {
     const py = fs.readFileSync('tests/test_service_worker.py', 'utf8');
-    const refs = [...py.matchAll(/sy-subtitles-c(\d+)/g)].map((m) => Number(m[1]));
-    assert.ok(refs.length > 0, 'expected sy-subtitles-c<N> references in test_service_worker.py');
-    assert.ok(
-      refs.includes(version),
-      `test_service_worker.py must reference the current cache sy-subtitles-c${version}`,
-    );
-    assert.strictEqual(
-      Math.max.apply(null, refs),
-      version,
-      `test_service_worker.py's newest cache is sy-subtitles-c${Math.max.apply(null, refs)} but sw.js CACHE_VERSION=${version} — bump the py constant`,
-    );
+    const spelled = [...py.matchAll(/sy-subtitles-c\d+/g)].map((m) => m[0]);
+    assert.deepStrictEqual(spelled, [], 'a cache name is written out in test_service_worker.py');
+    assert.ok(py.includes('var CACHE_VERSION = '), 'test_service_worker.py no longer reads CACHE_VERSION from sw.js');
   });
 });

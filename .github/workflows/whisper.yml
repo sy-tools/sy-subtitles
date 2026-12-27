@@ -25,8 +25,18 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+# One run per talk: the pipeline and the EN source check both call this, and
+# two runs at once open two bot PRs adding the same file, the second of which
+# conflicts. Never built from github.workflow, which here is the caller's name.
+# `queue: max`, or GitHub keeps only the newest waiting run and cancels the one
+# it replaces: a third call for a talk would cancel the second, and the
+# pipeline that made it builds nothing.
+concurrency:
+  group: whisper-talk-${{ inputs.talk_id || 'all' }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   discover:
@@ -36,6 +46,11 @@ jobs:
       has_jobs: ${{ steps.build.outputs.has_jobs }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The commit that started a run that waited in the queue predates the
+      # whisper.json the run before it landed.
+      - run: git pull --rebase
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -74,7 +89,6 @@ jobs:
               except InvalidWorkflowInput as e:
                   die(str(e))
 
-          # Find meta.yaml files
           if talk_id_input:
               meta_paths = [f"talks/{talk_id_input}/meta.yaml"]
           else:
@@ -99,10 +113,9 @@ jobs:
                   meta = yaml.safe_load(f)
 
               videos = meta.get("videos", [])
-              # A video declared `sync: ignored` is never read, so it needs
-              # no timestamps. Without this a wordless video is re-queued on
-              # every run: its empty whisper.json fails the contract and is
-              # never committed, so the file this loop looks for never exists.
+              # A `sync: ignored` video is never read, so it needs no timestamps.
+              # Queued, a wordless one would come back every run: its empty
+              # whisper.json fails the contract and is never committed.
               ignored = declared_ignored_slugs(f"talks/{talk_id}")
               for video in videos:
                   slug = video["slug"]
@@ -121,9 +134,6 @@ jobs:
                       fetchable = bool(download_candidates(video, ci=True))
                   except (InvalidWorkflowInput, ValueError) as e:
                       die(f"{meta_path}: {e}")
-                  # A YouTube video with no mirror (Bunny or Drive) cannot be fetched by
-                  # a runner (YouTube refuses them); queueing it would only
-                  # fail at the download.
                   if not fetchable:
                       print(
                           f"::warning::{talk_id}/{slug}: no download mirror (media_refs) and YouTube refuses "
@@ -164,6 +174,8 @@ jobs:
       VIDEO_SLUG: ${{ matrix.video_slug }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Validate matrix values
         run: |
@@ -199,10 +211,8 @@ jobs:
       - name: Download video (temporary)
         run: |
           set -euo pipefail
-          # The resolver masks each source before trying it and, when all
-          # fail, says why and points at tools.local_whisper. --ci: YouTube
-          # refuses GitHub's runners, so a YouTube video comes from its Bunny or Drive
-          # mirrors here.
+          # --ci: YouTube refuses GitHub's runners, so a YouTube video comes
+          # from its Bunny or Drive mirror.
           mkdir -p /tmp/whisper_work
           python3 -m tools.video_media download --ci \
             --talk-id "$TALK_ID" --video-slug "$VIDEO_SLUG" \
@@ -248,6 +258,10 @@ jobs:
     needs: [discover, whisper]
     if: needs.discover.outputs.has_jobs == 'true' && !cancelled()
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
     # The App key is a secret of the `main` environment, which admits only the
     # main branch, so a workflow pushed on another branch cannot read it.
     environment: main
@@ -259,7 +273,7 @@ jobs:
         id: bot-token
         if: env.BOT_APP_READY == 'true'
         continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
         with:
           app-id: ${{ vars.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
@@ -282,19 +296,26 @@ jobs:
       - name: Place artifacts into talk directories
         env:
           GH_TOKEN: ${{ github.token }}
+          # Called from a caller's matrix, this job shares the caller's run and
+          # downloads every talk's artifacts in it; only this talk's are ours.
+          TALK_ID_INPUT: ${{ inputs.talk_id }}
         run: |
           echo "=== Downloaded artifacts ==="
           find whisper-downloads -type f 2>/dev/null || echo "No files found"
           ls -d whisper-downloads/whisper__*/ 2>/dev/null || echo "No whisper__ subdirs"
 
           placed=0
-          # Strategy 1: subdirectories (merge-multiple: false creates dirs)
+          # merge-multiple: false extracts each artifact into its own dir.
           for dir in whisper-downloads/whisper__*/; do
             [ -d "$dir" ] || continue
             name="$(basename "$dir")"
             rest="${name#whisper__}"
             video_slug="${rest##*__}"
             talk_id="${rest%__*}"
+            if [ -n "$TALK_ID_INPUT" ] && [ "$talk_id" != "$TALK_ID_INPUT" ]; then
+              echo "Skip: $name belongs to another talk in this run"
+              continue
+            fi
             if [ -f "$dir/whisper.json" ]; then
               dest="talks/${talk_id}/${video_slug}/source"
               mkdir -p "$dest"
@@ -304,12 +325,12 @@ jobs:
             fi
           done
 
-          # Strategy 2: flat extraction fallback — download-artifact@v6 sometimes
-          # extracts a single artifact flat (no subdir). Recover names via gh API.
+          # A single artifact is sometimes extracted flat, with no dir to name
+          # it; recover the name through the API.
           if [ "$placed" -eq 0 ] && [ -f "whisper-downloads/whisper.json" ]; then
             echo "WARN: flat extraction detected, resolving via gh API"
             artifact_name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-              --jq '.artifacts[] | select(.name | startswith("whisper__")) | .name' | head -1)
+              --jq '.artifacts[] | select(.name | startswith("whisper__" + (if env.TALK_ID_INPUT == "" then "" else env.TALK_ID_INPUT + "__" end))) | .name' | head -1)
             echo "Artifact name: $artifact_name"
             if [ -n "$artifact_name" ]; then
               rest="${artifact_name#whisper__}"

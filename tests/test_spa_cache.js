@@ -1,6 +1,8 @@
 const { describe, it, beforeEach, mock } = require('node:test');
 const assert = require('node:assert');
-const { spaSources, loadedScripts, sourcesMentioning, linesInLoadOrder } = require('./spa_sources');
+const { spaSources, loadedScripts, sourcesMentioning, linesInLoadOrder, pageWithOwnCode } = require('./spa_sources');
+const { I18N } = require('../site/js/i18n_strings');
+const I18N_MODULE = 'js/i18n_strings.js';
 
 // ============================================================
 // Extract and test SPA cache/freshness logic
@@ -551,7 +553,7 @@ describe('subtitle language selector logic', () => {
 // ============================================================
 describe('SPA code integrity', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   var lines = html.split('\n');
   // A handler or a definition counts wherever it lives: index.html or a
   // script it loads.
@@ -583,38 +585,8 @@ describe('SPA code integrity', () => {
     assert.strictEqual(errors.length, 0, 'SPA used before declaration: ' + errors.join('; '));
   });
 
-  it('CACHE_SCHEMA is a number >= 1', () => {
-    var m = html.match(/var CACHE_SCHEMA = (\d+)/);
-    assert.ok(m, 'CACHE_SCHEMA not found');
-    assert.ok(parseInt(m[1]) >= 1, 'CACHE_SCHEMA should be >= 1');
-  });
-
-  it('APP_SHELL_VERSION placeholder exists', () => {
-    assert.ok(html.includes("var APP_SHELL_VERSION = ''"), 'APP_SHELL_VERSION placeholder not found');
-  });
-
   it('SW registration without version query', () => {
     assert.ok(html.includes("register('sw.js')"), 'SW should register without version query');
-  });
-
-  it('all SPA.xxx in onclick handlers have matching definitions', () => {
-    // Extract onclick SPA.xxx calls
-    var onclickCalls = new Set();
-    appLines.forEach(line => {
-      var ms = line.match(/onclick="SPA\.(\w+)\(/g);
-      if (ms) ms.forEach(m => {
-        var name = m.match(/SPA\.(\w+)/)[1];
-        onclickCalls.add(name);
-      });
-    });
-    // Extract SPA.xxx = function definitions
-    var definitions = new Set();
-    appLines.forEach(line => {
-      var m = line.trim().match(/^SPA\.(\w+)\s*=/);
-      if (m) definitions.add(m[1]);
-    });
-    var missing = [...onclickCalls].filter(c => !definitions.has(c));
-    assert.strictEqual(missing.length, 0, 'onclick references undefined SPA methods: ' + missing.join(', '));
   });
 
   it('no duplicate SPA.xxx definitions', () => {
@@ -638,7 +610,7 @@ describe('SPA code integrity', () => {
 // ============================================================
 describe('Fullscreen mode', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('btn-fullscreen exists in HTML', () => {
     assert.ok(html.includes('id="btn-fullscreen"'), 'btn-fullscreen element not found');
@@ -650,7 +622,7 @@ describe('Fullscreen mode', () => {
   });
 
   it('F key handler calls toggleFullscreen', () => {
-    assert.ok(/if \(isFullscreenKey\(e\)\) \{ SPA\.toggleFullscreen\(\);/.test(html),
+    assert.ok(/if \(isFullscreenKey\(e\)\) \{ SPA\.toggleFullscreen\(fullscreenLayout\(e\)\);/.test(html),
       'the keyboard handler must toggle fullscreen on isFullscreenKey (js/preview_keys.js)');
   });
 
@@ -689,7 +661,7 @@ describe('Fullscreen mode', () => {
 // ============================================================
 describe('Review mode toggle', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('SPA.switchReviewMode is defined', () => {
     assert.ok(html.match(/SPA\.switchReviewMode\s*=/), 'SPA.switchReviewMode function should exist');
@@ -768,7 +740,7 @@ describe('Theme: toggle logic', () => {
 
 describe('Theme: CSS variable completeness', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   // Palette/token rules live in tokens.css; component rules in components.css.
   // The layered cool-grey + HSL palettes were consolidated away (PR-2); these
   // assert the single canonical warm-paper/walnut palette. The authoritative
@@ -786,6 +758,21 @@ describe('Theme: CSS variable completeness', () => {
     for (var sel of selectors) {
       assert.ok(sel.includes(':not(.fs-mode)'), 'must exclude fullscreen: ' + sel.trim());
     }
+  });
+
+  it('the tuned letters are 0.32 x the stored value, held to the width with a 32px floor', () => {
+    var rules = components.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(rules.includes(
+      'clamp(24px, min(calc(38.4px * var(--preview-subs-scale, 1)), max(32px, calc((100cqw - 48px) / 15.3))), 198px)'));
+  });
+
+  it('only the embedded block lets an over-wide word break inside itself', () => {
+    var rules = components.replace(/\/\*[\s\S]*?\*\//g, '');
+    var sels = (rules.match(/[^{}]*\{[^{}]*overflow-wrap:\s*anywhere[^{}]*\}/g) || [])
+      .filter(s => s.split('{')[0].includes('.fs-word'));
+    assert.ok(sels.length > 0, 'expected an overflow-wrap: anywhere word rule');
+    for (var s of sels) for (var one of s.split('{')[0].split(','))
+      assert.ok(one.includes(':not(.fs-mode)'), 'must exclude fullscreen: ' + one.trim());
   });
 
   it('light palette (warm paper) is the :root default', () => {
@@ -823,6 +810,9 @@ describe('Theme: CSS variable completeness', () => {
     });
     // The fullscreen band's geometry is written by JS at boot, not in a sheet.
     require('../site/js/burn_video').applyBurnGeometry({ setProperty: (name) => varDefs.add(name) });
+    // ...and so is the "subtitles below" band (layoutBelowBand).
+    Object.keys(require('../site/js/fs_below_layout').belowBandProps(1, 1, 1, require('../site/js/burn_geometry')))
+      .forEach((name) => varDefs.add(name));
     var missing = [...varUsages].filter(v => !varDefs.has(v));
     assert.strictEqual(missing.length, 0, 'Undefined CSS vars: ' + missing.join(', '));
   });
@@ -834,25 +824,22 @@ describe('Theme: CSS variable completeness', () => {
 describe('refresh: covers all data sources', () => {
   it('refreshManifest calls loadReviewStatus (not just manifest)', () => {
     var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
+    var html = pageWithOwnCode();
     var fnBody = html.match(/SPA\.refreshManifest\s*=\s*function[\s\S]*?^};/m);
     assert.ok(fnBody, 'refreshManifest not found');
     assert.ok(fnBody[0].includes('loadReviewStatus'), 'refreshManifest should call loadReviewStatus()');
     assert.ok(fnBody[0].includes('loadManifest'), 'refreshManifest should call loadManifest()');
-    // The order itself is exercised in TestRefreshReadsStatusesOfTheNewTree.
     assert.ok(!fnBody[0].includes('Promise.all'),
-      'refreshManifest must read statuses after the new tree, not alongside it');
+      'refreshManifest must read statuses after the new tree, not alongside it: the live overlay keys them by its talks');
   });
 
-  it('loadReviewStatus reads the data branch, and its fallback copy at the manifest commit', () => {
+  it('loadReviewStatus reads the data branch', () => {
     // The behaviour is exercised in test_spa_review_status_state_branch_e2e.py.
     var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
+    var html = pageWithOwnCode();
     var fnBody = html.match(/function loadReviewStatus[\s\S]*?^}/m);
     assert.ok(fnBody, 'loadReviewStatus not found');
     assert.ok(fnBody[0].includes('stateUrl: stateStatusUrl(RAW_ROOT)'), 'loadReviewStatus should read the data branch');
-    assert.ok(fnBody[0].includes('_reviewSha'), 'the fallback copy should be tagged with _reviewSha');
-    assert.ok(fnBody[0].includes("fallbackUrl: rawPin('review-status.json'"), 'the fallback URL should be built with rawPin');
   });
 
   it('no versioned raw URL is assembled by hand', () => {
@@ -862,49 +849,12 @@ describe('refresh: covers all data sources', () => {
     var byHand = sourcesMentioning(/'\?v='/, ['js/manifest_fetch.js']);
     assert.deepStrictEqual(byHand, [], byHand.join(', ') + " builds a '?v=' URL itself; use rawPin(path, sha)");
   });
-
-  it('review-status.json sha extracted in buildManifest', () => {
-    var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
-    assert.ok(html.includes('_reviewSha'), 'manifest should have _reviewSha field');
-    assert.ok(html.includes("entry.path === 'review-status.json'"), 'should extract review-status.json sha');
-  });
-});
-
-// --- extractReviewSha (extracted logic) ---
-function extractReviewSha(treeEntries) {
-  var sha = '';
-  treeEntries.forEach(function(entry) {
-    if (entry.path === 'review-status.json') sha = entry.sha || '';
-  });
-  return sha;
-}
-
-describe('extractReviewSha', () => {
-  it('returns sha when review-status.json present', () => {
-    assert.strictEqual(extractReviewSha([
-      { path: 'review-status.json', sha: 'abc123' },
-      { path: 'talks/foo/meta.yaml', sha: 'xxx' },
-    ]), 'abc123');
-  });
-
-  it('returns empty when not present', () => {
-    assert.strictEqual(extractReviewSha([
-      { path: 'talks/foo/meta.yaml', sha: 'xxx' },
-    ]), '');
-  });
-
-  it('returns empty when sha missing', () => {
-    assert.strictEqual(extractReviewSha([
-      { path: 'review-status.json' },
-    ]), '');
-  });
 });
 
 describe('refresh: no hardcoded colors in status messages', () => {
   it('refreshManifest uses CSS variables for colors', () => {
     var fs = require('fs');
-    var html = fs.readFileSync('site/index.html', 'utf8');
+    var html = pageWithOwnCode();
     var fnBody = html.match(/SPA\.refreshManifest\s*=\s*function[\s\S]*?^};/m);
     assert.ok(fnBody, 'refreshManifest not found');
     var fn = fnBody[0];
@@ -1092,39 +1042,6 @@ describe('getSrtSha', () => {
 });
 
 // ============================================================
-// Tests: refreshManifest cache clearing logic
-// ============================================================
-describe('refreshManifest cache clearing', () => {
-  it('deleting etag from cache forces fresh fetch', () => {
-    var cache = { etag: '"old"', lastModified: 'Mon, 07 Apr 2026 10:00:00 GMT', timestamp: 1000, talks: [] };
-    delete cache.etag;
-    assert.strictEqual(cache.etag, undefined);
-    assert.strictEqual(cache.lastModified, 'Mon, 07 Apr 2026 10:00:00 GMT'); // preserved
-  });
-
-  it('deleting etag from null cache does not throw', () => {
-    var cache = null;
-    assert.doesNotThrow(function() {
-      if (cache) delete cache.etag;
-    });
-  });
-
-  it('cache without etag sends no If-None-Match header', () => {
-    var cache = { timestamp: 1000, talks: [] };
-    var headers = {};
-    if (cache && cache.etag) headers['If-None-Match'] = cache.etag;
-    assert.strictEqual(Object.keys(headers).length, 0);
-  });
-
-  it('cache with etag sends If-None-Match header', () => {
-    var cache = { etag: '"abc"', timestamp: 1000, talks: [] };
-    var headers = {};
-    if (cache && cache.etag) headers['If-None-Match'] = cache.etag;
-    assert.strictEqual(headers['If-None-Match'], '"abc"');
-  });
-});
-
-// ============================================================
 // Tests: integration scenario (full flow)
 // ============================================================
 describe('full cache flow scenarios', () => {
@@ -1254,14 +1171,8 @@ describe('issue URL length fallback', () => {
 });
 
 describe('issue URL: i18n keys exist', () => {
-  var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
-
   it('alert.issue_body_copied key exists in both languages', () => {
-    assert.ok(html.includes("'alert.issue_body_copied'"), 'key not found in I18N');
-    // Count occurrences (should be at least 2: uk + en)
-    var count = (html.match(/'alert\.issue_body_copied'/g) || []).length;
-    assert.ok(count >= 2, 'should be in both uk and en, found: ' + count);
+    assert.deepStrictEqual(languagesMissing('alert.issue_body_copied'), []);
   });
 });
 
@@ -1326,7 +1237,7 @@ describe('Add Talk: buildMetaYaml', () => {
   it('includes location and amruta_url', () => {
     var yaml = buildMetaYaml({ title: 'T', date: '2001-01-01', location: 'Mumbai', url: 'https://amruta.org/test' });
     assert.ok(yaml.includes("location: 'Mumbai'"));
-    assert.ok(yaml.includes('amruta_url: https://amruta.org/test'));
+    assert.ok(yaml.includes("amruta_url: 'https://amruta.org/test'"));
   });
 
   it('includes videos', () => {
@@ -1494,7 +1405,7 @@ describe('Add Talk: SPA form populates location from bookmarklet', () => {
 
 describe('Add Talk: i18n for dynamic video row labels', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('Video title label uses i18n t() in JS', () => {
     // addVideoRowWithUrl should use t('add.video_title') not hardcoded 'Video title'
@@ -1505,20 +1416,19 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
   });
 
   it('add.video_title i18n key exists in both languages', () => {
-    var ukMatch = (html.match(/'add\.video_title'/g) || []).length;
-    assert.ok(ukMatch >= 2, 'add.video_title should be in uk and en, found: ' + ukMatch);
+    assert.deepStrictEqual(languagesMissing('add.video_title'), []);
   });
 
   // The field takes a Vimeo or a YouTube link, so neither the key nor the
   // label names a provider any more.
   it('add.video_url i18n key exists in both languages', () => {
-    var matches = (html.match(/'add\.video_url'/g) || []).length;
-    assert.ok(matches >= 2, 'add.video_url should be in uk and en, found: ' + matches);
+    assert.deepStrictEqual(languagesMissing('add.video_url'), []);
   });
 
   it('the unsupported-link messages exist in both languages', () => {
+    var table = i18nTableSource();
     ['add.video_url_unsupported', 'add.preview_blocked'].forEach(function (key) {
-      var n = (html.match(new RegExp("'" + key.replace('.', '\\.') + "':", 'g')) || []).length;
+      var n = (table.match(new RegExp("'" + key.replace('.', '\\.') + "':", 'g')) || []).length;
       assert.strictEqual(n, 2, key + ' should be in uk and en, found: ' + n);
     });
   });
@@ -1541,11 +1451,49 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
     assert.ok(guide.includes('aria-invalid="true"'), 'styleguide must show the invalid input');
   });
 
+  it('the app bar talk nav is a catalogued component', () => {
+    var css = fs.readFileSync('site/css/components.css', 'utf8');
+    assert.ok(/^\.talk-nav\s*\{/m.test(css), '.talk-nav rule missing');
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    ['class="talk-nav"', 'class="talk-nav__switch"', 'class="talk-nav__amruta"', 'aria-current="page"']
+      .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+  });
+
+  it('styleguide shows the embedded subtitle block and its handle, drawn by the real fill', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    ['id="embedded-subtitle-block"', 'class="preview-subs-resize"', 'id="subtitle-overlay"',
+      'fillFullscreenSubtitle(overlay']
+      .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+    var loaded = guide.indexOf('<script src="js/burn_video.js"></script>');
+    assert.ok(loaded !== -1 && loaded < guide.indexOf('fillFullscreenSubtitle(overlay'),
+      'the real fill is loaded before the block is drawn by it');
+  });
+
+  it('styleguide shows the speech map, drawn by its own module, and the switch it is under', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    ['id="speech-map"', 'class="speech-map"', '>Experimental features<']
+      .forEach(function (needle) { assert.ok(guide.includes(needle), 'styleguide must show ' + needle); });
+    var drawn = guide.indexOf('SpeechMap.create(');
+    assert.ok(drawn !== -1, 'the example is drawn by js/speech_map.js');
+    ['js/preview_srt_parser.js', 'js/clip_time.js', 'js/speech_map.js'].forEach(function (src) {
+      var loaded = guide.indexOf('<script src="' + src + '"></script>');
+      assert.ok(loaded !== -1 && loaded < drawn, src + ' is loaded before the example needs it');
+    });
+  });
+
+  it('the styleguide loads each script once', () => {
+    var guide = fs.readFileSync('site/styleguide.html', 'utf8');
+    var srcs = Array.from(guide.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g), function (m) { return m[1]; });
+    assert.ok(srcs.length > 0, 'the styleguide loads scripts');
+    var twice = srcs.filter(function (src, i) { return srcs.indexOf(src) !== i; });
+    assert.deepStrictEqual(twice, []);
+  });
+
   it('the video link field is not labelled "Vimeo URL"', () => {
     assert.ok(html.includes("t('add.video_url')"), 'dynamic row should use t(add.video_url)');
     assert.deepStrictEqual(sourcesMentioning('add.vimeo_url'), [], 'stale add.vimeo_url key');
     assert.deepStrictEqual(sourcesMentioning(/'add\.video_url': 'Vimeo URL'/), [], 'label still says Vimeo URL');
-    assert.ok(html.includes("'add.video_url': 'Video URL'"), 'EN label should be "Video URL"');
+    assert.strictEqual(I18N.en['add.video_url'], 'Video URL', 'EN label should be "Video URL"');
     var guide = fs.readFileSync('site/styleguide.html', 'utf8');
     assert.ok(!guide.includes('Vimeo URL'), 'styleguide form row still says Vimeo URL');
     assert.ok(guide.includes('>Video URL<'), 'styleguide form row should say Video URL');
@@ -1554,7 +1502,7 @@ describe('Add Talk: i18n for dynamic video row labels', () => {
 
 describe('Preview: cleanup on navigation', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('subtitle overlay cleared when entering showPreview', () => {
     // showPreview should clear subtitle-overlay textContent before loading new SRT
@@ -1600,7 +1548,7 @@ describe('Preview: cleanup on navigation', () => {
 
 describe('Add Talk: SPA code integrity', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('view-add exists in HTML', () => {
     assert.ok(html.includes('id="view-add"'));
@@ -1634,8 +1582,7 @@ describe('Add Talk: SPA code integrity', () => {
   });
 
   it('add.title i18n key in both languages', () => {
-    var matches = (html.match(/'add\.title'/g) || []).length;
-    assert.ok(matches >= 2, 'add.title should be in uk and en');
+    assert.deepStrictEqual(languagesMissing('add.title'), []);
   });
 
   it('meta.yaml generation is single-sourced in add_talk_data.js', () => {
@@ -1775,7 +1722,7 @@ describe('Add Talk: real amruta.org page parsing', () => {
     assert.ok(yaml.includes("title: 'Sahasrara Puja: How it was decided'"));
     assert.ok(yaml.includes("date: '1988-05-08'"));
     assert.ok(yaml.includes("location: 'Fregene (Italy)'"));
-    assert.ok(yaml.includes('amruta_url: https://www.amruta.org/'));
+    assert.ok(yaml.includes("amruta_url: 'https://www.amruta.org/"));
     assert.ok(yaml.includes('language: en'));
     assert.ok(yaml.includes('videos:'));
     assert.ok(yaml.includes('- slug: Sahasrara-Puja'));
@@ -2077,17 +2024,21 @@ describe('refresh result messaging', () => {
 // Tests: Internationalization (i18n)
 // ============================================================
 
-// --- Extract I18N object from index.html ---
-function extractI18N() {
-  var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
-  // Extract the I18N object definition
-  var m = html.match(/var I18N = (\{[\s\S]*?\n\};)/);
-  if (!m) throw new Error('I18N object not found in index.html');
-  // Evaluate the object (safe for static object literals)
-  var obj;
-  eval('obj = ' + m[1]);
-  return obj;
+function languagesMissing(key) {
+  return ['uk', 'en'].filter(lang => !I18N[lang].hasOwnProperty(key));
+}
+
+// The declaration as it is written. The parsed table cannot show a key spelled
+// twice in one language, nor where the table ends and other code begins.
+function i18nTableSource() {
+  return i18nModuleDeclaration('I18N');
+}
+
+function i18nModuleDeclaration(name) {
+  var text = require('fs').readFileSync('site/' + I18N_MODULE, 'utf8');
+  var m = text.match(new RegExp('^var ' + name + ' = \\{[\\s\\S]*?\\n\\};', 'm'));
+  assert.ok(m, 'the ' + name + ' declaration was not found in ' + I18N_MODULE);
+  return m[0];
 }
 
 // --- Extract detectLang logic ---
@@ -2104,7 +2055,7 @@ function tFunction(key, currentLang, i18nObj) {
 }
 
 describe('i18n: all keys defined in both languages', () => {
-  var i18n = extractI18N();
+  var i18n = I18N;
   var ukKeys = Object.keys(i18n.uk).sort();
   var enKeys = Object.keys(i18n.en).sort();
 
@@ -2127,6 +2078,32 @@ describe('i18n: all keys defined in both languages', () => {
 
   it('at least 30 keys defined (sanity check)', () => {
     assert.ok(ukKeys.length >= 30, 'Expected >= 30 keys, got ' + ukKeys.length);
+  });
+});
+
+describe('i18n: where the table lives', () => {
+  it('comes from js/i18n_strings.js, with no second declaration', () => {
+    assert.ok(loadedScripts().some(s => s.name === I18N_MODULE), 'index.html must load ' + I18N_MODULE);
+    assert.deepStrictEqual(sourcesMentioning(/\bI18N\s*=(?!=)/, [I18N_MODULE]), [],
+      'a table declared a second time would replace this one');
+  });
+
+  it('holds the plural word forms too, declared nowhere else', () => {
+    assert.deepStrictEqual(require('../site/js/i18n_strings').PLURALS.uk.markers,
+      { one: 'маркер', few: 'маркери', many: 'маркерів' });
+    assert.deepStrictEqual(sourcesMentioning(/\bPLURALS\s*=(?!=)/, [I18N_MODULE]), [],
+      'plural forms are interface text, and interface text lives in ' + I18N_MODULE);
+  });
+
+  it('is declared before the first line that reads it', () => {
+    // t() runs while the inline script loads, so a tag moved below that
+    // script, or given `defer`, leaves it reading a table that is not there yet.
+    var lines = linesInLoadOrder();
+    var declared = lines.findIndex(l => l.source === I18N_MODULE && /^var I18N = \{/.test(l.line));
+    var read = lines.findIndex(l => l.source !== I18N_MODULE && /\bI18N\b/.test(l.line) && !/^\s*\/\//.test(l.line));
+    assert.ok(declared !== -1, 'the declaration was not found in ' + I18N_MODULE);
+    assert.ok(read !== -1, 'no line reading the table was found');
+    assert.ok(declared < read, lines[read].source + ' line ' + lines[read].n + ' reads I18N before it is declared');
   });
 });
 
@@ -2174,7 +2151,7 @@ describe('i18n: auto-detect logic', () => {
 });
 
 describe('i18n: t() function', () => {
-  var i18n = extractI18N();
+  var i18n = I18N;
 
   it('returns uk translation when lang is uk', () => {
     assert.strictEqual(tFunction('index.loading', 'uk', i18n), i18n.uk['index.loading']);
@@ -2211,15 +2188,15 @@ describe('i18n: toggle cycle', () => {
 
 describe('i18n: data-i18n coverage in HTML', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   // Markup carries a key whether it is written in the page or built by a
   // script the page loads.
   var app = spaSources().map(s => s.text).join('\n');
-  var i18n = extractI18N();
+  var i18n = I18N;
 
   it('all data-i18n keys exist in I18N', () => {
     var keys = [];
-    var re = /data-i18n="([^"]+)"/g;
+    var re = /data-i18n="([\w.-]+)"/g;
     var m;
     while ((m = re.exec(app)) !== null) keys.push(m[1]);
     var missing = keys.filter(k => !i18n.en.hasOwnProperty(k));
@@ -2244,6 +2221,37 @@ describe('i18n: data-i18n coverage in HTML', () => {
     assert.deepStrictEqual(missing, [], 'data-i18n-title keys not in I18N: ' + missing.join(', '));
   });
 
+  it('all data-i18n-glyphs keys exist in I18N, and translatePage paints them', () => {
+    var keys = [];
+    var re = /data-i18n-glyphs="([^"]+)"/g;
+    var m;
+    while ((m = re.exec(app)) !== null) keys.push(m[1]);
+    assert.ok(keys.length > 0, 'no data-i18n-glyphs node in the app');
+    var missing = keys.filter(k => !i18n.en.hasOwnProperty(k));
+    assert.deepStrictEqual(missing, [], 'data-i18n-glyphs keys not in I18N: ' + missing.join(', '));
+    var body = html.slice(html.indexOf('function translatePage()'));
+    body = body.slice(0, body.indexOf('\n}\n'));
+    assert.match(body, /\[data-i18n-glyphs\][\s\S]*ShareLink\.paintGlyphs\(/);
+  });
+
+  it('a share-tip string names only glyphs the tip has', () => {
+    var known = ['menu', 'hide', 'share'];
+    ['uk', 'en'].forEach(function (lang) {
+      Object.keys(i18n[lang]).filter(k => k.startsWith('share.tip_')).forEach(function (k) {
+        (i18n[lang][k].match(/\{(\w+)\}/g) || []).forEach(function (slot) {
+          assert.ok(known.includes(slot.slice(1, -1)), lang + ' ' + k + ' names ' + slot);
+        });
+      });
+    });
+  });
+
+  it("the share tip's Add to Home Screen is never broken across lines, and is found by scrolling", () => {
+    assert.ok(i18n.uk['share.tip_home'].includes('\u00abНа\u00a0Початковий\u00a0екран\u00bb'), i18n.uk['share.tip_home']);
+    assert.ok(i18n.uk['share.tip_home'].includes('прокрутіть вниз'), i18n.uk['share.tip_home']);
+    assert.ok(i18n.en['share.tip_home'].includes('\u201cAdd\u00a0to\u00a0Home\u00a0Screen\u201d'), i18n.en['share.tip_home']);
+    assert.ok(i18n.en['share.tip_home'].includes('scroll down'), i18n.en['share.tip_home']);
+  });
+
   it('language is switchable from the preferences menu', () => {
     // The standalone lang-btn is gone; the menu row is now the only way in, and
     // it still drives the same SPA.toggleLang action the rest of the app calls.
@@ -2263,7 +2271,7 @@ describe('i18n: data-i18n coverage in HTML', () => {
     // past it with a literal getItem('sy_theme'), which is how a menu and the
     // rest of the app drift into reading different things. This is the negative
     // half: the keys must not appear anywhere else.
-    var owned = ['sy_lang', 'sy_theme', 'sy_expert_mode'];
+    var owned = ['sy_lang', 'sy_theme', 'sy_expert_mode', 'sy_experiments'];
     var strays = [];
     owned.forEach(function(key) {
       sourcesMentioning(key, ['js/preferences.js']).forEach(function(name) { strays.push(name + ' (' + key + ')'); });
@@ -2277,11 +2285,6 @@ describe('i18n: data-i18n coverage in HTML', () => {
 
   it('translatePage function exists', () => {
     assert.ok(html.includes('function translatePage()'), 'translatePage not found');
-  });
-
-  it('APP_SHELL_VERSION and APP_DEPLOY_DATE placeholders', () => {
-    assert.ok(html.includes("var APP_SHELL_VERSION = ''"), 'APP_SHELL_VERSION placeholder');
-    assert.ok(html.includes("var APP_DEPLOY_DATE = ''"), 'APP_DEPLOY_DATE placeholder');
   });
 });
 
@@ -2397,7 +2400,7 @@ describe('Cache: schema migration', () => {
 // ============================================================
 describe('Expert mode: pipeline button', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('expert-only elements hidden by default (display:none in HTML)', () => {
     assert.ok(html.includes('class="expert-only expert-btn" style="display:none;"'));
@@ -2452,30 +2455,23 @@ describe('SW version independence', () => {
 // Deploy workflow stamps
 // ============================================================
 describe('Pipeline DAG labels and i18n', () => {
-  var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
-
   it('i18n has pipe keys in uk', () => {
-    assert.ok(html.includes("'pipe.added'"));
-    assert.ok(html.includes("'pipe.ai_transcribed'"));
-    assert.ok(html.includes("'pipe.ai_translated'"));
-    assert.ok(html.includes("'pipe.ai_reviewed'"));
-    assert.ok(html.includes("'pipe.issue'"));
-    assert.ok(html.includes("'pipe.srt'"));
-    assert.ok(html.includes("'pipe.review'"));
-    assert.ok(html.includes("'pipe.approved'"));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.ai_transcribed'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.ai_translated'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.ai_reviewed'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.issue'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.srt'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.review'));
+    assert.ok(I18N.uk.hasOwnProperty('pipe.approved'));
   });
 });
 
 // ============================================================
 // computeStats
 // ============================================================
-function computeStatsTest(talks, statuses, query) {
+function computeStatsTest(talks, statuses) {
   var total = { talks: 0, needs_review: 0, in_review: 0, approved: 0, pending: 0 };
-  var filtered = { talks: 0, needs_review: 0, in_review: 0, approved: 0, pending: 0 };
   talks.forEach(function(t) {
-    var searchText = ((t.title || '') + ' ' + (t.date || '') + ' ' + t.id).toLowerCase();
-    var matchesSearch = !query || searchText.indexOf(query.toLowerCase()) !== -1;
     var st = statuses[t.id] || null;
     var stages = getPipelineStages(t, st);
     var status = getOverallStatus(stages, st);
@@ -2484,15 +2480,8 @@ function computeStatsTest(talks, statuses, query) {
     if (status === 'in-review') total.in_review++;
     if (status === 'approved') total.approved++;
     if (status === 'in-progress') total.pending++;
-    if (matchesSearch) {
-      filtered.talks++;
-      if (status === 'ready-for-review') filtered.needs_review++;
-      if (status === 'in-review') filtered.in_review++;
-      if (status === 'approved') filtered.approved++;
-      if (status === 'in-progress') filtered.pending++;
-    }
   });
-  return { total: total, filtered: filtered };
+  return { total: total };
 }
 
 describe('computeStats', () => {
@@ -2507,33 +2496,11 @@ describe('computeStats', () => {
   };
 
   it('counts totals correctly', () => {
-    var s = computeStatsTest(talks, statuses, '');
+    var s = computeStatsTest(talks, statuses);
     assert.strictEqual(s.total.talks, 3);
     assert.strictEqual(s.total.approved, 1);     // a
     assert.strictEqual(s.total.needs_review, 1);  // b (srt+uk+issue)
     assert.strictEqual(s.total.pending, 1);       // c (nothing done)
-  });
-
-  it('search filters counts', () => {
-    var s = computeStatsTest(talks, statuses, 'alpha');
-    assert.strictEqual(s.filtered.talks, 1);
-    assert.strictEqual(s.filtered.approved, 1);
-    assert.strictEqual(s.total.talks, 3); // total unchanged
-  });
-
-  it('empty search returns all', () => {
-    var s = computeStatsTest(talks, statuses, '');
-    assert.strictEqual(s.filtered.talks, s.total.talks);
-  });
-
-  it('case-insensitive search', () => {
-    var s = computeStatsTest(talks, statuses, 'BETA');
-    assert.strictEqual(s.filtered.talks, 1);
-  });
-
-  it('search matches on id', () => {
-    var s = computeStatsTest(talks, statuses, 'c');
-    assert.ok(s.filtered.talks >= 1); // 'c' matches id 'c'
   });
 });
 
@@ -2567,7 +2534,7 @@ describe('filterTalks toggle logic', () => {
 // ============================================================
 describe('Expert mode: filter reset on toggle', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
   it('toggleExpert resets activeFilter', () => {
     // activeFilter is reset via loadSavedFilter which defaults to
@@ -2592,14 +2559,30 @@ describe('Expert mode: filter reset on toggle', () => {
 
 describe('Deploy stamps in HTML', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
 
-  it('APP_SHELL_VERSION placeholder for sed', () => {
-    assert.ok(html.includes("var APP_SHELL_VERSION = '';"));
+  // The stamps live in the page, not in a script: the page is fetched afresh at
+  // every visit, while a script is downloaded again only when its bytes change,
+  // and a stamp in it would change them at every deploy.
+  var STAMPS = {
+    APP_SHELL_VERSION: 'sy-shell-version',
+    APP_DEPLOY_COMMIT: 'sy-deploy-commit',
+    APP_DEPLOY_DATE: 'sy-deploy-date',
+    APP_DEPLOY_AT: 'sy-deploy-at',
+    APP_GATE_HASH: 'sy-gate-hash',
+  };
+
+  it('the page carries an empty <meta> for each stamp', () => {
+    for (const name of Object.values(STAMPS)) {
+      assert.ok(html.includes('<meta name="' + name + '" content="">'), name + ' placeholder not found');
+    }
   });
 
-  it('APP_DEPLOY_COMMIT placeholder for sed', () => {
-    assert.ok(html.includes("var APP_DEPLOY_COMMIT = '';"));
+  it('the app reads each stamp from its <meta>, and nowhere sets one', () => {
+    for (const [global, name] of Object.entries(STAMPS)) {
+      assert.deepStrictEqual(sourcesMentioning('var ' + global + " = deployStamp('" + name + "');"), ['js/app.js'], global);
+      assert.deepStrictEqual(sourcesMentioning(new RegExp('var ' + global + " = '")), [], global + ' is written into a script');
+    }
   });
 
   it('the old concatenated APP_DEPLOY_SHA stamp is gone', () => {
@@ -2608,24 +2591,32 @@ describe('Deploy stamps in HTML', () => {
 
   it('deploy-pages.yml stamps every placeholder it is given', () => {
     var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
-    assert.ok(wf.includes("s/var APP_SHELL_VERSION = '';/"), 'shell version not stamped');
-    assert.ok(wf.includes("s/var APP_DEPLOY_COMMIT = '';/"), 'deploy commit not stamped');
-    assert.ok(wf.includes("s/var APP_DEPLOY_DATE = '';/"), 'deploy date not stamped');
+    for (const name of Object.values(STAMPS)) {
+      assert.ok(wf.includes('s/<meta name=\\"' + name + '\\" content=\\"\\">/'), name + ' not stamped');
+    }
+    assert.ok(!wf.includes('var APP_'), 'a stamp still aimed at a script');
     assert.ok(!wf.includes('APP_DEPLOY_SHA'), 'stale APP_DEPLOY_SHA stamp left in the workflow');
   });
 
-  it('APP_DEPLOY_DATE placeholder for sed', () => {
-    assert.ok(html.includes("var APP_DEPLOY_DATE = '';"));
+  it('deploy-pages.yml names the site\'s files by their bytes, and last of all', () => {
+    // A file changed after that would not be the one its name says: the service
+    // worker would never keep it, nor the page that names it.
+    var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
+    var naming = wf.indexOf('-m tools.stamp_shell_assets site --pages-url ');
+    assert.ok(naming !== -1, 'the files are not named at deploy');
+    var rest = wf.slice(wf.indexOf('\n', naming), wf.indexOf('actions/upload-pages-artifact'));
+    assert.match(rest, /^\s*- name: Upload artifact\s*uses: $/);
+  });
+
+  it('deploy-pages.yml publishes the version it stamps as version.json beside the page', () => {
+    var wf = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
+    var line = wf.split('\n').find(function(l) { return l.includes('site/version.json'); });
+    assert.ok(line, 'site/version.json is not written at deploy');
+    assert.ok(line.includes('"shell":"%s","at":%s') && line.includes('"$SHELL_VERSION" "$DEPLOY_AT"'), 'version.json does not carry the stamped version and time: ' + line);
   });
 
   it('no APP_VERSION references remain', () => {
     assert.deepStrictEqual(sourcesMentioning('APP_VERSION'), [], 'APP_VERSION should be fully removed');
-  });
-
-  it('CACHE_SCHEMA is defined as number >= 1', () => {
-    var m = html.match(/var CACHE_SCHEMA = (\d+)/);
-    assert.ok(m, 'CACHE_SCHEMA not found');
-    assert.ok(parseInt(m[1]) >= 1);
   });
 
   it('footer element exists with correct structure', () => {
@@ -2650,10 +2641,10 @@ function countDoneStages(s) {
 }
 
 describe('Pipeline: getPipelineStages', () => {
-  it('empty talk — only added, no issue', () => {
+  it('empty talk — nothing done, no issue', () => {
     var tk = { videos: [], _whisperSlugs: [], hasUk: false, hasReviewReport: false };
     var s = getPipelineStages(tk, null);
-    assert.strictEqual(s.added, true);
+    assert.ok(!('added' in s), 'a card exists only for an added talk');
     assert.strictEqual(s.whisper, false);
     assert.strictEqual(s.translated, false);
     assert.strictEqual(s.srt, false);
@@ -2868,17 +2859,7 @@ describe('Pipeline: countDoneStages', () => {
 
 describe('Pipeline: manifest tracking', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
-
-  it('buildManifest tracks whisper.json', () => {
-    assert.ok(html.includes('_whisperSlugs'));
-    assert.ok(html.includes("whisper\\.json"));
-  });
-
-  it('buildManifest tracks review_report.md', () => {
-    assert.ok(html.includes('hasReviewReport'));
-    assert.ok(html.includes("review_report\\.md"));
-  });
+  var html = pageWithOwnCode();
 
   it('expert inline DAG detail', () => {
     assert.ok(html.includes('pipe-detail'));
@@ -2907,12 +2888,8 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
   var body = bodyMatch ? bodyMatch[1] : '';
   var bodyNoScript = body.replace(/<script[\s\S]*?<\/script>/g, '');
 
-  // The app's JS: index.html's inline script and every script the page loads.
-  // Case-insensitive (i) so CodeQL's bad-tag-filter query is satisfied; our
-  // index.html uses a lowercase <script>, so matching is unchanged in practice.
   function appScripts() {
-    var inline = html.match(/<script>([\s\S]*)<\/script>/i);
-    return [{ name: 'index.html', text: inline ? inline[1] : '' }].concat(loadedScripts());
+    return loadedScripts();
   }
   function appScript() {
     return appScripts().map(s => s.text).join('\n');
@@ -2999,13 +2976,7 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
     var m;
     while ((m = tRe.exec(script)) !== null) tCalls.add(m[1]);
 
-    // Extract ALL I18N keys (from any quoted key in the I18N block)
-    var i18nMatch = script.match(/var I18N\s*=\s*\{([\s\S]*?)\n\s*\};/);
-    if (!i18nMatch) { assert.ok(false, 'I18N object not found'); return; }
-    var i18nBlock = i18nMatch[1];
-    var allKeys = new Set();
-    var keyRe = /'([\w.]+)'\s*:/g;
-    while ((m = keyRe.exec(i18nBlock)) !== null) allKeys.add(m[1]);
+    var allKeys = new Set(Object.keys(I18N.uk).concat(Object.keys(I18N.en)));
 
     var missing = [...tCalls].filter(k => !allKeys.has(k));
     assert.strictEqual(missing.length, 0, 't() calls with undefined keys: ' + missing.join(', '));
@@ -3024,6 +2995,14 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
     errors = errors.filter(e => !e.startsWith('t('));
     assert.strictEqual(errors.length, 0, 'Hardcoded toast messages: ' + errors.join(', '));
   });
+
+  function withCyrillic(strings) {
+    return strings.filter(function(s) { return /[Ѐ-ӿ]/.test(s); });
+  }
+  var BALANCE_RULES = require('../site/js/balance_lines').RULES;
+  var BALANCE_RULE_WORDS = withCyrillic(BALANCE_RULES.weakEnd.concat(BALANCE_RULES.noStart));
+  var SUBTITLE_FACE_LETTERS = withCyrillic(Object.keys(require('../site/js/subtitle_advances').glyphs));
+  var SEARCH_WORDS = withCyrillic(require('../site/js/talk_search').TELLS_NOTHING);
 
   // Cyrillic that is data, not interface text: the exact literals, by file. A
   // new string in the same file is therefore still caught.
@@ -3044,15 +3023,27 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
     'js/help_videos.js': ['Оновлення на '],
     // A quoted example inside a comment, which the scan reads as code.
     'js/burn_video.js': ['Нью-', 'Йорка'],
+    // The words Ukrainian typography keeps off the end of a subtitle line or
+    // its start. Read from the rules themselves, so tuning a list changes
+    // nothing here and any other string in that file is still caught.
+    'js/balance_lines.js': BALANCE_RULE_WORDS,
+    // The subtitle face's own letters, each the key of its width. Read from
+    // the table, which tools/derive_subtitle_font.py writes.
+    'js/subtitle_advances.js': SUBTITLE_FACE_LETTERS,
+    // The words the list's search does not insist on, read from itself.
+    'js/talk_search.js': SEARCH_WORDS,
   };
 
   // { name: [literal, …] } for every app script holding a Cyrillic literal.
   function cyrillicLiterals() {
     var found = {};
+    var tables = [i18nTableSource(), i18nModuleDeclaration('PLURALS')];
     appScripts().forEach(function(src) {
-      // The I18N dictionary is the one place Cyrillic literals legitimately live.
-      var i18nMatch = src.text.match(/var I18N\s*=\s*\{[\s\S]*?\n\s*\};/);
-      var scanned = i18nMatch ? src.text.replace(i18nMatch[0], '') : src.text;
+      // The I18N and PLURALS tables are the one place Cyrillic literals
+      // legitimately live, and they are excused in their own file only.
+      var scanned = src.name === I18N_MODULE
+        ? tables.reduce(function(text, table) { return text.replace(table, ''); }, src.text)
+        : src.text;
       var litRe = /(['"])((?:\\.|(?!\1).)*?)\1/g;
       var m;
       while ((m = litRe.exec(scanned)) !== null) {
@@ -3094,7 +3085,8 @@ describe('i18n: no hardcoded UI text in HTML body', () => {
 // ============================================================
 describe('burn video wiring', () => {
   const fs = require('fs');
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
+  const DRIVER = fs.readFileSync('site/js/burn_driver.js', 'utf8');
   const sw = fs.readFileSync('site/sw.js', 'utf8');
   const css = fs.readFileSync('site/css/components.css', 'utf8');
   const styleguide = fs.readFileSync('site/styleguide.html', 'utf8');
@@ -3106,7 +3098,7 @@ describe('burn video wiring', () => {
   // header row. Taken as far as the player container it would also swallow
   // #btn-clear-all, whose onclick would then read as part of the menu.
   const EXPORT_POP = html.slice(html.indexOf('<span class="export-pop"'),
-                                html.indexOf('<button id="btn-clear-all"'));
+                                html.indexOf('<span id="share-pop"'));
 
   it('loads both burn modules as plain script tags', () => {
     for (const mod of BURN_MODULES) {
@@ -3142,7 +3134,7 @@ describe('burn video wiring', () => {
   });
 
   it('places the button in the preview header actions', () => {
-    const header = html.slice(html.indexOf('preview-header'),
+    const header = html.slice(html.indexOf('id="view-preview"'),
                               html.indexOf('player-container'));
     assert.ok(header.includes('btn-burn-video'),
       'the button belongs in the preview .header-actions cluster');
@@ -3153,34 +3145,37 @@ describe('burn video wiring', () => {
     // which is the one that still holds the whole video in memory. It has to
     // name that cost — it is why a large render can fail here and not in
     // Chrome — and it must not borrow the streaming path's behaviour.
-    const en = html.slice(html.indexOf("\n  en:"));
-    const line = en.match(/'burn\.memory_fallback':\s*'([^']*)'/);
-    assert.ok(line, 'burn.memory_fallback must exist');
-    assert.ok(/memory/i.test(line[1]),
+    const text = I18N.en['burn.memory_fallback'];
+    assert.ok(text, 'burn.memory_fallback must exist');
+    assert.ok(/memory/i.test(text),
       'this path buffers the whole file — the message must say so');
-    assert.ok(!/stream/i.test(line[1]),
+    assert.ok(!/stream/i.test(text),
       'the path that streams is the one that never shows this message');
   });
 
   it('warns through the house dialog, never native confirm()', () => {
     // SPA.confirm exists precisely so the app's voice and language carry
     // through; a native confirm() would be an untranslated browser chrome box.
-    const driver = html.slice(html.indexOf('var BURN_POLL_MS'),
-                              html.indexOf('SPA.toggleExportMenu = toggleExportMenu;'));
-    assert.ok(driver.includes('SPA.confirm('),
+    assert.ok(DRIVER.includes('deps.confirm('),
       'the pending-edits warning must use the house dialog');
-    assert.ok(!/(^|[^.\w])confirm\s*\(/.test(driver.replace(/SPA\.confirm\s*\(/g, '')),
+    assert.ok(html.includes('confirm: function(opts) { return SPA.confirm(opts); }'),
+      'the instance must hand the driver SPA.confirm as its dialog');
+    assert.ok(!/(^|[^.\w])confirm\s*\(/.test(DRIVER.replace(/deps\.confirm\s*\(/g, '')),
       'no bare confirm() may survive in the burn driver');
   });
 
-  it("re-composes the video item's tooltip on a language toggle", () => {
-    // The tooltip substitutes the previewed language into its sentence, so no
-    // data-i18n-title can carry it; translatePage() has to re-run the composer,
-    // exactly as it already does for the item's composed status line.
-    const fn = html.slice(html.indexOf('function translatePage()'),
-                          html.indexOf('var SyncPlayer'));
-    assert.ok(fn.includes('updateExportUi()'),
+  it("redraws the video item's tooltip on a language toggle by its key, with no composer run again", () => {
+    // The tooltip names the previewed language. It is painted as a message
+    // with that language as a value, so translatePage() redraws it where it
+    // stands (the driver suite below switches the language under it).
+    const start = html.indexOf('function translatePage()');
+    const fn = html.slice(start, html.indexOf('\n}\n', start));
+    assert.ok(fn.includes('i18n.repaint(document)'),
       'without this the tooltip sticks in the language it was written in');
+    assert.ok(!fn.includes('updateExportUi()'),
+      'a painter called from translatePage() is one more entry on a list someone has to keep');
+    assert.ok(DRIVER.includes("putAttr(item, 'title', s.reasonKey === 'burn.wrong_lang' ? burnWrongLang() : null)"),
+      'the tooltip must be painted with its key, or the repaint cannot find it');
   });
 
   it('refreshes the export control when the subtitle language changes', () => {
@@ -3196,7 +3191,7 @@ describe('burn video wiring', () => {
     // The ETA is extrapolated from a rate ffmpeg's own progress file measured,
     // so it no longer needs the italic apology — but it is still an
     // extrapolation, hence the soft "about N min to go" wording.
-    assert.ok(html.includes('burn.estimate_soft'),
+    assert.ok(DRIVER.includes('burn.estimate_soft'),
       'the item must carry the soft-worded remaining-time key');
     assert.deepStrictEqual(sourcesMentioning(/burn\.estimate'/), [],
       'burn.estimate is superseded by burn.estimate_soft — it must be gone');
@@ -3212,10 +3207,9 @@ describe('burn video wiring', () => {
     // control's worth of keys under one prefix, and the retired btn.burn_* names
     // are only provably gone if this guard still looks for them.
     const KEY = '(?:burn\\.[a-z_.]+|export\\.[a-z_.]+|history\\.[a-z_.]+|clip\\.[a-z_.]+|btn\\.burn[a-z_]*)';
-    const i18n = html.match(/var I18N\s*=\s*\{([\s\S]*?)\n\};/);
-    assert.ok(i18n, 'I18N table not found');
-    const uk = i18n[1].slice(i18n[1].indexOf('uk:'), i18n[1].indexOf('\n  en:'));
-    const en = i18n[1].slice(i18n[1].indexOf('\n  en:'));
+    const table = i18nTableSource();
+    const uk = table.slice(table.indexOf('uk:'), table.indexOf('\n  en:'));
+    const en = table.slice(table.indexOf('\n  en:'));
     // Harvest from the CODE with the tables cut out, so the tables cannot
     // vouch for themselves. Three call shapes count: t('…'), the data-i18n
     // attributes applyI18N paints, and bare key literals — the title key is
@@ -3224,12 +3218,13 @@ describe('burn video wiring', () => {
     // The site/js modules are scanned too: they carry no burn key today, but a
     // key used from one later must not fail the "no unused key" clause below for
     // the wrong reason.
-    const at = html.indexOf(i18n[0]);
     const modules = fs.readdirSync('site/js')
       .filter((f) => f.endsWith('.js'))
       .map((f) => fs.readFileSync('site/js/' + f, 'utf8'))
       .join('\n');
-    const code = html.slice(0, at) + html.slice(at + i18n[0].length) + '\n' + modules;
+    const at = modules.indexOf(table);
+    assert.ok(at !== -1, 'the tables must be found among the modules to be cut out');
+    const code = html + '\n' + modules.slice(0, at) + modules.slice(at + table.length);
     const found = new Set([
       ...[...code.matchAll(new RegExp("'(" + KEY + ")'", 'g'))].map((m) => m[1]),
       ...[...code.matchAll(new RegExp('data-i18n(?:-[a-z-]+)?="(' + KEY + ')"', 'g'))].map((m) => m[1])
@@ -3343,14 +3338,19 @@ describe('burn video wiring', () => {
       'an ungated .burn-seg--active::after would tint the unearned remainder');
   });
 
-  it('repaints the video item when the interface language changes', () => {
-    // The status line carries composed strings ("done in 21 min"), which no
-    // data-i18n attribute can repaint — so translatePage has to redraw it.
+  it('leaves the video item to the message layer when the interface language changes', () => {
+    // The status line carries composed text ("Step 3 of 4 — …"): each line is
+    // painted as a message with its values, so translatePage() redraws it in
+    // place, and the driver has no entry point for a switch at all.
     const idx = html.indexOf('function translatePage()');
     assert.ok(idx > -1, 'translatePage() not found');
     const chunk = html.slice(idx, html.indexOf('\nfunction ', idx + 1));
-    assert.ok(chunk.includes('retranslateBurnPanel()'),
-      'translatePage() must redraw the video item from its last payload');
+    assert.ok(chunk.includes('i18n.repaint(document)'),
+      'translatePage() must redraw every node that carries a key');
+    assert.deepStrictEqual(sourcesMentioning('retranslateBurnPanel'), [],
+      'a painter that only re-translates would be a second mechanism beside the repaint');
+    assert.ok(!/\.textContent\s*=\s*(?!'')/.test(DRIVER.replace(/el\.textContent = text \|\| '';/, '')),
+      'a line the driver writes past put() carries no key, and a switch leaves it behind');
   });
 
   it('holds the segment animation still under prefers-reduced-motion', () => {
@@ -3397,7 +3397,7 @@ describe('burn video wiring', () => {
 
   it('actually registers the menu dismissal handlers on the document', () => {
     // The dismissal handlers are exhaustively unit-tested — by calling them.
-    // The registrations live OUTSIDE the extracted driver block, so a mutation
+    // The registrations live OUTSIDE js/burn_driver.js, so a mutation
     // pass deleted both addEventListener lines and 1137 tests stayed green
     // while Escape and click-away were dead in the real app. The exact
     // "unit-tested but never called" failure mode this branch already shipped.
@@ -3714,16 +3714,17 @@ describe('burn video wiring', () => {
   });
 
   it('exposes exactly the entry points the markup calls on SPA', () => {
-    // Harvested from the markup rather than listed by hand: a handler naming a
+    // Harvested from the markup rather than listed by hand: an action naming a
     // function nobody defined is a dead control that no other test can see.
-    const called = [...EXPORT_POP.matchAll(/on[a-z]+="SPA\.(\w+)\(/g)].map((m) => m[1]);
+    const called = [...EXPORT_POP.matchAll(/data-action(?:-[a-z]+)?="(\w+)"/g)].map((m) => m[1]);
     assert.deepStrictEqual([...new Set(called)].sort(),
-      ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel',
-       'toggleExportMenu', 'videoItemAction'],
-      'the control is one toggle, two items and the two choices under the video item');
+      ['burnFullVideo', 'burnMakeHover', 'downloadSrt', 'openClipPanel', 'openFramePreview',
+       'setBurnBelow', 'toggleExportMenu', 'videoItemAction'],
+      'the control is one toggle, two items, the two choices under the video item, '
+      + 'and where the subtitles go with the way to choose their frame');
     for (const fn of called) {
       assert.ok(new RegExp('SPA\\.' + fn + '\\s*=').test(html),
-        'SPA.' + fn + ' must exist — the markup calls it inline');
+        'SPA.' + fn + ' must exist — the markup names it as an action');
     }
   });
 
@@ -3812,12 +3813,12 @@ describe('burn video wiring', () => {
     for (const id of ['clip-start', 'clip-end']) {
       assert.ok(panel.includes('for="' + id + '"'), '#' + id + ' needs a label');
     }
-    const called = [...panel.matchAll(/on[a-z]+="SPA\.(\w+)\(/g)].map((m) => m[1]);
+    const called = [...panel.matchAll(/data-action(?:-[a-z]+)?="(\w+)"/g)].map((m) => m[1]);
     assert.deepStrictEqual([...new Set(called)].sort(),
       ['clipPanelDragStart', 'closeClipPanel', 'createClip', 'onClipInput', 'setClipFromPlayer']);
     for (const fn of called) {
       assert.ok(new RegExp('SPA\\.' + fn + '\\s*=').test(html),
-        'SPA.' + fn + ' must exist — the markup calls it inline');
+        'SPA.' + fn + ' must exist — the markup names it as an action');
     }
   });
 
@@ -3835,9 +3836,10 @@ describe('burn video wiring', () => {
   it('leaves the keys pressed inside the fragment panel to its own controls', () => {
     // Space on "set the player's current time" must press that button, not
     // toggle playback under it — the same reason the preferences panel is exempt.
-    assert.ok(html.includes("closest('.prefs, .float-panel, .export-pop')"),
-      'the preview shortcuts must stand aside inside the fragment panel and the ' +
-      'download menu, or Space on a choice or a row plays the video instead');
+    assert.ok(html.includes("closest('.prefs, .float-panel, .export-pop, .fs-frame-bar')"),
+      'the preview shortcuts must stand aside inside the fragment panel, the ' +
+      'download menu and the frame preview\'s toolbar, or Space on a choice or a ' +
+      'row plays the video instead');
   });
 
   it('takes the fragment panel away with the other controls in fullscreen', () => {
@@ -3848,7 +3850,7 @@ describe('burn video wiring', () => {
     // The two queries are complements: the driver opens on hover only where the
     // stylesheet does not unfold the choices inline. Change one alone and a
     // passing pointer shoves an inline list about, or a flyout never opens.
-    assert.ok(html.includes("window.matchMedia('(hover: hover) and (min-width: 641px)')"),
+    assert.ok(DRIVER.includes("win.matchMedia('(hover: hover) and (min-width: 641px)')"),
       'the hover query in the driver moved');
     assert.ok(css.includes('@media (max-width: 640px), (hover: none) {'),
       'the inline-choices query in the stylesheet moved');
@@ -3856,17 +3858,30 @@ describe('burn video wiring', () => {
 });
 
 // ============================================================
-// Burn driver behaviour — the REAL functions from index.html
+// Burn driver behaviour — the REAL functions from js/burn_driver.js
 //
-// The driver is inline glue (single source, no js/ mirror), so the block is
-// extracted from index.html and evaluated against stubbed collaborators. That
-// exercises the shipped code instead of a replica, which matters here: every
-// defect this suite guards (double dispatch, leaked poll loops, a blank status
-// line, a cancelled save reported as failure) is invisible to a string grep.
+// The driver is DOM glue built by createBurnDriver(deps), so the module is
+// evaluated and handed its collaborators as stubs. That exercises the shipped
+// code instead of a replica, which matters
+// here: every defect this suite guards (double dispatch, leaked poll loops, a
+// blank status line, a cancelled save reported as failure) is invisible to a
+// string grep.
 // ============================================================
 describe('burn video driver behaviour', () => {
   const fs = require('fs');
-  const html = fs.readFileSync('site/index.html', 'utf8');
+  const html = pageWithOwnCode();
+  const DRIVER = fs.readFileSync('site/js/burn_driver.js', 'utf8');
+  // The driver gets the real message layer, strict: a message it used as a
+  // string would throw here. T(key, args) is what that message reads as in
+  // English; said(), what a toast, a dialog or an error shows.
+  const I18N_MSG = require('../site/js/i18n_msg');
+  const PLURALS = require('../site/js/i18n_strings').PLURALS;
+  const newI18n = function (lang) {
+    return I18N_MSG.create({ dict: I18N, plurals: PLURALS, lang: lang || 'en', strict: true });
+  };
+  const WORDS = newI18n('en');
+  const T = function (key, args) { return WORDS.t(key, args).plainText(); };
+  const said = function (m) { return I18N_MSG.isMsg(m) ? m.plainText() : m; };
 
   function makeEl(id, doc) {
     const el = {
@@ -3877,6 +3892,7 @@ describe('burn video driver behaviour', () => {
       byCss: {},
       setAttribute: function (k, v) { this.attrs[k] = String(v); },
       getAttribute: function (k) { return k in this.attrs ? this.attrs[k] : null; },
+      removeAttribute: function (k) { delete this.attrs[k]; },
       appendChild: function (c) { this.children.push(c); return c; },
       querySelector: function (sel) { return this.byCss[sel] || null; },
       clicks: 0,
@@ -3976,6 +3992,11 @@ describe('burn video driver behaviour', () => {
   // real parsing, formatting and clamping.
   const CLIP_TIME = require('../site/js/clip_time');
   const PANEL = require('../site/js/float_panel');
+  // js/burn_below.js is pure and tested in tests/test_burn_below.js; the driver
+  // gets the real functions.
+  const BELOW_LIB = require('../site/js/burn_below');
+  const BELOW_NAMES = ['burnFrameName', 'parseBurnFrame', 'readBelowBox', 'readBelowChoice',
+    'readBelowDeviceScale', 'resolveBelowRender', 'resolvedTheme', 'writeBelowChoice'];
 
   function makeHarness(over) {
     const els = {};
@@ -3985,7 +4006,7 @@ describe('burn video driver behaviour', () => {
       activeElement: null,
       getElementById: function (id) { return els[id] || null; },
       querySelector: function () { return null; },
-      documentElement: {},
+      documentElement: { getAttribute: function () { return null; } },
       createElement: function (tag) {
         const el = makeEl('created', doc);
         el.tagName = String(tag || '').toUpperCase();
@@ -4010,6 +4031,8 @@ describe('burn video driver behaviour', () => {
       timers: [],
       dispatched: 0,
       toasts: [],
+      // The key of each toast that was a message, beside what it said.
+      toastKeys: [],
       // Every element document.createElement() handed out, newest last: the
       // subtitle download builds its anchor that way, and the name it saves
       // under is only observable there.
@@ -4032,8 +4055,9 @@ describe('burn video driver behaviour', () => {
       },
       previewState: { talkId: 't', videoSlug: 'v', player: null, subtitles: [],
                       srtLang: 'uk', edits: {} },
-      t: function (k) { return 'T:' + k; },
-      pluralFor: function (n, key) { return key; },
+      i18n: newI18n('en'),
+      // For the pieces of js/app.js some tests run beside the driver.
+      t: function (key, args) { return env.i18n.t(key, args); },
       SPA: {
         confirm: function (opts) {
           env.confirms.push(opts);
@@ -4079,7 +4103,9 @@ describe('burn video driver behaviour', () => {
       exportSrtName: MENU_MODEL.exportSrtName,
       burnedVideoName: MENU_MODEL.burnedVideoName,
       historyRowState: MENU_MODEL.historyRowState,
-      historyWhen: MENU_MODEL.historyWhen,
+      historyWhenOptions: MENU_MODEL.historyWhenOptions,
+      HISTORY_WHEN_LOCALES: MENU_MODEL.HISTORY_WHEN_LOCALES,
+      keepMenuOnScreen: MENU_MODEL.keepMenuOnScreen,
       // Discovery is stubbed at the network edge only: parsing, filtering and
       // ordering are the REAL burnHistoryEntries(), so a list the driver draws
       // from a title the parser would reject cannot pass here.
@@ -4098,11 +4124,11 @@ describe('burn video driver behaviour', () => {
       defaultPanelPosition: PANEL.defaultPanelPosition,
       panelClearOf: PANEL.panelClearOf,
       parseAspect: require('../site/js/video_player.js').parseAspect,
-      currentLang: 'en',
+      belowBurnRatios: PHASE_MODEL.belowBurnRatios,
       burnStateKey: function (a, b) { return 'burn:' + a + ':' + b; },
       listRunArtifacts: function () { return Promise.resolve([]); },
       ghWriteUser: function () { return true; },
-      showToast: function (m) { env.toasts.push(m); },
+      showToast: function (m) { env.toasts.push(said(m)); env.toastKeys.push(I18N_MSG.isMsg(m) ? m.key : null); },
       // The ZIP reader is pure and tested directly in tests/test_burn_artifact.js,
       // so the driver gets the REAL functions over the REAL fixture: a stub could
       // not tell a view apart from a copy, which is the whole point below.
@@ -4122,38 +4148,79 @@ describe('burn video driver behaviour', () => {
     };
     Object.assign(env, over || {});
 
-    const start = html.indexOf('var BURN_POLL_MS');
-    const end = html.indexOf('SPA.toggleExportMenu = toggleExportMenu;');
-    assert.ok(start > -1 && end > start, 'burn driver block not found in index.html');
-    const names = ['document', 'window', 'localStorage', 'getComputedStyle',
-      'previewState', 't', 'pluralFor', 'SPA', 'API', 'REPO', 'BURN_WORKFLOW',
-      'getAuthToken', 'dispatchWorkflow', 'burnRef', 'editSync', 'manifest',
-      'measureBurnRatios', 'makeRequestId', 'buildBurnInputs', 'listWorkflowRuns',
-      'matchRun', 'getRunJobs', 'computeProgress', 'renderEtaSeconds', 'burnStateKey',
+    assert.ok(DRIVER.includes('var BURN_POLL_MS') && DRIVER.includes('function createClip('),
+      'js/burn_driver.js must hold the whole driver');
+    // What the module reads from its sibling modules, which in a page are
+    // globals: as parameters of these names, the harness's stubs are those
+    // globals. Everything else reaches the driver through its deps.
+    const siblings = ['BURN_WORKFLOW', 'burnRef', 'measureBurnRatios', 'makeRequestId',
+      'buildBurnInputs', 'matchRun', 'computeProgress', 'renderEtaSeconds', 'burnStateKey',
       'burnPhases', 'burnPhaseKey', 'burnPhaseNumber', 'burnSegments',
       'videoItemState', 'downloadFraction', 'megabytes',
       'exportIconSvg', 'exportSrtPath', 'exportSrtName',
-      'listRunArtifacts', 'ghWriteUser', 'showToast', 'fetch', 'setTimeout', 'clearTimeout',
       'findEocd', 'readCentralDirectory', 'pickMp4Entry', 'localDataOffset',
-      'listBurnRuns', 'burnHistorySince', 'burnHistoryEntries', 'burnClipProblem',
-      'historyRowState', 'historyWhen', 'burnedVideoName', 'formatClipTime',
-      'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect', 'currentLang'];
-    const exported = ['startBurn', 'pollBurn', 'renderBurnProgress', 'onBurnFinished',
-      'showBurnError', 'resumeBurnWatch', 'saveMp4', 'downloadBurned', 'downloadSrt',
-      'openExportMenu', 'closeExportMenu', 'toggleExportMenu', 'videoItemAction',
-      'retranslateBurnPanel', 'updateExportUi', 'extractBurnedMp4',
-      'burnElapsedMinutes', 'onBurnKeydown', 'onBurnDocumentClick',
-      'advanceBurnDownload', 'refreshBurnHistory', 'syncBurnFollowing',
-      'armBurnFollowing', 'burnFullVideo', 'burnMakeHover',
-      'openClipPanel', 'closeClipPanel', 'setClipFromPlayer', 'onClipInput',
-      'createClip', 'moveClipPanel', 'clipPanelDragStart'];
-    const tail = '\nreturn {' + exported.map(function (n) { return n + ': ' + n; }).join(', ') +
-      ', getWatch: function () { return burnWatch; }' +
-      ', getHistory: function () { return burnHistory; } };';
-    env.api = new Function(names.join(','), html.slice(start, end) + tail)
-      .apply(null, names.map(function (n) { return env[n]; }));
+      'burnHistorySince', 'burnHistoryEntries', 'burnClipProblem',
+      'historyRowState', 'historyWhenOptions', 'HISTORY_WHEN_LOCALES', 'keepMenuOnScreen', 'burnedVideoName', 'formatClipTime',
+      'parseClipTime', 'clampPanelPosition', 'defaultPanelPosition', 'panelClearOf', 'parseAspect',
+      'belowBurnRatios'].concat(BELOW_NAMES);
+    Object.assign(env, BELOW_LIB);
+    const createBurnDriver = new Function(siblings.join(','), DRIVER + '\nreturn createBurnDriver;')
+      .apply(null, siblings.map(function (n) { return env[n]; }));
+    env.api = createBurnDriver({
+      document: env.document,
+      window: Object.assign(env.window, { getComputedStyle: env.getComputedStyle,
+                                          setTimeout: env.setTimeout,
+                                          clearTimeout: env.clearTimeout }),
+      storage: env.localStorage,
+      fetch: env.fetch,
+      previewState: function () { return env.previewState; },
+      editSync: function () { return env.editSync; },
+      manifest: function () { return env.manifest; },
+      t: function (key, args) { return env.i18n.t(key, args); },
+      plural: function (n, key) { return env.i18n.plural(n, key); },
+      date: function (ms, options) { return env.i18n.date(ms, options); },
+      showToast: env.showToast,
+      confirm: function (opts) { return env.SPA.confirm(opts); },
+      ghWriteUser: env.ghWriteUser,
+      getAuthToken: env.getAuthToken,
+      github: {
+        api: function () { return env.API; },
+        repo: function () { return env.REPO; },
+        dispatchWorkflow: env.dispatchWorkflow,
+        listWorkflowRuns: env.listWorkflowRuns,
+        getRunJobs: env.getRunJobs,
+        listRunArtifacts: env.listRunArtifacts,
+        listBurnRuns: env.listBurnRuns
+      }
+    });
     return env;
   }
+
+  // What a node carries beside its text: the key and the values a language
+  // switch redraws it from.
+  function stampOf(el, attr) {
+    const name = attr ? 'data-i18n-' + attr : 'data-i18n';
+    return { key: el.attrs[name], args: el.attrs[name + '-args'] ? JSON.parse(el.attrs[name + '-args']) : null };
+  }
+
+  // A language switch as the page makes one: the layer redraws every node that
+  // carries a key, and nothing of the driver runs.
+  function switchLanguage(env, lang) {
+    const nodes = [];
+    (function walk(el) {
+      if (!el || typeof el !== 'object' || nodes.indexOf(el) > -1) return;
+      if (el.attrs) nodes.push(el);
+      (el.children || []).forEach(walk);
+    })({ children: Object.keys(env.els).map(function (id) { return env.els[id]; }).concat([env.meta], env.created) });
+    env.i18n.setLang(lang);
+    env.i18n.repaint({ querySelectorAll: function (sel) {
+      const name = sel.replace(/^\[|\]$/g, '');
+      return nodes.filter(function (el) { return name in el.attrs; });
+    } });
+  }
+
+  // The byte counter under a row: megabytes moved, of megabytes in all.
+  const BYTE_COUNTER = /^\d+ MB of \d+ MB$/;
 
   // Drain the microtask queue (the driver chains several .then()s per step).
   function settle() {
@@ -4284,7 +4351,7 @@ describe('burn video driver behaviour', () => {
     env.api.openExportMenu();
     await settle();
     assert.strictEqual(env.els['export-menu'].hidden, false, 'the menu is back');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'),
       'the item picks the run back up rather than offering a second one');
     assert.strictEqual(armedTimers(env), 1, 'and the poll is following again');
   });
@@ -4319,7 +4386,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(armedTimers(env), 0, 'a finished run must not be polled again');
     assert.strictEqual(env.api.getWatch(), null, 'the watch went with the run');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'the item offers the next render, whole or a fragment');
   });
 
@@ -4411,11 +4478,11 @@ describe('burn video driver behaviour', () => {
     const env = makeHarness();
     env.api.openExportMenu();
     await env.api.startBurn('t', 'v');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'),
       'precondition: the item was the progress readout');
     const looks = env.historyCalls.length;
     env.api.onBurnFinished();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-item-label'].getAttribute('data-i18n'), 'export.video_make',
       'the key travels with the text, or a language toggle reverts the face');
     assert.strictEqual(env.els['btn-burn-video'].disabled, false);
@@ -4426,7 +4493,7 @@ describe('burn video driver behaviour', () => {
   it('offers a render when nothing has been started', () => {
     const env = makeHarness();
     env.api.updateExportUi();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['btn-burn-video'].disabled, false);
     // A run's progress parts belong to a run: an item merely offering to start
     // one must not carry an empty track or a stale time under it.
@@ -4575,7 +4642,7 @@ describe('burn video driver behaviour', () => {
     });
     env.api.updateExportUi();
     assert.strictEqual(env.els['btn-export'].disabled, true);
-    assert.strictEqual(env.els['btn-export'].title, 'T:burn.wait_for_sync',
+    assert.strictEqual(env.els['btn-export'].attrs.title, T('burn.wait_for_sync'),
       'a dead control with no reason is indistinguishable from a bug');
   });
 
@@ -4731,7 +4798,7 @@ describe('burn video driver behaviour', () => {
 
     env.api.onBurnFinished();
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-track'].hidden, true,
       'the track belongs to the render the item no longer follows');
     assert.strictEqual(env.meta.hidden, true, 'and so do its times');
@@ -4765,7 +4832,7 @@ describe('burn video driver behaviour', () => {
     env.previewState.edits.uk = { 3: 'edited' };
     env.api.updateExportUi();
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-track'].hidden, true, 'no track under an offer');
     assert.strictEqual(env.els['burn-run-link'].hidden, true, 'no run link either');
   });
@@ -4782,7 +4849,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['burn-run-link'].hidden, false, 'precondition: linked');
     env.api.showBurnError('the render failed');
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-error'].hidden, false, 'the reason stays');
     // The link is the only way to see what the gate actually said, so the
     // disown sweep must not take it — the error line is not a disowned result.
@@ -4802,13 +4869,15 @@ describe('burn video driver behaviour', () => {
   });
 
   it('says why the render is unavailable rather than leaving a dead item', () => {
-    const env = makeHarness(Object.assign(previewing({ srtLang: 'en' }), {
-      t: function (k) { return k === 'burn.wrong_lang' ? 'UK only, not {lang}' : k; }
-    }));
+    const env = makeHarness(previewing({ srtLang: 'en' }));
     env.api.updateExportUi();
     assert.strictEqual(env.els['btn-burn-video'].disabled, true);
-    assert.strictEqual(env.els['btn-burn-video'].title, 'UK only, not EN',
+    assert.strictEqual(env.els['btn-burn-video'].attrs.title, T('burn.wrong_lang', { lang: 'EN' }),
       'a disabled control with no explanation is indistinguishable from a bug');
+    assert.deepStrictEqual(stampOf(env.els['btn-burn-video'], 'title'), { key: 'burn.wrong_lang', args: { lang: 'EN' } });
+    switchLanguage(env, 'uk');
+    assert.strictEqual(env.els['btn-burn-video'].attrs.title, I18N.uk['burn.wrong_lang'].replace('{lang}', 'EN'),
+      'the reason follows a language switch, the previewed language still in it');
   });
 
   it('takes the explanation back off once Ukrainian is previewed again', () => {
@@ -4817,19 +4886,20 @@ describe('burn video driver behaviour', () => {
     env.previewState.srtLang = 'uk';
     env.api.updateExportUi();
     assert.strictEqual(env.els['btn-burn-video'].disabled, false);
-    assert.strictEqual(env.els['btn-burn-video'].title, '',
+    assert.strictEqual(env.els['btn-burn-video'].attrs.title, undefined,
       'a stale reason on a working button is worse than none');
+    assert.strictEqual(stampOf(env.els['btn-burn-video'], 'title').key, undefined,
+      'and with its key left on the button, a language switch would write it back');
   });
 
   it('asks before rendering without the pending edits, naming their count', async () => {
-    const env = makeHarness(Object.assign(previewing({ edits: { uk: { 3: 'a', 7: 'b' } } }), {
-      t: function (k) { return k === 'burn.pending_title' ? '{n} {word} pending' : k; }
-    }));
+    const env = makeHarness(previewing({ edits: { uk: { 3: 'a', 7: 'b' } } }));
     env.api.startBurn();
     await settle();
     assert.strictEqual(env.confirms.length, 1,
       'the house dialog must carry the warning — never native confirm()');
-    assert.strictEqual(env.confirms[0].title, '2 edits pending');
+    assert.match(said(env.confirms[0].title), /^2 edits /);
+    assert.strictEqual(env.confirms[0].title.key, 'burn.pending_title');
     assert.strictEqual(env.dispatched, 1, 'an affirmative answer still renders');
   });
 
@@ -4843,7 +4913,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.api.getWatch(), null);
     assert.strictEqual(env.els['burn-track'].hidden, true,
       'no progress track for a render that never started');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'the item goes back to offering the render it did not start');
     assert.strictEqual(env.els['btn-burn-video'].disabled, false,
       'declining must leave the item usable — the user may edit and retry');
@@ -4884,7 +4954,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['btn-burn-video'].disabled, true,
       'there is nothing to click while the run it is reporting on runs');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
   });
 
   it('lets the item be pressed again when the run finishes, fails or the menu closes', async () => {
@@ -4908,7 +4978,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['btn-burn-video'].disabled, true,
       'a resumed in-flight run must keep the item on its working face');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
   });
 
   it('enables the item when there is nothing to resume', async () => {
@@ -4918,7 +4988,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['btn-burn-video'].disabled, false,
       'no recorded run means the item must offer to start one');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
   });
 
   it('drops the previous watch before dispatching a new one', async () => {
@@ -4960,7 +5030,7 @@ describe('burn video driver behaviour', () => {
     // computeProgress(null) legitimately returns label:'' — the item must not
     // go blank at 0% for the whole discovery window.
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS));
-    assert.strictEqual(env.els['burn-step'].textContent, 'T:burn.queued');
+    assert.strictEqual(env.els['burn-step'].textContent, T('burn.queued'));
   });
 
   it('does not print "Starting…" over a finished run', () => {
@@ -5028,7 +5098,7 @@ describe('burn video driver behaviour', () => {
     const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS));
     assert.match(classes(env)[0], /burn-seg--active/);
-    assert.strictEqual(env.els['burn-step'].textContent, 'T:burn.queued');
+    assert.strictEqual(env.els['burn-step'].textContent, T('burn.queued'));
   });
 
   it('breathes nothing on a terminal state', () => {
@@ -5072,13 +5142,14 @@ describe('burn video driver behaviour', () => {
   });
 
   it('names the phase, never the English workflow step', () => {
-    const env = makeHarness({
-      t: function (k) { return k === 'burn.step_of' ? '{n} of {total} — {step}' : k; }
-    });
+    const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
       { fraction: 0.3, label: 'Render 20%' }));
-    assert.strictEqual(env.els['burn-step'].textContent, '3 of 4 — burn.step.render',
+    assert.deepStrictEqual(stampOf(env.els['burn-step']),
+      { key: 'burn.step_of', args: { n: 3, total: 4, step: { $t: 'burn.step.render' } } },
       'a Ukrainian interface must not show the raw Actions step name');
+    assert.strictEqual(env.els['burn-step'].textContent,
+      T('burn.step_of', { n: 3, total: 4, step: WORDS.t('burn.step.render') }));
   });
 
   it('leaves the elapsed line empty below one full minute', () => {
@@ -5090,13 +5161,11 @@ describe('burn video driver behaviour', () => {
   });
 
   it('floors the elapsed minutes so the counter can never overstate', () => {
-    const env = makeHarness({
-      t: function (k) { return k === 'burn.elapsed' ? '{min}m' : k; }
-    });
+    const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
       { fraction: 0.05, label: 'Download video',
         startedMs: Date.now() - (7 * MIN_MS + 59000) }));
-    assert.strictEqual(env.els['burn-elapsed'].textContent, '7m');
+    assert.deepStrictEqual(stampOf(env.els['burn-elapsed']), { key: 'burn.elapsed', args: { min: 7 } });
   });
 
   it('writes the live status line only when it changes', () => {
@@ -5117,12 +5186,12 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(env.els['burn-item-label'].getAttribute('data-i18n'),
       'export.video_working');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
 
     env.api.onBurnFinished();
     assert.strictEqual(env.els['burn-item-label'].getAttribute('data-i18n'),
       'export.video_make');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
   });
 
   it('stops claiming a render is in flight when no job step ever ran', () => {
@@ -5135,7 +5204,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['burn-error'].textContent, 'boom');
     assert.strictEqual(env.els['burn-error'].hidden, false,
       'the error line is the only thing that says what happened');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'a failure is not a result: the item goes back to offering the render');
     assert.strictEqual(env.els['burn-track'].hidden, true,
       'and a track frozen at 0% under an error still reads as "working"');
@@ -5156,24 +5225,49 @@ describe('burn video driver behaviour', () => {
   });
 
   // ---- a UI-language switch must reach the composed status line ----
+  //
+  // The driver is told nothing of a switch: every line it writes carries its
+  // key and values, and the layer redraws them where they stand.
+
+  it('follows a language switch on the composed status line, with nothing drawn again', () => {
+    const env = makeHarness();
+    env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
+      { fraction: 0.3, label: 'Render 20%', startedMs: Date.now() - 8 * MIN_MS }));
+    const built = env.els['burn-track'].htmlWrites;
+    switchLanguage(env, 'uk');
+    assert.strictEqual(env.els['burn-step'].textContent, 'Крок 3 з 4 — Вшиваємо субтитри');
+    assert.strictEqual(env.els['burn-elapsed'].textContent, 'минуло 8 хв');
+    assert.strictEqual(env.els['burn-item-label'].textContent, I18N.uk['export.video_make']);
+    assert.strictEqual(env.els['burn-track'].htmlWrites, built,
+      'a rebuilt track would restart the fill\'s transition');
+  });
 
   it('does not turn an error report back into a progress report', () => {
-    // Repainting a non-terminal payload would resurrect the phase line that
-    // showBurnError deliberately took down.
+    // A key left on the phase line showBurnError took down would have the
+    // switch draw the phase back under the error.
     const env = makeHarness();
     env.api.renderBurnProgress(Object.assign({}, NO_PROGRESS,
       { fraction: 0.3, label: 'Render 20%', startedMs: Date.now() - 8 * MIN_MS }));
     env.api.showBurnError('boom');
-    env.api.retranslateBurnPanel();
+    switchLanguage(env, 'uk');
     assert.strictEqual(env.els['burn-step'].textContent, '');
     assert.strictEqual(env.els['burn-elapsed'].textContent, '');
+    assert.strictEqual(env.els['burn-error'].textContent, 'boom', 'an API\'s own words stay as they came');
+  });
+
+  it('redraws a failure of the page\'s own in the new language', () => {
+    const env = makeHarness();
+    env.api.showBurnError(env.t('burn.failed'));
+    switchLanguage(env, 'uk');
+    assert.strictEqual(env.els['burn-error'].textContent, I18N.uk['burn.failed']);
   });
 
   it('does not touch an item that was never drawn', () => {
     const env = makeHarness();
-    env.api.retranslateBurnPanel();
+    switchLanguage(env, 'uk');
     assert.strictEqual(env.els['burn-track'].children.length, 0,
       'no payload yet means nothing to redraw');
+    assert.strictEqual(env.els['burn-step'].textContent, '');
   });
 
   // ---- the failure message speaks in phases too ----
@@ -5192,13 +5286,12 @@ describe('burn video driver behaviour', () => {
     // 'Failed at step "Render 40%"' was the last place an English step name
     // leaked into the Ukrainian UI — the whole reason burn.step.* exists. The
     // View-run link carries the gate-level detail for anyone who wants it.
-    const env = failingHarness('Render 40%', {
-      t: function (k) { return k === 'burn.failed_step' ? 'failed at [{step}]' : k; }
-    });
+    const env = failingHarness('Render 40%');
     env.api.startBurn();
     await settle();
-    assert.strictEqual(env.els['burn-error'].textContent,
-      'failed at [burn.step.render]');
+    assert.deepStrictEqual(stampOf(env.els['burn-error']),
+      { key: 'burn.failed_step', args: { step: { $t: 'burn.step.render' } } });
+    assert.ok(!/Render 40%/.test(env.els['burn-error'].textContent), env.els['burn-error'].textContent);
   });
 
   it('names the phase when the run was rejected in Validate inputs', async () => {
@@ -5207,13 +5300,11 @@ describe('burn video driver behaviour', () => {
     // burnPhaseKey returned null and the message fell through to the generic
     // "the render failed". The real phase model is wired into this harness, so
     // this exercises the alias rather than a stub.
-    const env = failingHarness('Validate inputs', {
-      t: function (k) { return k === 'burn.failed_step' ? 'failed at [{step}]' : k; }
-    });
+    const env = failingHarness('Validate inputs');
     env.api.startBurn();
     await settle();
-    assert.strictEqual(env.els['burn-error'].textContent,
-      'failed at [burn.step.prepare]');
+    assert.deepStrictEqual(stampOf(env.els['burn-error']),
+      { key: 'burn.failed_step', args: { step: { $t: 'burn.step.prepare' } } });
   });
 
   it('falls back to the generic failure when the step maps to no phase', async () => {
@@ -5221,7 +5312,7 @@ describe('burn video driver behaviour', () => {
     const env = failingHarness('Post Run actions/checkout');
     env.api.startBurn();
     await settle();
-    assert.strictEqual(env.els['burn-error'].textContent, 'T:burn.failed');
+    assert.strictEqual(env.els['burn-error'].textContent, T('burn.failed'));
   });
 
   it('marks only the phase that failed', () => {
@@ -5313,13 +5404,13 @@ describe('burn video driver behaviour', () => {
     const env = historyHarness([burnRun(7)], {
       listRunArtifacts: function () {
         return Promise.resolve([{ id: 9, size_in_bytes: 2469606195 }]);
-      },
-      t: function (k) { return k === 'burn.too_large' ? 'too big: {size} GB' : 'T:' + k; }
+      }
     });
     await listed(env);
     await env.api.downloadBurned(7);
-    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'too big: 2.3 GB',
+    assert.deepStrictEqual(stampOf(rowPart(env, 7, 'burn-panel__error')), { key: 'burn.too_large', args: { size: '2.3' } },
       'say the size honestly rather than attempting an allocation that will fail');
+    assert.match(rowPart(env, 7, 'burn-panel__error').textContent, /2\.3 GB/);
     assert.strictEqual(env.fetches, 0,
       'the point is to not start a download that cannot finish');
   });
@@ -5593,12 +5684,12 @@ describe('burn video driver behaviour', () => {
     assert.ok(seen.length, 'the transfer must have written something to watch');
     assert.strictEqual(seen[0].disabled, true,
       'a second click on the row must not start a second transfer');
-    assert.strictEqual(seen[0].meta, 'T:burn.downloaded',
+    assert.match(seen[0].meta, BYTE_COUNTER,
       'the byte counter under the row is the only sign of movement');
     // Not straight back to a plain row: that reads as if nothing happened. The
     // landed file gets said out loud.
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'the row must say the file has landed');
+      T('export.video_downloaded'), 'the row must say the file has landed');
     assert.strictEqual(rowPart(env, 7, 'export-history__item').disabled, false,
       'the landed claim is a note beside a live row — the video can be had again');
   });
@@ -5609,7 +5700,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'precondition: the row says the file has landed');
+      T('export.video_downloaded'), 'precondition: the row says the file has landed');
     env.api.closeExportMenu();
     await listed(env);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').hidden, true,
@@ -5658,7 +5749,7 @@ describe('burn video driver behaviour', () => {
     await pressRow(env, 7);
     assert.strictEqual(sinks.length, 1, 'precondition: the first press saved a file');
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'precondition: the row says the file landed');
+      T('export.video_downloaded'), 'precondition: the row says the file landed');
 
     await pressRow(env, 7);
     assert.strictEqual(sinks.length, 2,
@@ -5676,20 +5767,22 @@ describe('burn video driver behaviour', () => {
     const zip = skewedZip(Buffer.alloc(20000, 7), 11);
     const env = savingHarness(zip.bytes);
     await settle();
-    assert.strictEqual(rowPart(env, 7, 'export-history__item').title,
-      'T:history.download', 'a fresh row says what a press will do');
+    assert.strictEqual(rowPart(env, 7, 'export-history__item').attrs.title,
+      T('history.download'), 'a fresh row says what a press will do');
     const seen = [];
     const write = env.sink.stream.write;
     env.sink.stream.write = function (c) {
-      seen.push(rowPart(env, 7, 'export-history__item').title);
+      seen.push(Object.assign({}, rowPart(env, 7, 'export-history__item').attrs));
       return write.call(env.sink.stream, c);
     };
     await env.api.downloadBurned(7);
     assert.ok(seen.length, 'the transfer must have written something to watch');
-    assert.strictEqual(seen[0], '',
+    assert.strictEqual(seen[0].title, undefined,
       'no tooltip over a row whose press would be refused');
-    assert.strictEqual(rowPart(env, 7, 'export-history__item').title,
-      'T:history.download', 'and it comes back with the offer');
+    assert.strictEqual(seen[0]['data-i18n-title'], undefined,
+      'nor its key, or a language switch during the transfer would write the tooltip back');
+    assert.strictEqual(rowPart(env, 7, 'export-history__item').attrs.title,
+      T('history.download'), 'and it comes back with the offer');
   });
 
   it('marks the row the pointer must not light up while it transfers', async () => {
@@ -5835,7 +5928,7 @@ describe('burn video driver behaviour', () => {
       'the transfer must not fail');
     assert.ok(seen.length,
       'the body must be read chunk by chunk — a silent arrayBuffer() gulp shows nothing');
-    assert.strictEqual(seen[0].meta, 'T:burn.downloaded',
+    assert.match(seen[0].meta, BYTE_COUNTER,
       'the byte counter is the only sign of movement Firefox gets');
     assert.ok(Number(seen[0].value) >= 40 && Number(seen[0].value) <= 60,
       'and it must stand at the first chunk, got: ' + seen[0].value);
@@ -5972,7 +6065,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(started, 1,
       'a second transfer must not be started over the first');
-    assert.ok(env.toasts.indexOf('T:burn.one_at_a_time') > -1, 'and the reviewer is told why');
+    assert.ok(env.toasts.indexOf(T('burn.one_at_a_time')) > -1, 'and the reviewer is told why');
   });
 
   it('does not re-follow a run that already failed', async () => {
@@ -5990,7 +6083,7 @@ describe('burn video driver behaviour', () => {
 
     assert.strictEqual(env.timers.filter(Boolean).length, 0,
       'a failed run must not be polled again');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'and the item must not claim to be building');
     assert.strictEqual(env.fetches, before);
   });
@@ -6064,7 +6157,7 @@ describe('burn video driver behaviour', () => {
     env.api.downloadBurned(7);          // deliberately not awaited: still running
     await settle();
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloading', 'the transfer must be showing on its own row');
+      T('export.video_downloading'), 'the transfer must be showing on its own row');
 
     // Navigate to another video of the same talk, exactly as showPreview does.
     env.previewState.videoSlug = 'Other';
@@ -6095,7 +6188,7 @@ describe('burn video driver behaviour', () => {
     env.api.resumeBurnWatch(TALK, SLUG);
     await listed(env);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloading');
+      T('export.video_downloading'));
     assert.strictEqual(rowPart(env, 7, 'export-history__item').disabled, true);
   });
 
@@ -6119,7 +6212,7 @@ describe('burn video driver behaviour', () => {
     });
     await listed(env);
     await env.api.downloadBurned(7);
-    assert.deepStrictEqual(seen, [{ meta: 'T:export.video_downloading', track: true }],
+    assert.deepStrictEqual(seen, [{ meta: T('export.video_downloading'), track: true }],
       'the line under the row reports the transfer, and no bar is drawn for it');
     assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'stop here',
       'and what came back is the stub\'s own failure, not a swallowed assertion');
@@ -6140,8 +6233,8 @@ describe('burn video driver behaviour', () => {
     };
     await env.api.saveMp4(new Uint8Array([1, 2, 3]), 'x.mp4');
     assert.ok(closed, 'the file must actually be written');
-    assert.ok(env.toasts.some(function (m) { return m.indexOf('T:burn.saved') === 0; }),
-      'got ' + JSON.stringify(env.toasts));
+    assert.deepStrictEqual(env.toastKeys, ['burn.saved'], 'got ' + JSON.stringify(env.toasts));
+    assert.match(env.toasts[0], /x\.mp4$/, 'and names the file');
   });
 
   it('shows the bar the moment the length becomes known, not a percent later', async () => {
@@ -6156,11 +6249,11 @@ describe('burn video driver behaviour', () => {
     env.api.downloadBurned(7);                 // slot is {loaded: 0, total: 0}
     await settle();
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloading', 'setup: no counter while the length is unknown');
+      T('export.video_downloading'), 'setup: no counter while the length is unknown');
 
     env.api.advanceBurnDownload(100, 1000000);   // 0.01% — under any percent
 
-    assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent, 'T:burn.downloaded',
+    assert.match(rowPart(env, 7, 'export-item__meta').textContent, BYTE_COUNTER,
       'the first chunk carries the length — the counter must appear on it');
     assert.strictEqual(rowPart(env, 7, 'burn-track').hidden, false, 'and the bar with it');
   });
@@ -6297,7 +6390,7 @@ describe('burn video driver behaviour', () => {
       'the row must not go on reporting a failure the retry undid');
     assert.strictEqual(rowPart(env, 7, 'burn-panel__error').hidden, true);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'and it says the file landed the second time');
+      T('export.video_downloaded'), 'and it says the file landed the second time');
   });
 
   it('records the landed file on the no-picker path too', async () => {
@@ -6311,7 +6404,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
     assert.strictEqual(rowPart(env, 7, 'export-item__meta').textContent,
-      'T:export.video_downloaded', 'the row must record the file it just saved');
+      T('export.video_downloaded'), 'the row must record the file it just saved');
   });
 
   it('says the video was saved, since nothing else will', async () => {
@@ -6326,7 +6419,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
 
-    assert.ok(env.toasts.some(function (m) { return m.indexOf('T:burn.saved') === 0; }),
+    assert.ok(env.toastKeys.indexOf('burn.saved') > -1,
       'a finished stream must announce itself: got ' + JSON.stringify(env.toasts));
   });
 
@@ -6345,7 +6438,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     await env.api.downloadBurned(7);
 
-    assert.ok(!env.toasts.some(function (m) { return m.indexOf('T:burn.saved') === 0; }),
+    assert.ok(env.toastKeys.indexOf('burn.saved') === -1,
       'a cancelled save must not claim a file was written');
   });
 
@@ -6503,7 +6596,7 @@ describe('burn video driver behaviour', () => {
     await env.api.downloadBurned(7);
     assert.strictEqual(whole.cancels, 1,
       'the whole-artifact body must be cancelled, not left transferring');
-    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'T:burn.range_ignored',
+    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, T('burn.range_ignored'),
       'the error must describe the ignored range, not report "(HTTP 200)"');
     assert.strictEqual(env.sink.chunks.length, 0,
       'nothing may reach the file when the response is not the slice');
@@ -6597,7 +6690,7 @@ describe('burn video driver behaviour', () => {
     assert.ok(s1 > -1 && e1 > s1 && s2 > -1 && e2 > s2,
       'sync wiring blocks not found in index.html');
     const names = ['destroyEditSync', 'clearAuth', 'updateAuthUI', 'showToast',
-      't', 'paintSyncChip', 'editSync', 'previewMarkerModeActive', 'updateExportUi'];
+      't', 'paintSyncChip', 'editSync', 'previewMarkerModeActive', 'updateExportUi', 'updateShareUi'];
     const stubs = {
       destroyEditSync: function () {},
       clearAuth: function () {},
@@ -6607,7 +6700,8 @@ describe('burn video driver behaviour', () => {
       paintSyncChip: function () {},
       editSync: env.editSync,
       previewMarkerModeActive: function () { return false; },
-      updateExportUi: env.api.updateExportUi
+      updateExportUi: env.api.updateExportUi,
+      updateShareUi: function () {}
     };
     return new Function(names.join(','),
       html.slice(s1, e1) + '\n' + html.slice(s2, e2) +
@@ -6634,7 +6728,7 @@ describe('burn video driver behaviour', () => {
     sync.onSyncStatus('synced', engine.getInfo());
     assert.strictEqual(env.els['btn-export'].disabled, false,
       'the sync finished — no later event will re-enable the control for the user');
-    assert.strictEqual(env.els['btn-export'].title, 'T:export.title',
+    assert.strictEqual(env.els['btn-export'].attrs.title, T('export.title'),
       'and the wait-for-sync reason must come off with the disablement');
   });
 
@@ -6658,7 +6752,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['export-menu'].hidden, true,
       'the menu must not stay open over downloads of text nobody is looking at');
     assert.strictEqual(env.els['btn-export'].disabled, true);
-    assert.strictEqual(env.els['btn-export'].title, 'T:burn.wait_for_sync');
+    assert.strictEqual(env.els['btn-export'].attrs.title, T('burn.wait_for_sync'));
   });
 
   it('re-enables the control when the engine is torn down mid-sync', () => {
@@ -6694,7 +6788,8 @@ describe('burn video driver behaviour', () => {
       document: env.document,
       previewState: env.previewState,
       t: env.t,
-      updateExportUi: env.api.updateExportUi
+      updateExportUi: env.api.updateExportUi,
+      updateShareUi: function () {}
     };
     return new Function(names.join(','),
       html.slice(s, e) + '\nreturn { updateClearBtn: updateClearBtn };')
@@ -6738,7 +6833,7 @@ describe('burn video driver behaviour', () => {
     });
     const names = ['document', 'getAuthUser', 'ghWriteUser', 'ghClientId', 't',
       'updatePreviewSubmitButtons', 'ensureEditSync', 'ensureMarkerSync',
-      'manifest', 'updateExportUi', 'applyOperatorMode'];
+      'manifest', 'updateExportUi', 'applyOperatorMode', 'refreshAddAccess'];
     const stubs = Object.assign({
       document: {
         getElementById: function (id) { return authEls[id] || null; },
@@ -6758,7 +6853,8 @@ describe('burn video driver behaviour', () => {
       ensureMarkerSync: function () {},
       manifest: null,
       updateExportUi: env.api.updateExportUi,
-      applyOperatorMode: function () {}
+      applyOperatorMode: function () {},
+      refreshAddAccess: function () {}
     }, over || {});
     return new Function(names.join(','),
       html.slice(s, e) + '\nreturn { updateAuthUI: updateAuthUI };')
@@ -6849,7 +6945,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['burn-history-list'].hidden, true,
       'A\'s answer must not fill the list of the video now on screen');
     assert.strictEqual(rows(env).length, 0);
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'));
     assert.strictEqual(env.els['burn-track'].hidden, true, 'nor may A\'s track show');
     assert.strictEqual(env.els['burn-run-link'].hidden, true, 'nor a link to A\'s run');
   });
@@ -6895,7 +6991,7 @@ describe('burn video driver behaviour', () => {
       burnRun(5, { ageMs: 5 * 3600000 }),
       burnRun(9, { actor: 'reviewer-2', ageMs: 3600000, scale: 150, clip: '600000-930500' }),
       burnRun(6, { slug: 'Other' })
-    ], { t: function (k) { return k === 'history.scale' ? '{n}%' : 'T:' + k; } });
+    ]);
     await listed(env);
     assert.deepStrictEqual(rows(env).map(function (li) { return li.attrs['data-run']; }),
       ['9', '5'], 'this video only, newest first');
@@ -6906,21 +7002,21 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(rowPart(env, 9, 'export-history__detail').textContent,
       '150% · 10:00–15:30.500', 'the size it was made at, and the span of a fragment');
     assert.strictEqual(rowPart(env, 5, 'export-history__detail').textContent,
-      '100% · T:history.full', 'a whole video says so');
+      '100% · ' + T('history.full'), 'a whole video says so');
   });
 
   it('says so when nothing has been created yet', async () => {
     const env = historyHarness([]);
     await listed(env);
     assert.strictEqual(env.els['burn-history-note'].hidden, false);
-    assert.strictEqual(env.els['burn-history-note'].textContent, 'T:history.empty');
+    assert.strictEqual(env.els['burn-history-note'].textContent, T('history.empty'));
     assert.strictEqual(env.els['burn-history-list'].hidden, true);
   });
 
   it('says the list could not be loaded, naming a missing permission', async () => {
     const denied = Object.assign(new Error('nope'), { status: 403 });
-    for (const [error, said] of [[denied, 'T:burn.no_actions_permission'],
-                                 [new Error('offline'), 'T:history.failed']]) {
+    for (const [error, said] of [[denied, T('burn.no_actions_permission')],
+                                 [new Error('offline'), T('history.failed')]]) {
       const env = historyHarness([], {
         listBurnRuns: function () { return Promise.reject(error); }
       });
@@ -6985,7 +7081,7 @@ describe('burn video driver behaviour', () => {
     await listed(env);
     await env.api.burnFullVideo();
     await settle();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
     assert.ok(env.localStorage.getItem('burn:' + TALK + ':' + SLUG), 'precondition: recorded');
 
     done = true;
@@ -6993,7 +7089,7 @@ describe('burn video driver behaviour', () => {
     env.timers.filter(Boolean).pop()();   // the next poll tick
     await settle();
 
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_make',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_make'),
       'the item offers the next render');
     assert.strictEqual(rowPart(env, 11, 'export-history__new').hidden, false,
       'the video it just made is marked where the reviewer will look for it');
@@ -7019,7 +7115,7 @@ describe('burn video driver behaviour', () => {
     });
     await listed(env);
     await env.api.downloadBurned(7);
-    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, 'T:burn.expired');
+    assert.strictEqual(rowPart(env, 7, 'burn-panel__error').textContent, T('burn.expired'));
     assert.strictEqual(rowPart(env, 7, 'export-history__item').disabled, false);
     assert.strictEqual(env.els['burn-error'].hidden, true,
       'the render readout reports renders, not downloads');
@@ -7035,7 +7131,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.dispatched, 1);
     assert.strictEqual(env.dispatchedInputs.clip, '', 'the whole video carries no clip');
     assert.strictEqual(env.els['burn-make-menu'].hidden, true, 'the choices close behind it');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'));
   });
 
   it('records the subtitle size set in the preview with the run', async () => {
@@ -7207,7 +7303,7 @@ describe('burn video driver behaviour', () => {
     const env = makeHarness();
     await env.api.openClipPanel();
     await env.api.setClipFromPlayer('start');
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.no_player');
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.no_player'));
   });
 
   it('refuses a fragment it cannot build, and says why', async () => {
@@ -7215,10 +7311,10 @@ describe('burn video driver behaviour', () => {
     env.previewState.player = fakePlayer(60);
     await env.api.openClipPanel();
     const cases = [
-      ['00:30', '00:10', 'T:clip.order'],
-      ['00:10', '00:10.500', 'T:clip.too_short'],
-      ['00:10', '01:30', 'T:clip.past_end'],
-      ['ten', '00:20', 'T:clip.bad_start']
+      ['00:30', '00:10', T('clip.order')],
+      ['00:10', '00:10.500', T('clip.too_short')],
+      ['00:10', '01:30', T('clip.past_end', { duration: '01:00' })],
+      ['ten', '00:20', T('clip.bad_start')]
     ];
     for (const [start, end, said] of cases) {
       env.els['clip-start'].value = start;
@@ -7256,7 +7352,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(env.els['clip-panel'].hidden, true);
     assert.strictEqual(env.els['export-menu'].hidden, false,
       'the render reports itself in the menu, so the menu opens on it');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.clip_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.clip_working'),
       'and it says a fragment is being built, not the whole video');
   });
 
@@ -7267,7 +7363,7 @@ describe('burn video driver behaviour', () => {
       talkId: 't', videoSlug: 'v', clip: { startMs: 0, endMs: 5000 } }));
     env.api.resumeBurnWatch('t', 'v');
     await settle();
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.clip_working');
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.clip_working'));
   });
 
   it('refuses a second render from the panel while one is followed', async () => {
@@ -7279,7 +7375,7 @@ describe('burn video driver behaviour', () => {
     env.els['clip-start'].value = '00:10';
     env.els['clip-end'].value = '00:40';
     env.api.onClipInput();
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.busy');
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.busy'));
     assert.strictEqual(env.els['btn-clip-create'].disabled, true);
     await env.api.createClip();
     assert.strictEqual(env.dispatched, 1, 'still only the render already in flight');
@@ -7294,7 +7390,7 @@ describe('burn video driver behaviour', () => {
     await env.api.createClip();
     await settle();
     assert.strictEqual(env.confirms.length, 1);
-    assert.strictEqual(env.confirms[0].confirmLabel, 'T:clip.create');
+    assert.strictEqual(env.confirms[0].confirmLabel.key, 'clip.create');
     assert.strictEqual(env.dispatchedInputs.clip, '10000-40000');
   });
 
@@ -7368,10 +7464,9 @@ describe('burn video driver behaviour', () => {
     await env.api.openClipPanel();
     env.api.clipPanelDragStart({
       button: 0, pointerId: 3, clientX: 10, clientY: 10,
-      currentTarget: { setPointerCapture: function () {}, releasePointerCapture: function () {} },
       target: { closest: function () { return null; } },
       preventDefault: function () {}
-    });
+    }, { setPointerCapture: function () {}, releasePointerCapture: function () {} });
     assert.strictEqual(held(), 3, 'precondition: the head is held');
     env.api.closeClipPanel();
     assert.strictEqual(held(), 0, 'closing has to release everything the drag took');
@@ -7394,18 +7489,18 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(await problemWith({
       previewState: { talkId: 't', videoSlug: 'v', srtLang: 'uk', edits: { uk: { 3: 'a' } } },
       editSync: { talkId: 't', getInfo: function () { return { status: 'pending', branch: 'b' }; } }
-    }), 'T:burn.wait_for_sync',
+    }), T('burn.wait_for_sync'),
     'edits that have reached no branch would be burned as the published text');
 
     assert.strictEqual(await problemWith({
       previewState: { talkId: 't', videoSlug: 'v', srtLang: 'en', edits: {} }
-    }), 'T:burn.wrong_lang',
+    }), T('burn.wrong_lang', { lang: 'EN' }),
     'the workflow burns final/uk.srt whatever language is on screen');
 
     assert.strictEqual(await problemWith({
       previewState: { talkId: 't', videoSlug: 'v', srtLang: 'uk', edits: { uk: { 3: 'a' } } },
       SPA: { confirm: function () { return new Promise(function () {}); } }
-    }, function (env) { env.api.startBurn(); }), 'T:clip.busy',
+    }, function (env) { env.api.startBurn(); }), T('clip.busy'),
     'a pending-edits dialog still open is a render already under way');
   });
 
@@ -7576,7 +7671,7 @@ describe('burn video driver behaviour', () => {
     await settle();
     assert.strictEqual(armedTimers(env), 1,
       'write is back and the menu is still open — the run must be followed again');
-    assert.strictEqual(env.els['burn-item-label'].textContent, 'T:export.video_working',
+    assert.strictEqual(env.els['burn-item-label'].textContent, T('export.video_working'),
       'and the item must not offer a second render over the run it is following');
   });
 
@@ -7720,7 +7815,7 @@ describe('burn video driver behaviour', () => {
     assert.strictEqual(seen[0].listHidden, false);
     assert.strictEqual(seen[0].metaHidden, false,
       'and it keeps its byte counter: a transfer with no readout reads as a dead click');
-    assert.strictEqual(seen[0].note, 'T:history.failed',
+    assert.strictEqual(seen[0].note, T('history.failed'),
       'the look that failed still says so, above the rows it could not refresh');
   });
 
@@ -7755,7 +7850,7 @@ describe('burn video driver behaviour', () => {
     assert.ok(fired < 20, 'the looks must come to an end');
     assert.ok(looks <= 7, 'a handful of looks, not a loop: ' + looks);
     assert.strictEqual(env.els['burn-history-spinner'].hidden, true, 'the wait ends');
-    assert.strictEqual(env.els['burn-history-note'].textContent, 'T:history.empty',
+    assert.strictEqual(env.els['burn-history-note'].textContent, T('history.empty'),
       'and the list says what it found');
   });
 
@@ -7868,7 +7963,7 @@ describe('burn video driver behaviour', () => {
     env.els['clip-start'].value = '00:10';
     env.els['clip-end'].value = '00:40';
     env.api.onClipInput();
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.busy');
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.busy'));
     assert.strictEqual(env.els['btn-clip-create'].disabled, true);
     const before = env.dispatched;
     await env.api.createClip();
@@ -7899,7 +7994,7 @@ describe('burn video driver behaviour', () => {
     env.els['clip-start'].value = '00:10';
     env.els['clip-end'].value = '00:40';
     env.api.onClipInput();
-    assert.strictEqual(env.els['clip-problem'].textContent, 'T:clip.busy',
+    assert.strictEqual(env.els['clip-problem'].textContent, T('clip.busy'),
       'precondition: the render in flight is what the panel is waiting on');
     assert.strictEqual(armedTimers(env), 1,
       'the panel still shows the run, so the run must still be polled');
@@ -8165,17 +8260,20 @@ describe('burn video driver behaviour', () => {
       releasePointerCapture: function (id) { captured.push(-id); }
     };
     const onHead = { closest: function () { return null; } };
+    // The press is heard on the document (js/ui_actions.js), which cannot
+    // capture a pointer; the head is handed over beside the event.
+    const theDocument = {};
 
     env.api.clipPanelDragStart({ button: 2, pointerId: 1, clientX: 520, clientY: 110,
-                                 currentTarget: head, target: onHead });
+                                 currentTarget: theDocument, target: onHead }, head);
     assert.strictEqual(held(), 0, 'only the primary button drags');
 
     env.api.clipPanelDragStart({ button: 0, pointerId: 2, clientX: 880, clientY: 110,
-      currentTarget: head, target: { closest: function (sel) { return sel === 'button' ? {} : null; } } });
+      currentTarget: theDocument, target: { closest: function (sel) { return sel === 'button' ? {} : null; } } }, head);
     assert.strictEqual(held(), 0, 'the close button on the head is not a handle');
 
     env.api.clipPanelDragStart({ button: 0, pointerId: 3, clientX: 520, clientY: 110,
-                                 currentTarget: head, target: onHead, preventDefault: function () {} });
+                                 currentTarget: theDocument, target: onHead, preventDefault: function () {} }, head);
     assert.strictEqual(held(), 3, 'move, up and cancel are listened for while the head is held');
     assert.deepStrictEqual(captured, [3], 'the pointer is captured, so a fast drag cannot outrun it');
     listeners.pointermove[0]({ pointerId: 3, clientX: 320, clientY: 310 });
@@ -8191,7 +8289,7 @@ describe('burn video driver behaviour', () => {
 
 describe('video player adapter wiring', () => {
   var fs = require('fs');
-  var html = fs.readFileSync('site/index.html', 'utf8');
+  var html = pageWithOwnCode();
   var sw = fs.readFileSync('site/sw.js', 'utf8');
   var css = fs.readFileSync('site/css/components.css', 'utf8');
   // The one module that talks to a provider's SDK; every other source goes
@@ -8210,7 +8308,9 @@ describe('video player adapter wiring', () => {
     assert.deepStrictEqual(sourcesMentioning(/new Vimeo\.Player/, ADAPTER), [], 'a call site still builds a Vimeo.Player');
     assert.deepStrictEqual(sourcesMentioning(/getVideoWidth|getVideoHeight/, ADAPTER), [],
       'aspect comes from player.getAspect()');
-    assert.ok((html.match(/createVideoPlayer\(/g) || []).length >= 2, 'preview + sync player');
+    assert.deepStrictEqual(sourcesMentioning(/createVideoPlayer\(/, ADAPTER),
+      ['js/sync_player.js', 'js/sync_player_init.js', 'js/app.js'],
+      'the preview (js/app.js) and the sync player build through the adapter');
   });
 
   it('gates on the typed source, not a vimeo_url', () => {
@@ -8221,7 +8321,7 @@ describe('video player adapter wiring', () => {
 
   it('names no provider in the player-unavailable toast', () => {
     assert.deepStrictEqual(sourcesMentioning(/toast\.vimeo_unavailable/), []);
-    var en = html.match(/'toast\.player_unavailable': '([^']*)'/g) || [];
+    var en = i18nTableSource().match(/'toast\.player_unavailable': '([^']*)'/g) || [];
     assert.strictEqual(en.length, 2, 'both languages carry toast.player_unavailable');
     en.forEach(function(line) { assert.ok(!/Vimeo|YouTube/.test(line), line); });
   });

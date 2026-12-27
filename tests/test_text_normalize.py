@@ -189,6 +189,14 @@ class TestUkTypography:
         assert normalize_uk_typography("слово ...") == "слово..."
         assert normalize_uk_typography("слово …") == "слово..."
 
+    def test_space_before_an_opening_ellipsis_is_kept(self):
+        """An ellipsis glued to the NEXT word opens a fragment (`…Keshavaya…`
+        in a transcript); gluing it to the previous word too would fuse two
+        words: `намаха...Кешавая`."""
+        assert normalize_uk_typography("намаха ...Кешавая...") == "намаха ...Кешавая..."
+        assert check_text("намаха ...Кешавая...", uk=True) == []
+        assert "space before an ellipsis" in check_text("слово ... далі", uk=True)
+
     def test_space_before_ellipsis_is_kept_after_a_dash(self):
         """Unrestricted stripping would produce the ugly en-dash-glued form."""
         assert normalize_uk_typography("– ...") == "– ..."
@@ -339,6 +347,10 @@ class TestPathClassification:
         assert not is_scanned_path("tests/fixtures/amruta_parsed.json")
         assert not is_scanned_path("tests/fixtures/pipeline_snapshots/x/work/uk_blocks.json")
 
+    def test_vendored_third_party_code_is_not_scanned(self):
+        assert not is_scanned_path("site/js/vendor/js-yaml.min.js")
+        assert not is_scanned_path("site/js/vendor/typo.js")
+
     def test_ordinary_source_is_scanned(self):
         assert is_scanned_path("tools/text_normalize.py")
         assert is_scanned_path("talks/2000-07-23_Guru-Puja/transcript_uk.txt")
@@ -442,6 +454,11 @@ class TestCheckFixAgreement:
     @given(_HYGIENE_TEXT, st.booleans())
     def test_clean_iff_unchanged(self, text, uk):
         assert (check_text(text, uk=uk) == []) == (fix_text(text, uk=uk) == text)
+
+    def test_lone_hyphen_after_leading_bom_is_fixed_and_flagged(self):
+        text = "\ufeff-"
+        assert fix_text(text, uk=True) == "\ufeff–"
+        assert check_text(text, uk=True) != []
 
 
 class TestCli:

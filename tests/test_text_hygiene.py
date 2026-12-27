@@ -109,3 +109,50 @@ def test_the_guard_covers_uk_content():
 )
 def test_uk_classification(path, expected):
     assert is_uk_content_path(path) is expected
+
+
+_NEW_TALK = _ROOT / ".github" / "workflows" / "new-talk.yml"
+
+
+def _new_talk_steps() -> list[dict]:
+    import yaml
+
+    return yaml.safe_load(_NEW_TALK.read_text(encoding="utf-8"))["jobs"]["setup"]["steps"]
+
+
+def _step_named(steps: list[dict], name: str) -> dict:
+    return next(s for s in steps if s.get("name") == name)
+
+
+def test_new_talk_setup_normalizes_what_it_commits(tmp_path: Path) -> None:
+    """#2035: the add-talk setup commit bypasses the pre-commit hook.
+
+    It writes amruta.org text (title, transcript, downloaded en.srt) and
+    commits it as the bot, so a U+00A0 from the page reached main and turned
+    this module's tracked-files test red for every PR after it. The setup job
+    must run the same fixer between writing the files and committing them.
+    """
+    import os
+    import sys
+
+    steps = _new_talk_steps()
+    step = _step_named(steps, "Normalize the talk text")
+    names = [s.get("name") for s in steps]
+    assert names.index("Process new talks") < names.index(step["name"]) < names.index("Commit")
+
+    talk = tmp_path / "talks" / "2000-01-01_X"
+    (talk / "v" / "source").mkdir(parents=True)
+    (talk / "meta.yaml").write_text("title: 'A\u00a0B'\n", encoding="utf-8")
+    (talk / "transcript_en.txt").write_text("one\u00a0two\r\n", encoding="utf-8")
+    (talk / "v" / "source" / "en.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nhi\u00a0there\n", encoding="utf-8")
+
+    env = {
+        "NEW_METAS": '["talks/2000-01-01_X/meta.yaml"]',
+        "PYTHONPATH": str(_ROOT),
+        "PATH": f"{Path(sys.executable).parent}{os.pathsep}/usr/bin:/bin",
+    }
+    subprocess.run(["bash", "-euo", "pipefail", "-c", step["run"]], cwd=tmp_path, env=env, check=True)
+
+    for path in talk.rglob("*"):
+        if path.is_file():
+            assert check_text(path.read_text(encoding="utf-8"), uk=False) == [], path

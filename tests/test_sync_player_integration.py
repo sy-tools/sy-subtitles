@@ -66,7 +66,7 @@ _SKIP_REAL_YOUTUBE = _YOUTUBE_ENV == "0"
 _REAL_YOUTUBE_REF = _YOUTUBE_ENV if _YOUTUBE_ENV and not _SKIP_REAL_YOUTUBE else TEST_YOUTUBE_REF
 _SKIP_REAL_YOUTUBE_REASON = "SY_E2E_REAL_YOUTUBE=0 — real YouTube network access disabled"
 
-pytestmark = pytest.mark.e2e
+pytestmark = [pytest.mark.e2e, pytest.mark.real_network]
 
 
 def _meta_for(ref):
@@ -201,9 +201,20 @@ def real_youtube_page(browser, server):  # noqa: F811
 def _goto_review_srt_real(page, server):  # noqa: F811
     """Navigate to the review view and switch to SRT mode (real-Vimeo variant)."""
     goto_spa(page, server, "#/review/2001-01-01_Test-Talk")
-    page.wait_for_selector("#review-grid", timeout=15000)
+    # Not #review-grid: the router shows the view at once, and the talk opens in
+    # it only when the manifest has loaded (same race as test_sync_player.py).
+    page.wait_for_selector(
+        "#view-review.active #review-mode-select option[value='srt'][data-video='Test-Video']",
+        state="attached",
+        timeout=15000,
+    )
     page.evaluate("SPA.switchReviewMode('srt', 'Test-Video')")
     page.wait_for_selector(".cell.uk", timeout=15000)
+
+
+def _wait_vimeo_sdk(page):
+    """The SDK is fetched when the player mounts, so it lands after the iframe."""
+    page.wait_for_function("() => typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'", timeout=15000)
 
 
 # These run live in CI (Vimeo is a stable platform). reruns absorbs a rare
@@ -213,10 +224,12 @@ def _goto_review_srt_real(page, server):  # noqa: F811
 @pytest.mark.skipif(_SKIP_REAL, reason=_SKIP_REASON)
 class TestRealVimeoIntegration:
     def test_real_vimeo_sdk_loads(self, server, real_vimeo_page):  # noqa: F811
-        """Real player.vimeo.com/api/player.js must load and expose Vimeo.Player."""
+        """Real player.vimeo.com/api/player.js loads when a Vimeo video is opened,
+        and only then."""
         _goto_review_srt_real(real_vimeo_page, server)
-        sdk_present = real_vimeo_page.evaluate("typeof Vimeo !== 'undefined' && typeof Vimeo.Player === 'function'")
-        assert sdk_present, "Vimeo.Player must be defined after page load (real SDK)"
+        assert real_vimeo_page.evaluate("typeof Vimeo === 'undefined'"), "the page must not load the SDK up front"
+        real_vimeo_page.click("#btn-sync-player")
+        _wait_vimeo_sdk(real_vimeo_page)
 
     def test_real_vimeo_iframe_mounts_on_show(self, server, real_vimeo_page):  # noqa: F811
         """Clicking Show video must create a real iframe pointing at player.vimeo.com."""
@@ -234,6 +247,7 @@ class TestRealVimeoIntegration:
         _goto_review_srt_real(real_vimeo_page, server)
         real_vimeo_page.click("#btn-sync-player")
         real_vimeo_page.wait_for_selector("#sync-player-mount iframe", state="attached", timeout=15000)
+        _wait_vimeo_sdk(real_vimeo_page)
         # Create a second Vimeo.Player handle against the same iframe and await ready().
         # The production code's own player instance is separate; both work against the
         # same iframe and the Vimeo SDK handles the multiplexing.
@@ -261,6 +275,7 @@ class TestRealVimeoIntegration:
         _goto_review_srt_real(real_vimeo_page, server)
         real_vimeo_page.click("#btn-sync-player")
         real_vimeo_page.wait_for_selector("#sync-player-mount iframe", state="attached", timeout=15000)
+        _wait_vimeo_sdk(real_vimeo_page)
         # Every await here is bounded: page.evaluate has no timeout of its own,
         # and a promise the player never settles held a CI shard for hours.
         # Vimeo moves the playhead but (since 2026-09) leaves the promise
@@ -319,7 +334,7 @@ class TestRealVimeoIntegration:
 class TestRealYouTubeIntegration:
     def _open_preview(self, server, page):  # noqa: F811
         goto_spa(page, server, "#/preview/2001-01-01_Test-Talk/Test-Video")
-        page.wait_for_function("!!(previewState && previewState.player)", timeout=15000)
+        page.wait_for_function("() => !!(previewState && previewState.player)", timeout=15000)
         # Bounded: page.evaluate has no timeout of its own.
         ready = page.evaluate("""async () => Promise.race([
             previewState.player.ready().then(() => true, (e) => String(e)),
@@ -338,7 +353,7 @@ class TestRealYouTubeIntegration:
         self._open_preview(server, page)
         page.evaluate("previewState.player.setCurrentTime(5)")
         page.wait_for_function(
-            "previewState && Math.abs(previewState.currentTime - 5) < 1",
+            "() => previewState && Math.abs(previewState.currentTime - 5) < 1",
             timeout=15000,
         )
 
@@ -347,7 +362,7 @@ class TestRealYouTubeIntegration:
         self._open_preview(server, page)
         assert page.evaluate("previewState.player.getDuration()") > 0
         page.wait_for_function(
-            "!!document.getElementById('view-preview').style.getPropertyValue('--preview-aspect')",
+            "() => !!document.getElementById('view-preview').style.getPropertyValue('--preview-aspect')",
             timeout=15000,
         )
 

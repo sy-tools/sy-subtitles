@@ -65,43 +65,31 @@ def _run(sync, monkeypatch, issues, *argv):
     assert sync.main([str(a) for a in argv]) == 0
 
 
-def test_rebuilds_the_named_file_and_leaves_the_checkout_copy_alone(sync, monkeypatch, state_file):
-    Path("review-status.json").write_text(_status_doc({}), encoding="utf-8")
-    checkout_copy = Path("review-status.json").read_bytes()
-
+def test_rebuilds_the_named_file_and_writes_nothing_in_the_checkout(sync, monkeypatch, state_file):
     _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file)
 
     assert json.loads(state_file.read_text())["talks"][TALK]["status"] == "pending"
-    assert Path("review-status.json").read_bytes() == checkout_copy
+    assert sorted(p.name for p in Path.cwd().iterdir()) == ["talks"]
 
 
-def test_a_missing_status_file_starts_from_the_seed(sync, monkeypatch, state_file):
+def test_the_status_file_must_be_named(sync, monkeypatch):
+    """A default in the current directory would write the statuses into a
+    checkout of `main`, where a commit would bring the file back."""
+    monkeypatch.setattr(sync, "fetch_issues", lambda: [_review_issue()])
+
+    with pytest.raises(SystemExit) as refused:
+        sync.main([])
+
+    assert refused.value.code != 0
+    assert not Path("review-status.json").exists()
+
+
+def test_a_missing_status_file_starts_from_the_issues_alone(sync, monkeypatch, state_file):
     Path("review-status.json").write_text(_status_doc({ISSUELESS_TALK: _hand_entry()}), encoding="utf-8")
 
-    _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file, "--seed", "review-status.json")
+    _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file)
 
-    talks = json.loads(state_file.read_text())["talks"]
-    assert talks[ISSUELESS_TALK] == _hand_entry(), "an entry no issue covers was dropped on the first run"
-    assert talks[TALK]["status"] == "pending"
-
-
-def test_the_seed_is_not_consulted_once_the_status_file_exists(sync, monkeypatch, state_file):
-    state_file.write_text(_status_doc({}), encoding="utf-8")
-    Path("review-status.json").write_text(_status_doc({ISSUELESS_TALK: _hand_entry()}), encoding="utf-8")
-
-    _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file, "--seed", "review-status.json")
-
-    assert ISSUELESS_TALK not in json.loads(state_file.read_text())["talks"], (
-        "an entry removed from the status file came back from the seed"
-    )
-
-
-def test_a_first_run_that_changes_nothing_still_creates_the_file(sync, monkeypatch, state_file):
-    Path("review-status.json").write_text(_status_doc({ISSUELESS_TALK: _hand_entry()}), encoding="utf-8")
-
-    _run(sync, monkeypatch, [], "--status-file", state_file, "--seed", "review-status.json")
-
-    assert json.loads(state_file.read_text())["talks"] == {ISSUELESS_TALK: _hand_entry()}
+    assert list(json.loads(state_file.read_text())["talks"]) == [TALK]
 
 
 def test_unchanged_statuses_leave_the_file_byte_identical(sync, monkeypatch, state_file):
@@ -131,9 +119,39 @@ def test_a_rewrite_is_stamped_later_than_the_file_it_replaces(sync, monkeypatch,
     assert json.loads(state_file.read_text())["updated_at"] > FAR_FUTURE
 
 
-def test_the_first_file_is_stamped_later_than_its_seed(sync, monkeypatch, state_file):
-    Path("review-status.json").write_text(_status_doc({}, updated_at=FAR_FUTURE), encoding="utf-8")
+REMOVED_TALK = "2001-07-29_Shri-Krishna-Puja-Ananya-Bhakti"
 
-    _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file, "--seed", "review-status.json")
 
-    assert json.loads(state_file.read_text())["updated_at"] > FAR_FUTURE
+def test_a_talk_removed_from_main_leaves_the_file(sync, monkeypatch, state_file):
+    state_file.write_text(_status_doc({TALK: _hand_entry(), REMOVED_TALK: _hand_entry()}), encoding="utf-8")
+
+    _run(sync, monkeypatch, [], "--status-file", state_file)
+
+    assert list(json.loads(state_file.read_text())["talks"]) == [TALK]
+
+
+def test_a_review_issue_left_for_a_removed_talk_does_not_bring_it_back(sync, monkeypatch, state_file):
+    leftover = dict(_review_issue("review:approved"), number=2130, title=f"Review: {REMOVED_TALK}")
+
+    _run(sync, monkeypatch, [_review_issue(), leftover], "--status-file", state_file)
+
+    assert list(json.loads(state_file.read_text())["talks"]) == [TALK]
+
+
+def test_an_entry_kept_by_hand_for_a_talk_main_has_stays(sync, monkeypatch, state_file):
+    (Path("talks") / ISSUELESS_TALK).mkdir()
+    state_file.write_text(_status_doc({ISSUELESS_TALK: _hand_entry()}), encoding="utf-8")
+
+    _run(sync, monkeypatch, [_review_issue()], "--status-file", state_file)
+
+    assert json.loads(state_file.read_text())["talks"][ISSUELESS_TALK] == _hand_entry()
+
+
+def test_without_a_talks_folder_it_refuses_rather_than_drop_every_status(sync, monkeypatch, state_file, tmp_path):
+    state_file.write_text(_status_doc({TALK: _hand_entry()}), encoding="utf-8")
+    before = state_file.read_bytes()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sync, "fetch_issues", lambda: [_review_issue()])
+
+    assert sync.main(["--status-file", str(state_file)]) != 0
+    assert state_file.read_bytes() == before

@@ -23,6 +23,26 @@
       });
   }
 
+  // WebKit (Safari, every iPhone browser) honours `default` only when the
+  // system caption setting asks for subtitles, and the selection it runs once
+  // the tracks are added turns off a mode set before it — Chromium's turns a
+  // second track on. So the chosen track is turned on by hand once the video
+  // has its metadata, or has failed to load: every engine has made its own
+  // pick by then. Once only; after that the choice is the viewer's.
+  function showChosenTrack(video, tracks) {
+    var chosen = tracks.filter(function (t) { return t.default; })[0];
+    if (!chosen) return;
+    function choose() {
+      video.removeEventListener('loadedmetadata', choose);
+      video.removeEventListener('error', choose);
+      Array.prototype.forEach.call(video.textTracks, function (track) {
+        track.mode = track.language === chosen.lang ? 'showing' : 'disabled';
+      });
+    }
+    video.addEventListener('loadedmetadata', choose);
+    video.addEventListener('error', choose);
+  }
+
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -32,13 +52,20 @@
 
   var LINK_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
 
-  // The card's own link (help_videos.js linkHash), copied by the portal.
+  // The card's share link (help_videos.js shareUrl), copied by the portal.
+  // `label` is an i18n message, painted with its key so a language switch
+  // redraws it, or plain text.
   function linkButton(video, label) {
     var btn = el('button', 'btn btn--ghost btn--sm btn--icon help-video__link');
     btn.type = 'button';
     btn.setAttribute('data-help-link', video.file);
-    btn.setAttribute('aria-label', label);
-    btn.title = label;
+    if (typeof label.paintAttr === 'function') {
+      label.paintAttr(btn, 'aria-label');
+      label.paintAttr(btn, 'title');
+    } else {
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    }
     btn.innerHTML = LINK_ICON;
     return btn;
   }
@@ -68,7 +95,8 @@
     // portal on localhost); on Pages it is the same origin and costs nothing.
     player.setAttribute('crossorigin', 'anonymous');
     player.src = HelpVideos.videoUrl(repo, video.file);
-    subtitleTracks(repo, video.file, video.subtitles, uiLang).forEach(function (t) {
+    var tracks = subtitleTracks(repo, video.file, video.subtitles, uiLang);
+    tracks.forEach(function (t) {
       var track = document.createElement('track');
       track.kind = 'subtitles';
       track.srclang = t.lang;
@@ -77,6 +105,7 @@
       track.default = t.default;
       player.appendChild(track);
     });
+    showChosenTrack(player, tracks);
     card.appendChild(player);
 
     var notes = HelpVideos.localized(video.notes, uiLang);
@@ -101,7 +130,7 @@
     });
   }
 
-  var api = { render: render, subtitleTracks: subtitleTracks };
+  var api = { render: render, subtitleTracks: subtitleTracks, showChosenTrack: showChosenTrack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.HelpSheet = api;
 })();

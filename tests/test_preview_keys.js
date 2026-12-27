@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { isMarkKey, isFullscreenKey } = require('../site/js/preview_keys.js');
+const { isMarkKey, isFullscreenKey, fullscreenLayout } = require('../site/js/preview_keys.js');
 
 function key(k, mods) { return Object.assign({ key: k }, mods || {}); }
 
@@ -54,6 +54,18 @@ test('a modified or repeated F is not the fullscreen key (Cmd+F finds)', () => {
   assert.strictEqual(isFullscreenKey(key('f', { ctrlKey: true })), false);
   assert.strictEqual(isFullscreenKey(key('f', { repeat: true })), false);
   assert.strictEqual(isFullscreenKey(key('f', { isComposing: true })), false);
+});
+
+test('Shift+F opens the subtitles-below layout, plain F the overlay one', () => {
+  assert.strictEqual(fullscreenLayout(key('f')), 'overlay');
+  assert.strictEqual(fullscreenLayout(key('а')), 'overlay');
+  assert.strictEqual(fullscreenLayout(key('F', { shiftKey: true })), 'below');
+  assert.strictEqual(fullscreenLayout(key('А', { shiftKey: true })), 'below');
+});
+
+test('a press that is not the fullscreen key has no layout', () => {
+  assert.strictEqual(fullscreenLayout(key('m')), null);
+  assert.strictEqual(fullscreenLayout(key('F', { shiftKey: true, metaKey: true })), null);
 });
 
 test('the Latin a is not the fullscreen key', () => {
