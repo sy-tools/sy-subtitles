@@ -1972,9 +1972,11 @@ def test_what_has_merged_is_shown_in_a_view_left_while_it_was_read_as_it_is_open
     else:
         pg.evaluate("() => { location.hash = '#/'; }")
         pg.wait_for_selector("#view-index.active")
+    known = pg.evaluate("() => manifest.commitSha")
     with pg.expect_response(f"**/raw.githubusercontent.com/**/{MERGED_COMMIT}/{TRANSCRIPT_PATH}*"):
         release()
     _wait_until_the_page_rests(pg)
+    assert pg.evaluate("() => manifest.commitSha") == known, "a newer list is the reader's to ask for"
 
     lists = []
     pg.on("request", lambda r: lists.append(r.url) if "/git/trees/" in r.url else None)
@@ -1986,6 +1988,26 @@ def test_what_has_merged_is_shown_in_a_view_left_while_it_was_read_as_it_is_open
     _wait_until_the_page_rests(pg)
     assert len(lists) <= 2, "GitHub is not asked over and over"
     assert not warnings
+    ctx.close()
+
+
+def test_a_merge_heard_of_in_a_view_left_since_asks_for_nothing_in_the_next(server, browser):
+    calls, sync_opts, lists = [], {"get_mode": "404"}, []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _correct_the_first_and_merge(pg, server, calls, sync_opts, TRANSCRIPT_PATH)
+    pg.on("request", lambda r: lists.append(r.url) if "/git/trees/" in r.url else None)
+    # Its rows are still read as the page hears of the merge, and they come once the next view has its own.
+    release = _hold(pg, f"**/raw.githubusercontent.com/**/main/{TRANSCRIPT_PATH}")
+    pg.evaluate("() => { SPA.switchReviewMode('transcript'); }")
+    _look_again(pg)
+    pg.wait_for_function("(key) => !localStorage.getItem(key)", arg=REVIEW_KEY)
+    pg.evaluate("(slug) => SPA.switchReviewMode('srt', slug)", VIDEO_SLUG)
+    expect(pg.locator(REVIEW_CELL).first).to_have_text(BLOCK0)
+    release()
+    _wait_until_the_page_rests(pg)
+    assert lists == []
+    pg.evaluate("() => SPA.switchReviewMode('transcript')")
+    expect(pg.locator(REVIEW_CELL)).to_have_text([PARA0 + " Ще", "Ремонт"])
     ctx.close()
 
 
@@ -3354,6 +3376,12 @@ def test_the_sync_of_a_view_left_does_not_show_in_the_next(server, browser):
     pg.evaluate("() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))")
     expect(pg.locator("#sync-chip")).to_be_hidden()
     expect(pg.locator("#drawn-once")).to_have_count(1)
+    lists = []
+    pg.on("request", lambda r: lists.append(r.url) if "/git/trees/" in r.url else None)
+    pg.evaluate("() => SPA.switchReviewMode('transcript')")
+    expect(pg.locator(REVIEW_CELL).nth(1)).to_have_text("Другий абзац, звідти.")
+    _wait_until_the_page_rests(pg)
+    assert lists == [], "nothing has merged"
     ctx.close()
 
 
