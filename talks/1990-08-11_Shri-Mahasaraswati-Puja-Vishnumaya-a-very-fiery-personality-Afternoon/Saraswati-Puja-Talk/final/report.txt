@@ -4,7 +4,7 @@
   SRT: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/final/uk.srt
   Transcript: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/transcript_uk.txt
   EN SRT: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/source/en.srt
-  SRT blocks: 498
+  SRT blocks: 500
   (text preservation check skipped — offset video)
   (time range check skipped — offset video)
   (CPS hard fail skipped — builder mode)
@@ -22,36 +22,36 @@
 ============================================================
   CHECK 4: Sequential numbering
 ============================================================
-  Total blocks: 498
+  Total blocks: 500
   Numbering errors: 0
 
 ============================================================
   SUBTITLE STATISTICS
 ============================================================
-  Total blocks: 498
-  CPS: avg=12.4, median=12.7, max=37.5
-  CPS > target: 93 (18.7%)
-  CPS > hard max: 10 (2.0%)
-  CPL: avg=53.6, max=84
+  Total blocks: 500
+  CPS: avg=12.2, median=12.9, max=18.3
+  CPS > target: 90 (18.0%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=53.5, max=84
   CPL > max: 0 (0.0%)
   Chars > max block: 0 (0.0%)
   Lines > max: 0
-  Duration < min: 3
+  Duration < min: 4
   Duration > max: 1
   Overlaps: 0
   Gaps < min: 0
 
   Worst CPS blocks (top 10):
-    #484: CPS=37.5 (36ch/1.0s) "Вона просто почала діяти сама собою."
-    #246: CPS=29.7 (38ch/1.3s) "«Ні, ні, ні». «Тоді на що ви хворієте?"
-    #374: CPS=26.0 (46ch/1.8s) "розумієте, дуже повільні «тали», – це не піде."
-    #333: CPS=24.5 (43ch/1.8s) "Тож для цього, Я думаю, потрібна Вішнумайя,"
-    #185: CPS=23.4 (36ch/1.5s) "Заходь, нічого з тобою не станеться."
-    #495: CPS=21.1 (56ch/2.7s) "Так само як природа єдина зі Мною, ви теж єдині зі Мною."
-    #444: CPS=21.0 (74ch/3.5s) "Для них Сахаджа Йоґа означає бути милими, готувати смачну їж..."
-    #117: CPS=21.0 (44ch/2.1s) "Вони не розуміють, що вони роблять із собою,"
-    #400: CPS=21.0 (29ch/1.4s) "У них не залишилося почуттів."
-    #212: CPS=20.6 (74ch/3.6s) "Звичайно, і Махатма Ґанді був під великим враженням від Мене..."
+    #296: CPS=18.3 (42ch/2.3s) "як вони матимуть любов до іншого чоловіка?"
+    #295: CPS=17.6 (43ch/2.4s) "Коли в них немає любові до одного чоловіка,"
+    #290: CPS=17.4 (68ch/3.9s) "До власних дітей теж – у них зовсім немає почуттів, жодних п..."
+    #291: CPS=17.1 (36ch/2.1s) "Звичайно, вони не такі, як англійці,"
+    #294: CPS=16.2 (72ch/4.4s) "дружину, вбивають одне одного і таке інше. І заради чого? За..."
+    #297: CPS=16.0 (45ch/2.8s) "Я не можу зрозуміти. Любов – це якість серця."
+    #289: CPS=15.8 (63ch/4.0s) "вона була вашою дружиною, а ви не маєте до неї жодних почутт..."
+    #298: CPS=15.5 (42ch/2.7s) "Отже, ось у чому річ – якщо ви подивитеся,"
+    #359: CPS=15.3 (20ch/1.3s) "Бути япі дуже гарно."
+    #424: CPS=15.2 (23ch/1.5s) "і якщо ви вдягнете таке"
 
 ============================================================
   SUMMARY
@@ -63,11 +63,11 @@
   [PASS] CPL ≤ 84
   [PASS] Gap ≥ 80ms
 
-  Avg CPS: 12.4 (target ≤15.0)
-  CPS > 15.0: 93 blocks
-  CPS > 20.0: 10 blocks
+  Avg CPS: 12.2 (target ≤15.0)
+  CPS > 15.0: 90 blocks
+  CPS > 20.0: 0 blocks
   CPL > 84: 0 blocks
-  Duration < 1200ms: 3 blocks
+  Duration < 1200ms: 4 blocks
   Duration > 21000ms: 1 blocks
   Gaps < 80ms: 0 blocks
 
