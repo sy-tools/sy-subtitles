@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-27T21:10:36.657589+00:00",
+  "updated_at": "2026-12-28T19:02:58.415457+00:00",
   "talks": {
     "1979-02-25_Puja-In-Pune-Marathi": {
       "status": "in-progress",
@@ -1639,6 +1639,15 @@
       "operator_stage": "translator",
       "operator": "SlavaSubotskiy",
       "operator_issue": 2367
+    },
+    "1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon": {
+      "status": "pending",
+      "reviewer": null,
+      "issue_number": null,
+      "updated_at": "2026-12-28T19:02:25Z",
+      "operator_stage": "pipeline",
+      "operator": "SlavaSubotskiy",
+      "operator_issue": 2458
     }
   }
 }
