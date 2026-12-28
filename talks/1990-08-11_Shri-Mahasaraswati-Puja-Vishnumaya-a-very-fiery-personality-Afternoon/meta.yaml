@@ -19,7 +19,7 @@ videos:
   - r2BAtRS0IGDxJbR1BAXhRRU1dUHVBfVUVXEEFdQUFbRlNMRhhQSF9AG1dbWVIPEQ
   - r2FComaCIOGBNFJAsoETc4OAcaFicFKBwJaCU9IxwdIg1QUgUU
   - r2ERIFRhc1IhJXEwdZCwkVRFIFExMuMwEiREwLCzxYACRQUgUU
-  sync: independent
+  sync: ignored
 - slug: Saraswati-Puja-Talk
   title: Saraswati Puja Talk
   video_ref: r2JAVPNAo8PnQ2WyhSFQo
