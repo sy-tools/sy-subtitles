@@ -4915,16 +4915,14 @@ function showReview(talkId) {
     // Earlier versions remembered the findings as a mode like the others.
     if (savedObj && savedObj.mode === 'findings') savedObj = null;
     var findingsOffered = reviewFindingsOffered(talk);
-    // A findings link is followed even before this browser has any index: the
-    // pane's own read of the report says what there is. Only an index known to
-    // hold no record for the talk turns it down.
+    // A findings link is followed whatever this browser's index says: the
+    // index can be minutes older than the link (the page that adds a talk
+    // reads the check from GitHub itself), or not there yet. The pane's own
+    // read of the report says what there is, and turns the link down then.
     if (reviewHashWantsFindings(location.hash)) {
-      if (findingsOffered || !(sourceCheckIndex || cachedSourceCheckIndex())) {
-        findingsOffered = true;
-        savedObj = { mode: 'findings' };
-      } else {
-        replaceReviewHash(false);
-      }
+      reviewState.findingsOnTheLinksWord = !findingsOffered;
+      findingsOffered = true;
+      savedObj = { mode: 'findings' };
     }
     var srtOnlyVideo = subtitlesOnlyReviewVideo(talk);
     if (srtOnlyVideo && !(savedObj && (savedObj.mode === 'srt' || savedObj.mode === 'findings'))) savedObj = { mode: 'srt', video: srtOnlyVideo };
@@ -5632,6 +5630,13 @@ function openSourceFindings() {
   var token = bumpLoadToken(reviewState);
   fetchSourceCheckReport(sourceCheckJsonUrl(RAW_ROOT, talkId)).then(function(report) {
     if (!isCurrentLoad(reviewState, token)) return;
+    // No index offered these findings and no report holds them: the talk has
+    // no check, and opens as it would without the link.
+    if (!report && reviewState.findingsOnTheLinksWord) {
+      replaceReviewHash(false);
+      showReview(talkId);
+      return;
+    }
     reviewState.findingsReport = report;
     reviewState.findingsView = sourceFindingsView(report, reviewState.talk, reviewVideoPlayable);
     paintSourceFindings();

@@ -164,14 +164,32 @@ def test_the_address_follows_the_mode_and_survives_reload_and_history(server, pa
     assert _mode(page) == "findings"
 
 
-def test_a_findings_link_for_a_talk_without_a_record_opens_the_transcript(server, page):  # noqa: F811
-    _wire(page, index={"updated_at": "2026-11-29T00:00:00Z", "talks": {}})
+NO_RECORD = {"updated_at": "2026-11-29T00:00:00Z", "talks": {}}
+
+
+def test_a_findings_link_for_a_talk_without_a_check_opens_the_transcript(server, page):  # noqa: F811
+    _wire(page, index=NO_RECORD, report={"message": "Not Found"}, report_status=404)
     goto_spa(page, server, "#/")
     page.evaluate("() => loadSourceCheck()")
     page.evaluate(f"location.hash = '#/review/{TALK}/findings'")
     page.wait_for_selector(".cell.en", timeout=WAIT_MS)
     assert _mode(page) == "transcript"
     assert page.evaluate("location.hash") == f"#/review/{TALK}"
+    assert page.locator("#review-mode-select option[value='findings']").count() == 0
+    assert page.is_hidden("#review-findings")
+
+
+# The page that adds a talk reads the check from GitHub itself, minutes ahead
+# of the index a browser holds: its link names findings the index knows nothing of.
+def test_a_findings_link_is_followed_when_the_index_at_hand_is_older_than_the_check(server, page):  # noqa: F811
+    _wire(page, index=NO_RECORD)
+    goto_spa(page, server, "#/")
+    page.evaluate("() => loadSourceCheck()")
+    page.evaluate(f"location.hash = '#/review/{TALK}/findings'")
+    page.wait_for_selector("#review-findings .src-finding", timeout=WAIT_MS)
+    assert _mode(page) == "findings"
+    assert page.evaluate("location.hash") == f"#/review/{TALK}/findings"
+    assert page.is_hidden("#review-grid")
 
 
 def test_findings_are_listed_by_transcript_line_with_a_link_to_the_report(server, page):  # noqa: F811
