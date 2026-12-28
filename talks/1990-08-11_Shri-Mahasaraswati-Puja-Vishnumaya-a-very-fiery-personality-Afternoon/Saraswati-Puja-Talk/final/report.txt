@@ -1,0 +1,74 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/final/uk.srt
+  Transcript: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/transcript_uk.txt
+  EN SRT: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/source/en.srt
+  SRT blocks: 498
+  (text preservation check skipped — offset video)
+  (time range check skipped — offset video)
+  (CPS hard fail skipped — builder mode)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range — SKIPPED (explicitly skipped)
+============================================================
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 498
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 498
+  CPS: avg=12.4, median=12.7, max=37.5
+  CPS > target: 93 (18.7%)
+  CPS > hard max: 10 (2.0%)
+  CPL: avg=53.6, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 3
+  Duration > max: 1
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #484: CPS=37.5 (36ch/1.0s) "Вона просто почала діяти сама собою."
+    #246: CPS=29.7 (38ch/1.3s) "«Ні, ні, ні». «Тоді на що ви хворієте?"
+    #374: CPS=26.0 (46ch/1.8s) "розумієте, дуже повільні «тали», – це не піде."
+    #333: CPS=24.5 (43ch/1.8s) "Тож для цього, Я думаю, потрібна Вішнумайя,"
+    #185: CPS=23.4 (36ch/1.5s) "Заходь, нічого з тобою не станеться."
+    #495: CPS=21.1 (56ch/2.7s) "Так само як природа єдина зі Мною, ви теж єдині зі Мною."
+    #444: CPS=21.0 (74ch/3.5s) "Для них Сахаджа Йоґа означає бути милими, готувати смачну їж..."
+    #117: CPS=21.0 (44ch/2.1s) "Вони не розуміють, що вони роблять із собою,"
+    #400: CPS=21.0 (29ch/1.4s) "У них не залишилося почуттів."
+    #212: CPS=20.6 (74ch/3.6s) "Звичайно, і Махатма Ґанді був під великим враженням від Мене..."
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+
+  Avg CPS: 12.4 (target ≤15.0)
+  CPS > 15.0: 93 blocks
+  CPS > 20.0: 10 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 3 blocks
+  Duration > 21000ms: 1 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
