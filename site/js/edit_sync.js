@@ -1256,7 +1256,7 @@ function createSyncEngine(opts) {
       return mergedSyncPr().then(filesOfMerged).then(function (files) {
         // A push re-created the branch while we were asking: its base stands.
         if (disposed || meta.sha !== shaAtProbe) return;
-        holdBack(dropDecided(files, meta.doc || {}), true);
+        holdBack(dropDecided(files, meta.doc || {}), files.isOfMerged);
       }, function (lookupError) {
         if (lookupError && lookupError.status === 401) throw lookupError;
         if (disposed || meta.sha !== shaAtProbe) return;
@@ -1408,7 +1408,7 @@ function createSyncEngine(opts) {
       var merged = textsOf(content);
       var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
       return Promise.all(isAll ? [[], null] : [filesSentTo(pr), lastStateOf(pr)]).then(function (read) {
-        return { merged: merged, sent: read[0], lastState: read[1], prNumber: pr.number };
+        return { merged: merged, sent: read[0], lastState: read[1], prNumber: pr.number, isOfMerged: true };
       });
     });
   }

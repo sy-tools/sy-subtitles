@@ -1508,6 +1508,25 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       });
     }
 
+    // GitHub's list of PRs can be behind its branches: nothing has been asked of a merged PR then.
+    for (const [name, known, behind, number] of [
+      ['no PR is known, and the list does not reach it yet', { prNumber: null, prUrl: null, nodeId: null, prDraft: null }, [], 12],
+      ['a newer PR than the known one is listed as open still', {}, [{ number: 15, state: 'open', merged: false, mergeCommitSha: null, headSha: 'head15' }], 15],
+    ]) {
+      it('is asked about at the next look where the list had not told of the merge: ' + name, async () => {
+        const init = synced(ENTRY.edits), key = syncBaseKey(TALK);
+        init[key] = JSON.stringify({ ...JSON.parse(init[key]), ...known });
+        let prs = behind;
+        const over = Object.assign(mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, ENTRY.edits]), { prs: () => prs });
+        const { engine, storage } = makeEngine(over, init, FACT);
+        await engine.attach();
+        assert.deepStrictEqual([edits(storage), engine.getInfo().status], [ENTRY.edits, 'pending']);
+        prs = [{ ...PRS[0], number }];
+        await engine.pull(true);
+        assert.strictEqual(storage.getItem(RKEY), null);
+      });
+    }
+
     // By then the base that told which state file this browser had made no file of is gone.
     for (const again of ['look', 'visit']) {
       it('emptied: what stays is not judged anew at the next ' + again, async () => {
