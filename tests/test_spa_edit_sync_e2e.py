@@ -1546,6 +1546,20 @@ def test_a_correction_typed_after_the_merge_goes_into_the_merged_file(server, br
 MERGED_COMMIT = "c" * 40
 
 
+def _put_on_main(pg, commit, path, blob, text):
+    tree = [entry | {"sha": blob} if entry["path"] == path else entry for entry in MOCK_TREE["tree"]]
+    pg.route(
+        "**/api.github.com/repos/**/git/trees/**",
+        lambda r: r.fulfill(
+            status=200, content_type="application/json", body=json.dumps({"sha": commit, "tree": tree})
+        ),
+    )
+    pg.route(
+        f"**/raw.githubusercontent.com/**/{commit}/{path}*",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=text),
+    )
+
+
 def _merge(pg, calls, sync_opts, path, change):
     """The PR this page has made merges as `change` makes its file, and `main` reads so from that commit on.
     Returns that text."""
@@ -1559,17 +1573,7 @@ def _merge(pg, calls, sync_opts, path, change):
         {"sha": "own", "parent": "built", "message": f"sync: {TALK_ID} edits"},
     ]
     sync_opts["files_at_commit"]["own"] = own
-    tree = [entry | {"sha": CHANGED_BLOB} if entry["path"] == path else entry for entry in MOCK_TREE["tree"]]
-    pg.route(
-        "**/api.github.com/repos/**/git/trees/**",
-        lambda r: r.fulfill(
-            status=200, content_type="application/json", body=json.dumps({"sha": MERGED_COMMIT, "tree": tree})
-        ),
-    )
-    pg.route(
-        f"**/raw.githubusercontent.com/**/{MERGED_COMMIT}/{path}*",
-        lambda r: r.fulfill(status=200, content_type="text/plain", body=merged),
-    )
+    _put_on_main(pg, MERGED_COMMIT, path, CHANGED_BLOB, merged)
     return merged
 
 
@@ -1615,6 +1619,12 @@ def _look_again(pg):
     pg.evaluate("() => { editSync.pull(true); }")
 
 
+def _wait_until_the_merge_is_heard_of(pg, path):
+    key = {TRANSCRIPT_PATH: REVIEW_KEY, VIDEO_SRT_PATH: CANON_KEY}[path]
+    pg.wait_for_function("(key) => !localStorage.getItem(key)", arg=key)
+    _wait_until_the_page_rests(pg)
+
+
 def _correct_the_first_and_merge(pg, server, calls, sync_opts, path):
     """The PR goes in with the second one mended by somebody else."""
     is_transcript = path == TRANSCRIPT_PATH
@@ -1646,7 +1656,7 @@ def _wait_until_the_page_rests(pg):
     })""")
 
 
-def _open_a_video_that_says(pg, paragraphs):
+def _let_the_video_say(pg, paragraphs):
     """Each for five seconds."""
     said = "\n".join(
         f"{i + 1}\n00:{i * 5 // 60:02}:{i * 5 % 60:02},000 --> 00:{i * 5 // 60:02}:{i * 5 % 60 + 4:02},000\n{text}\n"
@@ -1656,6 +1666,10 @@ def _open_a_video_that_says(pg, paragraphs):
         "**/raw.githubusercontent.com/**/final/uk.srt",
         lambda r: r.fulfill(status=200, content_type="text/plain", body=said),
     )
+
+
+def _open_a_video_that_says(pg, paragraphs):
+    _let_the_video_say(pg, paragraphs)
     pg.evaluate("(video) => SPA.openTranscriptVideo(video)", VIDEO_SLUG)
     expect(pg.locator(".cell.uk").nth(1)).to_have_attribute("data-ms-start", "5000")
 
@@ -1705,21 +1719,29 @@ def test_the_bar_is_of_the_list_that_what_has_merged_came_with(server, browser):
     ctx.close()
 
 
-def test_what_has_merged_brings_no_rows_to_the_en_check(server, browser):
-    """Its player would follow them, and move the page to rows that nobody sees."""
-    calls, sync_opts = [], {"get_mode": "404"}
+@pytest.mark.parametrize("opens", ["the transcript", "the subtitles", "the preview"])
+def test_what_has_merged_waits_until_the_en_check_is_left(server, browser, opens):
+    """Its player would follow the rows, and move the page to those that nobody sees."""
+    calls, sync_opts, lists = [], {"get_mode": "404"}, []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
-    _open_review(pg, server)
-    _open_a_video_that_says(pg, [PARA0, "Другий абзац."])
-    _edit_first_review_cell(pg, " Ще")
-    _wait_chip_synced(pg)
+    path = TRANSCRIPT_PATH if opens == "the transcript" else VIDEO_SRT_PATH
+    _correct_the_first_and_merge(pg, server, calls, sync_opts, path)
+    pg.on("request", lambda r: lists.append(r.url) if "/git/trees/" in r.url else None)
     pg.evaluate("SPA.switchReviewMode('findings')")
-    _merge(pg, calls, sync_opts, TRANSCRIPT_PATH, lambda sent: sent.replace(PARA0, "Ремонт."))
     _look_again(pg)
-    pg.wait_for_function("(sha) => manifest.commitSha === sha", arg=MERGED_COMMIT)
-    assert pg.evaluate("() => reviewState.alignedRows") is None
-    pg.evaluate("SPA.switchReviewMode('transcript')")
-    expect(pg.locator(REVIEW_CELL).first).to_have_text("Ремонт. Ще")
+    _wait_until_the_merge_is_heard_of(pg, path)
+    assert lists == []
+    if opens == "the preview":
+        release = _hold(pg, f"**/raw.githubusercontent.com/**/{MERGED_COMMIT}/{path}*")
+        pg.evaluate("(hash) => { location.hash = hash; }", f"#/preview/{TALK_ID}/{VIDEO_SLUG}")
+        pg.wait_for_function("() => (previewState && previewState.subtitles || []).length")
+        _put_the_frame_back(pg)
+        release()
+        pg.wait_for_function("() => previewState.subtitles.map((b) => b.text).includes('Ремонт')")
+    else:
+        mode = "transcript" if path == TRANSCRIPT_PATH else "srt"
+        pg.evaluate("([mode, video]) => SPA.switchReviewMode(mode, video)", [mode, VIDEO_SLUG])
+        expect(pg.locator(REVIEW_CELL).nth(1)).to_have_text("Ремонт")
     ctx.close()
 
 
@@ -1755,19 +1777,23 @@ def test_the_page_stays_where_it_is_as_the_cloud_of_the_sync_comes_and_goes(serv
     ctx.close()
 
 
-@pytest.mark.parametrize("is_listened_to", [False, True], ids=["read", "listened to"])
-def test_what_has_merged_comes_in_without_moving_the_row_that_is(server, browser, is_listened_to):
+@pytest.mark.parametrize("what", ["transcript that is read", "transcript that is listened to", "subtitles"])
+def test_what_has_merged_comes_in_without_moving_the_row_that_is(server, browser, what):
     calls, sync_opts = [], {"get_mode": "404"}
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    is_listened_to, is_transcript = "listened" in what, what != "subtitles"
     # Those in the middle of the screen say all the same.
     paragraphs = ["Так." if 38 <= i <= 42 else f"Абзац {i}." for i in range(80)]
-    pg.route(
-        "**/raw.githubusercontent.com/**/transcript_uk.txt",
-        lambda r: r.fulfill(
-            status=200, content_type="text/plain", body="\n\n".join(["Мова промови: англійська", *paragraphs]) + "\n"
-        ),
-    )
-    _open_review(pg, server)
+    if is_transcript:
+        text = "\n\n".join(["Мова промови: англійська", *paragraphs]) + "\n"
+        pg.route(
+            "**/raw.githubusercontent.com/**/transcript_uk.txt",
+            lambda r: r.fulfill(status=200, content_type="text/plain", body=text),
+        )
+        _open_review(pg, server)
+    else:
+        _let_the_video_say(pg, paragraphs)
+        _open_the_subtitles_in_the_review(pg, server)
     row = pg.locator(".cell.uk", has_text="Абзац 43.")
     if is_listened_to:
         _open_a_video_that_says(pg, paragraphs)
@@ -1784,11 +1810,13 @@ def test_what_has_merged_comes_in_without_moving_the_row_that_is(server, browser
     longer = "Довгий ремонт. " * 40
 
     def change(sent):
-        return sent.replace("Абзац 3.", f"{longer}\n\nЩе один.").replace("Абзац 37.", longer)
+        one_more = "\n\nЩе один." if is_transcript else ""
+        return sent.replace("Абзац 3.", longer + one_more).replace("Абзац 37.", longer)
 
-    _merge(pg, calls, sync_opts, TRANSCRIPT_PATH, change)
+    path = TRANSCRIPT_PATH if is_transcript else VIDEO_SRT_PATH
+    _merge(pg, calls, sync_opts, path, change)
     # GitHub is never as quick as this stand-in: the cloud of the sync goes before the merged text comes.
-    release = _hold_the_merged(pg, TRANSCRIPT_PATH)
+    release = _hold_the_merged(pg, path)
     expect(pg.locator("#sync-chip")).to_be_hidden()
     release()
     expect(pg.locator(REVIEW_CELL).nth(3)).to_contain_text("ремонт")
@@ -1819,7 +1847,9 @@ def test_what_has_merged_waits_for_the_cell_that_is_typed_in(server, browser, is
     _wait_until_the_page_rests(pg)
     pg.keyboard.type("га")
     expect(cells).to_have_text([PARA0 + " Ще", "Другий абзац. Друга"])
-    assert len(lists) == is_being_read, "GitHub is not asked over and over while somebody types"
+    cells.first.click()
+    _wait_until_the_page_rests(pg)
+    assert len(lists) == is_being_read, "GitHub is not asked over and over while somebody goes from cell to cell"
     pg.evaluate("() => document.activeElement.blur()")
     expect(cells).to_have_text(["Ремонт. Ще", "Другий абзац. Друга"])
     ctx.close()
@@ -2021,6 +2051,112 @@ def test_what_has_merged_comes_in_place_of_rows_that_could_not_be_read(server, b
     _look_again(pg)
     expect(pg.locator(REVIEW_CELL).nth(1)).to_have_text("Ремонт")
     expect(pg.locator("#review-status")).to_be_hidden()
+    ctx.close()
+
+
+def test_a_merge_heard_of_while_the_next_view_of_the_talk_waits_for_its_list_breaks_nothing(server, browser):
+    """The review was opened with no list to be had. The preview asks for one, and until it comes the page has
+    no view for the merged text to be put in."""
+    calls, sync_opts, said = [], {"get_mode": "404"}, []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    lists = "**/api.github.com/repos/**/git/trees/**"
+    pg.route(lists, lambda r: r.fulfill(status=503))
+    _correct_the_first_and_merge(pg, server, calls, sync_opts, TRANSCRIPT_PATH)
+    pg.on("console", lambda m: said.append(m.text) if "merged" in m.text else None)
+    pg.route(
+        f"**/raw.githubusercontent.com/**/{MERGED_COMMIT}/{VIDEO_SRT_PATH}*",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=SAMPLE_UK_SRT),
+    )
+    release = _hold(pg, lists)
+    pg.evaluate("(hash) => { location.hash = hash; }", f"#/preview/{TALK_ID}/{VIDEO_SLUG}")
+    _look_again(pg)
+    _wait_until_the_merge_is_heard_of(pg, TRANSCRIPT_PATH)
+    release()
+    pg.wait_for_function("() => (previewState && previewState.subtitles || []).length")
+    _wait_until_the_page_rests(pg)
+    assert said == []
+    pg.go_back()
+    expect(pg.locator(REVIEW_CELL)).to_have_text([PARA0 + " Ще", "Ремонт"])
+    ctx.close()
+
+
+def test_a_merge_heard_of_before_the_subtitles_have_come_is_shown_in_the_preview(server, browser):
+    calls, sync_opts = [], {"get_mode": "404"}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _correct_the_first_and_merge(pg, server, calls, sync_opts, VIDEO_SRT_PATH)
+    pg.evaluate("() => { location.hash = '#/'; }")
+    pg.wait_for_selector("#view-index.active")
+    release = _hold(pg, f"**/raw.githubusercontent.com/**/main/{VIDEO_SRT_PATH}")
+    pg.evaluate("(hash) => { location.hash = hash; }", f"#/preview/{TALK_ID}/{VIDEO_SLUG}")
+    _wait_until_the_merge_is_heard_of(pg, VIDEO_SRT_PATH)
+    _put_the_frame_back(pg)
+    release()
+    pg.wait_for_function("() => previewState.subtitles.map((b) => b.text).includes('Ремонт')")
+    ctx.close()
+
+
+def test_a_merge_heard_of_where_the_rows_could_not_be_read_is_shown_as_the_talk_is_opened_again(server, browser):
+    calls, sync_opts = [], {"get_mode": "404"}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Ще")
+    _wait_chip_synced(pg)
+    # Of rows that were read in another view the page would know which file they are of.
+    pg.evaluate("() => { location.hash = '#/'; }")
+    pg.reload()
+    pg.wait_for_function("() => manifest && !isOnKeptList()")
+    _merge(pg, calls, sync_opts, TRANSCRIPT_PATH, lambda sent: sent.replace(PARA0, "Ремонт."))
+    of_before = f"**/raw.githubusercontent.com/**/main/{TRANSCRIPT_PATH}"
+    pg.route(of_before, lambda r: r.fulfill(status=503))
+    pg.go_back()
+    expect(pg.locator("#review-status.status-error")).to_be_visible()
+    _wait_until_the_merge_is_heard_of(pg, TRANSCRIPT_PATH)
+    pg.unroute(of_before)
+    pg.go_forward()
+    pg.wait_for_selector("#view-index.active")
+    pg.go_back()
+    expect(pg.locator(REVIEW_CELL).first).to_have_text("Ремонт. Ще")
+    ctx.close()
+
+
+def test_a_caret_that_was_in_a_view_left_since_holds_back_nothing_that_has_merged(server, browser):
+    calls, sync_opts = [], {"get_mode": "404"}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Ще")
+    _wait_chip_synced(pg)
+    _merge(pg, calls, sync_opts, TRANSCRIPT_PATH, lambda sent: sent.replace(PARA0, "Ремонт."))
+    _type(pg, REVIEW_CELL, " Друга", nth=1)
+    _look_again(pg)
+    pg.wait_for_function("(key) => !JSON.parse(localStorage.getItem(key)).edits[0]", arg=REVIEW_KEY)
+    # As it hides the cell, Firefox does not always tell that the caret has gone.
+    pg.evaluate("() => { window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true); }")
+    pg.evaluate("() => { location.hash = '#/'; }")
+    pg.wait_for_selector("#view-index.active")
+    pg.go_back()
+    expect(pg.locator(REVIEW_CELL)).to_have_text(["Ремонт. Ще", "Другий абзац. Друга"])
+    ctx.close()
+
+
+def test_what_has_merged_does_not_come_over_what_the_viewer_has_refreshed_meanwhile(server, browser):
+    calls, sync_opts = [], {"get_mode": "404"}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_preview_in_edit_mode(pg, server)
+    _put_the_frame_back(pg)
+    _edit_preview_block_at(pg, 2, " Ще")
+    _wait_chip_synced(pg)
+    merged = _merge(pg, calls, sync_opts, VIDEO_SRT_PATH, lambda sent: sent.replace(BLOCK1, "Ремонт"))
+    release = _hold_the_merged(pg, VIDEO_SRT_PATH)
+    newer = "d" * 40
+    _put_on_main(pg, newer, VIDEO_SRT_PATH, "blob3", merged.replace("Ремонт", "Новіше"))
+    is_newer = "() => previewState.subtitles.map((b) => b.text).includes('Новіше')"
+    pg.evaluate("() => SPA.refreshManifest()")
+    pg.wait_for_function(is_newer)
+    with pg.expect_response(f"**/raw.githubusercontent.com/**/{MERGED_COMMIT}/{VIDEO_SRT_PATH}*"):
+        release()
+    _wait_until_the_page_rests(pg)
+    assert pg.evaluate(is_newer)
+    assert pg.evaluate("() => manifest.commitSha") == newer
     ctx.close()
 
 
@@ -3347,6 +3483,18 @@ def test_an_answer_that_comes_after_its_view_was_left_breaks_nothing(server, bro
     pg.wait_for_function("() => !editSync")
     release()
     pg.wait_for_function("() => _left.getInfo().status === 'ready'")
+    assert broken == []
+    ctx.close()
+
+
+def test_a_field_is_left_where_nothing_is_synced(server, browser):
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, signed_in=False)
+    broken = []
+    pg.on("pageerror", lambda error: broken.append(str(error)))
+    _open_review(pg, server)
+    _type(pg, REVIEW_CELL, " Ще")
+    pg.evaluate("() => document.activeElement.blur()")
+    _wait_until_the_page_rests(pg)
     assert broken == []
     ctx.close()
 

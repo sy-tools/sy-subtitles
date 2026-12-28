@@ -1010,11 +1010,12 @@ wording that has merged goes into the file as a change of that wording
 
 A view that was open over the merge then shows the merged text by itself
 (`showMerged` in `site/js/app.js`): it asks for the list and for the file, and
-puts them in with the row in the middle of the screen kept where it is. It waits
-until nobody types. The old text stays where an edit made since would come to
-stand at another place of the new one, and where the new one cannot be read. A
-second tab of the talk keeps the old text too: the first has let go of the edits
-for both.
+puts them in with the row in the middle of the screen kept where it is. While
+somebody types, or while no rows are there for it, the merge waits
+(`mergesToShow`), until the field is left or the view gets its rows. The old text
+stays where an edit made since would come to stand at another place of the new
+one, and where the new one cannot be read. A second tab of the talk keeps the old
+text too: the first has let go of the edits for both.
 
 ### Burned videos in the preview
 

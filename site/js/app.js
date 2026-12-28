@@ -6300,7 +6300,7 @@ function submitIssueViaApi(issueTitle, issueBody) {
 var editSync = null;
 // By branch: the open view's engine, and those of views left before all they were given was sent.
 var editSyncs = {};
-// By branch: is there a merge that its view was left before? It is shown once that view has its rows again.
+// By branch: has it merged with its view not there to show it, or typed in? See showMergeThatWaits.
 var mergesToShow = {};
 var markerSync = null;
 
@@ -6459,11 +6459,18 @@ function eachEditSync(act) {
   Object.keys(editSyncs).forEach(function(branch) { act(editSyncs[branch]); });
 }
 
+// The target of the view on screen, where this engine is that view's: while the next view of a talk is
+// still to come, the engine is the one of the view before.
+function ownSyncTarget(sync) {
+  var tgt = sync && activeSyncTarget(sync.talkId);
+  return tgt && tgt.slug === sync.target ? tgt : null;
+}
+
 // The corrected file is made of the rows its view has read and of the edits this browser holds by
 // then. The rows stay with the engine, for the view may be left before that file has gone out.
 function keepRowsForSync() {
-  var sync = editSync, tgt = sync && activeSyncTarget(sync.talkId);
-  if (!tgt || tgt.slug !== sync.target) return;
+  var sync = editSync, tgt = ownSyncTarget(sync);
+  if (!tgt) return;
   var isSrt = tgt.fileKind === 'srt';
   var isReview = document.getElementById('view-review').classList.contains('active');
   var rows = !isSrt ? reviewState.rightParsed : isReview ? reviewState.ukBlocks : previewState.subtitles;
@@ -6478,7 +6485,7 @@ function keepRowsForSync() {
     var edits = rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : isSrt ? coerceEditMap(stored) : stored.edits || {};
     return { content: fileWith(ofRows || rows, edits), asRead: fileWith(ofRows || rows, sync.typedOver()), sha: sha };
   };
-  if (mergesToShow[sync.getInfo().branch]) showMerged();
+  showMergeThatWaits();
 }
 
 // Would each correction kept here stand in this version of the file under the number it has now? The sync
@@ -6569,50 +6576,51 @@ function keepingThePlace(redraw) {
   if (held) window.scrollBy(0, theOnly(after, held.text).top - held.top);
 }
 
-// Resolves in the very moment when no field has the caret.
-function untilNotTyping() {
-  if (!syncUserIsTyping()) return Promise.resolve();
-  return new Promise(function(resolve) {
-    document.addEventListener('blur', function() { setTimeout(resolve); }, { once: true, capture: true });
-  }).then(untilNotTyping);
-}
-
 // A merged PR has decided on corrections made here, and they are gone. What is on screen was read before the
 // merge: it is read again where it stands, unless a correction made since would come to stand elsewhere.
 // Rows still on their way are from before the merge too, and would cover what is shown ahead of them.
 function showMerged() {
-  var load = reviewState.rowsLoad, branch = editSync.getInfo().branch;
+  var load = reviewState.rowsLoad, list = manifest, branch = editSync.getInfo().branch;
   function isLeft() { return !editSync || editSync.getInfo().branch !== branch; }
+  // For rows to take the place of, and for the caret to leave them. The EN check has no rows.
+  function isToWait() {
+    return isLeft() || !editSync.makeFile || !ownSyncTarget(editSync)
+      || (isReviewOpen() && reviewState.mode === 'findings') || syncUserIsTyping();
+  }
   mergesToShow[branch] = false;
-  return Promise.resolve(load).then(untilNotTyping).then(function() {
-    var sync = editSync, tgt = !isLeft() && activeSyncTarget(sync.talkId);
-    if (!tgt || !sync.makeFile) return false;
+  return Promise.resolve(load).then(function() {
+    if (isToWait()) return 'later';
+    var sync = editSync, tgt = ownSyncTarget(sync);
     return loadManifest().then(function(m) {
       var talk = m.talks.find(function(tk) { return tk.id === sync.talkId; }), sha = talk && tgt.shaIn(talk);
-      if (!sha || sha === sync.makeFile().sha) return false;
+      if (!sha || sha === sync.makeFile().sha) return 'never';
       return Promise.all([
         isReviewOpen() ? readReviewSource(talk, m) : null,
         readListed(tgt.filePath, sha, m)
       ]).then(function(texts) {
-        if (isLeft()) return false;
-        if (load !== reviewState.rowsLoad || syncUserIsTyping()) return showMerged();
-        if (!areEditsInPlace(sync, tgt, texts[1])) return false;
+        if (isToWait()) return 'later';
+        if (load !== reviewState.rowsLoad || list !== manifest) return showMerged();
+        if (!areEditsInPlace(sync, tgt, texts[1])) return 'never';
         useManifest(m);
         updateLastModifiedUI();
         setRefreshFresh(false);
-        // The EN check has no rows.
-        var put = { transcript: putReviewTranscripts, srt: putReviewSubtitles }[reviewState.mode];
-        if (isReviewOpen() && put) keepingThePlace(function() { put(talk, texts); });
-        return true;
+        var put = reviewState.mode === 'srt' ? putReviewSubtitles : putReviewTranscripts;
+        if (isReviewOpen()) keepingThePlace(function() { put(talk, texts); });
+        return 'shown';
       });
     });
   }).catch(function(e) {
     console.warn('[SPA] The merged text was not read:', e);
-  }).then(function(isShown) {
-    mergesToShow[branch] = isLeft();
-    if (!isShown) redrawEdits();
-    return true;
+    return 'never';
+  }).then(function(outcome) {
+    mergesToShow[branch] = outcome === 'later';
+    if (outcome === 'never') redrawEdits();
+    return outcome;
   });
+}
+
+function showMergeThatWaits() {
+  if (editSync && mergesToShow[editSync.getInfo().branch]) showMerged();
 }
 
 function onSyncRemoteApplied(isMerged) {
@@ -6821,6 +6829,8 @@ document.addEventListener('blur', function(e) {
   if (el.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA') {
     if (editSync) editSync.flushSoon();
     if (markerSync) markerSync.flushSoon();
+    // By then the caret is in the field it has gone to.
+    setTimeout(showMergeThatWaits);
   }
 }, true);
 window.addEventListener('online', function() { eachEditSync(function(e) { e.flush(); }); if (markerSync) markerSync.flush(); });
