@@ -1745,6 +1745,18 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       });
     }
 
+    it('stays so where the list tells of the merge only at the next look', async () => {
+      const held = { ...ENTRY.edits, 4: 'one' }, init = synced(held), key = syncBaseKey(TALK);
+      init[key] = JSON.stringify({ ...JSON.parse(init[key]), sha: 'blob_own', client: 'client1', madeFrom: 'another' });
+      let prs = [{ number: 15, state: 'open', merged: false, mergeCommitSha: null, headSha: 'head15' }];
+      const over = Object.assign(mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, held]), { prs: () => prs });
+      const { engine, storage } = makeEngine(over, init, { ...FACT, buildFiles: () => [] });
+      await engine.attach();
+      prs = [{ ...PRS[0], number: 15 }];
+      await engine.pull(true);
+      assert.deepStrictEqual(edits(storage), { 4: 'one' });
+    });
+
     it('stays where the file it was sent in cannot be parsed', async () => {
       const parseFile = (content) => { if (content === 'broken') throw new Error('not an SRT'); return FACT.parseFile(content); };
       const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, 'broken', ENTRY.edits]);
