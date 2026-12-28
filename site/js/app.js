@@ -671,8 +671,8 @@ function route() {
     openPreview(talkTarget, location.hash);
   } else if (talkTarget && talkTarget.view === 'review') {
     document.getElementById('view-review').classList.add('active');
-    // Never the kept list: the text edited here is sent whole, by its paragraph
-    // numbers, and an old one would take back what others have changed since.
+    // Never the kept list: a correction is kept by the number of its paragraph,
+    // and today's text may have another one there.
     var openReview = function() { showReview(talkTarget.talkId); };
     ensureManifest().then(ifStillAt(location.hash, openReview), ifStillAt(location.hash, function() {
       manifest = null;
@@ -5308,7 +5308,7 @@ function findingsOptionHtml(talk, selected) {
 // without switching to it.
 function offerSourceFindingsLate(talk) {
   var modeSel = document.getElementById('review-mode-select');
-  if (!modeSel || reviewState.talk !== talk) return;
+  if (!modeSel || reviewState.talkId !== talk.id) return;
   if (modeSel.querySelector('option[value="findings"]') || !reviewFindingsOffered(talk)) return;
   modeSel.insertAdjacentHTML('beforeend', findingsOptionHtml(talk, false));
   setHeaderPick(modeSel, true);
@@ -5678,6 +5678,8 @@ function selectReviewModeOption(mode, videoSlug) {
 
 SPA.switchReviewMode = function(mode, videoSlug) {
   var talkId = reviewState.talkId;
+  // The list may have been replaced since, and what is read here is read as of today's (rawPin).
+  reviewState.talk = talkInManifest(talkId);
   var statusEl = document.getElementById('review-status');
 
   selectReviewModeOption(mode, videoSlug);
@@ -6295,6 +6297,7 @@ function ensureEditSync() {
       getFileContent: getFileContent,
       getFileVersions: getFileVersions,
       getFileCommits: getFileCommits,
+      getMergeBase: getMergeBase,
       getBranchHeadSha: getBranchHeadSha,
       createRef: createRef,
       putFile: putFile,
@@ -7678,7 +7681,7 @@ SPA.switchSrtLang = function(side, lang) {
   document.querySelectorAll('.transcript-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
   var talkId = reviewState.talkId;
   var videoSlug = reviewState.videoSlug;
-  var talk = reviewState.talk;
+  var talk = talkInManifest(talkId);
   var statusEl = document.getElementById('review-status');
   showReviewLoading(statusEl);
 
@@ -7701,6 +7704,7 @@ SPA.switchSrtLang = function(side, lang) {
     // during the load (no skeleton here), so flipping the langs before the
     // fetch resolves would make one keystroke save the OLD pair's edit-set
     // under the NEW pair's key, clobbering it.
+    reviewState.talk = talk;
     reviewState.srtLeftLang = leftLang;
     reviewState.srtRightLang = rightLang;
     localStorage.setItem('sy_review_srt_left_' + talkId, leftLang);

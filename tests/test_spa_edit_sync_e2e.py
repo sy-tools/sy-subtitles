@@ -332,6 +332,19 @@ def _wire(pg, calls, review_status, sync_opts):
 
     pg.route(re.compile(r"api\.github\.com/repos/[^?]+/commits\?.*path=talks"), file_history)
 
+    def merge_base(route):
+        of_main = [c["sha"] for c in sync_opts.get("main_file_commits", [])]
+        shared = [c["sha"] for c in sync_opts.get("file_commits", []) if c["sha"] in of_main]
+        body = {"merge_base_commit": {"sha": [*shared, "built"][0]}, "commits": []}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    pg.route("**/api.github.com/repos/**/compare/**", merge_base)
+
+    def commit_on_the_branch():
+        written = sync_opts.setdefault("written", ["sync1"])
+        written.append(f"put{len(written)}")
+        return {"sha": written[-1], "parents": [{"sha": written[-2]}]}
+
     def delete_ref(route):
         # DELETE /git/refs/heads/<branch> — teardown drops the sync branch.
         req = route.request
@@ -466,7 +479,7 @@ def _wire(pg, calls, review_status, sync_opts):
         route.fulfill(
             status=_put_status(calls[-1]["body"]),
             content_type="application/json",
-            body=json.dumps({"content": {"sha": "blobP"}}),
+            body=json.dumps({"content": {"sha": "blobP"}, "commit": commit_on_the_branch()}),
         )
 
     pg.route("**/api.github.com/repos/**/contents/talks/**", talks_contents)
@@ -503,7 +516,7 @@ def _wire(pg, calls, review_status, sync_opts):
             route.fulfill(
                 status=_put_status(calls[-1]["body"]),
                 content_type="application/json",
-                body=json.dumps({"content": {"sha": "shaP1"}}),
+                body=json.dumps({"content": {"sha": "shaP1"}, "commit": commit_on_the_branch()}),
             )
             return
         # DELETE
@@ -775,7 +788,6 @@ def test_finalize_deletes_state_and_marks_ready(server, browser):
         "prUrl": PR_URL,
         "nodeId": PR_NODE_ID,
         "prDraft": True,
-        "fileShas": {},
         "branch": SYNC_BRANCH,
     }
     pg.add_init_script(
@@ -839,7 +851,6 @@ def test_edit_after_finalize_redrafts(server, browser):
         "prUrl": PR_URL,
         "nodeId": PR_NODE_ID,
         "prDraft": False,
-        "fileShas": {},
         "branch": SYNC_BRANCH,
     }
     pg.add_init_script(f"localStorage.setItem({json.dumps(SYNC_BASE_KEY)}, {json.dumps(json.dumps(base_meta))});")
@@ -1144,7 +1155,6 @@ def _finalized_base(doc, branch):
         "prUrl": PR_URL,
         "nodeId": PR_NODE_ID,
         "prDraft": False,
-        "fileShas": {},
         "branch": branch,
     }
 
@@ -1443,14 +1453,15 @@ def test_a_correction_somebody_changed_before_the_merge_does_not_go_out_with_the
         {"sha": "repair", "parent": "own", "message": "Fix the wording"},
         {"sha": "own", "parent": "built", "message": f"sync: {TALK_ID} edits"},
     ]
-    sync_opts["files_at_commit"]["own"] = {TRANSCRIPT_PATH: SAMPLE_UK.replace(PARA0, corrected)}
+    entry = review_entry({"0": corrected})
+    own = {TRANSCRIPT_PATH: SAMPLE_UK.replace(PARA0, corrected), STATE_PATH: json.dumps(sync_doc({REVIEW_KEY: entry}))}
+    sync_opts["files_at_commit"]["own"] = own
     calls = []
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
     pg.route(
         "**/raw.githubusercontent.com/**/transcript_uk.txt",
         lambda r: r.fulfill(status=200, content_type="text/plain", body=on_main),
     )
-    entry = review_entry({"0": corrected})
     known = _finalized_base({REVIEW_KEY: entry}, SYNC_BRANCH)
     held = {"doc": {}, "sha": None, "revision": 0, "prNumber": None, "orphaned": True, "branch": SYNC_BRANCH}
     _seed_once(pg, {REVIEW_KEY: entry, SYNC_BASE_KEY: known if base == "knows the PR" else held})
@@ -1474,6 +1485,33 @@ def test_the_file_goes_with_the_version_it_is_made_of(server, browser, is_review
     ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
     (_open_review if is_review else _open_preview_in_edit_mode)(pg, server)
     assert pg.evaluate("() => editSync.makeFile().sha") == READ_BLOB
+    ctx.close()
+
+
+@pytest.mark.parametrize(
+    "read_again",
+    [
+        pytest.param("SPA.switchReviewMode('srt', video)", id="another mode"),
+        pytest.param("SPA.switchSrtLang('left', 'en')", id="another language"),
+    ],
+)
+def test_the_file_goes_with_the_version_it_is_made_of_under_a_newer_list(server, browser, read_again):
+    # The operator poll replaces the list under an open review, which reads its next rows as of the new one.
+    ctx, pg = _page(browser, [], REVIEW_STATUS_UNASSIGNED, {"get_mode": "404"})
+    _give_the_talk_another_video(pg)
+    _open_the_subtitles_in_the_review(pg, server)
+    _give_the_talk_another_video(pg, VIDEO_SRT_PATH)
+    pg.evaluate("() => loadManifest().then(useManifest)")
+    assert pg.evaluate("() => editSync.makeFile().sha") == READ_BLOB, "the rows on the screen are the old ones"
+
+    release = _hold(pg, "**/raw.githubusercontent.com/**/uk.srt")
+    pg.evaluate(f"(video) => {{ {read_again}; }}", VIDEO_SLUG)
+    if pg.locator(REVIEW_CELL).count():
+        pg.evaluate("() => onSyncRemoteApplied()")
+        assert pg.evaluate("() => editSync.makeFile().sha") == READ_BLOB, "and still are, whatever comes in meanwhile"
+    release()
+    pg.wait_for_selector("#review-status", state="hidden")
+    assert pg.evaluate("() => editSync.makeFile().sha") == CHANGED_BLOB
     ctx.close()
 
 

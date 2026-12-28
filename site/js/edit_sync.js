@@ -453,10 +453,9 @@ function createSyncEngine(opts) {
     try { meta = JSON.parse(storage.getItem(syncBaseKey(talkId, target))); } catch (e) { /* corrupted -> fresh */ }
     if (!meta || meta.branch !== branch) {
       meta = { doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
-        prDraft: null, fileShas: {}, branch: branch };
+        prDraft: null, branch: branch };
     }
-    if (!meta.fileShas) meta.fileShas = {};
-    if (!meta.byHand) meta.byHand = [];
+    if (!meta.onBranch) meta.onBranch = {};
   }
   loadMeta();
   // The base goes with the edits it is saved beside. While a request is out, another tab or a view
@@ -472,7 +471,7 @@ function createSyncEngine(opts) {
   var buildFiles = opts.buildFiles || function () { return []; };
   // The one file this engine's target commits, and so the file its PR merges.
   var filePath = opts.filePath || null;
-  // Never to be changed: on every sync branch there is, the page knows its own commits by it (readByHand).
+  // Never to be changed: on every sync branch there is, the page knows its own commits by it (changesOfOthers).
   var FILE_MESSAGE = 'sync: ' + talkId + ' edits';
   // Puts what a commit made by hand has changed in that file into the one made here.
   var mergeFile = opts.mergeFile;
@@ -779,42 +778,50 @@ function createSyncEngine(opts) {
   function resetBase() {
     var tombstone = meta.tombstone;
     meta = { doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
-      prDraft: null, fileShas: {}, byHand: [], branch: branch };
+      prDraft: null, onBranch: {}, branch: branch };
     if (tombstone) meta.tombstone = tombstone;
     saveMeta();
   }
 
-  // What others have changed in the corrected file, the oldest first. The first is the version the branch has
-  // from main, with its `sha`: the page may have read an older one, or a newer. The rest they have committed
-  // to the branch themselves.
-  // Kept together with the sha of the version it is about: one written since stops our push (409).
-  function readByHand() {
-    return Promise.all([branch, baseBranch].map(function (name) {
-      return gh.getFileCommits(api, token, filePath, name, fetchImpl);
-    })).then(function (commits) {
-      var onBranch = commits[0], ofMain = commits[1].map(function (c) { return c.sha; });
-      function isOfMain(c) { return ofMain.indexOf(c.sha) !== -1; }
-      var newestOfMain = onBranch.filter(isOfMain)[0];
-      var byHand = changesOfOthers(onBranch.filter(function (c) { return !isOfMain(c); }));
-      return Promise.all([onBranch[0], newestOfMain].map(function (c) { return c ? readFileAt(c.sha) : null; })).then(function (files) {
-        if (files[1]) byHand.unshift({ after: newestOfMain.sha, sha: files[1].sha });
-        meta.byHand = byHand;
-        meta.fileShas[filePath] = files[0] && files[0].sha;
+  // What is known of the corrected file on the branch, all of it as of one commit there (`at`): the `sha` a push
+  // replaces it over, the version it has from main (`ofMain`), what others have changed in it by commits of their
+  // own (`byHand`), the oldest first, and the commit whose version was the first to be changed there (`began`).
+  function readOnBranch(ref) {
+    return Promise.all([
+      gh.getFileCommits(api, token, filePath, ref, fetchImpl),
+      gh.getFileCommits(api, token, filePath, baseBranch, fetchImpl),
+      gh.getMergeBase(api, token, baseBranch, ref, fetchImpl),
+    ]).then(function (read) {
+      var ofMain = read[1].map(function (c) { return c.sha; }), base = read[2];
+      var since = read[0].filter(function (c) { return ofMain.indexOf(c.sha) === -1; });
+      return Promise.all([readFileAt(since.length ? since[0].sha : base), readFileAt(base)]).then(function (files) {
+        meta.onBranch = {
+          at: ref, sha: files[0] && files[0].sha,
+          ofMain: files[1] && { commit: base, sha: files[1].sha },
+          began: since.length ? since[since.length - 1].parent : base, byHand: changesOfOthers(since),
+        };
         saveMeta();
       });
     });
   }
 
+  // As of now. GitHub names a branch that is gone only where it is written to: here it is just not found.
+  function readOnBranchNow() {
+    return readOnBranch(branch).catch(function (e) { throw e && e.status === 404 ? branchGone() : e; });
+  }
+
+  // It goes on holding under a commit of our own right on top of that one. Under any other there may be more to know,
+  // even with the file the same: a branch made anew after a merge begins with the very file the last one ended with.
+  function stillKnown(known, res) {
+    var commit = (res && res.commit) || {}, under = (commit.parents || [])[0];
+    return Object.assign({}, known, { at: under && under.sha === known.at ? commit.sha : null });
+  }
+
   // From the newest commit to the oldest, as git lists them; the changes the other way round.
   function changesOfOthers(commits) {
-    var changes = [];
-    commits.slice().reverse().forEach(function (c) {
-      if (c.message === FILE_MESSAGE) return;
-      var last = changes[changes.length - 1];
-      if (last && last.after === c.parent) last.after = c.sha;
-      else changes.push({ before: c.parent, after: c.sha });
+    return commits.filter(function (c) { return c.message !== FILE_MESSAGE; }).reverse().map(function (c) {
+      return { before: c.parent, after: c.sha };
     });
-    return changes;
   }
 
   // The corrected file as it stood after a commit, null where there was none.
@@ -843,26 +850,48 @@ function createSyncEngine(opts) {
     });
   }
 
-  // Our file is made of the version `asRead`, whose sha is `sha`.
-  function withChanges(file, changes) {
+  function withChanges(content, changes) {
     return changes.reduce(function (made, change) {
-      if (change.sha && change.sha === file.sha) return made;
-      var before = change.before ? readFileAt(change.before) : { content: file.asRead };
-      return Promise.all([before, made, readFileAt(change.after)]).then(function (files) {
-        var isThere = files[0] && files[0].content && files[2];
-        return isThere ? mergeFile(files[0].content, files[1], files[2].content) : files[1];
+      return Promise.all([readFileAt(change.before), made, readFileAt(change.after)]).then(function (files) {
+        return files[0] && files[2] ? mergeFile(files[0].content, files[1], files[2].content) : files[1];
       });
-    }, Promise.resolve(file.content));
+    }, Promise.resolve(content));
+  }
+
+  // Our file is made of the version the page has read. The branch may have another one from main, older or newer.
+  function onTopOfMain(file, main) {
+    return main ? mergeFile(file.asRead, file.content, main) : file.content;
+  }
+
+  // Main's version, with what others have changed on the branch. Where main has changed the same since, the branch
+  // keeps its own: whoever took main in has left it so, or has said otherwise in the commit that did it.
+  function withoutEdits(known) {
+    var began = known.byHand.length ? readFileAt(known.began) : null;
+    return Promise.all([readFileAt(known.ofMain.commit), began]).then(function (mains) {
+      if (!mains[1]) return mains[0].content;
+      return withChanges(mains[1].content, known.byHand).then(function (made) {
+        return mergeFile(mains[1].content, made, mains[0].content);
+      });
+    });
+  }
+
+  function besidesOurs(file, known) {
+    var ofMain = known.ofMain, byHand = known.byHand || [];
+    var isAsRead = !ofMain || !file.asRead || (!byHand.length && ofMain.sha === file.sha);
+    return Promise.resolve(isAsRead ? null : withoutEdits(known)).then(function (main) {
+      return withChanges(onTopOfMain(file, main), byHand);
+    });
   }
 
   // Would the PR hold anything without our edits? A change made by hand may have been taken back by hand
   // too, have been made in an edit that is taken back now, or have come from main.
   function holdsMoreThanEdits() {
-    var ofMain = meta.byHand.filter(function (change) { return !change.before; }), file = filesToSend()[0];
-    if (ofMain.length === meta.byHand.length) return Promise.resolve(false);
+    var known = meta.onBranch, file = filesToSend()[0];
+    if (!known.byHand.length) return Promise.resolve(false);
     if (!file) return Promise.resolve(true);
-    return Promise.all([withChanges(file, meta.byHand), withChanges(file, ofMain), readFile(baseBranch)]).then(function (made) {
-      return made[0] !== made[1] && made[0] !== (made[2] && made[2].content);
+    var ofMain = known.ofMain && file.asRead && readFileAt(known.ofMain.commit);
+    return Promise.all([besidesOurs(file, known), ofMain, readFile(baseBranch)]).then(function (files) {
+      return files[0] !== onTopOfMain(file, files[1] && files[1].content) && files[0] !== (files[2] && files[2].content);
     });
   }
 
@@ -888,7 +917,10 @@ function createSyncEngine(opts) {
     return readRemoteOrSubmitted().then(function (remote) {
       if (disposed) return;
       if (remote) { integrate(remote); saveMeta(); }
-      return readByHand().then(holdsMoreThanEdits);
+      return readOnBranchNow().then(holdsMoreThanEdits, function (e) {
+        if (!isBranchGone(e)) throw e;
+        return false;
+      });
     }).then(function (isToStay) {
       if (disposed) return;
       if (isToStay) return doFlush({ isToStay: true });
@@ -932,6 +964,8 @@ function createSyncEngine(opts) {
     return !!(e && e.status === 404 && /branch .*not found/i.test(e.message || ''));
   }
 
+  function branchGone() { return Object.assign(new Error('Branch ' + branch + ' not found'), { status: 404 }); }
+
   function doFlush(fopts, healed) {
     var keepalive = fopts && fopts.keepalive;
     var seqSent = editSeq;
@@ -957,6 +991,7 @@ function createSyncEngine(opts) {
     setStatus('syncing');
     var attempt = 0;
     var isFileAlone = false;
+    var stateCommit = null;
 
     var prMayBeStale = false;
     function integrateRemote(remote) {
@@ -987,10 +1022,7 @@ function createSyncEngine(opts) {
       // deletes the branch: say so in the words the self-heal reads.
       if (meta.prNumber) {
         return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () { return false; }, function (e) {
-          if (!e || e.status !== 404) throw e;
-          var gone = new Error('Branch ' + branch + ' not found');
-          gone.status = 404;
-          throw gone;
+          throw e && e.status === 404 ? branchGone() : e;
         });
       }
       return gh.findOpenPrByHead(api, token, owner, branch, fetchImpl).then(function (pr) {
@@ -1035,15 +1067,8 @@ function createSyncEngine(opts) {
       });
     }
 
-    // The version the corrected file is to replace, asked for before the state file goes up: one
-    // that another device writes after that is newer than ours, and must stop it (409).
-    function askFileSha() {
-      if (keepalive || !filePath || meta.fileShas[filePath]) return Promise.resolve();
-      return readByHand();
-    }
-
     // Commit the rebuilt real file (the target's transcript/SRT) so the PR diff
-    // stays human-readable. Blob shas are cached per path.
+    // stays human-readable.
     function pushFiles() {
       if (disposed) return Promise.resolve();
       var files = filesToSend();
@@ -1055,33 +1080,38 @@ function createSyncEngine(opts) {
         chain = chain.then(function () {
           var tries = 0;
           function put() {
-            var sha = meta.fileShas[file.path], byHand = meta.byHand;
+            var known = meta.onBranch;
             tries += 1;
-            return withChanges(file, byHand).then(function (content) {
+            return besidesOurs(file, known).then(function (content) {
               return gh.putFile(api, token, {
                 path: file.path, branch: branch,
                 message: FILE_MESSAGE,
-                content: content, sha: sha || undefined,
+                content: content, sha: known.sha || undefined,
                 keepalive: keepalive,
               }, fetchImpl);
             }).then(function (res) {
-              meta.fileShas[file.path] = (res && res.content && res.content.sha) || null;
               // Another tab may have asked again meanwhile, about a version that this one did not replace.
-              meta.byHand = byHand;
+              meta.onBranch = Object.assign(stillKnown(known, res), { sha: (res && res.content && res.content.sha) || null });
               meta.fileCommit = (res && res.commit && res.commit.sha) || null;
               meta.madeFrom = isAhead ? null : madeFrom;
               saveMeta();
             }, function (e) {
               if (!e || (e.status !== 409 && e.status !== 422) || tries === MAX_PUT_ATTEMPTS) throw e;
-              // Somebody else has written the file. It is the older one only while the state file is
-              // still the one ours was made from.
-              return readByHand().then(readRemoteOrTornDown).then(function (remote) {
-                if (remote && remote.sha === madeFrom) return put();
-                if (remote && isNewer(remote)) integrateRemote(remote);
-              });
+              return askAgain();
             });
           }
-          return put();
+          // Somebody else may have written the file. It is the older one only while the state file is
+          // still the one ours was made from.
+          function askAgain() {
+            return readOnBranchNow().then(readRemoteOrTornDown).then(function (remote) {
+              if (remote && remote.sha === madeFrom) return put();
+              if (remote && isNewer(remote)) integrateRemote(remote);
+            });
+          }
+          if (!filePath) return put();
+          if (!stateCommit) return askAgain();
+          // As of our state file: one that another device writes after it is newer than ours, and must stop it (409).
+          return meta.onBranch.at ? put() : readOnBranch(stateCommit).then(put);
         });
       });
       return chain;
@@ -1105,6 +1135,9 @@ function createSyncEngine(opts) {
         sha: meta.sha || undefined,
         keepalive: keepalive,
       }, fetchImpl).then(function (res) {
+        meta.onBranch = stillKnown(meta.onBranch, res);
+        stateCommit = (res && res.commit && res.commit.sha) || null;
+        saveMeta();
         // GitHub does not refuse a write over a file that has been taken away: submitted since our base,
         // it may have held more than ours.
         if (shaAtPut && res && res.isNew) throw Object.assign(new Error('The state file was submitted'), { status: 409 });
@@ -1166,7 +1199,7 @@ function createSyncEngine(opts) {
       isFileAlone = unchanged && isFileDue();
       var step = isFileAlone ? ensureDraft().then(pushFiles)
         : unchanged ? Promise.resolve()
-        : ensureDraft().then(askFileSha).then(push).then(pushFiles);
+        : ensureDraft().then(push).then(pushFiles);
       return step.then(refreshPrIfStale).then(ensurePr).then(function () {
         if (disposed || meta.sha === null || meta.prDraft !== false) return;
         // Last heard of as submitted, or found only now. While its state file is there somebody goes on
@@ -1415,7 +1448,7 @@ function createSyncEngine(opts) {
     if (!pr || !pr.mergeCommitSha) {
       return newestSyncPr().then(function (newest) {
         var isMerged = !!(newest && newest.merged);
-        return Promise.resolve(isMerged ? filesSentTo(newest, unfiled) : []).then(function (sent) {
+        return Promise.resolve(isMerged ? editsSentTo(newest) : []).then(function (sent) {
           return { merged: null, sent: sent, isOfMerged: isMerged };
         });
       });
@@ -1423,17 +1456,7 @@ function createSyncEngine(opts) {
     return readFile(pr.mergeCommitSha).then(function (file) {
       var merged = textsOf(file);
       var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
-      return Promise.all(isAll ? [[], null] : [filesSentTo(pr, unfiled), lastStateOf(pr)]).then(function (read) {
-        return { merged: merged, sent: read[0], lastState: read[1], prNumber: pr.number, isOfMerged: true };
-      });
-    });
-  }
-
-  function lastStateOf(pr) {
-    return gh.getFileVersions(api, token, path, pr.headSha, 2, fetchImpl).then(function (versions) {
-      // Submitting the PR has taken it away.
-      var last = versions.filter(Boolean)[0];
-      return last ? parseRemote(last) : null;
+      return Promise.resolve(isAll ? [] : editsSentTo(pr)).then(function (sent) { return { merged: merged, sent: sent, isOfMerged: true }; });
     });
   }
 
@@ -1441,39 +1464,35 @@ function createSyncEngine(opts) {
     try { return parseFile(file.content); } catch (e) { return null; }
   }
 
-  // The last file the page has sent to this PR's branch, as it is and without what others had changed in it before:
-  // the page's rows do not have that, and it can have moved the texts under other indexes. An earlier one says
-  // nothing: what it held may have been reworded, and then typed again and never sent.
-  function filesSentTo(pr, unfiled) {
+  // The edits the state file names beside the last file the page has sent to this PR's branch, and beside each that
+  // somebody else then changed, where they stand in that file: by then under whatever index, for others may have moved
+  // them. Or in the file without what others had changed in it before, which the page's rows do not have.
+  function editsSentTo(pr) {
     return gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl).then(function (commits) {
-      var isOwn = commits.map(function (c) { return c.message === FILE_MESSAGE; }), last = isOwn.indexOf(true);
-      if (last === -1) return [];
-      var sha = commits[last].sha, undone = changesOfOthers(commits.slice(last, isOwn.lastIndexOf(true))).reverse()
-        .map(function (change) { return { before: change.after, after: change.before }; });
-      return Promise.all([readFileAt(sha), gh.getFileContent(api, token, path, sha, fetchImpl)]).then(function (read) {
-        // A state file goes up before the file that is made of it, and another device's file can land between them.
-        var beside = read[1] && parseRemote(read[1]);
-        var isAnothers = beside && beside.sha === unfiled;
-        var edits = beside && !isAnothers ? editsOf(beside.entries) : {};
-        return withChanges(read[0], undone).then(function (made) {
-          return [read[0], made].map(function (content) { return withEmptied(textsOf(content), edits); });
+      var isOwn = commits.map(function (c) { return c.message === FILE_MESSAGE; }), oldest = isOwn.lastIndexOf(true);
+      return Promise.all(commits.map(function (c, i) {
+        if (!isOwn[i] || isOwn[i - 1]) return {};
+        var undone = changesOfOthers(commits.slice(i, oldest)).reverse().map(function (change) {
+          return { before: change.after, after: change.before };
         });
         return Promise.all([readFileAt(c.sha), gh.getFileContent(api, token, path, c.sha, fetchImpl)]).then(function (read) {
-          if (!read[0]) return [];
-          var edits = read[1] ? editsOf(parseRemote(read[1]).entries) : {};
-          return withChanges(read[0], undone).then(function (made) {
-            return [read[0], { content: made }].map(function (file) { return withEmptied(textsOf(file), edits); });
+          if (!read[0] || !read[1]) return {};
+          return withChanges(read[0].content, undone).then(function (made) {
+            return editsIn([read[0], { content: made }], editsOf(parseRemote(read[1]).entries));
           });
         });
       }));
-    }).then(function (files) { return [].concat.apply([], files); });
+    });
   }
 
-  // A text that was emptied is not in the file, and all that follow it stand there under a lower index.
-  function withEmptied(texts, edits) {
-    // The lowest first, as an object keeps its numbers.
-    if (texts) Object.keys(edits).forEach(function (i) { if (!edits[i]) texts.splice(i, 0, ''); });
-    return texts;
+  function editsIn(files, edits) {
+    var asPushed = sanitize || String, found = {};
+    var texts = [].concat.apply([], files.map(function (file) { return Object.values(textsOf(file) || {}); })).map(asPushed);
+    Object.keys(edits).forEach(function (i) {
+      // One that was emptied is in no file.
+      if (!edits[i] || texts.indexOf(asPushed(edits[i])) !== -1) found[i] = edits[i];
+    });
+    return found;
   }
 
   // The page used to go by the merged file alone, so a browser may hold edits back that were decided on. The files
