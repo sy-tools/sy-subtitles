@@ -453,6 +453,8 @@ def _place(transcript: _Transcript, timeline: Timeline) -> _Placement:
     spans = locate(transcript.paragraphs, timeline, anchor_n=ANCHOR_N, min_anchors=MIN_ANCHORS)
     at: list[int | None] = [None] * len(transcript.text.words)
     carried = [False] * len(timeline.words)
+    reworded = [False] * len(timeline.words)
+    unspoken = transcript.text.unspoken
     rewordings = []
     for index, span in enumerate(spans):
         if span is None:
@@ -464,9 +466,47 @@ def _place(transcript: _Transcript, timeline: Timeline) -> _Placement:
                 for step in range(i2 - i1):
                     at[base + i1 + step] = lo + j1 + step
                     carried[lo + j1 + step] = True
-            elif tag == "replace" and max(i2 - i1, j2 - j1) <= WORDING_MAX_WORDS:
-                rewordings.append((base + i1, base + i2, lo + j1, lo + j2))
+            # A note in brackets stands for no speech: what is said at its
+            # place was added, not reworded.
+            elif not all(unspoken[base + i1 : base + i2]):
+                reworded[lo + j1 : lo + j2] = [True] * (j2 - j1)
+                if max(i2 - i1, j2 - j1) <= WORDING_MAX_WORDS:
+                    rewordings.append((base + i1, base + i2, lo + j1, lo + j2))
+    added = _added(at, [known or other for known, other in zip(carried, reworded, strict=True)])
+    rewordings = _joined_at_edges(rewordings, added)
     return _Placement(timeline, spans, at, carried, rewordings, ngram_positions(timeline.words, ANCHOR_N))
+
+
+def _added(at: list[int | None], accounted: list[bool]) -> list[tuple[int, int, int, int]]:
+    """A few words spoken right after a written one, with nothing written for them.
+
+    Read off the whole timeline, not off each paragraph's own diff: a paragraph
+    is located up to its last word that matches, so what it lacks at its very
+    end ("May God bless you all") lies outside of it.
+    """
+    written_at = {place: word for word, place in enumerate(at) if place is not None}
+    return [
+        (written_at[start - 1] + 1, written_at[start - 1] + 1, start, end)
+        for start, end in uncovered(accounted, 1)
+        if end - start <= WORDING_MAX_WORDS and start - 1 in written_at
+    ]
+
+
+def _joined_at_edges(rewordings: list, added: list) -> list[tuple[int, int, int, int]]:
+    """Every small difference, in the order written.
+
+    A paragraph's first or last word reworded reads as two: a word removed
+    inside the paragraph and a word added outside it. They are one rewording.
+    """
+    added_at = {written: (start, end) for written, _, start, end in added}
+    joined = []
+    for written_start, written_end, start, end in rewordings:
+        beside = added_at.get(written_start) if start == end else None
+        if beside and beside[0] <= start <= beside[1]:
+            start, end = added_at.pop(written_start)
+        joined.append((written_start, written_end, start, end))
+    joined += [(written, written, start, end) for written, (start, end) in added_at.items()]
+    return sorted(joined)
 
 
 def _heard(whisper: Timeline, start_ms: int, end_ms: int) -> list[str]:
@@ -767,28 +807,58 @@ def _contains(words: list[str], phrase: list[str]) -> bool:
     return any(words[index : index + len(phrase)] == phrase for index in range(len(words) - len(phrase) + 1))
 
 
+def _with_neighbours(
+    transcript: _Transcript, paragraph: int, written: tuple[int, int], spoken: tuple[int, int], limit: int
+) -> tuple[tuple[int, int], tuple[int, int]]:
+    """Both ranges widened by the word before and the word after, inside the paragraph.
+
+    Where one side has no words there is nothing to quote but the place. A
+    note in brackets is not a neighbour: it is passed over, and quoted along.
+    """
+    unspoken = transcript.text.unspoken
+    low = transcript.starts[paragraph]
+    high = low + len(transcript.paragraphs[paragraph])
+    (written_start, written_end), (start, end) = written, spoken
+    before = next((word for word in range(written_start - 1, low - 1, -1) if not unspoken[word]), None)
+    after = next((word for word in range(written_end, high) if not unspoken[word]), None)
+    if before is not None:
+        written_start, start = before, max(0, start - 1)
+    if after is not None:
+        written_end, end = after + 1, min(limit, end + 1)
+    return (written_start, written_end), (start, end)
+
+
 def _wording(transcript: _Transcript, view: _View) -> list[Finding]:
     """Small differences where the subtitles and whisper agree against the transcript."""
     if not (view.on_subtitles and view.whisper):
         return []
     subtitles = view.subtitles
+    spoken_words = subtitles.timeline.words
     findings = []
     for written_start, written_end, start, end in view.on_subtitles.rewordings:
-        # One word of context on each side: alone, "the" is heard everywhere.
-        in_context = subtitles.timeline.words[max(0, start - 1) : end + 1]
-        heard = _heard(view.whisper, subtitles.timeline.ms[start], subtitles.ends[end - 1])
-        if not _contains(heard, in_context):
+        if transcript.text.words[written_start:written_end] == spoken_words[start:end]:
             continue
-        written = transcript.text.quote(written_start, written_end, TEXT_MAX_CHARS)
-        spoken = subtitles.text.quote(start, end, TEXT_MAX_CHARS)
+        # One word of context on each side: alone, "the" is heard everywhere.
+        # Listened for over the time all three are shown, since a pause can
+        # put the word after into a subtitle well later.
+        first, last = max(0, start - 1), min(len(spoken_words), end + 1)
+        heard = _heard(view.whisper, subtitles.timeline.ms[first], subtitles.ends[last - 1])
+        if not _contains(heard, spoken_words[first:last]):
+            continue
+        added = written_start == written_end
+        paragraph = transcript.paragraph_of(written_start - added)
+        written, spoken = (written_start, written_end), (start, end)
+        if added or start == end:
+            written, spoken = _with_neighbours(transcript, paragraph, written, spoken, len(spoken_words))
         findings.append(
             Finding(
                 kind=WORDING,
                 video=view.slug,
-                line=transcript.lines[transcript.paragraph_of(written_start)][0],
+                line=transcript.lines[paragraph][0],
                 line_end=None,
-                at_ms=subtitles.timeline.ms[start],
-                text=f"{written} -> {spoken}"[:TEXT_MAX_CHARS],
+                at_ms=subtitles.timeline.ms[start if start < end else first],
+                text=f"{transcript.text.quote(*written, TEXT_MAX_CHARS)} -> "
+                f"{subtitles.text.quote(*spoken, TEXT_MAX_CHARS)}"[:TEXT_MAX_CHARS],
                 witness="srt+whisper",
             )
         )

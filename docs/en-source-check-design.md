@@ -177,7 +177,7 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   | not in transcript | speech both the SRT and whisper carry that the transcript lacks | yes |
   | order | the transcript's order differs from the order spoken | yes |
   | not in subtitles | a passage the transcript and whisper both carry that the video's EN SRT lacks — the build would time it from an SRT that does not contain it (**owner**) | yes; resolved by correcting `final/en.srt` |
-  | wording | SRT and whisper agree against the transcript on a few words | no — listed only |
+  | wording | SRT and whisper agree against the transcript on a few words: reworded, added or left out | no — listed only |
   | whisper only | a passage only whisper hears | no — not reported as a finding |
 
 - **`failed` rather than a finding** when the check cannot stand on its inputs:
