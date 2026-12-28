@@ -60,31 +60,10 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (24) — listed only, does not decide the verdict</summary>
+<summary>Wording (3) — listed only, does not decide the verdict</summary>
 
-- line 16 · `Saraswati-Puja-P1` at 20:22 · that so it -> that it
+- line 27 · `Saraswati-Puja-P1` at 28:37 · learnt. I mean, I -> learnt. I
 - line 47 · `Saraswati-Puja-P1` at 40:14 · here -> hear
-- line 8 · `Saraswati-Puja-Talk` at 3:21 · mama name -> mama, his name
-- line 12 · `Saraswati-Puja-Talk` at 7:27 · is an -> is in an
-- line 16 · `Saraswati-Puja-Talk` at 12:21 · that so it -> that it
-- line 16 · `Saraswati-Puja-Talk` at 12:25 · rocks. It -> rocks. So it
-- line 18 · `Saraswati-Puja-Talk` at 14:09 · “Now, you see, -> “Now, see,
-- line 18 · `Saraswati-Puja-Talk` at 14:13 · only doing -> only for doing
-- line 18 · `Saraswati-Puja-Talk` at 14:13 · doing the course, -> doing course,
-- line 21 · `Saraswati-Puja-Talk` at 17:21 · of the all -> of all
-- line 25 · `Saraswati-Puja-Talk` at 18:44 · So give -> So you give
-- line 27 · `Saraswati-Puja-Talk` at 20:41 · learnt. I -> learnt. I mean, I
-- line 33 · `Saraswati-Puja-Talk` at 22:06 · cancer.” [laughter] Or -> cancer.” Then... Or
-- line 36 · `Saraswati-Puja-Talk` at 22:57 · around. -> round.
-- line 39 · `Saraswati-Puja-Talk` at 25:24 · also they -> also that they
-- line 39 · `Saraswati-Puja-Talk` at 25:24 · kill their husband, -> kill husband,
-- line 44 · `Saraswati-Puja-Talk` at 26:47 · on the drugs. -> on drugs.
-- line 48 · `Saraswati-Puja-Talk` at 33:33 · and the Saraswati -> and Saraswati
-- line 49 · `Saraswati-Puja-Talk` at 34:33 · are Sahaja -> are a sahaja
-- line 49 · `Saraswati-Puja-Talk` at 34:45 · of the Saraswati -> of Saraswati
-- line 49 · `Saraswati-Puja-Talk` at 34:56 · what do we -> what we
-- line 49 · `Saraswati-Puja-Talk` at 35:03 · in mediocre -> in a mediocre
-- line 49 · `Saraswati-Puja-Talk` at 35:43 · give fiery -> give a fiery
-- line 56 · `Saraswati-Puja-Talk` at 41:18 · you. -> you all.
+- line 56 · `Saraswati-Puja-P1` at 49:15 · you all. -> you.
 
 </details>
