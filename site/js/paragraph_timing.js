@@ -130,14 +130,15 @@
   }
 
   // For each word of `ours`, the index of the word of `theirs` it pairs with
-  // in a longest common subsequence of the two, or -1.
-  function pairWords(theirs, ours) {
+  // in a longest common subsequence of the two, or -1. The heaviest one, where
+  // `weigh` tells what a word weighs.
+  function pairWords(theirs, ours, weigh) {
     var width = ours.length + 1;
     var longest = new Uint16Array((theirs.length + 1) * width);
     for (var i = 1; i <= theirs.length; i++) {
       for (var j = 1; j <= ours.length; j++) {
         longest[i * width + j] = theirs[i - 1] === ours[j - 1]
-          ? longest[(i - 1) * width + j - 1] + 1
+          ? longest[(i - 1) * width + j - 1] + (weigh ? weigh(ours[j - 1]) : 1)
           : Math.max(longest[(i - 1) * width + j], longest[i * width + j - 1]);
       }
     }
