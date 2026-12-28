@@ -1410,7 +1410,7 @@ function createSyncEngine(opts) {
     });
     var changedKeys = apply(left);
     keepTypedOver(wentOut);
-    if (changedKeys.length) onRemoteApplied(changedKeys);
+    if (changedKeys.length) onRemoteApplied(changedKeys, true);
     return left;
   }
 

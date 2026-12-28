@@ -38,8 +38,9 @@ var RAW = RAW_ROOT + '/' + ShareLink.branchPath(BRANCH);
 // Content that has a blob sha in the manifest is read at the manifest's commit
 // (js/manifest_fetch.js rawFileUrl): the branch URL can be answered from a CDN
 // copy older than the push, whatever query it carries.
-function rawPin(path, blobSha) {
-  return rawFileUrl(RAW_ROOT, manifest && manifest.commitSha, BRANCH, path, blobSha);
+function rawPin(path, blobSha, list) {
+  var of = list || manifest;
+  return rawFileUrl(RAW_ROOT, of && of.commitSha, BRANCH, path, blobSha);
 }
 var API = 'https://api.github.com/repos/' + REPO;
 var PAGES_BASE = location.pathname.replace(/\/[^/]*$/, '');
@@ -4974,19 +4975,12 @@ function showReview(talkId) {
   // resolves must not let the late response render into the new view or save
   // edits under the wrong localStorage key.
   var loadToken = bumpLoadToken(reviewState);
-  Promise.all([
+  reviewState.rowsLoad = Promise.all([
     fetchRepoRead(leftUrl).then(textOrNone),
     fetchRepoRead(rightUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
-    var left = parseTranscript(texts[0]);
-    var right = parseTranscript(texts[1]);
-    reviewState.leftParas = left.paragraphs;
-    reviewState.rightParas = right.paragraphs;
-    reviewState.rightParsed = right;
-    loadReviewEditsForMode();
-    renderReview();
-    statusEl.style.display = 'none';
+    putReviewTranscripts(talk, texts);
     updateTranscriptSyncBtn();
     var savedSlug = (reviewState.handoff && reviewState.handoff.videoSlug)
       || localStorage.getItem(transcriptVideoStorageKey(talkId)) || '';
@@ -5191,8 +5185,11 @@ function spokenColumn(selector, blocks) {
   };
 }
 
-function readTalkFile(talk, relPath, sha) {
-  return fetchRepoRead(rawPin('talks/' + talk.id + '/' + relPath, sha)).then(function(r) {
+function readTalkFile(talk, relPath, sha) { return readListed('talks/' + talk.id + '/' + relPath, sha); }
+
+// A file that the list names is there: a 404 is a copy of GitHub's that is behind, not an empty file.
+function readListed(path, sha, list) {
+  return fetchRepoRead(rawPin(path, sha, list)).then(function(r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.text();
   });
@@ -5204,6 +5201,14 @@ function readReviewSourceSrt(talk, videoSlug, lang) {
   if (!hasReviewSourceSrt(talk, videoSlug, lang)) return Promise.resolve('');
   var srt = resolveReviewSourceSrt(talk, videoSlug, lang);
   return fetchRepoRead(rawPin('talks/' + talk.id + '/' + srt.relPath, srt.sha)).then(textOrNone);
+}
+
+// The left column of the review on screen as `list` has it, empty where there is no file for it.
+function readReviewSource(talk, list) {
+  var s = reviewState;
+  var file = s.mode === 'srt' ? resolveReviewSourceSrt(talk, s.videoSlug, s.srtLeftLang)
+    : { relPath: 'transcript_' + s.leftLang + '.txt', sha: talk._transcriptSha[s.leftLang] };
+  return file.sha ? readListed('talks/' + talk.id + '/' + file.relPath, file.sha, list) : '';
 }
 
 // What whisper heard, asked for at once by the review's words and by the map
@@ -5800,19 +5805,12 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     var leftUrl = rawPin('talks/' + talkId + '/transcript_' + reviewState.leftLang + '.txt', leftSha);
     var rightUrl = rawPin('talks/' + talkId + '/transcript_' + reviewState.rightLang + '.txt', rightSha);
     var tToken = bumpLoadToken(reviewState);
-    Promise.all([
+    reviewState.rowsLoad = Promise.all([
       fetchRepoRead(leftUrl).then(textOrNone),
       fetchRepoRead(rightUrl).then(textOrNone)
     ]).then(function(texts) {
       if (!isCurrentLoad(reviewState, tToken)) return;
-      var left = parseTranscript(texts[0]);
-      var right = parseTranscript(texts[1]);
-      reviewState.leftParas = left.paragraphs;
-      reviewState.rightParas = right.paragraphs;
-      reviewState.rightParsed = right;
-      loadReviewEditsForMode();
-      renderReview();
-      statusEl.style.display = 'none';
+      putReviewTranscripts(talk, texts);
       updateTranscriptSyncBtn();
       // Re-open the last-chosen video so leaving and returning to the
       // same talk restores the player (memory). Skipped when no saved
@@ -5856,31 +5854,12 @@ SPA.switchReviewMode = function(mode, videoSlug) {
   var ukUrl = rawPin('talks/' + talkId + '/' + videoSlug + '/final/' + rightLang + '.srt', rightSha);
 
   var srtToken = bumpLoadToken(reviewState);
-  Promise.all([
+  reviewState.rowsLoad = Promise.all([
     readReviewSourceSrt(talk, videoSlug, leftLang),
     fetchRepoRead(ukUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
-    var enBlocks = parseSRT(texts[0]);
-    var ukBlocks = parseSRT(texts[1]);
-    var aligned = alignSubtitlesByTime(enBlocks, ukBlocks);
-
-    reviewState.leftParas = aligned.map(function(r) { return r.en ? r.en.text : ''; });
-    reviewState.rightParas = aligned.map(function(r) { return r.uk ? r.uk.text : ''; });
-    reviewState.alignedRows = aligned;
-    // SRT edits live in the canonical per-block store (js/edit_store.js),
-    // shared with the preview view of the same video+lang. Legacy row-keyed
-    // edits migrate lazily here — the first moment the row->block map exists.
-    reviewState.ukBlocks = ukBlocks;
-    reviewState.rowToBlock = mapRowsToBlockIdx(aligned, ukBlocks);
-    var mig = migrateReviewSrtEdits(talkId, videoSlug, leftLang, rightLang,
-      reviewState.rowToBlock, localStorage);
-    reviewState._legacyEdits = !!(mig && mig.error);
-    retireLandedReviewSrtEdits();
-    loadReviewEditsForMode();
-
-    renderReview();
-    statusEl.style.display = 'none';
+    putReviewSubtitles(talk, texts);
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, srtToken)) return;
     clearReviewContent();
@@ -5891,6 +5870,39 @@ SPA.switchReviewMode = function(mode, videoSlug) {
     statusEl.classList.add('status-error');
   });
 };
+
+// The files of the two columns, read for `talk`: a corrected file is made for the version that this talk
+// names, so the rows and the talk change together.
+function putReviewTranscripts(talk, texts) {
+  reviewState.talk = talk;
+  reviewState.leftParas = parseTranscript(texts[0]).paragraphs;
+  reviewState.rightParsed = parseTranscript(texts[1]);
+  reviewState.rightParas = reviewState.rightParsed.paragraphs;
+  if (reviewState.videoCues) reviewState.paragraphTimings = matchParagraphsToSrt(reviewState.rightParas, reviewState.videoCues);
+  loadReviewEditsForMode();
+  renderReview();
+  document.getElementById('review-status').style.display = 'none';
+}
+
+function putReviewSubtitles(talk, texts) {
+  var s = reviewState, ukBlocks = parseSRT(texts[1]);
+  var aligned = alignSubtitlesByTime(parseSRT(texts[0]), ukBlocks);
+  s.talk = talk;
+  s.leftParas = aligned.map(function(r) { return r.en ? r.en.text : ''; });
+  s.rightParas = aligned.map(function(r) { return r.uk ? r.uk.text : ''; });
+  s.alignedRows = aligned;
+  // SRT edits live in the canonical per-block store (js/edit_store.js),
+  // shared with the preview view of the same video+lang. Legacy row-keyed
+  // edits migrate lazily here — the first moment the row->block map exists.
+  s.ukBlocks = ukBlocks;
+  s.rowToBlock = mapRowsToBlockIdx(aligned, ukBlocks);
+  var mig = migrateReviewSrtEdits(s.talkId, s.videoSlug, s.srtLeftLang, s.srtRightLang, s.rowToBlock, localStorage);
+  s._legacyEdits = !!(mig && mig.error);
+  retireLandedReviewSrtEdits();
+  loadReviewEditsForMode();
+  renderReview();
+  document.getElementById('review-status').style.display = 'none';
+}
 
 function renderReview() {
   var grid = document.getElementById('review-grid');
@@ -6418,7 +6430,7 @@ function ensureEditSync() {
     sanitize: sanitizeInvisible,
     // One let go may still be waiting for an answer.
     onStatus: function(status, info) { if (engine === editSyncs[branch]) onSyncStatus(status, info); },
-    onRemoteApplied: function() { if (engine === editSync) onSyncRemoteApplied(); },
+    onRemoteApplied: function(keys, isMerged) { if (engine === editSync) onSyncRemoteApplied(isMerged); },
   });
   engine.talkId = talkId;
   engine.target = tgt.slug;
@@ -6456,11 +6468,20 @@ function keepRowsForSync() {
   var rowToBlock = reviewState.rowToBlock;
   var sha = tgt.shaIn(isReview ? reviewState.talk : previewState.talk);
   var fileWith = isSrt ? applyEditsToSrt : editedTranscript;
-  sync.makeFile = function() {
+  sync.makeFile = function(ofRows) {
     var stored = readJson(localStorage, rowsKey || tgt.editsKey) || {};
     var edits = rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : isSrt ? coerceEditMap(stored) : stored.edits || {};
-    return { content: fileWith(rows, edits), asRead: fileWith(rows, sync.typedOver()), sha: sha };
+    return { content: fileWith(ofRows || rows, edits), asRead: fileWith(ofRows || rows, sync.typedOver()), sha: sha };
   };
+}
+
+// Would each correction kept here stand in this version of the file under the number it has now? The sync
+// puts them into any version at their place, so it is asked what it would send.
+function areEditsInPlace(sync, tgt, content) {
+  var made = sync.makeFile(), texts = syncFileTexts(tgt.fileKind);
+  var sent = mergeByHand(tgt.fileKind, made.asRead, made.content, content);
+  var rows = tgt.fileKind === 'srt' ? parseSRT(content) : parseTranscript(content);
+  return sameData(texts(sent), texts(sync.makeFile(rows).content));
 }
 
 // What is unsent as a view is left goes out at once, and its engine ends with the last of it. One
@@ -6522,8 +6543,69 @@ function isPreviewOpen() {
   return document.getElementById('view-preview').classList.contains('active') && !!(previewState && previewState.talkId);
 }
 
-var _isRedrawAsked = false;
-function onSyncRemoteApplied() {
+// What is read stays at its place on the screen, though the rows above it come back longer, shorter or fewer. It is
+// held by the row nearest to the middle, of those that say what no other does.
+function keepingThePlace(redraw) {
+  function rows() {
+    return Array.from(document.querySelectorAll('#review-grid .cell.uk .cell-text'), function(cell) {
+      return { text: cell.textContent, top: cell.getBoundingClientRect().top };
+    });
+  }
+  function theOnly(all, text) {
+    var same = all.filter(function(row) { return row.text === text; });
+    return same.length === 1 && same[0];
+  }
+  var middle = (document.getElementById('sync-player-bar').getBoundingClientRect().bottom + window.innerHeight) / 2;
+  var before = rows().sort(function(a, b) { return Math.abs(a.top - middle) - Math.abs(b.top - middle); });
+  redraw();
+  var after = rows();
+  var held = before.find(function(row) { return theOnly(before, row.text) && theOnly(after, row.text); });
+  if (held) window.scrollBy(0, theOnly(after, held.text).top - held.top);
+}
+
+// Resolves in the very moment when no field has the caret.
+function untilNotTyping() {
+  if (!syncUserIsTyping()) return Promise.resolve();
+  return new Promise(function(resolve) {
+    document.addEventListener('blur', function() { setTimeout(resolve); }, { once: true, capture: true });
+  }).then(untilNotTyping);
+}
+
+// A merged PR has decided on corrections made here, and they are gone. What is on screen was read before the
+// merge: it is read again where it stands, unless a correction made since would come to stand elsewhere.
+// Rows still on their way are from before the merge too, and would cover what is shown ahead of them.
+function showMerged() {
+  var load = reviewState.rowsLoad;
+  return Promise.resolve(load).then(untilNotTyping).then(function() {
+    var sync = editSync, tgt = sync && activeSyncTarget(sync.talkId);
+    if (!tgt || !sync.makeFile) return false;
+    return loadManifest().then(function(m) {
+      var talk = m.talks.find(function(tk) { return tk.id === sync.talkId; }), sha = talk && tgt.shaIn(talk);
+      if (!sha || sha === sync.makeFile().sha) return false;
+      return Promise.all([
+        isReviewOpen() ? readReviewSource(talk, m) : null,
+        readListed(tgt.filePath, sha, m)
+      ]).then(function(texts) {
+        if (load !== reviewState.rowsLoad || syncUserIsTyping()) return showMerged();
+        if (!areEditsInPlace(sync, tgt, texts[1])) return false;
+        useManifest(m);
+        updateLastModifiedUI();
+        setRefreshFresh(false);
+        // The EN check has no rows.
+        var put = { transcript: putReviewTranscripts, srt: putReviewSubtitles }[reviewState.mode];
+        if (isReviewOpen() && put) keepingThePlace(function() { put(talk, texts); });
+        return true;
+      });
+    });
+  }).catch(function(e) {
+    console.warn('[SPA] The merged text was not read:', e);
+  }).then(function(isShown) {
+    if (!isShown) redrawEdits();
+    return true;
+  });
+}
+
+function onSyncRemoteApplied(isMerged) {
   if (isReviewOpen()) {
     loadReviewEditsForMode();
     updateRevertBtn();
@@ -6536,6 +6618,11 @@ function onSyncRemoteApplied() {
     previewState.edits = cache;
     updateClearBtn();
   }
+  if (isMerged) showMerged(); else redrawEdits();
+}
+
+var _isRedrawAsked = false;
+function redrawEdits() {
   if (_isRedrawAsked || syncUserIsTyping()) return;
   _isRedrawAsked = true;
   var field = document.activeElement;
@@ -7785,39 +7872,24 @@ SPA.switchSrtLang = function(side, lang) {
   var ukUrl = rawPin('talks/' + talkId + '/' + videoSlug + '/final/' + rightLang + '.srt', rightSha);
 
   var loadToken = bumpLoadToken(reviewState);
-  Promise.all([
+  reviewState.rowsLoad = Promise.all([
     readReviewSourceSrt(talk, videoSlug, leftLang),
     fetchRepoRead(ukUrl).then(textOrNone)
   ]).then(function(texts) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
-    var enBlocks = parseSRT(texts[0]);
-    var ukBlocks = parseSRT(texts[1]);
-    var aligned = alignSubtitlesByTime(enBlocks, ukBlocks);
     // Commit the language switch only now: reviewStorageKey() must keep
     // matching the rows/edits still on screen — the old grid stays editable
     // during the load (no skeleton here), so flipping the langs before the
     // fetch resolves would make one keystroke save the OLD pair's edit-set
     // under the NEW pair's key, clobbering it.
-    reviewState.talk = talk;
     reviewState.srtLeftLang = leftLang;
     reviewState.srtRightLang = rightLang;
     localStorage.setItem('sy_review_srt_left_' + talkId, leftLang);
     localStorage.setItem('sy_review_srt_right_' + talkId, rightLang);
-    reviewState.leftParas = aligned.map(function(r) { return r.en ? r.en.text : ''; });
-    reviewState.rightParas = aligned.map(function(r) { return r.uk ? r.uk.text : ''; });
-    reviewState.alignedRows = aligned;
-    reviewState.ukBlocks = ukBlocks;
-    reviewState.rowToBlock = mapRowsToBlockIdx(aligned, ukBlocks);
-    var mig = migrateReviewSrtEdits(talkId, videoSlug, leftLang, rightLang,
-      reviewState.rowToBlock, localStorage);
-    reviewState._legacyEdits = !!(mig && mig.error);
-    retireLandedReviewSrtEdits();
+    putReviewSubtitles(talk, texts);
     // Only the RIGHT (final) lang selects the sync target; re-key on change.
     ensureEditSync();
-    loadReviewEditsForMode();
-    renderReview();
     updateColHeaders();
-    statusEl.style.display = 'none';
   }).catch(function(err) {
     if (!isCurrentLoad(reviewState, loadToken)) return;
     (isOfflineError(err, navigator.onLine)
