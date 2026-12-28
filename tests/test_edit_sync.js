@@ -1494,6 +1494,7 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
     const emptied = 'one\ntwo\nthree';
     for (const [name, file, own] of [
       ['stays where this browser has made no file of the state file that names it', ALL_LANDED, { sha: 'blob_own', client: 'client1', madeFrom: 'another' }],
+      ['stays so where an earlier hold has left the name of another state file in the base', ALL_LANDED, { sha: 'blob_own', client: 'client1', madeFrom: 'another', unfiled: 'blob_before' }],
       ['is let go where this browser has made the file of that state file', emptied, { sha: 'blob_own', client: 'client1', madeFrom: 'blob_own' }],
       ['is let go where another device has', emptied, { sha: 'blob_own', client: 'client2', madeFrom: 'another' }],
       ['is let go where this browser has made none of the next state file', emptied, { sha: 'next', client: 'client1', madeFrom: 'blob_own' }],
@@ -1541,6 +1542,28 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         await (again === 'look' ? made.engine.pull(true) : made.engine.attach());
         assert.deepStrictEqual([made.storage.getItem(RKEY) ? edits(made.storage) : {}, made.engine.getInfo().status], [{ 0: '' }, 'pending']);
         assert.strictEqual(asked(made.gh).length, before, 'the files of the PR have told all they can');
+      });
+    }
+
+    // What GitHub tells of only later is judged without that base, and has to know the state file all the same.
+    for (const [name, waits, behind] of [
+      ['the list had not told of the merge yet', 0, [{ number: 15, state: 'open', merged: false, mergeCommitSha: null, headSha: 'head15' }]],
+      ['GitHub had not settled what became of the PR within the wait', 6 * 60 * 1000, [{ ...PRS[0], state: 'open', merged: false, mergeCommitSha: null }]],
+    ]) {
+      it('emptied: stays where this browser has made no file of it, and ' + name, async () => {
+        const held = { ...ENTRY.edits, 0: '' }, init = synced(held), key = syncBaseKey(TALK), merged = ALL_LANDED.replace('two', 'TWO');
+        init[key] = JSON.stringify({ ...JSON.parse(init[key]), sha: 'blob_own', client: 'client1', madeFrom: 'another' });
+        let prs = behind, clock = 1770000000000;
+        const over = Object.assign(mergedAfter(merged, ['fix', 'Repair', merged], ['own', OWN, ALL_LANDED, held]), { prs: () => prs });
+        const { engine, storage } = makeEngine(over, init, { ...FACT, buildFiles: () => [], now: () => clock });
+        await engine.attach();
+        clock += waits;
+        // A hold is asked about once a visit: where the first look has made it, the next would spend that.
+        if (waits) await engine.pull(true);
+        assert.deepStrictEqual([edits(storage), base(storage).orphaned], [held, true]);
+        prs = [{ ...PRS[0], number: behind[0].number }];
+        await engine.pull(true);
+        assert.deepStrictEqual([edits(storage), engine.getInfo().status], [{ 0: '' }, 'pending']);
       });
     }
 

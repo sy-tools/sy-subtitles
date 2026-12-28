@@ -602,6 +602,11 @@ function createSyncEngine(opts) {
 
   // Has this browser written a corrected file made from the very state file our base is?
   function isFileSent() { return !opts.buildFiles || meta.madeFrom === meta.sha; }
+  // The state file that this browser wrote and has made no file of: what it names went out in no file from here.
+  // Corrections held back keep it (`unfiled`): their base is gone by the time GitHub tells of the merge.
+  function unfiledState() {
+    return meta.orphaned ? meta.unfiled : meta.client === clientId && !isFileSent() ? meta.sha : null;
+  }
   // A push writes the state file and then the corrected file, opens the PR, and can stop between them.
   // Whoever wrote the state file last owes the rest.
   function isOwing() { return meta.client === clientId && meta.sha !== null && !isStateGone; }
@@ -1247,10 +1252,14 @@ function createSyncEngine(opts) {
       if (!e || e.status !== 404) throw e;
       function holdBack(left, isJudged) {
         // One typed while we were asking, in this tab or another, opens the PR again, as any other does.
-        var isTypedSince = isTypedOverBase();
+        var isTypedSince = isTypedOverBase(), unfiled = unfiledState();
         resetBase();
         if (!Object.keys(left).length) { clearDirty(); setStatus('idle'); return; }
-        if (!isTypedSince) { clearDirty(); meta.orphaned = true; meta.judged = isJudged; saveMeta(); }
+        if (!isTypedSince) {
+          clearDirty();
+          Object.assign(meta, { orphaned: true, judged: isJudged, unfiled: unfiled });
+          saveMeta();
+        }
         setStatus('pending');
       }
       return mergedSyncPr().then(filesOfMerged).then(function (files) {
@@ -1437,7 +1446,7 @@ function createSyncEngine(opts) {
       return Promise.all([readFileAt(sha), gh.getFileContent(api, token, path, sha, fetchImpl)]).then(function (read) {
         // A state file goes up before the file that is made of it, and another device's file can land between them.
         var beside = read[1] && parseRemote(read[1]);
-        var isAnothers = beside && beside.sha === meta.sha && meta.client === clientId && !isFileSent();
+        var isAnothers = beside && beside.sha === unfiledState();
         var edits = beside && !isAnothers ? editsOf(beside.entries) : {};
         return withChanges(read[0], undone).then(function (made) {
           return [read[0], made].map(function (content) { return withEmptied(textsOf(content), edits); });
