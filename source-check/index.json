@@ -2014,16 +2014,16 @@
    "verdict": "clean"
   },
   "1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon": {
-   "computed_at": "2026-12-28T21:50:49Z",
+   "computed_at": "2026-12-28T21:55:56Z",
    "counts": {
-    "not_in_subtitles": 2,
+    "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 3
+    "wording": 1
    },
    "inputs": {
-    "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/source/en.srt": "75fec70eb3ceaa1f35c44ae11aca57d367bb7bb5",
+    "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/final/en.srt": "728206f72a5856381b6e5db45d8449738b8ba2d9",
     "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/source/whisper.json": "2ed57a62a61866ceebdfb843a795e0b19869e225",
     "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/source/en.srt": "1098ecbe2045a271e2de5f3ea30cb898a5aa24ee",
     "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/source/whisper.json": "43a2cf96079f4f07c434bda4ccafb2f94d4aa280",
@@ -2031,7 +2031,7 @@
     "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/transcript_en.txt": "fe3cf8e6dd882a305a535a456269c396ff11e84a"
    },
    "no_srt": [],
-   "verdict": "attention"
+   "verdict": "clean"
   },
   "1990-08-31_Shri-Hanumana-Puja-Electromagnetic-Force": {
    "computed_at": "2026-12-28T21:21:16Z",
@@ -3639,5 +3639,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-28T21:50:49Z"
+ "updated_at": "2026-12-28T21:55:56Z"
 }

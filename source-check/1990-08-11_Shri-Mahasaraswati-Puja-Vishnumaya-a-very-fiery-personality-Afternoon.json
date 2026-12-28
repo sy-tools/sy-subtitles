@@ -1,11 +1,11 @@
 {
  "talk_id": "1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon",
- "verdict": "attention",
+ "verdict": "clean",
  "reasons": [],
  "videos": [
   {
    "slug": "Saraswati-Puja-P1",
-   "srt": "source/en.srt",
+   "srt": "final/en.srt",
    "whisper": true
   },
   {
@@ -16,60 +16,12 @@
  ],
  "findings": [
   {
-   "kind": "not_in_subtitles",
-   "video": "Saraswati-Puja-P1",
-   "line": 50,
-   "line_end": null,
-   "at_ms": 2716410,
-   "text": "and that of course for the pujas to wear nice saris and nice dresses,",
-   "witness": "whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "not_in_subtitles",
-   "video": "Saraswati-Puja-P1",
-   "line": 57,
-   "line_end": 63,
-   "at_ms": 6135700,
-   "text": "which is pure knowledge. Now the Goddess of learning, Saraswati, has got four arms. She wears white, white cloths because is a sign of purity. She’s a virgin. Then She has in Her hand the vina, that…",
-   "witness": "whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
    "kind": "wording",
    "video": "Saraswati-Puja-P1",
-   "line": 27,
+   "line": 8,
    "line_end": null,
-   "at_ms": 1717460,
-   "text": "learnt. I mean, I -> learnt. I",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "wording",
-   "video": "Saraswati-Puja-P1",
-   "line": 47,
-   "line_end": null,
-   "at_ms": 2414240,
-   "text": "here -> hear",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "wording",
-   "video": "Saraswati-Puja-P1",
-   "line": 56,
-   "line_end": null,
-   "at_ms": 2955900,
-   "text": "you all. -> you.",
+   "at_ms": 681729,
+   "text": "name whose was, -> name was,",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -79,7 +31,7 @@
  "inputs": {
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/meta.yaml": "71a9784df38cc6deec3c2095734e2530ef8ce58b",
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/transcript_en.txt": "fe3cf8e6dd882a305a535a456269c396ff11e84a",
-  "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/source/en.srt": "75fec70eb3ceaa1f35c44ae11aca57d367bb7bb5",
+  "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/final/en.srt": "728206f72a5856381b6e5db45d8449738b8ba2d9",
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/source/whisper.json": "2ed57a62a61866ceebdfb843a795e0b19869e225",
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/source/en.srt": "1098ecbe2045a271e2de5f3ea30cb898a5aa24ee",
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/source/whisper.json": "43a2cf96079f4f07c434bda4ccafb2f94d4aa280"
@@ -88,7 +40,7 @@
   "not_in_video": 0,
   "not_in_transcript": 0,
   "order": 0,
-  "not_in_subtitles": 2,
-  "wording": 3
+  "not_in_subtitles": 0,
+  "wording": 1
  }
 }
