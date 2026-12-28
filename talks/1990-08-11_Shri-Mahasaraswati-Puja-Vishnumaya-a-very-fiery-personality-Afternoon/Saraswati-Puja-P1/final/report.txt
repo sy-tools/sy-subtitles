@@ -1,0 +1,86 @@
+============================================================
+  SUBTITLE VALIDATION REPORT
+============================================================
+  SRT: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/final/uk.srt
+  Transcript: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/transcript_uk.txt
+  EN SRT: talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/source/en.srt
+  SRT blocks: 498
+  EN SRT blocks: 356
+  (text preservation check skipped — offset video)
+  (duration hard fail skipped — builder mode)
+
+============================================================
+  CHECK 2: Timing overlaps
+============================================================
+  Overlapping blocks: 0
+
+============================================================
+  CHECK 3: Time range (vs EN SRT)
+============================================================
+  EN SRT range: 00:08:25,040 — 00:49:21,160
+  SRT range:       00:08:25,040 — 00:49:23,160
+  Time range: OK
+
+============================================================
+  CHECK 4: Sequential numbering
+============================================================
+  Total blocks: 498
+  Numbering errors: 0
+
+============================================================
+  SUBTITLE STATISTICS
+============================================================
+  Total blocks: 498
+  CPS: avg=12.3, median=12.9, max=19.0
+  CPS > target: 57 (11.4%)
+  CPS > hard max: 0 (0.0%)
+  CPL: avg=53.6, max=84
+  CPL > max: 0 (0.0%)
+  Chars > max block: 0 (0.0%)
+  Lines > max: 0
+  Duration < min: 2
+  Duration > max: 0
+  Overlaps: 0
+  Gaps < min: 0
+
+  Worst CPS blocks (top 10):
+    #290: CPS=19.0 (36ch/1.9s) "Звичайно, вони не такі, як англійці,"
+    #293: CPS=19.0 (72ch/3.8s) "дружину, вбивають одне одного і таке інше. І заради чого? За..."
+    #289: CPS=18.6 (68ch/3.7s) "До власних дітей теж – у них зовсім немає почуттів, жодних п..."
+    #294: CPS=17.3 (43ch/2.5s) "Коли в них немає любові до одного чоловіка,"
+    #288: CPS=15.5 (63ch/4.1s) "вона була вашою дружиною, а ви не маєте до неї жодних почутт..."
+    #292: CPS=15.1 (45ch/3.0s) "Але тут, Я чула, теж убивають свого чоловіка,"
+    #234: CPS=15.1 (48ch/3.2s) "коли в нас була програма в Нью-Йорку, і там було"
+    #486: CPS=15.1 (46ch/3.1s) "їм не довелося проводити пуджу, нічого такого."
+    #383: CPS=15.0 (84ch/5.6s) "Також вони намагаються шокувати людей, тому що вони знають, ..."
+    #267: CPS=15.0 (84ch/5.6s) "алкоголь, можуть бути наркотики, може бути жінка, може бути ..."
+
+============================================================
+  CHECK: UK block count vs EN SRT block count
+============================================================
+  UK SRT blocks: 498
+  EN SRT blocks: 356
+  Ratio UK/EN: 1.40 (max allowed 2.0)
+  Block count: OK
+
+============================================================
+  SUMMARY
+============================================================
+  [PASS] Text preservation
+  [PASS] No overlaps
+  [PASS] Time range
+  [PASS] Sequential numbering
+  [PASS] CPL ≤ 84
+  [PASS] Gap ≥ 80ms
+  [PASS] UK/EN block count ratio
+  [PASS] CPS ≤ 20.0
+
+  Avg CPS: 12.3 (target ≤15.0)
+  CPS > 15.0: 57 blocks
+  CPS > 20.0: 0 blocks
+  CPL > 84: 0 blocks
+  Duration < 1200ms: 2 blocks
+  Duration > 21000ms: 0 blocks
+  Gaps < 80ms: 0 blocks
+
+  Overall: PASSED
