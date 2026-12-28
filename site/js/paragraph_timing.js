@@ -134,7 +134,9 @@
   // `weigh` tells what a word weighs.
   function pairWords(theirs, ours, weigh) {
     var width = ours.length + 1;
-    var longest = new Uint16Array((theirs.length + 1) * width);
+    // The table is as large as the two lists multiplied, so a cell is as small as the sums let it be.
+    var most = ours.reduce(function(sum, word) { return sum + (weigh ? weigh(word) : 1); }, 0);
+    var longest = new (most > 0xFFFF ? Uint32Array : Uint16Array)((theirs.length + 1) * width);
     for (var i = 1; i <= theirs.length; i++) {
       for (var j = 1; j <= ours.length; j++) {
         longest[i * width + j] = theirs[i - 1] === ours[j - 1]

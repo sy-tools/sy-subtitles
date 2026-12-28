@@ -508,3 +508,12 @@ describe('voiceAt — where the voice is', () => {
     assert.deepStrictEqual(voiceAt([], [], 5000), { place: [], speaking: false });
   });
 });
+
+describe('pairWords — the heaviest pairing', () => {
+  const { pairWords } = require('../site/js/paragraph_timing');
+
+  it('counts on where the weights of a long file pass what sixteen bits hold', () => {
+    const heavy = { a: 40000, b: 40000, x: 30000 };
+    assert.deepStrictEqual(pairWords(['x', 'a', 'b'], ['a', 'b', 'x'], (word) => heavy[word]), [1, 2, -1]);
+  });
+});
