@@ -1,6 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const { pageWithOwnCode } = require('./spa_sources');
+const { sanitizeInvisible } = require('../site/js/text_sanitize');
 const {
   syncFilePath, syncBaseKey, collectSyncEntries, applySyncEntries,
   mergeSyncDocs, makeSyncDoc, flattenDoc, unflattenDoc,
@@ -523,7 +524,7 @@ function ghStub(over) {
     getFileVersions: async (api, token, path, ref, count) => {
       record('getFileVersions', [path, ref]);
       if (over.submitted instanceof Error) throw over.submitted;
-      return gh._versions.slice(0, count);
+      return ((over.versions && over.versions[ref]) || gh._versions).slice(0, count);
     },
     getFileCommits: async (api, token, path, ref) => {
       record('getFileCommits', [path, ref]);
@@ -1225,7 +1226,7 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
   // --- the branch is gone because its PR was MERGED -------------------------
   // What landed is read off the file at the PR's merge commit, edit by edit.
   const FILE = 'talks/' + TALK + '/transcript_uk.txt';
-  const FACT = { filePath: FILE, editsKey: RKEY, parseFile: (content) => content.split('\n'),
+  const FACT = { filePath: FILE, editsKey: RKEY, parseFile: (content) => content.split('\n'), sanitize: sanitizeInvisible,
     mergeFile: (...versions) => mergeByHand('transcript', ...versions) };
   const MERGED = [{ number: 12, state: 'closed', merged: true, mergeCommitSha: 'mergesha12' }];
   // Not merged is decided by `merged` alone, whatever commit the PR names.
@@ -1370,7 +1371,7 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
     const PRS = [{ number: 12, state: 'closed', merged: true, mergeCommitSha: 'mergesha12', headSha: 'head12' }];
     // The commits of the PR's branch, newest first: [sha, message, the file, the edits its state file held].
     const mergedAfter = (merged, ...commits) => ({
-      branchGone: true, prs: PRS,
+      branchGone: true, prs: PRS, versions: { head12: commits.filter(([, , , held]) => held).map(([, , , held]) => remoteDoc(held)) },
       fileCommits: commits.map(([sha, message], i) => ({ sha, message, parent: commits[i + 1] ? commits[i + 1][0] : 'older' })),
       commits: Object.fromEntries([['mergesha12', { [FILE]: merged }]].concat(
         commits.map(([sha, , file, held]) => [sha, { [FILE]: file, [STATE]: held && stateOf(held) }]))),
@@ -1414,16 +1415,21 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       });
     }
 
-    for (const [name, held, isNamed, known] of [
-      ['', { 4: 'four' }, false],
+    for (const [name, held, isBeside, sha, known] of [
+      ['', { 4: 'four' }],
       [', though the state file beside it had named it', { 4: 'four' }, true],
-      [', though this browser has made one of that state file', { 0: 'nought' }, true, { fileCommit: 'another', madeFrom: 'its state' }],
-      [', though this browser has made it, of another state file', { 0: 'nought' }, true, { fileCommit: 'own', madeFrom: 'another' }],
-      [', though this browser has made it of that state file: there is no such line in it', { 4: 'four' }, true, { fileCommit: 'own', madeFrom: 'its state' }],
+      // A state file is there before the file that is made of it, and the merge can come between them.
+      [', though the last state file had named it', { 4: 'four' }, false, 'last'],
+      [', though the last state file had named it, and another line reads the same', { 4: 'one' }, false, 'last'],
+      [', though it was emptied in the last state file', { 0: '', 4: '' }, false, 'last'],
+      [', though this browser has made one of the last state file', { 0: 'nought' }, false, 'last', { onBranch: { sha: 'another' }, madeFrom: 'last' }],
+      [', though this browser has made it, of another state file', { 0: 'nought' }, false, 'last', { onBranch: { sha: 'blob_own' }, madeFrom: 'another' }],
+      [', though this browser has made it of the last state file: there is no such line in it', { 4: 'four' }, false, 'last',
+        { onBranch: { sha: 'blob_own' }, madeFrom: 'last' }],
     ]) {
       it('stays, held back, where no file of the page had it' + name, async () => {
-        const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED]);
-        over.commits.own[STATE] = { content: stateOf({ ...ENTRY.edits, ...(isNamed && held) }), sha: 'its state' };
+        const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, { ...ENTRY.edits, ...(isBeside && held) }]);
+        if (sha) over.versions.head12.unshift({ content: stateOf({ ...ENTRY.edits, ...held }), sha });
         const init = synced({ ...held, ...ENTRY.edits }), key = syncBaseKey(TALK);
         init[key] = JSON.stringify({ ...JSON.parse(init[key]), ...known });
         const { engine, storage } = makeEngine(over, init, FACT);
@@ -1432,6 +1438,15 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         assert.deepStrictEqual([engine.getInfo().status, base(storage).orphaned], ['pending', true]);
       });
     }
+
+    it('stays, held back, where it brings back what an earlier file of the page had from somebody else', async () => {
+      const first = ALL_LANDED + '\nfour', repaired = first.replace('four', 'FOUR');
+      const over = mergedAfter(repaired, ['own2', OWN, repaired, ENTRY.edits], ['fix', 'Repair', repaired.replace('three', '3')], ['own1', OWN, first, { 3: 'three' }]);
+      over.versions.head12.unshift(remoteDoc({ ...ENTRY.edits, 4: 'four' }));
+      const { engine, storage } = makeEngine(over, synced({ ...ENTRY.edits, 4: 'four' }), FACT);
+      await engine.attach();
+      assert.deepStrictEqual([edits(storage), base(storage).orphaned], [{ 4: 'four' }, true]);
+    });
 
     for (const key of [RKEY, 'srt_edits_' + TALK + '_video1_uk']) {
       it('is let go with what was emptied before it, which moves all that follow up: ' + key, async () => {
@@ -1518,13 +1533,36 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       });
     }
 
+    // Typed as the state file went out, it was in the corrected file already, and the next one had nothing to change there.
+    for (const [name, ...submitted] of [[''], [', the PR submitted since', null]]) {
+      it('is let go where only the next state file named what the corrected one had' + name, async () => {
+        const held = { ...ENTRY.edits, 2: 'tw\u00ADo' };
+        const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, { ...ENTRY.edits, 2: 'tw' }]);
+        over.versions.head12.unshift(...submitted, remoteDoc(held));
+        const { engine, storage } = makeEngine(over, synced(held), FACT);
+        await engine.attach();
+        assert.deepStrictEqual([storage.getItem(RKEY), engine.getInfo().status], [null, 'idle']);
+      });
+    }
+
+    it('is let go where it emptied the last line of the file that this browser has made of the last state file', async () => {
+      const over = mergedAfter('zero\none, repaired', ['fix', 'Repair', 'zero\none, repaired'], ['own', OWN, 'zero\none', { 1: 'one', 2: 'tw' }]);
+      over.versions.head12.unshift({ content: stateOf({ 1: 'one', 2: '' }), sha: 'last' });
+      const init = synced({ 1: 'one', 2: '' }), key = syncBaseKey(TALK);
+      init[key] = JSON.stringify({ ...JSON.parse(init[key]), onBranch: { sha: 'blob_own' }, madeFrom: 'last' });
+      const { engine, storage } = makeEngine(over, init, FACT);
+      await engine.attach();
+      assert.deepStrictEqual([storage.getItem(RKEY), engine.getInfo().status], [null, 'idle']);
+    });
+
     it('is let go where somebody had made it too before it was sent', async () => {
       const repaired = 'zero\none\ntwo\n3', last = 'zero\none\ntwo\nthree';
       const over = mergedAfter(last.replace('two', 'TWO'), ['fix2', 'Repair', last.replace('two', 'TWO')], ['own2', OWN, last, ENTRY.edits],
         ['fix1', 'Repair', repaired], ['own1', OWN, 'zero\none\n2\n3', { 1: 'one' }]);
-      const { engine, storage } = makeEngine(over, synced(ENTRY.edits), FACT);
+      const { engine, gh, storage } = makeEngine(over, synced(ENTRY.edits), FACT);
       await engine.attach();
       assert.strictEqual(storage.getItem(RKEY), null);
+      assert.ok(!gh.calls.some((c) => c.includes('fix1')), 'it stands in the file as it was sent');
     });
 
     for (const [what, since, edit] of [['reworded', 'two, reworded', { 2: 'two, reworded' }], ['taken back', '2', {}]]) {
@@ -1746,12 +1784,12 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         const { putFile } = page.gh;
         page.gh.putFile = (api, token, opts) => { if (opts.path === FILE) page.sent = opts.content; return putFile(api, token, opts); };
         // So does the PR that has been opened since.
-        page.merge = (corrections, onMain, isItsOwn) => {
+        page.merge = (corrections, onMain, beside = corrections) => {
           page.gh._deleteBranch();
-          const { fileCommit, madeFrom } = isItsOwn ? base(page.storage) : { fileCommit: 'own77' };
           over.prs = [{ ...PRS[0], number: 77, headSha: 'head77', mergeCommitSha: over.mergeBase = 'mergesha77' }];
-          over.listed.head77 = [{ sha: fileCommit, message: OWN, parent: 'mergesha12' }, ...SQUASHED];
-          over.commits[fileCommit] = { [FILE]: isItsOwn ? page.sent : corrected(corrections), [STATE]: { content: stateOf(corrections), sha: madeFrom } };
+          over.listed.head77 = [{ sha: 'own77', message: OWN, parent: 'mergesha12' }, ...SQUASHED];
+          over.commits.own77 = { [FILE]: { content: page.sent, sha: base(page.storage).onBranch.sha }, [STATE]: stateOf(beside) };
+          over.versions = { head77: [{ content: stateOf(corrections), sha: base(page.storage).madeFrom }] };
           over.commits.mergesha77 = { [FILE]: onMain };
           over.listed.main = over.fileCommits = [{ sha: 'mergesha77', message: 'What the PR says', parent: 'mergesha12' }, ...SQUASHED];
         };
@@ -1790,13 +1828,15 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         assert.strictEqual(await page.type(1, 'One. Added. Second. Third.'), 'Zero.\nOne. Added. Second. Third. Repair.');
       });
 
-      it('and has merged in its turn, whatever somebody had put behind the first', async () => {
-        const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
-        const all = await page.type(1, 'One. Added. More.');
-        page.merge({ 1: 'One. Added. More.' }, all, true);
-        assert.strictEqual(await page.type(0, 'Zero!'), all.replace('Zero.', 'Zero!'));
-        assert.deepStrictEqual(edits(page.storage), { 0: 'Zero!' });
-      });
+      for (const [name, ...beside] of [[''], [', and was typed as the state file went out', { 1: 'One. Added. Mo' }]]) {
+        it('and has merged in its turn, whatever somebody had put behind the first' + name, async () => {
+          const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
+          const all = await page.type(1, 'One. Added. More.');
+          page.merge({ 1: 'One. Added. More.' }, all, ...beside);
+          assert.strictEqual(await page.type(0, 'Zero!'), all.replace('Zero.', 'Zero!'));
+          assert.deepStrictEqual(edits(page.storage), { 0: 'Zero!' });
+        });
+      }
 
       it('and goes on doing so after the merge of a PR that it has not reached', async () => {
         const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
@@ -4812,7 +4852,6 @@ describe('engine: target-scoped coexistence', () => {
 // input fields were fixed; this is the last gate before the bytes reach GitHub.
 // Invisible characters ONLY -- `content` is a whole rebuilt file, so the
 // field-level rule would collapse its newlines and destroy the SRT.
-const { sanitizeInvisible } = require('../site/js/text_sanitize');
 const { mergeByHand } = require('../site/js/file_merge');
 
 describe('engine: rebuilt file hygiene', () => {

@@ -74,7 +74,8 @@ function github() {
     getFileContent: (api, token, path, ref) => (filesAt(ref) || {})[path] || null,
     getFileCommits: (api, token, path, ref) => changesOf(path, logOf(ref))
       .map(({ sha, parent, message }) => ({ sha, parent, message })),
-    getFileVersions: (api, token, path, name, count) => (hub.files && hub.versions[path] || []).slice(0, count),
+    getFileVersions: (api, token, path, ref, count) => changesOf(path, logOf(ref)).slice(0, count)
+      .map(({ sha }) => filesAt(sha)[path] || null),
     getMergeBase: (api, token, base, ref) => logOf(ref).find((c) => hub.main.includes(c)).sha,
     getBranchHeadSha(api, token, name) { if (name !== 'main') branch(); return 'head'; },
     createRef() {

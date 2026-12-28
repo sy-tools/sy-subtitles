@@ -1485,32 +1485,48 @@ function createSyncEngine(opts) {
 
   // The edits the state file names beside the last file the page has sent to this PR's branch, and beside each that
   // somebody else then changed, where they stand in that file: by then under whatever index, for others may have moved
-  // them.
+  // them. And those of the last state file, which can be newer than any of these files.
   function editsSentTo(pr) {
-    return gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl).then(function (commits) {
-      return Promise.all(commits.map(function (c, i) {
+    return Promise.all([
+      gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl),
+      gh.getFileVersions(api, token, path, pr.headSha, 2, fetchImpl),
+    ]).then(function (read) {
+      var commits = read[0], newest = commits.filter(isOwn)[0], lastState = read[1].filter(Boolean)[0];
+      return Promise.all([newest && lastState ? editsOfLast(lastState, newest.sha) : {}].concat(commits.map(function (c, i) {
         if (!isOwn(c) || (i && isOwn(commits[i - 1]))) return {};
-        return Promise.all([readFileAt(c.sha), gh.getFileContent(api, token, path, c.sha, fetchImpl)]).then(function (read) {
-          if (!read[0] || !read[1]) return {};
-          var isMadeHere = c.sha === meta.fileCommit && read[1].sha === meta.madeFrom;
+        return Promise.all([readFileAt(c.sha), gh.getFileContent(api, token, path, c.sha, fetchImpl)]).then(function (at) {
           // But for the oldest, which has made the file.
           var changes = changesOfOthers(commits.slice(i, -1));
-          return editsIn(read[0].content, editsOf(parseRemote(read[1]).entries), changes, isMadeHere);
+          return at[0] && at[1] ? editsIn(at[0].content, editsOf(parseRemote(at[1]).entries), changes) : {};
         });
-      }));
+      })));
+    });
+  }
+
+  // What was typed as a state file went out can be in the corrected file already, and only the next state file names it.
+  // That one can also be there with no file behind it. So its edits count where the file has them under their own
+  // index, and all of them where this browser has made the file of it, however others have changed them.
+  function editsOfLast(state, commit) {
+    return readFileAt(commit).then(function (file) {
+      var asPushed = sanitize || String, edits = editsOf(parseRemote(state).entries), texts = textsOf(file), found = {};
+      if (!texts) return found;
+      var isMadeHere = state.sha === meta.madeFrom && file.sha === meta.onBranch.sha;
+      Object.keys(edits).forEach(function (i) {
+        var isIn = isMadeHere ? !edits[i] || i in texts : i in texts && asPushed(texts[i]) === asPushed(edits[i]);
+        if (isIn) found[i] = edits[i];
+      });
+      return found;
     });
   }
 
   // An edit was made over the rows the page had read, and those lack what others had changed by then, on the branch or
   // on main. So one that is not in the file as it was sent is looked for in it without their last change, and so on.
-  // A file that this browser has made of that very state file has all it names, however others have changed them.
-  function editsIn(content, edits, changes, isMadeHere) {
+  function editsIn(content, edits, changes) {
     var asPushed = sanitize || String, found = {}, left = {};
-    var texts = textsOf({ content: content }) || {}, all = Object.values(texts).map(asPushed);
+    var all = Object.values(textsOf({ content: content }) || {}).map(asPushed);
     Object.keys(edits).forEach(function (i) {
       // One that was emptied is in no file.
-      var isIn = !edits[i] || (isMadeHere && i in texts) || all.indexOf(asPushed(edits[i])) !== -1;
-      (isIn ? found : left)[i] = edits[i];
+      (!edits[i] || all.indexOf(asPushed(edits[i])) !== -1 ? found : left)[i] = edits[i];
     });
     var last = changes[changes.length - 1];
     if (!last || !Object.keys(left).length) return Promise.resolve(found);
