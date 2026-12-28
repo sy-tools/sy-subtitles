@@ -1245,18 +1245,18 @@ function createSyncEngine(opts) {
       if (status === 'pending' || (status === 'synced' && isSubmitted())) setStatus(restingStatus());
     }, function (e) {
       if (!e || e.status !== 404) throw e;
-      function holdBack(left) {
+      function holdBack(left, isJudged) {
         // One typed while we were asking, in this tab or another, opens the PR again, as any other does.
         var isTypedSince = isTypedOverBase();
         resetBase();
         if (!Object.keys(left).length) { clearDirty(); setStatus('idle'); return; }
-        if (!isTypedSince) { clearDirty(); meta.orphaned = true; saveMeta(); }
+        if (!isTypedSince) { clearDirty(); meta.orphaned = true; meta.judged = isJudged; saveMeta(); }
         setStatus('pending');
       }
       return mergedSyncPr().then(filesOfMerged).then(function (files) {
         // A push re-created the branch while we were asking: its base stands.
         if (disposed || meta.sha !== shaAtProbe) return;
-        holdBack(dropDecided(files, meta.doc || {}));
+        holdBack(dropDecided(files, meta.doc || {}), true);
       }, function (lookupError) {
         if (lookupError && lookupError.status === 401) throw lookupError;
         if (disposed || meta.sha !== shaAtProbe) return;
@@ -1397,8 +1397,12 @@ function createSyncEngine(opts) {
   function filesOfMerged(pr) {
     if (!canReadBack) return Promise.resolve({ merged: null, sent: [] });
     if (!pr || !pr.mergeCommitSha) {
-      return newestSyncPr().then(function (newest) { return newest && newest.merged ? filesSentTo(newest) : []; })
-        .then(function (sent) { return { merged: null, sent: sent }; });
+      return newestSyncPr().then(function (newest) {
+        var isMerged = !!(newest && newest.merged);
+        return Promise.resolve(isMerged ? filesSentTo(newest) : []).then(function (sent) {
+          return { merged: null, sent: sent, isOfMerged: isMerged };
+        });
+      });
     }
     return readFile(pr.mergeCommitSha).then(function (content) {
       var merged = textsOf(content);
@@ -1449,16 +1453,18 @@ function createSyncEngine(opts) {
     return texts;
   }
 
-  // The page used to go by the merged file alone, so a browser may hold edits back that were decided on. Asked once
-  // a visit.
+  // The page used to go by the merged file alone, so a browser may hold edits back that were decided on. The files
+  // of a merged PR are asked about them once (`judged`): they tell no more the next time, and the base that told
+  // which state file this browser had made no file of is gone by then.
   var isHoldChecked = false;
   function letGoOfDecided() {
-    if (isHoldChecked) return Promise.resolve();
+    if (isHoldChecked || meta.judged) return Promise.resolve();
     var held = collect();
     return filesOfMerged(null).then(function (files) {
       isHoldChecked = true;
       if (disposed) return;
       dropDecided(files, held);
+      if (files.isOfMerged) { meta.judged = true; saveMeta(); }
       endHoldOfNothing();
     });
   }

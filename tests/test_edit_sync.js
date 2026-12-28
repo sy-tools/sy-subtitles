@@ -1508,6 +1508,23 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       });
     }
 
+    // By then the base that told which state file this browser had made no file of is gone.
+    for (const again of ['look', 'visit']) {
+      it('emptied: what stays is not judged anew at the next ' + again, async () => {
+        const held = { ...ENTRY.edits, 0: '' }, init = synced(held), key = syncBaseKey(TALK), merged = ALL_LANDED.replace('two', 'TWO');
+        init[key] = JSON.stringify({ ...JSON.parse(init[key]), sha: 'blob_own', client: 'client1', madeFrom: 'another' });
+        const over = mergedAfter(merged, ['fix', 'Repair', merged], ['own', OWN, ALL_LANDED, held]);
+        const first = makeEngine(over, init, { ...FACT, buildFiles: () => [] });
+        await first.engine.attach();
+        const kept = Object.fromEntries([RKEY, key].map((k) => [k, first.storage.getItem(k)]));
+        const made = again === 'look' ? first : makeEngine(over, kept, { ...FACT, buildFiles: () => [] });
+        const before = asked(made.gh).length;
+        await (again === 'look' ? made.engine.pull(true) : made.engine.attach());
+        assert.deepStrictEqual([made.storage.getItem(RKEY) ? edits(made.storage) : {}, made.engine.getInfo().status], [{ 0: '' }, 'pending']);
+        assert.strictEqual(asked(made.gh).length, before, 'the files of the PR have told all they can');
+      });
+    }
+
     it('stays where the file it was sent in is not there', async () => {
       const { engine, storage } = makeEngine(mergedAfter('zero', ['own', OWN, undefined, { 0: '' }]), synced({ 0: '' }), FACT);
       await engine.attach();
@@ -1599,7 +1616,7 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         assert.deepStrictEqual([engine.getInfo().status, base(storage).orphaned, writes(gh)], ['idle', undefined, []]);
       });
 
-      it('stays where the page had not, and is asked about once a visit', async () => {
+      it('stays where the page had not, and is asked about once', async () => {
         const over = mergedAfter(REPAIRED, ['own', OWN, 'zero\none\n2\n3', { 1: 'one' }]);
         const { engine, gh, storage } = makeEngine(over, seeded(HELD), FACT);
         await engine.attach();
@@ -1607,6 +1624,9 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         assert.deepStrictEqual(edits(storage), { 2: 'two', 3: 'three' });
         assert.deepStrictEqual([engine.getInfo().status, base(storage).orphaned], ['pending', true]);
         assert.strictEqual(asked(gh).length, 1);
+        const next = makeEngine(over, Object.fromEntries([RKEY, syncBaseKey(TALK)].map((key) => [key, storage.getItem(key)])), FACT);
+        await next.engine.attach();
+        assert.deepStrictEqual([edits(next.storage), next.engine.getInfo().status, asked(next.gh)], [{ 2: 'two', 3: 'three' }, 'pending', []]);
       });
 
       it('stays where the last PR of the branch was closed, whatever became of one before', async () => {
@@ -1615,6 +1635,20 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         const { engine, gh, storage } = makeEngine(over, seeded(HELD), FACT);
         await engine.attach();
         assert.deepStrictEqual([edits(storage), engine.getInfo().status, asked(gh)], [ENTRY.edits, 'pending', []]);
+      });
+
+      it('is asked about once a visit while no PR of the branch has merged', async () => {
+        let prs = [{ ...PRS[0], state: 'open', merged: false, mergeCommitSha: null }];
+        const over = Object.assign(mergedAfter(REPAIRED, ['own', OWN, ALL_LANDED, ENTRY.edits]), { prs: () => prs });
+        const first = makeEngine(over, seeded(HELD), FACT);
+        await first.engine.attach();
+        await first.engine.pull(true);
+        assert.deepStrictEqual([edits(first.storage), first.engine.getInfo().status], [ENTRY.edits, 'pending']);
+        assert.strictEqual(first.gh.calls.filter((c) => c[0] === 'listPrsByHead').length, 1);
+        prs = PRS;
+        const next = makeEngine(over, Object.fromEntries([RKEY, syncBaseKey(TALK)].map((key) => [key, first.storage.getItem(key)])), FACT);
+        await next.engine.attach();
+        assert.strictEqual(next.storage.getItem(RKEY), null);
       });
 
       it('stays, and is asked about again, while GitHub does not answer', async () => {
@@ -2810,6 +2844,22 @@ describe('engine: an unsettled PR answer is not waited on for ever', () => {
     assert.strictEqual(engine.getInfo().status, 'pending');
     assert.deepStrictEqual(timers.delays(), []);
     assert.strictEqual(gh.calls.filter((c) => ['createRef', 'putFile', 'createPull'].includes(c[0])).length, 0);
+  });
+
+  it('what was held back past the wait is asked about at the next visit: by then GitHub may tell of the merge', async () => {
+    const first = make(OPEN);
+    await first.engine.pull(true);
+    first.advance(6 * MIN);
+    await first.engine.pull(true);
+    assert.deepStrictEqual([edits(first.storage), base(first.storage).orphaned], [ENTRY.edits, true]);
+    const kept = Object.fromEntries([RKEY, syncBaseKey(TALK)].map((key) => [key, first.storage.getItem(key)]));
+    const next = makeEngine({
+      branchGone: true, prs: [{ ...MERGED[0], headSha: 'head12' }],
+      fileCommits: [{ sha: 'own', message: 'sync: ' + TALK + ' edits', parent: 'older' }],
+      commits: { own: { [FILE]: 'zero\none\ntwo\nthree', [syncFilePath(TALK)]: remoteDoc(ENTRY.edits).content } },
+    }, kept, FACT);
+    await next.engine.attach();
+    assert.strictEqual(next.storage.getItem(RKEY), null);
   });
 
   it('the wait survives a reload', async () => {
