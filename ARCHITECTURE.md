@@ -962,12 +962,15 @@ changed in that file.
 Once the PR has merged, the edits it decided on leave the browser
 (`filesOfMerged`). The merged file tells of those that went in as they were
 made. One that somebody changed on the branch, or that stands there under
-another number, is looked for in the files the page had sent: as they were, and
-with what others had committed before taken out again, so that they count as
-the page's own rows do. Kept, it would go out again with the next edit, over
-what it was changed to. One typed since the last sync is not looked for there:
-an earlier file may have held the same words. What is left waits in the browser
-until the next edit is made.
+another number, is looked for in the last file the page had sent: as it was, and
+with what others had committed before taken out again, so that it counts as the
+page's own rows do. Kept, it would go out again with the next edit, over what it
+was changed to. The files sent before that one say nothing: an edit can be
+reworded, then typed again as it was, and miss the PR. Nor is one typed since the
+last sync looked for there. One that another device has reworded or taken back
+since this one was last looked at goes as well: the last state file of the PR
+tells of it, and that device has it as it is now. What is left waits in the
+browser until the next edit is made.
 
 ### Burned videos in the preview
 

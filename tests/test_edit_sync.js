@@ -1452,14 +1452,6 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
 
       it('put one in, is let go with what was emptied before it', () => (
         assertLetGo('New.\nOne, corrected. More.\nTwo.\nThree. More.\nFour.', undefined, { 0: '' })));
-
-      it('taken two away, one of which it brings back, leaves what was sent before to be let go', async () => {
-        const last = 'one\ntwo\nTHREE', over = mergedAfter(last, ['own2', OWN, last, { 1: 'one', 3: 'THREE' }],
-          ['fix', 'Repair', 'two\nTHREE'], ['own1', OWN, '0\n1\ntwo\nTHREE', { 3: 'THREE' }]);
-        const { engine, storage } = makeEngine(over, synced({ 1: 'one', 3: 'THREE' }), FACT);
-        await engine.attach();
-        assert.deepStrictEqual(edits(storage), { 1: 'one' });
-      });
     });
 
     it('is let go where somebody had made it too before it was sent', async () => {
@@ -1470,6 +1462,51 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       await engine.attach();
       assert.strictEqual(storage.getItem(RKEY), null);
     });
+
+    for (const [what, since, edit] of [['reworded', 'two, reworded', { 2: 'two, reworded' }], ['taken back', '2', {}]]) {
+      it('stays where it is typed again as it had once been sent, ' + what + ' since, and no file has it', async () => {
+        const first = 'zero\none\ntwo\n3', repaired = first.replace('zero', 'ZERO'), last = repaired.replace('two', since);
+        const over = mergedAfter(last, ['own2', OWN, last, { 1: 'one', ...edit }], ['fix', 'Repair', repaired],
+          ['own1', OWN, first, { 1: 'one', 2: 'two' }]);
+        const { engine, storage } = makeEngine(over, synced({ 1: 'one', 2: 'two' }), FACT);
+        await engine.attach();
+        assert.deepStrictEqual(edits(storage), { 2: 'two' });
+        const next = makeEngine(over, Object.fromEntries([RKEY, syncBaseKey(TALK)].map((key) => [key, storage.getItem(key)])), FACT);
+        await next.engine.attach();
+        assert.deepStrictEqual([edits(next.storage), next.engine.getInfo().status], [{ 2: 'two' }, 'pending']);
+      });
+    }
+
+    it('stays where the last state file of the PR is older than what was synced', async () => {
+      const over = { ...mergedAfter(ALL_LANDED, ['own', OWN, ALL_LANDED, ENTRY.edits]), submitted: remoteDoc(ENTRY.edits, 3) };
+      const { engine, storage } = makeEngine(over, synced({ ...ENTRY.edits, 2: 'two, at last' }), FACT);
+      await engine.attach();
+      assert.deepStrictEqual(edits(storage), { 2: 'two, at last' });
+    });
+
+    it('is let go with no state file beside the file it was sent in', async () => {
+      const { engine, storage } = makeEngine(mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED]), seeded(cachedPr), FACT);
+      await engine.attach();
+      assert.strictEqual(storage.getItem(RKEY), null);
+    });
+
+    // The state file goes up first, so another device's file can land between it and the file that is made of it.
+    const emptied = 'one\ntwo\nthree';
+    for (const [name, file, own] of [
+      ['stays where this browser has made no file of the state file that names it', ALL_LANDED, { sha: 'blob_own', client: 'client1', madeFrom: 'another' }],
+      ['is let go where this browser has made the file of that state file', emptied, { sha: 'blob_own', client: 'client1', madeFrom: 'blob_own' }],
+      ['is let go where another device has', emptied, { sha: 'blob_own', client: 'client2', madeFrom: 'another' }],
+      ['is let go where this browser has made none of the next state file', emptied, { sha: 'next', client: 'client1', madeFrom: 'blob_own' }],
+    ]) {
+      it('emptied: ' + name, async () => {
+        const held = { ...ENTRY.edits, 0: '' }, init = synced(held), key = syncBaseKey(TALK), merged = file.replace('two', 'TWO');
+        init[key] = JSON.stringify({ ...JSON.parse(init[key]), ...own });
+        const over = mergedAfter(merged, ['fix', 'Repair', merged], ['own', OWN, file, held]);
+        const { engine, storage } = makeEngine(over, init, { ...FACT, buildFiles: () => [] });
+        await engine.attach();
+        assert.deepStrictEqual(storage.getItem(RKEY) ? edits(storage) : {}, file === emptied ? {} : { 0: '' });
+      });
+    }
 
     it('stays where the file it was sent in is not there', async () => {
       const { engine, storage } = makeEngine(mergedAfter('zero', ['own', OWN, undefined, { 0: '' }]), synced({ 0: '' }), FACT);
@@ -1493,20 +1530,19 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
     });
 
     describe('and that has been typed since the last sync', () => {
-      const SENT = { 1: 'one', 2: 'two, at last', 3: 'three' }, MERGED = 'ZERO\none\ntwo, at last\nTHREE';
-      const over = mergedAfter(MERGED, ['fix3', 'Repair', MERGED], ['own3', OWN, 'ZERO\none\ntwo, at last\nthree', SENT],
-        ['fix2', 'Repair', 'ZERO\none\ntwo\n3'], ['own2', OWN, 'zero\none\ntwo\n3', { 1: 'one', 2: 'two' }],
-        ['fix1', 'Repair', 'zero\none\n2\n3'], ['own1', OWN, '0\none\n2\n3', { 1: 'one' }]);
+      const SENT = { 1: 'one', 3: 'three' }, MERGED = 'ZERO\none\ntwo\nTHREE';
+      const over = mergedAfter(MERGED, ['fix2', 'Repair', MERGED], ['own2', OWN, 'zero\none\ntwo\nthree', SENT],
+        ['fix1', 'Repair', 'zero\none\ntwo\n3'], ['own1', OWN, '0\none\ntwo\n3', { 1: 'one' }]);
       const HELD = { doc: {}, sha: null, orphaned: true };
 
-      for (const [what, text] of [['as it had been sent before', 'two'], ['back as it was', '2']]) {
-        const type = ({ engine, storage }) => { localEdit(storage, 2, text); engine.notifyEdit(); };
+      for (const [what, text] of [['as the last file had it', 'zero'], ['as it was before somebody had changed it', '0']]) {
+        const type = ({ engine, storage }) => { localEdit(storage, 0, text); engine.notifyEdit(); };
 
         it('stays: ' + what + ', and then pushed', async () => {
           const made = makeEngine(over, synced(SENT), FACT);
           type(made);
           await made.engine.flush();
-          assert.deepStrictEqual([edits(made.storage), made.gh.puts.at(-1).entries[RKEY].edits], [{ 2: text }, { 2: text }]);
+          assert.deepStrictEqual([edits(made.storage), made.gh.puts.at(-1).entries[RKEY].edits], [{ 0: text }, { 0: text }]);
         });
 
         it('stays: ' + what + ', and pushed as the PR was merged', async () => {
@@ -1515,7 +1551,7 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
           type(made);
           atTheNext('putFile', made.gh, () => atTheNext('putFile', made.gh, made.gh._deleteBranch));
           await made.engine.flush();
-          assert.deepStrictEqual([edits(made.storage), made.gh.puts.map((doc) => doc.entries[RKEY].edits)], [{ 2: text }, [Object.assign({}, SENT, { 2: text }), { 2: text }]]);
+          assert.deepStrictEqual([edits(made.storage), made.gh.puts.map((doc) => doc.entries[RKEY].edits)], [{ 0: text }, [Object.assign({}, SENT, { 0: text }), { 0: text }]]);
         });
 
         for (const [whose, meta] of [['the merge', {}], ['what was held back', HELD]]) {
@@ -1525,7 +1561,7 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
             const made = makeEngine(over, init, FACT);
             atTheNext('getFileCommits', made.gh, () => type(made));
             await made.engine.attach();
-            assert.deepStrictEqual([edits(made.storage), made.engine.isToSend()], [{ 2: text }, true]);
+            assert.deepStrictEqual([edits(made.storage), made.engine.isToSend()], [{ 0: text }, true]);
           });
         }
       }

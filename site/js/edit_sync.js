@@ -1328,10 +1328,18 @@ function createSyncEngine(opts) {
   // `synced` are the edits as of the last sync. One typed since was in no file the page had sent, though its wording
   // may have been, as an earlier one or as the original: only the merged file tells of it.
   function dropDecided(files, synced) {
-    var edits = editsOf(collect()), before = editsOf(synced), typedSince = {};
-    Object.keys(edits).forEach(function (i) { if (edits[i] !== before[i]) typedSince[i] = null; });
+    // The last state file of the PR, where it is newer than that. By now another tab may have the base of the next PR.
+    var last = files.lastState && files.prNumber === meta.prNumber && isNewer(files.lastState) ? files.lastState : null;
+    // A push of our own whose answer never came was the last sync all the same.
+    var before = editsOf(last && isOwnUnanswered(last) ? last.entries : synced);
+    var edits = editsOf(collect()), typedSince = {}, changedSince = {};
+    Object.keys(edits).forEach(function (i) {
+      if (edits[i] !== before[i]) typedSince[i] = null;
+      // Another device has reworded it or taken it back. That is the one to have it: from here it would go out as it was.
+      else if (last && edits[i] !== editsOf(last.entries)[i]) changedSince[i] = edits[i];
+    });
     var sent = files.sent.map(function (texts) { return Object.assign({}, texts, typedSince); });
-    var left = withoutDecided([files.merged].concat(sent));
+    var left = withoutDecided([files.merged, changedSince].concat(sent));
     var changedKeys = apply(left);
     if (changedKeys.length) onRemoteApplied(changedKeys);
     return left;
@@ -1372,16 +1380,16 @@ function createSyncEngine(opts) {
   }
 
   // The files that tell which edits a merged PR has decided on: the `merged`
-  // one and those the page had `sent`, each as its texts by the index the
-  // edits are keyed with. Null for one there is nothing to compare with (no
+  // one and the last that the page had `sent`, each as its texts by the index
+  // the edits are keyed with. Null for one there is nothing to compare with (no
   // merge, no such file, an unreadable one).
   // The merged file tells of most. One it reads otherwise was changed on the
   // branch by somebody else, or stands there under another index; it is
-  // decided on as well, if a file the page had sent held it. Kept, it would go
-  // out again with the next edit, over what it was changed to.
+  // decided on as well, if the last file the page had sent held it. Kept, it
+  // would go out again with the next edit, over what it was changed to.
   // Where the base does not know the PR, the last one of the branch may be of
   // a later round than these edits: its merged file says nothing of them, but
-  // the files sent to it do.
+  // the last file sent to it does.
   // Files, and not this device's record of its pushes: a state file can be on
   // the branch with no file behind it.
   // A failed request rejects. It is not "nothing landed" — the caller must
@@ -1395,7 +1403,17 @@ function createSyncEngine(opts) {
     return readFile(pr.mergeCommitSha).then(function (content) {
       var merged = textsOf(content);
       var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
-      return Promise.resolve(isAll ? [] : filesSentTo(pr)).then(function (sent) { return { merged: merged, sent: sent }; });
+      return Promise.all(isAll ? [[], null] : [filesSentTo(pr), lastStateOf(pr)]).then(function (read) {
+        return { merged: merged, sent: read[0], lastState: read[1], prNumber: pr.number };
+      });
+    });
+  }
+
+  function lastStateOf(pr) {
+    return gh.getFileVersions(api, token, path, pr.headSha, 2, fetchImpl).then(function (versions) {
+      // Submitting the PR has taken it away.
+      var last = versions.filter(Boolean)[0];
+      return last ? parseRemote(last) : null;
     });
   }
 
@@ -1403,25 +1421,25 @@ function createSyncEngine(opts) {
     try { return parseFile(content); } catch (e) { return null; }
   }
 
-  // The last file the page has sent to this PR's branch, and each that somebody else then changed. Each also
-  // without what others had changed in it before: the page's rows do not have it, and it can have moved the
-  // texts under other indexes.
+  // The last file the page has sent to this PR's branch, as it is and without what others had changed in it before:
+  // the page's rows do not have that, and it can have moved the texts under other indexes. An earlier one says
+  // nothing: what it held may have been reworded, and then typed again and never sent.
   function filesSentTo(pr) {
     return gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl).then(function (commits) {
-      var isOwn = commits.map(function (c) { return c.message === FILE_MESSAGE; }), oldest = isOwn.lastIndexOf(true);
-      return Promise.all(commits.map(function (c, i) {
-        if (!isOwn[i] || isOwn[i - 1]) return [];
-        var undone = changesOfOthers(commits.slice(i, oldest)).reverse().map(function (change) {
-          return { before: change.after, after: change.before };
+      var isOwn = commits.map(function (c) { return c.message === FILE_MESSAGE; }), last = isOwn.indexOf(true);
+      if (last === -1) return [];
+      var sha = commits[last].sha, undone = changesOfOthers(commits.slice(last, isOwn.lastIndexOf(true))).reverse()
+        .map(function (change) { return { before: change.after, after: change.before }; });
+      return Promise.all([readFileAt(sha), gh.getFileContent(api, token, path, sha, fetchImpl)]).then(function (read) {
+        // A state file goes up before the file that is made of it, and another device's file can land between them.
+        var beside = read[1] && parseRemote(read[1]);
+        var isAnothers = beside && beside.sha === meta.sha && meta.client === clientId && !isFileSent();
+        var edits = beside && !isAnothers ? editsOf(beside.entries) : {};
+        return withChanges(read[0], undone).then(function (made) {
+          return [read[0], made].map(function (content) { return withEmptied(textsOf(content), edits); });
         });
-        return Promise.all([readFileAt(c.sha), gh.getFileContent(api, token, path, c.sha, fetchImpl)]).then(function (read) {
-          var edits = read[1] ? editsOf(parseRemote(read[1]).entries) : {};
-          return withChanges(read[0], undone).then(function (made) {
-            return [read[0], made].map(function (content) { return withEmptied(textsOf(content), edits); });
-          });
-        });
-      }));
-    }).then(function (files) { return [].concat.apply([], files); });
+      });
+    });
   }
 
   // A text that was emptied is not in the file, and all that follow it stand there under a lower index.
