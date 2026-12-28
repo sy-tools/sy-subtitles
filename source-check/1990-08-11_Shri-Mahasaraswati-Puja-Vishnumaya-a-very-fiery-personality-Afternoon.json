@@ -14,23 +14,10 @@
    "whisper": true
   }
  ],
- "findings": [
-  {
-   "kind": "wording",
-   "video": "Saraswati-Puja-P1",
-   "line": 8,
-   "line_end": null,
-   "at_ms": 681729,
-   "text": "name whose was, -> name was,",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  }
- ],
+ "findings": [],
  "inputs": {
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/meta.yaml": "71a9784df38cc6deec3c2095734e2530ef8ce58b",
-  "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/transcript_en.txt": "fe3cf8e6dd882a305a535a456269c396ff11e84a",
+  "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/transcript_en.txt": "9e0cdb6b3828fad43f35b350790ade7cea16d3dd",
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/final/en.srt": "728206f72a5856381b6e5db45d8449738b8ba2d9",
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-P1/source/whisper.json": "2ed57a62a61866ceebdfb843a795e0b19869e225",
   "talks/1990-08-11_Shri-Mahasaraswati-Puja-Vishnumaya-a-very-fiery-personality-Afternoon/Saraswati-Puja-Talk/source/en.srt": "1098ecbe2045a271e2de5f3ea30cb898a5aa24ee",
@@ -41,6 +28,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 1
+  "wording": 0
  }
 }
