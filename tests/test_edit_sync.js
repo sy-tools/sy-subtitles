@@ -1731,6 +1731,20 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       assert.deepStrictEqual(edits(storage), { 4: 'one' });
     });
 
+    for (const again of ['look', 'visit']) {
+      it('stays there at the next ' + again + ' as well', async () => {
+        const held = { ...ENTRY.edits, 4: 'one' }, init = synced(held), key = syncBaseKey(TALK);
+        init[key] = JSON.stringify({ ...JSON.parse(init[key]), sha: 'blob_own', client: 'client1', madeFrom: 'another' });
+        const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, held]);
+        const first = makeEngine(over, init, { ...FACT, buildFiles: () => [] });
+        await first.engine.attach();
+        const kept = Object.fromEntries([RKEY, key].map((k) => [k, first.storage.getItem(k)]));
+        const made = again === 'look' ? first : makeEngine(over, kept, { ...FACT, buildFiles: () => [] });
+        await (again === 'look' ? made.engine.pull(true) : made.engine.attach());
+        assert.deepStrictEqual(made.storage.getItem(RKEY) ? edits(made.storage) : {}, { 4: 'one' });
+      });
+    }
+
     it('stays where the file it was sent in cannot be parsed', async () => {
       const parseFile = (content) => { if (content === 'broken') throw new Error('not an SRT'); return FACT.parseFile(content); };
       const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, 'broken', ENTRY.edits]);
