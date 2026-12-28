@@ -395,9 +395,16 @@ describe('two devices, one corrected file', () => {
     assert.deepStrictEqual([second.status(), second.timers.size], ['synced', 0]);
   });
 
-  it('what another tab has sent before the answer to a push is still due in the file, if that tab closes without it', async () => {
+  // The second tab has sent its state file before the first one's is answered, and is closed without its file.
+  async function closedWithoutItsFile({ isFirstPush = true } = {}) {
     const hub = github(), storage = memStorage();
     const first = device(hub, 'first tab', storage), second = device(hub, 'second tab', storage);
+    await hub.deliverAllButTheHeld();
+    if (!isFirstPush) {
+      first.type('2', 'before');
+      first.engine.flush();
+      await hub.deliverAllButTheHeld();
+    }
     hub.isHeld = (what) => ['first tab putFile state answered', 'second tab putFile file'].includes(what);
     first.type('1', 'x');
     first.engine.flush();
@@ -406,10 +413,35 @@ describe('two devices, one corrected file', () => {
     second.engine.flush();
     await hub.deliverAllButTheHeld();
     await second.close();
-    hub.isHeld = () => false;
-    await hub.deliverAllButTheHeld();
-    await lookUntilNothingIsDue(hub, [first]);
-    assert.strictEqual(hub.file(), correctedFile({ 1: 'x', 3: 'y' }));
+    const answered = async () => {
+      hub.isHeld = (what) => what === 'second tab putFile file';
+      await hub.deliverAllButTheHeld();
+    };
+    const wait = async () => {
+      for (const id of [...first.timers.keys()]) first.fireTimer(id);
+      await hub.deliverAllButTheHeld();
+    };
+    return { hub, first, answered, wait };
+  }
+
+  for (const isFirstPush of [true, false]) {
+    it('what another tab has sent before the answer to a push goes out in the file, if that tab closes without it'
+      + (isFirstPush ? ': the first push of all' : ''), async () => {
+      const { hub, first, answered, wait } = await closedWithoutItsFile({ isFirstPush });
+      await answered();
+      assert.deepStrictEqual([first.status(), first.timers.size], ['pending', 1]);
+      await wait();
+      assert.deepStrictEqual([first.status(), first.timers.size], ['synced', 0]);
+      assert.strictEqual(hub.file(), correctedFile({ 1: 'x', 3: 'y', ...(!isFirstPush && { 2: 'before' }) }));
+    });
+  }
+
+  it('and is not tried over and over where the file cannot be made', async () => {
+    const { first, answered, wait } = await closedWithoutItsFile();
+    first.hasRows = false;
+    await answered();
+    await wait();
+    assert.deepStrictEqual([first.status(), first.timers.size], ['pending', 0]);
   });
 
   it('a view that was left does not put back what it knew of the branch', async () => {

@@ -1586,8 +1586,18 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       assert.deepStrictEqual(edits(storage), { 2: 'two, at last' });
     });
 
+    it('is left to the device that has changed it since, though the page has sent no file at all', async () => {
+      const over = mergedAfter('zero\none', ['fix', 'Repair', 'zero\none']);
+      over.versions = { head12: [remoteDoc({ 1: 'one, at last' }, 9)] };
+      const { engine, storage } = makeEngine(over, synced({ 1: 'one!' }), FACT);
+      await engine.attach();
+      assert.strictEqual(storage.getItem(RKEY), null);
+    });
+
     it('is let go with no state file beside the file it was sent in', async () => {
-      const { engine, storage } = makeEngine(mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED]), seeded(cachedPr), FACT);
+      const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED]);
+      over.versions.head12.push(null, remoteDoc(ENTRY.edits));
+      const { engine, storage } = makeEngine(over, seeded(cachedPr), FACT);
       await engine.attach();
       assert.strictEqual(storage.getItem(RKEY), null);
     });
@@ -1712,6 +1722,23 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       });
     });
 
+    it('stays where only the words of another line are in the file, and this browser has made none of the state file that names it', async () => {
+      const held = { ...ENTRY.edits, 4: 'one' }, init = synced(held), key = syncBaseKey(TALK);
+      init[key] = JSON.stringify({ ...JSON.parse(init[key]), sha: 'blob_own', client: 'client1', madeFrom: 'another' });
+      const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, held]);
+      const { engine, storage } = makeEngine(over, init, { ...FACT, buildFiles: () => [] });
+      await engine.attach();
+      assert.deepStrictEqual(edits(storage), { 4: 'one' });
+    });
+
+    it('stays where the file it was sent in cannot be parsed', async () => {
+      const parseFile = (content) => { if (content === 'broken') throw new Error('not an SRT'); return FACT.parseFile(content); };
+      const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, 'broken', ENTRY.edits]);
+      const { engine, storage } = makeEngine(over, synced(ENTRY.edits), { ...FACT, parseFile });
+      await engine.attach();
+      assert.deepStrictEqual([edits(storage), base(storage).orphaned], [{ 2: 'two' }, true]);
+    });
+
     it('stays where the file it was sent in is not there', async () => {
       const { engine, storage } = makeEngine(mergedAfter('zero', ['own', OWN, undefined, { 0: '' }]), synced({ 0: '' }), FACT);
       await engine.attach();
@@ -1782,6 +1809,7 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         const page = makeEngine(over, synced(sent), { ...FACT, buildFiles: () => [{ path: FILE, sha: page.sha,
           content: corrected(edits(page.storage), page.rows), asRead: corrected(page.engine.typedOver(), page.rows) }] });
         const { putFile } = page.gh;
+        page.commits = over.commits;
         page.gh.putFile = (api, token, opts) => { if (opts.path === FILE) page.sent = opts.content; return putFile(api, token, opts); };
         // So does the PR that has been opened since.
         page.merge = (corrections, onMain, beside = corrections) => {
@@ -1792,6 +1820,12 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
           over.versions = { head77: [{ content: stateOf(corrections), sha: base(page.storage).madeFrom }] };
           over.commits.mergesha77 = { [FILE]: onMain };
           over.listed.main = over.fileCommits = [{ sha: 'mergesha77', message: 'What the PR says', parent: 'mergesha12' }, ...SQUASHED];
+        };
+        // `sent` is another device's, and this one has not been looked at since it had `had`.
+        page.behind = (had, last = sent) => {
+          Object.entries(synced(had)).forEach(([key, value]) => page.storage.setItem(key, value));
+          over.versions.head12.unshift(remoteDoc(last, 9));
+          return page;
         };
         page.type = async (i, text) => {
           localEdit(page.storage, i, text);
@@ -1815,10 +1849,35 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         });
       }
 
+      for (const [what, had, sent, typed, all] of [
+        ['over a wording that another device has changed since', { 1: 'One. Added.' }, { 1: 'One! Added.' }, 'One. Added. More.', 'One! Added. More.'],
+        ['over one that another device has taken back', { 1: 'One. Added.' }, {}, 'One. Added. More.', 'One. More.'],
+        ['in a text that only another device had corrected', { 0: 'Zero!' }, { 0: 'Zero!', 1: 'One. Added.' }, 'One!', 'One! Added.'],
+      ]) {
+        for (const isLookedAt of [false, true]) {
+          it('and by what this page shows: ' + what + (isLookedAt ? ', the page looked at before' : ''), async () => {
+            const page = open(sent, corrected(sent)).behind(had);
+            if (isLookedAt) await page.engine.pull(true);
+            assert.strictEqual((await page.type(1, typed)).split('\n')[1], all);
+          });
+        }
+      }
+
+      it('and by the row it has read where the wording that this page shows went out in no file', async () => {
+        const both = { 0: 'Zero!', 1: 'One. Added.' }, page = open({ 0: 'Zero!' }, 'Zero!\nOne.').behind(both, both);
+        assert.strictEqual(await page.type(1, 'One! Added.'), 'Zero!\nOne! Added.');
+      });
+
       it('and by the last wording that went out', async () => {
         const page = open({ 1: 'One. Added. Sent.' }, 'Zero!\nOne. Added. Sent.',
           ['fix1', 'Repair', 'Zero!\nOne. Added.'], ['own1', OWN, corrected({ 1: 'One. Added.' }), { 1: 'One. Added.' }]);
         assert.strictEqual(await page.type(1, 'One. Added. Sent at last.'), 'Zero!\nOne. Added. Sent at last.');
+      });
+
+      it('and by the last wording that went out, where the state file beside it is of before it was typed', async () => {
+        const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
+        page.commits.own[STATE] = stateOf({ 1: '' });
+        assert.strictEqual(await page.type(1, 'One. Added. More.'), 'Zero.\nOne. Added. More. Repair.');
       });
 
       it('and by the last one that has merged', async () => {

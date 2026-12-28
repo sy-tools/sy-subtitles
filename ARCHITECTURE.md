@@ -972,20 +972,25 @@ nothing else has been changed in that file.
 Once the PR has merged, the edits it decided on leave the browser
 (`filesOfMerged`). The merged file tells of those that went in as they were
 made. One that somebody changed on the branch, or that stands there under
-another number, is looked for among those the page had sent (`editsSentTo`): the
-state file beside each corrected file names them, and that file has their words,
-or has them once what others had changed before, on the branch or on `main`, is
-taken out again. The last state file is read too: an older page put what was
-typed while a state file was on its way into the corrected file at once, and
-only the next one names it. It can also be there with no corrected file behind
-it, so such an edit has to stand in the file under its own number, or this very
-browser has made the file of that state file: then all of them are in it. Kept,
-one would go out again with the next edit, over what it was changed to. One
-typed since the last sync is not looked for there: an earlier file may have held
-the same words. What is left waits in the browser until the next edit is made.
-One typed over a wording that has merged goes into the file as a change of that
-wording (`typedOver`), for it is what `main` has by now, whatever the page has
-read.
+another number, is looked for in the last file the page had sent (`sentTo`): the
+state file beside it names the edits, and that file has their words, or has them
+once what others had changed before, on the branch or on `main`, is taken out
+again. Kept, one would go out again with the next edit, over what it was changed
+to. The files sent before that one say nothing: an edit can be reworded, then
+typed again as it was, and miss the PR. Nor is one typed since the last sync
+looked for there.
+
+The last state file of the PR is read too. An older page put what was typed
+while a state file was on its way into the corrected file at once, and only the
+next one names it. It can also be there with no corrected file behind it, so
+such an edit has to stand in the file under its own number, or this very browser
+has made the file of that state file: then all of them are in it. And one that
+another device has reworded or taken back since this one was last looked at goes
+as well: that device has it as it is now.
+
+What is left waits in the browser until the next edit is made. One typed over a
+wording that has merged goes into the file as a change of that wording
+(`typedOver`), for it is what `main` has by now, whatever the page has read.
 
 ### Burned videos in the preview
 

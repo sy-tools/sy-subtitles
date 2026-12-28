@@ -1141,6 +1141,7 @@ function createSyncEngine(opts) {
         sha: meta.sha || undefined,
         keepalive: keepalive,
       }, fetchImpl).then(function (res) {
+        isStateGone = false;
         meta.onBranch = stillKnown(meta.onBranch, res);
         stateCommit = (res && res.commit && res.commit.sha) || null;
         madeFrom = (res && res.content && res.content.sha) || null;
@@ -1216,6 +1217,8 @@ function createSyncEngine(opts) {
       }).then(function () {
         if (disposed) return;
         if (editSeq === seqSent) clearDirty();
+        // The state file of another tab has gone out since ours. That tab may be closed by now, without its file.
+        if (files.length && isFileDue()) armDebounce();
         // A finalize that pre-flushed owns the chip until it is done: 'synced'
         // here would flash a green "done" three requests too early.
         if (!finalizing) setStatus(isToSend() ? 'pending' : isSubmitted() ? 'ready' : 'synced');
@@ -1383,12 +1386,24 @@ function createSyncEngine(opts) {
   // `synced` are the edits as of the last sync. One typed since was in no file the page had sent, though its wording
   // may have been, as an earlier one or as the original: only the merged file tells of it.
   function dropDecided(files, synced) {
-    var edits = editsOf(collect()), before = editsOf(synced), typedSince = {}, wentOut = {};
-    Object.keys(edits).forEach(function (i) { if (edits[i] !== before[i]) typedSince[i] = null; });
+    // The last state file of the PR, where it is newer than that. By now another tab may have the base of the next PR.
+    var last = files.lastState && files.prNumber === meta.prNumber && isNewer(files.lastState) ? files.lastState : null;
+    // A push of our own whose answer never came was the last sync all the same.
+    var before = editsOf(last && isOwnUnanswered(last) ? last.entries : synced), after = last ? editsOf(last.entries) : before;
+    var edits = editsOf(collect()), typedSince = {}, changedSince = {}, wentOut = {};
+    Object.keys(edits).forEach(function (i) {
+      if (edits[i] !== before[i]) typedSince[i] = null;
+      // Another device has reworded it or taken it back. That is the one to have it: from here it would go out as it was.
+      else if (after[i] !== before[i]) changedSince[i] = edits[i];
+    });
     var sent = files.sent.map(function (texts) { return Object.assign({}, texts, typedSince); });
-    var left = withoutDecided([files.merged].concat(sent));
+    var left = withoutDecided([files.merged, changedSince].concat(sent));
     Object.keys(edits).forEach(function (i) { if (!(i in editsOf(left))) stillShown[i] = edits[i]; });
     files.sent.slice().reverse().forEach(function (texts) { Object.assign(wentOut, texts); });
+    // What was typed here meanwhile is over the wording that this page has shown, and not over that device's.
+    Object.keys(typedSince).filter(function (i) { return after[i] !== before[i]; }).forEach(function (i) {
+      if (i in before) wentOut[i] = before[i]; else delete wentOut[i];
+    });
     var changedKeys = apply(left);
     keepTypedOver(wentOut);
     if (changedKeys.length) onRemoteApplied(changedKeys);
@@ -1469,15 +1484,17 @@ function createSyncEngine(opts) {
     if (!pr || !pr.mergeCommitSha) {
       return newestSyncPr().then(function (newest) {
         var isMerged = !!(newest && newest.merged);
-        return Promise.resolve(isMerged ? editsSentTo(newest) : []).then(function (sent) {
-          return { merged: null, sent: sent, isOfMerged: isMerged };
+        return Promise.resolve(isMerged ? sentTo(newest, unfiled) : NOTHING_SENT).then(function (found) {
+          return { merged: null, sent: found.edits, isOfMerged: isMerged };
         });
       });
     }
     return readFile(pr.mergeCommitSha).then(function (file) {
       var merged = textsOf(file);
       var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
-      return Promise.resolve(isAll ? [] : editsSentTo(pr)).then(function (sent) { return { merged: merged, sent: sent, isOfMerged: true }; });
+      return Promise.resolve(isAll ? NOTHING_SENT : sentTo(pr, unfiled)).then(function (found) {
+        return { merged: merged, sent: found.edits, lastState: found.lastState, prNumber: pr.number, isOfMerged: true };
+      });
     });
   }
 
@@ -1485,40 +1502,45 @@ function createSyncEngine(opts) {
     try { return parseFile(file.content); } catch (e) { return null; }
   }
 
-  // The edits the state file names beside the last file the page has sent to this PR's branch, and beside each that
-  // somebody else then changed, where they stand in that file: by then under whatever index, for others may have moved
-  // them. And those of the last state file, which can be newer than any of these files.
-  function editsSentTo(pr) {
+  // The last state file of the PR, and the `edits` that its last corrected file from the page had, in two lists. Those
+  // that the state file beside that one names, where they stand in it: by then under whatever index, for others may
+  // have moved them. And those of the last state file, which can be newer. An earlier file says nothing: what it held
+  // may have been reworded, and then typed again and never sent.
+  var NOTHING_SENT = { edits: [], lastState: null };
+  function sentTo(pr, unfiled) {
     return Promise.all([
       gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl),
       gh.getFileVersions(api, token, path, pr.headSha, 2, fetchImpl),
     ]).then(function (read) {
-      var commits = read[0], newest = commits.filter(isOwn)[0], lastState = read[1].filter(Boolean)[0];
-      return Promise.all([newest && lastState ? editsOfLast(lastState, newest.sha) : {}].concat(commits.map(function (c, i) {
-        if (!isOwn(c) || (i && isOwn(commits[i - 1]))) return {};
-        return Promise.all([readFileAt(c.sha), gh.getFileContent(api, token, path, c.sha, fetchImpl)]).then(function (at) {
-          // But for the oldest, which has made the file.
-          var changes = changesOfOthers(commits.slice(i, -1));
-          return at[0] && at[1] ? editsIn(at[0].content, editsOf(parseRemote(at[1]).entries), changes) : {};
-        });
-      })));
+      // Submitting the PR has taken the state file away.
+      var commits = read[0], own = commits.map(isOwn).indexOf(true), version = read[1].filter(Boolean)[0];
+      var lastState = version ? parseRemote(version) : null;
+      if (own === -1) return { edits: [], lastState: lastState };
+      var sha = commits[own].sha;
+      return Promise.all([readFileAt(sha), gh.getFileContent(api, token, path, sha, fetchImpl)]).then(function (at) {
+        var file = at[0], beside = at[1] && parseRemote(at[1]);
+        // A state file goes up before the file that is made of it, and another device's file can land between them.
+        var isAnothers = beside && beside.sha === unfiled;
+        return Promise.all([
+          file && lastState ? editsOfLast(lastState, file) : {},
+          // Without the oldest commit, which has made the file.
+          file && beside && !isAnothers ? editsIn(file.content, editsOf(beside.entries), changesOfOthers(commits.slice(own, -1))) : {},
+        ]);
+      }).then(function (edits) { return { edits: edits, lastState: lastState }; });
     });
   }
 
   // An older page put what was typed as a state file went out into the corrected file at once, and only the next state
   // file names it. The last one can also be there with no file behind it. So its edits count where the file has them
   // under their own index, and all of them where this browser has made the file of it, however others have changed them.
-  function editsOfLast(state, commit) {
-    return readFileAt(commit).then(function (file) {
-      var asPushed = sanitize || String, edits = editsOf(parseRemote(state).entries), texts = textsOf(file), found = {};
-      if (!texts) return found;
-      var isMadeHere = state.sha === meta.madeFrom && file.sha === meta.onBranch.sha;
-      Object.keys(edits).forEach(function (i) {
-        var isIn = isMadeHere ? !edits[i] || i in texts : i in texts && asPushed(texts[i]) === asPushed(edits[i]);
-        if (isIn) found[i] = edits[i];
-      });
-      return found;
+  function editsOfLast(state, file) {
+    var asPushed = sanitize || String, edits = editsOf(state.entries), texts = textsOf(file) || {}, found = {};
+    var isMadeHere = state.sha === meta.madeFrom && file.sha === meta.onBranch.sha;
+    Object.keys(edits).forEach(function (i) {
+      var isIn = isMadeHere ? !edits[i] || i in texts : i in texts && asPushed(texts[i]) === asPushed(edits[i]);
+      if (isIn) found[i] = edits[i];
     });
+    return found;
   }
 
   // An edit was made over the rows the page had read, and those lack what others had changed by then, on the branch or
