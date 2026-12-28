@@ -951,8 +951,9 @@ leaves the kept list up and says so: the next edit asks GitHub again, and a
 review opens off the branch, without a list.
 
 The edit sync commits the whole file, made anew at every push out of what the
-page has read and the edits. What others have changed in it is put in then
-(`besidesOurs` in `site/js/edit_sync.js`, `site/js/file_merge.js`):
+page has read and the edits: the very ones the state file of that push names, so
+that it tells what the file was made of. What others have changed in it is put
+in then (`besidesOurs` in `site/js/edit_sync.js`, `site/js/file_merge.js`):
 
 - the version the branch has from `main`, that of their merge base. A page left
   open over a merge has read an older one, and one opened beside an open PR may
@@ -974,16 +975,17 @@ made. One that somebody changed on the branch, or that stands there under
 another number, is looked for among those the page had sent (`editsSentTo`): the
 state file beside each corrected file names them, and that file has their words,
 or has them once what others had changed before, on the branch or on `main`, is
-taken out again. The last state file is read too, for it alone can name what was
-typed while the one before it was on its way. It can also be there with no
-corrected file behind it, so such an edit has to stand in the file under its own
-number, or this very browser has made the file of that state file: then all of
-them are in it. Kept, one would go out again with the next edit, over what it
-was changed to. One typed since the last sync is not looked for there: an
-earlier file may have held the same words. What is left waits in the browser
-until the next edit is made. One typed over a wording that has merged goes into
-the file as a change of that wording (`typedOver`), for it is what `main` has by
-now, whatever the page has read.
+taken out again. The last state file is read too: an older page put what was
+typed while a state file was on its way into the corrected file at once, and
+only the next one names it. It can also be there with no corrected file behind
+it, so such an edit has to stand in the file under its own number, or this very
+browser has made the file of that state file: then all of them are in it. Kept,
+one would go out again with the next edit, over what it was changed to. One
+typed since the last sync is not looked for there: an earlier file may have held
+the same words. What is left waits in the browser until the next edit is made.
+One typed over a wording that has merged goes into the file as a change of that
+wording (`typedOver`), for it is what `main` has by now, whatever the page has
+read.
 
 ### Burned videos in the preview
 

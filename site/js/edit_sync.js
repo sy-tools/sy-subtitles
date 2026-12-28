@@ -998,6 +998,9 @@ function createSyncEngine(opts) {
     var attempt = 0;
     var isFileAlone = false;
     var stateCommit = null;
+    // The corrected file is made together with the state file, of the same edits: what is typed as they go out waits
+    // for the next push. A PR can merge before that, and then only a state file tells what its file was made of.
+    var files = [], madeFrom = null;
 
     var prMayBeStale = false;
     function integrateRemote(remote) {
@@ -1077,10 +1080,6 @@ function createSyncEngine(opts) {
     // stays human-readable.
     function pushFiles() {
       if (disposed) return Promise.resolve();
-      var files = filesToSend();
-      var madeFrom = meta.sha;
-      // Edits typed since are in this file too, and may yet be taken back.
-      var isAhead = mergeSyncDocs(meta.doc, collect(), meta.doc).changedVsRemote;
       var chain = Promise.resolve();
       files.forEach(function (file) {
         chain = chain.then(function () {
@@ -1099,7 +1098,7 @@ function createSyncEngine(opts) {
               // Another tab may have asked again meanwhile, about a version that this one did not replace.
               meta.onBranch = Object.assign(stillKnown(known, res), { sha: (res && res.content && res.content.sha) || null });
               meta.fileCommit = (res && res.commit && res.commit.sha) || null;
-              meta.madeFrom = isAhead ? null : madeFrom;
+              meta.madeFrom = madeFrom;
               saveMeta();
             }, function (e) {
               if (!e || (e.status !== 409 && e.status !== 422) || tries === MAX_PUT_ATTEMPTS) throw e;
@@ -1128,6 +1127,7 @@ function createSyncEngine(opts) {
       attempt += 1;
       // Not what the push began with: a pull may have landed since and moved the base.
       var local = collect(), shaAtPut = meta.sha;
+      files = filesToSend();
       seqSent = editSeq;
       var revision = (meta.revision || 0) + 1;
       meta.unanswered = revision;
@@ -1143,6 +1143,7 @@ function createSyncEngine(opts) {
       }, fetchImpl).then(function (res) {
         meta.onBranch = stillKnown(meta.onBranch, res);
         stateCommit = (res && res.commit && res.commit.sha) || null;
+        madeFrom = (res && res.content && res.content.sha) || null;
         saveMeta();
         // GitHub does not refuse a write over a file that has been taken away: submitted since our base,
         // it may have held more than ours.
@@ -1150,7 +1151,7 @@ function createSyncEngine(opts) {
         // Unless a read has moved the base meanwhile: it may hold more than this push.
         if (meta.sha !== shaAtPut) return;
         delete meta.unanswered;
-        baseMoved(local, (res && res.content && res.content.sha) || null, revision, clientId);
+        baseMoved(local, madeFrom, revision, clientId);
         meta.revision = revision;
         saveMeta();
       }).catch(function (e) {
@@ -1203,6 +1204,7 @@ function createSyncEngine(opts) {
       var unchanged = (meta.sha !== null || isSubmitted()) && !meta.lacksSubmitted
         && JSON.stringify(collect()) === JSON.stringify(meta.doc || {});
       isFileAlone = unchanged && isFileDue();
+      if (isFileAlone) { files = filesToSend(); madeFrom = meta.sha; }
       var step = isFileAlone ? ensureDraft().then(pushFiles)
         : unchanged ? Promise.resolve()
         : ensureDraft().then(push).then(pushFiles);
@@ -1503,9 +1505,9 @@ function createSyncEngine(opts) {
     });
   }
 
-  // What was typed as a state file went out can be in the corrected file already, and only the next state file names it.
-  // That one can also be there with no file behind it. So its edits count where the file has them under their own
-  // index, and all of them where this browser has made the file of it, however others have changed them.
+  // An older page put what was typed as a state file went out into the corrected file at once, and only the next state
+  // file names it. The last one can also be there with no file behind it. So its edits count where the file has them
+  // under their own index, and all of them where this browser has made the file of it, however others have changed them.
   function editsOfLast(state, commit) {
     return readFileAt(commit).then(function (file) {
       var asPushed = sanitize || String, edits = editsOf(parseRemote(state).entries), texts = textsOf(file), found = {};

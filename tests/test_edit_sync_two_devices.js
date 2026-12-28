@@ -336,14 +336,14 @@ describe('two devices, one corrected file', () => {
     assert.deepStrictEqual([hub.files[STATE], hub.prs[0].draft], [undefined, false]);
   });
 
-  it('a correction taken back while its file was on the way leaves the file too', async () => {
+  it('a correction typed as another goes out, and taken back, is never in the file', async () => {
     const { hub, phone, send, arrive } = await both({ isFirstPush: true });
     hub.isHeld = (what) => what === 'phone putFile state answered';
     await send(phone, '1', 'p1');
     phone.type('1', 'p2');
     hub.isHeld = (what) => what === 'phone putFile file answered';
     await arrive();
-    assert.strictEqual(hub.file(), correctedFile({ 1: 'p2' }));
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'p1' }));
     phone.type('1', 'p1');
     hub.isHeld = () => false;
     await lookUntilNothingIsDue(hub, [phone]);
@@ -395,22 +395,21 @@ describe('two devices, one corrected file', () => {
     assert.deepStrictEqual([second.status(), second.timers.size], ['synced', 0]);
   });
 
-  it('a file of one tab that lands over that of another, with a correction taken back since, is sent anew', async () => {
+  it('what another tab has sent before the answer to a push is still due in the file, if that tab closes without it', async () => {
     const hub = github(), storage = memStorage();
     const first = device(hub, 'first tab', storage), second = device(hub, 'second tab', storage);
-    hub.isHeld = (what) => what === 'first tab putFile state answered';
+    hub.isHeld = (what) => ['first tab putFile state answered', 'second tab putFile file'].includes(what);
     first.type('1', 'x');
     first.engine.flush();
     await hub.deliverAllButTheHeld();
-    first.type('3', 'y');
-    hub.isHeld = (what) => what === 'first tab putFile file';
+    second.type('3', 'y');
+    second.engine.flush();
     await hub.deliverAllButTheHeld();
-    first.type('3', null);
-    await lookUntilNothingIsDue(hub, [second]);
-    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
+    await second.close();
     hub.isHeld = () => false;
-    await lookUntilNothingIsDue(hub, [first, second]);
-    assert.strictEqual(hub.file(), correctedFile({ 1: 'x' }));
+    await hub.deliverAllButTheHeld();
+    await lookUntilNothingIsDue(hub, [first]);
+    assert.strictEqual(hub.file(), correctedFile({ 1: 'x', 3: 'y' }));
   });
 
   it('a view that was left does not put back what it knew of the branch', async () => {

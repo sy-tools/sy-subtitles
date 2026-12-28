@@ -3808,15 +3808,9 @@ describe('engine: a push that stopped halfway', () => {
   });
 
   it('an edit made while the file is on its way is still due after it', async () => {
-    let made = null;
-    const buildFiles = () => {
-      localEdit(made.storage, 2, 'y');
-      made.engine.notifyEdit();
-      return wired.buildFiles();
-    };
-    made = makeEngine({}, null, Object.assign({}, wired, { buildFiles }));
-    localEdit(made.storage, 1, 'x');
-    made.engine.notifyEdit();
+    const made = makeEngine({}, null, wired);
+    type(made, 1, 'x');
+    atTheNext('putFile', made.gh, () => atTheNext('putFile', made.gh, () => type(made, 2, 'y')));
     await made.engine.flush();
     assert.strictEqual(made.engine.getInfo().dirty, true);
   });
@@ -3914,26 +3908,24 @@ describe('engine: a push that stopped halfway', () => {
     assert.deepStrictEqual([made.engine.getInfo().status, made.timers.delays()], ['synced', []]);
   });
 
+  it('what is typed as the state file goes up is in the corrected file no sooner than in the state file', async () => {
+    const made = makeEngine({}, null, { ...wired, buildFiles: () => [{ path: FILE, content: made.storage.getItem(RKEY) }] });
+    const files = [], { putFile } = made.gh;
+    made.gh.putFile = (api, token, opts) => { if (opts.path === FILE) files.push(JSON.parse(opts.content).edits); return putFile(api, token, opts); };
+    type(made, 1, 'x');
+    atTheNext('putFile', made.gh, () => type(made, 1, 'x and more'));
+    await made.engine.flush();
+    assert.deepStrictEqual([files, made.engine.isToSend()], [[{ 1: 'x' }], true]);
+    await made.engine.flush();
+    assert.deepStrictEqual([files, made.gh.puts.map((doc) => doc.entries[RKEY].edits)], [[{ 1: 'x' }, { 1: 'x and more' }], [{ 1: 'x' }, { 1: 'x and more' }]]);
+  });
+
   it('what is typed while a file is due goes up in its own state file first', async () => {
     const made = reopened();
     type(made, 2, 'y');
     await made.engine.flush();
     assert.deepStrictEqual(putsOf(made.gh), [STATE, FILE]);
     assert.deepStrictEqual(made.gh.puts[0].entries[RKEY].edits, { 1: 'x', 2: 'y' });
-  });
-
-  it('a correction of another tab that got in the file and was taken back is taken out of it', async () => {
-    const made = reopened(SENT);
-    const { engine, gh, storage, timers } = made;
-    type(made, 1, 'xy');
-    const asTyped = storage.getItem(RKEY);
-    atTheNext('putFile', gh, () => localEdit(storage, 2, 'y'));
-    await engine.flush();
-    storage.setItem(RKEY, asTyped);
-    await engine.pull();
-    timers.fire(15000);
-    await settle();
-    assert.deepStrictEqual(putsOf(gh), [STATE, FILE, FILE]);
   });
 
   it('what another tab has sent is not sent again', async () => {
