@@ -1414,12 +1414,21 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       });
     }
 
-    for (const [name, named] of [['', {}], [', though the state file beside it had named it', { 4: 'four' }]]) {
+    for (const [name, held, isNamed, known] of [
+      ['', { 4: 'four' }, false],
+      [', though the state file beside it had named it', { 4: 'four' }, true],
+      [', though this browser has made one of that state file', { 0: 'nought' }, true, { fileCommit: 'another', madeFrom: 'its state' }],
+      [', though this browser has made it, of another state file', { 0: 'nought' }, true, { fileCommit: 'own', madeFrom: 'another' }],
+      [', though this browser has made it of that state file: there is no such line in it', { 4: 'four' }, true, { fileCommit: 'own', madeFrom: 'its state' }],
+    ]) {
       it('stays, held back, where no file of the page had it' + name, async () => {
-        const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, { ...ENTRY.edits, ...named }]);
-        const { engine, storage } = makeEngine(over, synced(Object.assign({ 4: 'four' }, ENTRY.edits)), FACT);
+        const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED]);
+        over.commits.own[STATE] = { content: stateOf({ ...ENTRY.edits, ...(isNamed && held) }), sha: 'its state' };
+        const init = synced({ ...held, ...ENTRY.edits }), key = syncBaseKey(TALK);
+        init[key] = JSON.stringify({ ...JSON.parse(init[key]), ...known });
+        const { engine, storage } = makeEngine(over, init, FACT);
         await engine.attach();
-        assert.deepStrictEqual(edits(storage), { 4: 'four' });
+        assert.deepStrictEqual(edits(storage), held);
         assert.deepStrictEqual([engine.getInfo().status, base(storage).orphaned], ['pending', true]);
       });
     }
@@ -1491,6 +1500,21 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         const { engine, storage } = makeEngine(over, init, Object.assign({}, FACT, { editsKey: key, sanitize: sanitizeInvisible }));
         await engine.attach();
         assert.deepStrictEqual([storage.getItem(key), engine.getInfo().status], [null, 'idle']);
+      });
+    }
+
+    for (const [what, ...ofMain] of [
+      ['put a sentence behind it', 'Zero.\nOne. Added. Main.\nTwo.', 'Zero.\nOne. Main.\nTwo.'],
+      ['changed another sentence of its paragraph', 'Zero!\nOne! Added.\nTwo.', 'Zero!\nOne!\nTwo.'],
+      ['put a sentence behind it, and then another', 'Zero.\nOne. Added. Main. More.\nTwo.', 'Zero.\nOne. Main. More.\nTwo.', 'Zero.\nOne. Main.\nTwo.'],
+    ]) {
+      it('is let go where main had ' + what + ' since the page was opened', async () => {
+        const [sent, ...versions] = ofMain, held = { 1: 'One. Added.' };
+        const over = mergedAfter(sent, ['own', OWN, sent, held], ...versions.map((file, i) => ['main' + i, 'Another PR', file]));
+        over.commits.older = { [FILE]: 'Zero.\nOne.\nTwo.' };
+        const { engine, storage } = makeEngine(over, synced(held), FACT);
+        await engine.attach();
+        assert.deepStrictEqual([storage.getItem(RKEY), engine.getInfo().status], [null, 'idle']);
       });
     }
 
@@ -1722,11 +1746,12 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         const { putFile } = page.gh;
         page.gh.putFile = (api, token, opts) => { if (opts.path === FILE) page.sent = opts.content; return putFile(api, token, opts); };
         // So does the PR that has been opened since.
-        page.merge = (corrections, onMain) => {
+        page.merge = (corrections, onMain, isItsOwn) => {
           page.gh._deleteBranch();
+          const { fileCommit, madeFrom } = isItsOwn ? base(page.storage) : { fileCommit: 'own77' };
           over.prs = [{ ...PRS[0], number: 77, headSha: 'head77', mergeCommitSha: over.mergeBase = 'mergesha77' }];
-          over.listed.head77 = [{ sha: 'own77', message: OWN, parent: 'mergesha12' }];
-          over.commits.own77 = { [FILE]: corrected(corrections), [STATE]: stateOf(corrections) };
+          over.listed.head77 = [{ sha: fileCommit, message: OWN, parent: 'mergesha12' }, ...SQUASHED];
+          over.commits[fileCommit] = { [FILE]: isItsOwn ? page.sent : corrected(corrections), [STATE]: { content: stateOf(corrections), sha: madeFrom } };
           over.commits.mergesha77 = { [FILE]: onMain };
           over.listed.main = over.fileCommits = [{ sha: 'mergesha77', message: 'What the PR says', parent: 'mergesha12' }, ...SQUASHED];
         };
@@ -1763,6 +1788,14 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         await page.type(1, 'One. Added. Second.');
         page.merge({ 1: 'One. Added. Second.' }, 'Zero.\nOne. Added. Second. Repair.');
         assert.strictEqual(await page.type(1, 'One. Added. Second. Third.'), 'Zero.\nOne. Added. Second. Third. Repair.');
+      });
+
+      it('and has merged in its turn, whatever somebody had put behind the first', async () => {
+        const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
+        const all = await page.type(1, 'One. Added. More.');
+        page.merge({ 1: 'One. Added. More.' }, all, true);
+        assert.strictEqual(await page.type(0, 'Zero!'), all.replace('Zero.', 'Zero!'));
+        assert.deepStrictEqual(edits(page.storage), { 0: 'Zero!' });
       });
 
       it('and goes on doing so after the merge of a PR that it has not reached', async () => {

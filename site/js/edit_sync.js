@@ -821,9 +821,11 @@ function createSyncEngine(opts) {
     return Object.assign({}, known, { at: under && under.sha === known.at ? commit.sha : null });
   }
 
+  function isOwn(commit) { return commit.message === FILE_MESSAGE; }
+
   // From the newest commit to the oldest, as git lists them; the changes the other way round.
   function changesOfOthers(commits) {
-    return commits.filter(function (c) { return c.message !== FILE_MESSAGE; }).reverse().map(function (c) {
+    return commits.filter(function (c) { return !isOwn(c); }).reverse().map(function (c) {
       return { before: c.parent, after: c.sha };
     });
   }
@@ -1454,7 +1456,8 @@ function createSyncEngine(opts) {
   // a later round than these edits: its merged file says nothing of them, but
   // the last file sent to it does.
   // Files, and not this device's record of its pushes: a state file can be on
-  // the branch with no file behind it.
+  // the branch with no file behind it. The record only tells what a file that
+  // is there was made of.
   // A failed request rejects. It is not "nothing landed" — the caller must
   // neither clear on it nor forget the PR that finds the merge.
   function filesOfMerged(pr) {
@@ -1482,33 +1485,38 @@ function createSyncEngine(opts) {
 
   // The edits the state file names beside the last file the page has sent to this PR's branch, and beside each that
   // somebody else then changed, where they stand in that file: by then under whatever index, for others may have moved
-  // them. Or in the file without what others had changed in it before, which the page's rows do not have.
+  // them.
   function editsSentTo(pr) {
     return gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl).then(function (commits) {
-      var isOwn = commits.map(function (c) { return c.message === FILE_MESSAGE; }), oldest = isOwn.lastIndexOf(true);
       return Promise.all(commits.map(function (c, i) {
-        if (!isOwn[i] || isOwn[i - 1]) return {};
-        var undone = changesOfOthers(commits.slice(i, oldest)).reverse().map(function (change) {
-          return { before: change.after, after: change.before };
-        });
+        if (!isOwn(c) || (i && isOwn(commits[i - 1]))) return {};
         return Promise.all([readFileAt(c.sha), gh.getFileContent(api, token, path, c.sha, fetchImpl)]).then(function (read) {
           if (!read[0] || !read[1]) return {};
-          return withChanges(read[0].content, undone).then(function (made) {
-            return editsIn([read[0], { content: made }], editsOf(parseRemote(read[1]).entries));
-          });
+          var isMadeHere = c.sha === meta.fileCommit && read[1].sha === meta.madeFrom;
+          // But for the oldest, which has made the file.
+          var changes = changesOfOthers(commits.slice(i, -1));
+          return editsIn(read[0].content, editsOf(parseRemote(read[1]).entries), changes, isMadeHere);
         });
       }));
     });
   }
 
-  function editsIn(files, edits) {
-    var asPushed = sanitize || String, found = {};
-    var texts = [].concat.apply([], files.map(function (file) { return Object.values(textsOf(file) || {}); })).map(asPushed);
+  // An edit was made over the rows the page had read, and those lack what others had changed by then, on the branch or
+  // on main. So one that is not in the file as it was sent is looked for in it without their last change, and so on.
+  // A file that this browser has made of that very state file has all it names, however others have changed them.
+  function editsIn(content, edits, changes, isMadeHere) {
+    var asPushed = sanitize || String, found = {}, left = {};
+    var texts = textsOf({ content: content }) || {}, all = Object.values(texts).map(asPushed);
     Object.keys(edits).forEach(function (i) {
       // One that was emptied is in no file.
-      if (!edits[i] || texts.indexOf(asPushed(edits[i])) !== -1) found[i] = edits[i];
+      var isIn = !edits[i] || (isMadeHere && i in texts) || all.indexOf(asPushed(edits[i])) !== -1;
+      (isIn ? found : left)[i] = edits[i];
     });
-    return found;
+    var last = changes[changes.length - 1];
+    if (!last || !Object.keys(left).length) return Promise.resolve(found);
+    return withChanges(content, [{ before: last.after, after: last.before }]).then(function (made) {
+      return editsIn(made, left, changes.slice(0, -1));
+    }).then(function (more) { return Object.assign(found, more); });
   }
 
   // The page used to go by the merged file alone, so a browser may hold edits back that were decided on. The files
@@ -1671,7 +1679,7 @@ function createSyncEngine(opts) {
       // Another device wrote this state file. It may not have come to the corrected one, or ours,
       // made from the state file before, may have got in ahead of it.
       return gh.getFileCommits(api, token, filePath, branch, fetchImpl).then(function (commits) {
-        var last = commits.filter(function (c) { return c.message === FILE_MESSAGE; })[0];
+        var last = commits.filter(isOwn)[0];
         return last && last.sha !== meta.fileCommit ? gh.getFileContent(api, token, path, last.sha, fetchImpl) : null;
       }).then(function (besideIt) {
         if (!besideIt || besideIt.sha !== remote.sha) { meta.client = clientId; saveMeta(); }
