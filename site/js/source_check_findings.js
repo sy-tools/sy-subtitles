@@ -1,7 +1,8 @@
 // The findings mode of the review screen: a talk's EN source check report
 // (state/source-check/{talk_id}.json, written by tools/source_report.py
 // report_json) as a read-only list, each finding located by transcript line
-// and by video and time. Grouped as the Markdown report groups them.
+// and by video and time. Grouped as the Markdown report groups them, and
+// inside a group by video where the findings name more than one.
 
 var _scv = typeof module !== 'undefined' && module.exports
   ? require('./source_check_view')
@@ -66,8 +67,28 @@ function _byTranscriptLine(a, b) {
   return a.line - b.line;
 }
 
-function _rows(findings, keep, playable) {
-  return findings.filter(keep).map(function (f) { return _findingRow(f, playable); }).sort(_byTranscriptLine);
+function _namedVideo(f) {
+  return typeof f.video === 'string' && f.video ? f.video : null;
+}
+
+// The place of each video the findings name: the report's order, then any it
+// does not list. No prototype, so a video may be called anything.
+function _videoPlaces(report, findings) {
+  var places = Object.create(null), n = 0;
+  (Array.isArray(report.videos) ? report.videos : []).map(function (v) { return v && v.slug; })
+    .concat(findings.map(_namedVideo))
+    .forEach(function (slug) { if (typeof slug === 'string' && slug && !(slug in places)) places[slug] = n++; });
+  return places;
+}
+
+// A finding no video carries goes after every video's.
+function _byVideoThenLine(places) {
+  function place(row) { return row.video === null ? Infinity : places[row.video]; }
+  return function (a, b) { return place(a) - place(b) || _byTranscriptLine(a, b); };
+}
+
+function _rows(findings, keep, playable, order) {
+  return findings.filter(keep).map(function (f) { return _findingRow(f, playable); }).sort(order);
 }
 
 // The report's own inputs decide whether it is current, not the index's: the
@@ -84,11 +105,20 @@ function sourceFindingsView(report, tk, playable) {
   if (state === 'failed') return { status: 'failed', reasons: reasons, noSrt: noSrt };
   var findings = report.findings.filter(function (f) { return f && typeof f === 'object'; });
   function deciding(f) { return SOURCE_FINDING_DECIDING.indexOf(f.kind) !== -1; }
+  // A finding is listened to in its video, and each change of video loads
+  // another player: where the findings name more than one, a video's stand
+  // together. One video's list stays as it was, by transcript line alone.
+  var places = _videoPlaces(report, findings);
+  var byVideo = Object.keys(places).filter(function (slug) {
+    return findings.some(function (f) { return _namedVideo(f) === slug; });
+  }).length > 1;
+  var order = byVideo ? _byVideoThenLine(places) : _byTranscriptLine;
   return {
     status: state,
-    open: _rows(findings, function (f) { return f.accepted == null && deciding(f); }, playable),
-    declared: _rows(findings, function (f) { return f.accepted != null; }, playable),
-    wording: _rows(findings, function (f) { return f.accepted == null && !deciding(f); }, playable),
+    byVideo: byVideo,
+    open: _rows(findings, function (f) { return f.accepted == null && deciding(f); }, playable, order),
+    declared: _rows(findings, function (f) { return f.accepted != null; }, playable, order),
+    wording: _rows(findings, function (f) { return f.accepted == null && !deciding(f); }, playable, order),
     notes: reasons,
     noSrt: noSrt,
   };
@@ -307,6 +337,26 @@ function _listHtml(rows, o) {
   return '<ol class="src-findings__list">' + rows.map(function (r) { return _findingHtml(r, o); }).join('') + '</ol>';
 }
 
+// The name is the report's own, not words of the page: only the heading of
+// the findings no video carries has a key.
+function _videoHeadHtml(video, n, o) {
+  var cls = { class: 'src-findings__video' };
+  if (video === null) return o.t('src_findings.no_video_group', { n: n }).html('h4', cls);
+  return '<h4 class="src-findings__video">' + o.esc(video) + ' (' + n + ')</h4>';
+}
+
+// The rows come in the order of their videos (sourceFindingsView).
+function _listsHtml(rows, view, o) {
+  if (!view.byVideo) return _listHtml(rows, o);
+  var html = '', start = 0;
+  for (var i = 1; i <= rows.length; i++) {
+    if (i < rows.length && rows[i].video === rows[start].video) continue;
+    html += _videoHeadHtml(rows[start].video, i - start, o) + _listHtml(rows.slice(start, i), o);
+    start = i;
+  }
+  return html;
+}
+
 function _noteHtml(message) {
   return message.html('p', { class: 'src-findings__note' });
 }
@@ -326,17 +376,17 @@ function _bodyHtml(view, o) {
   }
   if (view.status === 'failed') return _noteHtml(t('src_findings.failed')) + _bulletsHtml(view.reasons, esc);
   var html = view.open.length
-    ? _noteHtml(t('src_findings.open', { n: view.open.length })) + _listHtml(view.open, o)
+    ? _noteHtml(t('src_findings.open', { n: view.open.length })) + _listsHtml(view.open, view, o)
     : _noteHtml(t('src_findings.clean'));
   if (view.notes.length) {
     html += t('src_findings.notes').html('h3', section) + _bulletsHtml(view.notes, esc);
   }
   if (view.declared.length) {
-    html += t('src_findings.declared', { n: view.declared.length }).html('h3', section) + _listHtml(view.declared, o);
+    html += t('src_findings.declared', { n: view.declared.length }).html('h3', section) + _listsHtml(view.declared, view, o);
   }
   if (view.wording.length) {
     html += '<details class="src-findings__wording">' + t('src_findings.wording', { n: view.wording.length }).html('summary')
-      + _listHtml(view.wording, o) + '</details>';
+      + _listsHtml(view.wording, view, o) + '</details>';
   }
   return html;
 }

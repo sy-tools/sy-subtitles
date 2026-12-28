@@ -307,6 +307,8 @@ a.src-check:hover { border-color: var(--fg4); }
 .src-findings__notes { color: var(--fg4); font-size: var(--text-base); margin: var(--space-2) 0; padding-left: var(--space-6); }
 .src-findings__section { color: var(--fg4); font-family: var(--f-sans); font-size: var(--text-md); font-weight: 600;
   text-transform: none; letter-spacing: normal; margin: var(--space-7) 0 var(--space-2); }
+.src-findings__video { color: var(--fg3); font-family: var(--f-sans); font-size: var(--text-base); font-weight: 600;
+  text-transform: none; letter-spacing: normal; margin: var(--space-5) 0 var(--space-2); overflow-wrap: anywhere; }
 .src-findings__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--bg5); }
 .src-findings__wording { margin-top: var(--space-7); }
 .src-findings__wording > summary { cursor: pointer; color: var(--fg4); font-size: var(--text-md); padding: var(--space-2) 0; }

@@ -126,6 +126,42 @@ describe('sourceFindingsView', () => {
       [['not_in_transcript', 9], ['not_in_video', 12], ['not_in_subtitles', 86], ['order', null]]);
   });
 
+  // A finding is listened to in its video, and every change of video makes the
+  // page load another player: one video's findings stand together.
+  it('puts the findings of one video together, videos in the talk\'s order, when they name more than one', () => {
+    const tk = talk();
+    const view = sourceFindingsView(report(tk, { findings: [
+      finding({ video: 'B', line: 5 }),
+      finding({ video: 'A', line: 40 }),
+      finding({ kind: 'not_in_transcript', video: null, at_ms: null, line: 1 }),
+      finding({ video: 'A', line: 12 }),
+      finding({ kind: 'wording', video: 'B', line: 3, text: 'x -> y' }),
+      finding({ kind: 'wording', video: 'A', line: 90, text: 'x -> y' }),
+    ] }), tk);
+    assert.strictEqual(view.byVideo, true);
+    assert.deepStrictEqual(view.open.map((r) => [r.video, r.line]), [['A', 12], ['A', 40], ['B', 5], [null, 1]]);
+    assert.deepStrictEqual(view.wording.map((r) => [r.video, r.line]), [['A', 90], ['B', 3]]);
+  });
+
+  it('leaves the findings of a single video in transcript order, the ones without a video among them', () => {
+    const tk = talk();
+    const view = sourceFindingsView(report(tk, { findings: [
+      finding({ video: 'A', line: 40 }),
+      finding({ kind: 'not_in_transcript', video: null, at_ms: null, line: 9 }),
+      finding({ video: 'A', line: 12 }),
+    ] }), tk);
+    assert.strictEqual(view.byVideo, false);
+    assert.deepStrictEqual(view.open.map((r) => r.line), [9, 12, 40]);
+  });
+
+  it('puts a video the report does not list after the ones it does', () => {
+    const tk = talk();
+    const view = sourceFindingsView(report(tk, { findings: [
+      finding({ video: 'Z', line: 1 }), finding({ video: 'B', line: 2 }),
+    ] }), tk);
+    assert.deepStrictEqual(view.open.map((r) => r.video), ['B', 'Z']);
+  });
+
   it('keeps wording and declared findings out of the list that decides the verdict', () => {
     const tk = talk();
     const view = sourceFindingsView(report(tk, { verdict: 'clean', findings: [
@@ -329,6 +365,41 @@ describe('renderSourceFindings', () => {
     assert.match(shown(html), /declared: end of side one/);
     assert.match(html, /<details class="src-findings__wording"><summary data-i18n="src_findings\.wording" data-i18n-args="[^"]*">Wording \(1\)[^<]*<\/summary>/);
     assert.ok(html.includes('itsel,f -&gt; itself,'));
+  });
+
+  it('heads each video\'s findings with its name and their number', () => {
+    const tk = talk();
+    const html = render(sourceFindingsView(report(tk, { findings: [
+      finding({ video: 'B', line: 5, text: 'in B' }),
+      finding({ video: 'A', line: 40, text: 'second in A' }),
+      finding({ video: 'A', line: 12, text: 'first in A' }),
+      finding({ kind: 'not_in_transcript', video: null, at_ms: null, line: 1, text: 'nowhere' }),
+      finding({ kind: 'wording', video: 'B', line: 3, text: 'x -> y' }),
+    ] }), tk));
+    const heads = [...html.matchAll(/<h4 [^>]*class="src-findings__video"[^>]*>(.*?)<\/h4>/g)].map((m) => shown(m[1]));
+    assert.deepStrictEqual(heads, ['A (2)', 'B (1)', 'Without a video (1)', 'B (1)']);
+    const order = ['>A (2)<', 'first in A', 'second in A', '>B (1)<', 'in B', 'Without a video (1)', 'nowhere', 'x -&gt; y']
+      .map((part) => html.indexOf(part));
+    assert.ok(order.every((at, i) => at !== -1 && (i === 0 || at > order[i - 1])), order.join(','));
+    assert.strictEqual(html.match(/<ol class="src-findings__list">/g).length, 4, 'a list under each heading');
+    assert.match(html, /<details class="src-findings__wording"><summary[^>]*>[^<]*<\/summary><h4 class="src-findings__video">B \(1\)<\/h4>/);
+  });
+
+  it('heads nothing when the findings name one video', () => {
+    const tk = talk();
+    const html = render(sourceFindingsView(report(tk, { findings: [
+      finding({ line: 12 }), finding({ kind: 'not_in_transcript', video: null, at_ms: null, line: 9 }),
+    ] }), tk));
+    assert.ok(!html.includes('src-findings__video'), html);
+    assert.strictEqual(html.match(/<ol class="src-findings__list">/g).length, 1);
+  });
+
+  it('escapes the name of a video in its heading', () => {
+    const tk = talk();
+    const html = render(sourceFindingsView(report(tk, { findings: [
+      finding({ video: 'A' }), finding({ video: '<b>B' }),
+    ] }), tk));
+    assert.ok(html.includes('<h4 class="src-findings__video">&lt;b&gt;B (1)</h4>'), html);
   });
 
   it('escapes every value that comes from the report', () => {

@@ -188,6 +188,25 @@ def test_findings_are_listed_by_transcript_line_with_a_link_to_the_report(server
     assert page.locator("#review-findings .src-findings__wording .src-finding").count() == 1
 
 
+def test_the_findings_of_each_video_stand_together_under_its_name(server, page):  # noqa: F811
+    _wire(page)
+    _open_findings(page, server)
+    heads = page.locator("#review-findings > .src-findings__video")
+    assert [h.strip() for h in heads.all_inner_texts()][:2] == ["Test-Video (1)", "Test-Video-2 (1)"]
+    assert heads.count() == 3, "and one for the finding no video carries"
+    lists = page.locator("#review-findings > .src-findings__list")
+    assert lists.nth(0).locator(".src-finding__quote").all_inner_texts() == ["A passage no video carries"]
+    assert lists.nth(1).locator(".src-finding__quote").all_inner_texts() == ["A passage the subtitles lack"]
+    assert lists.nth(2).locator(".src-finding__quote").all_inner_texts() == ["Speech with nowhere to point"]
+    # The heading belongs to the list under it, nearer than to the one above.
+    gaps = page.evaluate("""() => {
+        const head = document.querySelectorAll('#review-findings > .src-findings__video')[1].getBoundingClientRect();
+        const lists = document.querySelectorAll('#review-findings > .src-findings__list');
+        return [head.top - lists[0].getBoundingClientRect().bottom, lists[1].getBoundingClientRect().top - head.bottom];
+    }""")
+    assert gaps[0] > gaps[1] >= 0, gaps
+
+
 def test_a_click_moves_the_player_to_the_finding_on_its_video(server, page):  # noqa: F811
     _wire(page)
     _open_findings(page, server)
