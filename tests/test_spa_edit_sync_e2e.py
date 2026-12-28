@@ -1580,6 +1580,7 @@ def _correct_and_merge(browser, server):
     _open_review(pg, server)
     _edit_first_review_cell(pg, " Перша.")
     _wait_chip_synced(pg)
+    pg.evaluate("() => document.activeElement.blur()")
     merged = _merge(pg, calls, sync_opts, TRANSCRIPT_PATH, lambda sent: sent.replace("Перша.", "Перша. Ремонт."))
     return ctx, pg, calls, merged
 
@@ -1926,6 +1927,65 @@ def test_what_has_merged_comes_after_the_rows_that_are_still_read(server, browse
     release()
     pg.wait_for_selector("#review-status", state="hidden")
     expect(pg.locator(REVIEW_CELL).nth(1)).to_have_text("Ремонт")
+    ctx.close()
+
+
+def test_a_merge_that_a_view_left_since_has_learned_of_is_shown_as_it_is_opened_again(server, browser):
+    calls, sync_opts = [], {"get_mode": "404"}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Ще")
+    _wait_chip_synced(pg)
+    _merge(pg, calls, sync_opts, TRANSCRIPT_PATH, lambda sent: sent)
+    refused = []
+
+    def refuse_the_first(route):
+        if route.request.method != "PUT" or refused:
+            route.fallback()
+            return
+        refused.append(route)
+        gone = {"message": f"Branch {SYNC_BRANCH} not found"}
+        route.fulfill(status=404, content_type="application/json", body=json.dumps(gone))
+
+    pg.route(f"**/contents/{STATE_PATH}", refuse_the_first)
+    _type(pg, REVIEW_CELL, " Далі", nth=1)
+    pg.evaluate("(slug) => SPA.switchReviewMode('srt', slug)", VIDEO_SLUG)
+    expect(pg.locator(REVIEW_CELL).first).to_have_text(BLOCK0)
+    pg.wait_for_function("(key) => !JSON.parse(localStorage.getItem(key)).edits[0]", arg=REVIEW_KEY)
+
+    pg.evaluate("() => SPA.switchReviewMode('transcript')")
+    expect(pg.locator(REVIEW_CELL)).to_have_text([PARA0 + " Ще", "Другий абзац. Далі"])
+    assert refused
+    ctx.close()
+
+
+@pytest.mark.parametrize("goes_to", ["the subtitles", "the list"])
+def test_what_has_merged_is_shown_in_a_view_left_while_it_was_read_as_it_is_opened_again(server, browser, goes_to):
+    calls, sync_opts, warnings = [], {"get_mode": "404"}, []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _correct_the_first_and_merge(pg, server, calls, sync_opts, TRANSCRIPT_PATH)
+    pg.on("console", lambda m: warnings.append(m.text) if m.text.startswith("[SPA]") else None)
+    release = _hold_the_merged(pg, TRANSCRIPT_PATH)
+    if goes_to == "the subtitles":
+        pg.evaluate("(slug) => SPA.switchReviewMode('srt', slug)", VIDEO_SLUG)
+        expect(pg.locator(REVIEW_CELL).first).to_have_text(BLOCK0)
+    else:
+        pg.evaluate("() => { location.hash = '#/'; }")
+        pg.wait_for_selector("#view-index.active")
+    with pg.expect_response(f"**/raw.githubusercontent.com/**/{MERGED_COMMIT}/{TRANSCRIPT_PATH}*"):
+        release()
+    _wait_until_the_page_rests(pg)
+
+    lists = []
+    pg.on("request", lambda r: lists.append(r.url) if "/git/trees/" in r.url else None)
+    if goes_to == "the subtitles":
+        pg.evaluate("() => SPA.switchReviewMode('transcript')")
+    else:
+        pg.go_back()
+    expect(pg.locator(REVIEW_CELL)).to_have_text([PARA0 + " Ще", "Ремонт"])
+    _wait_until_the_page_rests(pg)
+    assert len(lists) <= 2, "GitHub is not asked over and over"
+    assert not warnings
     ctx.close()
 
 

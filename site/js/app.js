@@ -6300,6 +6300,8 @@ function submitIssueViaApi(issueTitle, issueBody) {
 var editSync = null;
 // By branch: the open view's engine, and those of views left before all they were given was sent.
 var editSyncs = {};
+// By branch: is there a merge that its view was left before? It is shown once that view has its rows again.
+var mergesToShow = {};
 var markerSync = null;
 
 // Stroke SVG icons (project rule: no emoji in UI controls).
@@ -6430,7 +6432,10 @@ function ensureEditSync() {
     sanitize: sanitizeInvisible,
     // One let go may still be waiting for an answer.
     onStatus: function(status, info) { if (engine === editSyncs[branch]) onSyncStatus(status, info); },
-    onRemoteApplied: function(keys, isMerged) { if (engine === editSync) onSyncRemoteApplied(isMerged); },
+    onRemoteApplied: function(keys, isMerged) {
+      if (engine === editSync) onSyncRemoteApplied(isMerged);
+      else if (isMerged) mergesToShow[branch] = true;
+    },
   });
   engine.talkId = talkId;
   engine.target = tgt.slug;
@@ -6473,6 +6478,7 @@ function keepRowsForSync() {
     var edits = rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : isSrt ? coerceEditMap(stored) : stored.edits || {};
     return { content: fileWith(ofRows || rows, edits), asRead: fileWith(ofRows || rows, sync.typedOver()), sha: sha };
   };
+  if (mergesToShow[sync.getInfo().branch]) showMerged();
 }
 
 // Would each correction kept here stand in this version of the file under the number it has now? The sync
@@ -6575,9 +6581,11 @@ function untilNotTyping() {
 // merge: it is read again where it stands, unless a correction made since would come to stand elsewhere.
 // Rows still on their way are from before the merge too, and would cover what is shown ahead of them.
 function showMerged() {
-  var load = reviewState.rowsLoad;
+  var load = reviewState.rowsLoad, branch = editSync.getInfo().branch;
+  function isLeft() { return !editSync || editSync.getInfo().branch !== branch; }
+  mergesToShow[branch] = false;
   return Promise.resolve(load).then(untilNotTyping).then(function() {
-    var sync = editSync, tgt = sync && activeSyncTarget(sync.talkId);
+    var sync = editSync, tgt = !isLeft() && activeSyncTarget(sync.talkId);
     if (!tgt || !sync.makeFile) return false;
     return loadManifest().then(function(m) {
       var talk = m.talks.find(function(tk) { return tk.id === sync.talkId; }), sha = talk && tgt.shaIn(talk);
@@ -6586,6 +6594,7 @@ function showMerged() {
         isReviewOpen() ? readReviewSource(talk, m) : null,
         readListed(tgt.filePath, sha, m)
       ]).then(function(texts) {
+        if (isLeft()) return false;
         if (load !== reviewState.rowsLoad || syncUserIsTyping()) return showMerged();
         if (!areEditsInPlace(sync, tgt, texts[1])) return false;
         useManifest(m);
@@ -6600,6 +6609,7 @@ function showMerged() {
   }).catch(function(e) {
     console.warn('[SPA] The merged text was not read:', e);
   }).then(function(isShown) {
+    mergesToShow[branch] = isLeft();
     if (!isShown) redrawEdits();
     return true;
   });
