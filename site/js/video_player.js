@@ -229,8 +229,13 @@ function createVimeoPlayer(iframe, source, env) {
   };
 }
 
+// What the page's YouTube players share: whether YouTube's default captions
+// have been taken off yet (see unloadCaptions).
+var YT_PAGE = {};
+
 function createYouTubePlayer(iframe, source, env) {
   var g = typeof window !== 'undefined' ? window : {};
+  var page = env.ytPage || YT_PAGE;
   var now = env.now || function () { return Date.now(); };
   var setIntervalFn = env.setInterval || function (fn, ms) { return setInterval(fn, ms); };
   var clearIntervalFn = env.clearInterval || function (id) { clearInterval(id); };
@@ -307,14 +312,17 @@ function createYouTubePlayer(iframe, source, env) {
   // them through pause and play. A stopped seek's start, paused at once,
   // loads no module: it does not settle the default, which YouTube would
   // otherwise turn on with the viewer's first play.
-  var captionsDefaulted = false;
+  // Once for the page, not for each player: YouTube stores the choice for
+  // every embed, so taking the default off again in a player made later (a
+  // finding on another video, the switch between preview and review) would
+  // take off what the viewer has turned on since.
   function dropCaptions() {
     try { yt.setOption('captions', 'track', {}); } catch (e) { /* no captions module */ }
     try { yt.unloadModule('captions'); } catch (e) { /* no captions module */ }
   }
   function unloadCaptions() {
-    if (captionsDefaulted) return;
-    captionsDefaulted = true;
+    if (page.captionsDefaulted) return;
+    page.captionsDefaulted = true;
     dropCaptions();
   }
 
@@ -343,8 +351,9 @@ function createYouTubePlayer(iframe, source, env) {
       if (state === YT_PLAYING) {
         // The seek's start, not the viewer's: back to stopped, unannounced
         // as play; what it leaves is a frame of the video, no longer the
-        // start. Even this much playback may load the captions module.
-        dropCaptions();
+        // start. Even this much playback may load the captions module:
+        // with the default settled, what it shows is the viewer's choice.
+        if (!page.captionsDefaulted) dropCaptions();
         yt.pauseVideo();
         endHold();
         emitter.emit('frame', { seconds: yt.getCurrentTime() });
@@ -464,7 +473,7 @@ function createYouTubePlayer(iframe, source, env) {
 }
 
 // env (tests): {Vimeo, loadVimeoApi, YT, loadYouTubeApi, fetch, now,
-// setInterval, clearInterval, setTimeout, clearTimeout}; the page's
+// setInterval, clearInterval, setTimeout, clearTimeout, ytPage}; the page's
 // globals otherwise. Throws for a source that has no player, and — as
 // `new Vimeo.Player` does — when the Vimeo SDK, already there, refuses. An
 // API that fails to load rejects ready() instead, marked noPlayer.

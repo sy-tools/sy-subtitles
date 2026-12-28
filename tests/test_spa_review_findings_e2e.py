@@ -201,6 +201,29 @@ def test_a_click_moves_the_player_to_the_finding_on_its_video(server, page):  # 
     _player_at(page, "Test-Video", 5)
 
 
+def _paused_at(pg, slug, seconds):
+    _player_at(pg, slug, seconds)
+    # The start a stopped seek makes is over once the player stands paused.
+    pg.wait_for_function("() => window._vimeoPlayer.getPlayerState() === 2", timeout=WAIT_MS)
+
+
+@pytest.mark.parametrize("page", ["youtube"], indirect=True)
+def test_captions_the_viewer_turned_on_stay_on_at_a_finding_on_another_video(server, page):  # noqa: F811
+    page.add_init_script("window.__ccDefaultOn = true")
+    _wire(page)
+    _open_findings(page, server)
+    page.click("#review-findings [data-seek-video='Test-Video'][data-seek-ms='61000']")
+    _paused_at(page, "Test-Video", 61)
+    page.evaluate("window._vimeoPlayer.play()")
+    page.wait_for_timeout(100)
+    assert page.evaluate("window._vimeoPlayer._captionsOn") is False
+    page.evaluate("window._vimeoPlayer._toggleCaptions(true)")
+    page.click("#review-findings [data-seek-video='Test-Video-2'][data-seek-ms='125000']")
+    _paused_at(page, "Test-Video-2", 125)
+    page.evaluate("window._vimeoPlayer.play()")
+    page.wait_for_function("() => window._vimeoPlayer._captionsOn === true", timeout=WAIT_MS)
+
+
 def test_no_dead_video_button_before_a_finding_picks_the_video(server, page):  # noqa: F811
     _wire(page)
     goto_spa(page, server, f"#/review/{TALK}")
