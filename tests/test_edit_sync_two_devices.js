@@ -207,8 +207,9 @@ function device(hub, name, shared = memStorage()) {
       isOffline: (e) => /fetch failed/.test(e.message),
       onRemoteApplied: () => { dev.view = dev.edits(); },
       filePath: FILE, editsKey: EDITS, parseFile: textsOf, mergeFile: mergedByHand,
-      buildFiles: () => (dev.engine === engine && dev.hasRows
-        ? [{ path: FILE, content: correctedFile({ ...textsOf(dev.read.content), ...dev.view }), asRead: dev.read.content, sha: dev.read.sha }] : []),
+      buildFiles: () => (dev.engine === engine && dev.hasRows ? [{ path: FILE, sha: dev.read.sha,
+        ...Object.fromEntries(Object.entries({ content: dev.view, asRead: engine.typedOver() })
+          .map(([of, edits]) => [of, correctedFile({ ...textsOf(dev.read.content), ...edits })])) }] : []),
     });
     dev.engine = engine;
     engine.attach();

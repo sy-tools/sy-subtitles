@@ -1537,6 +1537,52 @@ def test_a_correction_typed_after_the_merge_goes_into_the_merged_file(server, br
     ctx.close()
 
 
+def _correct_and_merge(browser, server):
+    """A sentence added here has merged, with one more that somebody has put behind it."""
+    calls, sync_opts = [], {"get_mode": "404"}
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    _open_review(pg, server)
+    _edit_first_review_cell(pg, " Перша.")
+    _wait_chip_synced(pg)
+    pg.evaluate("() => document.activeElement.blur()")
+    own = {path: _committed(calls, path)[-1] for path in (TRANSCRIPT_PATH, STATE_PATH)}
+    merged = own[TRANSCRIPT_PATH].replace("Перша.", "Перша. Ремонт.")
+    calls.clear()
+
+    sync_opts.update(_pr_merged_with({TRANSCRIPT_PATH: merged}))
+    sync_opts["pr_file_commits"] = [
+        {"sha": "repair", "parent": "own", "message": "By hand"},
+        {"sha": "own", "parent": "built", "message": f"sync: {TALK_ID} edits"},
+    ]
+    sync_opts["files_at_commit"]["own"] = own
+    return ctx, pg, calls, merged
+
+
+@pytest.mark.parametrize(
+    "is_heard_of", [False, True], ids=["before-the-page-hears-of-it", "in-the-row-that-has-the-caret"]
+)
+def test_a_sentence_that_has_merged_and_is_changed_again_is_there_once(server, browser, is_heard_of):
+    ctx, pg, calls, merged = _correct_and_merge(browser, server)
+    _type(pg, REVIEW_CELL, "" if is_heard_of else " Друга.")
+    pg.evaluate("() => editSync.pull(true)")
+    if is_heard_of:
+        assert _stored(pg, REVIEW_KEY) is None
+        pg.keyboard.type(" Друга.")
+    pg.evaluate("() => document.activeElement.blur()")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [merged.replace("Перша.", "Перша. Друга.")]
+    ctx.close()
+
+
+def test_a_row_drawn_anew_since_its_correction_has_merged_is_typed_over_as_it_is_by_then(server, browser):
+    ctx, pg, _, _ = _correct_and_merge(browser, server)
+    pg.evaluate("() => editSync.pull(true)")
+    pg.wait_for_function("() => !document.querySelector('.cell.uk.edited')", timeout=5000)
+    _type(pg, REVIEW_CELL, " Нова.")
+    assert pg.evaluate("() => editSync.typedOver()") == {}
+    ctx.close()
+
+
 # ---------------------------------------------------------------------------
 # 8c. A placeholder — an edit row opened and not typed into yet — is not a
 #     landed edit, on this device or on any other.

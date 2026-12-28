@@ -1709,6 +1709,126 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
       }
     });
 
+    describe('and that is typed over while the page has not heard of the merge', () => {
+      const ROWS = 'Zero.\nOne.', SQUASHED = [{ sha: 'mergesha12', parent: 'built', message: 'What the PR says' }];
+      const corrected = (edits, rows = ROWS) => rows.split('\n').map((text, i) => (i in edits ? edits[i] : text)).join('\n');
+
+      // `sent` went out last, `merged` is what the PR put on main.
+      function open(sent, merged, ...before) {
+        const { fileCommits, ...over } = mergedAfter(merged, ['fix', 'Repair', merged], ['own', OWN, corrected(sent), sent], ...before);
+        Object.assign(over, { mergeBase: 'mergesha12', listed: { head12: fileCommits, main: SQUASHED }, fileCommits: SQUASHED });
+        const page = makeEngine(over, synced(sent), { ...FACT, buildFiles: () => [{ path: FILE, sha: page.sha,
+          content: corrected(edits(page.storage), page.rows), asRead: corrected(page.engine.typedOver(), page.rows) }] });
+        const { putFile } = page.gh;
+        page.gh.putFile = (api, token, opts) => { if (opts.path === FILE) page.sent = opts.content; return putFile(api, token, opts); };
+        // So does the PR that has been opened since.
+        page.merge = (corrections, onMain) => {
+          page.gh._deleteBranch();
+          over.prs = [{ ...PRS[0], number: 77, headSha: 'head77', mergeCommitSha: over.mergeBase = 'mergesha77' }];
+          over.listed.head77 = [{ sha: 'own77', message: OWN, parent: 'mergesha12' }];
+          over.commits.own77 = { [FILE]: corrected(corrections), [STATE]: stateOf(corrections) };
+          over.commits.mergesha77 = { [FILE]: onMain };
+          over.listed.main = over.fileCommits = [{ sha: 'mergesha77', message: 'What the PR says', parent: 'mergesha12' }, ...SQUASHED];
+        };
+        page.type = async (i, text) => {
+          localEdit(page.storage, i, text);
+          page.engine.notifyEdit();
+          await page.engine.flush();
+          return page.sent;
+        };
+        return page;
+      }
+
+      for (const [what, sent, merged, typed, all] of [
+        ['a sentence that was added', 'One. Added.', 'One. Added.', 'One. Added at last.', 'One. Added at last.'],
+        ['one that somebody has put another behind', 'One. Added.', 'One. Added. Repair.', 'One. Added at last.', 'One. Added at last. Repair.'],
+        ['the same, by one more', 'One. Added.', 'One. Added. Repair.', 'One. Added. More.', 'One. Added. More. Repair.'],
+        ['the same, where the sentence before is corrected too', 'First. Added.', 'First. Added. Repair.', 'First. Added. More.', 'First. Added. More. Repair.'],
+        ['one that is taken away', 'One. Added.', 'One. Added. Repair.', 'One!', 'One! Repair.'],
+        ['one that was not let in', 'One. Added.', 'One. Repair.', 'One. Added. More.', 'One. Repair. More.'],
+      ]) {
+        it('goes into what has merged as a change of it: ' + what, async () => {
+          assert.strictEqual(await open({ 1: sent }, 'Zero.\n' + merged).type(1, typed), 'Zero.\n' + all);
+        });
+      }
+
+      it('and by the last wording that went out', async () => {
+        const page = open({ 1: 'One. Added. Sent.' }, 'Zero!\nOne. Added. Sent.',
+          ['fix1', 'Repair', 'Zero!\nOne. Added.'], ['own1', OWN, corrected({ 1: 'One. Added.' }), { 1: 'One. Added.' }]);
+        assert.strictEqual(await page.type(1, 'One. Added. Sent at last.'), 'Zero!\nOne. Added. Sent at last.');
+      });
+
+      it('and by the last one that has merged', async () => {
+        const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added.');
+        await page.type(1, 'One. Added. Second.');
+        page.merge({ 1: 'One. Added. Second.' }, 'Zero.\nOne. Added. Second. Repair.');
+        assert.strictEqual(await page.type(1, 'One. Added. Second. Third.'), 'Zero.\nOne. Added. Second. Third. Repair.');
+      });
+
+      it('and goes on doing so after the merge of a PR that it has not reached', async () => {
+        const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
+        await page.type(1, 'One. Added at last.');
+        page.merge({}, 'Zero.\nOne. Added. Repair.');
+        assert.strictEqual(await page.type(0, 'Zero!'), 'Zero!\nOne. Added at last. Repair.');
+      });
+
+      it('and nothing is kept for one where nothing has merged', () => {
+        const { engine, storage } = makeEngine({}, null, FACT);
+        localEdit(storage, 1, 'One. Added.');
+        engine.notifyEdit();
+        assert.strictEqual(storage.getItem(syncBaseKey(TALK)), null);
+      });
+
+      it('and so do the next ones, also in another tab', async () => {
+        const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
+        await page.type(1, 'One. Added at last.');
+        assert.strictEqual(await page.type(1, 'One. Added at last. More.'), 'Zero.\nOne. Added at last. More. Repair.');
+        assert.deepStrictEqual(makeEngine({}, null, { ...FACT, storage: page.storage }).engine.typedOver(), { 1: 'One. Added.' });
+      });
+
+      for (const [when, learn] of [
+        ['as another was sent', (page) => page.type(0, 'Zero!')],
+        ['as the page was looked at', (page) => page.engine.pull(true)],
+      ]) {
+        for (const repair of ['', ' Repair.']) {
+          it('also where it was let go of ' + when + ', and is still to be read on the page' + (repair && ': repaired'), async () => {
+            const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added.' + repair);
+            await learn(page);
+            assert.ok(!(1 in (JSON.parse(page.storage.getItem(RKEY)) || { edits: {} }).edits));
+            assert.strictEqual((await page.type(1, 'One. Added at last.')).split('\n')[1], 'One. Added at last.' + repair);
+            assert.strictEqual((await page.type(1, 'One. Added at last. More.')).split('\n')[1], 'One. Added at last. More.' + repair);
+          });
+
+          it('but not where the page has been drawn anew since it was let go of ' + when + (repair && ': repaired'), async () => {
+            const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added.' + repair);
+            await learn(page);
+            page.engine.notifyRedraw();
+            assert.strictEqual((await page.type(1, 'One. New.')).split('\n')[1], 'One. New. Added.' + repair);
+          });
+        }
+      }
+
+      it('and does so too once the page is opened anew', async () => {
+        const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
+        await page.type(1, 'One. Added at last.');
+        Object.assign(page, { rows: 'Zero.\nOne. Added. Repair.', sha: 'blob_mergesha12' });
+        assert.strictEqual(await page.type(0, 'Zero!'), 'Zero!\nOne. Added at last. Repair.');
+      });
+
+      for (const [who, takeBack] of [
+        ['here', (page) => { page.storage.removeItem(RKEY); page.engine.notifyEdit(); }],
+        ['on another device', (page) => { page.gh._stateFile = remoteDoc({}, 9, 'sha_of_another'); return page.engine.pull(true); }],
+      ]) {
+        it('and one taken back ' + who + ' begins anew from what the page shows', async () => {
+          const page = open({ 1: 'One. Added.' }, 'Zero.\nOne. Added. Repair.');
+          await page.type(1, 'One. Added at last.');
+          await takeBack(page);
+          assert.deepStrictEqual([page.storage.getItem(RKEY), 'typedOver' in base(page.storage)], [null, false]);
+          assert.strictEqual(await page.type(1, 'One. New.'), 'Zero.\nOne. New. Added. Repair.');
+        });
+      }
+    });
+
     it('is not taken back into a new PR by the next one', async () => {
       const over = mergedAfter(REPAIRED, ['fix', 'Repair', REPAIRED], ['own', OWN, ALL_LANDED, ENTRY.edits]);
       const { engine, gh, storage } = makeEngine(over, seeded(cachedPr), FACT);

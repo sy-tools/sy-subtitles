@@ -976,7 +976,10 @@ state file beside each corrected file names them, and that file has their words,
 or has them once what others had committed before is taken out again. Kept, it
 would go out again with the next edit, over what it was changed to. One typed
 since the last sync is not looked for there: an earlier file may have held the
-same words. What is left waits in the browser until the next edit is made.
+same words. What is left waits in the browser until the next edit is made. One
+typed over a wording that has merged goes into the file as a change of that
+wording (`typedOver`), for it is what `main` has by now, whatever the page has
+read.
 
 ### Burned videos in the preview
 

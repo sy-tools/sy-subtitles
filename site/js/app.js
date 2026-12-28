@@ -5820,6 +5820,7 @@ function renderReview() {
   updateRevertBtn();
   SyncPlayer.invalidateHighlight();
   refreshReviewMap();
+  if (editSync) editSync.notifyRedraw();
 }
 
 // An error left by the load before would read as the answer to this one.
@@ -6351,8 +6352,8 @@ function eachEditSync(act) {
 // The corrected file is made of the rows its view has read and of the edits this browser holds by
 // then. The rows stay with the engine, for the view may be left before that file has gone out.
 function keepRowsForSync() {
-  var tgt = editSync && activeSyncTarget(editSync.talkId);
-  if (!tgt || tgt.slug !== editSync.target) return;
+  var sync = editSync, tgt = sync && activeSyncTarget(sync.talkId);
+  if (!tgt || tgt.slug !== sync.target) return;
   var isSrt = tgt.fileKind === 'srt';
   var isReview = document.getElementById('view-review').classList.contains('active');
   var rows = !isSrt ? reviewState.rightParsed : isReview ? reviewState.ukBlocks : previewState.subtitles;
@@ -6362,10 +6363,10 @@ function keepRowsForSync() {
   var rowToBlock = reviewState.rowToBlock;
   var sha = tgt.shaIn(isReview ? reviewState.talk : previewState.talk);
   var fileWith = isSrt ? applyEditsToSrt : editedTranscript;
-  editSync.makeFile = function() {
+  sync.makeFile = function() {
     var stored = readJson(localStorage, rowsKey || tgt.editsKey) || {};
     var edits = rowsKey ? splitReviewRowEdits(stored.edits, rowToBlock).canonical : isSrt ? coerceEditMap(stored) : stored.edits || {};
-    return { content: fileWith(rows, edits), asRead: fileWith(rows, {}), sha: sha };
+    return { content: fileWith(rows, edits), asRead: fileWith(rows, sync.typedOver()), sha: sha };
   };
 }
 

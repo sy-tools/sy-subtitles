@@ -428,7 +428,11 @@ function createSyncEngine(opts) {
   var entryFilter = opts.entryFilter || null;
   var path = syncFilePath(talkId, target);
   function collect() { return collectSyncEntries(talkId, storage, entryFilter); }
-  function apply(entries) { return applySyncEntries(talkId, entries, storage, entryFilter); }
+  function apply(entries) {
+    var changedKeys = applySyncEntries(talkId, entries, storage, entryFilter);
+    keepTypedOver();
+    return changedKeys;
+  }
   function hasEdits() { return Object.keys(collect()).length > 0; }
 
   var DEBOUNCE_MS = 15000;   // push this long after the LAST edit
@@ -741,6 +745,7 @@ function createSyncEngine(opts) {
     // A real edit ends the wait an orphaned base imposes (markOrphanedIfBranchGone) —
     // in storage too, so that a page closed before the push still pushes it.
     if (meta.orphaned) { delete meta.orphaned; saveMeta(); }
+    keepTypedOver();
     dirty = true;
     editSeq += 1;
     armPush();
@@ -776,10 +781,9 @@ function createSyncEngine(opts) {
   // Reset to a pristine, un-synced base — a later edit lazily re-creates the
   // branch/PR from scratch. Reassigns the closure's meta so every reader sees it.
   function resetBase() {
-    var tombstone = meta.tombstone;
-    meta = { doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
-      prDraft: null, onBranch: {}, branch: branch };
-    if (tombstone) meta.tombstone = tombstone;
+    var kept = { tombstone: meta.tombstone, typedOver: meta.typedOver };
+    meta = Object.assign({ doc: {}, sha: null, revision: 0, prNumber: null, prUrl: null, nodeId: null,
+      prDraft: null, onBranch: {}, branch: branch }, kept);
     saveMeta();
   }
 
@@ -877,7 +881,7 @@ function createSyncEngine(opts) {
 
   function besidesOurs(file, known) {
     var ofMain = known.ofMain, byHand = known.byHand || [];
-    var isAsRead = !ofMain || !file.asRead || (!byHand.length && ofMain.sha === file.sha);
+    var isAsRead = !ofMain || !file.asRead || (!byHand.length && ofMain.sha === file.sha && !meta.typedOver);
     return Promise.resolve(isAsRead ? null : withoutEdits(known)).then(function (main) {
       return withChanges(onTopOfMain(file, main), byHand);
     });
@@ -1375,22 +1379,34 @@ function createSyncEngine(opts) {
   // `synced` are the edits as of the last sync. One typed since was in no file the page had sent, though its wording
   // may have been, as an earlier one or as the original: only the merged file tells of it.
   function dropDecided(files, synced) {
-    // The last state file of the PR, where it is newer than that. By now another tab may have the base of the next PR.
-    var last = files.lastState && files.prNumber === meta.prNumber && isNewer(files.lastState) ? files.lastState : null;
-    // A push of our own whose answer never came was the last sync all the same.
-    var before = editsOf(last && isOwnUnanswered(last) ? last.entries : synced);
-    var edits = editsOf(collect()), typedSince = {}, changedSince = {};
-    Object.keys(edits).forEach(function (i) {
-      if (edits[i] !== before[i]) typedSince[i] = null;
-      // Another device has reworded it or taken it back. That is the one to have it: from here it would go out as it was.
-      else if (last && edits[i] !== editsOf(last.entries)[i]) changedSince[i] = edits[i];
-    });
+    var edits = editsOf(collect()), before = editsOf(synced), typedSince = {}, wentOut = {};
+    Object.keys(edits).forEach(function (i) { if (edits[i] !== before[i]) typedSince[i] = null; });
     var sent = files.sent.map(function (texts) { return Object.assign({}, texts, typedSince); });
-    var left = withoutDecided([files.merged, changedSince].concat(sent));
+    var left = withoutDecided([files.merged].concat(sent));
+    Object.keys(edits).forEach(function (i) { if (!(i in editsOf(left))) stillShown[i] = edits[i]; });
+    files.sent.slice().reverse().forEach(function (texts) { Object.assign(wentOut, texts); });
     var changedKeys = apply(left);
+    keepTypedOver(wentOut);
     if (changedKeys.length) onRemoteApplied(changedKeys);
     return left;
   }
+
+  // An edit typed over one that has merged is a change of what main has by now, and not of what the page has read. So
+  // the wording it was typed over is kept beside it: that is what it and main have in common, whatever others have
+  // made of it there. One let go of can be typed over too, until the page has drawn its rows anew.
+  var stillShown = {};
+  function keepTypedOver(wentOut) {
+    var known = Object.assign({}, stillShown, meta.typedOver, wentOut), kept = {};
+    if (!Object.keys(known).length) return;
+    var edits = editsOf(collect());
+    Object.keys(known).forEach(function (i) { if (i in edits) kept[i] = known[i]; });
+    if (Object.keys(kept).length) meta.typedOver = kept; else delete meta.typedOver;
+    saveMeta();
+  }
+
+  function typedOver() { return meta.typedOver || {}; }
+
+  function notifyRedraw() { stillShown = {}; }
 
   // The PR this base was synced with, if it merged — null if it did not, or
   // if the cached number cannot be trusted to be that PR.
@@ -1726,6 +1742,8 @@ function createSyncEngine(opts) {
     destroy: destroy,
     getInfo: info,
     isToSend: isToSend,
+    typedOver: typedOver,
+    notifyRedraw: notifyRedraw,
   };
 }
 
