@@ -78,6 +78,18 @@
   {
    "kind": "wording",
    "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1691254,
+   "text": "when… and you -> when… you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
    "line": 42,
    "line_end": null,
    "at_ms": 1877004,
@@ -94,6 +106,54 @@
    "line_end": null,
    "at_ms": 2099962,
    "text": "Christ -> Socrates",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 2697837,
+   "text": "not. First. I -> not. I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2843962,
+   "text": "Mumbai. Mumbai -> Mumbai. many words Mumbai",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2852879,
+   "text": "is Mother, -> is the Mother,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 636566,
+   "text": "from the philosophy -> from philosophy",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -126,6 +186,18 @@
   {
    "kind": "wording",
    "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1864233,
+   "text": "when… and you -> when… you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
    "line": 42,
    "line_end": null,
    "at_ms": 2049983,
@@ -146,6 +218,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Pallas-Athena-Puja-The-Origins-and-Role-of-Greece",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 3025858,
+   "text": "is Mother, -> is the Mother,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -161,6 +245,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 3,
-  "wording": 8
+  "wording": 15
  }
 }

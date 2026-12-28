@@ -13,6 +13,18 @@
   {
    "kind": "wording",
    "video": "Morning-Musical-Program-Ganapatipule-India-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 1489886,
+   "text": "and a holy -> and holy",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Morning-Musical-Program-Ganapatipule-India-DP-RAW",
    "line": 10,
    "line_end": null,
    "at_ms": 1744557,
@@ -33,6 +45,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Morning-Musical-Program-Ganapatipule-India-DP-RAW",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 1870886,
+   "text": "holiness.There is -> There's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -46,6 +70,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 2
+  "wording": 4
  }
 }

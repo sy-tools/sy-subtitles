@@ -67,26 +67,47 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (19) — listed only, does not decide the verdict</summary>
+<summary>Wording (40) — listed only, does not decide the verdict</summary>
 
+- line 17 · `Diwali-Puja-Talk` at 11:42 · things. This -> things, you see. This
 - line 32 · `Diwali-Puja-Talk` at 25:39 · Sahaja Yogi: Yes, -> it gives you.
 - line 32 · `Diwali-Puja-Talk` at 25:41 · Shri Mataji: -> Yes.
 - line 32 · `Diwali-Puja-Talk` at 25:43 · pleasure -> power
+- line 32 · `Diwali-Puja-Talk` at 26:05 · power. I mean, power -> power. Power
+- line 32 · `Diwali-Puja-Talk` at 29:03 · gives balance -> gives a balance
+- line 32 · `Diwali-Puja-Talk` at 29:17 · guru. See -> guru. You see,
+- line 32 · `Diwali-Puja-Talk` at 29:22 · cleanse Shri Mataji: That’s -> cleanse. That’s
 - line 39 · `Diwali-Puja-Talk` at 35:45 · was -> has
 - line 40 · `Diwali-Puja-Talk` at 37:00 · the -> of
 - line 42 · `Diwali-Puja-Talk` at 40:17 · growing -> grown
+- line 43 · `Diwali-Puja-Talk` at 42:38 · concord, complete, -> concord, a complete,
+- line 43 · `Diwali-Puja-Talk` at 42:44 · man? You cannot, -> man? Cannot,
 - line 43 · `Diwali-Puja-Talk` at 42:58 · particular -> meticulous
+- line 45 · `Diwali-Puja-Talk` at 45:57 · king he lives. That -> king That
 - line 45 · `Diwali-Puja-Talk` at 46:03 · every thing -> everything
+- line 45 · `Diwali-Puja-Talk` at 46:32 · see, they -> see, here they
 - line 47 · `Diwali-Puja-Talk` at 47:59 · it -> he
+- line 47 · `Diwali-Puja-Talk` at 48:42 · years. Then -> years and then
 - line 47 · `Diwali-Puja-Talk` at 48:57 · new -> you
 - line 32 · `Gruha-Lakshmi-Puja` at 25:34 · pleasure -> power
+- line 32 · `Gruha-Lakshmi-Puja` at 28:54 · gives balance -> gives a balance
+- line 32 · `Gruha-Lakshmi-Puja` at 29:13 · cleanse Shri Mataji: That’s -> cleanse. That’s
 - line 39 · `Gruha-Lakshmi-Puja` at 35:36 · was -> has
 - line 40 · `Gruha-Lakshmi-Puja` at 36:51 · the -> of
+- line 42 · `Gruha-Lakshmi-Puja` at 39:29 · have the -> have got the
 - line 42 · `Gruha-Lakshmi-Puja` at 40:03 · results, -> result,
 - line 42 · `Gruha-Lakshmi-Puja` at 40:37 · that -> then
+- line 43 · `Gruha-Lakshmi-Puja` at 42:30 · concord, complete, -> concord, a complete,
+- line 43 · `Gruha-Lakshmi-Puja` at 42:32 · created. How -> created out of that. How
+- line 43 · `Gruha-Lakshmi-Puja` at 42:35 · man? You cannot, -> man? Cannot,
+- line 43 · `Gruha-Lakshmi-Puja` at 42:38 · things chaotic, -> things are chaotic,
 - line 43 · `Gruha-Lakshmi-Puja` at 42:49 · particular -> meticulous
+- line 44 · `Gruha-Lakshmi-Puja` at 45:25 · that all nonsense -> that nonsense
+- line 45 · `Gruha-Lakshmi-Puja` at 45:48 · king he lives. That -> king That
 - line 45 · `Gruha-Lakshmi-Puja` at 45:54 · every thing -> everything
+- line 45 · `Gruha-Lakshmi-Puja` at 46:23 · see, they -> see, here they
 - line 47 · `Gruha-Lakshmi-Puja` at 48:07 · has -> we have a
+- line 47 · `Gruha-Lakshmi-Puja` at 48:33 · years. Then -> years and then
 - line 47 · `Gruha-Lakshmi-Puja` at 48:48 · new -> you
 
 </details>

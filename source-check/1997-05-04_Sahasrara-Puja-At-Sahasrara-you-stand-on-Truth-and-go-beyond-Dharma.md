@@ -38,13 +38,18 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (10) — listed only, does not decide the verdict</summary>
+<summary>Wording (15) — listed only, does not decide the verdict</summary>
 
+- line 10 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 8:57 · dharma’, means -> dharma’. Dharma means
 - line 20 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 23:51 · There is -> There’s
+- line 23 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 30:21 · earthquake, in [which] many -> earthquake. Many
 - line 23 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 31:46 · You will -> You’ll
 - line 28 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 39:09 · that -> the
+- line 30 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 41:56 · So what -> So now what
+- line 32 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 44:21 · back.” I mean they -> back’. They
 - line 38 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 49:38 · I will -> I’ll
 - line 9 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 2:37 · round -> around
+- line 11 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 4:48 · Sahaja -> Sahaj
 - line 15 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 8:32 · Sahaja.” -> Sahaj”.
 - line 20 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 19:34 · There is -> There’s
 - line 23 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 27:29 · You will -> You’ll

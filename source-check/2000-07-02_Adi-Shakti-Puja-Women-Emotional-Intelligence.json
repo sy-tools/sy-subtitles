@@ -54,10 +54,34 @@
   {
    "kind": "wording",
    "video": "Adi-Shakti-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 617377,
+   "text": "earnest truth, the -> earnest, the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
    "line": 15,
    "line_end": null,
    "at_ms": 1271052,
    "text": "You see, the -> This is a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1271052,
+   "text": "point on -> point, I think on",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -89,6 +113,54 @@
   },
   {
    "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 2072268,
+   "text": "are not attached, -> are attached,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 330068,
+   "text": "earnest truth, the -> earnest, the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 983743,
+   "text": "You see, the -> This is a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 983743,
+   "text": "point on -> point, I think on",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
    "line": 18,
    "line_end": null,
@@ -110,6 +182,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Emotional-Intelligence",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1784959,
+   "text": "are not attached, -> are attached,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -125,6 +209,6 @@
   "not_in_transcript": 3,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 5
+  "wording": 12
  }
 }

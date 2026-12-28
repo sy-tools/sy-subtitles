@@ -39,6 +39,18 @@
   },
   {
    "kind": "wording",
+   "video": "Guru-Puja-Talk-Shraddha",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 2212408,
+   "text": "heart” and he -> heart\". He",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Guru-Puja-1st-Talk-after-Puja",
    "line": 33,
    "line_end": null,
@@ -64,10 +76,70 @@
   {
    "kind": "wording",
    "video": "Guru-Puja-1st-Talk-after-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 53058,
+   "text": "goes India -> goes to India",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-1st-Talk-after-Puja",
    "line": 34,
    "line_end": null,
    "at_ms": 81392,
    "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-1st-Talk-after-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 108546,
+   "text": "think that, “How -> think how",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-1st-Talk-after-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 125117,
+   "text": "is that they -> is, they",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-2nd-Talk-after-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 11188,
+   "text": "why today, I’m -> why I'm",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-2nd-Talk-after-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 11188,
+   "text": "sorry, I -> sorry today I",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -103,6 +175,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 4
+  "wording": 10
  }
 }

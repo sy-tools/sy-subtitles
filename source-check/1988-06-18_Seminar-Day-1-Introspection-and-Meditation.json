@@ -54,6 +54,18 @@
   {
    "kind": "wording",
    "video": "Meditation",
+   "line": 51,
+   "line_end": null,
+   "at_ms": 25780,
+   "text": "programmes. -> programs.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Meditation",
    "line": 53,
    "line_end": null,
    "at_ms": 41700,
@@ -90,6 +102,30 @@
   {
    "kind": "wording",
    "video": "Meditation",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 388140,
+   "text": "Now take -> Take",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Meditation",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 400580,
+   "text": "your right -> your now right",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Meditation",
    "line": 68,
    "line_end": null,
    "at_ms": 656140,
@@ -106,6 +142,18 @@
    "line_end": null,
    "at_ms": 720340,
    "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1309100,
+   "text": "saints, we -> saints, that we",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -197,6 +245,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 11
+  "wording": 15
  }
 }

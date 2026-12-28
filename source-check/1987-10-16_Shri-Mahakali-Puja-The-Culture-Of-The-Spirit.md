@@ -40,10 +40,12 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (4) — listed only, does not decide the verdict</summary>
+<summary>Wording (6) — listed only, does not decide the verdict</summary>
 
+- line 17 · `Mahakali-Puja` at 21:23 · see” I was -> see” … was
 - line 22 · `Mahakali-Puja` at 25:28 · you. -> him.
 - line 26 · `Mahakali-Puja` at 28:24 · nirguna, -> nirgun,
+- line 17 · `Mahakali-Puja-Talk-The-Culture-Of-The-Spirit` at 13:56 · see” I was -> see” … was
 - line 26 · `Mahakali-Puja-Talk-The-Culture-Of-The-Spirit` at 20:57 · nirguna, -> nirgun,
 - line 26 · `Mahakali-Puja-Talk-The-Culture-Of-The-Spirit` at 21:13 · It’s -> is
 

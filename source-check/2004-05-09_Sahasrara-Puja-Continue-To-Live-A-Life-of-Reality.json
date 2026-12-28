@@ -42,10 +42,34 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 778565,
+   "text": "truth is. -> truth.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
    "line": 20,
    "line_end": null,
    "at_ms": 889534,
    "text": "a -> an",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Continue-To-Live-A-Life-Of-Reality",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 341178,
+   "text": "doing to yourself, -> doing, yourself,",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -77,6 +101,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 4
+  "wording": 6
  }
 }

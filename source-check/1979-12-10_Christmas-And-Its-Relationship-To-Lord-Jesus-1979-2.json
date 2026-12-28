@@ -93,6 +93,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Incarnation-Of-Christ",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 3317132,
+   "text": "miraculously there. And -> miraculously. And",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -106,6 +118,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 5
+  "wording": 6
  }
 }

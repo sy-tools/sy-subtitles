@@ -246,10 +246,46 @@
   {
    "kind": "wording",
    "video": "Mahasahasrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2729809,
+   "text": "know, the only -> know; only",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
    "line": 40,
    "line_end": null,
    "at_ms": 2923729,
    "text": "say, -> see,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 3103209,
+   "text": "labour -> labor",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahasrara-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3208449,
+   "text": "is, is -> is what is",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -390,6 +426,18 @@
   {
    "kind": "wording",
    "video": "Mahasahastrara-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1274093,
+   "text": "for, the ashrams -> for, ashrams",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
    "line": 22,
    "line_end": null,
    "at_ms": 1379893,
@@ -462,10 +510,46 @@
   {
    "kind": "wording",
    "video": "Mahasahastrara-Puja",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2136573,
+   "text": "in English -> in the English",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 2490693,
+   "text": "know, the only -> know; only",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
    "line": 40,
    "line_end": null,
    "at_ms": 2684613,
    "text": "say, -> see,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahasahastrara-Puja",
+   "line": 42,
+   "line_end": null,
+   "at_ms": 2879573,
+   "text": "yogi. Whatever -> yogi. Any – whatever",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -485,6 +569,6 @@
   "not_in_transcript": 2,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 35
+  "wording": 42
  }
 }

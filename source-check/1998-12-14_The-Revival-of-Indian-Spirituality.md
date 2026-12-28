@@ -108,44 +108,72 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (38) — listed only, does not decide the verdict</summary>
+<summary>Wording (66) — listed only, does not decide the verdict</summary>
 
+- line 10 · `The-Revival-of-Indian-Spirituality` at 10:18 · call, devils -> call, the devils
 - line 10 · `The-Revival-of-Indian-Spirituality` at 10:35 · comes -> come
 - line 10 · `The-Revival-of-Indian-Spirituality` at 10:52 · bodies, the -> body,
+- line 10 · `The-Revival-of-Indian-Spirituality` at 11:12 · is also full -> is full
 - line 10 · `The-Revival-of-Indian-Spirituality` at 12:08 · I am -> I'm
 - line 10 · `The-Revival-of-Indian-Spirituality` at 12:49 · there is -> there's
 - line 10 · `The-Revival-of-Indian-Spirituality` at 13:23 · being -> beings
 - line 10 · `The-Revival-of-Indian-Spirituality` at 13:46 · the -> a
 - line 10 · `The-Revival-of-Indian-Spirituality` at 14:20 · to -> through
+- line 11 · `The-Revival-of-Indian-Spirituality` at 14:43 · one? Or we -> one? We
 - line 11 · `The-Revival-of-Indian-Spirituality` at 15:18 · Your -> the
 - line 11 · `The-Revival-of-Indian-Spirituality` at 15:18 · centre -> center
+- line 11 · `The-Revival-of-Indian-Spirituality` at 15:18 · down below. And -> down, and
+- line 11 · `The-Revival-of-Indian-Spirituality` at 15:41 · all the living -> all living
+- line 11 · `The-Revival-of-Indian-Spirituality` at 15:51 · it that the Mother -> it Mother
 - line 11 · `The-Revival-of-Indian-Spirituality` at 16:28 · ones -> once
 - line 11 · `The-Revival-of-Indian-Spirituality` at 16:38 · centre -> center
 - line 11 · `The-Revival-of-Indian-Spirituality` at 16:53 · judgement -> judgment,
 - line 11 · `The-Revival-of-Indian-Spirituality` at 17:07 · centers -> center
 - line 11 · `The-Revival-of-Indian-Spirituality` at 17:26 · centre -> center
+- line 11 · `The-Revival-of-Indian-Spirituality` at 17:26 · this centre. This -> this. This
 - line 11 · `The-Revival-of-Indian-Spirituality` at 17:35 · This is -> it's
+- line 11 · `The-Revival-of-Indian-Spirituality` at 18:52 · anger, with -> anger but with
 - line 11 · `The-Revival-of-Indian-Spirituality` at 18:58 · Ones this -> Once it
 - line 11 · `The-Revival-of-Indian-Spirituality` at 19:21 · may be -> maybe
 - line 11 · `The-Revival-of-Indian-Spirituality` at 19:40 · sutler -> subtler
 - line 11 · `The-Revival-of-Indian-Spirituality` at 19:54 · sutler -> subtler
+- line 11 · `The-Revival-of-Indian-Spirituality` at 20:18 · thing that comes -> thing comes
+- line 11 · `The-Revival-of-Indian-Spirituality` at 20:18 · is the naad, -> is naad,
 - line 11 · `The-Revival-of-Indian-Spirituality` at 20:22 · of. -> about
 - line 11 · `The-Revival-of-Indian-Spirituality` at 20:24 · ones -> once
+- line 11 · `The-Revival-of-Indian-Spirituality` at 20:40 · See the -> see how the
 - line 17 · `The-Revival-of-Indian-Spirituality` at 22:00 · sutler -> subtler
+- line 17 · `The-Revival-of-Indian-Spirituality` at 22:19 · know you -> know if you
+- line 17 · `The-Revival-of-Indian-Spirituality` at 22:23 · And dryness -> and the dryness
+- line 18 · `The-Revival-of-Indian-Spirituality` at 22:38 · for..huh?.. -> what?
+- line 19 · `The-Revival-of-Indian-Spirituality` at 22:38 · Shri Mataji: Yeah Fire. -> Fire.
 - line 19 · `The-Revival-of-Indian-Spirituality` at 22:54 · that’s -> does
+- line 19 · `The-Revival-of-Indian-Spirituality` at 23:07 · such person -> such a person
 - line 19 · `The-Revival-of-Indian-Spirituality` at 23:24 · was -> has
+- line 19 · `The-Revival-of-Indian-Spirituality` at 24:13 · finishes and you -> finishes. You
 - line 19 · `The-Revival-of-Indian-Spirituality` at 24:16 · you will -> you'll
 - line 19 · `The-Revival-of-Indian-Spirituality` at 24:24 · being -> beings
 - line 19 · `The-Revival-of-Indian-Spirituality` at 24:30 · a -> the
+- line 19 · `The-Revival-of-Indian-Spirituality` at 24:50 · get. -> get it.
+- line 20 · `The-Revival-of-Indian-Spirituality` at 25:10 · is vibrated -> is being vibrated
 - line 20 · `The-Revival-of-Indian-Spirituality` at 25:26 · sutler -> subtler
 - line 20 · `The-Revival-of-Indian-Spirituality` at 25:41 · about -> of
+- line 20 · `The-Revival-of-Indian-Spirituality` at 25:48 · itself. The God -> itself. God
+- line 20 · `The-Revival-of-Indian-Spirituality` at 26:01 · is Mecca. -> is in Mecca.
 - line 20 · `The-Revival-of-Indian-Spirituality` at 26:21 · transformations -> transformation
 - line 20 · `The-Revival-of-Indian-Spirituality` at 26:24 · subtle. -> such.
 - line 20 · `The-Revival-of-Indian-Spirituality` at 27:33 · cause -> because
 - line 21 · `The-Revival-of-Indian-Spirituality` at 28:12 · filled…they had -> have
+- line 21 · `The-Revival-of-Indian-Spirituality` at 28:12 · pay for the hall …for -> pay for
 - line 21 · `The-Revival-of-Indian-Spirituality` at 28:26 · alright -> all right
 - line 21 · `The-Revival-of-Indian-Spirituality` at 28:34 · you will -> you'll
+- line 21 · `The-Revival-of-Indian-Spirituality` at 29:31 · photograph and finished. -> photograph finished
 - line 22 · `The-Revival-of-Indian-Spirituality` at 29:49 · While -> but
+- line 22 · `The-Revival-of-Indian-Spirituality` at 30:03 · can, even, -> can become even
+- line 22 · `The-Revival-of-Indian-Spirituality` at 30:03 · even, can become demons. -> even demons.
+- line 22 · `The-Revival-of-Indian-Spirituality` at 30:05 · in democracy -> in a democracy
+- line 22 · `The-Revival-of-Indian-Spirituality` at 30:19 · Surprising that that -> Surprising that
+- line 22 · `The-Revival-of-Indian-Spirituality` at 30:29 · Mother. I said why. -> Mother. Why?
 - line 24 · `The-Revival-of-Indian-Spirituality` at 34:17 · big one overall. -> rigmarole.
 - line 30 · `The-Revival-of-Indian-Spirituality` at 36:40 · But -> So
 

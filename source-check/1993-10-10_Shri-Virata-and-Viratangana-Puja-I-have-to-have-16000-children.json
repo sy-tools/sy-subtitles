@@ -57,6 +57,18 @@
    "line": 8,
    "line_end": null,
    "at_ms": 73485,
+   "text": "is Shri -> is the Shri",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 73485,
    "text": "centre -> center",
    "witness": "srt+whisper",
    "accepted": null,
@@ -106,6 +118,42 @@
    "line_end": null,
    "at_ms": 1835125,
    "text": "alright, -> all right,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1885765,
+   "text": "doing puja, puja. -> doing puja.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Los-Angeles-USA-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 2373525,
+   "text": "arms, you see”. (Laughter) Then -> arms”. Then",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 26940,
+   "text": "is Shri -> is the Shri",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -174,6 +222,30 @@
   {
    "kind": "wording",
    "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1839220,
+   "text": "doing puja, puja. -> doing puja.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 2326980,
+   "text": "arms, you see”. (Laughter) Then -> arms”. Then",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW",
    "line": 34,
    "line_end": null,
    "at_ms": 2902700,
@@ -197,6 +269,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 3,
-  "wording": 11
+  "wording": 17
  }
 }

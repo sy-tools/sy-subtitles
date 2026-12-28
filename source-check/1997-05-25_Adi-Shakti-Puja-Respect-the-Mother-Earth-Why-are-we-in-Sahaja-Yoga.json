@@ -29,6 +29,30 @@
   },
   {
    "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 214126,
+   "text": "is, we -> is a, we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2107772,
+   "text": "but a love -> but love",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Adi-Shakti-Puja",
    "line": 7,
    "line_end": null,
@@ -42,10 +66,46 @@
   {
    "kind": "wording",
    "video": "Adi-Shakti-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 461349,
+   "text": "is, we -> is a, we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
    "line": 47,
    "line_end": null,
    "at_ms": 2344604,
    "text": "Y,ogi, -> Yogi,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2354995,
+   "text": "but a love -> but love",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 2370559,
+   "text": "But it doesn’t -> But doesn’t",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -65,6 +125,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 2
+  "wording": 7
  }
 }

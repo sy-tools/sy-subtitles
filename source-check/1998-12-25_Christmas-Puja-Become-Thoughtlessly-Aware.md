@@ -7,3 +7,10 @@
 - `transcript_en.txt`
 - `Christmas-Puja`: `source/en.srt` and whisper
 - `Christmas-Puja-Talk`: `source/en.srt` and whisper
+
+<details>
+<summary>Wording (1) — listed only, does not decide the verdict</summary>
+
+- line 6 · `Christmas-Puja` at 7:20 · English and -> English language and
+
+</details>

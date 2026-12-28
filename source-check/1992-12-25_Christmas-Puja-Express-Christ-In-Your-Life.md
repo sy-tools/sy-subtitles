@@ -9,96 +9,185 @@
 - `Christmas-Puja`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (90) — listed only, does not decide the verdict</summary>
+<summary>Wording (179) — listed only, does not decide the verdict</summary>
 
+- line 12 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 4:19 · I have -> I must have
 - line 12 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 4:19 · a lot -> lots
 - line 12 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 4:19 · regarding -> about
+- line 12 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 4:54 · for western -> for, the western
 - line 12 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 5:20 · That is -> that's
+- line 13 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 5:55 · who follow, follow -> who follow
 - line 13 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 6:18 · greater -> greatest
 - line 13 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 6:24 · shall -> shalt
+- line 13 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 6:59 · thing that they -> thing they
 - line 13 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:02 · and -> it's
+- line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:16 · name they -> name have they
+- line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:16 · they would have brought -> they brought
 - line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:34 · it is -> it's
+- line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:34 · mental that you -> mental, you
 - line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:34 · must be -> are
+- line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:37 · certificate that you -> certificate, you
+- line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 7:49 · Christ. So I -> Christ, I
 - line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 8:29 · alright -> all right
+- line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 8:41 · have kind -> have a kind
 - line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 8:54 · it is -> it's
 - line 14 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 8:54 · it is -> it's
 - line 15 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 9:27 · it is -> it's
 - line 15 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 9:27 · feeling -> smelling
+- line 15 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 9:30 · But you put -> but put
 - line 15 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 10:21 · ohhhh she is -> oh she's
+- line 17 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 12:03 · logos and he -> logos, he
 - line 17 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 12:05 · he Bramhanad, -> the Brahmanad,
 - line 17 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 12:31 · upwards, -> upward,
+- line 17 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 12:46 · show there. -> show you there,
+- line 17 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 13:04 · that the Hindus, -> that Hindus,
 - line 18 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 13:20 · alright -> all right
+- line 18 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 13:23 · important that we -> important we
 - line 18 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 13:58 · It is -> It's
+- line 20 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 15:14 · I had told -> I told
 - line 20 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 15:18 · profits -> profit
+- line 20 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 15:45 · will all go -> will go
+- line 20 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 16:07 · Ine -> One
+- line 21 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 16:42 · know that there -> know there
 - line 22 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 16:53 · attention -> thing
+- line 22 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 18:16 · Even King -> even the King
 - line 23 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 18:55 · Hindusthan, -> Hindustan
 - line 23 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 19:15 · are -> should be
 - line 23 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 20:13 · weakness -> weaknesses
 - line 24 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 20:17 · I -> I've
+- line 24 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 21:37 · right, is allowed. -> right, allowed,
+- line 24 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 21:37 · Bible, it is -> bible is
+- line 24 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 21:41 · marriage and you -> marriage you
+- line 25 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 21:59 · of life -> of Christ's life
+- line 25 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 21:59 · life of Christ is -> life is
 - line 26 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 22:37 · you will -> you'll
+- line 26 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 22:56 · cannot even conceive -> cannot conceive
 - line 27 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 23:41 · those -> these
+- line 27 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 24:26 · they dare drink -> they drink
+- line 28 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 26:11 · her just -> her as just
 - line 28 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 26:25 · thse -> these
 - line 29 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 27:14 · nonsenses -> nonsense
 - line 29 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 27:21 · feel -> fall
 - line 30 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 28:21 · there is -> there's
+- line 31 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 29:09 · not only -> not that only
+- line 31 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 29:14 · purity is -> purity also is
+- line 31 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 29:14 · is also expressed -> is expressed
 - line 31 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 29:37 · worshiping -> worshipping
 - line 31 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 29:41 · them, -> Him,
 - line 31 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 30:19 · they are -> they're
+- line 32 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 31:15 · can something -> can say something
+- line 32 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 31:15 · very, aaahhhh, outstandingly -> very, outstandingly
 - line 34 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 33:53 · a -> an
+- line 34 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 33:58 · now you people -> now people
 - line 35 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 34:02 · there is -> there's
 - line 35 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 34:24 · stop -> stops
 - line 35 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 35:23 · had -> has
+- line 36 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 35:46 · animals is in -> animals in
+- line 36 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 36:12 · he himself -> he was himself
+- line 36 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 36:12 · himself was a -> himself a
 - line 37 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 37:36 · it’ alright. -> it's all right,
+- line 37 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 37:41 · eyes, that’s -> eyes and that's
+- line 38 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 37:55 · me the wisdom -> me wisdom
 - line 38 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 38:27 · I am -> I'm
 - line 38 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 38:27 · dont -> don't
+- line 38 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 38:59 · see, it is -> see is
+- line 38 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 39:11 · or with Sahaja -> or Sahaja
 - line 38 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 39:16 · you will -> you'll
+- line 39 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 40:46 · even I -> even if I
+- line 40 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 41:35 · this is what -> this what
+- line 40 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 41:43 · he said -> he has said
 - line 42 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 42:45 · those -> these
 - line 42 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 43:09 · though -> through
 - line 42 · `Christmas-Puja-Talk-Express-Christ-In-Your-Life` at 43:47 · then there is -> there's
+- line 12 · `Christmas-Puja` at 10:43 · I have -> have
 - line 12 · `Christmas-Puja` at 10:43 · a lot -> lots
 - line 12 · `Christmas-Puja` at 10:43 · regarding -> about
+- line 12 · `Christmas-Puja` at 11:15 · for western -> for the western
 - line 12 · `Christmas-Puja` at 11:42 · That is -> that's
+- line 13 · `Christmas-Puja` at 12:19 · who follow, follow -> who follow
 - line 13 · `Christmas-Puja` at 12:42 · greater -> greatest
 - line 13 · `Christmas-Puja` at 12:46 · shall -> shalt
+- line 13 · `Christmas-Puja` at 13:16 · thing that they -> thing they
 - line 13 · `Christmas-Puja` at 13:24 · and -> it's
+- line 14 · `Christmas-Puja` at 13:38 · name they -> name have they
+- line 14 · `Christmas-Puja` at 13:38 · they would have brought -> they brought
 - line 14 · `Christmas-Puja` at 13:57 · it is -> it's
+- line 14 · `Christmas-Puja` at 13:57 · mental that you -> mental, you
 - line 14 · `Christmas-Puja` at 13:57 · must be -> are
+- line 14 · `Christmas-Puja` at 14:01 · certificate that you -> certificate, you
+- line 14 · `Christmas-Puja` at 14:10 · Christ. So I -> Christ, I
 - line 14 · `Christmas-Puja` at 14:29 · cannot -> can't
 - line 14 · `Christmas-Puja` at 14:51 · alright -> all right
+- line 14 · `Christmas-Puja` at 15:04 · have kind -> have a kind
 - line 14 · `Christmas-Puja` at 15:14 · may be. -> maybe,
 - line 14 · `Christmas-Puja` at 15:17 · it is -> it's
 - line 14 · `Christmas-Puja` at 15:17 · it is -> it's
 - line 15 · `Christmas-Puja` at 15:47 · it is -> it's
 - line 15 · `Christmas-Puja` at 15:47 · feeling -> smelling,
+- line 15 · `Christmas-Puja` at 15:53 · But you put -> but put
+- line 17 · `Christmas-Puja` at 18:24 · logos and he -> logos, he
 - line 17 · `Christmas-Puja` at 18:55 · upwards, -> upward
+- line 17 · `Christmas-Puja` at 19:10 · show there. -> show you there,
+- line 17 · `Christmas-Puja` at 19:29 · that the Hindus, -> that Hindus,
 - line 18 · `Christmas-Puja` at 19:42 · alright -> all right
+- line 18 · `Christmas-Puja` at 19:47 · important that we -> important we
 - line 18 · `Christmas-Puja` at 20:22 · It is -> It's
+- line 20 · `Christmas-Puja` at 21:37 · I had told -> I told
 - line 20 · `Christmas-Puja` at 21:42 · profits -> profit
+- line 20 · `Christmas-Puja` at 22:10 · will all go -> will go
 - line 20 · `Christmas-Puja` at 22:27 · Ine -> One
+- line 21 · `Christmas-Puja` at 23:05 · know that there -> know there
 - line 22 · `Christmas-Puja` at 23:16 · attention -> thing
+- line 22 · `Christmas-Puja` at 24:38 · Even King -> even the King
 - line 23 · `Christmas-Puja` at 25:21 · Hindusthan, -> Hindustan
 - line 23 · `Christmas-Puja` at 25:36 · are -> should be
 - line 23 · `Christmas-Puja` at 26:33 · weakness -> weaknesses
 - line 24 · `Christmas-Puja` at 26:39 · I -> I've
+- line 24 · `Christmas-Puja` at 27:56 · right, is allowed. -> right, allowed,
+- line 24 · `Christmas-Puja` at 28:02 · Bible, it is -> bible is
+- line 24 · `Christmas-Puja` at 28:05 · marriage and you -> marriage you
+- line 25 · `Christmas-Puja` at 28:22 · of life -> of Christ's life
+- line 25 · `Christmas-Puja` at 28:22 · life of Christ is -> life is
 - line 26 · `Christmas-Puja` at 29:02 · you will -> you'll
+- line 26 · `Christmas-Puja` at 29:19 · cannot even conceive -> cannot conceive
 - line 27 · `Christmas-Puja` at 30:05 · those -> these
+- line 27 · `Christmas-Puja` at 30:51 · they dare drink -> they drink
+- line 28 · `Christmas-Puja` at 32:33 · her just -> her as just
 - line 28 · `Christmas-Puja` at 32:51 · thse -> on these
 - line 29 · `Christmas-Puja` at 33:36 · nonsenses -> nonsense
 - line 29 · `Christmas-Puja` at 33:43 · feel -> fall
 - line 30 · `Christmas-Puja` at 34:46 · there is -> there's
+- line 31 · `Christmas-Puja` at 35:33 · not only -> not that only
+- line 31 · `Christmas-Puja` at 35:33 · purity is -> purity also is
+- line 31 · `Christmas-Puja` at 35:41 · is also expressed -> is expressed
 - line 31 · `Christmas-Puja` at 36:00 · worshiping -> worshipping
 - line 31 · `Christmas-Puja` at 36:43 · they are -> they're
+- line 32 · `Christmas-Puja` at 37:37 · can something -> can say something
+- line 32 · `Christmas-Puja` at 37:37 · very, aaahhhh, outstandingly -> very, outstandingly
 - line 32 · `Christmas-Puja` at 38:06 · Amongst -> Among
 - line 32 · `Christmas-Puja` at 38:39 · we -> you
 - line 34 · `Christmas-Puja` at 40:16 · a -> an
+- line 34 · `Christmas-Puja` at 40:22 · now you people -> now people
 - line 35 · `Christmas-Puja` at 40:25 · there is -> there's
 - line 35 · `Christmas-Puja` at 40:46 · stop -> stops
 - line 35 · `Christmas-Puja` at 40:51 · I am -> I'm
 - line 35 · `Christmas-Puja` at 41:46 · had -> has
+- line 36 · `Christmas-Puja` at 42:09 · animals is in -> animals in
+- line 36 · `Christmas-Puja` at 42:36 · he himself -> he was himself
+- line 36 · `Christmas-Puja` at 42:36 · himself was a -> himself a
 - line 37 · `Christmas-Puja` at 43:58 · it’ alright. -> it's all right,
+- line 37 · `Christmas-Puja` at 44:05 · eyes, that’s -> eyes and that's.
+- line 38 · `Christmas-Puja` at 44:19 · me the wisdom -> me wisdom
 - line 38 · `Christmas-Puja` at 44:50 · I am -> I'm
 - line 38 · `Christmas-Puja` at 44:53 · dont -> don't
+- line 38 · `Christmas-Puja` at 45:22 · see, it is -> see is
+- line 38 · `Christmas-Puja` at 45:35 · or with Sahaja -> or Sahaja
 - line 38 · `Christmas-Puja` at 45:41 · you will -> you'll
+- line 39 · `Christmas-Puja` at 47:01 · even I -> even if I
+- line 40 · `Christmas-Puja` at 47:59 · this is what -> this what
+- line 40 · `Christmas-Puja` at 48:06 · he said -> he has said
+- line 40 · `Christmas-Puja` at 48:12 · Now it is -> Now is
+- line 40 · `Christmas-Puja` at 48:12 · is possible -> is only possible
 - line 42 · `Christmas-Puja` at 49:09 · those -> these
 - line 42 · `Christmas-Puja` at 49:33 · though -> through
 

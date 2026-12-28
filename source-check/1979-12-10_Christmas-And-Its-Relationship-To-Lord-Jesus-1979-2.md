@@ -66,12 +66,13 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (5) — listed only, does not decide the verdict</summary>
+<summary>Wording (6) — listed only, does not decide the verdict</summary>
 
 - line 6 · `The-Incarnation-Of-Christ` at 0:49 · an’ -> and
 - line 10 · `The-Incarnation-Of-Christ` at 10:27 · pick -> make
 - line 11 · `The-Incarnation-Of-Christ` at 14:47 · some time -> sometime
 - line 11 · `The-Incarnation-Of-Christ` at 16:18 · thus, -> the…
 - line 24 · `The-Incarnation-Of-Christ` at 44:42 · LCD -> LSD
+- line 33 · `The-Incarnation-Of-Christ` at 55:17 · miraculously there. And -> miraculously. And
 
 </details>

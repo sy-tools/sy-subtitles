@@ -14,7 +14,44 @@
    "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 649654,
+   "text": "are hybrid. -> are hybrid. Hybrid.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1188573,
+   "text": "type. There -> type, an insulting. There",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1681823,
+   "text": "have acid -> have acid rains, acid",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/meta.yaml": "ec268e2aa1465f9602f16ec1aff844b0f8320699",
   "talks/1987-11-06_Shri-Ganesha-Puja-spread-love-all-over-and-remove-the-people-from-the-shackles/transcript_en.txt": "15668a786c75469b847b2862ca4dc53085fe4b77",
@@ -28,6 +65,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 3
  }
 }

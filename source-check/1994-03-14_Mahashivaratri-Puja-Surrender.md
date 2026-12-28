@@ -38,12 +38,18 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (5) — listed only, does not decide the verdict</summary>
+<summary>Wording (11) — listed only, does not decide the verdict</summary>
 
 - line 9 · `Sadashiva-Puja` at 10:19 · there is -> there’s
+- line 17 · `Sadashiva-Puja` at 18:00 · seeing the reality -> seeing reality
 - line 27 · `Sadashiva-Puja` at 24:52 · it’s -> is
+- line 29 · `Sadashiva-Puja` at 26:04 · see, er, something -> see, something
+- line 29 · `Sadashiva-Puja` at 26:17 · of, er, avoiding -> of, avoiding
 - line 9 · `Sadashiva-Puja-Talk` at 5:27 · there is -> there’s
+- line 17 · `Sadashiva-Puja-Talk` at 13:09 · seeing the reality -> seeing reality
 - line 27 · `Sadashiva-Puja-Talk` at 20:01 · it’s -> is
+- line 29 · `Sadashiva-Puja-Talk` at 21:12 · see, er, something -> see, something
+- line 29 · `Sadashiva-Puja-Talk` at 21:25 · of, er, avoiding -> of, avoiding
 - line 33 · `Sadashiva-Puja-Talk` at 26:52 · spot. -> sport.
 
 </details>

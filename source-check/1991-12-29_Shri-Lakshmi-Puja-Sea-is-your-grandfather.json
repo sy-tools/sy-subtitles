@@ -50,6 +50,54 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Lakshmi-Puja-Marathi-English-Alibag-India-DP",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1398159,
+   "text": "wind from, from -> wind from",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Lakshmi-Puja-Marathi-English-Alibag-India-DP",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1903314,
+   "text": "matter! (Laughter & applause) You -> matter! But you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1272853,
+   "text": "wind from, from -> wind from",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1778008,
+   "text": "matter! (Laughter & applause) You -> matter! But you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -65,6 +113,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 2,
-  "wording": 0
+  "wording": 4
  }
 }

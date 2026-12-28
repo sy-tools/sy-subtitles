@@ -229,19 +229,36 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (12) — listed only, does not decide the verdict</summary>
+<summary>Wording (29) — listed only, does not decide the verdict</summary>
 
 - line 11 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 6:28 · alright, -> all right,
+- line 12 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 7:06 · You -> We
+- line 16 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 9:50 · here. And I -> here. I
 - line 17 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 11:11 · alright. -> all right;
 - line 19 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 12:46 · centres -> centers
+- line 19 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 12:54 · something, a big -> something, big
 - line 24 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 16:00 · your -> a
 - line 25 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 18:08 · to go. -> it,
+- line 26 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 18:49 · accident. He met -> accident. Met
 - line 28 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 19:24 · I have -> I’ve
+- line 28 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 19:35 · all – epilepsy, -> all – say epilepsy,
+- line 31 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 21:18 · off, and they -> off, they
+- line 31 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 21:18 · much. The first -> much. First
 - line 31 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 21:47 · nobody’s -> nobody
+- line 35 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 23:41 · pins, like -> pins, you see, like
 - line 35 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 23:44 · “Alright, -> “All right,
+- line 37 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 25:14 · that, after -> that is. After
 - line 39 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 26:42 · Self-realised, -> self-realized,
 - line 43 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 27:48 · realised -> realized
+- line 46 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 30:29 · then the ocean -> then ocean
+- line 56 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 35:44 · plants, animals, -> plants, of animals,
+- line 61 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 38:55 · just now, up -> just up
 - line 71 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 42:51 · alright. -> all right.
+- line 75 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 43:53 · Alright? -> All right?
 - line 77 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 44:29 · Sahaj Yog, -> Sahaja Yoga,
+- line 77 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 44:36 · pub! -> pub! All right.
+- line 80 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 45:33 · buy you something -> buy something
+- line 111 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 51:25 · alright. -> all right.
+- line 132 · `Talk-to-Sahaja-Yogis-Sydney-Australia-DP-RAW` at 58:33 · Alright? -> All right?
 
 </details>

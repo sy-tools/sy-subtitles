@@ -54,10 +54,46 @@
   {
    "kind": "wording",
    "video": "Saraswati-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 562926,
+   "text": "of the industrial -> of industrial",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 580763,
+   "text": "have suffered. -> have.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
    "line": 17,
    "line_end": null,
    "at_ms": 644568,
    "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 694594,
+   "text": "brings His light -> brings light,",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -126,6 +162,18 @@
   {
    "kind": "wording",
    "video": "Saraswati-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1515389,
+   "text": "It is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
    "line": 48,
    "line_end": null,
    "at_ms": 1608157,
@@ -142,6 +190,18 @@
    "line_end": null,
    "at_ms": 1610745,
    "text": "vina -> veena",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1620484,
+   "text": "is Sahaja -> is a Sahaja",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -198,10 +258,58 @@
   {
    "kind": "wording",
    "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 295736,
+   "text": "of the industrial -> of industrial",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 313573,
+   "text": "have suffered. -> have.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
    "line": 17,
    "line_end": null,
    "at_ms": 377378,
    "text": "you -> we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 427404,
+   "text": "brings His light -> brings light,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 453833,
+   "text": "into that, those -> into those",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -270,6 +378,18 @@
   {
    "kind": "wording",
    "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 969776,
+   "text": "got’, that -> got it', that",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
    "line": 34,
    "line_end": null,
    "at_ms": 995240,
@@ -294,6 +414,18 @@
   {
    "kind": "wording",
    "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 1248199,
+   "text": "It is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
    "line": 48,
    "line_end": null,
    "at_ms": 1340967,
@@ -310,6 +442,18 @@
    "line_end": null,
    "at_ms": 1343555,
    "text": "vina -> veena",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja-Talk-Creativity",
+   "line": 48,
+   "line_end": null,
+   "at_ms": 1353294,
+   "text": "is Sahaja -> is a Sahaja",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -353,6 +497,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 26
+  "wording": 38
  }
 }

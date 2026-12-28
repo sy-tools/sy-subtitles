@@ -121,8 +121,9 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (1) — listed only, does not decide the verdict</summary>
+<summary>Wording (2) — listed only, does not decide the verdict</summary>
 
 - line 11 · `Birthday-Puja-and-Havan` at 11:51 · such esteem -> suggestive
+- line 11 · `Birthday-Puja-and-Havan` at 17:07 · of such tremendous -> of tremendous
 
 </details>

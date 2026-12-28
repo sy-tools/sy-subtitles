@@ -185,11 +185,71 @@
   },
   {
    "kind": "wording",
+   "video": "Kartikeya-Puja-Grosshartpenning",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 2038875,
+   "text": "kept them all -> kept all",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Grosshartpenning",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2342917,
+   "text": "if you, supposing, -> if, supposing,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Grosshartpenning",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2616542,
+   "text": "or the leader -> or leader",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Grosshartpenning",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 4100541,
+   "text": "other side. This side. -> other side.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
    "line": 8,
    "line_end": null,
    "at_ms": 390130,
    "text": "cannot -> can not",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 834100,
+   "text": "down below. Sometimes -> down. Sometimes",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -234,6 +294,18 @@
   {
    "kind": "wording",
    "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1259150,
+   "text": "her – these special -> her special",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
    "line": 18,
    "line_end": null,
    "at_ms": 1460170,
@@ -250,6 +322,42 @@
    "line_end": null,
    "at_ms": 1885220,
    "text": "special -> specially",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 2038210,
+   "text": "kept them all -> kept all",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2342220,
+   "text": "if you, supposing, -> if, supposing,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2616130,
+   "text": "or the leader -> or leader",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -293,6 +401,6 @@
   "not_in_transcript": 0,
   "order": 1,
   "not_in_subtitles": 3,
-  "wording": 12
+  "wording": 21
  }
 }

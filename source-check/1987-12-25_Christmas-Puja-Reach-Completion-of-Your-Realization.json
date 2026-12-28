@@ -14,7 +14,32 @@
    "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-Marathi-English",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 1136506,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 4103311,
+   "text": "It is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/meta.yaml": "6f3b325e7235ba2def1a6b0ca5ab24c97c6f423f",
   "talks/1987-12-25_Christmas-Puja-Reach-Completion-of-Your-Realization/transcript_en.txt": "363682c0abe2092f05374976aa24f839de6c022d",
@@ -28,6 +53,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 2
  }
 }

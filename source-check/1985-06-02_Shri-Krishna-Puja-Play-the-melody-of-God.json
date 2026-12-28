@@ -66,6 +66,18 @@
   {
    "kind": "wording",
    "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 758646,
+   "text": "right thing -> right side thing",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
    "line": 23,
    "line_end": null,
    "at_ms": 776726,
@@ -102,10 +114,46 @@
   {
    "kind": "wording",
    "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1500086,
+   "text": "example of how -> example how",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1749326,
+   "text": "this side [right side], she -> this side,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
    "line": 51,
    "line_end": null,
    "at_ms": 1947406,
    "text": "You’d -> you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 2047766,
+   "text": "diplomacy, there are simple -> diplomacy, simple",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -125,11 +173,35 @@
   },
   {
    "kind": "wording",
+   "video": "Krishna-Puja-Talk-Play-The-Melody-Of-God",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 2130606,
+   "text": "you all. -> You.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Krishna-Puja",
    "line": 13,
    "line_end": null,
    "at_ms": 246286,
    "text": "Lila. -> Leela.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 757686,
+   "text": "right thing -> right side thing",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -174,6 +246,30 @@
   {
    "kind": "wording",
    "video": "Krishna-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1499126,
+   "text": "example of how -> example how",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1748366,
+   "text": "this side [right side], she -> this side,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja",
    "line": 54,
    "line_end": null,
    "at_ms": 2052246,
@@ -197,6 +293,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 13
+  "wording": 21
  }
 }

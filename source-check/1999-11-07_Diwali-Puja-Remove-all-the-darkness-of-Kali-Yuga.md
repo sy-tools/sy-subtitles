@@ -49,14 +49,36 @@ Ways out:
 > written again at lines 108-115: It is a subject, which is very difficult to handle I think, because of – [Shri Mataji laughs] I should say that to talk about this subject is much easier than to…
 
 <details>
-<summary>Wording (9) — listed only, does not decide the verdict</summary>
+<summary>Wording (31) — listed only, does not decide the verdict</summary>
 
+- line 74 · `Diwali-Puja` at 35:11 · very subtle to understand. -> very
+- line 75 · `Diwali-Puja` at 35:19 · You think you are -> are
+- line 79 · `Diwali-Puja` at 37:48 · quite illusive will disappear. -> quite
+- line 80 · `Diwali-Puja` at 37:54 · It all works out -> out
+- line 81 · `Diwali-Puja` at 39:39 · they start working together. -> they
+- line 83 · `Diwali-Puja` at 40:26 · Our whole attitude towards -> towards
+- line 87 · `Diwali-Puja` at 42:58 · all. -> all. Now people think:
+- line 91 · `Diwali-Puja` at 43:51 · right direction or not. -> right
+- line 93 · `Diwali-Puja` at 44:04 · Whatever decision has to -> to
+- line 102 · `Diwali-Puja` at 47:43 · I would say that -> that
 - line 119 · `Diwali-Puja` at 36:47 · 2 -> two
 - line 119 · `Diwali-Puja` at 37:00 · I’m -> I am
+- line 119 · `Diwali-Puja` at 37:36 · business with Self Realization. -> business
+- line 120 · `Diwali-Puja` at 37:45 · If you understand this -> this
 - line 125 · `Diwali-Puja` at 43:55 · do this, -> decide.
 - line 128 · `Diwali-Puja` at 46:32 · all -> whole
+- line 74 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 35:11 · very subtle to understand. -> very
+- line 76 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 36:36 · business with Sahaja Yoga. -> business
+- line 79 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 37:32 · In Sahaja Yoga there -> there
+- line 79 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 37:48 · quite illusive will disappear. -> quite
+- line 80 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 37:54 · It all works out -> out
+- line 81 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 39:39 · they start working together. -> they
+- line 83 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 40:26 · Our whole attitude towards -> towards
+- line 91 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 43:51 · right direction or not. -> right
+- line 93 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 44:04 · Whatever decision has to -> to
 - line 119 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 36:47 · 2 -> two
 - line 119 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 37:00 · I’m -> I am
+- line 119 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 37:36 · business with Self Realization. -> business
 - line 125 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 43:55 · do this, -> decide.
 - line 128 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 46:32 · all -> whole
 - line 129 · `Diwali-Puja-Talk-Remove-all-the-darkness-of-Kali-Yuga` at 48:34 · are -> have

@@ -167,6 +167,18 @@
   {
    "kind": "wording",
    "video": "Durga-Puja-P1",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2626580,
+   "text": "for it. Only -> for. Only",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-P1",
    "line": 70,
    "line_end": null,
    "at_ms": 4175870,
@@ -195,6 +207,18 @@
    "line_end": null,
    "at_ms": 6745330,
    "text": "you -> it",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-P1",
+   "line": 154,
+   "line_end": null,
+   "at_ms": 7374790,
+   "text": "Shri Mataji: It should -> should",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -263,6 +287,18 @@
   {
    "kind": "wording",
    "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1626082,
+   "text": "for it. Only -> for. Only",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey",
    "line": 70,
    "line_end": null,
    "at_ms": 3175374,
@@ -288,6 +324,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 9
+  "wording": 12
  }
 }

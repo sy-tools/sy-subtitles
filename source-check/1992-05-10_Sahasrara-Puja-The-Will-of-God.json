@@ -47,6 +47,18 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja-Cabella-NITL-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1513815,
+   "text": "is a a -> is a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-NITL-RAW",
    "line": 33,
    "line_end": null,
    "at_ms": 1735200,
@@ -123,6 +135,18 @@
    "line_end": null,
    "at_ms": 969678,
    "text": "Sahasrara -> Sahastrara",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1244888,
+   "text": "by strong -> by a strong",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -251,10 +275,34 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1078088,
+   "text": "by strong -> by a strong",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
    "line": 25,
    "line_end": null,
    "at_ms": 1188015,
    "text": "that -> That’s",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1499651,
+   "text": "is a a -> is a",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -324,6 +372,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 24
+  "wording": 28
  }
 }

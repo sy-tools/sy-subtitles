@@ -38,9 +38,14 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (2) — listed only, does not decide the verdict</summary>
+<summary>Wording (7) — listed only, does not decide the verdict</summary>
 
+- line 9 · `Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth` at 3:34 · is, we -> is a, we
+- line 47 · `Adi-Shakti-Puja-Talk-Respect-the-Mother-Earth` at 35:07 · but a love -> but love
 - line 7 · `Adi-Shakti-Puja` at 5:58 · when -> where
+- line 9 · `Adi-Shakti-Puja` at 7:41 · is, we -> is a, we
 - line 47 · `Adi-Shakti-Puja` at 39:04 · Y,ogi, -> Yogi,
+- line 47 · `Adi-Shakti-Puja` at 39:14 · but a love -> but love
+- line 47 · `Adi-Shakti-Puja` at 39:30 · But it doesn’t -> But doesn’t
 
 </details>

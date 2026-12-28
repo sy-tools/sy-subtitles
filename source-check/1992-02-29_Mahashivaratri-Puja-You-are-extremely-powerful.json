@@ -30,10 +30,46 @@
   {
    "kind": "wording",
    "video": "Maha-Shiva-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1150527,
+   "text": "that’s it. Nobody -> that's... Nobody",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 2891358,
+   "text": "showing it. But -> showing, but",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja",
    "line": 20,
    "line_end": null,
    "at_ms": 2920100,
    "text": "close -> closed",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 3756466,
+   "text": "anything, who is Nishkriya, a -> anything, a",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -46,6 +82,30 @@
    "line_end": null,
    "at_ms": 1801116,
    "text": "fulfilment -> fulfillment",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 2087671,
+   "text": "now? It’s better -> now? Better",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 2701090,
+   "text": "showing it. But -> showing, but",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -77,6 +137,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 3
+  "wording": 8
  }
 }

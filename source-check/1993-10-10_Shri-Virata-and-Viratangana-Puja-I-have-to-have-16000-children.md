@@ -80,18 +80,24 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (11) — listed only, does not decide the verdict</summary>
+<summary>Wording (17) — listed only, does not decide the verdict</summary>
 
+- line 8 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 1:13 · is Shri -> is the Shri
 - line 8 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 1:13 · centre -> center
 - line 8 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 1:43 · centre -> center
 - line 8 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 1:48 · centre -> center
 - line 19 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 29:41 · She -> “You
 - line 20 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 30:35 · alright, -> all right,
+- line 21 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 31:25 · doing puja, puja. -> doing puja.
+- line 25 · `Viratagana-Puja-Los-Angeles-USA-DP-RAW` at 39:33 · arms, you see”. (Laughter) Then -> arms”. Then
+- line 8 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 0:26 · is Shri -> is the Shri
 - line 8 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 0:26 · centre -> center
 - line 8 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 0:56 · centre -> center
 - line 8 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 1:02 · centre -> center
 - line 13 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 14:15 · blessings -> blessing
 - line 19 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 28:54 · She -> “You
+- line 21 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 30:39 · doing puja, puja. -> doing puja.
+- line 25 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 38:46 · arms, you see”. (Laughter) Then -> arms”. Then
 - line 34 · `Viratagana-Puja-Talk-Los-Angeles-USA-DP-RAW` at 48:22 · have -> are
 
 </details>

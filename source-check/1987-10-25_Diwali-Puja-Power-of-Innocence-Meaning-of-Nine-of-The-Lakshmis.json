@@ -26,6 +26,42 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 369169,
+   "text": "side, a foolish -> side – foolish",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 1023950,
+   "text": "down, nicely. -> down, you know, nicely.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 1140639,
+   "text": "side, a foolish -> side – foolish",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -41,6 +77,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 0
+  "wording": 3
  }
 }

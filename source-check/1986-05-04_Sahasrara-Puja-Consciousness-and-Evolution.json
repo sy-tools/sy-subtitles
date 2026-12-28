@@ -114,6 +114,42 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 3584538,
+   "text": "with it or -> with or",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 3676083,
+   "text": "them. No, no. -> them.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 36,
+   "line_end": null,
+   "at_ms": 3719283,
+   "text": "Because the watch -> Because watch",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
    "line": 36,
    "line_end": null,
    "at_ms": 3734243,
@@ -134,6 +170,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Consciousness-And-Evolution",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 3261482,
+   "text": "with it or -> with or",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Consciousness-And-Evolution",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 3353027,
+   "text": "them. No, no. -> them.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -149,6 +209,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 4,
-  "wording": 3
+  "wording": 8
  }
 }

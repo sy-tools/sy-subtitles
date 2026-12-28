@@ -235,26 +235,46 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (22) — listed only, does not decide the verdict</summary>
+<summary>Wording (42) — listed only, does not decide the verdict</summary>
 
+- line 6 · `Talk-London-UK-DP-Opt-HD` at 0:17 · Christ, you see, they -> Christ they
+- line 6 · `Talk-London-UK-DP-Opt-HD` at 0:36 · way, just -> way. You just
+- line 7 · `Talk-London-UK-DP-Opt-HD` at 0:52 · take, you see, the -> take the
 - line 11 · `Talk-London-UK-DP-Opt-HD` at 2:16 · all right. -> alright,
+- line 11 · `Talk-London-UK-DP-Opt-HD` at 2:51 · parasites on the society. If -> parasites. If
 - line 12 · `Talk-London-UK-DP-Opt-HD` at 2:59 · classes -> class
+- line 17 · `Talk-London-UK-DP-Opt-HD` at 4:55 · understand, you know, that -> understand that
+- line 26 · `Talk-London-UK-DP-Opt-HD` at 6:07 · Here it is -> Here is,
+- line 38 · `Talk-London-UK-DP-Opt-HD` at 12:03 · come, you see, then -> come, then
 - line 39 · `Talk-London-UK-DP-Opt-HD` at 12:25 · They are -> They're
 - line 40 · `Talk-London-UK-DP-Opt-HD` at 12:34 · are -> were
+- line 46 · `Talk-London-UK-DP-Opt-HD` at 13:51 · about Mataji. -> about
 - line 61 · `Talk-London-UK-DP-Opt-HD` at 15:52 · I -> I'll
 - line 64 · `Talk-London-UK-DP-Opt-HD` at 17:32 · I am -> I'm
 - line 66 · `Talk-London-UK-DP-Opt-HD` at 17:56 · I am -> I'm
 - line 66 · `Talk-London-UK-DP-Opt-HD` at 17:57 · I am -> I'm
 - line 66 · `Talk-London-UK-DP-Opt-HD` at 18:16 · comes -> goes
+- line 90 · `Talk-London-UK-DP-Opt-HD` at 25:33 · that… -> that... Nirguna!
 - line 91 · `Talk-London-UK-DP-Opt-HD` at 25:58 · All right. -> come.Alright!
 - line 97 · `Talk-London-UK-DP-Opt-HD` at 28:31 · all right, -> alright,
+- line 100 · `Talk-London-UK-DP-Opt-HD` at 29:28 · tribe, the one -> tribe, one
 - line 112 · `Talk-London-UK-DP-Opt-HD` at 33:37 · All right? -> Alright?
 - line 113 · `Talk-London-UK-DP-Opt-HD` at 33:55 · idiocy! -> idiocity!
+- line 114 · `Talk-London-UK-DP-Opt-HD` at 34:01 · me Mother. That’s -> me. That's
 - line 116 · `Talk-London-UK-DP-Opt-HD` at 34:38 · U.P., -> UP.,
+- line 117 · `Talk-London-UK-DP-Opt-HD` at 35:17 · to take -> to sort of take
+- line 123 · `Talk-London-UK-DP-Opt-HD` at 38:01 · indulging more into -> indulging into
+- line 125 · `Talk-London-UK-DP-Opt-HD` at 38:36 · moment that you -> moment you
 - line 126 · `Talk-London-UK-DP-Opt-HD` at 39:01 · all right. -> alright.
 - line 147 · `Talk-London-UK-DP-Opt-HD` at 44:11 · would -> will
+- line 147 · `Talk-London-UK-DP-Opt-HD` at 44:11 · aunts you know. -> aunts.
 - line 170 · `Talk-London-UK-DP-Opt-HD` at 50:16 · all right. -> alright.You
 - line 170 · `Talk-London-UK-DP-Opt-HD` at 50:16 · all right, -> alright,
+- line 171 · `Talk-London-UK-DP-Opt-HD` at 51:02 · all right. -> alright.
+- line 212 · `Talk-London-UK-DP-Opt-HD` at 1:04:21 · habit, you see, or -> habit, or
+- line 219 · `Talk-London-UK-DP-Opt-HD` at 1:08:55 · So, you tell -> So tell
+- line 221 · `Talk-London-UK-DP-Opt-HD` at 1:10:05 · putting a heavy -> putting heavy
+- line 235 · `Talk-London-UK-DP-Opt-HD` at 1:14:19 · floor?Shri Mataji: On -> floor? On
 - line 243 · `Talk-London-UK-DP-Opt-HD` at 1:15:34 · right. So, -> why.
 - line 243 · `Talk-London-UK-DP-Opt-HD` at 1:15:40 · we -> you
 - line 247 · `Talk-London-UK-DP-Opt-HD` at 1:16:01 · Swadhishthana -> Swadishthana

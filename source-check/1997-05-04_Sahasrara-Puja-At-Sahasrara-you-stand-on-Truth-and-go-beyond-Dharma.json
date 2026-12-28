@@ -30,10 +30,34 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 537684,
+   "text": "dharma’, means -> dharma’. Dharma means",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
    "line": 20,
    "line_end": null,
    "at_ms": 1431244,
    "text": "There is -> There’s",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1821714,
+   "text": "earthquake, in [which] many -> earthquake. Many",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -66,6 +90,30 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 2516874,
+   "text": "So what -> So now what",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2661793,
+   "text": "back.” I mean they -> back’. They",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
    "line": 38,
    "line_end": null,
    "at_ms": 2978344,
@@ -82,6 +130,18 @@
    "line_end": null,
    "at_ms": 157167,
    "text": "round -> around",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 288937,
+   "text": "Sahaja -> Sahaj",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -161,6 +221,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 10
+  "wording": 15
  }
 }

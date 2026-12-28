@@ -41,10 +41,16 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (5) — listed only, does not decide the verdict</summary>
+<summary>Wording (11) — listed only, does not decide the verdict</summary>
 
+- line 7 · `Christmas-Puja-Talk` at 1:45 · know’. These -> Know’ And, these
+- line 17 · `Christmas-Puja-Talk` at 18:43 · reaction, as a reaction to -> reaction to
+- line 20 · `Christmas-Puja-Talk` at 21:52 · is the, one -> is one
+- line 21 · `Christmas-Puja-Talk` at 22:51 · are just watching, just -> are just
 - line 27 · `Christmas-Puja-Talk` at 30:24 · Realisation, -> realization,
 - line 27 · `Christmas-Puja-Talk` at 30:24 · Realisation. -> realization.
+- line 31 · `Christmas-Puja-Talk` at 35:23 · we proud, -> we be proud,
+- line 32 · `Christmas-Puja-Talk` at 35:45 · But the, for -> But for
 - line 24 · `Christmas-Puja-2` at 35:17 · colour -> color
 - line 27 · `Christmas-Puja-2` at 38:44 · Realisation, -> realization,
 - line 27 · `Christmas-Puja-2` at 38:49 · Realisation. -> realization.

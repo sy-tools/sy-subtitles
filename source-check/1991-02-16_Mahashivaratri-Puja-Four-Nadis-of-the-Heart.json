@@ -42,6 +42,18 @@
   {
    "kind": "wording",
    "video": "Mahashivaratri-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1206958,
+   "text": "beyond a certain -> beyond certain",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja",
    "line": 39,
    "line_end": null,
    "at_ms": 1652708,
@@ -90,6 +102,18 @@
   {
    "kind": "wording",
    "video": "Mahashivaratri-Puja-CAM-2",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1045902,
+   "text": "beyond a certain -> beyond certain",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahashivaratri-Puja-CAM-2",
    "line": 46,
    "line_end": null,
    "at_ms": 1784527,
@@ -113,6 +137,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 2,
-  "wording": 5
+  "wording": 7
  }
 }

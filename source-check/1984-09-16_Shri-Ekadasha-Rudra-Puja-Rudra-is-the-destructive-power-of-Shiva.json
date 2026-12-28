@@ -90,6 +90,30 @@
   {
    "kind": "wording",
    "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 2720600,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 3052402,
+   "text": "thing, you see, the -> thing, the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
    "line": 38,
    "line_end": null,
    "at_ms": 3101933,
@@ -174,6 +198,18 @@
   {
    "kind": "wording",
    "video": "Ekadesha-Rudra-Puja",
+   "line": 35,
+   "line_end": null,
+   "at_ms": 3665539,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadesha-Rudra-Puja",
    "line": 38,
    "line_end": null,
    "at_ms": 4046872,
@@ -197,6 +233,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 14
+  "wording": 17
  }
 }

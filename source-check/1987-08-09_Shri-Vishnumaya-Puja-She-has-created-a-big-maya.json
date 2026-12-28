@@ -102,6 +102,30 @@
   {
    "kind": "wording",
    "video": "Vishnumaya-Puja",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 927671,
+   "text": "apologise. -> apologize.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1139921,
+   "text": "brother,” Whether good, -> brother.\" Good,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
    "line": 28,
    "line_end": null,
    "at_ms": 1176131,
@@ -118,6 +142,42 @@
    "line_end": null,
    "at_ms": 1239921,
    "text": "realised -> realized",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1323631,
+   "text": "room here, in -> room in",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1664971,
+   "text": "fort.” -> fort.\" \"Today?\" \"Yes.\"",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1911211,
+   "text": "Immediately he becomes -> Immediately becomes",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -186,6 +246,18 @@
   {
    "kind": "wording",
    "video": "Vishnumaya-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 592883,
+   "text": "by a sister, -> by sister.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
    "line": 16,
    "line_end": null,
    "at_ms": 735799,
@@ -202,6 +274,30 @@
    "line_end": null,
    "at_ms": 814008,
    "text": "sister’s -> sister",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 864258,
+   "text": "apologise. -> apologize.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1076509,
+   "text": "brother,” Whether good, -> brother.\" Good,",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -246,10 +342,46 @@
   {
    "kind": "wording",
    "video": "Vishnumaya-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1260217,
+   "text": "room here, in -> room in",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
    "line": 39,
    "line_end": null,
    "at_ms": 1479425,
    "text": "Poona -> Pune",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 1601550,
+   "text": "fort.” -> fort.\" \"Today?\" \"Yes.\"",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1847799,
+   "text": "Immediately he becomes -> Immediately becomes",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -317,6 +449,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 22
+  "wording": 33
  }
 }

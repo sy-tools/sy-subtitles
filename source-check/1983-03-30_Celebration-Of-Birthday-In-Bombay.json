@@ -98,6 +98,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-and-Havan",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 1027690,
+   "text": "of such tremendous -> of tremendous",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -113,6 +125,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 1
+  "wording": 2
  }
 }

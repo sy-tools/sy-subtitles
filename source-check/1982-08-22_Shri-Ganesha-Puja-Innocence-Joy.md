@@ -451,10 +451,14 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (45) — listed only, does not decide the verdict</summary>
+<summary>Wording (86) — listed only, does not decide the verdict</summary>
 
+- line 11 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:58 · is, who -> is a... who
 - line 15 · `Ganesha-Puja-Troinex-Switzerland-DP` at 16:48 · colour -> color
+- line 15 · `Ganesha-Puja-Troinex-Switzerland-DP` at 18:37 · you, how -> you see, how
+- line 28 · `Ganesha-Puja-Troinex-Switzerland-DP` at 41:28 · yogi, they -> yogi, you see they
 - line 28 · `Ganesha-Puja-Troinex-Switzerland-DP` at 44:43 · analysing, -> analyzing,
+- line 30 · `Ganesha-Puja-Troinex-Switzerland-DP` at 49:06 · feet, and -> feet is, and
 - line 34 · `Ganesha-Puja-Troinex-Switzerland-DP` at 54:28 · colour -> color
 - line 34 · `Ganesha-Puja-Troinex-Switzerland-DP` at 54:33 · foetus, -> fetus,
 - line 34 · `Ganesha-Puja-Troinex-Switzerland-DP` at 54:36 · colour -> color
@@ -463,33 +467,61 @@ source_check:
 - line 34 · `Ganesha-Puja-Troinex-Switzerland-DP` at 56:56 · foetus, -> fetus,
 - line 34 · `Ganesha-Puja-Troinex-Switzerland-DP` at 57:03 · coloured -> colored
 - line 34 · `Ganesha-Puja-Troinex-Switzerland-DP` at 57:24 · chaste, -> changed
+- line 37 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:03:00 · understand. She -> understand, you see. She
+- line 47 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:23:49 · now, even -> now, you see, even
+- line 47 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:24:27 · thud. And -> thud, you see. And
+- line 47 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:27:58 · everything. We -> everything. You see, we
+- line 58 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:35:43 · fun. So, -> fun, you see? So
+- line 58 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:37:26 · thing – and -> thing, you see and
+- line 58 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:39:20 · mountain. Because -> mountain, you see. Because
 - line 65 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:56:16 · I’ve -> I have
+- line 65 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:56:20 · Mine. -> Mine about Him.
 - line 66 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:57:40 · You -> He
 - line 66 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:57:54 · They are -> which has
+- line 66 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:58:00 · take out -> take it out,
 - line 66 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:58:18 · the -> they're
 - line 66 · `Ganesha-Puja-Troinex-Switzerland-DP` at 1:58:48 · Now -> No,
+- line 72 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:00:14 · you. Just tie -> you. Tie
+- line 73 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:01:21 · Alright. -> All right.
 - line 73 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:01:36 · Me, -> him.
 - line 73 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:01:44 · alright? -> all right?
 - line 73 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:02:23 · Alright, -> All right,
 - line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:06:12 · I’ve -> I have
 - line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:06:32 · Now -> just
 - line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:06:41 · They have -> how
-- line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:06:43 · (unclear) -> Lawrence
+- line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:06:43 · Ask (unclear) to -> Ask Lawrence to
+- line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:07:05 · The other one, -> the one
+- line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:07:05 · camera. Come along. Come -> camera? Come
+- line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:08:38 · Chaturdashi, could -> Chaturdashi, it could
 - line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:09:02 · it is. -> But
 - line 80 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:13:07 · realise -> realize
 - line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:16:51 · are to -> should
+- line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:16:57 · Me. Alright. You -> Me. You
+- line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:17:45 · reading, listen -> reading. Now listen
 - line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:19:23 · meansawakening -> means awakening
 - line 84 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:21:45 · do of -> wash
+- line 84 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:21:57 · free. You -> free sometimes. You
 - line 84 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:22:06 · hard, -> out,
 - line 84 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:22:15 · Alright? -> all right?
 - line 84 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:22:24 · her -> them
+- line 85 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:25:09 · mantras. (Two ladies come to wash Her Feet. One small spoonful of water is put on Shri Mataji’s hands. She puts the drops into Her mouth and on Her Sahasrara) So -> water. This is
+- line 85 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:25:14 · So your -> so that your
+- line 85 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:26:48 · milk. Milk -> milk, but little hot milk.
+- line 85 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:31:54 · sugar in -> sugar I think, in
+- line 88 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:38:30 · married? (laughter). You -> married? It's just you
+- line 88 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:38:30 · You just have -> you have
 - line 88 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:39:10 · Kum Kum -> kumkum
 - line 89 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:43:53 · I’ll -> I
+- line 91 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:53:40 · beginning. Who? Barbara -> beginning: Barbara
 - line 93 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:56:54 · For -> small
 - line 93 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:56:54 · boys, alright? -> boy, all right?
+- line 93 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:56:57 · this can -> this we can
 - line 94 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:59:53 · Alright. -> All right.
 - line 94 · `Ganesha-Puja-Troinex-Switzerland-DP` at 3:00:34 · Alright, -> All right,
+- line 94 · `Ganesha-Puja-Troinex-Switzerland-DP` at 3:00:51 · you have to put -> you put
 - line 15 · `Ganesha-Puja-Talk-Innocence-Joy` at 12:16 · colour -> color
+- line 28 · `Ganesha-Puja-Talk-Innocence-Joy` at 36:55 · yogi, they -> yogi, you see they
+- line 30 · `Ganesha-Puja-Talk-Innocence-Joy` at 44:33 · feet, and -> feet is, and
 - line 34 · `Ganesha-Puja-Talk-Innocence-Joy` at 49:55 · colour -> color
 - line 34 · `Ganesha-Puja-Talk-Innocence-Joy` at 50:00 · foetus, -> fetus,
 - line 34 · `Ganesha-Puja-Talk-Innocence-Joy` at 50:04 · colour -> color
@@ -498,5 +530,14 @@ source_check:
 - line 34 · `Ganesha-Puja-Talk-Innocence-Joy` at 52:23 · foetus, -> fetus,
 - line 34 · `Ganesha-Puja-Talk-Innocence-Joy` at 52:28 · colour, -> color,
 - line 34 · `Ganesha-Puja-Talk-Innocence-Joy` at 52:30 · coloured -> colored
+- line 37 · `Ganesha-Puja-Talk-Innocence-Joy` at 58:27 · understand. She -> understand, you see. She
+- line 47 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:19:16 · now, even -> now, you see, even
+- line 47 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:19:54 · thud. And -> thud, you see. And
+- line 47 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:23:25 · everything. We -> everything. You see, we
+- line 58 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:31:10 · fun. So, -> fun, you see? So
+- line 58 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:31:12 · it, that -> it, you see, that
+- line 58 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:32:53 · thing – and -> thing, you see and
+- line 58 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:34:48 · mountain. Because -> mountain, you see. Because
+- line 65 · `Ganesha-Puja-Talk-Innocence-Joy` at 1:50:50 · all that, -> all right.
 
 </details>

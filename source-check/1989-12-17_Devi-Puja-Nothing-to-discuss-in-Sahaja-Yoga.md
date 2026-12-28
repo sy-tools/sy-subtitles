@@ -34,3 +34,12 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (3) — listed only, does not decide the verdict</summary>
+
+- line 12 · `Puja-Alibag` at 9:14 · stupid, it doesn’t -> stupid – doesn’t
+- line 9 · `Puja-Talk` at 1:39 · It’s -> Is
+- line 12 · `Puja-Talk` at 6:00 · stupid, it doesn’t -> stupid – doesn’t
+
+</details>

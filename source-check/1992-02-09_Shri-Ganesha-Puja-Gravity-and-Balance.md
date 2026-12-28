@@ -35,8 +35,14 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (1) — listed only, does not decide the verdict</summary>
+<summary>Wording (7) — listed only, does not decide the verdict</summary>
 
-- line 51 · `Ganesha-Puja-Talk` at 31:20 · [to] -> on
+- line 8 · `Ganesha-Puja-Talk` at 2:12 · because the electricity -> Because electricity
+- line 10 · `Ganesha-Puja-Talk` at 2:59 · eyes so much as -> eyes as
+- line 33 · `Ganesha-Puja-Talk` at 19:49 · drinking, the only -> drinking, only
+- line 34 · `Ganesha-Puja-Talk` at 20:47 · And the only -> And only
+- line 39 · `Ganesha-Puja-Talk` at 24:51 · is, the English -> is, English
+- line 50 · `Ganesha-Puja-Talk` at 30:22 · things, you see. She -> things: she
+- line 51 · `Ganesha-Puja-Talk` at 31:20 · them [to] the -> them on the
 
 </details>

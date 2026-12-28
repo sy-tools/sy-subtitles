@@ -36,3 +36,11 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (2) — listed only, does not decide the verdict</summary>
+
+- line 6 · `Shri-Guru-Puja` at 0:21 · call it? Is -> call, is
+- line 7 · `Shri-Guru-Puja` at 2:21 · live for -> live very... for
+
+</details>

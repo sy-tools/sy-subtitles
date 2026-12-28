@@ -30,6 +30,18 @@
   {
    "kind": "wording",
    "video": "Mahakali-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1283529,
+   "text": "see” I was -> see” … was",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja",
    "line": 22,
    "line_end": null,
    "at_ms": 1528229,
@@ -46,6 +58,18 @@
    "line_end": null,
    "at_ms": 1704119,
    "text": "nirguna, -> nirgun,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja-Talk-The-Culture-Of-The-Spirit",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 836610,
+   "text": "see” I was -> see” … was",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -89,6 +113,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 4
+  "wording": 6
  }
 }

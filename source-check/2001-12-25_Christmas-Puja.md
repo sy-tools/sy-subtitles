@@ -10,55 +10,91 @@
 - `Christmas-Puja-Talk`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (89) — listed only, does not decide the verdict</summary>
+<summary>Wording (147) — listed only, does not decide the verdict</summary>
 
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 6:26 · Param Chaitanya, -> Paramchaitanya.
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 6:47 · But it always -> But always
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 7:18 · there is -> there’s
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 7:57 · what the -> what is the
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 8:17 · Realisation. -> realization.
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 10:25 · round-about -> roundabout
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 11:57 · you’ll -> you will
+- line 7 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 13:35 · is to bring -> is, bring
+- line 8 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 14:20 · have the example -> have example
 - line 9 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 15:00 · the -> a
+- line 9 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 16:16 · are just selling -> are selling
 - line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 17:34 · worse -> worst
 - line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 18:04 · I have -> I’ve
 - line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 18:38 · life-time, -> lifetime.
 - line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 18:54 · it is -> it’s
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 19:11 · in the world, -> in world
 - line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 19:47 · Vrindaban [Uttar Pradesh].I -> Vrindavan.
 - line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 20:05 · On -> In
 - line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 22:12 · Realisation -> Realization
+- line 10 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 22:53 · word as ‘wine’ -> word “wine”
 - line 11 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 25:21 · it is -> it’s
+- line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 26:49 · people as possible. -> people possible.
 - line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 28:10 · on to -> onto
 - line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 28:52 · hundred saved.But -> hundreds.
+- line 12 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 29:27 · think that they -> think they
+- line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 30:53 · month! So I -> month! I
 - line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 32:03 · around -> round
+- line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 32:09 · are a little -> are little
 - line 13 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 33:41 · we -> you
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 35:20 · achieve the spreading -> achieve spreading
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 37:16 · now, to whom -> now, whom
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:12 · things, complications, -> things and complications,
 - line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:21 · it is -> it’s
+- line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:27 · if this goes -> if goes
 - line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:27 · we will -> we’ll
 - line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:44 · Realisation?That -> realization?
 - line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 38:50 · would -> will
 - line 15 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 39:54 · Realisation, -> realization,
 - line 16 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 40:07 · Realisation’. -> realization.
+- line 16 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 41:01 · Realisation. -> realization. It’s
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 41:07 · It is very, -> very,
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 41:25 · whom can -> whom you can
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 41:25 · can you talk -> can talk
 - line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 41:35 · Realisation.That -> realization.
 - line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:05 · It is -> It’s
 - line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:11 · Realisation! -> realization.
 - line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:17 · Realisation. -> realization.
 - line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 42:35 · Realisation. -> realization.
+- line 17 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 43:08 · a high level. -> a level.
 - line 18 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 43:53 · Realisation. -> realization.
 - line 19 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 46:28 · neighbourhood, -> neighborhood,
 - line 6 · `Christmas-Puja` at 27:04 · Param Chaitanya, -> Paramchaitanya.
+- line 6 · `Christmas-Puja` at 27:25 · But it always -> But always
 - line 6 · `Christmas-Puja` at 28:20 · things, -> thing,
+- line 6 · `Christmas-Puja` at 28:34 · what the -> what is the
 - line 6 · `Christmas-Puja` at 28:55 · Realisation. -> realization.
 - line 6 · `Christmas-Puja` at 32:35 · you’ll -> you will
+- line 7 · `Christmas-Puja` at 34:13 · is to bring -> is, bring
+- line 8 · `Christmas-Puja` at 34:58 · have the example -> have example
 - line 9 · `Christmas-Puja` at 35:38 · the -> a
 - line 10 · `Christmas-Puja` at 37:04 · especially -> specially
 - line 10 · `Christmas-Puja` at 37:12 · ones -> one
 - line 10 · `Christmas-Puja` at 38:13 · worse -> worst
 - line 10 · `Christmas-Puja` at 38:42 · I have -> I’ve
+- line 10 · `Christmas-Puja` at 38:48 · is the -> is of the
 - line 10 · `Christmas-Puja` at 39:33 · it is -> it’s
+- line 10 · `Christmas-Puja` at 39:50 · in the world, -> in world
 - line 10 · `Christmas-Puja` at 40:25 · Vrindaban [Uttar Pradesh].I -> Vrindavan.
 - line 10 · `Christmas-Puja` at 40:44 · On -> In
 - line 10 · `Christmas-Puja` at 42:50 · Realisation -> Realization
+- line 10 · `Christmas-Puja` at 43:31 · word as ‘wine’ -> word “wine”
 - line 11 · `Christmas-Puja` at 46:00 · it is -> it’s
 - line 12 · `Christmas-Puja` at 47:28 · it is -> it’s
+- line 12 · `Christmas-Puja` at 47:28 · people as possible. -> people possible.
+- line 13 · `Christmas-Puja` at 51:28 · and I -> and they – I
+- line 13 · `Christmas-Puja` at 51:32 · month! So I -> month! I
 - line 13 · `Christmas-Puja` at 52:42 · around -> round
+- line 13 · `Christmas-Puja` at 52:48 · are a little -> are little
+- line 15 · `Christmas-Puja` at 55:54 · many people. They -> many. They
+- line 15 · `Christmas-Puja` at 55:59 · achieve the spreading -> achieve spreading
+- line 15 · `Christmas-Puja` at 55:59 · writes. It’s very -> writes – very
+- line 15 · `Christmas-Puja` at 57:34 · couldn’t married.” -> couldn’t get married.”
+- line 15 · `Christmas-Puja` at 58:06 · outside and marry -> outside, marry
 - line 15 · `Christmas-Puja` at 59:06 · we will -> we’ll
 - line 15 · `Christmas-Puja` at 59:23 · Realisation?That -> realization?
 - line 16 · `Christmas-Puja` at 1:00:46 · Realisation’. -> realization.
@@ -67,30 +103,51 @@
 - line 17 · `Christmas-Puja` at 1:02:56 · Realisation. -> realization.
 - line 17 · `Christmas-Puja` at 1:03:14 · Realisation. -> realization.
 - line 17 · `Christmas-Puja` at 1:03:28 · Realisation. -> realization.
+- line 17 · `Christmas-Puja` at 1:03:47 · a high level. -> a level.
 - line 19 · `Christmas-Puja` at 1:06:29 · you’re -> you are
 - line 19 · `Christmas-Puja` at 1:07:12 · it’s -> is
 - line 6 · `Christmas-Puja-Talk` at 0:51 · Param Chaitanya, -> Paramchaitanya.
+- line 6 · `Christmas-Puja-Talk` at 1:13 · But it always -> But always
 - line 6 · `Christmas-Puja-Talk` at 1:43 · there is -> there’s
+- line 6 · `Christmas-Puja-Talk` at 2:22 · what the -> what is the
 - line 6 · `Christmas-Puja-Talk` at 2:42 · Realisation. -> realization.
 - line 6 · `Christmas-Puja-Talk` at 2:59 · achieve.It is -> It’s
 - line 6 · `Christmas-Puja-Talk` at 6:23 · you’ll -> you will
+- line 7 · `Christmas-Puja-Talk` at 8:01 · is to bring -> is, bring
+- line 8 · `Christmas-Puja-Talk` at 8:46 · have the example -> have example
 - line 9 · `Christmas-Puja-Talk` at 9:25 · the -> a
 - line 10 · `Christmas-Puja-Talk` at 11:00 · ones -> one
 - line 10 · `Christmas-Puja-Talk` at 12:00 · worse -> worst
 - line 10 · `Christmas-Puja-Talk` at 12:30 · I have -> I’ve
 - line 10 · `Christmas-Puja-Talk` at 13:04 · life-time, -> lifetime.
+- line 10 · `Christmas-Puja-Talk` at 13:37 · in the world, -> in world
+- line 10 · `Christmas-Puja-Talk` at 13:43 · Muslims!they -> Muslims, and they
 - line 10 · `Christmas-Puja-Talk` at 14:13 · Vrindaban [Uttar Pradesh].I -> Vrindavan.
 - line 10 · `Christmas-Puja-Talk` at 16:38 · Realisation -> Realization
+- line 10 · `Christmas-Puja-Talk` at 17:18 · word as ‘wine’ -> word “wine”
 - line 11 · `Christmas-Puja-Talk` at 19:47 · it is -> it’s
 - line 12 · `Christmas-Puja-Talk` at 21:15 · it is -> it’s
+- line 12 · `Christmas-Puja-Talk` at 21:15 · people as possible. -> people possible.
 - line 12 · `Christmas-Puja-Talk` at 22:36 · on to -> onto
+- line 12 · `Christmas-Puja-Talk` at 23:53 · think that they -> think they
+- line 13 · `Christmas-Puja-Talk` at 25:15 · and I -> and they – I
+- line 13 · `Christmas-Puja-Talk` at 25:20 · month! So I -> month! I
+- line 13 · `Christmas-Puja-Talk` at 26:35 · are a little -> are little
 - line 13 · `Christmas-Puja-Talk` at 27:36 · Realisation -> realization.
 - line 14 · `Christmas-Puja-Talk` at 28:15 · Realisations -> realizations
+- line 15 · `Christmas-Puja-Talk` at 29:42 · many people. They -> many. They
+- line 15 · `Christmas-Puja-Talk` at 29:46 · achieve the spreading -> achieve spreading
+- line 15 · `Christmas-Puja-Talk` at 29:46 · writes. It’s very -> writes – very
+- line 15 · `Christmas-Puja-Talk` at 31:21 · couldn’t married.” -> couldn’t get married.”
+- line 15 · `Christmas-Puja-Talk` at 31:53 · outside and marry -> outside, marry
 - line 15 · `Christmas-Puja-Talk` at 32:47 · it is -> it’s
+- line 15 · `Christmas-Puja-Talk` at 32:53 · if this goes -> if goes
 - line 15 · `Christmas-Puja-Talk` at 32:53 · we will -> we’ll
 - line 15 · `Christmas-Puja-Talk` at 33:11 · Realisation?That -> realization?
 - line 15 · `Christmas-Puja-Talk` at 33:17 · would -> will
 - line 15 · `Christmas-Puja-Talk` at 34:21 · Realisation, -> realization,
+- line 16 · `Christmas-Puja-Talk` at 35:27 · Realisation. -> realization. It’s
+- line 17 · `Christmas-Puja-Talk` at 35:33 · It is very, -> very,
 - line 17 · `Christmas-Puja-Talk` at 35:51 · Realisation. -> realization,
 - line 17 · `Christmas-Puja-Talk` at 36:02 · Realisation.That -> realization.
 - line 17 · `Christmas-Puja-Talk` at 36:32 · It is -> It’s
@@ -98,6 +155,7 @@
 - line 17 · `Christmas-Puja-Talk` at 37:01 · Realisation. -> realization.
 - line 17 · `Christmas-Puja-Talk` at 37:15 · Realisation. -> realization.
 - line 18 · `Christmas-Puja-Talk` at 38:20 · Realisation. -> realization.
+- line 19 · `Christmas-Puja-Talk` at 38:45 · now a challenge -> now challenge
 - line 19 · `Christmas-Puja-Talk` at 40:55 · neighbourhood, -> neighborhood,
 - line 19 · `Christmas-Puja-Talk` at 40:59 · it’s -> is
 - line 19 · `Christmas-Puja-Talk` at 41:16 · It is -> it’s

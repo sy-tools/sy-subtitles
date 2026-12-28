@@ -60,12 +60,14 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (5) — listed only, does not decide the verdict</summary>
+<summary>Wording (7) — listed only, does not decide the verdict</summary>
 
+- line 26 · `Mahashivaratri-Puja` at 20:06 · beyond a certain -> beyond certain
 - line 39 · `Mahashivaratri-Puja` at 27:32 · Alright -> "All right,
 - line 46 · `Mahashivaratri-Puja` at 32:25 · time -> times
 - line 70 · `Mahashivaratri-Puja` at 46:13 · alright -> all right
 - line 9 · `Mahashivaratri-Puja-CAM-2` at 4:42 · it’s -> is
+- line 26 · `Mahashivaratri-Puja-CAM-2` at 17:25 · beyond a certain -> beyond certain
 - line 46 · `Mahashivaratri-Puja-CAM-2` at 29:44 · time -> times
 
 </details>

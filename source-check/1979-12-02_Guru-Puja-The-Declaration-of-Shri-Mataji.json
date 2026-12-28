@@ -26,6 +26,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Guru-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 21872,
+   "text": "call it? Is -> call, is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Guru-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 141280,
+   "text": "live for -> live very... for",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -40,6 +64,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 2
  }
 }

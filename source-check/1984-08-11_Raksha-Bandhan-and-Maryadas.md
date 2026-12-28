@@ -67,3 +67,10 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (1) — listed only, does not decide the verdict</summary>
+
+- line 70 · `Raksha-Bandhan-Hounslow-NITL-HD` at 31:23 · do? Just wait. At -> do? At
+
+</details>

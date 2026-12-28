@@ -97,11 +97,16 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (4) — listed only, does not decide the verdict</summary>
+<summary>Wording (9) — listed only, does not decide the verdict</summary>
 
+- line 7 · `Talk-To-Sahaja-Yogis` at 1:20 · was bit -> was a bit
 - line 14 · `Talk-To-Sahaja-Yogis` at 7:59 · all right, -> alright,
+- line 15 · `Talk-To-Sahaja-Yogis` at 8:54 · thing I -> thing that I
+- line 19 · `Talk-To-Sahaja-Yogis` at 11:54 · he a got -> he got
 - line 20 · `Talk-To-Sahaja-Yogis` at 12:59 · were -> are
 - line 21 · `Talk-To-Sahaja-Yogis` at 13:45 · O’ -> said,"Oh
+- line 23 · `Talk-To-Sahaja-Yogis` at 16:27 · letter that my -> letter, "my
+- line 27 · `Talk-To-Sahaja-Yogis` at 21:18 · am marathon -> am a marathon
 - line 58 · `Talk-To-Sahaja-Yogis` at 51:04 · there -> down,
 
 </details>

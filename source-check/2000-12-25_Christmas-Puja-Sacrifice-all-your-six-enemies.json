@@ -45,6 +45,54 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 105770,
+   "text": "know’. These -> Know’ And, these",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1123780,
+   "text": "reaction, as a reaction to -> reaction to",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 20,
+   "line_end": null,
+   "at_ms": 1312500,
+   "text": "is the, one -> is one",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 1371946,
+   "text": "are just watching, just -> are just",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
    "line": 27,
    "line_end": null,
    "at_ms": 1824329,
@@ -61,6 +109,30 @@
    "line_end": null,
    "at_ms": 1824329,
    "text": "Realisation. -> realization.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 2123995,
+   "text": "we proud, -> we be proud,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 32,
+   "line_end": null,
+   "at_ms": 2145958,
+   "text": "But the, for -> But for",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -119,6 +191,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 5
+  "wording": 11
  }
 }

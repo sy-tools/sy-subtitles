@@ -38,3 +38,13 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (4) — listed only, does not decide the verdict</summary>
+
+- line 10 · `Durga-Mahakali-Puja-Paris-France-DP` at 1:37 · that it is -> that is
+- line 16 · `Durga-Mahakali-Puja-Paris-France-DP` at 6:20 · I mean, what -> What
+- line 10 · `Durga-Mahakali-Puja-Talk-Paris-France-DP` at 1:37 · that it is -> that is
+- line 16 · `Durga-Mahakali-Puja-Talk-Paris-France-DP` at 6:20 · I mean, what -> What
+
+</details>

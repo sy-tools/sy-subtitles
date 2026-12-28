@@ -67,8 +67,14 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (1) — listed only, does not decide the verdict</summary>
+<summary>Wording (7) — listed only, does not decide the verdict</summary>
 
+- line 9 · `Christmas-Puja-Talk-The-Mothers-Culture` at 16:44 · whole world, not -> whole, not
+- line 9 · `Christmas-Puja-Talk-The-Mothers-Culture` at 41:22 · idea. It doesn’t -> idea. Doesn’t
+- line 9 · `Christmas-Puja-Talk-The-Mothers-Culture` at 43:22 · house. You must -> house..must
+- line 9 · `Christmas-Puja-Talk-The-Mothers-Culture` at 43:46 · that now, if -> that, if
+- line 9 · `Christmas-Puja-Talk-The-Mothers-Culture` at 46:06 · you a choice, -> you choice,
 - line 9 · `Christmas-Puja-Talk-The-Mothers-Culture` at 47:55 · then, -> them,
+- line 9 · `Christmas-Puja` at 51:25 · you a choice, -> you choice,
 
 </details>

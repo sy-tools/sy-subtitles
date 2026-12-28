@@ -78,6 +78,42 @@
   {
    "kind": "wording",
    "video": "Ganesha-Puja",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 1958551,
+   "text": "same way. -> same.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 80,
+   "line_end": null,
+   "at_ms": 2215914,
+   "text": "time he is -> time is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 93,
+   "line_end": null,
+   "at_ms": 2494973,
+   "text": "them. -> them. What’s happening?",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja",
    "line": 110,
    "line_end": null,
    "at_ms": 2800154,
@@ -94,6 +130,30 @@
    "line_end": null,
    "at_ms": 2924737,
    "text": "Realisation -> realization",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 306905,
+   "text": "Ganesha. -> Ganesh.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 532842,
+   "text": "that Shri -> that the Shri",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -162,6 +222,18 @@
   {
    "kind": "wording",
    "video": "Ganesha-Puja-Talk",
+   "line": 66,
+   "line_end": null,
+   "at_ms": 1573415,
+   "text": "same way. -> same.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
    "line": 110,
    "line_end": null,
    "at_ms": 2415018,
@@ -197,6 +269,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 14
+  "wording": 20
  }
 }

@@ -33,6 +33,42 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Guru-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 638302,
+   "text": "relations and everywhere; -> relations, everywhere;",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Guru-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1813217,
+   "text": "think; Even -> think, I mean, even",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Guru-Puja",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 3115877,
+   "text": "hearts and emancipate -> hearts, emancipate",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -46,6 +82,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 3
  }
 }

@@ -18,10 +18,34 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 716941,
+   "text": "younger told -> younger she told",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
    "line": 28,
    "line_end": null,
    "at_ms": 2193873,
    "text": "Sahasrara, -> Sahastrara,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Attain-That-Sahaja-State",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 118232,
+   "text": "younger told -> younger she told",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -53,6 +77,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 2
+  "wording": 4
  }
 }

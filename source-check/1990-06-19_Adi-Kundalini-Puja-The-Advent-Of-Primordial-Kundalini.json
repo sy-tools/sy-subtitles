@@ -30,6 +30,18 @@
   {
    "kind": "wording",
    "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 275415,
+   "text": "say, the -> say, or the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
    "line": 11,
    "line_end": null,
    "at_ms": 314596,
@@ -102,10 +114,34 @@
   {
    "kind": "wording",
    "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 741663,
+   "text": "see all -> see that all",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
    "line": 19,
    "line_end": null,
    "at_ms": 768947,
    "text": "that is to -> as they",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja-Talk-The-Advent-Of-Primordial-Kundalini",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1452537,
+   "text": "Kundalini and how -> Kundalini, how",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -130,6 +166,18 @@
    "line_end": null,
    "at_ms": 283930,
    "text": "being -> beings",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 431405,
+   "text": "say, the -> say, or the",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -198,6 +246,42 @@
   {
    "kind": "wording",
    "video": "Adi-Kundalini-Puja",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 897653,
+   "text": "see all -> see that all",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1420749,
+   "text": "they [???] to -> they yield to",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1608527,
+   "text": "Kundalini and how -> Kundalini, how",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Kundalini-Puja",
    "line": 29,
    "line_end": null,
    "at_ms": 1681256,
@@ -221,6 +305,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 16
+  "wording": 23
  }
 }

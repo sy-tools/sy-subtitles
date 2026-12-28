@@ -42,11 +42,17 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (4) — listed only, does not decide the verdict</summary>
+<summary>Wording (10) — listed only, does not decide the verdict</summary>
 
+- line 22 · `Guru-Puja-Talk-Shraddha` at 36:52 · heart” and he -> heart". He
 - line 33 · `Guru-Puja-1st-Talk-after-Puja` at 0:35 · Sahaj -> Sahaja
 - line 33 · `Guru-Puja-1st-Talk-after-Puja` at 0:47 · I am -> I'm
+- line 33 · `Guru-Puja-1st-Talk-after-Puja` at 0:53 · goes India -> goes to India
 - line 34 · `Guru-Puja-1st-Talk-after-Puja` at 1:21 · Sahaj -> Sahaja
+- line 34 · `Guru-Puja-1st-Talk-after-Puja` at 1:48 · think that, “How -> think how
+- line 34 · `Guru-Puja-1st-Talk-after-Puja` at 2:05 · is that they -> is, they
+- line 36 · `Guru-Puja-2nd-Talk-after-Puja` at 0:11 · why today, I’m -> why I'm
+- line 36 · `Guru-Puja-2nd-Talk-after-Puja` at 0:11 · sorry, I -> sorry today I
 - line 37 · `Guru-Puja-2nd-Talk-after-Puja` at 0:56 · Sahaj -> sahaja
 
 </details>

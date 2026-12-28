@@ -90,10 +90,46 @@
   {
    "kind": "wording",
    "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 1020501,
+   "text": "suddenly get up… got -> suddenly got",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1208431,
+   "text": "right; you should -> right, should",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
    "line": 17,
    "line_end": null,
    "at_ms": 1270450,
    "text": "‘Kaliyuga’ -> Kali Yuga",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1290801,
+   "text": "saved.The another -> saved. Another",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -118,6 +154,18 @@
    "line_end": null,
    "at_ms": 2033651,
    "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 2196881,
+   "text": "they just… just -> they just",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -154,6 +202,42 @@
    "line_end": null,
    "at_ms": 2544783,
    "text": "is -> in",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2583183,
+   "text": "congenial, and I -> congenial; I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2631043,
+   "text": "evolution. And we -> evolution. We",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Cabella-Italy-DP-RAW",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2643623,
+   "text": "nothing, you don’t -> nothing, don’t",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -198,6 +282,18 @@
   {
    "kind": "wording",
    "video": "Ganesha-Puja-Talk",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 1004571,
+   "text": "suddenly get up… got -> suddenly got",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
    "line": 16,
    "line_end": null,
    "at_ms": 1078491,
@@ -210,10 +306,58 @@
   {
    "kind": "wording",
    "video": "Ganesha-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1192501,
+   "text": "right; you should -> right, should",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1274871,
+   "text": "saved.The another -> saved. Another",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 1920481,
+   "text": "intelligence; it’s just -> intelligence; just",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
    "line": 23,
    "line_end": null,
    "at_ms": 2017721,
    "text": "they will -> they’ll",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 2180951,
+   "text": "they just… just -> they just",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -254,6 +398,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2615113,
+   "text": "evolution. And we -> evolution. We",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 2627693,
+   "text": "nothing, you don’t -> nothing, don’t",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -269,6 +437,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 19
+  "wording": 33
  }
 }

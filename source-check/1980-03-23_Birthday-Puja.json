@@ -25,6 +25,18 @@
   {
    "kind": "wording",
    "video": "Birthday-Puja",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 65121,
+   "text": "gratitude. Expression -> gratitude. The expression",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
    "line": 11,
    "line_end": null,
    "at_ms": 460106,
@@ -49,10 +61,34 @@
   {
    "kind": "wording",
    "video": "Birthday-Puja",
+   "line": 14,
+   "line_end": null,
+   "at_ms": 596311,
+   "text": "99.9% of people, -> 99.9% people,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
    "line": 20,
    "line_end": null,
    "at_ms": 1101092,
    "text": "non-sensical -> nonsensical",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2556917,
+   "text": "do. But -> do it. But",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -70,6 +106,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 3
+  "wording": 6
  }
 }

@@ -9,20 +9,37 @@
 - `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (66) — listed only, does not decide the verdict</summary>
+<summary>Wording (115) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 10:43 · Self-realisation; -> self-realization.
+- line 8 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 10:53 · centres. -> centers.
 - line 10 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 11:27 · Self-realisation, -> self-realization
+- line 13 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 13:08 · within you. The one -> within. One
+- line 13 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 13:28 · Self-realisation. -> self-realization.
+- line 16 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 16:23 · I have -> I've
+- line 18 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 19:22 · get a lot. -> get lot.
 - line 19 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 20:31 · Sahaj -> Sahaja
+- line 19 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 20:49 · you. India -> you, we; India
 - line 19 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 21:08 · I have -> I've
 - line 20 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 21:21 · Sahaj -> Sahaja
 - line 22 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 22:41 · Realisation -> realization
+- line 24 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 24:04 · give you a -> give a
+- line 24 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 24:17 · sophisticated. They -> sophisticated. You know they
+- line 24 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 24:17 · electrical and you -> electrical, you
+- line 24 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 24:59 · up with all -> up all
+- line 25 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 25:31 · you a soothing -> you soothing
 - line 25 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 25:39 · civilisation -> civilization,
+- line 26 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 26:08 · houses?” “What -> houses you know? What
+- line 26 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 26:31 · cement. And now -> cement. Now
 - line 26 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 27:08 · colour -> color
+- line 27 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 27:32 · in a natural -> in natural
+- line 29 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 29:23 · Because a -> because; and you see a
 - line 30 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 29:35 · realise -> realize
 - line 31 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 30:30 · realised-soul -> realized
+- line 33 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 31:58 · now have become -> now become
 - line 35 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 35:01 · Sahaj -> Sahaja
 - line 36 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 36:01 · Sahaj -> Sahaja
+- line 37 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 36:47 · this and…” I -> this." I
 - line 37 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 37:29 · Sahaj -> Sahaja
 - line 38 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 38:10 · Sahaj -> Sahaja
 - line 38 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 38:16 · Sahaj -> Sahaja
@@ -31,6 +48,9 @@
 - line 41 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 40:26 · Sahaj -> Sahaja
 - line 42 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 40:44 · she is -> She's
 - line 42 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 40:56 · Sahaj -> Sahaja
+- line 43 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 41:45 · serpents just -> serpents you see just
+- line 45 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 43:27 · something it doesn’t -> something doesn't
+- line 48 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 45:37 · You get -> Get
 - line 49 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 46:20 · he is -> he's
 - line 50 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 47:12 · I have -> I've
 - line 50 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 47:18 · Specially -> Especially
@@ -38,22 +58,43 @@
 - line 51 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 48:40 · Sahaj -> Sahaja
 - line 51 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 48:47 · somehow -> some
 - line 55 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 52:34 · it’s -> is
+- line 55 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 53:12 · just can’t bear -> just bear
 - line 57 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 54:31 · It’s -> Is
 - line 57 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 54:31 · Sahaj -> Sahaja
 - line 57 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 54:36 · Sahaj -> Sahaja
 - line 59 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 56:08 · opened out. -> open.
+- line 59 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 56:57 · requesting you that -> requesting that
+- line 61 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 57:30 · you all. -> you.
+- line 6 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 0:23 · Adi Shakti -> Adishakti
+- line 7 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 1:12 · Adi Shakti is -> is
+- line 8 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 2:22 · centres. -> centers.
+- line 9 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 2:44 · centre. -> center.
 - line 10 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 2:56 · Self-realisation, -> self-realization
+- line 13 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 4:57 · Self-realisation. -> self-realization.
+- line 14 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 6:07 · good, is very -> good, very
+- line 16 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 7:52 · I have -> I've
 - line 17 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 9:35 · I’m -> I am
+- line 18 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 10:51 · get a lot. -> get lot.
 - line 18 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 11:30 · popularise -> popularize
 - line 19 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 12:00 · Sahaj -> Sahaja
+- line 19 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 12:18 · you. India -> you, we; India
 - line 20 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 12:50 · Sahaj -> Sahaja
 - line 22 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 13:58 · Sahaj Yog. -> Sahaja Yoga.
 - line 22 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 14:10 · Realisation -> realization
+- line 23 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 14:43 · has it gone? -> has gone?
+- line 24 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 15:46 · sophisticated. They -> sophisticated. You know they
+- line 24 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 15:46 · electrical and you -> electrical, you
 - line 25 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 16:50 · realised -> realized
+- line 25 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 17:00 · you a soothing -> you soothing
+- line 25 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 17:08 · mind, a human -> mind, human
 - line 25 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 17:08 · civilisation -> civilization,
+- line 26 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 18:00 · cement. And now -> cement. Now
 - line 26 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 18:15 · colour -> color
+- line 27 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 19:00 · in a natural -> in natural
+- line 29 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 20:52 · Because a -> because; and you see a
 - line 30 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 21:03 · realise -> realize
 - line 31 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 21:59 · realised-soul -> realized
+- line 33 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 23:27 · now have become -> now become
 - line 35 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 26:30 · Sahaj -> Sahaja
 - line 36 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 27:13 · Sahaj -> Sahaja
 - line 36 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 27:30 · Sahaj -> Sahaja
@@ -65,17 +106,25 @@
 - line 39 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 30:20 · Sahaj -> Sahaja
 - line 39 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 30:30 · others -> other
 - line 39 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 30:30 · Sahaj -> Sahaja
+- line 40 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 31:02 · what the -> what is the
 - line 41 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 31:55 · Sahaj -> Sahaja
 - line 42 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 32:12 · she is -> She's
 - line 42 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 32:12 · she is -> She's
 - line 42 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 32:24 · Sahaj -> Sahaja
 - line 45 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 34:51 · favourite, -> favorite,
+- line 45 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 34:56 · something it doesn’t -> something doesn't
+- line 48 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 37:06 · You get -> Get
 - line 49 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 37:49 · Sahaj -> Sahaja
 - line 50 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 38:23 · She is -> She's
+- line 50 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 38:37 · down and She -> down, She
 - line 51 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 40:09 · Sahaj -> Sahaja
+- line 55 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 43:49 · also, the Kundalini -> also Kundalini
+- line 55 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 43:49 · rise, is finished. -> rise, finished.
+- line 55 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 44:41 · just can’t bear -> just bear
 - line 57 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 46:00 · It’s -> Is
 - line 57 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 46:00 · Sahaj -> Sahaja
 - line 57 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 46:05 · Sahaj -> Sahaja
 - line 59 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 48:10 · I have -> I've
+- line 61 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 48:59 · you all. -> you.
 
 </details>

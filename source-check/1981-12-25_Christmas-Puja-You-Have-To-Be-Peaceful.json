@@ -18,6 +18,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk-You-Have-To-Be-Peaceful",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 2963957,
+   "text": "suddenly they say -> suddenly say",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-You-Have-To-Be-Peaceful",
    "line": 62,
    "line_end": null,
    "at_ms": 3173286,
@@ -54,6 +66,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja",
+   "line": 60,
+   "line_end": null,
+   "at_ms": 4981984,
+   "text": "suddenly they say -> suddenly say",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
    "line": 62,
    "line_end": null,
    "at_ms": 5191313,
@@ -77,6 +101,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 4
+  "wording": 6
  }
 }

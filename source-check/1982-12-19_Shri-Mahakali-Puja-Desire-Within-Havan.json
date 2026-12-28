@@ -57,6 +57,18 @@
    "line": 9,
    "line_end": null,
    "at_ms": 1986650,
+   "text": "You have just -> You just",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahakali-Puja-Talk-Desire-Within",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 1986650,
    "text": "turned -> turn",
    "witness": "srt+whisper",
    "accepted": null,
@@ -101,6 +113,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 2,
-  "wording": 3
+  "wording": 4
  }
 }

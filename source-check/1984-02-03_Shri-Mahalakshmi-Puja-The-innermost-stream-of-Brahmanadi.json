@@ -18,6 +18,30 @@
   {
    "kind": "wording",
    "video": "Mahalakshmi-Puja-Talk",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 732067,
+   "text": "food, or whatever -> food, whatever",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 744158,
+   "text": "point. -> point is.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
    "line": 39,
    "line_end": null,
    "at_ms": 763529,
@@ -66,10 +90,58 @@
   {
    "kind": "wording",
    "video": "Mahalakshmi-Puja-Talk",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 906716,
+   "text": "was possible, -> was all possible,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1161976,
+   "text": "seen, is that -> seen, that",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
    "line": 56,
    "line_end": null,
    "at_ms": 1191442,
    "text": "realise -> realize",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 1239743,
+   "text": "of a thing, -> of thing",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 1432704,
+   "text": "arrived here, the -> arrived, the",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -101,11 +173,59 @@
   },
   {
    "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 1644288,
+   "text": "it, it created -> it created",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja-Talk",
+   "line": 79,
+   "line_end": null,
+   "at_ms": 1809153,
+   "text": "MayGod -> May God",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Mahalakshmi-Puja",
    "line": 11,
    "line_end": null,
    "at_ms": 305642,
    "text": "Vitthala, -> Vittala,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 457879,
+   "text": "had very -> had a very",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 749130,
+   "text": "point. -> point is.",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -158,6 +278,78 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 875909,
+   "text": "left. But still -> left. Still",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 911688,
+   "text": "was possible, -> was all possible,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 58,
+   "line_end": null,
+   "at_ms": 1244715,
+   "text": "of a thing, -> of thing",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 1437676,
+   "text": "arrived here, the -> arrived, the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 1649260,
+   "text": "it, it created -> it created",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mahalakshmi-Puja",
+   "line": 79,
+   "line_end": null,
+   "at_ms": 1814125,
+   "text": "MayGod -> May God",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -173,6 +365,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 12
+  "wording": 28
  }
 }

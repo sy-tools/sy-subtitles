@@ -40,10 +40,15 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (3) — listed only, does not decide the verdict</summary>
+<summary>Wording (8) — listed only, does not decide the verdict</summary>
 
+- line 11 · `Maha-Shiva-Puja` at 19:10 · that’s it. Nobody -> that's... Nobody
+- line 20 · `Maha-Shiva-Puja` at 48:11 · showing it. But -> showing, but
 - line 20 · `Maha-Shiva-Puja` at 48:40 · close -> closed
+- line 26 · `Maha-Shiva-Puja` at 1:02:36 · anything, who is Nishkriya, a -> anything, a
 - line 14 · `Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW` at 30:01 · fulfilment -> fulfillment
+- line 16 · `Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW` at 34:47 · now? It’s better -> now? Better
+- line 20 · `Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW` at 45:01 · showing it. But -> showing, but
 - line 20 · `Maha-Shiva-Puja-Talk-Newcastle-Australia-DP-RAW` at 45:29 · close -> closed
 
 </details>

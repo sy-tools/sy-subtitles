@@ -36,17 +36,20 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (10) — listed only, does not decide the verdict</summary>
+<summary>Wording (13) — listed only, does not decide the verdict</summary>
 
 - line 9 · `Easter-Puja-London-DP-RAW` at 2:06 · it’s -> is
 - line 9 · `Easter-Puja-London-DP-RAW` at 2:35 · offerings. So, -> a friend. The
+- line 18 · `Easter-Puja-London-DP-RAW` at 10:13 · It was -> Was
 - line 41 · `Easter-Puja-London-DP-RAW` at 31:11 · circumscribe -> circumcise
 - line 43 · `Easter-Puja-London-DP-RAW` at 32:23 · moulded. -> molded.
 - line 570 · `Easter-Puja-London-DP-RAW` at 2:40:46 · alright. -> also.
 - line 9 · `Easter-Puja-Talk-London-DP-RAW` at 2:06 · it’s -> is
 - line 9 · `Easter-Puja-Talk-London-DP-RAW` at 2:35 · offerings. So, -> a friend. The
+- line 18 · `Easter-Puja-Talk-London-DP-RAW` at 10:13 · It was -> Was
 - line 39 · `Easter-Puja-Talk-London-DP-RAW` at 29:03 · their -> the
 - line 41 · `Easter-Puja-Talk-London-DP-RAW` at 31:11 · circumscribe -> circumcise
 - line 43 · `Easter-Puja-Talk-London-DP-RAW` at 32:23 · moulded. -> molded.
+- line 291 · `Easter-Puja-Talk-London-DP-RAW` at 1:21:27 · the difference difference, -> the difference,
 
 </details>

@@ -42,6 +42,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 736500,
+   "text": "And I also, -> And also,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
    "line": 39,
    "line_end": null,
    "at_ms": 1066000,
@@ -65,11 +77,47 @@
   },
   {
    "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 1850458,
+   "text": "what I was thinking, I -> what I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 1951041,
+   "text": "Is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Christmas-Puja",
    "line": 12,
    "line_end": null,
    "at_ms": 235830,
    "text": "airplane, -> aeroplane,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 737500,
+   "text": "And I also, -> And also,",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -98,6 +146,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 1851450,
+   "text": "what I was thinking, I -> what I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 67,
+   "line_end": null,
+   "at_ms": 1952040,
+   "text": "Is -> It's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -113,6 +185,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 7
+  "wording": 13
  }
 }

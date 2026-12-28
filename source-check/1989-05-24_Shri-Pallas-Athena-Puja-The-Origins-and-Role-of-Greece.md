@@ -80,15 +80,22 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (8) — listed only, does not decide the verdict</summary>
+<summary>Wording (15) — listed only, does not decide the verdict</summary>
 
 - line 23 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 14:48 · an -> a
 - line 33 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 22:21 · Sahasrara, -> Sahastrara,
+- line 39 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 28:11 · when… and you -> when… you
 - line 42 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 31:17 · around -> round
 - line 47 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 34:59 · Christ -> Socrates
+- line 63 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 44:57 · not. First. I -> not. I
+- line 65 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 47:23 · Mumbai. Mumbai -> Mumbai. many words Mumbai
+- line 65 · `Pallas-Athena-Puja-Talk-The-Origins-and-Role-of-Greece` at 47:32 · is Mother, -> is the Mother,
+- line 14 · `Pallas-Athena-Puja-The-Origins-and-Role-of-Greece` at 10:36 · from the philosophy -> from philosophy
 - line 23 · `Pallas-Athena-Puja-The-Origins-and-Role-of-Greece` at 17:41 · an -> a
 - line 33 · `Pallas-Athena-Puja-The-Origins-and-Role-of-Greece` at 25:14 · Sahasrara, -> Sahastrara,
+- line 39 · `Pallas-Athena-Puja-The-Origins-and-Role-of-Greece` at 31:04 · when… and you -> when… you
 - line 42 · `Pallas-Athena-Puja-The-Origins-and-Role-of-Greece` at 34:09 · around -> round
 - line 47 · `Pallas-Athena-Puja-The-Origins-and-Role-of-Greece` at 37:52 · Christ -> Socrates
+- line 65 · `Pallas-Athena-Puja-The-Origins-and-Role-of-Greece` at 50:25 · is Mother, -> is the Mother,
 
 </details>

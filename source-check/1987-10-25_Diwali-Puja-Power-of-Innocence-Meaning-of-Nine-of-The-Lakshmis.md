@@ -38,3 +38,12 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (3) — listed only, does not decide the verdict</summary>
+
+- line 13 · `Diwali-Puja-Talk` at 6:09 · side, a foolish -> side – foolish
+- line 10 · `Diwali-Puja` at 17:03 · down, nicely. -> down, you know, nicely.
+- line 13 · `Diwali-Puja` at 19:00 · side, a foolish -> side – foolish
+
+</details>

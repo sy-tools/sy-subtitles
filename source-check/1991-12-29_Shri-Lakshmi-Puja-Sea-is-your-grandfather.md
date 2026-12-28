@@ -87,3 +87,13 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (4) — listed only, does not decide the verdict</summary>
+
+- line 34 · `Lakshmi-Puja-Marathi-English-Alibag-India-DP` at 23:18 · wind from, from -> wind from
+- line 45 · `Lakshmi-Puja-Marathi-English-Alibag-India-DP` at 31:43 · matter! (Laughter & applause) You -> matter! But you
+- line 34 · `Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP` at 21:12 · wind from, from -> wind from
+- line 45 · `Lakshmi-Puja-Talk-Marathi-English-Alibag-India-DP` at 29:38 · matter! (Laughter & applause) You -> matter! But you
+
+</details>

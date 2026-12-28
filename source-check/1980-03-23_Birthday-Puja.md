@@ -37,10 +37,13 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (3) — listed only, does not decide the verdict</summary>
+<summary>Wording (6) — listed only, does not decide the verdict</summary>
 
+- line 7 · `Birthday-Puja` at 1:05 · gratitude. Expression -> gratitude. The expression
 - line 11 · `Birthday-Puja` at 7:40 · super-ego -> superego
 - line 12 · `Birthday-Puja` at 9:10 · You will -> You'll
+- line 14 · `Birthday-Puja` at 9:56 · 99.9% of people, -> 99.9% people,
 - line 20 · `Birthday-Puja` at 18:21 · non-sensical -> nonsensical
+- line 39 · `Birthday-Puja` at 42:36 · do. But -> do it. But
 
 </details>

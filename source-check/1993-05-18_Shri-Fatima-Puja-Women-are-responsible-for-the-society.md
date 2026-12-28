@@ -57,12 +57,25 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (6) — listed only, does not decide the verdict</summary>
+<summary>Wording (19) — listed only, does not decide the verdict</summary>
 
+- line 15 · `Fatima-Puja` at 13:26 · I’m -> I am
 - line 17 · `Fatima-Puja` at 15:58 · this -> his
+- line 19 · `Fatima-Puja` at 19:14 · would do. She would wear, -> would wear,
+- line 24 · `Fatima-Puja` at 24:07 · else, yes. But -> else. But
+- line 27 · `Fatima-Puja` at 27:03 · woman, it shows -> woman shows
+- line 35 · `Fatima-Puja` at 35:42 · them, to put -> them, put
+- line 35 · `Fatima-Puja` at 35:44 · householders, the women -> householders, women
 - line 40 · `Fatima-Puja` at 39:57 · quite -> fighting
+- line 41 · `Fatima-Puja` at 42:29 · not doing. -> not.
+- line 15 · `Fatima-Puja-Talk` at 9:19 · I’m -> I am
 - line 17 · `Fatima-Puja-Talk` at 11:51 · this -> his
+- line 19 · `Fatima-Puja-Talk` at 15:07 · would do. She would wear, -> would wear,
+- line 24 · `Fatima-Puja-Talk` at 20:00 · else, yes. But -> else. But
+- line 27 · `Fatima-Puja-Talk` at 22:56 · woman, it shows -> woman shows
 - line 34 · `Fatima-Puja-Talk` at 30:11 · extra”. -> let's go.”
+- line 35 · `Fatima-Puja-Talk` at 31:35 · them, to put -> them, put
+- line 35 · `Fatima-Puja-Talk` at 31:37 · householders, the women -> householders, women
 - line 37 · `Fatima-Puja-Talk` at 33:30 · some time, -> sometime,
 - line 40 · `Fatima-Puja-Talk` at 35:51 · quite -> fighting
 

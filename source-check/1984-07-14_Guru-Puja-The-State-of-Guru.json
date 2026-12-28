@@ -26,6 +26,54 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 42983,
+   "text": "person regarded -> person is regarded",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3258627,
+   "text": "Ganesha. -> Ganesh.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 457250,
+   "text": "person regarded -> person is regarded",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 3672894,
+   "text": "Ganesha. -> Ganesh.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -41,6 +89,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 4
  }
 }

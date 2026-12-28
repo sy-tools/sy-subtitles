@@ -22,6 +22,30 @@
  "findings": [
   {
    "kind": "wording",
+   "video": "England-has-to-become-Jerusalem-1",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2953040,
+   "text": "cell. If the -> cell. The",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "England-has-to-become-Jerusalem-2",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2024000,
+   "text": "cell. If the -> cell. The",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "England-has-to-become-Jerusalem-2",
    "line": 62,
    "line_end": null,
@@ -39,6 +63,18 @@
    "line_end": null,
    "at_ms": 2417710,
    "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "England-has-to-become-Jerusalem-3",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 2025049,
+   "text": "cell. If the -> cell. The",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -72,6 +108,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 3
+  "wording": 6
  }
 }

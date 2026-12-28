@@ -40,29 +40,60 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (22) — listed only, does not decide the verdict</summary>
+<summary>Wording (53) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Birthday-Puja` at 5:07 · Sahaj -> Sahaja
 - line 12 · `Birthday-Puja` at 7:14 · meet -> reach
 - line 20 · `Birthday-Puja` at 12:52 · would -> will
+- line 21 · `Birthday-Puja` at 14:46 · suggest, “This is the -> suggest the
+- line 25 · `Birthday-Puja` at 17:42 · back and you -> back, you
+- line 30 · `Birthday-Puja` at 20:20 · we our -> we worry about our
 - line 34 · `Birthday-Puja` at 22:03 · put up, -> could have,
 - line 37 · `Birthday-Puja` at 23:19 · you -> we
+- line 38 · `Birthday-Puja` at 24:53 · saying that He -> saying he
 - line 42 · `Birthday-Puja` at 26:33 · a -> the
+- line 43 · `Birthday-Puja` at 27:42 · There’s -> There is
 - line 44 · `Birthday-Puja` at 28:10 · is -> It’s
+- line 45 · `Birthday-Puja` at 28:58 · in the understanding -> in understanding
+- line 46 · `Birthday-Puja` at 29:35 · thinking they -> thinking - oh, they
+- line 47 · `Birthday-Puja` at 30:25 · market and you -> market, you
+- line 50 · `Birthday-Puja` at 32:14 · It’s category -> It’s a category,
 - line 55 · `Birthday-Puja` at 35:31 · Sahaj -> Sahaja
 - line 55 · `Birthday-Puja` at 35:35 · Sahaj -> Sahaja
 - line 56 · `Birthday-Puja` at 35:49 · Sahaj -> Sahaja
+- line 56 · `Birthday-Puja` at 36:04 · way!” Not that. -> way!”
 - line 61 · `Birthday-Puja` at 39:05 · supreme’, ‘Parra’. -> should be Para
 - line 61 · `Birthday-Puja` at 39:30 · Shri -> the
+- line 65 · `Birthday-Puja` at 41:02 · told I -> told that I
+- line 65 · `Birthday-Puja` at 41:15 · settle, they -> settle down, they
 - line 8 · `Birthday-Puja-Talk` at 0:50 · Sahaj -> Sahaja
 - line 8 · `Birthday-Puja-Talk` at 0:58 · Mooladhar -> Mooladhara
+- line 15 · `Birthday-Puja-Talk` at 3:59 · Mooladhara. Definitely this -> Mooladhara. This
 - line 20 · `Birthday-Puja-Talk` at 8:34 · would -> will
+- line 21 · `Birthday-Puja-Talk` at 10:28 · suggest, “This is the -> suggest the
+- line 25 · `Birthday-Puja-Talk` at 12:41 · outside, is also -> outside, also
+- line 25 · `Birthday-Puja-Talk` at 12:49 · you gentleman -> you a gentleman
+- line 25 · `Birthday-Puja-Talk` at 13:24 · back and you -> back, you
+- line 30 · `Birthday-Puja-Talk` at 16:02 · we our -> we worry about our
 - line 34 · `Birthday-Puja-Talk` at 17:45 · put up, -> could have,
+- line 38 · `Birthday-Puja-Talk` at 19:38 · the joke -> the joke joke
+- line 38 · `Birthday-Puja-Talk` at 20:35 · saying that He -> saying he
 - line 42 · `Birthday-Puja-Talk` at 22:15 · a -> the
+- line 43 · `Birthday-Puja-Talk` at 23:24 · There’s -> There is
 - line 44 · `Birthday-Puja-Talk` at 23:52 · is -> It’s
+- line 45 · `Birthday-Puja-Talk` at 24:40 · in the understanding -> in understanding
+- line 46 · `Birthday-Puja-Talk` at 25:17 · thinking they -> thinking - oh, they
+- line 46 · `Birthday-Puja-Talk` at 25:23 · things, communists, -> things, you see. Communists!
+- line 47 · `Birthday-Puja-Talk` at 26:07 · market and you -> market, you
+- line 50 · `Birthday-Puja-Talk` at 27:57 · It’s category -> It’s a category,
+- line 54 · `Birthday-Puja-Talk` at 30:42 · everything. It’s only -> everything. Only
 - line 55 · `Birthday-Puja-Talk` at 31:13 · Sahaj -> Sahaja
 - line 55 · `Birthday-Puja-Talk` at 31:17 · Sahaj -> Sahaja
 - line 56 · `Birthday-Puja-Talk` at 31:31 · Sahaj -> Sahaja
+- line 56 · `Birthday-Puja-Talk` at 31:46 · way!” Not that. -> way!”
+- line 57 · `Birthday-Puja-Talk` at 32:49 · how much to -> how to
 - line 61 · `Birthday-Puja-Talk` at 34:47 · supreme’, ‘Parra’. -> should be Para
+- line 65 · `Birthday-Puja-Talk` at 36:45 · told I -> told that I
+- line 66 · `Birthday-Puja-Talk` at 37:13 · all the -> all over the
 
 </details>

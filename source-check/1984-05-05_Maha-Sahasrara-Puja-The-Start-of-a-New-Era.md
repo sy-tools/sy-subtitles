@@ -85,7 +85,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (35) — listed only, does not decide the verdict</summary>
+<summary>Wording (42) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Mahasahasrara-Puja` at 6:28 · fontanelle -> fontanel
 - line 8 · `Mahasahasrara-Puja` at 7:15 · centres, -> centers,
@@ -103,7 +103,10 @@ source_check:
 - line 25 · `Mahasahasrara-Puja` at 32:38 · unauthorised -> unauthorized
 - line 26 · `Mahasahasrara-Puja` at 34:01 · centres, -> centers,
 - line 26 · `Mahasahasrara-Puja` at 34:58 · behaviour -> behavior
+- line 36 · `Mahasahasrara-Puja` at 45:29 · know, the only -> know; only
 - line 40 · `Mahasahasrara-Puja` at 48:43 · say, -> see,
+- line 42 · `Mahasahasrara-Puja` at 51:43 · labour -> labor
+- line 43 · `Mahasahasrara-Puja` at 53:28 · is, is -> is what is
 - line 8 · `Mahasahastrara-Puja` at 2:28 · fontanelle -> fontanel
 - line 8 · `Mahasahastrara-Puja` at 3:16 · centres, -> centers,
 - line 9 · `Mahasahastrara-Puja` at 5:24 · placement, -> replacement,
@@ -115,12 +118,16 @@ source_check:
 - line 16 · `Mahasahastrara-Puja` at 14:25 · Realisation -> realization
 - line 18 · `Mahasahastrara-Puja` at 17:23 · Realisation, -> realization,
 - line 18 · `Mahasahastrara-Puja` at 18:31 · favours -> favors
+- line 20 · `Mahasahastrara-Puja` at 21:14 · for, the ashrams -> for, ashrams
 - line 22 · `Mahasahastrara-Puja` at 22:59 · colours -> colors
 - line 24 · `Mahasahastrara-Puja` at 26:11 · “Oh, -> "O
 - line 24 · `Mahasahastrara-Puja` at 26:37 · unauthorised -> unauthorized
 - line 25 · `Mahasahastrara-Puja` at 28:39 · unauthorised -> unauthorized
 - line 26 · `Mahasahastrara-Puja` at 30:59 · behaviour -> behavior
 - line 27 · `Mahasahastrara-Puja` at 31:15 · is -> he’s
+- line 31 · `Mahasahastrara-Puja` at 35:36 · in English -> in the English
+- line 36 · `Mahasahastrara-Puja` at 41:30 · know, the only -> know; only
 - line 40 · `Mahasahastrara-Puja` at 44:44 · say, -> see,
+- line 42 · `Mahasahastrara-Puja` at 47:59 · yogi. Whatever -> yogi. Any – whatever
 
 </details>

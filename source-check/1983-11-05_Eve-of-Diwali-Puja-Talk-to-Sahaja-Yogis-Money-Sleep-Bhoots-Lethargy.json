@@ -61,10 +61,46 @@
   {
    "kind": "wording",
    "video": "Talk-To-Sahaja-Yogis",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 80597,
+   "text": "was bit -> was a bit",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
    "line": 14,
    "line_end": null,
    "at_ms": 479495,
    "text": "all right, -> alright,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 534881,
+   "text": "thing I -> thing that I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 714371,
+   "text": "he a got -> he got",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -97,6 +133,30 @@
   {
    "kind": "wording",
    "video": "Talk-To-Sahaja-Yogis",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 987475,
+   "text": "letter that my -> letter, \"my",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1278124,
+   "text": "am marathon -> am a marathon",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-To-Sahaja-Yogis",
    "line": 58,
    "line_end": null,
    "at_ms": 3064447,
@@ -118,6 +178,6 @@
   "not_in_transcript": 2,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 4
+  "wording": 9
  }
 }

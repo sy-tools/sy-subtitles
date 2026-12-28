@@ -115,13 +115,16 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (10) — listed only, does not decide the verdict</summary>
+<summary>Wording (13) — listed only, does not decide the verdict</summary>
 
 - line 9 · `Adi-Shakti-Puja-Cheltenham-UK-DP` at 2:11 · centres, -> centers,
+- line 25 · `Adi-Shakti-Puja-Cheltenham-UK-DP` at 11:23 · back. If you -> back. You
 - line 73 · `Adi-Shakti-Puja-Cheltenham-UK-DP` at 21:23 · the -> this
+- line 73 · `Adi-Shakti-Puja-Cheltenham-UK-DP` at 21:26 · nadis. -> Nadi.
 - line 96 · `Adi-Shakti-Puja-Cheltenham-UK-DP` at 26:41 · centres -> centers
 - line 409 · `Adi-Shakti-Puja-Cheltenham-UK-DP` at 1:36:23 · Adishakti -> Adi Shakti
 - line 73 · `Mantras-used-before-Puja-Cheltenham-UK-DP` at 3:48 · the -> this
+- line 73 · `Mantras-used-before-Puja-Cheltenham-UK-DP` at 3:51 · nadis. -> Nadi.
 - line 96 · `Mantras-used-before-Puja-Cheltenham-UK-DP` at 9:06 · centres -> centers
 - line 98 · `Mantras-used-before-Puja-Cheltenham-UK-DP` at 9:38 · centres -> centers
 - line 9 · `Adi-Shakti-Puja-Talk-Cheltenham-UK-DP` at 0:15 · centres, -> centers,

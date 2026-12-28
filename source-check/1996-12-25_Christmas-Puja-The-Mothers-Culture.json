@@ -44,8 +44,80 @@
    "video": "Christmas-Puja-Talk-The-Mothers-Culture",
    "line": 9,
    "line_end": null,
+   "at_ms": 1004916,
+   "text": "whole world, not -> whole, not",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 2482386,
+   "text": "idea. It doesn’t -> idea. Doesn’t",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 2602726,
+   "text": "house. You must -> house..must",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 2626356,
+   "text": "that now, if -> that, if",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 2766776,
+   "text": "you a choice, -> you choice,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-The-Mothers-Culture",
+   "line": 9,
+   "line_end": null,
    "at_ms": 2875266,
    "text": "then, -> them,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 3085728,
+   "text": "you a choice, -> you choice,",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -65,6 +137,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 1
+  "wording": 7
  }
 }

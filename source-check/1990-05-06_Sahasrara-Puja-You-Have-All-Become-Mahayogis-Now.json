@@ -54,6 +54,42 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja-1",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1197398,
+   "text": "of these -> of all these",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1248535,
+   "text": "tell very -> tell them very",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1255419,
+   "text": "hell described -> hell as described",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
    "line": 31,
    "line_end": null,
    "at_ms": 1394101,
@@ -70,6 +106,42 @@
    "line_end": null,
    "at_ms": 1520764,
    "text": "didn’t know -> never knew",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1647102,
+   "text": "time be on -> time on",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-1",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1745435,
+   "text": "and you just -> and just",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 572228,
+   "text": "far been dealing -> far dealing",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -146,6 +218,54 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 1647102,
+   "text": "time be on -> time on",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1745435,
+   "text": "and you just -> and just",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1839392,
+   "text": "you have -> you all have",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-2",
+   "line": 46,
+   "line_end": null,
+   "at_ms": 1839392,
+   "text": "have all become -> have become",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -161,6 +281,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 11
+  "wording": 21
  }
 }

@@ -115,9 +115,11 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (28) — listed only, does not decide the verdict</summary>
+<summary>Wording (37) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Christmas-Puja-Talk` at 7:12 · he’s -> He is
+- line 11 · `Christmas-Puja-Talk` at 8:38 · in the Christian -> in Christian
+- line 13 · `Christmas-Puja-Talk` at 10:02 · and holy -> and a holy
 - line 16 · `Christmas-Puja-Talk` at 11:27 · it is -> it's
 - line 17 · `Christmas-Puja-Talk` at 11:33 · it is -> it's
 - line 18 · `Christmas-Puja-Talk` at 12:47 · a -> the
@@ -131,19 +133,26 @@ source_check:
 - line 22 · `Christmas-Puja-Talk` at 15:42 · cast, -> caste,
 - line 23 · `Christmas-Puja-Talk` at 16:22 · materialist -> materialists
 - line 23 · `Christmas-Puja-Talk` at 16:29 · see -> sees,
+- line 26 · `Christmas-Puja-Talk` at 18:39 · nothing that -> nothing that, that
+- line 26 · `Christmas-Puja-Talk` at 18:49 · anyone. -> anything?
 - line 28 · `Christmas-Puja-Talk` at 19:12 · it is -> it's
 - line 8 · `Christmas-Puja` at 7:12 · he’s -> He is
+- line 11 · `Christmas-Puja` at 8:38 · in the Christian -> in Christian
+- line 13 · `Christmas-Puja` at 10:02 · and holy -> and a holy
 - line 16 · `Christmas-Puja` at 11:27 · it is -> it's
 - line 18 · `Christmas-Puja` at 12:47 · a -> the
 - line 19 · `Christmas-Puja` at 13:13 · alright. -> all right.
 - line 19 · `Christmas-Puja` at 13:16 · It is -> It's
 - line 19 · `Christmas-Puja` at 13:35 · we -> you
 - line 19 · `Christmas-Puja` at 13:35 · we -> you
+- line 19 · `Christmas-Puja` at 13:35 · ego-less! -> egoless.
 - line 20 · `Christmas-Puja` at 14:07 · the -> a
 - line 20 · `Christmas-Puja` at 14:09 · that -> and
 - line 22 · `Christmas-Puja` at 15:42 · cast, -> caste,
 - line 23 · `Christmas-Puja` at 16:22 · materialist -> materialists
 - line 23 · `Christmas-Puja` at 16:29 · see -> sees,
+- line 26 · `Christmas-Puja` at 18:39 · nothing that -> nothing that, that
+- line 26 · `Christmas-Puja` at 18:49 · anyone. -> anything?
 - line 28 · `Christmas-Puja` at 19:12 · it is -> it's
 
 </details>

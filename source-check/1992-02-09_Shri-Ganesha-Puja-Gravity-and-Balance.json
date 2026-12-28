@@ -25,10 +25,82 @@
   {
    "kind": "wording",
    "video": "Ganesha-Puja-Talk",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 132447,
+   "text": "because the electricity -> Because electricity",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 179304,
+   "text": "eyes so much as -> eyes as",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1189167,
+   "text": "drinking, the only -> drinking, only",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1247837,
+   "text": "And the only -> And only",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 1491174,
+   "text": "is, the English -> is, English",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
+   "line": 50,
+   "line_end": null,
+   "at_ms": 1822583,
+   "text": "things, you see. She -> things: she",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Talk",
    "line": 51,
    "line_end": null,
    "at_ms": 1880869,
-   "text": "[to] -> on",
+   "text": "them [to] the -> them on the",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -46,6 +118,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 1
+  "wording": 7
  }
 }

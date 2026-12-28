@@ -26,6 +26,54 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Mahakali-Puja-Paris-France-DP",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 97033,
+   "text": "that it is -> that is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Mahakali-Puja-Paris-France-DP",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 380651,
+   "text": "I mean, what -> What",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Mahakali-Puja-Talk-Paris-France-DP",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 97033,
+   "text": "that it is -> that is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Durga-Mahakali-Puja-Talk-Paris-France-DP",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 380651,
+   "text": "I mean, what -> What",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -41,6 +89,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 0
+  "wording": 4
  }
 }

@@ -25,10 +25,82 @@
   {
    "kind": "wording",
    "video": "Shri-Ganesha-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 394717,
+   "text": "is a very -> is very",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
    "line": 12,
    "line_end": null,
    "at_ms": 493591,
    "text": "back side. -> backside.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 718060,
+   "text": "after a certain -> after certain",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 757156,
+   "text": "be a little -> be little",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 934816,
+   "text": "is a very -> is very",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 984714,
+   "text": "from the younger -> from younger",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 1017566,
+   "text": "to a certain -> to certain",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -58,6 +130,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 3
+  "wording": 9
  }
 }

@@ -35,6 +35,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 296072,
+   "text": "go”. -> go”. And",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-excerpt-Ganapatipule-India-DP-RAW",
    "line": 35,
    "line_end": null,
    "at_ms": 1156437,
@@ -71,6 +83,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 296495,
+   "text": "go”. -> go”. And",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
    "line": 35,
    "line_end": null,
    "at_ms": 1704975,
@@ -99,6 +123,18 @@
    "line_end": null,
    "at_ms": 602754,
    "text": "Maharastra -> Maharashtra",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 689727,
+   "text": "go”. -> go”. And",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -144,6 +180,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 9
+  "wording": 12
  }
 }

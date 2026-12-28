@@ -40,11 +40,25 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (4) — listed only, does not decide the verdict</summary>
+<summary>Wording (18) — listed only, does not decide the verdict</summary>
 
 - line 32 · `Put-Me-In-Your-Heart-Talk` at 5:08 · today: -> to him:
 - line 32 · `Put-Me-In-Your-Heart-Talk` at 5:13 · play, -> plays,
+- line 38 · `Put-Me-In-Your-Heart-Talk` at 10:12 · that genuine thing, the genuine -> that genuine
+- line 52 · `Put-Me-In-Your-Heart-Talk` at 21:05 · They’re -> That’s
+- line 69 · `Put-Me-In-Your-Heart-Talk` at 31:21 · mediums, they -> mediums like, they
+- line 86 · `Put-Me-In-Your-Heart-Talk` at 37:28 · giving? Every -> giving me? Every
 - line 93 · `Put-Me-In-Your-Heart-Talk` at 38:54 · your -> you
+- line 111 · `Put-Me-In-Your-Heart-Talk` at 49:37 · in, in the -> in the
 - line 32 · `Put-Me-In-Your-Heart` at 26:48 · today: -> to him:
+- line 32 · `Put-Me-In-Your-Heart` at 27:42 · say he, just -> say just
+- line 38 · `Put-Me-In-Your-Heart` at 31:51 · that genuine thing, the genuine -> that genuine
+- line 52 · `Put-Me-In-Your-Heart` at 42:45 · They’re -> That’s
+- line 63 · `Put-Me-In-Your-Heart` at 50:14 · know then, what -> know what
+- line 68 · `Put-Me-In-Your-Heart` at 52:33 · times? Is -> times? It is
+- line 69 · `Put-Me-In-Your-Heart` at 53:00 · mediums, they -> mediums like, they
+- line 86 · `Put-Me-In-Your-Heart` at 59:07 · giving? Every -> giving me? Every
+- line 96 · `Put-Me-In-Your-Heart` at 1:03:00 · nirmala. -> the Mother.
+- line 111 · `Put-Me-In-Your-Heart` at 1:11:16 · in, in the -> in the
 
 </details>

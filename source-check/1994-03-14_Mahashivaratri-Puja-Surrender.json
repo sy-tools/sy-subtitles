@@ -42,10 +42,46 @@
   {
    "kind": "wording",
    "video": "Sadashiva-Puja",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 1080895,
+   "text": "seeing the reality -> seeing reality",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja",
    "line": 27,
    "line_end": null,
    "at_ms": 1492649,
    "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1564327,
+   "text": "see, er, something -> see, something",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1577192,
+   "text": "of, er, avoiding -> of, avoiding",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -66,10 +102,46 @@
   {
    "kind": "wording",
    "video": "Sadashiva-Puja-Talk",
+   "line": 17,
+   "line_end": null,
+   "at_ms": 789456,
+   "text": "seeing the reality -> seeing reality",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja-Talk",
    "line": 27,
    "line_end": null,
    "at_ms": 1201210,
    "text": "it’s -> is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1272888,
+   "text": "see, er, something -> see, something",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sadashiva-Puja-Talk",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1285753,
+   "text": "of, er, avoiding -> of, avoiding",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -101,6 +173,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 5
+  "wording": 11
  }
 }

@@ -54,6 +54,42 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1836732,
+   "text": "no more. -> no, no more.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1840507,
+   "text": "be like that.” -> be that",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1952083,
+   "text": "will the -> will be the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
    "line": 33,
    "line_end": null,
    "at_ms": 2257153,
@@ -94,6 +130,18 @@
    "line_end": null,
    "at_ms": 2517138,
    "text": "everyday, -> every day,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2902734,
+   "text": "pleasure, such -> pleasure, it’s such",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -150,6 +198,54 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1400123,
+   "text": "ego. So I -> ego. I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1454572,
+   "text": "no more. -> no, no more.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 27,
+   "line_end": null,
+   "at_ms": 1458347,
+   "text": "be like that.” -> be that",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1569923,
+   "text": "will the -> will be the",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Puja-Talk-Achieve-The-Perfect-State",
    "line": 37,
    "line_end": null,
    "at_ms": 2134978,
@@ -173,6 +269,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 12
+  "wording": 20
  }
 }

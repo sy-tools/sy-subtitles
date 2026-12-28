@@ -18,6 +18,18 @@
   {
    "kind": "wording",
    "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 835271,
+   "text": "something has gone -> something gone",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
    "line": 21,
    "line_end": null,
    "at_ms": 1240831,
@@ -30,10 +42,70 @@
   {
    "kind": "wording",
    "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1432791,
+   "text": "down.” Finished. Come -> down.\" Come",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1569911,
+   "text": "every day. -> every way, day.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
    "line": 31,
    "line_end": null,
    "at_ms": 1809231,
    "text": "experiences. -> experience.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1814311,
+   "text": "with a very -> with very",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2037831,
+   "text": "touching everything -> touching any, everything",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 2057071,
+   "text": "can see, you get -> can get",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -66,10 +138,70 @@
   {
    "kind": "wording",
    "video": "Bhavasagara-Puja-Talk-Meditation-Will-Protect-You",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 588590,
+   "text": "something has gone -> something gone",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Talk-Meditation-Will-Protect-You",
    "line": 21,
    "line_end": null,
    "at_ms": 994150,
    "text": "you’ll -> you will",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Talk-Meditation-Will-Protect-You",
+   "line": 23,
+   "line_end": null,
+   "at_ms": 1110710,
+   "text": "know [whether a -> know a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Talk-Meditation-Will-Protect-You",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1326870,
+   "text": "We wash -> We either wash",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Talk-Meditation-Will-Protect-You",
+   "line": 29,
+   "line_end": null,
+   "at_ms": 1448830,
+   "text": "Yoga. It definitely -> Yoga. Definitely",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Talk-Meditation-Will-Protect-You",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1567630,
+   "text": "with a very -> with very",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -113,6 +245,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 7
+  "wording": 18
  }
 }

@@ -72,12 +72,19 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (5) — listed only, does not decide the verdict</summary>
+<summary>Wording (12) — listed only, does not decide the verdict</summary>
 
+- line 8 · `Adi-Shakti-Puja` at 10:17 · earnest truth, the -> earnest, the
 - line 15 · `Adi-Shakti-Puja` at 21:11 · You see, the -> This is a
+- line 15 · `Adi-Shakti-Puja` at 21:11 · point on -> point, I think on
 - line 18 · `Adi-Shakti-Puja` at 26:20 · now, -> how,
 - line 20 · `Adi-Shakti-Puja` at 30:34 · source -> force
+- line 22 · `Adi-Shakti-Puja` at 34:32 · are not attached, -> are attached,
+- line 8 · `Adi-Shakti-Puja-Talk-Emotional-Intelligence` at 5:30 · earnest truth, the -> earnest, the
+- line 15 · `Adi-Shakti-Puja-Talk-Emotional-Intelligence` at 16:23 · You see, the -> This is a
+- line 15 · `Adi-Shakti-Puja-Talk-Emotional-Intelligence` at 16:23 · point on -> point, I think on
 - line 18 · `Adi-Shakti-Puja-Talk-Emotional-Intelligence` at 21:33 · now, -> how,
 - line 20 · `Adi-Shakti-Puja-Talk-Emotional-Intelligence` at 25:23 · It is -> It's
+- line 22 · `Adi-Shakti-Puja-Talk-Emotional-Intelligence` at 29:44 · are not attached, -> are attached,
 
 </details>

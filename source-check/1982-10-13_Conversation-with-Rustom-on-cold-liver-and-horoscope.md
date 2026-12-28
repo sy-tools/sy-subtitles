@@ -428,54 +428,90 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (47) — listed only, does not decide the verdict</summary>
+<summary>Wording (83) — listed only, does not decide the verdict</summary>
 
 - line 7 · `Physical-Problems-Left-Side-Source-NITL` at 46:26 · and -> with
+- line 7 · `Physical-Problems-Left-Side-Source-NITL` at 47:13 · house you see. -> house - see
+- line 7 · `Physical-Problems-Left-Side-Source-NITL` at 47:51 · by certain -> by a certain
 - line 7 · `Physical-Problems-Left-Side-Source-NITL` at 48:23 · in -> and
 - line 7 · `Physical-Problems-Left-Side-Source-NITL` at 48:27 · near -> mere
 - line 7 · `Physical-Problems-Left-Side-Source-NITL` at 49:31 · I -> you
 - line 7 · `Physical-Problems-Left-Side-Source-NITL` at 49:53 · colour, -> color,
+- line 8 · `Physical-Problems-Left-Side-Source-NITL` at 50:07 · things are like -> things like
+- line 8 · `Physical-Problems-Left-Side-Source-NITL` at 50:37 · Actually, Shri Mataji- Shri -> Actually Shri
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 50:58 · own -> owned
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:13 · from -> for
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:13 · when -> even
+- line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:33 · have made, Shri -> have Shri
+- line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:33 · is the English -> is, English
+- line 9 · `Physical-Problems-Left-Side-Source-NITL` at 52:28 · Ketu [south lunar node]? Shri Mataji: Ketu. -> Ketu? - And Ketu...
+- line 9 · `Physical-Problems-Left-Side-Source-NITL` at 53:54 · No, the Lord -> No, Lord
+- line 10 · `Physical-Problems-Left-Side-Source-NITL` at 55:59 · cases “. It means -> cases; Means,
 - line 10 · `Physical-Problems-Left-Side-Source-NITL` at 55:59 · its -> it's
+- line 11 · `Physical-Problems-Left-Side-Source-NITL` at 56:15 · sicknesses has come -> sicknesses come
 - line 11 · `Physical-Problems-Left-Side-Source-NITL` at 56:26 · problem, -> problems,
+- line 11 · `Physical-Problems-Left-Side-Source-NITL` at 56:31 · centre. -> center.
+- line 11 · `Physical-Problems-Left-Side-Source-NITL` at 59:30 · liver, even -> liver, if, even
 - line 11 · `Physical-Problems-Left-Side-Source-NITL` at 1:00:47 · meat, -> Me today
 - line 13 · `Physical-Problems-Left-Side-Source-NITL` at 1:01:44 · and -> or
 - line 13 · `Physical-Problems-Left-Side-Source-NITL` at 1:02:08 · state. See, a -> stage. Say
+- line 13 · `Physical-Problems-Left-Side-Source-NITL` at 1:02:27 · become an active -> become active
+- line 13 · `Physical-Problems-Left-Side-Source-NITL` at 1:02:35 · cannot be simultaneous. -> cannot
 - line 14 · `Physical-Problems-Left-Side-Source-NITL` at 1:02:41 · will -> would
 - line 15 · `Physical-Problems-Left-Side-Source-NITL` at 1:03:12 · who is -> who's
+- line 15 · `Physical-Problems-Left-Side-Source-NITL` at 1:03:19 · that, is -> that, definitely is
 - line 15 · `Physical-Problems-Left-Side-Source-NITL` at 1:04:03 · certainly becomes -> suddenly become
+- line 15 · `Physical-Problems-Left-Side-Source-NITL` at 1:04:10 · see. The same -> see. Same
 - line 16 · `Physical-Problems-Left-Side-Source-NITL` at 1:04:31 · vibrately -> vibratory
 - line 16 · `Physical-Problems-Left-Side-Source-NITL` at 1:04:42 · all right? -> alright?
 - line 16 · `Physical-Problems-Left-Side-Source-NITL` at 1:05:37 · them. -> that
 - line 17 · `Physical-Problems-Left-Side-Source-NITL` at 1:07:00 · side -> left-sided
 - line 17 · `Physical-Problems-Left-Side-Source-NITL` at 1:08:12 · theses -> these
 - line 17 · `Physical-Problems-Left-Side-Source-NITL` at 1:08:33 · their -> that
+- line 17 · `Physical-Problems-Left-Side-Source-NITL` at 1:08:53 · cirrhosis, cancer? -> cirrhosis and cancer
+- line 17 · `Physical-Problems-Left-Side-Source-NITL` at 1:09:23 · nature. You see, -> nature. See,
 - line 17 · `Physical-Problems-Left-Side-Source-NITL` at 1:09:35 · onto -> to
 - line 17 · `Physical-Problems-Left-Side-Source-NITL` at 1:09:51 · centre, -> center
+- line 18 · `Physical-Problems-Left-Side-Source-NITL` at 1:11:19 · starts up in -> starts in
+- line 18 · `Physical-Problems-Left-Side-Source-NITL` at 1:11:30 · in the protein -> in protein
+- line 18 · `Physical-Problems-Left-Side-Source-NITL` at 1:11:39 · see, though -> see so, though
 - line 18 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:00 · Shri Mataji: It -> That
+- line 18 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:08 · produces. Dr. Rustom: It produces -> produces? - Produces,
+- line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:20 · Also, it removes -> also removes
 - line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:46 · than -> but
+- line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:46 · things- Dr. Rustom: Potatoes. -> things Potatoes
 - line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:52 · these things, -> this thing,
+- line 20 · `Physical-Problems-Left-Side-Source-NITL` at 1:13:39 · of liver -> of the liver
 - line 20 · `Physical-Problems-Left-Side-Source-NITL` at 1:13:55 · ‘rooties’, -> rotis
+- line 20 · `Physical-Problems-Left-Side-Source-NITL` at 1:14:11 · diet, so -> diet and so
 - line 20 · `Physical-Problems-Left-Side-Source-NITL` at 1:14:11 · they may become -> they're becoming
 - line 21 · `Physical-Problems-Left-Side-Source-NITL` at 1:14:27 · this -> these
 - line 21 · `Physical-Problems-Left-Side-Source-NITL` at 1:14:27 · this -> is
 - line 24 · `Physical-Problems-Left-Side-Source-NITL` at 1:16:03 · left-sided -> side
+- line 24 · `Physical-Problems-Left-Side-Source-NITL` at 1:16:33 · for the children -> for children,
 - line 25 · `Physical-Problems-Left-Side-Source-NITL` at 1:17:39 · adjwain -> ajwain
 - line 25 · `Physical-Problems-Left-Side-Source-NITL` at 1:17:39 · have -> has
 - line 25 · `Physical-Problems-Left-Side-Source-NITL` at 1:18:01 · adjwain -> ajwain
 - line 27 · `Physical-Problems-Left-Side-Source-NITL` at 1:20:55 · the -> a
 - line 29 · `Physical-Problems-Left-Side-Source-NITL` at 1:21:51 · overactivity -> over-activity
+- line 29 · `Physical-Problems-Left-Side-Source-NITL` at 1:22:02 · this. You see, -> this. See,
 - line 29 · `Physical-Problems-Left-Side-Source-NITL` at 1:22:20 · I have -> I've
+- line 29 · `Physical-Problems-Left-Side-Source-NITL` at 1:22:42 · from the Right -> from right
+- line 29 · `Physical-Problems-Left-Side-Source-NITL` at 1:22:42 · into the Left -> into Left
 - line 29 · `Physical-Problems-Left-Side-Source-NITL` at 1:22:58 · kind -> kinds
+- line 30 · `Physical-Problems-Left-Side-Source-NITL` at 1:23:45 · up, you see, -> up see,
 - line 30 · `Physical-Problems-Left-Side-Source-NITL` at 1:24:02 · that -> what
 - line 31 · `Physical-Problems-Left-Side-Source-NITL` at 1:27:01 · you. All right, -> view. Alright,
+- line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:27:38 · father, he goes -> father goes
 - line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:12 · The -> a
+- line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:12 · will- Dr. Rustom: Smoke? -> will Smoke
 - line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:19 · man, -> men,
 - line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:19 · thing -> things
 - line 33 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:32 · live -> deal
 - line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:29:02 · adult’s -> adult
+- line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:29:22 · auspiciousness, this is -> auspiciousness, is
+- line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:29:58 · first. You -> first class. You
+- line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:30:38 · Indians, you -> Indians smell. You
 - line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:30:43 · use -> used
 
 </details>

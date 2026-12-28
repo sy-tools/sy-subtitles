@@ -18,10 +18,34 @@
   {
    "kind": "wording",
    "video": "Easter-Puja",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 455070,
+   "text": "easy go -> easy to go",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja",
    "line": 18,
    "line_end": null,
    "at_ms": 900530,
    "text": "in -> to",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 140970,
+   "text": "easy go -> easy to go",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -46,6 +70,18 @@
    "line_end": null,
    "at_ms": 743560,
    "text": "I’ll -> I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk",
+   "line": 61,
+   "line_end": null,
+   "at_ms": 1756300,
+   "text": "colours. -> colors.",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -101,6 +137,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 6
+  "wording": 9
  }
 }

@@ -60,45 +60,64 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (38) — listed only, does not decide the verdict</summary>
+<summary>Wording (57) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Christmas-Puja-Talk-English-Marathi` at 0:58 · is -> it’s
 - line 9 · `Christmas-Puja-Talk-English-Marathi` at 1:38 · its -> it's
 - line 9 · `Christmas-Puja-Talk-English-Marathi` at 1:45 · is -> it's
+- line 11 · `Christmas-Puja-Talk-English-Marathi` at 3:13 · people, to plunder -> people, plunder
+- line 12 · `Christmas-Puja-Talk-English-Marathi` at 3:53 · Christ.4:00 -> Christ.
+- line 15 · `Christmas-Puja-Talk-English-Marathi` at 6:05 · you have are -> "You are
 - line 17 · `Christmas-Puja-Talk-English-Marathi` at 7:51 · nishanga. -> nisanga.
+- line 17 · `Christmas-Puja-Talk-English-Marathi` at 7:59 · from a Christian -> from Christian
 - line 17 · `Christmas-Puja-Talk-English-Marathi` at 8:28 · parts, is -> part, it's
 - line 18 · `Christmas-Puja-Talk-English-Marathi` at 8:59 · I am -> I'm
 - line 18 · `Christmas-Puja-Talk-English-Marathi` at 9:04 · Marriages -> The marriage is
 - line 18 · `Christmas-Puja-Talk-English-Marathi` at 9:11 · has -> is
 - line 18 · `Christmas-Puja-Talk-English-Marathi` at 9:23 · tapasya -> tapasvita
+- line 20 · `Christmas-Puja-Talk-English-Marathi` at 10:57 · not important -> not even important
 - line 20 · `Christmas-Puja-Talk-English-Marathi` at 11:12 · is -> it's
 - line 21 · `Christmas-Puja-Talk-English-Marathi` at 11:20 · ado -> I know
+- line 21 · `Christmas-Puja-Talk-English-Marathi` at 11:29 · as the -> as I, the
 - line 21 · `Christmas-Puja-Talk-English-Marathi` at 11:37 · this -> these
 - line 21 · `Christmas-Puja-Talk-English-Marathi` at 12:02 · she is -> she's
+- line 23 · `Christmas-Puja-Talk-English-Marathi` at 13:14 · Yoga then -> Yoga and then
 - line 23 · `Christmas-Puja-Talk-English-Marathi` at 13:27 · is -> it's
 - line 23 · `Christmas-Puja-Talk-English-Marathi` at 13:39 · who -> whom
 - line 23 · `Christmas-Puja-Talk-English-Marathi` at 13:39 · are married, -> marry,
 - line 24 · `Christmas-Puja-Talk-English-Marathi` at 13:49 · I’m -> I am
 - line 24 · `Christmas-Puja-Talk-English-Marathi` at 14:43 · the -> to this
 - line 25 · `Christmas-Puja-Talk-English-Marathi` at 14:52 · you -> your
+- line 25 · `Christmas-Puja-Talk-English-Marathi` at 14:57 · it’s very -> it's [a] very
 - line 26 · `Christmas-Puja-Talk-English-Marathi` at 15:38 · on to -> onto
+- line 27 · `Christmas-Puja-Talk-English-Marathi` at 16:21 · know you -> know that you
 - line 8 · `Christmas-Puja` at 4:01 · is -> it’s
 - line 9 · `Christmas-Puja` at 4:41 · its -> it's
 - line 9 · `Christmas-Puja` at 4:48 · is -> it's
+- line 11 · `Christmas-Puja` at 6:16 · people, to plunder -> people, plunder
+- line 12 · `Christmas-Puja` at 6:56 · Christ.4:00 -> Christ.
+- line 15 · `Christmas-Puja` at 9:08 · you have are -> "You are
 - line 17 · `Christmas-Puja` at 10:54 · nishanga. -> nisanga.
+- line 17 · `Christmas-Puja` at 11:02 · from a Christian -> from Christian
 - line 18 · `Christmas-Puja` at 11:44 · I have -> I've
 - line 18 · `Christmas-Puja` at 11:44 · but -> I mean,
 - line 18 · `Christmas-Puja` at 12:02 · I am -> I'm
 - line 18 · `Christmas-Puja` at 12:08 · Marriages -> The marriage is
 - line 18 · `Christmas-Puja` at 12:14 · has -> is
 - line 18 · `Christmas-Puja` at 12:26 · tapasya -> tapasvita
+- line 19 · `Christmas-Puja` at 12:45 · to. It’s -> to you. It's
+- line 20 · `Christmas-Puja` at 14:00 · not important -> not even important
 - line 20 · `Christmas-Puja` at 14:15 · is -> it's
+- line 21 · `Christmas-Puja` at 14:32 · as the -> as I, the
 - line 21 · `Christmas-Puja` at 14:40 · this -> these
 - line 21 · `Christmas-Puja` at 15:05 · she is -> she's
+- line 23 · `Christmas-Puja` at 16:17 · Yoga then -> Yoga and then
 - line 23 · `Christmas-Puja` at 16:30 · is -> it's
 - line 23 · `Christmas-Puja` at 16:43 · who -> whom
 - line 24 · `Christmas-Puja` at 17:46 · the -> to this
 - line 25 · `Christmas-Puja` at 17:55 · you -> your
+- line 25 · `Christmas-Puja` at 18:00 · it’s very -> it's [a] very
 - line 26 · `Christmas-Puja` at 18:41 · on to -> onto
+- line 27 · `Christmas-Puja` at 19:24 · know you -> know that you
 
 </details>

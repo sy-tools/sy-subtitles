@@ -55,26 +55,37 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (22) — listed only, does not decide the verdict</summary>
+<summary>Wording (33) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Vishnumaya-Puja` at 2:48 · organised, -> organized,
 - line 9 · `Vishnumaya-Puja` at 4:38 · utilised. -> utilized.
 - line 12 · `Vishnumaya-Puja` at 8:16 · coloured -> colored
 - line 12 · `Vishnumaya-Puja` at 8:56 · specially -> especially
 - line 14 · `Vishnumaya-Puja` at 11:14 · sister’s -> sister
+- line 22 · `Vishnumaya-Puja` at 15:27 · apologise. -> apologize.
+- line 27 · `Vishnumaya-Puja` at 18:59 · brother,” Whether good, -> brother." Good,
 - line 28 · `Vishnumaya-Puja` at 19:36 · collective living. -> collectively.
 - line 29 · `Vishnumaya-Puja` at 20:39 · realised -> realized
+- line 33 · `Vishnumaya-Puja` at 22:03 · room here, in -> room in
+- line 45 · `Vishnumaya-Puja` at 27:44 · fort.” -> fort." "Today?" "Yes."
+- line 59 · `Vishnumaya-Puja` at 31:51 · Immediately he becomes -> Immediately becomes
 - line 60 · `Vishnumaya-Puja` at 32:41 · honour, -> honor,
 - line 83 · `Vishnumaya-Puja` at 41:29 · organisation, -> organization,
 - line 84 · `Vishnumaya-Puja` at 42:07 · Self-realisation. -> Self-Realization.
 - line 9 · `Vishnumaya-Puja-Talk` at 3:34 · utilised. -> utilized.
 - line 12 · `Vishnumaya-Puja-Talk` at 7:12 · coloured -> colored
+- line 14 · `Vishnumaya-Puja-Talk` at 9:52 · by a sister, -> by sister.
 - line 16 · `Vishnumaya-Puja-Talk` at 12:15 · To -> So
 - line 18 · `Vishnumaya-Puja-Talk` at 13:34 · sister’s -> sister
+- line 22 · `Vishnumaya-Puja-Talk` at 14:24 · apologise. -> apologize.
+- line 27 · `Vishnumaya-Puja-Talk` at 17:56 · brother,” Whether good, -> brother." Good,
 - line 28 · `Vishnumaya-Puja-Talk` at 18:32 · collective living. -> collectively.
 - line 29 · `Vishnumaya-Puja-Talk` at 19:14 · realisation, -> Realization,
 - line 29 · `Vishnumaya-Puja-Talk` at 19:36 · realised -> realized
+- line 33 · `Vishnumaya-Puja-Talk` at 21:00 · room here, in -> room in
 - line 39 · `Vishnumaya-Puja-Talk` at 24:39 · Poona -> Pune
+- line 45 · `Vishnumaya-Puja-Talk` at 26:41 · fort.” -> fort." "Today?" "Yes."
+- line 59 · `Vishnumaya-Puja-Talk` at 30:47 · Immediately he becomes -> Immediately becomes
 - line 60 · `Vishnumaya-Puja-Talk` at 31:37 · honour, -> honor,
 - line 72 · `Vishnumaya-Puja-Talk` at 35:05 · families? -> family?
 - line 77 · `Vishnumaya-Puja-Talk` at 37:13 · Centre -> Center

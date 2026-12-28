@@ -14,7 +14,20 @@
    "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 440520,
+   "text": "English and -> English language and",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/meta.yaml": "bedb4964862f9cb2d4e47e1b9fc8e1ba5c15cd81",
   "talks/1998-12-25_Christmas-Puja-Become-Thoughtlessly-Aware/transcript_en.txt": "c7482e77d68a08abf3a06efa3aae1d5c4fd46ccc",
@@ -28,6 +41,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 1
  }
 }

@@ -85,41 +85,82 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (34) — listed only, does not decide the verdict</summary>
+<summary>Wording (75) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Puja` at 1:00 · realised-soul -> realized
 - line 9 · `Puja` at 1:37 · Sahaj -> Sahaja
+- line 9 · `Puja` at 1:59 · in fire -> in the fire
+- line 14 · `Puja` at 5:12 · the flame -> the lamp, the flame
+- line 15 · `Puja` at 5:42 · place, everybody -> place, you see, everybody
 - line 16 · `Puja` at 6:26 · Sahaj -> Sahaja
 - line 16 · `Puja` at 6:36 · becomes -> become
 - line 16 · `Puja` at 7:36 · Sahaj -> Sahaja
+- line 17 · `Puja` at 7:58 · which one -> which is, one
 - line 18 · `Puja` at 8:37 · it -> you see,
+- line 19 · `Puja` at 9:00 · being kind -> being, you see, kind
 - line 19 · `Puja` at 9:14 · I am -> I’m
 - line 22 · `Puja` at 10:21 · centres -> centers
+- line 24 · `Puja` at 10:49 · means, it goes -> means, goes
 - line 27 · `Puja` at 12:51 · Sahaj -> Sahaja
+- line 31 · `Puja` at 15:16 · mind is -> mind, you see, is
+- line 31 · `Puja` at 15:30 · because even -> because you see, even
 - line 36 · `Puja` at 18:32 · programme -> program
+- line 36 · `Puja` at 18:35 · friends.” But they -> friends." They
+- line 36 · `Puja` at 19:23 · fiasco and they -> fiasco. They
+- line 36 · `Puja` at 20:23 · done.” The next -> done." Next
+- line 37 · `Puja` at 20:43 · God, if -> God, I mean if
+- line 37 · `Puja` at 20:43 · out, anything. Anything -> out. Anything
 - line 37 · `Puja` at 20:52 · the -> a
+- line 37 · `Puja` at 21:03 · about what -> about how, what
 - line 37 · `Puja` at 21:31 · colour -> color
 - line 37 · `Puja` at 21:36 · I have -> I’ve
+- line 38 · `Puja` at 22:37 · guru. So -> guru, all right, so
 - line 39 · `Puja` at 23:42 · They are -> they’re
 - line 39 · `Puja` at 23:53 · Realisation -> realization
 - line 43 · `Puja` at 25:57 · Creation. -> creatures.
+- line 43 · `Puja` at 26:10 · bit of effects -> bit, effects
+- line 43 · `Puja` at 26:30 · yours when -> yours, you see, when
+- line 43 · `Puja` at 26:34 · brain. -> brain, you see.
+- line 44 · `Puja` at 27:16 · Sahaj Yog. -> Sahaja Yoga.
+- line 46 · `Puja` at 27:32 · person so it’s -> person, it’s
+- line 46 · `Puja` at 27:32 · difficult. You just -> difficult. Just
 - line 49 · `Puja` at 29:04 · and you will -> you’ll
+- line 49 · `Puja` at 29:27 · see it.” And -> see." And
 - line 51 · `Puja` at 29:57 · supposing say, -> suppose, “It’s
+- line 51 · `Puja` at 30:02 · registered it doesn’t -> registered doesn’t
 - line 55 · `Puja` at 32:23 · try -> tried
 - line 9 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 1:37 · Sahaj -> Sahaja
 - line 11 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 3:00 · Sahaj -> Sahaja
+- line 14 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 5:12 · the flame -> the lamp, the flame
+- line 15 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 5:42 · place, everybody -> place, you see, everybody
 - line 16 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 6:26 · Sahaj -> Sahaja
+- line 16 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 7:07 · still dwindling -> still, you see, dwindling
 - line 16 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 7:31 · the -> a
 - line 16 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 7:36 · Sahaj -> Sahaja
+- line 17 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 7:58 · which one -> which is, one
 - line 19 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 9:06 · He -> it
 - line 21 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 9:35 · your Self -> yourself
 - line 23 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 10:39 · this thing.” -> wisdom."
+- line 24 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 10:49 · means, it goes -> means, goes
 - line 25 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 11:35 · you will -> you’re
 - line 27 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 12:51 · Sahaj -> Sahaja
+- line 31 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 15:16 · mind is -> mind, you see, is
 - line 36 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 18:32 · programme -> program
+- line 36 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 18:35 · friends.” But they -> friends." They
+- line 36 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 19:23 · fiasco and they -> fiasco. They
+- line 37 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 21:03 · about what -> about how, what
+- line 38 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 22:37 · that they -> That you see they
+- line 38 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 22:37 · guru. So -> guru, all right, so
 - line 39 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 23:42 · They are -> they’re
+- line 39 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 23:43 · that way. A -> that. A
 - line 39 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 23:53 · Realisation -> realization
+- line 43 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 26:10 · bit of effects -> bit, effects
+- line 43 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 26:30 · yours when -> yours, you see, when
+- line 43 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 26:34 · brain. -> brain, you see.
+- line 46 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 27:32 · difficult. You just -> difficult. Just
 - line 49 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 29:04 · and you will -> you’ll
+- line 51 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 30:02 · registered it doesn’t -> registered doesn’t
+- line 55 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 31:50 · finished then! [It] may -> finished. May
 - line 55 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 32:23 · try -> tried
 
 </details>

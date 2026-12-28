@@ -13,10 +13,46 @@
   {
    "kind": "wording",
    "video": "1-Seminar-Day-2",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 704498,
+   "text": "develop itself. -> develop.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "1-Seminar-Day-2",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1362978,
+   "text": "hair.” I said, “What -> hair.” “What",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "1-Seminar-Day-2",
    "line": 30,
    "line_end": null,
    "at_ms": 1678396,
    "text": "bringing, -> being,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "1-Seminar-Day-2",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 1729771,
+   "text": "watching you. There -> watching. There",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -46,6 +82,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 2
+  "wording": 5
  }
 }

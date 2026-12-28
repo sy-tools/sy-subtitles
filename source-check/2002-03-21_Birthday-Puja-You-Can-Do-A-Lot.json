@@ -66,6 +66,18 @@
   {
    "kind": "wording",
    "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1081519,
+   "text": "comfort to people. But -> comfort. But",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
    "line": 41,
    "line_end": null,
    "at_ms": 1292029,
@@ -94,6 +106,18 @@
    "line_end": null,
    "at_ms": 1299949,
    "text": "realised -> Realized",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1328579,
+   "text": "Realisation. -> Realization.",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -162,6 +186,54 @@
   {
    "kind": "wording",
    "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 1493498,
+   "text": "it. In love -> it. Love",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1565469,
+   "text": "of pot -> of a pot",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 59,
+   "line_end": null,
+   "at_ms": 1664499,
+   "text": "money. -> it.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 1738679,
+   "text": "you that if -> you if",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
    "line": 72,
    "line_end": null,
    "at_ms": 2005759,
@@ -190,6 +262,18 @@
    "line_end": null,
    "at_ms": 2193568,
    "text": "Yogi[s]? -> Yogis?",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 2218409,
+   "text": "attitude, you should -> attitude, should",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -294,6 +378,18 @@
   {
    "kind": "wording",
    "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 1034796,
+   "text": "Realisation. -> Realization.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
    "line": 44,
    "line_end": null,
    "at_ms": 1052335,
@@ -346,6 +442,30 @@
    "line_end": null,
    "at_ms": 1179356,
    "text": "Realisation -> Realization",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 53,
+   "line_end": null,
+   "at_ms": 1199715,
+   "text": "it. In love -> it. Love",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 62,
+   "line_end": null,
+   "at_ms": 1444896,
+   "text": "you that if -> you if",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -414,6 +534,18 @@
   {
    "kind": "wording",
    "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 1924626,
+   "text": "attitude, you should -> attitude, should",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
    "line": 84,
    "line_end": null,
    "at_ms": 1939805,
@@ -437,6 +569,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 33
+  "wording": 44
  }
 }

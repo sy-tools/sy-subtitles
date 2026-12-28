@@ -83,7 +83,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (38) — listed only, does not decide the verdict</summary>
+<summary>Wording (59) — listed only, does not decide the verdict</summary>
 
 - line 9 · `Ekadasha-Rudra-Puja` at 2:23 · set in, -> setting
 - line 9 · `Ekadasha-Rudra-Puja` at 2:37 · mean -> means
@@ -91,37 +91,58 @@ source_check:
 - line 10 · `Ekadasha-Rudra-Puja` at 2:58 · Virata, -> Virat
 - line 10 · `Ekadasha-Rudra-Puja` at 3:05 · Virata, -> Virat
 - line 10 · `Ekadasha-Rudra-Puja` at 3:17 · the -> a
+- line 14 · `Ekadasha-Rudra-Puja` at 5:25 · transformation, to change -> transformation, change
 - line 14 · `Ekadasha-Rudra-Puja` at 5:35 · I have -> I’ve
+- line 16 · `Ekadasha-Rudra-Puja` at 8:28 · overactive in you. -> overactive.
 - line 17 · `Ekadasha-Rudra-Puja` at 8:41 · centre -> center
+- line 17 · `Ekadasha-Rudra-Puja` at 9:13 · Unconscious — the Frankenstein -> unconscious, Frankenstein
 - line 19 · `Ekadasha-Rudra-Puja` at 10:38 · developed -> develop
 - line 20 · `Ekadasha-Rudra-Puja` at 11:03 · practising -> practicing
+- line 20 · `Ekadasha-Rudra-Puja` at 11:22 · get from these -> get these
+- line 21 · `Ekadasha-Rudra-Puja` at 12:16 · easier to do it. -> easier.
 - line 24 · `Ekadasha-Rudra-Puja` at 14:45 · I have -> I’ve
 - line 24 · `Ekadasha-Rudra-Puja` at 14:48 · I am -> I’m
+- line 24 · `Ekadasha-Rudra-Puja` at 15:05 · way [and] the vibrations -> way, vibrations
 - line 24 · `Ekadasha-Rudra-Puja` at 15:20 · you are -> you’re
 - line 24 · `Ekadasha-Rudra-Puja` at 15:42 · you -> we
+- line 26 · `Ekadasha-Rudra-Puja` at 16:51 · and give -> and then give
 - line 27 · `Ekadasha-Rudra-Puja` at 17:53 · marriage -> marriages
 - line 27 · `Ekadasha-Rudra-Puja` at 17:57 · 60 -> sixty
+- line 30 · `Ekadasha-Rudra-Puja` at 18:47 · that is concerned. We -> that, we
 - line 33 · `Ekadasha-Rudra-Puja` at 20:25 · marriage -> married
 - line 35 · `Ekadasha-Rudra-Puja` at 21:11 · Realised -> realized
+- line 37 · `Ekadasha-Rudra-Puja` at 22:37 · wood [Mother touches her forehead]. “Touch -> wood you see touch
+- line 37 · `Ekadasha-Rudra-Puja` at 22:46 · you can say, -> you say,
+- line 37 · `Ekadasha-Rudra-Puja` at 22:46 · wood”. And I -> wood.” I
+- line 37 · `Ekadasha-Rudra-Puja` at 22:55 · say it – but -> say but
 - line 40 · `Ekadasha-Rudra-Puja` at 24:45 · is -> it’s
+- line 9 · `Ekadasha-Rudra-Puja-Talk` at 1:59 · of the destructive -> of destructive
+- line 9 · `Ekadasha-Rudra-Puja-Talk` at 1:59 · Void. The Void -> Void. Void
 - line 9 · `Ekadasha-Rudra-Puja-Talk` at 2:26 · set in, -> setting
 - line 9 · `Ekadasha-Rudra-Puja-Talk` at 2:39 · mean -> means
 - line 10 · `Ekadasha-Rudra-Puja-Talk` at 3:00 · centre -> center
 - line 10 · `Ekadasha-Rudra-Puja-Talk` at 3:08 · Virata, -> Virat
 - line 15 · `Ekadasha-Rudra-Puja-Talk` at 7:31 · Sahaja -> Sahaj
+- line 16 · `Ekadasha-Rudra-Puja-Talk` at 8:31 · overactive in you. -> overactive.
 - line 17 · `Ekadasha-Rudra-Puja-Talk` at 8:44 · centre -> center
 - line 19 · `Ekadasha-Rudra-Puja-Talk` at 10:41 · developed -> develop
 - line 20 · `Ekadasha-Rudra-Puja-Talk` at 11:06 · practising -> practicing
+- line 20 · `Ekadasha-Rudra-Puja-Talk` at 11:24 · get from these -> get these
 - line 21 · `Ekadasha-Rudra-Puja-Talk` at 11:36 · behaviour, -> behavior
 - line 22 · `Ekadasha-Rudra-Puja-Talk` at 12:47 · “I’m -> “I am
 - line 24 · `Ekadasha-Rudra-Puja-Talk` at 14:47 · I have -> I’ve
 - line 24 · `Ekadasha-Rudra-Puja-Talk` at 14:50 · I am -> I’m
+- line 24 · `Ekadasha-Rudra-Puja-Talk` at 15:08 · way [and] the vibrations -> way, vibrations
 - line 24 · `Ekadasha-Rudra-Puja-Talk` at 15:18 · you are -> you’re
 - line 24 · `Ekadasha-Rudra-Puja-Talk` at 15:22 · you are -> you’re
+- line 25 · `Ekadasha-Rudra-Puja-Talk` at 15:49 · feet, it doesn’t -> feet, doesn’t
 - line 25 · `Ekadasha-Rudra-Puja-Talk` at 16:09 · the Sahaja -> Sahaj
 - line 27 · `Ekadasha-Rudra-Puja-Talk` at 17:55 · marriage -> marriages
 - line 27 · `Ekadasha-Rudra-Puja-Talk` at 17:59 · 60 -> sixty
+- line 29 · `Ekadasha-Rudra-Puja-Talk` at 18:29 · you, that’s good. -> you.
+- line 30 · `Ekadasha-Rudra-Puja-Talk` at 18:50 · that is concerned. We -> that, we
 - line 33 · `Ekadasha-Rudra-Puja-Talk` at 20:28 · marriage -> married
 - line 35 · `Ekadasha-Rudra-Puja-Talk` at 21:14 · Realised -> realized
+- line 37 · `Ekadasha-Rudra-Puja-Talk` at 22:40 · wood [Mother touches her forehead]. “Touch -> wood you see touch
 
 </details>

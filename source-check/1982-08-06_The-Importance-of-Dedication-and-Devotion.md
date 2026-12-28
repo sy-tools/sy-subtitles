@@ -37,7 +37,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (23) — listed only, does not decide the verdict</summary>
+<summary>Wording (36) — listed only, does not decide the verdict</summary>
 
 - line 47 · `Importance-of-Dedication-and-Devotion` at 48:16 · I am -> I’m
 - line 59 · `Importance-of-Dedication-and-Devotion` at 1:00:49 · over -> a lot
@@ -47,20 +47,33 @@ source_check:
 - line 68 · `Importance-of-Dedication-and-Devotion` at 1:07:46 · abhyasa -> abhyas
 - line 68 · `Importance-of-Dedication-and-Devotion` at 1:07:54 · There -> then
 - line 68 · `Importance-of-Dedication-and-Devotion` at 1:07:58 · it is -> it’s
+- line 68 · `Importance-of-Dedication-and-Devotion` at 1:08:26 · having a horrible -> having horrible
 - line 70 · `Importance-of-Dedication-and-Devotion` at 1:09:33 · it is -> it’s
 - line 71 · `Importance-of-Dedication-and-Devotion` at 1:11:16 · it’s -> is
 - line 71 · `Importance-of-Dedication-and-Devotion` at 1:11:18 · the -> a
 - line 72 · `Importance-of-Dedication-and-Devotion` at 1:11:58 · X, Y, Z -> XYZ
 - line 86 · `Importance-of-Dedication-and-Devotion` at 1:21:47 · She’s -> She is
 - line 86 · `Importance-of-Dedication-and-Devotion` at 1:21:47 · she’s -> she is
+- line 87 · `Importance-of-Dedication-and-Devotion` at 1:22:29 · “Do a hundred -> “Do hundred
 - line 87 · `Importance-of-Dedication-and-Devotion` at 1:22:29 · Sahaj -> Sahaja
 - line 87 · `Importance-of-Dedication-and-Devotion` at 1:23:31 · She’s -> She is
 - line 87 · `Importance-of-Dedication-and-Devotion` at 1:24:09 · told -> tell
-- line 90 · `Importance-of-Dedication-and-Devotion` at 1:27:13 · She’s -> She is
+- line 90 · `Importance-of-Dedication-and-Devotion` at 1:27:13 · condition. She’s your mother.Linda: She -> condition. She is your
 - line 92 · `Importance-of-Dedication-and-Devotion` at 1:28:26 · she’s -> She is
 - line 93 · `Importance-of-Dedication-and-Devotion` at 1:29:08 · I have -> I’ve
+- line 93 · `Importance-of-Dedication-and-Devotion` at 1:30:07 · all of this -> all this
+- line 94 · `Importance-of-Dedication-and-Devotion` at 1:30:43 · way a mother -> way, mother
+- line 95 · `Importance-of-Dedication-and-Devotion` at 1:31:18 · values. You -> values. All you
 - line 96 · `Importance-of-Dedication-and-Devotion` at 1:32:26 · Sahaj -> Sahaja
+- line 97 · `Importance-of-Dedication-and-Devotion` at 1:33:21 · it if there -> it. There
+- line 97 · `Importance-of-Dedication-and-Devotion` at 1:33:33 · dangerous, you see? -> dangerous. See?
 - line 97 · `Importance-of-Dedication-and-Devotion` at 1:33:50 · a -> an
+- line 97 · `Importance-of-Dedication-and-Devotion` at 1:34:23 · living is in -> living in
+- line 98 · `Importance-of-Dedication-and-Devotion` at 1:34:51 · about a divorce: -> about divorce:
 - line 98 · `Importance-of-Dedication-and-Devotion` at 1:35:55 · you’re -> you are
+- line 100 · `Importance-of-Dedication-and-Devotion` at 1:37:04 · ask, some -> ask that… some
+- line 102 · `Importance-of-Dedication-and-Devotion` at 1:38:18 · supposing there’s -> supposing you are… there’s
+- line 104 · `Importance-of-Dedication-and-Devotion` at 1:41:50 · Why don’t you -> Why, you
+- line 104 · `Importance-of-Dedication-and-Devotion` at 1:42:07 · tomorrow to -> tomorrow, Mother, to
 
 </details>

@@ -95,10 +95,34 @@
   {
    "kind": "wording",
    "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 683449,
+   "text": "back. If you -> back. You",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
    "line": 73,
    "line_end": null,
    "at_ms": 1283722,
    "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cheltenham-UK-DP",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 1286847,
+   "text": "nadis. -> Nadi.",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -135,6 +159,18 @@
    "line_end": null,
    "at_ms": 228712,
    "text": "the -> this",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Mantras-used-before-Puja-Cheltenham-UK-DP",
+   "line": 73,
+   "line_end": null,
+   "at_ms": 231837,
+   "text": "nadis. -> Nadi.",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -216,6 +252,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 10
+  "wording": 13
  }
 }

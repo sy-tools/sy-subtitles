@@ -25,6 +25,18 @@
   {
    "kind": "wording",
    "video": "The-Spirit",
+   "line": 21,
+   "line_end": null,
+   "at_ms": 552779,
+   "text": "parabola. -> parabolic.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
    "line": 22,
    "line_end": null,
    "at_ms": 556880,
@@ -41,6 +53,18 @@
    "line_end": null,
    "at_ms": 841186,
    "text": "Self-realisation, -> Self-realization,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Spirit",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 897723,
+   "text": "awareness comes in and comes -> awareness comes",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -94,6 +118,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 6
+  "wording": 8
  }
 }

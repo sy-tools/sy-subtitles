@@ -26,6 +26,42 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Puja-Alibag",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 554488,
+   "text": "stupid, it doesn’t -> stupid – doesn’t",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Puja-Talk",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 99786,
+   "text": "It’s -> Is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Puja-Talk",
+   "line": 12,
+   "line_end": null,
+   "at_ms": 360588,
+   "text": "stupid, it doesn’t -> stupid – doesn’t",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -41,6 +77,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 3
  }
 }

@@ -107,3 +107,11 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (2) — listed only, does not decide the verdict</summary>
+
+- line 33 · `The-Meaning-of-love` at 33:59 · only be -> only felt, will be
+- line 43 · `The-Meaning-of-love` at 45:57 · children.” Why? Then? -> children. Then?
+
+</details>

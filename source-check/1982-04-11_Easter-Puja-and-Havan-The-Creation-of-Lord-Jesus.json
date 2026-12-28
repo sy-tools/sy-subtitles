@@ -54,6 +54,18 @@
   {
    "kind": "wording",
    "video": "Easter-Puja-London-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 613264,
+   "text": "It was -> Was",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-London-DP-RAW",
    "line": 41,
    "line_end": null,
    "at_ms": 1871857,
@@ -114,6 +126,18 @@
   {
    "kind": "wording",
    "video": "Easter-Puja-Talk-London-DP-RAW",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 613264,
+   "text": "It was -> Was",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-London-DP-RAW",
    "line": 39,
    "line_end": null,
    "at_ms": 1743723,
@@ -146,6 +170,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Easter-Puja-Talk-London-DP-RAW",
+   "line": 291,
+   "line_end": null,
+   "at_ms": 4887450,
+   "text": "the difference difference, -> the difference,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -161,6 +197,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 10
+  "wording": 13
  }
 }

@@ -13,6 +13,18 @@
   {
    "kind": "wording",
    "video": "8th-Day-Of-Navaratri",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 100543,
+   "text": "think. Where -> think so. Where",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
    "line": 8,
    "line_end": null,
    "at_ms": 116835,
@@ -61,6 +73,18 @@
   {
    "kind": "wording",
    "video": "8th-Day-Of-Navaratri",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 385455,
+   "text": "is. The Divine -> is. Divine",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
    "line": 17,
    "line_end": null,
    "at_ms": 392740,
@@ -73,10 +97,46 @@
   {
    "kind": "wording",
    "video": "8th-Day-Of-Navaratri",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 450180,
+   "text": "friend in -> friend, I mean in",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 22,
+   "line_end": null,
+   "at_ms": 554260,
+   "text": "crying, naturally! -> crying, you know, naturally.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
    "line": 23,
    "line_end": null,
    "at_ms": 580315,
    "text": "Sahaj -> Sahaja",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 631991,
+   "text": "that, he -> that, you see, he",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -109,6 +169,18 @@
   {
    "kind": "wording",
    "video": "8th-Day-Of-Navaratri",
+   "line": 30,
+   "line_end": null,
+   "at_ms": 787061,
+   "text": "nervous, He said, “Put -> nervous, “Put",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
    "line": 32,
    "line_end": null,
    "at_ms": 830180,
@@ -133,6 +205,18 @@
   {
    "kind": "wording",
    "video": "8th-Day-Of-Navaratri",
+   "line": 55,
+   "line_end": null,
+   "at_ms": 1567826,
+   "text": "charged atmosphere, “We -> charged, “We",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
    "line": 56,
    "line_end": null,
    "at_ms": 1597500,
@@ -147,8 +231,32 @@
    "video": "8th-Day-Of-Navaratri",
    "line": 56,
    "line_end": null,
+   "at_ms": 1606740,
+   "text": "are criticising -> are sort of criticising",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 56,
+   "line_end": null,
    "at_ms": 1615365,
    "text": "words -> word",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 1628219,
+   "text": "own house, but -> own but",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -217,6 +325,18 @@
   {
    "kind": "wording",
    "video": "8th-Day-Of-Navaratri",
+   "line": 76,
+   "line_end": null,
+   "at_ms": 2322587,
+   "text": "trick. He -> trick. So he",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "8th-Day-Of-Navaratri",
    "line": 85,
    "line_end": null,
    "at_ms": 2540428,
@@ -250,6 +370,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 19
+  "wording": 29
  }
 }

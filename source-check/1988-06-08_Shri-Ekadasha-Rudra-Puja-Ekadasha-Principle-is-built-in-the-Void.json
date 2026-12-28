@@ -54,6 +54,18 @@
   {
    "kind": "wording",
    "video": "Ekadasha-Rudra-Puja",
+   "line": 15,
+   "line_end": null,
+   "at_ms": 800030,
+   "text": "get the sun’s -> get sun’s",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
    "line": 21,
    "line_end": null,
    "at_ms": 1217442,
@@ -78,10 +90,70 @@
   {
    "kind": "wording",
    "video": "Ekadasha-Rudra-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1653340,
+   "text": "telling them you -> telling, you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1663946,
+   "text": "it is true -> it true",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 1959691,
+   "text": "acting. -> active.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
    "line": 34,
    "line_end": null,
    "at_ms": 2017061,
    "text": "are -> have",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 2047260,
+   "text": "why the Ekadasha -> why Ekadasha",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2565185,
+   "text": "you all. -> you.",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -162,6 +234,42 @@
   {
    "kind": "wording",
    "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1508260,
+   "text": "telling them you -> telling, you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1518866,
+   "text": "saying, it -> saying, is it",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 1518866,
+   "text": "it is true -> it true",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
    "line": 31,
    "line_end": null,
    "at_ms": 1692476,
@@ -182,6 +290,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1871981,
+   "text": "becomes a clean -> becomes clean",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ekadasha-Rudra-Puja-Talk",
+   "line": 44,
+   "line_end": null,
+   "at_ms": 2420105,
+   "text": "you all. -> you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -197,6 +329,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 14
+  "wording": 25
  }
 }

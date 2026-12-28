@@ -86,13 +86,17 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (11) — listed only, does not decide the verdict</summary>
+<summary>Wording (15) — listed only, does not decide the verdict</summary>
 
+- line 51 · `Meditation` at 0:25 · programmes. -> programs.
 - line 53 · `Meditation` at 0:41 · He’s -> is
 - line 57 · `Meditation` at 2:47 · centre -> center
 - line 58 · `Meditation` at 3:57 · Realisation -> realization
+- line 61 · `Meditation` at 6:28 · Now take -> Take
+- line 61 · `Meditation` at 6:40 · your right -> your now right
 - line 68 · `Meditation` at 10:56 · Realisation. -> realization.
 - line 21 · `Talk` at 12:00 · Realisation -> Realization
+- line 34 · `Talk` at 21:49 · saints, we -> saints, that we
 - line 39 · `Talk` at 26:20 · Realisation -> Realization
 - line 39 · `Talk` at 26:30 · behaviour. -> behavior?
 - line 45 · `Talk` at 30:32 · realise. -> realize.

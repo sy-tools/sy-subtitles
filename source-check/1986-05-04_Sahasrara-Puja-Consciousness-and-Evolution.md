@@ -165,10 +165,15 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (3) — listed only, does not decide the verdict</summary>
+<summary>Wording (8) — listed only, does not decide the verdict</summary>
 
 - line 32 · `Sahasrara-Puja` at 56:40 · somebody`s -> somebody's
+- line 34 · `Sahasrara-Puja` at 59:44 · with it or -> with or
+- line 35 · `Sahasrara-Puja` at 1:01:16 · them. No, no. -> them.
+- line 36 · `Sahasrara-Puja` at 1:01:59 · Because the watch -> Because watch
 - line 36 · `Sahasrara-Puja` at 1:02:14 · I’ve -> I
 - line 32 · `Sahasrara-Puja-Talk-Consciousness-And-Evolution` at 51:17 · somebody`s -> somebody's
+- line 34 · `Sahasrara-Puja-Talk-Consciousness-And-Evolution` at 54:21 · with it or -> with or
+- line 35 · `Sahasrara-Puja-Talk-Consciousness-And-Evolution` at 55:53 · them. No, no. -> them.
 
 </details>

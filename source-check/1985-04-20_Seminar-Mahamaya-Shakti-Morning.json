@@ -9,7 +9,20 @@
    "whisper": true
   }
  ],
- "findings": [],
+ "findings": [
+  {
+   "kind": "wording",
+   "video": "Mahamaya-Shakti-Birmingham-NITL-HD",
+   "line": 47,
+   "line_end": null,
+   "at_ms": 4763320,
+   "text": "Alexandre -> Alexander",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  }
+ ],
  "inputs": {
   "talks/1985-04-20_Seminar-Mahamaya-Shakti-Morning/meta.yaml": "889e3f956a0eb29610936890a875cb6b7be88c94",
   "talks/1985-04-20_Seminar-Mahamaya-Shakti-Morning/transcript_en.txt": "25511b4aa74d2941aae4ed082b3fb7ae15d6bc4f",
@@ -21,6 +34,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 1
  }
 }

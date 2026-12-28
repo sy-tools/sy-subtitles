@@ -30,6 +30,30 @@
   {
    "kind": "wording",
    "video": "Guru-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 293700,
+   "text": "only within -> only in within",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 492680,
+   "text": "enjoy this -> enjoy with this",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
    "line": 15,
    "line_end": null,
    "at_ms": 680630,
@@ -46,6 +70,18 @@
    "line_end": null,
    "at_ms": 683770,
    "text": "he -> you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 726720,
+   "text": "love. It shows -> love, shows",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -90,6 +126,42 @@
   {
    "kind": "wording",
    "video": "Guru-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 761490,
+   "text": "only within -> only in within",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1194510,
+   "text": "love. It shows -> love, shows",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 1223560,
+   "text": "available only. -> available.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
    "line": 18,
    "line_end": null,
    "at_ms": 1268480,
@@ -125,6 +197,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 8
+  "wording": 14
  }
 }

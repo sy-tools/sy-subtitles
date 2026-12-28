@@ -60,22 +60,36 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (15) — listed only, does not decide the verdict</summary>
+<summary>Wording (29) — listed only, does not decide the verdict</summary>
 
 - line 20 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 34:22 · behaviour. -> behavior.
 - line 21 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 34:56 · U.N. -> UN
+- line 27 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 41:10 · I mean, of -> Of
 - line 27 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 41:22 · things -> thing
 - line 30 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 45:02 · to -> so
+- line 30 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 45:02 · mistakes they -> mistakes that they
 - line 31 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 45:55 · They -> They’d
 - line 31 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 46:27 · What’s -> What
 - line 32 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 47:50 · It’s -> Is
 - line 32 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 48:40 · it is -> it’s
+- line 32 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 48:51 · beautiful.” Another -> beautiful. The another
+- line 37 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 55:19 · of a image -> of image
 - line 43 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:01:22 · we -> you
+- line 44 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:02:49 · spirit, “Oh, I -> spirit, I
+- line 44 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:02:49 · see, I watch.” Like -> see. Like
+- line 45 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:03:27 · Say it like -> Say like
 - line 21 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 23:30 · U.N. -> UN
+- line 27 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 29:45 · I mean, of -> Of
 - line 27 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 29:57 · things -> thing
+- line 30 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 33:37 · mistakes they -> mistakes that they
 - line 31 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 35:02 · What’s -> What
+- line 31 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 35:24 · finished. It’s stored -> Finished. Stored
 - line 32 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 36:25 · It’s -> Is
+- line 32 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 37:25 · beautiful.” Another -> beautiful. The another
 - line 34 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 40:44 · cinema’s -> cinema
+- line 37 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 43:54 · of a image -> of image
 - line 38 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 45:05 · “bhumdan” -> bhudan
+- line 44 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 51:24 · spirit, “Oh, I -> spirit, I
+- line 44 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 51:24 · see, I watch.” Like -> see. Like
 
 </details>

@@ -51,27 +51,42 @@ Ways out:
 > spoken away from its place: like this how to avoid work, you see, labor saving.
 
 <details>
-<summary>Wording (30) — listed only, does not decide the verdict</summary>
+<summary>Wording (50) — listed only, does not decide the verdict</summary>
 
 - line 9 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 8:38 · Virata -> Virat
 - line 10 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 8:46 · Virata -> Virat
 - line 10 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 9:02 · Virata, -> Virat,
+- line 26 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 19:32 · following in a -> following a
 - line 29 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 22:54 · I’m -> I am
 - line 30 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 23:10 · I’m -> I am
 - line 34 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 26:10 · I’m -> I am
+- line 34 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 27:23 · important. But the -> important. The
+- line 48 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 36:27 · things, you see -> things, see,
+- line 52 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 39:08 · there.” “But baba, -> there." "Baba,
+- line 52 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 39:37 · that. So. From -> that. From
 - line 53 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 40:15 · in? -> it?
+- line 63 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 48:43 · thing, eh? Because -> thing because
 - line 73 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 53:03 · I’m -> I am
+- line 91 · `Virata-Puja-CAM-2-New-York-USA-DP-RAW` at 59:50 · In normal -> Normal
 - line 9 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 1:38 · Virata -> Virat
 - line 10 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 1:46 · Virata -> Virat
 - line 10 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 2:02 · Virata, -> Virat,
+- line 26 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 12:32 · following in a -> following a
 - line 29 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 15:54 · I’m -> I am
 - line 33 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 18:33 · We -> you
 - line 34 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 19:10 · I’m -> I am
 - line 34 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 19:28 · every one -> everyone
 - line 34 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 20:10 · I’m -> I am
+- line 50 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 31:23 · think, think too -> think too
+- line 50 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 31:35 · this, this – filed -> this - filed
+- line 52 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 32:08 · there.” “But baba, -> there." "Baba,
+- line 53 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 33:15 · much? You can’t -> much? Can't
 - line 53 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 33:15 · in? -> it?
 - line 55 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 34:31 · I’m -> I am
+- line 63 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 41:43 · thing, eh? Because -> thing because
+- line 73 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 46:01 · with paper -> with your paper
 - line 73 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 46:03 · I’m -> I am
+- line 91 · `Virata-Puja-Talk-CAM-2-New-York-USA-DP-RAW` at 52:50 · In normal -> Normal
 - line 9 · `Virata-Puja-Talk` at 1:44 · Virata -> Virat
 - line 10 · `Virata-Puja-Talk` at 1:53 · Virata -> Virat
 - line 10 · `Virata-Puja-Talk` at 1:59 · is -> It's
@@ -81,7 +96,12 @@ Ways out:
 - line 34 · `Virata-Puja-Talk` at 19:34 · every one -> everyone
 - line 34 · `Virata-Puja-Talk` at 20:17 · I’m -> I am
 - line 43 · `Virata-Puja-Talk` at 26:14 · Colombia, -> Columbia,
+- line 48 · `Virata-Puja-Talk` at 29:34 · things, you see -> things, see,
+- line 50 · `Virata-Puja-Talk` at 31:29 · think, think too -> think too
+- line 52 · `Virata-Puja-Talk` at 32:44 · that. So. From -> that. From
+- line 53 · `Virata-Puja-Talk` at 33:22 · much? You can’t -> much? Can't
 - line 55 · `Virata-Puja-Talk` at 34:48 · I’m -> I am
+- line 63 · `Virata-Puja-Talk` at 41:49 · thing, eh? Because -> thing because
 - line 83 · `Virata-Puja-Talk` at 49:28 · there’s -> it's
 
 </details>

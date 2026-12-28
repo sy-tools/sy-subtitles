@@ -69,6 +69,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Meaning-of-love",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 2039773,
+   "text": "only be -> only felt, will be",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Meaning-of-love",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 2757085,
+   "text": "children.” Why? Then? -> children. Then?",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -82,6 +106,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 0
+  "wording": 2
  }
 }

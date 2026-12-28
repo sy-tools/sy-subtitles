@@ -95,6 +95,30 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 518339,
+   "text": "in the Christian -> in Christian",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 602800,
+   "text": "and holy -> and a holy",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
    "line": 16,
    "line_end": null,
    "at_ms": 687944,
@@ -251,6 +275,30 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1119152,
+   "text": "nothing that -> nothing that, that",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1129013,
+   "text": "anyone. -> anything?",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
    "line": 28,
    "line_end": null,
    "at_ms": 1152785,
@@ -267,6 +315,30 @@
    "line_end": null,
    "at_ms": 432705,
    "text": "he’s -> He is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 518339,
+   "text": "in the Christian -> in Christian",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 13,
+   "line_end": null,
+   "at_ms": 602800,
+   "text": "and holy -> and a holy",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -347,6 +419,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja",
+   "line": 19,
+   "line_end": null,
+   "at_ms": 815422,
+   "text": "ego-less! -> egoless.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
    "line": 20,
    "line_end": null,
    "at_ms": 847093,
@@ -407,6 +491,30 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1119152,
+   "text": "nothing that -> nothing that, that",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 26,
+   "line_end": null,
+   "at_ms": 1129013,
+   "text": "anyone. -> anything?",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
    "line": 28,
    "line_end": null,
    "at_ms": 1152785,
@@ -431,6 +539,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 28
+  "wording": 37
  }
 }

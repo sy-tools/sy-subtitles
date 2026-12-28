@@ -9,11 +9,14 @@
 - `Navaratri-Puja-Talk`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (132) — listed only, does not decide the verdict</summary>
+<summary>Wording (219) — listed only, does not decide the verdict</summary>
 
+- line 6 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 6:12 · such a joyous -> such joyous
 - line 6 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 6:24 · It is -> It's
 - line 7 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 6:40 · realise -> realize
+- line 9 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 7:31 · Knowledge. But -> knowledge is, but
 - line 9 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 8:09 · somea -> some
+- line 9 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 8:09 · mood. It is just -> mood just
 - line 11 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 9:08 · secretive. -> secret.
 - line 11 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 9:27 · It is -> It's
 - line 12 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 9:44 · you -> we
@@ -22,43 +25,73 @@
 - line 14 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 11:55 · It is -> It's
 - line 14 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 12:02 · realised -> realized
 - line 14 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 12:41 · if -> that
+- line 14 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 12:41 · think that this -> think this
 - line 15 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 13:14 · W ithout -> without
 - line 15 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 13:32 · havefull -> have full
 - line 16 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 13:44 · programme -> program
+- line 16 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 14:24 · on, I discovered -> on discovered
+- line 16 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 14:24 · discovered that I -> discovered I
+- line 20 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 16:33 · house, a very -> house, very
+- line 21 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 16:55 · me that they -> Me they
 - line 21 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 16:58 · Milano, a -> Milan,
-- line 21 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 17:17 · (on vibrations). -> Then
+- line 21 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 17:17 · burning (on vibrations). They -> burning. Then they
+- line 22 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 17:43 · misleading. Some -> misleading them. Some
+- line 22 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 17:46 · feel the vibrations -> feel vibrations
 - line 22 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 17:48 · I’ve -> I
+- line 22 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 18:01 · man“. When -> man." And when
 - line 24 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 19:04 · 5 -> five
+- line 25 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 19:28 · two? The sun -> two? Sun
+- line 25 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 19:30 · when the sun -> When sun
+- line 26 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 19:59 · it. We -> it, and we
 - line 26 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 20:05 · alright. -> all right,
 - line 26 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 20:23 · you will -> you'll
 - line 26 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 20:23 · it is -> it's
 - line 27 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 20:27 · realised -> realized
 - line 27 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 20:30 · you -> we
 - line 27 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 20:55 · you are -> you're
+- line 27 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 21:17 · vibrations,” while -> vibrations" and while
 - line 28 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 22:06 · ourselves -> yourself
 - line 29 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 22:45 · “Alright, -> "All right,
 - line 30 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 23:47 · all -> idea
 - line 30 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 23:50 · the -> this
 - line 31 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 24:11 · “O -> "Oh
+- line 31 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 24:27 · country and I -> country; I
+- line 32 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 24:40 · light. A pure -> light. Pure
 - line 33 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 25:38 · this -> it
+- line 34 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 26:00 · got vibrations!“, -> got the vibrations,
+- line 34 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 26:20 · wise. There -> wise. If there
+- line 35 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 26:28 · do? You see, -> do? See
 - line 35 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 26:32 · and say -> otherwise,
 - line 38 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 28:12 · beings -> being,
 - line 40 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 29:47 · worse”. “Then -> sick." But
 - line 41 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 30:02 · hisarm. -> his arm.
+- line 41 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 30:08 · wisdom and she -> wisdom. She
 - line 41 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 30:52 · doctor starts -> doctors start
+- line 43 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 31:29 · and I -> and asked if I
 - line 43 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 32:25 · alright. -> all right,
+- line 43 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 32:47 · say that it -> say it
 - line 44 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 33:18 · there is -> there's
+- line 44 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 33:25 · makes life -> makes it life
 - line 44 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 33:48 · organisation -> organization
 - line 46 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 35:06 · realisation -> realization
 - line 46 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 35:49 · organised -> organized
 - line 47 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 36:08 · here.he programme -> the program
+- line 47 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 36:13 · stops. The flowers -> stops! Flowers
+- line 47 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 36:26 · say, now “Mother -> say, "Mother,
+- line 47 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 36:33 · life. You see -> life. See
 - line 48 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 37:07 · a -> the
+- line 49 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 38:22 · have a hard -> have hard
+- line 50 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 38:54 · said. You see -> said. See,
 - line 51 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 39:18 · thecar -> the car
+- line 51 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 39:33 · Germany, all -> Germany, and all
 - line 51 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 39:36 · did not -> didn't
 - line 53 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 41:15 · “Alright, -> "All right,
+- line 53 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 41:22 · worrying!” It doesn’t -> worrying, doesn't
 - line 54 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 41:41 · What -> but
 - line 55 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 42:09 · are -> is
 - line 55 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 42:28 · realise -> realize
+- line 56 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 43:46 · slab, a very, -> slab - very,
+- line 56 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 43:46 · slab. We needed -> slab needed
 - line 56 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 43:51 · 300 -> three hundred
 - line 56 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 44:02 · 24 -> twenty-four
 - line 56 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 44:06 · alright. -> "All right."
@@ -67,16 +100,27 @@
 - line 58 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 45:07 · 3 -> three
 - line 58 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 45:47 · 3 -> three
 - line 59 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 45:59 · I will -> I'll
+- line 59 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 46:26 · needed. Now -> needed or... Now
+- line 59 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 46:34 · Now I -> Now I am, I
+- line 59 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 46:36 · or calculator, -> or any calculator;
 - line 60 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 47:50 · realisation -> realization,
+- line 61 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 48:09 · I have never -> I never
 - line 61 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 48:36 · It is -> it's
+- line 63 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 49:00 · knowledge. It is very -> knowledge, very
 - line 64 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 49:56 · and he will -> then he'll
+- line 65 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 50:53 · heart. It is very -> heart. Very
+- line 66 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 51:40 · mentally. -> mentally. And
 - line 67 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 52:16 · She is -> She's
 - line 67 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 52:34 · slokas -> Shlokas
 - line 67 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 52:42 · She is -> She's
+- line 67 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 53:02 · means absolutely -> means absolutely, absolutely
 - line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:12 · 2000 -> Two thousand
 - line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:12 · will -> would
+- line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:23 · myself, as -> Myself feel, as
 - line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:45 · Judgement, -> Judgment,
+- line 6 · `Navaratri-Puja-Talk` at 0:08 · such a joyous -> such joyous
 - line 7 · `Navaratri-Puja-Talk` at 0:37 · realise -> realize
+- line 9 · `Navaratri-Puja-Talk` at 1:27 · Knowledge. But -> knowledge is, but
 - line 11 · `Navaratri-Puja-Talk` at 3:05 · secretive. -> secret.
 - line 11 · `Navaratri-Puja-Talk` at 3:23 · It is -> It's
 - line 12 · `Navaratri-Puja-Talk` at 3:41 · you -> we
@@ -89,37 +133,67 @@
 - line 16 · `Navaratri-Puja-Talk` at 7:40 · programme -> program
 - line 16 · `Navaratri-Puja-Talk` at 8:04 · ofspirituality -> of spirituality
 - line 16 · `Navaratri-Puja-Talk` at 8:16 · realisation, -> realization
+- line 16 · `Navaratri-Puja-Talk` at 8:20 · on, I discovered -> on discovered
 - line 17 · `Navaratri-Puja-Talk` at 8:45 · another, -> other
 - line 18 · `Navaratri-Puja-Talk` at 9:19 · things -> thing
 - line 18 · `Navaratri-Puja-Talk` at 9:29 · colour -> color
+- line 20 · `Navaratri-Puja-Talk` at 10:29 · house, a very -> house, very
+- line 21 · `Navaratri-Puja-Talk` at 10:51 · me that they -> Me they
 - line 21 · `Navaratri-Puja-Talk` at 10:54 · Milano, a -> Milan,
 - line 21 · `Navaratri-Puja-Talk` at 10:57 · Milano, onrent, -> Milan, on rent,
-- line 21 · `Navaratri-Puja-Talk` at 11:13 · (on vibrations). -> Then
+- line 21 · `Navaratri-Puja-Talk` at 11:13 · burning (on vibrations). They -> burning. Then they
+- line 21 · `Navaratri-Puja-Talk` at 11:13 · was Scientology -> was a Scientology
+- line 21 · `Navaratri-Puja-Talk` at 11:25 · Even the hut -> Even hut
+- line 22 · `Navaratri-Puja-Talk` at 11:42 · feel the vibrations -> feel vibrations
 - line 22 · `Navaratri-Puja-Talk` at 11:45 · I’ve -> I
 - line 22 · `Navaratri-Puja-Talk` at 11:48 · I’ve -> I
+- line 22 · `Navaratri-Puja-Talk` at 11:51 · said “Did -> said, "You did
+- line 22 · `Navaratri-Puja-Talk` at 11:57 · man“. When -> man." And when
 - line 23 · `Navaratri-Puja-Talk` at 12:07 · judgement, -> judgment
 - line 23 · `Navaratri-Puja-Talk` at 12:07 · There is -> there's
 - line 24 · `Navaratri-Puja-Talk` at 13:00 · 5 -> five
+- line 25 · `Navaratri-Puja-Talk` at 13:24 · two? The sun -> two? Sun
+- line 25 · `Navaratri-Puja-Talk` at 13:26 · when the sun -> When sun
 - line 26 · `Navaratri-Puja-Talk` at 14:01 · alright. -> all right,
 - line 26 · `Navaratri-Puja-Talk` at 14:13 · it is -> it's
 - line 26 · `Navaratri-Puja-Talk` at 14:19 · you will -> you'll
+- line 27 · `Navaratri-Puja-Talk` at 15:13 · vibrations,” while -> vibrations" and while
+- line 28 · `Navaratri-Puja-Talk` at 16:02 · right, by -> right, and by
 - line 28 · `Navaratri-Puja-Talk` at 16:02 · ourselves -> yourself
 - line 30 · `Navaratri-Puja-Talk` at 17:46 · the -> this
 - line 31 · `Navaratri-Puja-Talk` at 18:07 · “O -> "Oh
+- line 31 · `Navaratri-Puja-Talk` at 18:23 · says “This -> says that "This
+- line 31 · `Navaratri-Puja-Talk` at 18:23 · country and I -> country; I
+- line 32 · `Navaratri-Puja-Talk` at 18:37 · light. A pure -> light. Pure
+- line 32 · `Navaratri-Puja-Talk` at 18:50 · see it, is -> see - is
 - line 33 · `Navaratri-Puja-Talk` at 19:34 · this -> it
 - line 33 · `Navaratri-Puja-Talk` at 19:41 · I am -> I'm
+- line 34 · `Navaratri-Puja-Talk` at 19:56 · got vibrations!“, -> got the vibrations,
+- line 34 · `Navaratri-Puja-Talk` at 20:16 · wise. There -> wise. If there
 - line 35 · `Navaratri-Puja-Talk` at 20:28 · and say -> otherwise,
+- line 36 · `Navaratri-Puja-Talk` at 21:05 · that they -> that, oh, they
 - line 36 · `Navaratri-Puja-Talk` at 21:15 · give -> gives
+- line 38 · `Navaratri-Puja-Talk` at 22:17 · animals! But -> animals have. But
+- line 40 · `Navaratri-Puja-Talk` at 23:39 · and the doctor -> and doctor
 - line 40 · `Navaratri-Puja-Talk` at 23:43 · worse”. “Then -> sick." But
 - line 41 · `Navaratri-Puja-Talk` at 23:58 · hisarm. -> his arm.
+- line 41 · `Navaratri-Puja-Talk` at 24:04 · wisdom and she -> wisdom. She
+- line 43 · `Navaratri-Puja-Talk` at 25:25 · number and we -> number, we
+- line 43 · `Navaratri-Puja-Talk` at 25:25 · and I -> and asked if I
 - line 43 · `Navaratri-Puja-Talk` at 25:33 · alright?”. -> all right?"
 - line 43 · `Navaratri-Puja-Talk` at 26:08 · alright, -> all right
 - line 43 · `Navaratri-Puja-Talk` at 26:22 · alright. -> all right,
+- line 44 · `Navaratri-Puja-Talk` at 26:52 · you. And -> you people. And
+- line 44 · `Navaratri-Puja-Talk` at 27:22 · makes life -> makes it life
 - line 44 · `Navaratri-Puja-Talk` at 27:44 · organisation -> organization
 - line 46 · `Navaratri-Puja-Talk` at 29:02 · realisation -> realization
 - line 46 · `Navaratri-Puja-Talk` at 29:37 · organises, -> organizes,
 - line 46 · `Navaratri-Puja-Talk` at 29:45 · organised -> organized
 - line 47 · `Navaratri-Puja-Talk` at 30:04 · here.he programme -> the program
+- line 47 · `Navaratri-Puja-Talk` at 30:04 · start it stops. -> start stops!
+- line 47 · `Navaratri-Puja-Talk` at 30:09 · stops. The flowers -> stops! Flowers
+- line 47 · `Navaratri-Puja-Talk` at 30:22 · say, now “Mother -> say, "Mother,
+- line 47 · `Navaratri-Puja-Talk` at 30:30 · life. You see -> life. See
 - line 48 · `Navaratri-Puja-Talk` at 31:03 · a -> the
 - line 50 · `Navaratri-Puja-Talk` at 32:41 · is -> that
 - line 51 · `Navaratri-Puja-Talk` at 33:14 · thecar -> the car
@@ -127,21 +201,34 @@
 - line 54 · `Navaratri-Puja-Talk` at 35:38 · What -> but
 - line 55 · `Navaratri-Puja-Talk` at 36:05 · are -> is
 - line 55 · `Navaratri-Puja-Talk` at 36:25 · realise -> realize
+- line 56 · `Navaratri-Puja-Talk` at 37:42 · slab, a very, -> slab - very,
+- line 56 · `Navaratri-Puja-Talk` at 37:42 · slab. We needed -> slab needed
 - line 56 · `Navaratri-Puja-Talk` at 37:47 · 300 -> three hundred
+- line 56 · `Navaratri-Puja-Talk` at 38:12 · see“. Imagine, -> see." So imagine,
 - line 56 · `Navaratri-Puja-Talk` at 38:12 · it -> which
 - line 56 · `Navaratri-Puja-Talk` at 38:16 · 12 -> twelve
+- line 56 · `Navaratri-Puja-Talk` at 38:21 · about. Everybody -> about. And everybody
 - line 58 · `Navaratri-Puja-Talk` at 39:03 · 3 -> three
 - line 58 · `Navaratri-Puja-Talk` at 39:43 · round -> around
 - line 58 · `Navaratri-Puja-Talk` at 39:43 · 3 -> three
 - line 59 · `Navaratri-Puja-Talk` at 39:55 · I will -> I'll
+- line 59 · `Navaratri-Puja-Talk` at 40:14 · that. It is -> that, is
+- line 59 · `Navaratri-Puja-Talk` at 40:33 · or calculator, -> or any calculator;
 - line 59 · `Navaratri-Puja-Talk` at 40:41 · I´ll -> I'll
+- line 60 · `Navaratri-Puja-Talk` at 41:40 · Mother, who loves -> Mother loves
+- line 60 · `Navaratri-Puja-Talk` at 41:40 · world, who loves -> world, loves
+- line 61 · `Navaratri-Puja-Talk` at 42:05 · I have never -> I never
 - line 61 · `Navaratri-Puja-Talk` at 42:32 · It is -> it's
+- line 63 · `Navaratri-Puja-Talk` at 42:56 · knowledge. It is very -> knowledge, very
 - line 64 · `Navaratri-Puja-Talk` at 43:52 · and he will -> then he'll
+- line 65 · `Navaratri-Puja-Talk` at 44:49 · heart. It is very -> heart. Very
+- line 66 · `Navaratri-Puja-Talk` at 45:36 · mentally. -> mentally. And
 - line 67 · `Navaratri-Puja-Talk` at 46:30 · slokas -> Shlokas
 - line 67 · `Navaratri-Puja-Talk` at 46:38 · She is -> She's
 - line 71 · `Navaratri-Puja-Talk` at 50:08 · 2000 -> Two thousand
 - line 71 · `Navaratri-Puja-Talk` at 50:08 · will -> would
 - line 71 · `Navaratri-Puja-Talk` at 50:15 · 2000 -> two thousand
+- line 71 · `Navaratri-Puja-Talk` at 50:19 · myself, as -> Myself feel, as
 - line 71 · `Navaratri-Puja-Talk` at 50:41 · Judgement, -> Judgment
 
 </details>

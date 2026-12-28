@@ -34,3 +34,13 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (4) — listed only, does not decide the verdict</summary>
+
+- line 8 · `Guru-Puja-Talk` at 0:42 · person regarded -> person is regarded
+- line 47 · `Guru-Puja-Talk` at 54:18 · Ganesha. -> Ganesh.
+- line 8 · `Guru-Puja` at 7:37 · person regarded -> person is regarded
+- line 47 · `Guru-Puja` at 1:01:12 · Ganesha. -> Ganesh.
+
+</details>
