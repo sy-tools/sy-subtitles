@@ -1317,6 +1317,71 @@ class TestADeletionKeepsASurvivingSentencesRemark:
         assert path.read_text(encoding="utf-8") == "Ми молимось. Кінець.\n"
 
 
+class TestARemovedSubtitleLeavesTheOtherParagraphsWhole:
+    """Every reader takes one blank line in the body for the sign that paragraphs are parted by blank lines. One
+    left where a paragraph stood makes two paragraphs of a transcript that has one on each line.
+    """
+
+    PARAGRAPHS = (("Перше речення.", "Друге.", "Третє."), ("Четверте речення.",), ("П'яте.", "Шосте."))
+
+    @pytest.mark.parametrize("separator", ["\n", "\n\n"], ids=["a line each", "parted by blank lines"])
+    @pytest.mark.parametrize(
+        ("gone", "left"),
+        [
+            pytest.param(("Четверте речення.",), ("Перше речення. Друге. Третє.", "П'яте. Шосте."), id="between two"),
+            pytest.param(
+                ("Перше речення.", "Друге.", "Третє."), ("Четверте речення.", "П'яте. Шосте."), id="the first"
+            ),
+            pytest.param(("П'яте.", "Шосте."), ("Перше речення. Друге. Третє.", "Четверте речення."), id="the last"),
+            pytest.param(
+                ("Друге.", "Третє."),
+                ("Перше речення.", "Четверте речення.", "П'яте. Шосте."),
+                id="the end of one",
+            ),
+            pytest.param(
+                ("Третє.", "Четверте речення."), ("Перше речення. Друге.", "П'яте. Шосте."), id="over a break"
+            ),
+        ],
+    )
+    def test_whole_paragraphs_go_with_their_line_and_no_two_are_joined(self, tmp_path, separator, gone, left):
+        subtitles = [text for paragraph in self.PARAGRAPHS for text in paragraph]
+        talk, old, new, path = _staged(
+            tmp_path,
+            HEADER + separator.join(" ".join(paragraph) for paragraph in self.PARAGRAPHS) + "\n",
+            subtitles,
+            [text for text in subtitles if text not in gone],
+        )
+
+        sync_srt_to_transcript(str(old), str(new), str(path), talk_dir=str(talk))
+
+        assert path.read_text(encoding="utf-8") == HEADER + separator.join(left) + "\n"
+
+    def test_the_last_line_of_a_paragraph_does_not_take_the_blank_line_after_it(self, tmp_path):
+        talk, old, new, path = _staged(
+            tmp_path,
+            "Перший рядок.\nДругий рядок.\n\nДругий абзац.\n",
+            ["Перший рядок.", "Другий рядок.", "Другий абзац."],
+            ["Перший рядок.", "Другий абзац."],
+        )
+
+        sync_srt_to_transcript(str(old), str(new), str(path), talk_dir=str(talk))
+
+        assert path.read_text(encoding="utf-8") == "Перший рядок.\n\nДругий абзац.\n"
+
+    def test_a_line_that_keeps_its_remark_stays(self, tmp_path):
+        talk, old, new, path = _staged(
+            tmp_path,
+            "Перший абзац.\n(сміх) Другий абзац.\nТретій абзац.\n",
+            ["Перший абзац.", "Другий абзац.", "Третій абзац."],
+            ["Перший абзац.", "Третій абзац."],
+            omit=["(сміх)"],
+        )
+
+        sync_srt_to_transcript(str(old), str(new), str(path), talk_dir=str(talk))
+
+        assert path.read_text(encoding="utf-8") == "Перший абзац.\n(сміх)\nТретій абзац.\n"
+
+
 class TestEveryDeletionPathAsksTheSameQuestion:
     """difflib reports a deletion two ways: as a `delete` opcode, and bundled
     into a `replace` group where one old block finds no new counterpart.
