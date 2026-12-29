@@ -869,10 +869,12 @@ function createSyncEngine(opts) {
     return main ? mergeFile(file.asRead, file.content, main) : file.content;
   }
 
-  // Main's version as the branch has it. Where others have changed on the branch what main has changed since, it is
-  // left as it was when the branch began: there the branch keeps its own, whoever took main in has left it so, or
-  // has said otherwise in the commit that did it. Their changes themselves are taken out again: they go in over our
-  // edits, each once. Left in here as well, what one commit had put in and a later one changed stood in the file twice.
+  // The version our edits go into: main's as of the merge base, without what others have committed to the branch.
+  // Their changes go in over our edits, each once: left in here as well, what one commit had put in and a later one
+  // changed stood in the file twice. A merge commit that changed the file is one of theirs: what it brought from main
+  // is taken out with it and comes in with it again, and only what it left out of main's stays here. Where others and
+  // main have changed the same, this is as it was when the branch began: there the branch keeps its own, whoever
+  // took main in has left it so, or has said otherwise in the commit that did it.
   function withoutEdits(known) {
     var began = known.byHand.length ? readFileAt(known.began) : null;
     return Promise.all([readFileAt(known.ofMain.commit), began]).then(function (mains) {

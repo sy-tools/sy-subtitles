@@ -3578,7 +3578,8 @@ describe('engine: what others have committed to the corrected file', () => {
     assert.deepStrictEqual([content, reads], ['(c2 (c1 (built made c1) c2) c3)', ['built', 'c1', 'c2', 'c3']]);
   });
 
-  // Their commits go in a second time, over our edits: by then the file has what a later one made of an earlier one's.
+  // Their commits go in once, over our edits. Put into the version these go into as well, what a later one made of an
+  // earlier one's stood in the file twice.
   describe('and a later commit of theirs has changed what an earlier one put in', () => {
     const READ = 'Один.\n\nДва.', MADE = 'Один.\n\nДва, виправлено.';
     const real = { sanitize: String, mergeFile: (...versions) => mergeByHand('transcript', ...versions),
