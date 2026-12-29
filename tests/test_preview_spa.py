@@ -1451,6 +1451,7 @@ class TestPreviewView:
         }""")
         drawn_at(page, 2)
         assert drawn_lines(page) == [self.LONE_LAST_WORD]
+        self._end_easings(page)
         got = self._backdrop(page)
         assert got["backdrop"] == got["block"]
 

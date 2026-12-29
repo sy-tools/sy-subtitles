@@ -388,6 +388,9 @@ def test_the_band_recounts_once_its_own_font_has_landed(page):  # noqa: F811
     assert page.evaluate(
         """async () => {
             await document.fonts.load('40px "SY Subtitle Serif"', 'Яґ');
+            // The page counts a landing by the face's own promise, and WebKit
+            // runs what waits on that one only after it has settled load().
+            await [...document.fonts].find((f) => f.family.includes('SY Subtitle Serif')).loaded;
             return document.fonts.check('40px "SY Subtitle Serif"', 'Яґ');
         }"""
     )
