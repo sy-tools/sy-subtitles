@@ -3578,6 +3578,30 @@ describe('engine: what others have committed to the corrected file', () => {
     assert.deepStrictEqual([content, reads], ['(c2 (c1 (built made c1) c2) c3)', ['built', 'c1', 'c2', 'c3']]);
   });
 
+  // Their commits go in a second time, over our edits: by then the file has what a later one made of an earlier one's.
+  describe('and a later commit of theirs has changed what an earlier one put in', () => {
+    const READ = 'Один.\n\nДва.', MADE = 'Один.\n\nДва, виправлено.';
+    const real = { sanitize: String, mergeFile: (...versions) => mergeByHand('transcript', ...versions),
+      buildFiles: () => [{ path: FILE, content: MADE, asRead: READ, sha: 'blob_built' }] };
+
+    for (const [how, later] of [['added to it', 'Новий. І ще.'], ['worded it anew', 'Новий, інакше.']]) {
+      it('has it once where that one has ' + how, async () => {
+        const { content } = await putOver(
+          [{ sha: 'c2', parent: 'c1', message: 'Repair' }, { sha: 'c1', parent: 'built', message: 'Repair' }],
+          { built: { [FILE]: READ }, c1: { [FILE]: 'Новий.\n\n' + READ }, c2: { [FILE]: later + '\n\n' + READ } }, real);
+        assert.strictEqual(content, later + '\n\n' + MADE);
+      });
+    }
+
+    it('has it once where the page has sent its file between the two', async () => {
+      const { content } = await putOver(
+        [{ sha: 'c2', parent: 'own', message: 'Repair' }, { sha: 'own', parent: 'c1', message: OWN }, { sha: 'c1', parent: 'built', message: 'Repair' }],
+        { built: { [FILE]: READ }, c1: { [FILE]: 'Новий.\n\n' + READ }, own: { [FILE]: 'Новий.\n\n' + MADE }, c2: { [FILE]: 'Новий, інакше.\n\n' + MADE } },
+        real);
+      assert.strictEqual(content, 'Новий, інакше.\n\n' + MADE);
+    });
+  });
+
   it('keeps the PR open once every edit is taken back, though main has changed the same place otherwise', async () => {
     const h = makeEngine({
       fileCommits: [{ sha: 'c1', parent: 'built', message: 'Repair' }],
@@ -3603,7 +3627,7 @@ describe('engine: what others have committed to the corrected file', () => {
     it('is what our edits are put into where the page has read another', async () => {
       const onBranch = [{ sha: 'c1', parent: 'm2', message: 'Repair' }, ...MERGED];
       const { content } = await putOver(onBranch, at('m2', 'c1'), { listed, mergeBase: 'm2', ...madeOf('blob_m1') });
-      assert.strictEqual(content, '(m2 (read made (m2 (m2 m2 c1) m2)) c1)');
+      assert.strictEqual(content, '(m2 (read made ((m2 m2 c1) (m2 (m2 m2 c1) m2) m2)) c1)');
     });
 
     it('changes nothing where the page has read that one', async () => {
