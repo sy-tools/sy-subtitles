@@ -1585,6 +1585,21 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         assert.deepStrictEqual(edits(storage), { 0: '', 5: 'five' });
       });
 
+      for (const [name, opts] of [['a correction is typed and sent', undefined], ['all of it is sent again', { force: true }]]) {
+        it('stays where ' + name + ' while GitHub is asked, and stays in that PR', async () => {
+          const { engine, gh, storage } = await heldBack();
+          atTheNext('getFileCommits', gh, async () => {
+            if (!opts) { localEdit(storage, 5, 'five'); engine.notifyEdit(); }
+            await engine.flush(opts);
+          });
+          await engine.pull(true);
+          localEdit(storage, 6, 'six');
+          engine.notifyEdit();
+          await engine.flush();
+          assert.deepStrictEqual([edits(storage)[0], gh.puts.at(-1).entries[RKEY].edits[0]], ['', '']);
+        });
+      }
+
       it('is in the base of the next PR as any other, with no word of that state file', async () => {
         const { engine, gh, storage } = await heldBack();
         localEdit(storage, 5, 'five');

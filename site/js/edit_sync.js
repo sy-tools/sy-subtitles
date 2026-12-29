@@ -1403,10 +1403,12 @@ function createSyncEngine(opts) {
   // neither clear on it nor forget the PR that finds the merge.
   function filesOfMerged(pr) {
     if (!canReadBack) return Promise.resolve({ merged: null, sent: [] });
+    // As it is now: a push that ends before GitHub has answered saves another base.
+    var unfiled = unfiledState();
     if (!pr || !pr.mergeCommitSha) {
       return newestSyncPr().then(function (newest) {
         var isMerged = !!(newest && newest.merged);
-        return Promise.resolve(isMerged ? filesSentTo(newest) : []).then(function (sent) {
+        return Promise.resolve(isMerged ? filesSentTo(newest, unfiled) : []).then(function (sent) {
           return { merged: null, sent: sent, isOfMerged: isMerged };
         });
       });
@@ -1414,7 +1416,7 @@ function createSyncEngine(opts) {
     return readFile(pr.mergeCommitSha).then(function (content) {
       var merged = textsOf(content);
       var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
-      return Promise.all(isAll ? [[], null] : [filesSentTo(pr), lastStateOf(pr)]).then(function (read) {
+      return Promise.all(isAll ? [[], null] : [filesSentTo(pr, unfiled), lastStateOf(pr)]).then(function (read) {
         return { merged: merged, sent: read[0], lastState: read[1], prNumber: pr.number, isOfMerged: true };
       });
     });
@@ -1435,7 +1437,7 @@ function createSyncEngine(opts) {
   // The last file the page has sent to this PR's branch, as it is and without what others had changed in it before:
   // the page's rows do not have that, and it can have moved the texts under other indexes. An earlier one says
   // nothing: what it held may have been reworded, and then typed again and never sent.
-  function filesSentTo(pr) {
+  function filesSentTo(pr, unfiled) {
     return gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl).then(function (commits) {
       var isOwn = commits.map(function (c) { return c.message === FILE_MESSAGE; }), last = isOwn.indexOf(true);
       if (last === -1) return [];
@@ -1444,7 +1446,7 @@ function createSyncEngine(opts) {
       return Promise.all([readFileAt(sha), gh.getFileContent(api, token, path, sha, fetchImpl)]).then(function (read) {
         // A state file goes up before the file that is made of it, and another device's file can land between them.
         var beside = read[1] && parseRemote(read[1]);
-        var isAnothers = beside && beside.sha === unfiledState();
+        var isAnothers = beside && beside.sha === unfiled;
         var edits = beside && !isAnothers ? editsOf(beside.entries) : {};
         return withChanges(read[0], undone).then(function (made) {
           return [read[0], made].map(function (content) { return withEmptied(textsOf(content), edits); });
