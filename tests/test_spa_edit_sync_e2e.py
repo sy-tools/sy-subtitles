@@ -1726,7 +1726,9 @@ def test_what_has_merged_waits_until_the_en_check_is_left(server, browser, opens
     ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
     path = TRANSCRIPT_PATH if opens == "the transcript" else VIDEO_SRT_PATH
     _correct_the_first_and_merge(pg, server, calls, sync_opts, path)
-    pg.on("request", lambda r: lists.append(r.url) if "/git/trees/" in r.url else None)
+    # The EN check looks at its talk's folder by itself (js/source_check_follow.js). Showing the merge asks
+    # for the list of the whole repository.
+    pg.on("request", lambda r: lists.append(r.url) if "/git/trees/main?" in r.url else None)
     pg.evaluate("SPA.switchReviewMode('findings')")
     _look_again(pg)
     _wait_until_the_merge_is_heard_of(pg, path)
