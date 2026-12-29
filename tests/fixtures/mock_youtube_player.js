@@ -66,10 +66,11 @@
     // that start's load off and stores nothing; a start paused at once loads
     // nothing. Turning the track off (setOption track {}) or on (the CC
     // button: _toggleCaptions) is stored, and every later start follows it.
+    // The store is the embed's, so every player of the page reads the same
+    // one (window.__ccStored).
     _captionsOn: false,
-    _captionsStored: null,
     _toggleCaptions: function (on) {
-      this._captionsStored = !!on;
+      win.__ccStored = !!on;
       this._captionsOn = !!on;
     },
     _stateTo: function (s) {
@@ -78,8 +79,8 @@
         var self = this;
         later(function () {
           if (self._destroyed || self._state !== STATE.PLAYING || self._captionsSuppressed) return;
-          self._captionsOn = self._captionsStored !== null
-            ? self._captionsStored
+          self._captionsOn = typeof win.__ccStored === 'boolean'
+            ? win.__ccStored
             : !!(self.__ccDefaultOn || win.__ccDefaultOn);
         }, 0);
       }

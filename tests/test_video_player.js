@@ -51,12 +51,29 @@ function fakeTimers() {
   return t;
 }
 
+// ytPage: what the players of one page share; each test is a page of its own.
 function ytPlayer(extraEnv) {
   const win = loadMock('mock_youtube_player.js');
   const timers = fakeTimers();
-  const env = Object.assign({ YT: win.YT, fetch: () => Promise.reject(new Error('offline')) }, timers.env, extraEnv || {});
+  const env = Object.assign({ YT: win.YT, ytPage: {}, fetch: () => Promise.reject(new Error('offline')) }, timers.env, extraEnv || {});
   const player = createVideoPlayer({ getAttribute: () => null }, YT_SOURCE, env);
   return { win, timers, player, mock: () => win._vimeoPlayer };
+}
+
+// One page making player after player: a finding on another video, the switch
+// between preview and review. open() resolves once the player is ready.
+function ytPage() {
+  const win = loadMock('mock_youtube_player.js');
+  const page = {};
+  return {
+    win,
+    open: async () => {
+      const env = Object.assign({ YT: win.YT, ytPage: page, fetch: () => Promise.reject(new Error('offline')) }, fakeTimers().env);
+      const player = createVideoPlayer({ getAttribute: () => null }, YT_SOURCE, env);
+      await player.ready();
+      return { player, mock: win._vimeoPlayer };
+    },
+  };
 }
 
 function record(player, events) {
@@ -448,6 +465,69 @@ describe('createVideoPlayer — YouTube', () => {
     mock()._fire('play');
     await settle();
     assert.strictEqual(mock()._captionsOn, true);
+  });
+
+  // YouTube keeps the viewer's choice for every embed, so the page takes its
+  // default off once: a player made later starts with what the viewer chose.
+  it("a viewer's captions are still on in the next player the page makes", async () => {
+    const page = ytPage();
+    page.win.__ccDefaultOn = true;
+    const first = await page.open();
+    await first.player.play();
+    await settle();
+    first.mock._toggleCaptions(true);
+    await first.player.destroy();
+    const next = await page.open();
+    await next.player.play();
+    await settle();
+    assert.strictEqual(next.mock._captionsOn, true);
+  });
+
+  it("a viewer's captions survive the stopped seek the next player opens with", async () => {
+    const page = ytPage();
+    page.win.__ccDefaultOn = true;
+    const first = await page.open();
+    await first.player.play();
+    await settle();
+    first.mock._toggleCaptions(true);
+    await first.player.destroy();
+    const next = await page.open();
+    await next.player.setCurrentTime(60);
+    await settle();
+    await next.player.play();
+    await settle();
+    assert.strictEqual(next.mock._captionsOn, true);
+    assert.deepStrictEqual(Array.from(next.mock._unloaded), []);
+  });
+
+  it("YouTube's default captions stay off in the next player the page makes", async () => {
+    const page = ytPage();
+    page.win.__ccDefaultOn = true;
+    const first = await page.open();
+    await first.player.play();
+    await settle();
+    await first.player.destroy();
+    const next = await page.open();
+    await next.player.setCurrentTime(60);
+    await settle();
+    await next.player.play();
+    await settle();
+    assert.strictEqual(next.mock._captionsOn, false);
+  });
+
+  it("a page whose first player only ever seeked still takes YouTube's default off in the next", async () => {
+    const page = ytPage();
+    page.win.__ccDefaultOn = true;
+    const first = await page.open();
+    await first.player.setCurrentTime(60);
+    await settle();
+    await first.player.destroy();
+    page.win.__ccStored = null;
+    const next = await page.open();
+    await next.player.play();
+    await settle();
+    assert.strictEqual(next.mock._captionsOn, false);
+    assert.deepStrictEqual(Array.from(next.mock._unloaded), ['captions']);
   });
 
   it('rejects ready when the player reports an error first', async () => {
