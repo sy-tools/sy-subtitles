@@ -85,6 +85,33 @@ def _match_blocks_by_similarity(old_slice: list[str], new_slice: list[str]) -> l
     return matches
 
 
+def _without(before: str, gone: str, after: str) -> str:
+    """The text on both sides of a removed block, each of the other paragraphs still on its own.
+
+    A line with nothing left on it goes as well. Every reader takes one blank line in the body for the sign that
+    paragraphs are parted by blank lines, and would make two paragraphs of a transcript that has one on each line.
+
+    All of it is the raw text, never the view: the view cannot see a declared remark, and a space taken by the
+    view's count could be the one before a remark that belongs to the sentence which stays.
+    """
+    start, end = before.rfind("\n") + 1, (after + "\n").index("\n")
+    above, left = before[:start], before[start:]
+    right, below = after[:end], after[end:]
+    breaks = "\n" * gone.count("\n")
+    if breaks or not left.strip() or not right.strip():
+        left, right = left.rstrip(" "), right.lstrip(" ")
+    elif right.startswith(" "):
+        right = right[1:]
+    elif left.endswith(" "):
+        left = left[:-1]
+    if left or right:
+        return above + left + (breaks if left and right else "") + right + below
+    below = below[1:]
+    if not above or above.endswith("\n\n"):
+        below = below.lstrip("\n")
+    return above + below if below else above.rstrip("\n") + "\n"
+
+
 def sync_srt_to_transcript(
     old_srt: str, new_srt: str, transcript: str, talk_dir: str | None = None, keep_removed: bool = False
 ) -> dict:
@@ -181,8 +208,8 @@ def sync_srt_to_transcript(
     skipped = 0
     kept = 0
     drifted = 0
-    # Raw (start, end, replacement) triples, applied once everything succeeded.
-    edits: list[tuple[int, int, str]] = []
+    # Raw (start, end, replacement) triples, applied once everything succeeded; None is for a removed block.
+    edits: list[tuple[int, int, str | None]] = []
 
     def record_replace(lo_v: int, hi_v: int, old_t: str, new_t: str, label: str) -> dict | None:
         """Rewrite one block's text in the transcript, keeping any remark."""
@@ -239,16 +266,7 @@ def sync_srt_to_transcript(
 
     def record_delete(lo_v: int, hi_v: int) -> None:
         """Remove one block's sentence, taking any remark inside it along."""
-        lo, hi = raw_span(offsets, lo_v, hi_v)
-        # Absorb one neighbouring space so the sentences around the hole are
-        # neither glued nor doubly spaced. Measured in the RAW text, not the
-        # view: the view cannot see a declared remark, so widening there can
-        # swallow a remark that annotates the sentence which stays.
-        if hi < len(raw) and raw[hi] == " ":
-            hi += 1
-        elif lo > 0 and raw[lo - 1] == " ":
-            lo -= 1
-        edits.append((lo, hi, ""))
+        edits.append((*raw_span(offsets, lo_v, hi_v), None))
 
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
@@ -400,7 +418,8 @@ def sync_srt_to_transcript(
     if changed or removed:
         # Applied last and right to left, so no edit can shift another's span.
         for lo, hi, replacement in sorted(edits, key=lambda e: -e[0]):
-            raw = raw[:lo] + replacement + raw[hi:]
+            before, after = raw[:lo], raw[hi:]
+            raw = _without(before, raw[lo:hi], after) if replacement is None else before + replacement + after
         with open(transcript, "w", encoding="utf-8") as f:
             f.write(raw)
         print(
