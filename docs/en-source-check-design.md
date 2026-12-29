@@ -177,7 +177,7 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   | not in transcript | speech both the SRT and whisper carry that the transcript lacks | yes |
   | order | the transcript's order differs from the order spoken | yes |
   | not in subtitles | a passage the transcript and whisper both carry that the video's EN SRT lacks — the build would time it from an SRT that does not contain it (**owner**) | yes; resolved by correcting `final/en.srt` |
-  | wording | SRT and whisper agree against the transcript on a few words: reworded, added or left out | no — listed only |
+  | wording | SRT and whisper agree against the transcript on fewer words than make a passage: reworded, added or left out | no — listed only |
   | whisper only | a passage only whisper hears | no — not reported as a finding |
 
 - **`failed` rather than a finding** when the check cannot stand on its inputs:
@@ -218,6 +218,22 @@ A CLI, `python -m tools.<name>`, given a talk directory. No LLM.
   were the most frequent false `attention` on the corpus.
 - **Thresholds (owner, after the corpus run).** A passage is at least 8 words;
   a finding witnessed by whisper alone is at least 30 words.
+- **No difference is left out for its length (owner, once the lists were in
+  use).** Every listed difference is listened to, so the list is read as
+  complete. Wording therefore ends where a passage begins: a difference is
+  wording while neither side of it — the words written, the words spoken — is
+  long enough to be a passage, and the two share the one threshold (**call**).
+  The written side is counted as a passage is, in words meant as speech: a
+  note in brackets inside a difference adds nothing to its length (**call**).
+  A difference that lies inside a passage already reported for the same video
+  belongs to that finding and is not listed a second time (**call**). Words
+  left out at a paragraph's edge beside a longer run the subtitles add are
+  one rewording only if whisper carries them as one; when it does not, the
+  run is as likely a note or another speaker's remark, and what was left out
+  is asked for on its own, as it was before the run could be wording at all
+  (**call**). Length is all this settles: a difference is still listed only
+  when whisper carries the subtitles' words exactly, and most of the longer
+  ones stop there.
 - **Every finding is located twice**: by transcript line (the file's own line
   numbers) with a short quote, and by video slug and time.
 - **Output.** A machine-readable report and a Markdown rendering of it, plus

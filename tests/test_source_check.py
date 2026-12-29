@@ -716,10 +716,14 @@ def test_a_full_recording_and_its_shorter_cut_agree_with_one_transcript(tmp_path
     assert (report.verdict, report.findings) == ("clean", [])
 
 
-def reworded(texts, nth, first_word, replacement):
+def replaced(texts, nth, first_word, count, replacement):
     words = texts[nth].split()
-    words[first_word : first_word + len(replacement)] = replacement
+    words[first_word : first_word + count] = replacement
     return texts[:nth] + [" ".join(words)] + texts[nth + 1 :]
+
+
+def reworded(texts, nth, first_word, replacement):
+    return replaced(texts, nth, first_word, len(replacement), replacement)
 
 
 def test_two_word_difference_is_wording_and_keeps_the_talk_clean(tmp_path):
@@ -736,9 +740,7 @@ def test_two_word_difference_is_wording_and_keeps_the_talk_clean(tmp_path):
 
 
 def without_words(texts, nth, first_word, count):
-    words = texts[nth].split()
-    del words[first_word : first_word + count]
-    return texts[:nth] + [" ".join(words)] + texts[nth + 1 :]
+    return replaced(texts, nth, first_word, count, [])
 
 
 def test_words_the_transcript_lacks_are_wording_quoted_with_their_neighbours(tmp_path):
@@ -831,6 +833,134 @@ def test_a_difference_whisper_does_not_share_is_not_listed(tmp_path):
     talk = one_video_talk(tmp_path, texts, texts, srt=srt_of(speak(subtitled)))
     report = check_talk(talk)
     assert (report.verdict, report.findings) == ("clean", [])
+
+
+def kinds_and_texts(report):
+    return [(finding.kind, finding.text) for finding in report.findings]
+
+
+def kinds(report):
+    return [finding.kind for finding in report.findings]
+
+
+def test_four_word_difference_is_wording_and_keeps_the_talk_clean(tmp_path):
+    texts = paragraphs(30)
+    written = reworded(texts, 7, 5, ["quite", "otherwise", "than", "said"])
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    assert report.verdict == "clean"
+    [finding] = report.findings
+    assert (finding.kind, finding.video, finding.witness) == ("wording", "Talk", "srt+whisper")
+    assert (finding.line, finding.at_ms) == (body_line(8), spoken_ms(texts, 7))
+    spoken_words = " ".join(texts[7].split()[5:9])
+    assert finding.text == f"quite otherwise than said -> {spoken_words}"
+
+
+def test_reworded_words_are_wording_up_to_seven_a_side_and_a_passage_from_eight(tmp_path):
+    texts = paragraphs(30)
+    seven = check_talk(one_video_talk(tmp_path / "seven", replaced(texts, 7, 5, 7, ["quite", "otherwise"]), texts))
+    eight = check_talk(one_video_talk(tmp_path / "eight", replaced(texts, 7, 5, 8, ["quite", "otherwise"]), texts))
+    spoken_words = " ".join(texts[7].split()[5:12])
+    assert (seven.verdict, kinds_and_texts(seven)) == ("clean", [("wording", f"quite otherwise -> {spoken_words}")])
+    assert (eight.verdict, kinds(eight)) == ("attention", ["not_in_transcript"])
+
+
+def test_words_the_transcript_lacks_are_wording_up_to_seven_and_a_passage_from_eight(tmp_path):
+    texts = paragraphs(30)
+    seven = check_talk(one_video_talk(tmp_path / "seven", without_words(texts, 7, 4, 7), texts))
+    eight = check_talk(one_video_talk(tmp_path / "eight", without_words(texts, 7, 4, 8), texts))
+    before, *added, after = texts[7].split()[3:12]
+    lacking_them = f"{before} {after} -> {before} {' '.join(added)} {after}"
+    assert (seven.verdict, kinds_and_texts(seven)) == ("clean", [("wording", lacking_them)])
+    assert (eight.verdict, kinds(eight)) == ("attention", ["not_in_transcript"])
+
+
+def test_words_only_the_transcript_has_are_wording_up_to_seven_and_a_passage_from_eight(tmp_path):
+    texts = paragraphs(30)
+    seven = check_talk(one_video_talk(tmp_path / "seven", texts, without_words(texts, 7, 4, 7)))
+    eight = check_talk(one_video_talk(tmp_path / "eight", texts, without_words(texts, 7, 4, 8)))
+    before, *left_out, after = texts[7].split()[3:12]
+    holding_them = f"{before} {' '.join(left_out)} {after} -> {before} {after}"
+    assert (seven.verdict, kinds_and_texts(seven)) == ("clean", [("wording", holding_them)])
+    assert (eight.verdict, kinds(eight)) == ("attention", ["not_in_video"])
+
+
+def added_before(texts, nth, words):
+    return replaced(texts, nth - 1, len(texts[nth - 1].split()), 0, words)
+
+
+def test_a_first_word_left_out_beside_a_long_run_of_added_words_is_asked_for_alone(tmp_path):
+    texts = paragraphs(30)
+    without_it = without_words(texts, 7, 0, 1)
+    first, second = texts[7].split()[:2]
+
+    def found(added, as_whisper_has_them):
+        subtitles = srt_of(speak(added_before(without_it, 7, added)))
+        whisper = whisper_of(speak(added_before(without_it, 7, as_whisper_has_them)))
+        talk = one_video_talk(tmp_path / str(len(added)), texts, texts, srt=subtitles, whisper=whisper)
+        return kinds_and_texts(check_talk(talk))
+
+    assert found(["quite", "otherwise", "said"], ["quite", "else", "said"]) == []
+    assert found(["quite", "otherwise", "than", "said"], ["quite", "otherwise", "then", "said"]) == [
+        ("wording", f"{first} {second} -> {second}")
+    ]
+
+
+def test_a_first_word_reworded_is_not_listed_as_left_out_when_whisper_does_not_carry_the_rewording(tmp_path):
+    texts = paragraphs(30)
+    subtitled = added_before(without_words(texts, 7, 0, 1), 7, ["otherwise"])
+    last = len(texts[6].split()) - 1
+    heard = reworded(subtitled, 6, last, ["misheard"])
+    talk = one_video_talk(tmp_path, texts, texts, srt=srt_of(speak(subtitled)), whisper=whisper_of(speak(heard)))
+    assert check_talk(talk).findings == []
+
+
+def test_a_first_word_reworded_into_several_is_one_finding_when_whisper_carries_them(tmp_path):
+    texts = paragraphs(30)
+    spoken = added_before(without_words(texts, 7, 0, 1), 7, ["quite", "otherwise", "than", "said"])
+    first = texts[7].split()[0]
+    assert kinds_and_texts(check_talk(one_video_talk(tmp_path, texts, spoken))) == [
+        ("wording", f"{first} -> quite otherwise than said")
+    ]
+
+
+def test_a_note_inside_a_difference_does_not_count_towards_its_length(tmp_path):
+    texts = paragraphs(30)
+    note = "(nobody said any of these eight words here)"
+    written = replaced(texts, 7, 5, 2, [note, "quite", "otherwise"])
+    report = check_talk(one_video_talk(tmp_path, written, texts))
+    spoken_words = " ".join(texts[7].split()[5:7])
+    assert (report.verdict, kinds_and_texts(report)) == (
+        "clean",
+        [("wording", f"{note} quite otherwise -> {spoken_words}")],
+    )
+
+
+def keeping_two_words_of_eight(texts, nth, first_word):
+    kept = first_word + 3
+    return without_words(without_words(texts, nth, kept + 2, 3), nth, first_word, 3)
+
+
+def test_words_left_out_inside_a_passage_missing_from_the_recording_are_not_listed_again(tmp_path):
+    texts = paragraphs(30)
+    report = check_talk(one_video_talk(tmp_path, texts, keeping_two_words_of_eight(texts, 7, 4)))
+    assert kinds_and_texts(report) == [("not_in_video", " ".join(texts[7].split()[4:12]))]
+
+
+def test_words_added_inside_speech_the_transcript_lacks_are_not_listed_again(tmp_path):
+    texts = paragraphs(30)
+    report = check_talk(one_video_talk(tmp_path, keeping_two_words_of_eight(texts, 7, 4), texts))
+    assert kinds_and_texts(report) == [("not_in_transcript", " ".join(texts[7].split()[4:12]))]
+
+
+def test_a_rewording_inside_a_missing_passage_is_still_listed_for_the_words_spoken_instead(tmp_path):
+    texts = paragraphs(30)
+    spoken = replaced(keeping_two_words_of_eight(texts, 7, 4), 7, 4, 0, ["quite", "otherwise"])
+    report = check_talk(one_video_talk(tmp_path, texts, spoken))
+    missing = texts[7].split()[4:12]
+    assert kinds_and_texts(report) == [
+        ("not_in_video", " ".join(missing)),
+        ("wording", f"{' '.join(missing[:3])} -> quite otherwise"),
+    ]
 
 
 def test_a_non_english_talk_is_compared_with_its_srt_only(tmp_path):
