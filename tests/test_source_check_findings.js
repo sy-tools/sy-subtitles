@@ -300,6 +300,7 @@ describe('renderSourceFindings', () => {
     const button = html.match(/<button type="button" class="src-finding src-finding--seek" data-seek-video="A" data-seek-ms="139336"[^>]*>/);
     assert.ok(button, html);
     assert.ok(button[0].includes(' title="Play from here" data-i18n-title="src_findings.seek_title"'), button[0]);
+    assert.ok(button[0].includes(' data-player-keys'), 'Space after a click on the row is the player\'s');
     const text = shown(html);
     assert.match(text, /Not in video/);
     assert.match(text, /Line 12/);

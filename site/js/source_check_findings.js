@@ -173,8 +173,9 @@ function _findingInnerHtml(row, o) {
     + (row.accepted !== null ? ' · ' + t('src_findings.declared_as', { r: row.accepted }).html() + _acceptedByHtml(row, o) : '')
     + '</span>';
   if (!row.seekable) return '<div class="src-finding">' + inner + '</div>';
+  // data-player-keys: Enter presses the row, Space plays (js/sync_player.js).
   return '<button type="button" class="src-finding src-finding--seek" data-seek-video="' + esc(row.video)
-    + '" data-seek-ms="' + row.atMs + '"' + t('src_findings.seek_title').attr('title') + '>' + inner + '</button>';
+    + '" data-seek-ms="' + row.atMs + '"' + t('src_findings.seek_title').attr('title') + ' data-player-keys>' + inner + '</button>';
 }
 
 // The package's PR as a message: a link where GitHub gave an address that may

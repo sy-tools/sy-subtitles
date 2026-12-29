@@ -853,8 +853,11 @@ function createSyncPlayer(deps) {
     if (!state || !state.open) return;
     var ae = doc.activeElement;
     // Space/k yield to any focusable control (e.g. mode select); arrows/Esc yield only to text inputs.
+    // A control marked data-player-keys leaves them to the player: Space on it
+    // would press it once more, and a click on a finding's row leaves focus there.
     if (e.key === ' ' || e.key === 'k') {
-      if (ae && ae.matches && ae.matches('input, select, textarea, button, [contenteditable]')) return;
+      if (ae && ae.matches && ae.matches('input, select, textarea, button, [contenteditable]')
+          && !ae.matches('[data-player-keys]')) return;
     } else {
       if (ae && ae.matches && ae.matches('input, textarea, [contenteditable]')) return;
     }
