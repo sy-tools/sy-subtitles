@@ -83,13 +83,16 @@ function applyEditsToSrt(blocks, edits) {
   if (!blocks || !blocks.length) return '';
   var e = edits || {};
   var out = '';
+  var number = 0;
   for (var i = 0; i < blocks.length; i++) {
     var b = blocks[i];
     var text = Object.prototype.hasOwnProperty.call(e, i) ? e[i] : b.text;
+    // A block with no text is no subtitle: whoever reads the file passes over it, and finds the rest misnumbered.
+    if (!text.trim()) continue;
     // Byte-for-byte the pipeline's writer (tools/srt_utils.py write_srt): a
     // blank line after EVERY block, INCLUDING the last, so a no-op edit
     // reproduces the file exactly instead of a one-newline diff in the PR.
-    out += (i + 1) + '\n'
+    out += (number += 1) + '\n'
       + msToSrtTime(b.startMs) + ' --> ' + msToSrtTime(b.endMs) + '\n'
       + text + '\n\n';
   }
