@@ -518,8 +518,8 @@ function createSyncEngine(opts) {
   }
   function setStatus(s, err) { status = s; lastError = err || null; onStatus(s, info()); }
   function saveMeta() {
-    // `orphaned` describes edits with no base; any base that is saved ends it.
-    if (meta.sha !== null) delete meta.orphaned;
+    // `orphaned` and `unfiled` describe edits with no base; any base that is saved ends them.
+    if (meta.sha !== null) { delete meta.orphaned; delete meta.unfiled; }
     storage.setItem(syncBaseKey(talkId, target), JSON.stringify(meta));
   }
 
@@ -604,9 +604,7 @@ function createSyncEngine(opts) {
   function isFileSent() { return !opts.buildFiles || meta.madeFrom === meta.sha; }
   // The state file that this browser wrote and has made no file of: what it names went out in no file from here.
   // Corrections held back keep it (`unfiled`): their base is gone by the time GitHub tells of the merge.
-  function unfiledState() {
-    return meta.orphaned ? meta.unfiled : meta.client === clientId && !isFileSent() ? meta.sha : null;
-  }
+  function unfiledState() { return meta.unfiled || (meta.client === clientId && !isFileSent() ? meta.sha : null); }
   // A push writes the state file and then the corrected file, opens the PR, and can stop between them.
   // Whoever wrote the state file last owes the rest.
   function isOwing() { return meta.client === clientId && meta.sha !== null && !isStateGone; }

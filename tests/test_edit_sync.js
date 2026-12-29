@@ -1494,7 +1494,6 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
     const emptied = 'one\ntwo\nthree';
     for (const [name, file, own] of [
       ['stays where this browser has made no file of the state file that names it', ALL_LANDED, { sha: 'blob_own', client: 'client1', madeFrom: 'another' }],
-      ['stays so where an earlier hold has left the name of another state file in the base', ALL_LANDED, { sha: 'blob_own', client: 'client1', madeFrom: 'another', unfiled: 'blob_before' }],
       ['is let go where this browser has made the file of that state file', emptied, { sha: 'blob_own', client: 'client1', madeFrom: 'blob_own' }],
       ['is let go where another device has', emptied, { sha: 'blob_own', client: 'client2', madeFrom: 'another' }],
       ['is let go where this browser has made none of the next state file', emptied, { sha: 'next', client: 'client1', madeFrom: 'blob_own' }],
@@ -1566,6 +1565,35 @@ describe('engine: pull finds no state file while the base says "synced"', () => 
         assert.deepStrictEqual([edits(storage), engine.getInfo().status], [{ 0: '' }, 'pending']);
       });
     }
+
+    describe('emptied, and this browser has made no file of it: once GitHub tells of the merge', () => {
+      const held = { ...ENTRY.edits, 0: '' }, merged = ALL_LANDED.replace('two', 'TWO');
+      async function heldBack() {
+        const init = synced(held), key = syncBaseKey(TALK), world = { prs: [{ ...PRS[0], number: 15, state: 'open', merged: false, mergeCommitSha: null }] };
+        init[key] = JSON.stringify({ ...JSON.parse(init[key]), sha: 'blob_own', client: 'client1', madeFrom: 'another' });
+        const over = Object.assign(mergedAfter(merged, ['fix', 'Repair', merged], ['own', OWN, ALL_LANDED, held]), { prs: () => world.prs });
+        Object.assign(world, makeEngine(over, init, { ...FACT, buildFiles: () => [] }));
+        await world.engine.attach();
+        world.prs = [{ ...PRS[0], number: 15 }];
+        return world;
+      }
+
+      it('stays where a correction is typed while GitHub is asked', async () => {
+        const { engine, gh, storage } = await heldBack();
+        atTheNext('getFileCommits', gh, () => { localEdit(storage, 5, 'five'); engine.notifyEdit(); });
+        await engine.pull(true);
+        assert.deepStrictEqual(edits(storage), { 0: '', 5: 'five' });
+      });
+
+      it('is in the base of the next PR as any other, with no word of that state file', async () => {
+        const { engine, gh, storage } = await heldBack();
+        localEdit(storage, 5, 'five');
+        engine.notifyEdit();
+        await engine.flush();
+        assert.deepStrictEqual(gh.puts.at(-1).entries[RKEY].edits, { ...held, 5: 'five' });
+        assert.deepStrictEqual([base(storage).sha === null, base(storage).unfiled], [false, undefined]);
+      });
+    });
 
     it('stays where the file it was sent in is not there', async () => {
       const { engine, storage } = makeEngine(mergedAfter('zero', ['own', OWN, undefined, { 0: '' }]), synced({ 0: '' }), FACT);
