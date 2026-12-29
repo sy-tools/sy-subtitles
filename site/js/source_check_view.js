@@ -24,6 +24,11 @@ function sourceCheckJsonUrl(rawRoot, talkId) {
   return rawRoot + '/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + encodeURIComponent(talkId) + '.json';
 }
 
+// The same file as GitHub's API has it, with no CDN between.
+function sourceCheckJsonApiUrl(api, talkId) {
+  return api + '/contents/' + SOURCE_CHECK_DIR + '/' + encodeURIComponent(talkId) + '.json?ref=' + _stateBranch;
+}
+
 function sourceCheckReportUrl(repo, talkId) {
   return 'https://github.com/' + repo + '/blob/' + _stateBranch + '/' + SOURCE_CHECK_DIR + '/' + talkId + '.md';
 }
@@ -233,6 +238,7 @@ if (typeof module !== 'undefined' && module.exports) {
     sourceCheckUrl: sourceCheckUrl,
     sourceCheckReportUrl: sourceCheckReportUrl,
     sourceCheckJsonUrl: sourceCheckJsonUrl,
+    sourceCheckJsonApiUrl: sourceCheckJsonApiUrl,
     sourceCheckFindingsHref: sourceCheckFindingsHref,
     reviewHashWantsFindings: reviewHashWantsFindings,
     reviewHashInMode: reviewHashInMode,
