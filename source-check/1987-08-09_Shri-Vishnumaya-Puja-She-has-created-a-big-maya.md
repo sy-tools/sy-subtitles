@@ -55,7 +55,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (33) — listed only, does not decide the verdict</summary>
+<summary>Wording (35) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Vishnumaya-Puja` at 2:48 · organised, -> organized,
 - line 9 · `Vishnumaya-Puja` at 4:38 · utilised. -> utilized.
@@ -72,6 +72,8 @@ source_check:
 - line 60 · `Vishnumaya-Puja` at 32:41 · honour, -> honor,
 - line 83 · `Vishnumaya-Puja` at 41:29 · organisation, -> organization,
 - line 84 · `Vishnumaya-Puja` at 42:07 · Self-realisation. -> Self-Realization.
+- line 90 · `Vishnumaya-Puja` at 45:09 · Yoga. -> Yoga. May God bless you.
+- line 91 · `Vishnumaya-Puja` at 45:57 · done. -> done. May God bless you.
 - line 9 · `Vishnumaya-Puja-Talk` at 3:34 · utilised. -> utilized.
 - line 12 · `Vishnumaya-Puja-Talk` at 7:12 · coloured -> colored
 - line 14 · `Vishnumaya-Puja-Talk` at 9:52 · by a sister, -> by sister.

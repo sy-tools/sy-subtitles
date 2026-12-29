@@ -653,6 +653,18 @@
   },
   {
    "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3402067,
+   "text": "birth. -> birth. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
    "line": 8,
    "line_end": null,
@@ -1238,6 +1250,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 43,
+   "line_end": null,
+   "at_ms": 3181854,
+   "text": "birth. -> birth. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -1253,6 +1277,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 102
+  "wording": 104
  }
 }

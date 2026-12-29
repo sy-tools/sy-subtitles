@@ -390,6 +390,18 @@
   {
    "kind": "wording",
    "video": "Puja",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 1408735,
+   "text": "Then I look at them! And you become dishonest: just -> then you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Puja",
    "line": 39,
    "line_end": null,
    "at_ms": 1422285,
@@ -714,6 +726,18 @@
   {
    "kind": "wording",
    "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 670768,
+   "text": "kichadi (rich and daal cooked together) -> khichdi",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
    "line": 25,
    "line_end": null,
    "at_ms": 695420,
@@ -790,6 +814,30 @@
    "line_end": null,
    "at_ms": 1263836,
    "text": "about what -> about how, what",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1278479,
+   "text": "is!” This -> is.\" And then you see they, this",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-Mother-you-be-in-our-brain",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1324690,
+   "text": "with sauce.” “All right,” mix -> is",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -965,6 +1013,6 @@
   "not_in_transcript": 2,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 75
+  "wording": 79
  }
 }

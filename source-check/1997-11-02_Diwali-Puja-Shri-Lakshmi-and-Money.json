@@ -548,6 +548,18 @@
    "video": "Diwali-Puja",
    "line": 11,
    "line_end": null,
+   "at_ms": 625509,
+   "text": "of palaces -> of, what you can call, palaces",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja",
+   "line": 11,
+   "line_end": null,
    "at_ms": 659000,
    "text": "well -> good",
    "witness": "srt+whisper",
@@ -1037,6 +1049,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 84
+  "wording": 85
  }
 }

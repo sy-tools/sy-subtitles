@@ -222,6 +222,18 @@
   {
    "kind": "wording",
    "video": "Birthday-Puja",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 2090123,
+   "text": "it! (laughter) Take care of your -> a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
    "line": 55,
    "line_end": null,
    "at_ms": 2131709,
@@ -262,6 +274,18 @@
    "line_end": null,
    "at_ms": 2164410,
    "text": "way!” Not that. -> way!”",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 2195832,
+   "text": "example, this finger means something, this -> example, this",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -438,6 +462,18 @@
   {
    "kind": "wording",
    "video": "Birthday-Puja-Talk",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1147816,
+   "text": "frightened of there is no vengence, then -> frightened then",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
    "line": 38,
    "line_end": null,
    "at_ms": 1178006,
@@ -560,6 +596,18 @@
    "video": "Birthday-Puja-Talk",
    "line": 54,
    "line_end": null,
+   "at_ms": 1832275,
+   "text": "it! (laughter) Take care of your -> a",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 54,
+   "line_end": null,
    "at_ms": 1842179,
    "text": "everything. It’s only -> everything. Only",
    "witness": "srt+whisper",
@@ -610,6 +658,18 @@
    "line_end": null,
    "at_ms": 1906562,
    "text": "way!” Not that. -> way!”",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 57,
+   "line_end": null,
+   "at_ms": 1937984,
+   "text": "example, this finger means something, this -> example, this",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -677,6 +737,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 53
+  "wording": 58
  }
 }

@@ -39,11 +39,12 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (37) — listed only, does not decide the verdict</summary>
+<summary>Wording (39) — listed only, does not decide the verdict</summary>
 
 - line 6 · `Adi-Shakti-Puja-Cam-2` at 4:32 · it’s -> its
 - line 7 · `Adi-Shakti-Puja-Cam-2` at 8:22 · enjoys it, it -> enjoys, it
 - line 7 · `Adi-Shakti-Puja-Cam-2` at 9:30 · do -> go
+- line 7 · `Adi-Shakti-Puja-Cam-2` at 9:34 · ego, whatever -> ego, whatever you may do, whatever
 - line 7 · `Adi-Shakti-Puja-Cam-2` at 9:54 · surprised. -> surprising.
 - line 7 · `Adi-Shakti-Puja-Cam-2` at 11:27 · somebody’s -> somebody
 - line 7 · `Adi-Shakti-Puja-Cam-2` at 12:29 · this -> these
@@ -58,6 +59,7 @@ source_check:
 - line 7 · `Adi-Shakti-Puja-Cam-1` at 5:25 · its -> it's
 - line 7 · `Adi-Shakti-Puja-Cam-1` at 5:31 · enjoys it, it -> enjoys, it
 - line 7 · `Adi-Shakti-Puja-Cam-1` at 6:39 · do -> go
+- line 7 · `Adi-Shakti-Puja-Cam-1` at 6:43 · ego, whatever -> ego, whatever you may do, whatever
 - line 7 · `Adi-Shakti-Puja-Cam-1` at 7:03 · surprised. -> surprising.
 - line 7 · `Adi-Shakti-Puja-Cam-1` at 8:36 · somebody’s -> somebody
 - line 7 · `Adi-Shakti-Puja-Cam-1` at 9:38 · this -> these

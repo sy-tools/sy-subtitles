@@ -78,6 +78,18 @@
   {
    "kind": "wording",
    "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 1169259,
+   "text": "gives vibrations(9.37), gives you -> gives you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Delhi-India-DP-RAW",
    "line": 41,
    "line_end": null,
    "at_ms": 1292029,
@@ -342,6 +354,18 @@
   {
    "kind": "wording",
    "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
+   "line": 34,
+   "line_end": null,
+   "at_ms": 875476,
+   "text": "gives vibrations(9.37), gives you -> gives you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "79th-Birthday-Puja-Talk-Delhi-India-DP-RAW",
    "line": 41,
    "line_end": null,
    "at_ms": 998246,
@@ -569,6 +593,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 44
+  "wording": 46
  }
 }

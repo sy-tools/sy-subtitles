@@ -854,6 +854,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Revival-of-Indian-Spirituality",
+   "line": 56,
+   "line_end": null,
+   "at_ms": 3230960,
+   "text": "He is already realized. He is the…he’s -> he’s",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -868,6 +880,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 2,
-  "wording": 66
+  "wording": 67
  }
 }

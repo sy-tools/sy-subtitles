@@ -236,6 +236,18 @@
    "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
    "line": 16,
    "line_end": null,
+   "at_ms": 831574,
+   "text": "started clapping (The hard rain falling on hangar at Cabella really sounded like clapping!!) That’s -> started clapping",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 16,
+   "line_end": null,
    "at_ms": 864414,
    "text": "on, I discovered -> on discovered",
    "witness": "srt+whisper",
@@ -1301,6 +1313,18 @@
   },
   {
    "kind": "wording",
+   "video": "Navaratri-Puja-Cabella-Italy-DP-RAW",
+   "line": 71,
+   "line_end": null,
+   "at_ms": 3419494,
+   "text": "future. -> future. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Navaratri-Puja-Talk",
    "line": 6,
    "line_end": null,
@@ -1450,6 +1474,18 @@
    "line_end": null,
    "at_ms": 460396,
    "text": "programme -> program",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Navaratri-Puja-Talk",
+   "line": 16,
+   "line_end": null,
+   "at_ms": 467796,
+   "text": "started clapping (The hard rain falling on hangar at Cabella really sounded like clapping!!) That’s -> started clapping",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -2657,6 +2693,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 219
+  "wording": 222
  }
 }

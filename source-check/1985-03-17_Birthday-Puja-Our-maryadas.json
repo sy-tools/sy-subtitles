@@ -678,6 +678,18 @@
   {
    "kind": "wording",
    "video": "Birthday-Puja-P1",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2234083,
+   "text": "God! I’ll open it!” (laughter) I -> God.” I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
    "line": 66,
    "line_end": null,
    "at_ms": 2321542,
@@ -1258,6 +1270,18 @@
    "line_end": null,
    "at_ms": 4204583,
    "text": "I have -> I’ve",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-P1",
+   "line": 135,
+   "line_end": null,
+   "at_ms": 4270291,
+   "text": "here, that one, just. Alright. Now remove this. -> here.",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -1878,6 +1902,18 @@
   {
    "kind": "wording",
    "video": "Birthday-Puja-Talk",
+   "line": 65,
+   "line_end": null,
+   "at_ms": 2146820,
+   "text": "God! I’ll open it!” (laughter) I -> God.” I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
    "line": 66,
    "line_end": null,
    "at_ms": 2233930,
@@ -2396,6 +2432,18 @@
    "video": "Birthday-Puja-Talk",
    "line": 123,
    "line_end": null,
+   "at_ms": 3823940,
+   "text": "is Commissioner -> is …that commissioner’s name is what? Commissioner",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 123,
+   "line_end": null,
    "at_ms": 3842950,
    "text": "they -> there",
    "witness": "srt+whisper",
@@ -2534,6 +2582,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Birthday-Puja-Talk",
+   "line": 135,
+   "line_end": null,
+   "at_ms": 4182870,
+   "text": "here, that one, just. Alright. Now remove this. -> here.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -2549,6 +2609,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 3,
-  "wording": 207
+  "wording": 212
  }
 }

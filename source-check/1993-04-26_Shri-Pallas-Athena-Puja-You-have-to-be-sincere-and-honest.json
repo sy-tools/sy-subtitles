@@ -746,6 +746,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Athena-Puja-Talk-Greece-DP-RAW",
+   "line": 39,
+   "line_end": null,
+   "at_ms": 2031370,
+   "text": "things. -> things. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -761,6 +773,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 61
+  "wording": 62
  }
 }

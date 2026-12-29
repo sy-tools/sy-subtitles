@@ -2180,6 +2180,18 @@
    "video": "Krishna-Puja-Talk-Krishna-as-Yogeshwara",
    "line": 63,
    "line_end": null,
+   "at_ms": 3549483,
+   "text": "said to -> said, that \"You will be the to",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Krishna-Puja-Talk-Krishna-as-Yogeshwara",
+   "line": 63,
+   "line_end": null,
    "at_ms": 3569234,
    "text": "helpless then. Because -> helpless. Because",
    "witness": "srt+whisper",
@@ -2309,6 +2321,6 @@
   "not_in_transcript": 2,
   "order": 0,
   "not_in_subtitles": 4,
-  "wording": 184
+  "wording": 185
  }
 }

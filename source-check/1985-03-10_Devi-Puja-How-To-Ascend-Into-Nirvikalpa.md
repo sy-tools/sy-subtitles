@@ -53,7 +53,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (98) — listed only, does not decide the verdict</summary>
+<summary>Wording (100) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 0:27 · Sahaj -> Sahaja
 - line 8 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 0:45 · I am -> I'm
@@ -70,6 +70,7 @@ source_check:
 - line 21 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 8:18 · Sahaj -> Sahaja
 - line 22 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 8:50 · Sahaj -> Sahaja
 - line 22 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 8:56 · not a fixed -> not fixed
+- line 23 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 9:17 · three hundred and sixty -> 360
 - line 23 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 9:33 · centred -> centered
 - line 23 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 9:38 · centred -> centered
 - line 24 · `Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa` at 9:57 · seekers -> seeker
@@ -121,6 +122,7 @@ source_check:
 - line 21 · `Devi-Puja` at 9:23 · Sahaj -> Sahaja
 - line 22 · `Devi-Puja` at 9:37 · Sahaj -> Sahaja
 - line 22 · `Devi-Puja` at 10:01 · not a fixed -> not fixed
+- line 23 · `Devi-Puja` at 10:22 · three hundred and sixty -> 360
 - line 23 · `Devi-Puja` at 10:38 · centred -> centered
 - line 25 · `Devi-Puja` at 11:33 · it’s -> that's
 - line 30 · `Devi-Puja` at 13:20 · is a good -> Is good

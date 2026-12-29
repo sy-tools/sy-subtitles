@@ -69,6 +69,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Guru-Puja",
+   "line": 68,
+   "line_end": null,
+   "at_ms": 4024429,
+   "text": "Mother. -> Mother. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -82,6 +94,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 3
+  "wording": 4
  }
 }

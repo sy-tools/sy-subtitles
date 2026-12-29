@@ -222,6 +222,18 @@
   {
    "kind": "wording",
    "video": "Fatima-Puja-Talk",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 2589350,
+   "text": "Sahajayoga! Sahajayoga -> Sahaja Yoga! Sahaja Yoga",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Fatima-Puja-Talk",
    "line": 65,
    "line_end": null,
    "at_ms": 2610090,
@@ -773,6 +785,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 62
+  "wording": 63
  }
 }

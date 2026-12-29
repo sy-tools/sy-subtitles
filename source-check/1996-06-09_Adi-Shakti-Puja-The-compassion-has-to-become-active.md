@@ -9,7 +9,7 @@
 - `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (102) — listed only, does not decide the verdict</summary>
+<summary>Wording (104) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 5:12 · Om -> Aum,
 - line 10 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 10:44 · beyond any -> beyond our any
@@ -64,6 +64,7 @@
 - line 42 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 55:33 · manage it. -> manage.
 - line 43 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 55:44 · 10 -> ten
 - line 43 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 55:58 · there is -> there's
+- line 43 · `Adi-Shakti-Puja-Cabella-Italy-DP-RAW` at 56:42 · birth. -> birth. May God bless you.
 - line 8 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 1:32 · Om -> Aum,
 - line 9 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 5:57 · it is -> It's
 - line 9 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 6:13 · Ritambhara PrAgnya. -> Ritambara Pragya.
@@ -113,5 +114,6 @@
 - line 42 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 50:26 · feel that, “Mother, -> feel, "Mother,
 - line 42 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 51:53 · manage it. -> manage.
 - line 43 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 52:04 · 10 -> ten
+- line 43 · `Adi-Shakti-Puja-Talk-Cabella-Italy-DP-RAW` at 53:01 · birth. -> birth. May God bless you.
 
 </details>

@@ -426,6 +426,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk",
+   "line": 31,
+   "line_end": null,
+   "at_ms": 1906350,
+   "text": "there has been very less knowledge. -> in India,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
    "line": 32,
    "line_end": null,
    "at_ms": 1962120,
@@ -857,6 +869,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 61
+  "wording": 62
  }
 }

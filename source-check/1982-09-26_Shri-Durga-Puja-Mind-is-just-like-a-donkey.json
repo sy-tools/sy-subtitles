@@ -214,18 +214,6 @@
   },
   {
    "kind": "wording",
-   "video": "Durga-Puja-P1",
-   "line": 154,
-   "line_end": null,
-   "at_ms": 7374790,
-   "text": "Shri Mataji: It should -> should",
-   "witness": "srt+whisper",
-   "accepted": null,
-   "accepted_by": null,
-   "accepted_declarations": []
-  },
-  {
-   "kind": "wording",
    "video": "Durga-Puja-P2",
    "line": 167,
    "line_end": null,
@@ -324,6 +312,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 12
+  "wording": 11
  }
 }

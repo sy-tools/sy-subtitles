@@ -42,6 +42,18 @@
   {
    "kind": "wording",
    "video": "Guru-Puja-Talk",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 363750,
+   "text": "your Self only, [that] -> yourself,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja-Talk",
    "line": 11,
    "line_end": null,
    "at_ms": 492680,
@@ -138,6 +150,18 @@
   {
    "kind": "wording",
    "video": "Guru-Puja",
+   "line": 10,
+   "line_end": null,
+   "at_ms": 831540,
+   "text": "your Self only, [that] -> yourself,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Guru-Puja",
    "line": 16,
    "line_end": null,
    "at_ms": 1194510,
@@ -197,6 +221,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 14
+  "wording": 16
  }
 }

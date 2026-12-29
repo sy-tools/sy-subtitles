@@ -186,6 +186,18 @@
   {
    "kind": "wording",
    "video": "Kartikeya-Puja-Grosshartpenning",
+   "line": 18,
+   "line_end": null,
+   "at_ms": 1495000,
+   "text": "And what do we gain? What -> And what",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Grosshartpenning",
    "line": 24,
    "line_end": null,
    "at_ms": 2038875,
@@ -226,6 +238,30 @@
    "line_end": null,
    "at_ms": 4100541,
    "text": "other side. This side. -> other side.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Grosshartpenning",
+   "line": 33,
+   "line_end": null,
+   "at_ms": 4585673,
+   "text": "Kartikeya. Sahaja Yogi: One thousand? Shri Mataji: No, -> Kartikeya. No,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Grosshartpenning",
+   "line": 40,
+   "line_end": null,
+   "at_ms": 6436911,
+   "text": "up. Shri Mataji to a young boy: Little -> up. Little",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -354,6 +390,18 @@
   {
    "kind": "wording",
    "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
+   "line": 28,
+   "line_end": null,
+   "at_ms": 2439100,
+   "text": "a “ghar- bhagna” [Hindi word, who takes a running jump] -> gharbhagna",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Kartikeya-Puja-Talk-Woman-Is-A-Woman",
    "line": 31,
    "line_end": null,
    "at_ms": 2616130,
@@ -401,6 +449,6 @@
   "not_in_transcript": 0,
   "order": 1,
   "not_in_subtitles": 3,
-  "wording": 21
+  "wording": 25
  }
 }

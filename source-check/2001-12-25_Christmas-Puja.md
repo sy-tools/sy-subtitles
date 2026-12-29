@@ -10,7 +10,7 @@
 - `Christmas-Puja-Talk`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (147) — listed only, does not decide the verdict</summary>
+<summary>Wording (150) — listed only, does not decide the verdict</summary>
 
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 6:26 · Param Chaitanya, -> Paramchaitanya.
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 6:47 · But it always -> But always
@@ -18,6 +18,7 @@
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 7:57 · what the -> what is the
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 8:17 · Realisation. -> realization.
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 10:25 · round-about -> roundabout
+- line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 11:28 · Shadripu [Sanskrit word meaning the six enemies] -> shadripus
 - line 6 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 11:57 · you’ll -> you will
 - line 7 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 13:35 · is to bring -> is, bring
 - line 8 · `Christmas-Puja-Ganapatipule-NITL-RAW` at 14:20 · have the example -> have example
@@ -68,6 +69,7 @@
 - line 6 · `Christmas-Puja` at 28:20 · things, -> thing,
 - line 6 · `Christmas-Puja` at 28:34 · what the -> what is the
 - line 6 · `Christmas-Puja` at 28:55 · Realisation. -> realization.
+- line 6 · `Christmas-Puja` at 32:06 · Shadripu [Sanskrit word meaning the six enemies] -> shadripus
 - line 6 · `Christmas-Puja` at 32:35 · you’ll -> you will
 - line 7 · `Christmas-Puja` at 34:13 · is to bring -> is, bring
 - line 8 · `Christmas-Puja` at 34:58 · have the example -> have example
@@ -112,6 +114,7 @@
 - line 6 · `Christmas-Puja-Talk` at 2:22 · what the -> what is the
 - line 6 · `Christmas-Puja-Talk` at 2:42 · Realisation. -> realization.
 - line 6 · `Christmas-Puja-Talk` at 2:59 · achieve.It is -> It’s
+- line 6 · `Christmas-Puja-Talk` at 5:53 · Shadripu [Sanskrit word meaning the six enemies] -> shadripus
 - line 6 · `Christmas-Puja-Talk` at 6:23 · you’ll -> you will
 - line 7 · `Christmas-Puja-Talk` at 8:01 · is to bring -> is, bring
 - line 8 · `Christmas-Puja-Talk` at 8:46 · have the example -> have example

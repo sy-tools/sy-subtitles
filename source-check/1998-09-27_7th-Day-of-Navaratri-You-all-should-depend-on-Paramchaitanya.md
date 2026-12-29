@@ -9,7 +9,7 @@
 - `Navaratri-Puja-Talk`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (219) — listed only, does not decide the verdict</summary>
+<summary>Wording (222) — listed only, does not decide the verdict</summary>
 
 - line 6 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 6:12 · such a joyous -> such joyous
 - line 6 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 6:24 · It is -> It's
@@ -29,6 +29,7 @@
 - line 15 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 13:14 · W ithout -> without
 - line 15 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 13:32 · havefull -> have full
 - line 16 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 13:44 · programme -> program
+- line 16 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 13:51 · started clapping (The hard rain falling on hangar at Cabella really sounded like clapping!!) That’s -> started clapping
 - line 16 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 14:24 · on, I discovered -> on discovered
 - line 16 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 14:24 · discovered that I -> discovered I
 - line 20 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 16:33 · house, a very -> house, very
@@ -118,6 +119,7 @@
 - line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:12 · will -> would
 - line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:23 · myself, as -> Myself feel, as
 - line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:45 · Judgement, -> Judgment,
+- line 71 · `Navaratri-Puja-Cabella-Italy-DP-RAW` at 56:59 · future. -> future. May God bless you.
 - line 6 · `Navaratri-Puja-Talk` at 0:08 · such a joyous -> such joyous
 - line 7 · `Navaratri-Puja-Talk` at 0:37 · realise -> realize
 - line 9 · `Navaratri-Puja-Talk` at 1:27 · Knowledge. But -> knowledge is, but
@@ -131,6 +133,7 @@
 - line 14 · `Navaratri-Puja-Talk` at 6:22 · colour -> color
 - line 15 · `Navaratri-Puja-Talk` at 7:29 · havefull -> have full
 - line 16 · `Navaratri-Puja-Talk` at 7:40 · programme -> program
+- line 16 · `Navaratri-Puja-Talk` at 7:47 · started clapping (The hard rain falling on hangar at Cabella really sounded like clapping!!) That’s -> started clapping
 - line 16 · `Navaratri-Puja-Talk` at 8:04 · ofspirituality -> of spirituality
 - line 16 · `Navaratri-Puja-Talk` at 8:16 · realisation, -> realization
 - line 16 · `Navaratri-Puja-Talk` at 8:20 · on, I discovered -> on discovered

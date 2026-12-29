@@ -451,9 +451,10 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (86) — listed only, does not decide the verdict</summary>
+<summary>Wording (90) — listed only, does not decide the verdict</summary>
 
 - line 11 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:58 · is, who -> is a... who
+- line 11 · `Ganesha-Puja-Troinex-Switzerland-DP` at 4:18 · Great!… Exactly, -> Great! May God bless you. Exactly,
 - line 15 · `Ganesha-Puja-Troinex-Switzerland-DP` at 16:48 · colour -> color
 - line 15 · `Ganesha-Puja-Troinex-Switzerland-DP` at 18:37 · you, how -> you see, how
 - line 28 · `Ganesha-Puja-Troinex-Switzerland-DP` at 41:28 · yogi, they -> yogi, you see they
@@ -494,9 +495,11 @@ source_check:
 - line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:07:05 · camera. Come along. Come -> camera? Come
 - line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:08:38 · Chaturdashi, could -> Chaturdashi, it could
 - line 78 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:09:02 · it is. -> But
+- line 80 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:10:51 · part, yes -> part, the lower part. Rub it, yes,
 - line 80 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:13:07 · realise -> realize
 - line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:16:51 · are to -> should
 - line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:16:57 · Me. Alright. You -> Me. You
+- line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:17:32 · he says, alright? -> he's saying, all right?
 - line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:17:45 · reading, listen -> reading. Now listen
 - line 83 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:19:23 · meansawakening -> means awakening
 - line 84 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:21:45 · do of -> wash
@@ -516,6 +519,7 @@ source_check:
 - line 93 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:56:54 · For -> small
 - line 93 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:56:54 · boys, alright? -> boy, all right?
 - line 93 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:56:57 · this can -> this we can
+- line 94 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:58:36 · have some something to eat. Get him something -> have something
 - line 94 · `Ganesha-Puja-Troinex-Switzerland-DP` at 2:59:53 · Alright. -> All right.
 - line 94 · `Ganesha-Puja-Troinex-Switzerland-DP` at 3:00:34 · Alright, -> All right,
 - line 94 · `Ganesha-Puja-Troinex-Switzerland-DP` at 3:00:51 · you have to put -> you put

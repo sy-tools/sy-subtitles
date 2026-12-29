@@ -908,6 +908,18 @@
    "video": "Sahasrara-Puja-Talk-Achieve-Complete-Freedom",
    "line": 62,
    "line_end": null,
+   "at_ms": 2250939,
+   "text": "But they -> But it was I mean they",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Achieve-Complete-Freedom",
+   "line": 62,
+   "line_end": null,
    "at_ms": 2294571,
    "text": "also – who was -> also was",
    "witness": "srt+whisper",
@@ -2982,6 +2994,18 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja",
+   "line": 82,
+   "line_end": null,
+   "at_ms": 3871229,
+   "text": "special glamorous -> special, what you can call, a glamorous",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja",
    "line": 83,
    "line_end": null,
    "at_ms": 3889602,
@@ -3605,6 +3629,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 298
+  "wording": 300
  }
 }

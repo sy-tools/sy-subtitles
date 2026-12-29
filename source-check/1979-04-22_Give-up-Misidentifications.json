@@ -301,6 +301,18 @@
   {
    "kind": "wording",
    "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 1023071,
+   "text": "stomachs and this and that. That’s -> stomachs. That's",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
    "line": 64,
    "line_end": null,
    "at_ms": 1052030,
@@ -389,6 +401,18 @@
    "line_end": null,
    "at_ms": 1768240,
    "text": "tribe, the one -> tribe, one",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 101,
+   "line_end": null,
+   "at_ms": 1811410,
+   "text": "Indian, behaving like an Indian, all -> Indian: all",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -517,6 +541,18 @@
   {
    "kind": "wording",
    "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 148,
+   "line_end": null,
+   "at_ms": 2651060,
+   "text": "Shri Mataji: (laughing) About your -> Your",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
    "line": 170,
    "line_end": null,
    "at_ms": 3016207,
@@ -589,6 +625,18 @@
   {
    "kind": "wording",
    "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 221,
+   "line_end": null,
+   "at_ms": 4218513,
+   "text": "yourself! Steady, all of you steady it. -> yourself!",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
    "line": 235,
    "line_end": null,
    "at_ms": 4459763,
@@ -617,6 +665,18 @@
    "line_end": null,
    "at_ms": 4540063,
    "text": "we -> you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Talk-London-UK-DP-Opt-HD",
+   "line": 245,
+   "line_end": null,
+   "at_ms": 4550035,
+   "text": "good this way. You see? All -> good! All",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -658,6 +718,6 @@
   "not_in_transcript": 3,
   "order": 1,
   "not_in_subtitles": 2,
-  "wording": 42
+  "wording": 47
  }
 }

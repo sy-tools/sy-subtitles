@@ -97,6 +97,18 @@
    "video": "Christmas-Puja-Ganapatipule-NITL-RAW",
    "line": 6,
    "line_end": null,
+   "at_ms": 688232,
+   "text": "Shadripu [Sanskrit word meaning the six enemies] -> shadripus",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Ganapatipule-NITL-RAW",
+   "line": 6,
+   "line_end": null,
    "at_ms": 717741,
    "text": "you’ll -> you will",
    "witness": "srt+whisper",
@@ -697,6 +709,18 @@
    "video": "Christmas-Puja",
    "line": 6,
    "line_end": null,
+   "at_ms": 1926206,
+   "text": "Shadripu [Sanskrit word meaning the six enemies] -> shadripus",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 6,
+   "line_end": null,
    "at_ms": 1955741,
    "text": "you’ll -> you will",
    "witness": "srt+whisper",
@@ -1215,6 +1239,18 @@
    "line_end": null,
    "at_ms": 179561,
    "text": "achieve.It is -> It’s",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 353552,
+   "text": "Shadripu [Sanskrit word meaning the six enemies] -> shadripus",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -1800,6 +1836,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 147
+  "wording": 150
  }
 }

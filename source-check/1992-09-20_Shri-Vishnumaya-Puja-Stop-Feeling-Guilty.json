@@ -233,6 +233,18 @@
   },
   {
    "kind": "wording",
+   "video": "Vishnumaya-Puja-Pennsylvania-USA-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 3870922,
+   "text": "Yogis. -> Yogis. May God bless you!",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
    "line": 21,
    "line_end": null,
@@ -386,6 +398,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW",
+   "line": 45,
+   "line_end": null,
+   "at_ms": 3185750,
+   "text": "Yogis. -> Yogis. May God bless you!",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -401,6 +425,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 2,
-  "wording": 29
+  "wording": 31
  }
 }

@@ -208,16 +208,19 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (21) — listed only, does not decide the verdict</summary>
+<summary>Wording (25) — listed only, does not decide the verdict</summary>
 
 - line 11 · `Kartikeya-Puja-Grosshartpenning` at 14:02 · crumble -> crumple
 - line 13 · `Kartikeya-Puja-Grosshartpenning` at 15:58 · they had, -> there,
 - line 13 · `Kartikeya-Puja-Grosshartpenning` at 16:19 · labor. -> labour.
 - line 18 · `Kartikeya-Puja-Grosshartpenning` at 24:20 · traveling, -> travelling,
+- line 18 · `Kartikeya-Puja-Grosshartpenning` at 24:55 · And what do we gain? What -> And what
 - line 24 · `Kartikeya-Puja-Grosshartpenning` at 33:58 · kept them all -> kept all
 - line 27 · `Kartikeya-Puja-Grosshartpenning` at 39:02 · if you, supposing, -> if, supposing,
 - line 31 · `Kartikeya-Puja-Grosshartpenning` at 43:36 · or the leader -> or leader
 - line 32 · `Kartikeya-Puja-Grosshartpenning` at 1:08:20 · other side. This side. -> other side.
+- line 33 · `Kartikeya-Puja-Grosshartpenning` at 1:16:25 · Kartikeya. Sahaja Yogi: One thousand? Shri Mataji: No, -> Kartikeya. No,
+- line 40 · `Kartikeya-Puja-Grosshartpenning` at 1:47:16 · up. Shri Mataji to a young boy: Little -> up. Little
 - line 8 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 6:30 · cannot -> can not
 - line 11 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 13:54 · down below. Sometimes -> down. Sometimes
 - line 11 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 14:02 · crumble -> crumple
@@ -228,6 +231,7 @@ source_check:
 - line 24 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 31:25 · special -> specially
 - line 24 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 33:58 · kept them all -> kept all
 - line 27 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 39:02 · if you, supposing, -> if, supposing,
+- line 28 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 40:39 · a “ghar- bhagna” [Hindi word, who takes a running jump] -> gharbhagna
 - line 31 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 43:36 · or the leader -> or leader
 - line 31 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 45:11 · all right? -> alright?
 - line 31 · `Kartikeya-Puja-Talk-Woman-Is-A-Woman` at 46:03 · behavior, -> behaviour,

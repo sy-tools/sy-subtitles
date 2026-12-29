@@ -9,7 +9,7 @@
 - `Fatima-Puja`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (62) — listed only, does not decide the verdict</summary>
+<summary>Wording (63) — listed only, does not decide the verdict</summary>
 
 - line 9 · `Fatima-Puja-Talk` at 2:27 · there is -> there’s
 - line 13 · `Fatima-Puja-Talk` at 6:32 · Realised -> Realized
@@ -28,6 +28,7 @@
 - line 60 · `Fatima-Puja-Talk` at 40:16 · There is -> There's
 - line 63 · `Fatima-Puja-Talk` at 41:34 · the Sahajayoga, -> Sahaja Yoga,
 - line 63 · `Fatima-Puja-Talk` at 41:39 · Sahajayoga. -> Sahaja Yoga.
+- line 64 · `Fatima-Puja-Talk` at 43:09 · Sahajayoga! Sahajayoga -> Sahaja Yoga! Sahaja Yoga
 - line 65 · `Fatima-Puja-Talk` at 43:30 · she will -> she'll
 - line 66 · `Fatima-Puja-Talk` at 44:10 · Sahajayoga -> Sahaja Yoga
 - line 67 · `Fatima-Puja-Talk` at 44:39 · undignified. -> indignified.

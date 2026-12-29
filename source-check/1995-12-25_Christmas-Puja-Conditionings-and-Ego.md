@@ -38,7 +38,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (215) — listed only, does not decide the verdict</summary>
+<summary>Wording (218) — listed only, does not decide the verdict</summary>
 
 - line 9 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 1:24 · Then -> And
 - line 13 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 3:22 · bhuh. Bhuh -> Bhu. Bhu
@@ -65,6 +65,7 @@ source_check:
 - line 63 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 20:09 · a -> the
 - line 71 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 22:15 · 40 -> forty
 - line 73 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 23:12 · “I -> he
+- line 74 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 23:24 · people who are Muslims will – (Shri Mataji corrects Herself) who -> people who
 - line 75 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 24:00 · anything of Mohammed -> anything Mohammed
 - line 81 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 25:48 · He is -> He’s
 - line 85 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 26:30 · Is -> It’s
@@ -96,6 +97,7 @@ source_check:
 - line 135 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 45:19 · did not -> didn’t
 - line 139 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 46:55 · these, just (?) right -> these - right
 - line 142 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 47:21 · centre -> center
+- line 148 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 48:49 · relations,” “Soyadikar, te chi soyadikar te”:”They -> relations. They
 - line 149 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 49:20 · simple. He didn’t -> simple. Didn’t
 - line 149 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 49:34 · conditionings -> conditioning
 - line 153 · `Christmas-Puja-Talk-Conditionings-and-Ego` at 50:57 · behaviour, -> behavior,
@@ -173,6 +175,7 @@ source_check:
 - line 63 · `Christmas-Puja` at 44:34 · a -> the
 - line 71 · `Christmas-Puja` at 46:37 · 40 -> forty
 - line 73 · `Christmas-Puja` at 47:34 · “I -> he
+- line 74 · `Christmas-Puja` at 47:42 · people who are Muslims will – (Shri Mataji corrects Herself) who -> people who
 - line 75 · `Christmas-Puja` at 48:21 · anything of Mohammed -> anything Mohammed
 - line 81 · `Christmas-Puja` at 49:57 · it’s -> is
 - line 85 · `Christmas-Puja` at 50:52 · Is -> It’s

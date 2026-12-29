@@ -60,7 +60,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (29) — listed only, does not decide the verdict</summary>
+<summary>Wording (31) — listed only, does not decide the verdict</summary>
 
 - line 20 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 34:22 · behaviour. -> behavior.
 - line 21 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 34:56 · U.N. -> UN
@@ -78,6 +78,7 @@ source_check:
 - line 44 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:02:49 · spirit, “Oh, I -> spirit, I
 - line 44 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:02:49 · see, I watch.” Like -> see. Like
 - line 45 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:03:27 · Say it like -> Say like
+- line 45 · `Vishnumaya-Puja-Pennsylvania-USA-DP-RAW` at 1:04:30 · Yogis. -> Yogis. May God bless you!
 - line 21 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 23:30 · U.N. -> UN
 - line 27 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 29:45 · I mean, of -> Of
 - line 27 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 29:57 · things -> thing
@@ -91,5 +92,6 @@ source_check:
 - line 38 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 45:05 · “bhumdan” -> bhudan
 - line 44 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 51:24 · spirit, “Oh, I -> spirit, I
 - line 44 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 51:24 · see, I watch.” Like -> see. Like
+- line 45 · `Vishnumaya-Puja-Talk-Pennsylvania-USA-DP-RAW` at 53:05 · Yogis. -> Yogis. May God bless you!
 
 </details>

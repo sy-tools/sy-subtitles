@@ -67,7 +67,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (40) — listed only, does not decide the verdict</summary>
+<summary>Wording (42) — listed only, does not decide the verdict</summary>
 
 - line 17 · `Diwali-Puja-Talk` at 11:42 · things. This -> things, you see. This
 - line 32 · `Diwali-Puja-Talk` at 25:39 · Sahaja Yogi: Yes, -> it gives you.
@@ -80,6 +80,7 @@ source_check:
 - line 39 · `Diwali-Puja-Talk` at 35:45 · was -> has
 - line 40 · `Diwali-Puja-Talk` at 37:00 · the -> of
 - line 42 · `Diwali-Puja-Talk` at 40:17 · growing -> grown
+- line 43 · `Diwali-Puja-Talk` at 42:25 · “oh I will live on Spirit” you see. “We -> oh we
 - line 43 · `Diwali-Puja-Talk` at 42:38 · concord, complete, -> concord, a complete,
 - line 43 · `Diwali-Puja-Talk` at 42:44 · man? You cannot, -> man? Cannot,
 - line 43 · `Diwali-Puja-Talk` at 42:58 · particular -> meticulous
@@ -97,6 +98,7 @@ source_check:
 - line 42 · `Gruha-Lakshmi-Puja` at 39:29 · have the -> have got the
 - line 42 · `Gruha-Lakshmi-Puja` at 40:03 · results, -> result,
 - line 42 · `Gruha-Lakshmi-Puja` at 40:37 · that -> then
+- line 43 · `Gruha-Lakshmi-Puja` at 42:16 · “oh I will live on Spirit” you see. “We -> oh we
 - line 43 · `Gruha-Lakshmi-Puja` at 42:30 · concord, complete, -> concord, a complete,
 - line 43 · `Gruha-Lakshmi-Puja` at 42:32 · created. How -> created out of that. How
 - line 43 · `Gruha-Lakshmi-Puja` at 42:35 · man? You cannot, -> man? Cannot,

@@ -73,6 +73,18 @@
   {
    "kind": "wording",
    "video": "Advice",
+   "line": 37,
+   "line_end": null,
+   "at_ms": 1862907,
+   "text": "and this time I have learnt English language & all -> and all",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Advice",
    "line": 74,
    "line_end": null,
    "at_ms": 3724600,
@@ -94,6 +106,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 3
+  "wording": 4
  }
 }

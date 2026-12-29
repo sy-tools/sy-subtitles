@@ -51,7 +51,7 @@ Ways out:
 <details>
 <summary>Wording (31) — listed only, does not decide the verdict</summary>
 
-- line 74 · `Diwali-Puja` at 35:11 · very subtle to understand. -> very
+- line 74 · `Diwali-Puja` at 35:11 · subtle to understand. -> subtle to understand. You think you
 - line 75 · `Diwali-Puja` at 35:19 · You think you are -> are
 - line 79 · `Diwali-Puja` at 37:48 · quite illusive will disappear. -> quite
 - line 80 · `Diwali-Puja` at 37:54 · It all works out -> out

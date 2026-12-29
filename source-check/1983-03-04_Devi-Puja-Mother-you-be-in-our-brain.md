@@ -85,7 +85,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (75) — listed only, does not decide the verdict</summary>
+<summary>Wording (79) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Puja` at 1:00 · realised-soul -> realized
 - line 9 · `Puja` at 1:37 · Sahaj -> Sahaja
@@ -115,6 +115,7 @@ source_check:
 - line 37 · `Puja` at 21:31 · colour -> color
 - line 37 · `Puja` at 21:36 · I have -> I’ve
 - line 38 · `Puja` at 22:37 · guru. So -> guru, all right, so
+- line 38 · `Puja` at 23:28 · Then I look at them! And you become dishonest: just -> then you
 - line 39 · `Puja` at 23:42 · They are -> they’re
 - line 39 · `Puja` at 23:53 · Realisation -> realization
 - line 43 · `Puja` at 25:57 · Creation. -> creatures.
@@ -142,6 +143,7 @@ source_check:
 - line 21 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 9:35 · your Self -> yourself
 - line 23 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 10:39 · this thing.” -> wisdom."
 - line 24 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 10:49 · means, it goes -> means, goes
+- line 24 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 11:10 · kichadi (rich and daal cooked together) -> khichdi
 - line 25 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 11:35 · you will -> you’re
 - line 27 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 12:51 · Sahaj -> Sahaja
 - line 31 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 15:16 · mind is -> mind, you see, is
@@ -149,6 +151,8 @@ source_check:
 - line 36 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 18:35 · friends.” But they -> friends." They
 - line 36 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 19:23 · fiasco and they -> fiasco. They
 - line 37 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 21:03 · about what -> about how, what
+- line 37 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 21:18 · is!” This -> is." And then you see they, this
+- line 37 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 22:04 · with sauce.” “All right,” mix -> is
 - line 38 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 22:37 · that they -> That you see they
 - line 38 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 22:37 · guru. So -> guru, all right, so
 - line 39 · `Devi-Puja-Talk-Mother-you-be-in-our-brain` at 23:42 · They are -> they’re

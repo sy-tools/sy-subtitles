@@ -40,7 +40,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (53) — listed only, does not decide the verdict</summary>
+<summary>Wording (58) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Birthday-Puja` at 5:07 · Sahaj -> Sahaja
 - line 12 · `Birthday-Puja` at 7:14 · meet -> reach
@@ -58,10 +58,12 @@ source_check:
 - line 46 · `Birthday-Puja` at 29:35 · thinking they -> thinking - oh, they
 - line 47 · `Birthday-Puja` at 30:25 · market and you -> market, you
 - line 50 · `Birthday-Puja` at 32:14 · It’s category -> It’s a category,
+- line 54 · `Birthday-Puja` at 34:50 · it! (laughter) Take care of your -> a
 - line 55 · `Birthday-Puja` at 35:31 · Sahaj -> Sahaja
 - line 55 · `Birthday-Puja` at 35:35 · Sahaj -> Sahaja
 - line 56 · `Birthday-Puja` at 35:49 · Sahaj -> Sahaja
 - line 56 · `Birthday-Puja` at 36:04 · way!” Not that. -> way!”
+- line 57 · `Birthday-Puja` at 36:35 · example, this finger means something, this -> example, this
 - line 61 · `Birthday-Puja` at 39:05 · supreme’, ‘Parra’. -> should be Para
 - line 61 · `Birthday-Puja` at 39:30 · Shri -> the
 - line 65 · `Birthday-Puja` at 41:02 · told I -> told that I
@@ -76,6 +78,7 @@ source_check:
 - line 25 · `Birthday-Puja-Talk` at 13:24 · back and you -> back, you
 - line 30 · `Birthday-Puja-Talk` at 16:02 · we our -> we worry about our
 - line 34 · `Birthday-Puja-Talk` at 17:45 · put up, -> could have,
+- line 37 · `Birthday-Puja-Talk` at 19:07 · frightened of there is no vengence, then -> frightened then
 - line 38 · `Birthday-Puja-Talk` at 19:38 · the joke -> the joke joke
 - line 38 · `Birthday-Puja-Talk` at 20:35 · saying that He -> saying he
 - line 42 · `Birthday-Puja-Talk` at 22:15 · a -> the
@@ -86,11 +89,13 @@ source_check:
 - line 46 · `Birthday-Puja-Talk` at 25:23 · things, communists, -> things, you see. Communists!
 - line 47 · `Birthday-Puja-Talk` at 26:07 · market and you -> market, you
 - line 50 · `Birthday-Puja-Talk` at 27:57 · It’s category -> It’s a category,
+- line 54 · `Birthday-Puja-Talk` at 30:32 · it! (laughter) Take care of your -> a
 - line 54 · `Birthday-Puja-Talk` at 30:42 · everything. It’s only -> everything. Only
 - line 55 · `Birthday-Puja-Talk` at 31:13 · Sahaj -> Sahaja
 - line 55 · `Birthday-Puja-Talk` at 31:17 · Sahaj -> Sahaja
 - line 56 · `Birthday-Puja-Talk` at 31:31 · Sahaj -> Sahaja
 - line 56 · `Birthday-Puja-Talk` at 31:46 · way!” Not that. -> way!”
+- line 57 · `Birthday-Puja-Talk` at 32:17 · example, this finger means something, this -> example, this
 - line 57 · `Birthday-Puja-Talk` at 32:49 · how much to -> how to
 - line 61 · `Birthday-Puja-Talk` at 34:47 · supreme’, ‘Parra’. -> should be Para
 - line 65 · `Birthday-Puja-Talk` at 36:45 · told I -> told that I

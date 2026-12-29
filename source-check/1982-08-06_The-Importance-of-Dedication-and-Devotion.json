@@ -253,10 +253,34 @@
   {
    "kind": "wording",
    "video": "Importance-of-Dedication-and-Devotion",
+   "line": 87,
+   "line_end": null,
+   "at_ms": 5055600,
+   "text": "is.Linda: She wants to-Shri Mataji: She’ll -> is. She’ll",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Importance-of-Dedication-and-Devotion",
    "line": 90,
    "line_end": null,
    "at_ms": 5233000,
    "text": "condition. She’s your mother.Linda: She -> condition. She is your",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Importance-of-Dedication-and-Devotion",
+   "line": 91,
+   "line_end": null,
+   "at_ms": 5255880,
+   "text": "her.Linda: Yes.Shri Mataji: I -> her. I",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -409,6 +433,18 @@
   {
    "kind": "wording",
    "video": "Importance-of-Dedication-and-Devotion",
+   "line": 98,
+   "line_end": null,
+   "at_ms": 5755240,
+   "text": "Nick?Nick: No.Shri Mataji: No, -> Nick? No.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Importance-of-Dedication-and-Devotion",
    "line": 100,
    "line_end": null,
    "at_ms": 5824360,
@@ -466,6 +502,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 36
+  "wording": 39
  }
 }

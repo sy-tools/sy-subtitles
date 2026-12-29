@@ -37,7 +37,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (36) — listed only, does not decide the verdict</summary>
+<summary>Wording (39) — listed only, does not decide the verdict</summary>
 
 - line 47 · `Importance-of-Dedication-and-Devotion` at 48:16 · I am -> I’m
 - line 59 · `Importance-of-Dedication-and-Devotion` at 1:00:49 · over -> a lot
@@ -58,7 +58,9 @@ source_check:
 - line 87 · `Importance-of-Dedication-and-Devotion` at 1:22:29 · Sahaj -> Sahaja
 - line 87 · `Importance-of-Dedication-and-Devotion` at 1:23:31 · She’s -> She is
 - line 87 · `Importance-of-Dedication-and-Devotion` at 1:24:09 · told -> tell
+- line 87 · `Importance-of-Dedication-and-Devotion` at 1:24:15 · is.Linda: She wants to-Shri Mataji: She’ll -> is. She’ll
 - line 90 · `Importance-of-Dedication-and-Devotion` at 1:27:13 · condition. She’s your mother.Linda: She -> condition. She is your
+- line 91 · `Importance-of-Dedication-and-Devotion` at 1:27:35 · her.Linda: Yes.Shri Mataji: I -> her. I
 - line 92 · `Importance-of-Dedication-and-Devotion` at 1:28:26 · she’s -> She is
 - line 93 · `Importance-of-Dedication-and-Devotion` at 1:29:08 · I have -> I’ve
 - line 93 · `Importance-of-Dedication-and-Devotion` at 1:30:07 · all of this -> all this
@@ -71,6 +73,7 @@ source_check:
 - line 97 · `Importance-of-Dedication-and-Devotion` at 1:34:23 · living is in -> living in
 - line 98 · `Importance-of-Dedication-and-Devotion` at 1:34:51 · about a divorce: -> about divorce:
 - line 98 · `Importance-of-Dedication-and-Devotion` at 1:35:55 · you’re -> you are
+- line 98 · `Importance-of-Dedication-and-Devotion` at 1:35:55 · Nick?Nick: No.Shri Mataji: No, -> Nick? No.
 - line 100 · `Importance-of-Dedication-and-Devotion` at 1:37:04 · ask, some -> ask that… some
 - line 102 · `Importance-of-Dedication-and-Devotion` at 1:38:18 · supposing there’s -> supposing you are… there’s
 - line 104 · `Importance-of-Dedication-and-Devotion` at 1:41:50 · Why don’t you -> Why, you

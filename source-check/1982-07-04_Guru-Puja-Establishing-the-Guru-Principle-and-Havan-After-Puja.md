@@ -209,7 +209,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (12) — listed only, does not decide the verdict</summary>
+<summary>Wording (13) — listed only, does not decide the verdict</summary>
 
 - line 17 · `Guru-Puja` at 9:27 · idea. -> way.
 - line 29 · `Guru-Puja` at 25:03 · realised -> realized
@@ -223,5 +223,6 @@ source_check:
 - line 48 · `Guru-Puja-Talk-Establishing-The-Guru-Principle` at 43:42 · criticises -> criticizes
 - line 52 · `Guru-Puja-Talk-Establishing-The-Guru-Principle` at 49:19 · realisation, -> realization,
 - line 55 · `Guru-Puja-Talk-Establishing-The-Guru-Principle` at 52:24 · realise -> realize
+- line 71 · `Guru-Puja-Talk-Establishing-The-Guru-Principle` at 1:15:54 · yourself. -> yourself. May God bless you.
 
 </details>

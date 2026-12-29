@@ -221,6 +221,30 @@
   },
   {
    "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 90,
+   "line_end": null,
+   "at_ms": 2709300,
+   "text": "Yoga. -> Yoga. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Vishnumaya-Puja",
+   "line": 91,
+   "line_end": null,
+   "at_ms": 2757700,
+   "text": "done. -> done. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Vishnumaya-Puja-Talk",
    "line": 9,
    "line_end": null,
@@ -449,6 +473,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 33
+  "wording": 35
  }
 }

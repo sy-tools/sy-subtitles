@@ -137,6 +137,18 @@
   },
   {
    "kind": "wording",
+   "video": "Ganesha-Puja",
+   "line": 131,
+   "line_end": null,
+   "at_ms": 3138175,
+   "text": "important. -> important. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Ganesha-Puja-Talk",
    "line": 11,
    "line_end": null,
@@ -269,6 +281,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 20
+  "wording": 21
  }
 }

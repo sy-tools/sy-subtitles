@@ -9,7 +9,7 @@
 - `Sahasrara-Puja`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (298) — listed only, does not decide the verdict</summary>
+<summary>Wording (300) — listed only, does not decide the verdict</summary>
 
 - line 6 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 0:03 · Sahaj -> Sahaja
 - line 6 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 1:24 · felt that if -> felt if
@@ -85,6 +85,7 @@
 - line 61 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 36:24 · that -> than
 - line 61 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 36:57 · it. You -> it. I mean you
 - line 62 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 37:09 · there is -> there's
+- line 62 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 37:30 · But they -> But it was I mean they
 - line 62 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 38:14 · also – who was -> also was
 - line 62 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 38:14 · was a very -> was very
 - line 62 · `Sahasrara-Puja-Talk-Achieve-Complete-Freedom` at 38:14 · sensible and reasonable -> sensible, reasonable
@@ -258,6 +259,7 @@
 - line 80 · `Sahasrara-Puja` at 1:03:37 · world: from -> world. See from
 - line 81 · `Sahasrara-Puja` at 1:04:04 · Sahaj -> Sahaja
 - line 81 · `Sahasrara-Puja` at 1:04:15 · and the real -> and real
+- line 82 · `Sahasrara-Puja` at 1:04:31 · special glamorous -> special, what you can call, a glamorous
 - line 83 · `Sahasrara-Puja` at 1:04:49 · I have -> I've
 - line 83 · `Sahasrara-Puja` at 1:04:59 · looking, ugly -> looking, maybe ugly,
 - line 83 · `Sahasrara-Puja` at 1:05:12 · are -> have

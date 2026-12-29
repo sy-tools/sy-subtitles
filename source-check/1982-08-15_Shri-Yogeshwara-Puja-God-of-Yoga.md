@@ -145,7 +145,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (184) — listed only, does not decide the verdict</summary>
+<summary>Wording (185) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Krishna-Puja-as-Yogeshwara` at 7:04 · realise -> realize
 - line 11 · `Krishna-Puja-as-Yogeshwara` at 9:45 · and the -> and for the
@@ -321,6 +321,7 @@ source_check:
 - line 57 · `Krishna-Puja-Talk-Krishna-as-Yogeshwara` at 52:14 · nothing is important. -> nothing important.
 - line 59 · `Krishna-Puja-Talk-Krishna-as-Yogeshwara` at 54:24 · funny the -> funny that, the
 - line 59 · `Krishna-Puja-Talk-Krishna-as-Yogeshwara` at 55:27 · specially. -> especially.
+- line 63 · `Krishna-Puja-Talk-Krishna-as-Yogeshwara` at 59:09 · said to -> said, that "You will be the to
 - line 63 · `Krishna-Puja-Talk-Krishna-as-Yogeshwara` at 59:29 · helpless then. Because -> helpless. Because
 - line 63 · `Krishna-Puja-Talk-Krishna-as-Yogeshwara` at 59:44 · say, Mother -> say that, "Mother
 - line 63 · `Krishna-Puja-Talk-Krishna-as-Yogeshwara` at 1:00:05 · here -> there

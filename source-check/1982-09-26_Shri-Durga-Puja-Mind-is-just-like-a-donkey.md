@@ -258,13 +258,12 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (12) — listed only, does not decide the verdict</summary>
+<summary>Wording (11) — listed only, does not decide the verdict</summary>
 
 - line 39 · `Durga-Puja-P1` at 43:46 · for it. Only -> for. Only
 - line 70 · `Durga-Puja-P1` at 1:09:35 · subtler, -> subtle,
 - line 136 · `Durga-Puja-P1` at 1:38:51 · Kruta -> Krita
 - line 148 · `Durga-Puja-P1` at 1:52:25 · you -> it
-- line 154 · `Durga-Puja-P1` at 2:02:54 · Shri Mataji: It should -> should
 - line 167 · `Durga-Puja-P2` at 6:25 · Saubhagnya -> saubhagya
 - line 24 · `Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey` at 16:10 · disorganised -> disorganized
 - line 27 · `Durga-Puja-Talk-Mind-Is-Just-Like-A-Donkey` at 19:12 · colour -> color

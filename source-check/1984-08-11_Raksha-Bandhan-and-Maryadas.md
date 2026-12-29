@@ -69,8 +69,10 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (1) — listed only, does not decide the verdict</summary>
+<summary>Wording (3) — listed only, does not decide the verdict</summary>
 
 - line 70 · `Raksha-Bandhan-Hounslow-NITL-HD` at 31:23 · do? Just wait. At -> do? At
+- line 79 · `Raksha-Bandhan-Hounslow-NITL-HD` at 38:44 · Bible, just as a Bible. They -> Bible, They
+- line 90 · `Raksha-Bandhan-Hounslow-NITL-HD` at 48:15 · happy, you should tie the rakhi. And -> happy, And
 
 </details>

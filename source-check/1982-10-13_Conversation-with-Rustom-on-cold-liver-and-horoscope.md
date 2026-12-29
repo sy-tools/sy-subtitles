@@ -428,7 +428,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (83) — listed only, does not decide the verdict</summary>
+<summary>Wording (88) — listed only, does not decide the verdict</summary>
 
 - line 7 · `Physical-Problems-Left-Side-Source-NITL` at 46:26 · and -> with
 - line 7 · `Physical-Problems-Left-Side-Source-NITL` at 47:13 · house you see. -> house - see
@@ -440,6 +440,7 @@ source_check:
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 50:07 · things are like -> things like
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 50:37 · Actually, Shri Mataji- Shri -> Actually Shri
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 50:58 · own -> owned
+- line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:03 · Shri Mataji: Now, it -> No, I
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:13 · from -> for
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:13 · when -> even
 - line 8 · `Physical-Problems-Left-Side-Source-NITL` at 51:33 · have made, Shri -> have Shri
@@ -451,6 +452,7 @@ source_check:
 - line 11 · `Physical-Problems-Left-Side-Source-NITL` at 56:15 · sicknesses has come -> sicknesses come
 - line 11 · `Physical-Problems-Left-Side-Source-NITL` at 56:26 · problem, -> problems,
 - line 11 · `Physical-Problems-Left-Side-Source-NITL` at 56:31 · centre. -> center.
+- line 11 · `Physical-Problems-Left-Side-Source-NITL` at 57:15 · Shri Mataji: They are -> They're
 - line 11 · `Physical-Problems-Left-Side-Source-NITL` at 59:30 · liver, even -> liver, if, even
 - line 11 · `Physical-Problems-Left-Side-Source-NITL` at 1:00:47 · meat, -> Me today
 - line 13 · `Physical-Problems-Left-Side-Source-NITL` at 1:01:44 · and -> or
@@ -478,6 +480,7 @@ source_check:
 - line 18 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:00 · Shri Mataji: It -> That
 - line 18 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:08 · produces. Dr. Rustom: It produces -> produces? - Produces,
 - line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:20 · Also, it removes -> also removes
+- line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:33 · the vegetarians are frail -> a vegetarian suffering
 - line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:46 · than -> but
 - line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:46 · things- Dr. Rustom: Potatoes. -> things Potatoes
 - line 19 · `Physical-Problems-Left-Side-Source-NITL` at 1:12:52 · these things, -> this thing,
@@ -501,6 +504,7 @@ source_check:
 - line 29 · `Physical-Problems-Left-Side-Source-NITL` at 1:22:58 · kind -> kinds
 - line 30 · `Physical-Problems-Left-Side-Source-NITL` at 1:23:45 · up, you see, -> up see,
 - line 30 · `Physical-Problems-Left-Side-Source-NITL` at 1:24:02 · that -> what
+- line 31 · `Physical-Problems-Left-Side-Source-NITL` at 1:25:31 · candle? That Ganesha- Shri Mataji: That’s second -> That second
 - line 31 · `Physical-Problems-Left-Side-Source-NITL` at 1:27:01 · you. All right, -> view. Alright,
 - line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:27:38 · father, he goes -> father goes
 - line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:12 · The -> a
@@ -509,6 +513,7 @@ source_check:
 - line 32 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:19 · thing -> things
 - line 33 · `Physical-Problems-Left-Side-Source-NITL` at 1:28:32 · live -> deal
 - line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:29:02 · adult’s -> adult
+- line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:29:13 · find it. Shri Mataji: Well, in -> find. In
 - line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:29:22 · auspiciousness, this is -> auspiciousness, is
 - line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:29:58 · first. You -> first class. You
 - line 34 · `Physical-Problems-Left-Side-Source-NITL` at 1:30:38 · Indians, you -> Indians smell. You

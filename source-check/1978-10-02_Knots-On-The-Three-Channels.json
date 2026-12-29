@@ -25,6 +25,18 @@
   {
    "kind": "wording",
    "video": "Knots-In-The-3-Channels-London-NITL-HD",
+   "line": 6,
+   "line_end": null,
+   "at_ms": 1104,
+   "text": "[The Principle] of Brahma is there, is -> is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Knots-In-The-3-Channels-London-NITL-HD",
    "line": 17,
    "line_end": null,
    "at_ms": 425858,
@@ -226,6 +238,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 16
+  "wording": 17
  }
 }

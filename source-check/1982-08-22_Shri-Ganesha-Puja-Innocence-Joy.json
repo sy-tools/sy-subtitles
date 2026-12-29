@@ -306,6 +306,18 @@
   {
    "kind": "wording",
    "video": "Ganesha-Puja-Troinex-Switzerland-DP",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 258680,
+   "text": "Great!… Exactly, -> Great! May God bless you. Exactly,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Troinex-Switzerland-DP",
    "line": 15,
    "line_end": null,
    "at_ms": 1008920,
@@ -788,6 +800,18 @@
    "video": "Ganesha-Puja-Troinex-Switzerland-DP",
    "line": 80,
    "line_end": null,
+   "at_ms": 7851480,
+   "text": "part, yes -> part, the lower part. Rub it, yes,",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Troinex-Switzerland-DP",
+   "line": 80,
+   "line_end": null,
    "at_ms": 7987000,
    "text": "realise -> realize",
    "witness": "srt+whisper",
@@ -814,6 +838,18 @@
    "line_end": null,
    "at_ms": 8217240,
    "text": "Me. Alright. You -> Me. You",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Troinex-Switzerland-DP",
+   "line": 83,
+   "line_end": null,
+   "at_ms": 8252400,
+   "text": "he says, alright? -> he's saying, all right?",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -1042,6 +1078,18 @@
    "line_end": null,
    "at_ms": 10617160,
    "text": "this can -> this we can",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Ganesha-Puja-Troinex-Switzerland-DP",
+   "line": 94,
+   "line_end": null,
+   "at_ms": 10716680,
+   "text": "have some something to eat. Get him something -> have something",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -1337,6 +1385,6 @@
   "not_in_transcript": 14,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 86
+  "wording": 90
  }
 }

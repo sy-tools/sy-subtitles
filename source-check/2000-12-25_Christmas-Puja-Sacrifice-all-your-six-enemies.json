@@ -83,6 +83,18 @@
    "video": "Christmas-Puja-Talk",
    "line": 21,
    "line_end": null,
+   "at_ms": 1338934,
+   "text": "which you will not react, you -> which you",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk",
+   "line": 21,
+   "line_end": null,
    "at_ms": 1371946,
    "text": "are just watching, just -> are just",
    "witness": "srt+whisper",
@@ -191,6 +203,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 11
+  "wording": 12
  }
 }

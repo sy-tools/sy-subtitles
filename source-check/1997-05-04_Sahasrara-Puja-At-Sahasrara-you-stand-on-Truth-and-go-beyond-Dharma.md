@@ -38,12 +38,13 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (15) — listed only, does not decide the verdict</summary>
+<summary>Wording (17) — listed only, does not decide the verdict</summary>
 
 - line 10 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 8:57 · dharma’, means -> dharma’. Dharma means
 - line 20 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 23:51 · There is -> There’s
 - line 23 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 30:21 · earthquake, in [which] many -> earthquake. Many
 - line 23 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 31:46 · You will -> You’ll
+- line 28 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 37:52 · nose,” you see. What is there? Nose -> nose. Nose
 - line 28 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 39:09 · that -> the
 - line 30 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 41:56 · So what -> So now what
 - line 32 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 44:21 · back.” I mean they -> back’. They
@@ -55,5 +56,6 @@ source_check:
 - line 23 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 27:29 · You will -> You’ll
 - line 28 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 33:13 · out. -> off.
 - line 34 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 43:10 · I am -> I’m
+- line 38 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 47:23 · for. -> for. May God bless you.
 
 </details>

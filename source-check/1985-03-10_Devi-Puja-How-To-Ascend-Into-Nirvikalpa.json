@@ -224,6 +224,18 @@
    "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
    "line": 23,
    "line_end": null,
+   "at_ms": 557201,
+   "text": "three hundred and sixty -> 360",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa",
+   "line": 23,
+   "line_end": null,
    "at_ms": 573201,
    "text": "centred -> centered",
    "witness": "srt+whisper",
@@ -836,6 +848,18 @@
    "video": "Devi-Puja",
    "line": 23,
    "line_end": null,
+   "at_ms": 622240,
+   "text": "three hundred and sixty -> 360",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Devi-Puja",
+   "line": 23,
+   "line_end": null,
    "at_ms": 638240,
    "text": "centred -> centered",
    "witness": "srt+whisper",
@@ -1229,6 +1253,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 98
+  "wording": 100
  }
 }

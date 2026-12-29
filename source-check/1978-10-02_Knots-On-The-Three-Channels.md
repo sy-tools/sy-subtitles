@@ -35,8 +35,9 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (16) — listed only, does not decide the verdict</summary>
+<summary>Wording (17) — listed only, does not decide the verdict</summary>
 
+- line 6 · `Knots-In-The-3-Channels-London-NITL-HD` at 0:01 · [The Principle] of Brahma is there, is -> is
 - line 17 · `Knots-In-The-3-Channels-London-NITL-HD` at 7:05 · that this -> that this is... this
 - line 21 · `Knots-In-The-3-Channels-London-NITL-HD` at 9:28 · comes because -> comes in, because
 - line 21 · `Knots-In-The-3-Channels-London-NITL-HD` at 9:39 · outward, -> matter,

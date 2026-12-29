@@ -126,6 +126,18 @@
   {
    "kind": "wording",
    "video": "Saraswati-Puja",
+   "line": 25,
+   "line_end": null,
+   "at_ms": 1000326,
+   "text": "[in the back Agnya], that’s -> that is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Saraswati-Puja",
    "line": 34,
    "line_end": null,
    "at_ms": 1262430,
@@ -497,6 +509,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 38
+  "wording": 39
  }
 }

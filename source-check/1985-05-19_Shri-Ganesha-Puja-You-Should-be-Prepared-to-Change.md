@@ -157,9 +157,10 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (40) — listed only, does not decide the verdict</summary>
+<summary>Wording (41) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Shri-Ganesha-Puja-Talk` at 3:57 · He’s -> He is
+- line 8 · `Shri-Ganesha-Puja-Talk` at 4:18 · mind. He is the Lord He -> mind. He
 - line 12 · `Shri-Ganesha-Puja-Talk` at 7:11 · into -> in
 - line 15 · `Shri-Ganesha-Puja-Talk` at 14:10 · He’s -> He is
 - line 22 · `Shri-Ganesha-Puja-Talk` at 16:50 · sex is all -> sex all

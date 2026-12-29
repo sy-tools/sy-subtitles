@@ -15,7 +15,7 @@
 > All the children from five to ten years. Tutti i bambini da cinque a dieci anni. Ganesh Sthuti, Sanskrit page 11. Yogi: Hindi 63. Seven ladies from the hosting countries to come to the puja, please.…
 
 <details>
-<summary>Wording (21) — listed only, does not decide the verdict</summary>
+<summary>Wording (22) — listed only, does not decide the verdict</summary>
 
 - line 30 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 29:09 · say the word -> say word
 - line 32 · `Sahasrara-Puja-Cabella-Italy-DP-RAW` at 30:54 · matter. What -> matter. But what
@@ -36,6 +36,7 @@
 - line 36 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 26:49 · own; you bother -> own, bother
 - line 40 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 30:19 · problem that comes -> problem comes
 - line 40 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 30:49 · don’t feel -> don’t also feel
+- line 41 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 31:09 · big Computer -> big – I would say, a Computer
 - line 44 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 34:15 · believe me. But -> believe. But
 - line 48 · `Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW` at 38:46 · calmly. -> calmly. Not,
 

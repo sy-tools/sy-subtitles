@@ -57,6 +57,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Raksha-Bandhan-Hounslow-NITL-HD",
+   "line": 79,
+   "line_end": null,
+   "at_ms": 2324130,
+   "text": "Bible, just as a Bible. They -> Bible, They",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Raksha-Bandhan-Hounslow-NITL-HD",
+   "line": 90,
+   "line_end": null,
+   "at_ms": 2895610,
+   "text": "happy, you should tie the rakhi. And -> happy, And",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -70,6 +94,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 1
+  "wording": 3
  }
 }

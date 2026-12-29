@@ -176,6 +176,18 @@
    "video": "Diwali-Puja-Talk",
    "line": 43,
    "line_end": null,
+   "at_ms": 2545758,
+   "text": "“oh I will live on Spirit” you see. “We -> oh we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Diwali-Puja-Talk",
+   "line": 43,
+   "line_end": null,
    "at_ms": 2558998,
    "text": "concord, complete, -> concord, a complete,",
    "witness": "srt+whisper",
@@ -380,6 +392,18 @@
    "video": "Gruha-Lakshmi-Puja",
    "line": 43,
    "line_end": null,
+   "at_ms": 2536841,
+   "text": "“oh I will live on Spirit” you see. “We -> oh we",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Gruha-Lakshmi-Puja",
+   "line": 43,
+   "line_end": null,
    "at_ms": 2550081,
    "text": "concord, complete, -> concord, a complete,",
    "witness": "srt+whisper",
@@ -533,6 +557,6 @@
   "not_in_transcript": 1,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 40
+  "wording": 42
  }
 }

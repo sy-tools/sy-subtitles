@@ -387,6 +387,18 @@
    "video": "Physical-Problems-Left-Side-Source-NITL",
    "line": 8,
    "line_end": null,
+   "at_ms": 3063337,
+   "text": "Shri Mataji: Now, it -> No, I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Physical-Problems-Left-Side-Source-NITL",
+   "line": 8,
+   "line_end": null,
    "at_ms": 3073001,
    "text": "from -> for",
    "witness": "srt+whisper",
@@ -509,6 +521,18 @@
    "line_end": null,
    "at_ms": 3391537,
    "text": "centre. -> center.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Physical-Problems-Left-Side-Source-NITL",
+   "line": 11,
+   "line_end": null,
+   "at_ms": 3435112,
+   "text": "Shri Mataji: They are -> They're",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -843,6 +867,18 @@
    "video": "Physical-Problems-Left-Side-Source-NITL",
    "line": 19,
    "line_end": null,
+   "at_ms": 4353203,
+   "text": "the vegetarians are frail -> a vegetarian suffering",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Physical-Problems-Left-Side-Source-NITL",
+   "line": 19,
+   "line_end": null,
    "at_ms": 4366050,
    "text": "than -> but",
    "witness": "srt+whisper",
@@ -1119,6 +1155,18 @@
    "video": "Physical-Problems-Left-Side-Source-NITL",
    "line": 31,
    "line_end": null,
+   "at_ms": 5131785,
+   "text": "candle? That Ganesha- Shri Mataji: That’s second -> That second",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Physical-Problems-Left-Side-Source-NITL",
+   "line": 31,
+   "line_end": null,
    "at_ms": 5221107,
    "text": "you. All right, -> view. Alright,",
    "witness": "srt+whisper",
@@ -1215,6 +1263,18 @@
    "video": "Physical-Problems-Left-Side-Source-NITL",
    "line": 34,
    "line_end": null,
+   "at_ms": 5353325,
+   "text": "find it. Shri Mataji: Well, in -> find. In",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Physical-Problems-Left-Side-Source-NITL",
+   "line": 34,
+   "line_end": null,
    "at_ms": 5362294,
    "text": "auspiciousness, this is -> auspiciousness, is",
    "witness": "srt+whisper",
@@ -1270,6 +1330,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 10,
-  "wording": 83
+  "wording": 88
  }
 }

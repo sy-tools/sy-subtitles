@@ -9,7 +9,7 @@
 - `Ganesha-Puja-Talk`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (20) — listed only, does not decide the verdict</summary>
+<summary>Wording (21) — listed only, does not decide the verdict</summary>
 
 - line 38 · `Ganesha-Puja` at 22:22 · especially -> specially
 - line 46 · `Ganesha-Puja` at 25:27 · you’ll -> you
@@ -21,6 +21,7 @@
 - line 93 · `Ganesha-Puja` at 41:34 · them. -> them. What’s happening?
 - line 110 · `Ganesha-Puja` at 46:40 · the -> a
 - line 118 · `Ganesha-Puja` at 48:44 · Realisation -> realization
+- line 131 · `Ganesha-Puja` at 52:18 · important. -> important. May God bless you.
 - line 11 · `Ganesha-Puja-Talk` at 5:06 · Ganesha. -> Ganesh.
 - line 21 · `Ganesha-Puja-Talk` at 8:52 · that Shri -> that the Shri
 - line 32 · `Ganesha-Puja-Talk` at 13:46 · have fragrance, -> are fragrant,

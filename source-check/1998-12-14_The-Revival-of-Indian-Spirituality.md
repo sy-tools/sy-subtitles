@@ -108,7 +108,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (66) — listed only, does not decide the verdict</summary>
+<summary>Wording (67) — listed only, does not decide the verdict</summary>
 
 - line 10 · `The-Revival-of-Indian-Spirituality` at 10:18 · call, devils -> call, the devils
 - line 10 · `The-Revival-of-Indian-Spirituality` at 10:35 · comes -> come
@@ -176,5 +176,6 @@ source_check:
 - line 22 · `The-Revival-of-Indian-Spirituality` at 30:29 · Mother. I said why. -> Mother. Why?
 - line 24 · `The-Revival-of-Indian-Spirituality` at 34:17 · big one overall. -> rigmarole.
 - line 30 · `The-Revival-of-Indian-Spirituality` at 36:40 · But -> So
+- line 56 · `The-Revival-of-Indian-Spirituality` at 53:50 · He is already realized. He is the…he’s -> he’s
 
 </details>

@@ -18,6 +18,18 @@
   {
    "kind": "wording",
    "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
+   "line": 9,
+   "line_end": null,
+   "at_ms": 400471,
+   "text": "“antar mana” [inside view], -> antarmana",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Bhavasagara-Puja-Brisbane-NITL-RAW",
    "line": 16,
    "line_end": null,
    "at_ms": 835271,
@@ -245,6 +257,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 18
+  "wording": 19
  }
 }

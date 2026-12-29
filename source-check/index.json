@@ -54,13 +54,13 @@
    "verdict": "clean"
   },
   "1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 1,
     "not_in_transcript": 1,
     "not_in_video": 1,
     "order": 0,
-    "wording": 3
+    "wording": 4
    },
    "inputs": {
     "talks/1977-03-22_Advice-at-Bharatiya-Vidya-Bhavan/Advice/source/en.srt": "675a528d2c564c4042db7a8cf02a178d2ce78040",
@@ -116,13 +116,13 @@
    "verdict": "attention"
   },
   "1978-10-02_Knots-On-The-Three-Channels": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 16
+    "wording": 17
    },
    "inputs": {
     "talks/1978-10-02_Knots-On-The-Three-Channels/Knots-In-The-3-Channels-London-NITL-HD/source/en.srt": "466da8a03ede4ff72dfecc5cfb1ad4b47733447c",
@@ -170,13 +170,13 @@
    "verdict": "clean"
   },
   "1979-04-22_Give-up-Misidentifications": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 2,
     "not_in_transcript": 3,
     "not_in_video": 5,
     "order": 1,
-    "wording": 42
+    "wording": 47
    },
    "inputs": {
     "talks/1979-04-22_Give-up-Misidentifications/Talk-London-UK-DP-Opt-HD/source/en.srt": "654bdd6c4f4e336347c4f084018a5944722dd00a",
@@ -263,13 +263,13 @@
    "verdict": "attention"
   },
   "1979-12-30_Advice-about-Chakras": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 5,
     "order": 0,
-    "wording": 2
+    "wording": 5
    },
    "inputs": {
     "talks/1979-12-30_Advice-about-Chakras/The-Meaning-of-love/source/en.srt": "46c31286b0a9b11003b29cc4b78106455027cb1d",
@@ -299,13 +299,13 @@
    "verdict": "attention"
   },
   "1980-07-27_Guru-Puja-The-Statutes-of-the-Lord": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 1,
     "not_in_video": 1,
     "order": 0,
-    "wording": 3
+    "wording": 4
    },
    "inputs": {
     "talks/1980-07-27_Guru-Puja-The-Statutes-of-the-Lord/Shri-Guru-Puja/source/en.srt": "2084f0388f1ff3c3b243e9389d58e36d46ed9493",
@@ -317,13 +317,13 @@
    "verdict": "attention"
   },
   "1981-03-21_Birthday-Puja-1981-Sydney": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 1,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 53
+    "wording": 58
    },
    "inputs": {
     "talks/1981-03-21_Birthday-Puja-1981-Sydney/Birthday-Puja-Talk/source/en.srt": "42a9dae87eb444aadcb118d9dbcc2e61f8a8b640",
@@ -374,13 +374,13 @@
    "verdict": "attention"
   },
   "1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 1,
     "not_in_transcript": 1,
     "not_in_video": 0,
     "order": 0,
-    "wording": 40
+    "wording": 42
    },
    "inputs": {
     "talks/1981-11-01_Diwali-Puja-Powers-of-the-Gruha-Lakshmi/Diwali-Puja-Talk/source/en.srt": "c913089cd22a869a4daf310ce771943fe9e1a709",
@@ -496,13 +496,13 @@
    "verdict": "clean"
   },
   "1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 3,
     "not_in_video": 7,
     "order": 0,
-    "wording": 12
+    "wording": 13
    },
    "inputs": {
     "talks/1982-07-04_Guru-Puja-Establishing-the-Guru-Principle-and-Havan-After-Puja/Guru-Puja-Talk-Establishing-The-Guru-Principle/source/en.srt": "4ed7dd1bf5b5f87855972fdc6998ea4709d62b4a",
@@ -596,13 +596,13 @@
    "verdict": "attention"
   },
   "1982-08-06_The-Importance-of-Dedication-and-Devotion": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 36
+    "wording": 39
    },
    "inputs": {
     "talks/1982-08-06_The-Importance-of-Dedication-and-Devotion/Importance-of-Dedication-and-Devotion/source/en.srt": "242d6c4c67c9158b21d7b343a3471c0217ee31a9",
@@ -614,13 +614,13 @@
    "verdict": "attention"
   },
   "1982-08-15_Shri-Yogeshwara-Puja-God-of-Yoga": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 4,
     "not_in_transcript": 2,
     "not_in_video": 0,
     "order": 0,
-    "wording": 184
+    "wording": 185
    },
    "inputs": {
     "talks/1982-08-15_Shri-Yogeshwara-Puja-God-of-Yoga/Krishna-Puja-Talk-Krishna-as-Yogeshwara/source/en.srt": "741a7d4c911d0d447c2551828a7d564decfa201e",
@@ -634,13 +634,13 @@
    "verdict": "attention"
   },
   "1982-08-22_Shri-Ganesha-Puja-Innocence-Joy": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 1,
     "not_in_transcript": 14,
     "not_in_video": 8,
     "order": 0,
-    "wording": 86
+    "wording": 90
    },
    "inputs": {
     "talks/1982-08-22_Shri-Ganesha-Puja-Innocence-Joy/Ganesha-Puja-Talk-Innocence-Joy/source/en.srt": "8e6da49b8fa05fee158b86d3aa71eecfafa415f7",
@@ -654,13 +654,13 @@
    "verdict": "attention"
   },
   "1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 1,
     "not_in_transcript": 0,
     "not_in_video": 11,
     "order": 0,
-    "wording": 12
+    "wording": 11
    },
    "inputs": {
     "talks/1982-09-26_Shri-Durga-Puja-Mind-is-just-like-a-donkey/Durga-Puja-P1/source/en.srt": "46726cb837df821673a7553497746087cf538e42",
@@ -676,13 +676,13 @@
    "verdict": "attention"
   },
   "1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 10,
     "not_in_transcript": 0,
     "not_in_video": 11,
     "order": 0,
-    "wording": 83
+    "wording": 88
    },
    "inputs": {
     "talks/1982-10-13_Conversation-with-Rustom-on-cold-liver-and-horoscope/Physical-Problems-Left-Side-Source-NITL/source/en.srt": "08444dd2a53aa592dacbb2f8c471e4a32162005d",
@@ -737,13 +737,13 @@
    "verdict": "attention"
   },
   "1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 38
+    "wording": 39
    },
    "inputs": {
     "talks/1983-01-14_Shri-Saraswati-Puja-The-basis-of-all-creativity-is-love/Saraswati-Puja-Talk-Creativity/source/en.srt": "f99dbb5164c91cf4770987b30dbac4509b14f955",
@@ -777,13 +777,13 @@
    "verdict": "clean"
   },
   "1983-03-04_Devi-Puja-Mother-you-be-in-our-brain": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 1,
     "not_in_transcript": 2,
     "not_in_video": 0,
     "order": 0,
-    "wording": 75
+    "wording": 79
    },
    "inputs": {
     "talks/1983-03-04_Devi-Puja-Mother-you-be-in-our-brain/Devi-Puja-Talk-Mother-you-be-in-our-brain/source/en.srt": "b50f0a08577664bb3188b51bb9da122e6f718375",
@@ -837,13 +837,13 @@
    "verdict": "attention"
   },
   "1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna": {
-   "computed_at": "2026-11-29T07:50:15Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 1,
     "not_in_video": 0,
     "order": 0,
-    "wording": 0
+    "wording": 1
    },
    "inputs": {
     "talks/1983-09-18_Shri-Krishna-Puja-He-has-to-be-prasanna/Krishna-Puja-Talk/source/en.srt": "c8bebd7c1b6d0806d2288888b182de4399f4ead4",
@@ -1027,13 +1027,13 @@
    "verdict": "attention"
   },
   "1984-08-11_Raksha-Bandhan-and-Maryadas": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 3,
     "order": 0,
-    "wording": 1
+    "wording": 3
    },
    "inputs": {
     "talks/1984-08-11_Raksha-Bandhan-and-Maryadas/Raksha-Bandhan-Hounslow-NITL-HD/final/en.srt": "c5624499d39dddecf91c79df187b9d1f08397d09",
@@ -1085,13 +1085,13 @@
    "verdict": "attention"
   },
   "1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 2,
     "order": 0,
-    "wording": 98
+    "wording": 100
    },
    "inputs": {
     "talks/1985-03-10_Devi-Puja-How-To-Ascend-Into-Nirvikalpa/Devi-Puja-Talk-How-To-Ascend-Into-Nirvikalpa/source/en.srt": "3cd3580eeed531e90bbf6c36e12a6452a866eec8",
@@ -1105,13 +1105,13 @@
    "verdict": "attention"
   },
   "1985-03-17_Birthday-Puja-Our-maryadas": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 3,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 207
+    "wording": 212
    },
    "inputs": {
     "talks/1985-03-17_Birthday-Puja-Our-maryadas/Birthday-Puja-P1/source/en.srt": "e53d31f8a789f1bfffee86ab551fef79ae8a9914",
@@ -1143,13 +1143,13 @@
    "verdict": "clean"
   },
   "1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 1,
     "not_in_transcript": 6,
     "not_in_video": 0,
     "order": 0,
-    "wording": 40
+    "wording": 41
    },
    "inputs": {
     "talks/1985-05-19_Shri-Ganesha-Puja-You-Should-be-Prepared-to-Change/Shri-Ganesha-Puja-Talk/source/en.srt": "4035017a6ad1119122e8ecb8c10c56619e890b99",
@@ -1279,13 +1279,13 @@
    "verdict": "clean"
   },
   "1986-07-13_Shri-Kartikeya-Puja-Woman-Is-A-Woman": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 3,
     "not_in_transcript": 0,
     "not_in_video": 6,
     "order": 1,
-    "wording": 21
+    "wording": 25
    },
    "inputs": {
     "talks/1986-07-13_Shri-Kartikeya-Puja-Woman-Is-A-Woman/Kartikeya-Puja-Grosshartpenning/source/en.srt": "f7dc7320246f050b3307dfdea82c4ce1fcd6857e",
@@ -1415,13 +1415,13 @@
    "verdict": "clean"
   },
   "1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 2,
     "order": 0,
-    "wording": 33
+    "wording": 35
    },
    "inputs": {
     "talks/1987-08-09_Shri-Vishnumaya-Puja-She-has-created-a-big-maya/Vishnumaya-Puja-Talk/final/en.srt": "8e8fb0c10ac22bff38cc24fa3b9eec4c0a04e783",
@@ -1634,13 +1634,13 @@
    "verdict": "clean"
   },
   "1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 62
+    "wording": 63
    },
    "inputs": {
     "talks/1988-08-14_Shri-Fatima-Puja-The-principle-of-the-Left-Nabhi/Fatima-Puja-Talk/source/en.srt": "62668825cf64994ac6af2e202c0564b22c9ec510",
@@ -1654,13 +1654,13 @@
    "verdict": "clean"
   },
   "1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 37
+    "wording": 39
    },
    "inputs": {
     "talks/1988-12-11_Adi-Shakti-Puja-The-steadiness-of-the-mind-is-very-important-for-the-marriages/Adi-Shakti-Puja-Cam-1/source/en.srt": "bbcc244e0dfae3d1b1d7e1c7cf3f44d3357c3fb3",
@@ -1799,13 +1799,13 @@
    "verdict": "clean"
   },
   "1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 20
+    "wording": 21
    },
    "inputs": {
     "talks/1989-08-08_Shri-Ganesha-Puja-How-Far-To-Go-With-Children/Ganesha-Puja-Talk/source/en.srt": "3e98ead39368aa05c5b883f2d4864df96d7f8cd5",
@@ -2054,13 +2054,13 @@
    "verdict": "clean"
   },
   "1990-12-25_Christmas-Puja-and-Evening-Program": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 8,
     "order": 0,
-    "wording": 61
+    "wording": 62
    },
    "inputs": {
     "talks/1990-12-25_Christmas-Puja-and-Evening-Program/Christmas-Puja-Talk/source/en.srt": "aaede558b98ec8d5cc6b71962c0a2412ef924018",
@@ -2094,13 +2094,13 @@
    "verdict": "attention"
   },
   "1991-04-06_Bhavasagara-Puja-Meditation-will-protect-you": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 18
+    "wording": 19
    },
    "inputs": {
     "talks/1991-04-06_Bhavasagara-Puja-Meditation-will-protect-you/Bhavasagara-Puja-Brisbane-NITL-RAW/source/en.srt": "9a21fe9c544e77ddc049997a304a5c112040987c",
@@ -2352,13 +2352,13 @@
    "verdict": "clean"
   },
   "1992-05-10_Sahasrara-Puja-The-Will-of-God": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 28
+    "wording": 30
    },
    "inputs": {
     "talks/1992-05-10_Sahasrara-Puja-The-Will-of-God/Sahasrara-Day-Talk-The-Will-of-God/source/en.srt": "9c3049a47afb2a8b00ec0c289a5878ee1000179f",
@@ -2434,13 +2434,13 @@
    "verdict": "clean"
   },
   "1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 2,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 29
+    "wording": 31
    },
    "inputs": {
     "talks/1992-09-20_Shri-Vishnumaya-Puja-Stop-Feeling-Guilty/Vishnumaya-Puja-Pennsylvania-USA-DP-RAW/source/en.srt": "3a7a34ea6970259e1906631db14c7e6be4ee2ae4",
@@ -2498,13 +2498,13 @@
    "verdict": "attention"
   },
   "1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 61
+    "wording": 62
    },
    "inputs": {
     "talks/1993-04-26_Shri-Pallas-Athena-Puja-You-have-to-be-sincere-and-honest/Athena-Puja-Greece-DP-RAW/source/en.srt": "5a5a04bbe9630626352e91b2461180640a1f5bb0",
@@ -2757,13 +2757,13 @@
    "verdict": "attention"
   },
   "1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 298
+    "wording": 300
    },
    "inputs": {
     "talks/1995-05-07_Sahasrara-Puja-Achieve-Complete-Freedom/Sahasrara-Puja-Talk-Achieve-Complete-Freedom/source/en.srt": "2daf2af969d1b3019df7b9352c3dc96b6202f2a6",
@@ -2837,13 +2837,13 @@
    "verdict": "clean"
   },
   "1995-12-25_Christmas-Puja-Conditionings-and-Ego": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 215
+    "wording": 218
    },
    "inputs": {
     "talks/1995-12-25_Christmas-Puja-Conditionings-and-Ego/Christmas-Puja-Talk-Conditionings-and-Ego/source/en.srt": "6bbc69730b05b02b9b54cb9d1d8b950ecd2faade",
@@ -2877,13 +2877,13 @@
    "verdict": "attention"
   },
   "1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 102
+    "wording": 104
    },
    "inputs": {
     "talks/1996-06-09_Adi-Shakti-Puja-The-compassion-has-to-become-active/Adi-Shakti-Puja-Cabella-Italy-DP-RAW/source/en.srt": "046121a473edff134ac6170cf882102e51c9f4ca",
@@ -2959,13 +2959,13 @@
    "verdict": "attention"
   },
   "1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 15
+    "wording": 17
    },
    "inputs": {
     "talks/1997-05-04_Sahasrara-Puja-At-Sahasrara-you-stand-on-Truth-and-go-beyond-Dharma/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/en.srt": "7edf10175970ed52c09d785e083c71d04496c993",
@@ -2999,13 +2999,13 @@
    "verdict": "attention"
   },
   "1997-07-20_Guru-Puja-A-Guru-Should-Be-Humble-And-Wise": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 273
+    "wording": 279
    },
    "inputs": {
     "talks/1997-07-20_Guru-Puja-A-Guru-Should-Be-Humble-And-Wise/Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise/source/en.srt": "8d5528623b3b1bb2df514f86ff511bccd736cf47",
@@ -3019,13 +3019,13 @@
    "verdict": "clean"
   },
   "1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 84
+    "wording": 85
    },
    "inputs": {
     "talks/1997-11-02_Diwali-Puja-Shri-Lakshmi-and-Money/Diwali-Puja-Talk-Lakshmi-And-Money/source/en.srt": "e0584bdf94a9e881288cd1998cbec163f4b6c8d1",
@@ -3122,13 +3122,13 @@
    "verdict": "attention"
   },
   "1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 219
+    "wording": 222
    },
    "inputs": {
     "talks/1998-09-27_7th-Day-of-Navaratri-You-all-should-depend-on-Paramchaitanya/Navaratri-Puja-Cabella-Italy-DP-RAW/source/en.srt": "9c35ff3ee1613c46c641f8487b726706962698a2",
@@ -3142,13 +3142,13 @@
    "verdict": "clean"
   },
   "1998-12-14_The-Revival-of-Indian-Spirituality": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 2,
     "not_in_transcript": 0,
     "not_in_video": 2,
     "order": 0,
-    "wording": 66
+    "wording": 67
    },
    "inputs": {
     "talks/1998-12-14_The-Revival-of-Indian-Spirituality/The-Revival-Of-Indian-Spirituality-Delhi-NITL-RAW/source/whisper.json": "b3699c3042fd1c2848ed99b7f6c7fd0bb3f32aff",
@@ -3183,13 +3183,13 @@
    "verdict": "clean"
   },
   "1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 21
+    "wording": 22
    },
    "inputs": {
     "talks/1999-05-09_Sahasrara-Puja-Our-Awareness-has-to-become-Paramchaitanya/Sahasrara-Puja-Cabella-Italy-DP-RAW/source/en.srt": "7b87a9652a5e8fd1b9a43bcd843c6a0f17551395",
@@ -3349,13 +3349,13 @@
    "verdict": "attention"
   },
   "2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 11
+    "wording": 12
    },
    "inputs": {
     "talks/2000-12-25_Christmas-Puja-Sacrifice-all-your-six-enemies/Christmas-Puja-2/source/en.srt": "c5883dbc208a2c2e49161af4e38612acd5c0d28e",
@@ -3476,13 +3476,13 @@
    "verdict": "clean"
   },
   "2001-12-25_Christmas-Puja": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 147
+    "wording": 150
    },
    "inputs": {
     "talks/2001-12-25_Christmas-Puja/Christmas-Puja-Ganapatipule-NITL-RAW/final/en.srt": "3d25913ee03beb7386c89f552c0ae8966eb5f044",
@@ -3498,13 +3498,13 @@
    "verdict": "clean"
   },
   "2002-03-21_Birthday-Puja-You-Can-Do-A-Lot": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 1,
     "order": 0,
-    "wording": 44
+    "wording": 46
    },
    "inputs": {
     "talks/2002-03-21_Birthday-Puja-You-Can-Do-A-Lot/79th-Birthday-Puja-Delhi-India-DP-RAW/source/en.srt": "d8d7467a14f28fbec42895b6809a00bdca71f322",
@@ -3601,13 +3601,13 @@
    "verdict": "clean"
   },
   "2004-07-04_Guru-Puja-Follow-My-Message-of-Love": {
-   "computed_at": "2026-12-28T21:21:16Z",
+   "computed_at": "2026-12-29T06:20:51Z",
    "counts": {
     "not_in_subtitles": 0,
     "not_in_transcript": 0,
     "not_in_video": 0,
     "order": 0,
-    "wording": 14
+    "wording": 16
    },
    "inputs": {
     "talks/2004-07-04_Guru-Puja-Follow-My-Message-of-Love/Guru-Puja-Talk/source/en.srt": "2761da63e45d7523e03cc877b2e3e160d014893f",
@@ -3639,5 +3639,5 @@
    "verdict": "clean"
   }
  },
- "updated_at": "2026-12-28T22:22:44Z"
+ "updated_at": "2026-12-29T06:20:51Z"
 }

@@ -34,3 +34,10 @@ source_check:
 ```
 
 </details>
+
+<details>
+<summary>Wording (1) — listed only, does not decide the verdict</summary>
+
+- line 26 · `Krishna-Puja` at 15:13 · our head (Shri Mataji tilts back Her head), and -> our head,
+
+</details>

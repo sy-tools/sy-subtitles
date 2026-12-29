@@ -109,9 +109,12 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (2) — listed only, does not decide the verdict</summary>
+<summary>Wording (5) — listed only, does not decide the verdict</summary>
 
+- line 24 · `The-Meaning-of-love` at 23:13 · about – [the microphone is being moved]Shri Mataji: I -> about I
 - line 33 · `The-Meaning-of-love` at 33:59 · only be -> only felt, will be
 - line 43 · `The-Meaning-of-love` at 45:57 · children.” Why? Then? -> children. Then?
+- line 54 · `The-Meaning-of-love` at 55:48 · madhurya. “English madey kai shubda mana?” (meaning: “what do you say in English?”) Is -> madhurya. Is
+- line 63 · `The-Meaning-of-love` at 1:04:51 · see? [Marathi sounds like: “Jivashchya khanthashya mitra.”] Marathi language -> Marathi language
 
 </details>

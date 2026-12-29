@@ -80,6 +80,18 @@
    "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
    "line": 28,
    "line_end": null,
+   "at_ms": 2272774,
+   "text": "nose,” you see. What is there? Nose -> nose. Nose",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Cabella-Italy-DP-RAW",
+   "line": 28,
+   "line_end": null,
    "at_ms": 2349894,
    "text": "that -> the",
    "witness": "srt+whisper",
@@ -206,6 +218,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 38,
+   "line_end": null,
+   "at_ms": 2843917,
+   "text": "for. -> for. May God bless you.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -221,6 +245,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 15
+  "wording": 17
  }
 }

@@ -62,10 +62,11 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (3) — listed only, does not decide the verdict</summary>
+<summary>Wording (4) — listed only, does not decide the verdict</summary>
 
 - line 16 · `Shri-Guru-Puja` at 10:38 · relations and everywhere; -> relations, everywhere;
 - line 37 · `Shri-Guru-Puja` at 30:13 · think; Even -> think, I mean, even
 - line 55 · `Shri-Guru-Puja` at 51:55 · hearts and emancipate -> hearts, emancipate
+- line 68 · `Shri-Guru-Puja` at 1:07:04 · Mother. -> Mother. May God bless you.
 
 </details>

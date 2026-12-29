@@ -10,7 +10,7 @@
 - `Sahasrara-Day-Talk-The-Will-of-God`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (28) — listed only, does not decide the verdict</summary>
+<summary>Wording (30) — listed only, does not decide the verdict</summary>
 
 - line 11 · `Sahasrara-Puja-Cabella-NITL-RAW` at 5:31 · it -> is
 - line 12 · `Sahasrara-Puja-Cabella-NITL-RAW` at 6:06 · programme -> program
@@ -30,6 +30,7 @@
 - line 53 · `Sahasrara-Puja` at 49:08 · self-centred. -> self-centered.
 - line 55 · `Sahasrara-Puja` at 49:45 · Sahasrara -> Sahastrara
 - line 63 · `Sahasrara-Puja` at 56:58 · out-shadow -> outshadow
+- line 64 · `Sahasrara-Puja` at 57:53 · have. -> have. May God Bless You.
 - line 11 · `Sahasrara-Day-Talk-The-Will-of-God` at 5:11 · it -> is
 - line 12 · `Sahasrara-Day-Talk-The-Will-of-God` at 5:46 · programme -> program
 - line 19 · `Sahasrara-Day-Talk-The-Will-of-God` at 13:22 · Sahasrara -> Sahastrara
@@ -40,5 +41,6 @@
 - line 34 · `Sahasrara-Day-Talk-The-Will-of-God` at 29:28 · Sahasrara -> Sahastrara
 - line 44 · `Sahasrara-Day-Talk-The-Will-of-God` at 38:06 · fulfil -> fulfill
 - line 55 · `Sahasrara-Day-Talk-The-Will-of-God` at 46:58 · Sahasrara -> Sahastrara
+- line 64 · `Sahasrara-Day-Talk-The-Will-of-God` at 55:06 · have. -> have. May God Bless You.
 
 </details>

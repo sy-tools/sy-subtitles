@@ -93,10 +93,11 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (3) — listed only, does not decide the verdict</summary>
+<summary>Wording (4) — listed only, does not decide the verdict</summary>
 
 - line 16 · `Advice` at 6:53 · ego & superego -> ego and superego
 - line 23 · `Advice` at 14:42 · itsel,f -> itself,
+- line 37 · `Advice` at 31:02 · and this time I have learnt English language & all -> and all
 - line 74 · `Advice` at 1:02:04 · alcoholic, -> alcoholics,
 
 </details>

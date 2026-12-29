@@ -238,6 +238,18 @@
   },
   {
    "kind": "wording",
+   "video": "Sahasrara-Puja",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 3473062,
+   "text": "have. -> have. May God Bless You.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
    "video": "Sahasrara-Day-Talk-The-Will-of-God",
    "line": 11,
    "line_end": null,
@@ -355,6 +367,18 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Day-Talk-The-Will-of-God",
+   "line": 64,
+   "line_end": null,
+   "at_ms": 3306262,
+   "text": "have. -> have. May God Bless You.",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -372,6 +396,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 28
+  "wording": 30
  }
 }

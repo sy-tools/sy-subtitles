@@ -9,7 +9,7 @@
 - `Athena-Puja-Talk-Greece-DP-RAW`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (61) — listed only, does not decide the verdict</summary>
+<summary>Wording (62) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Athena-Puja-Greece-DP-RAW` at 17:15 · understand now that -> understand that
 - line 8 · `Athena-Puja-Greece-DP-RAW` at 17:42 · managing and controlling these -> managing these
@@ -72,5 +72,6 @@
 - line 38 · `Athena-Puja-Talk-Greece-DP-RAW` at 32:38 · said the -> said that the
 - line 39 · `Athena-Puja-Talk-Greece-DP-RAW` at 33:11 · this -> is
 - line 39 · `Athena-Puja-Talk-Greece-DP-RAW` at 33:47 · capable great -> capable of great
+- line 39 · `Athena-Puja-Talk-Greece-DP-RAW` at 33:51 · things. -> things. May God bless you.
 
 </details>

@@ -80,7 +80,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (207) — listed only, does not decide the verdict</summary>
+<summary>Wording (212) — listed only, does not decide the verdict</summary>
 
 - line 6 · `Birthday-Puja-P1` at 1:42 · programme -> program
 - line 6 · `Birthday-Puja-P1` at 1:51 · It’s -> Is
@@ -134,6 +134,7 @@ source_check:
 - line 60 · `Birthday-Puja-P1` at 34:22 · realise -> realize
 - line 62 · `Birthday-Puja-P1` at 36:02 · work out: upside -> work. Upside
 - line 64 · `Birthday-Puja-P1` at 37:01 · alright -> all right
+- line 65 · `Birthday-Puja-P1` at 37:14 · God! I’ll open it!” (laughter) I -> God.” I
 - line 66 · `Birthday-Puja-P1` at 38:41 · there! You must -> there, must
 - line 67 · `Birthday-Puja-P1` at 39:05 · I have -> I’ve
 - line 69 · `Birthday-Puja-P1` at 39:33 · alright, -> all right,
@@ -183,6 +184,7 @@ source_check:
 - line 126 · `Birthday-Puja-P1` at 1:08:07 · they have -> they’ve
 - line 131 · `Birthday-Puja-P1` at 1:10:00 · have a big -> have big
 - line 131 · `Birthday-Puja-P1` at 1:10:04 · I have -> I’ve
+- line 135 · `Birthday-Puja-P1` at 1:11:10 · here, that one, just. Alright. Now remove this. -> here.
 - line 6 · `Birthday-Puja-Talk` at 0:01 · I am very -> very
 - line 6 · `Birthday-Puja-Talk` at 0:15 · programme -> program
 - line 6 · `Birthday-Puja-Talk` at 0:23 · It’s -> Is
@@ -234,6 +236,7 @@ source_check:
 - line 57 · `Birthday-Puja-Talk` at 30:42 · alright. -> all right.
 - line 62 · `Birthday-Puja-Talk` at 34:34 · work out: upside -> work. Upside
 - line 62 · `Birthday-Puja-Talk` at 34:40 · realise -> realize
+- line 65 · `Birthday-Puja-Talk` at 35:46 · God! I’ll open it!” (laughter) I -> God.” I
 - line 66 · `Birthday-Puja-Talk` at 37:13 · there! You must -> there, must
 - line 67 · `Birthday-Puja-Talk` at 37:32 · have read -> have seen, I’ve read
 - line 69 · `Birthday-Puja-Talk` at 38:05 · alright, -> all right,
@@ -277,6 +280,7 @@ source_check:
 - line 119 · `Birthday-Puja-Talk` at 1:00:44 · (sic). Alright? -> All right?
 - line 121 · `Birthday-Puja-Talk` at 1:01:34 · alright, -> all right,
 - line 121 · `Birthday-Puja-Talk` at 1:01:34 · ashram -> ashrams
+- line 123 · `Birthday-Puja-Talk` at 1:03:43 · is Commissioner -> is …that commissioner’s name is what? Commissioner
 - line 123 · `Birthday-Puja-Talk` at 1:04:02 · they -> there
 - line 123 · `Birthday-Puja-Talk` at 1:04:16 · committee. He must -> committee, must
 - line 124 · `Birthday-Puja-Talk` at 1:04:42 · I have -> I’ve
@@ -289,5 +293,6 @@ source_check:
 - line 131 · `Birthday-Puja-Talk` at 1:08:31 · they are -> they’re
 - line 131 · `Birthday-Puja-Talk` at 1:08:33 · have a big -> have big
 - line 131 · `Birthday-Puja-Talk` at 1:08:36 · I have -> I’ve
+- line 135 · `Birthday-Puja-Talk` at 1:09:42 · here, that one, just. Alright. Now remove this. -> here.
 
 </details>

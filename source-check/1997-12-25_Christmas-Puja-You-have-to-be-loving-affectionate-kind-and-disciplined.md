@@ -100,6 +100,7 @@ source_check:
 - line 35 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 42:29 · I’m -> I am
 - line 35 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 43:11 · kind and you -> kind, you
 - line 36 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 43:45 · it’s -> is
+- line 37 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 43:54 · countries with -> countries,you see I had to with
 - line 40 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 48:36 · nice. It’s the -> nice. The
 - line 41 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 49:49 · you’ll -> you will
 - line 42 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 49:58 · it’s -> is
@@ -133,7 +134,6 @@ source_check:
 - line 54 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 1:02:19 · others. All -> others, to address others. All
 - line 54 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 1:02:48 · say because to -> say. To
 - line 56 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 1:03:44 · is a short -> is short
-- line 57 · `Christmas-Puja-Ganapatipule-India-DP-RAW` at 1:04:26 · you all. -> you
 - line 21 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 27:41 · here are Indians -> here Indians
 - line 23 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 27:47 · north of India. -> North India.
 - line 24 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 28:13 · centre -> center
@@ -154,6 +154,7 @@ source_check:
 - line 35 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 38:15 · I’m -> I am
 - line 35 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 38:56 · kind and you -> kind, you
 - line 36 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 39:30 · it’s -> is
+- line 37 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 39:39 · countries with -> countries,you see I had to with
 - line 40 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 44:21 · nice. It’s the -> nice. The
 - line 42 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 45:43 · it’s -> is
 - line 42 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 45:43 · his -> these
@@ -184,6 +185,5 @@ source_check:
 - line 54 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 58:04 · others. All -> others, to address others. All
 - line 54 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 58:33 · say because to -> say. To
 - line 56 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 59:30 · is a short -> is short
-- line 57 · `Christmas-Puja-Talk-Ganapatipule-India-DP-RAW` at 1:00:12 · you all. -> you
 
 </details>

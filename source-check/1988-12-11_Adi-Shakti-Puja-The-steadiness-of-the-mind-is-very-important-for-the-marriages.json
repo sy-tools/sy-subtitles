@@ -73,6 +73,18 @@
    "video": "Adi-Shakti-Puja-Cam-2",
    "line": 7,
    "line_end": null,
+   "at_ms": 574493,
+   "text": "ego, whatever -> ego, whatever you may do, whatever",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-2",
+   "line": 7,
+   "line_end": null,
    "at_ms": 594916,
    "text": "surprised. -> surprising.",
    "witness": "srt+whisper",
@@ -231,6 +243,18 @@
    "line_end": null,
    "at_ms": 399242,
    "text": "do -> go",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Adi-Shakti-Puja-Cam-1",
+   "line": 7,
+   "line_end": null,
+   "at_ms": 403165,
+   "text": "ego, whatever -> ego, whatever you may do, whatever",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -492,6 +516,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 37
+  "wording": 39
  }
 }

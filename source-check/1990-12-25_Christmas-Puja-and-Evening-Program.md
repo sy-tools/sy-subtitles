@@ -155,7 +155,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (61) — listed only, does not decide the verdict</summary>
+<summary>Wording (62) — listed only, does not decide the verdict</summary>
 
 - line 7 · `Christmas-Puja-Talk` at 1:25 · conception-conception is -> Conception is
 - line 7 · `Christmas-Puja-Talk` at 2:30 · all He is -> all is
@@ -183,6 +183,7 @@ source_check:
 - line 27 · `Christmas-Puja-Talk` at 27:53 · I’m -> I am
 - line 27 · `Christmas-Puja-Talk` at 27:53 · He’s -> He is
 - line 27 · `Christmas-Puja-Talk` at 28:00 · there’s -> there is
+- line 31 · `Christmas-Puja-Talk` at 31:46 · there has been very less knowledge. -> in India,
 - line 32 · `Christmas-Puja-Talk` at 32:42 · You can see -> you see
 - line 36 · `Christmas-Puja-Talk` at 37:07 · told Me -> said,
 - line 36 · `Christmas-Puja-Talk` at 37:19 · said good, -> said, "It's good

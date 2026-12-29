@@ -9,7 +9,7 @@
 - `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (273) — listed only, does not decide the verdict</summary>
+<summary>Wording (279) — listed only, does not decide the verdict</summary>
 
 - line 7 · `Guru-Puja` at 7:55 · realisation -> Realizations
 - line 7 · `Guru-Puja` at 8:16 · realisation -> Realizations
@@ -41,7 +41,9 @@
 - line 16 · `Guru-Puja` at 21:06 · gets a little -> gets little
 - line 17 · `Guru-Puja` at 21:46 · Paramchaitanya -> Param Chaitanya
 - line 17 · `Guru-Puja` at 21:57 · fulfilled, and if -> fulfilled. If
+- line 18 · `Guru-Puja` at 22:31 · a little bit it -> Negativity and
 - line 18 · `Guru-Puja` at 22:45 · realise -> realize
+- line 18 · `Guru-Puja` at 23:32 · worth this or this, -> worthy something,
 - line 18 · `Guru-Puja` at 23:49 · realisation -> Realization
 - line 19 · `Guru-Puja` at 23:58 · Gujurati -> Gujarati
 - line 19 · `Guru-Puja` at 24:17 · Realisation”. -> Realization.
@@ -141,8 +143,10 @@
 - line 39 · `Guru-Puja` at 56:41 · I am -> I'm
 - line 39 · `Guru-Puja` at 57:10 · widened -> wider
 - line 39 · `Guru-Puja` at 57:18 · circumstance, -> circumstances,
+- line 39 · `Guru-Puja` at 58:08 · that you are a -> Mr. Ego, the
 - line 39 · `Guru-Puja` at 58:08 · guru your ego comes -> guru, comes
 - line 40 · `Guru-Puja` at 58:32 · behaviour -> behavior
+- line 41 · `Guru-Puja` at 58:59 · Puja. -> Puja. Thank you very much.
 - line 7 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 0:18 · realisation -> Realizations
 - line 7 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 0:39 · realisation -> Realizations
 - line 7 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 1:21 · learnt, -> learned,
@@ -179,7 +183,9 @@
 - line 17 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 14:09 · Paramchaitanya -> Param Chaitanya
 - line 17 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 14:19 · fulfilled, and if -> fulfilled. If
 - line 17 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 14:33 · Paramchaitanya -> Param Chaitanya
+- line 18 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 14:54 · a little bit it -> Negativity and
 - line 18 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 15:08 · realise -> realize
+- line 18 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 15:55 · worth this or this, -> worthy something,
 - line 18 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 16:00 · means that they -> means they
 - line 18 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 16:12 · realisation -> Realization
 - line 19 · `Guru-Puja-Talk-A-Guru-Should-Be-Humble-And-Wise` at 16:21 · Gujurati -> Gujarati

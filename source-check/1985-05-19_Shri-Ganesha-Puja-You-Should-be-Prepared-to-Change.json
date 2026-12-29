@@ -114,6 +114,18 @@
   {
    "kind": "wording",
    "video": "Shri-Ganesha-Puja-Talk",
+   "line": 8,
+   "line_end": null,
+   "at_ms": 258395,
+   "text": "mind. He is the Lord He -> mind. He",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Shri-Ganesha-Puja-Talk",
    "line": 12,
    "line_end": null,
    "at_ms": 431860,
@@ -593,6 +605,6 @@
   "not_in_transcript": 6,
   "order": 0,
   "not_in_subtitles": 1,
-  "wording": 40
+  "wording": 41
  }
 }

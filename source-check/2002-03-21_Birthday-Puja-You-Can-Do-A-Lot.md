@@ -38,12 +38,13 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (44) — listed only, does not decide the verdict</summary>
+<summary>Wording (46) — listed only, does not decide the verdict</summary>
 
 - line 18 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 12:04 · Realisation, -> Realization.
 - line 25 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 15:09 · specially -> especially
 - line 29 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 17:05 · Babur. -> Babar.
 - line 31 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 18:01 · comfort to people. But -> comfort. But
+- line 34 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 19:29 · gives vibrations(9.37), gives you -> gives you
 - line 41 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 21:32 · Realised -> Realized
 - line 41 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 21:32 · Realised -> Realized
 - line 41 · `79th-Birthday-Puja-Delhi-India-DP-RAW` at 21:39 · realised -> Realized
@@ -66,6 +67,7 @@ source_check:
 - line 24 · `79th-Birthday-Puja-Talk-Delhi-India-DP-RAW` at 10:06 · you -> we
 - line 29 · `79th-Birthday-Puja-Talk-Delhi-India-DP-RAW` at 11:51 · Babur [Mughal emperor]. -> Babar.
 - line 29 · `79th-Birthday-Puja-Talk-Delhi-India-DP-RAW` at 12:11 · Babur. -> Babar.
+- line 34 · `79th-Birthday-Puja-Talk-Delhi-India-DP-RAW` at 14:35 · gives vibrations(9.37), gives you -> gives you
 - line 41 · `79th-Birthday-Puja-Talk-Delhi-India-DP-RAW` at 16:38 · Realised -> Realized
 - line 41 · `79th-Birthday-Puja-Talk-Delhi-India-DP-RAW` at 16:38 · Realised -> Realized
 - line 41 · `79th-Birthday-Puja-Talk-Delhi-India-DP-RAW` at 16:46 · realised -> Realized

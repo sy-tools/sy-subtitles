@@ -9,8 +9,9 @@
 - `Bhavasagara-Puja-Talk-Meditation-Will-Protect-You`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (18) — listed only, does not decide the verdict</summary>
+<summary>Wording (19) — listed only, does not decide the verdict</summary>
 
+- line 9 · `Bhavasagara-Puja-Brisbane-NITL-RAW` at 6:40 · “antar mana” [inside view], -> antarmana
 - line 16 · `Bhavasagara-Puja-Brisbane-NITL-RAW` at 13:55 · something has gone -> something gone
 - line 21 · `Bhavasagara-Puja-Brisbane-NITL-RAW` at 20:40 · you’ll -> you will
 - line 23 · `Bhavasagara-Puja-Brisbane-NITL-RAW` at 23:52 · down.” Finished. Come -> down." Come

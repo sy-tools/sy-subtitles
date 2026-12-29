@@ -73,6 +73,18 @@
   {
    "kind": "wording",
    "video": "The-Meaning-of-love",
+   "line": 24,
+   "line_end": null,
+   "at_ms": 1393059,
+   "text": "about – [the microphone is being moved]Shri Mataji: I -> about I",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Meaning-of-love",
    "line": 33,
    "line_end": null,
    "at_ms": 2039773,
@@ -93,6 +105,30 @@
    "accepted": null,
    "accepted_by": null,
    "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Meaning-of-love",
+   "line": 54,
+   "line_end": null,
+   "at_ms": 3348048,
+   "text": "madhurya. “English madey kai shubda mana?” (meaning: “what do you say in English?”) Is -> madhurya. Is",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "The-Meaning-of-love",
+   "line": 63,
+   "line_end": null,
+   "at_ms": 3891473,
+   "text": "see? [Marathi sounds like: “Jivashchya khanthashya mitra.”] Marathi language -> Marathi language",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
   }
  ],
  "inputs": {
@@ -106,6 +142,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 2
+  "wording": 5
  }
 }

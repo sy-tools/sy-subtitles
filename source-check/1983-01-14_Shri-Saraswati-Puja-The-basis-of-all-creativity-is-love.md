@@ -36,7 +36,7 @@ source_check:
 </details>
 
 <details>
-<summary>Wording (38) — listed only, does not decide the verdict</summary>
+<summary>Wording (39) — listed only, does not decide the verdict</summary>
 
 - line 12 · `Saraswati-Puja` at 7:46 · Realised. -> realized.
 - line 12 · `Saraswati-Puja` at 7:50 · realise -> realize
@@ -46,6 +46,7 @@ source_check:
 - line 19 · `Saraswati-Puja` at 11:34 · brings His light -> brings light,
 - line 19 · `Saraswati-Puja` at 12:01 · are -> is
 - line 20 · `Saraswati-Puja` at 12:40 · it is -> it's
+- line 25 · `Saraswati-Puja` at 16:40 · [in the back Agnya], that’s -> that is
 - line 34 · `Saraswati-Puja` at 21:02 · I have -> I've
 - line 34 · `Saraswati-Puja` at 21:10 · organisation. -> organization.
 - line 43 · `Saraswati-Puja` at 25:00 · I will -> I’ll

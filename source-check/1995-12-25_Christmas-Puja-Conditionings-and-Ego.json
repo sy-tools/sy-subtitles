@@ -330,6 +330,18 @@
   {
    "kind": "wording",
    "video": "Christmas-Puja-Talk-Conditionings-and-Ego",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 1404240,
+   "text": "people who are Muslims will – (Shri Mataji corrects Herself) who -> people who",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-Conditionings-and-Ego",
    "line": 75,
    "line_end": null,
    "at_ms": 1440000,
@@ -694,6 +706,18 @@
    "line_end": null,
    "at_ms": 2841120,
    "text": "centre -> center",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja-Talk-Conditionings-and-Ego",
+   "line": 148,
+   "line_end": null,
+   "at_ms": 2929680,
+   "text": "relations,” “Soyadikar, te chi soyadikar te”:”They -> relations. They",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -1618,6 +1642,18 @@
    "line_end": null,
    "at_ms": 2854096,
    "text": "“I -> he",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Christmas-Puja",
+   "line": 74,
+   "line_end": null,
+   "at_ms": 2862096,
+   "text": "people who are Muslims will – (Shri Mataji corrects Herself) who -> people who",
    "witness": "srt+whisper",
    "accepted": null,
    "accepted_by": null,
@@ -2621,6 +2657,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 215
+  "wording": 218
  }
 }

@@ -267,6 +267,18 @@
   {
    "kind": "wording",
    "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
+   "line": 41,
+   "line_end": null,
+   "at_ms": 1869834,
+   "text": "big Computer -> big – I would say, a Computer",
+   "witness": "srt+whisper",
+   "accepted": null,
+   "accepted_by": null,
+   "accepted_declarations": []
+  },
+  {
+   "kind": "wording",
+   "video": "Sahasrara-Puja-Talk-Cabella-Italy-DP-RAW",
    "line": 44,
    "line_end": null,
    "at_ms": 2055888,
@@ -302,6 +314,6 @@
   "not_in_transcript": 0,
   "order": 0,
   "not_in_subtitles": 0,
-  "wording": 21
+  "wording": 22
  }
 }

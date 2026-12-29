@@ -9,7 +9,7 @@
 - `Diwali-Puja`: `source/en.srt` and whisper
 
 <details>
-<summary>Wording (84) — listed only, does not decide the verdict</summary>
+<summary>Wording (85) — listed only, does not decide the verdict</summary>
 
 - line 8 · `Diwali-Puja-Talk-Lakshmi-And-Money` at 1:44 · She is -> She's
 - line 9 · `Diwali-Puja-Talk-Lakshmi-And-Money` at 3:08 · kinds -> kind
@@ -55,6 +55,7 @@
 - line 8 · `Diwali-Puja` at 7:15 · She is -> She's
 - line 9 · `Diwali-Puja` at 8:48 · kinds -> kind
 - line 11 · `Diwali-Puja` at 10:17 · “Aaah! -> "Ah,
+- line 11 · `Diwali-Puja` at 10:25 · of palaces -> of, what you can call, palaces
 - line 11 · `Diwali-Puja` at 10:59 · well -> good
 - line 12 · `Diwali-Puja` at 11:22 · £3000. -> three thousand pounds.
 - line 13 · `Diwali-Puja` at 13:46 · many these -> many done these
