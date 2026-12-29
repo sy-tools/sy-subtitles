@@ -232,6 +232,7 @@ def _wire(pg, calls, review_status, sync_opts):
       prs_by_head:       every PR ever opened from the sync branch, newest first
       state_commits:     the commits that touched the state file, newest first
       file_commits:      those of the sync branch that touched the corrected file, newest first
+      pr_file_commits:   those of the merged PR, whose branch is gone
       files_at_commit:   {sha: {repo path: text}} — what the Contents API answers for
                          ?ref=<sha>; a path the commit lacks is a 404, and an int in
                          place of the text is the HTTP status of a failed read
@@ -316,8 +317,9 @@ def _wire(pg, calls, review_status, sync_opts):
     pg.route(re.compile(r"api\.github\.com/repos/[^?]+/commits\?.*path=\.review-sync"), state_history)
 
     def file_history(route):
-        on_branch = [] if "sha=main&" in route.request.url else sync_opts.get("file_commits", [])
-        commits = [*on_branch, {"sha": "built", "parent": "root", "message": "Build"}]
+        ref = re.search(r"[?&]sha=([^&]+)", route.request.url)[1]
+        kind = {"main": None, PR_HEAD: "pr_file_commits"}.get(ref, "file_commits")
+        commits = [*sync_opts.get(kind, []), {"sha": "built", "parent": "root", "message": "Build"}]
         body = [
             {"sha": c["sha"], "commit": {"message": c["message"]}, "parents": [{"sha": c["parent"]}]} for c in commits
         ]
@@ -1122,6 +1124,7 @@ def _edit_preview_block_at(pg, seconds, appended):
 
 
 MERGE_SHA = "mergecommit88"
+PR_HEAD = "headcommit88"
 VIDEO_SRT_PATH = f"talks/{TALK_ID}/{VIDEO_SLUG}/final/uk.srt"
 TRANSCRIPT_PATH = f"talks/{TALK_ID}/transcript_uk.txt"
 
@@ -1152,6 +1155,7 @@ def _pr_merged_with(files):
                 "state": "closed",
                 "merged_at": "2026-11-01T10:00:00Z",
                 "merge_commit_sha": MERGE_SHA,
+                "head": {"sha": PR_HEAD},
                 "html_url": PR_URL,
             }
         ],
@@ -1417,6 +1421,40 @@ def test_transcript_edits_of_a_merged_pr_are_cleared_paragraph_by_paragraph(serv
     )
     assert _stored(pg, REVIEW_KEY)["edits"] == {"1": not_landed}
     assert calls == [], "opening the page writes nothing"
+    ctx.close()
+
+
+@pytest.mark.parametrize("base", ["knows the PR", "held back at an earlier visit"])
+def test_a_correction_somebody_changed_before_the_merge_does_not_go_out_with_the_next(server, browser, base):
+    corrected, changed = "Перший абзац, правка.", "Перший абзац, виправлена правка."
+    on_main = SAMPLE_UK.replace(PARA0, changed)
+    sync_opts = _pr_merged_with({TRANSCRIPT_PATH: on_main})
+    sync_opts["pr_file_commits"] = [
+        {"sha": "repair", "parent": "own", "message": "Fix the wording"},
+        {"sha": "own", "parent": "built", "message": f"sync: {TALK_ID} edits"},
+    ]
+    sync_opts["files_at_commit"]["own"] = {TRANSCRIPT_PATH: SAMPLE_UK.replace(PARA0, corrected)}
+    calls = []
+    ctx, pg = _page(browser, calls, REVIEW_STATUS_UNASSIGNED, sync_opts)
+    pg.route(
+        "**/raw.githubusercontent.com/**/transcript_uk.txt",
+        lambda r: r.fulfill(status=200, content_type="text/plain", body=on_main),
+    )
+    entry = review_entry({"0": corrected})
+    known = _finalized_base({REVIEW_KEY: entry}, SYNC_BRANCH)
+    held = {"doc": {}, "sha": None, "revision": 0, "prNumber": None, "orphaned": True, "branch": SYNC_BRANCH}
+    _seed_once(pg, {REVIEW_KEY: entry, SYNC_BASE_KEY: known if base == "knows the PR" else held})
+    _open_review(pg, server)
+
+    pg.wait_for_function("k => localStorage.getItem(k) === null", arg=REVIEW_KEY, timeout=10000)
+    pg.wait_for_function("() => !document.querySelector('.cell.uk.edited')", timeout=5000)
+    assert pg.locator(".cell.uk .cell-text").first.inner_text() == changed
+    pg.wait_for_function("() => window.editSync.getInfo().status === 'idle'", timeout=5000)
+    assert calls == [], "opening the page writes nothing"
+
+    _edit_first_review_cell(pg, " Ще")
+    _wait_chip_synced(pg)
+    assert _committed(calls, TRANSCRIPT_PATH) == [on_main.replace(changed, changed + " Ще")]
     ctx.close()
 
 

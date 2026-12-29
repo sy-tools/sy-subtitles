@@ -90,6 +90,7 @@ it('whichever blocks are changed by hand and whichever are corrected, each is as
   const random = () => { state = (state * 48271) % 0x7fffffff; return state / 0x7fffffff; };
   for (let round = 0; round < 300; round++) {
     const before = [], made = [], after = [], expected = [];
+    let isBack = false;
     for (let i = 0; i < 24; i++) {
       const b = block(1000 * (i + 1), 'Блок ' + i), isCorrected = random() < 0.3;
       const own = isCorrected ? { ...b, text: 'Правка ' + i } : b;
@@ -105,8 +106,11 @@ it('whichever blocks are changed by hand and whichever are corrected, each is as
       made.push(own);
       after.push(...byHand);
       expected.push(...both);
+      isBack = isBack || both.length > byHand.length;
     }
     assert.strictEqual(mergedSrt(before, made, after), srt(...expected), 'round ' + round);
+    // Taken out again, it leaves what the page had made: unless a correction has brought back a block it takes away.
+    if (!isBack) assert.strictEqual(mergedSrt(after, expected, before), srt(...made), 'round ' + round);
   }
 });
 
@@ -144,8 +148,9 @@ describe('a change made by hand in a transcript', () => {
     ['two paragraphs joined after the sentence that is corrected', 'Один. Двоє.', 'Один. Два. Три.', 'Один. Двоє. Три.'],
   ]) {
     it('keeps ' + what, () => {
-      const next = byHand.endsWith('Три.') ? '' : '\n\nТри.';
-      assert.strictEqual(merged('Один. Два.\n\nТри.', corrected + '\n\nТри.', byHand + next), HEAD + both + next + '\n');
+      const next = byHand.endsWith('Три.') ? '' : '\n\nТри.', [before, made, after, all] = ['Один. Два.\n\nТри.', corrected + '\n\nТри.', byHand + next, both + next];
+      assert.strictEqual(merged(before, made, after), HEAD + all + '\n');
+      assert.strictEqual(merged(after, all, before), HEAD + made + '\n', 'and taken out again');
     });
   }
 

@@ -476,11 +476,12 @@ function createSyncEngine(opts) {
   var FILE_MESSAGE = 'sync: ' + talkId + ' edits';
   // Puts what a commit made by hand has changed in that file into the one made here.
   var mergeFile = opts.mergeFile;
-  // How that file is read back once the PR has merged (see mergedFileTexts):
+  // How that file is read back once the PR has merged (see filesOfMerged):
   // the entry whose edits are keyed by the file's own index, and the parser
   // giving the file's text at each index.
   var editsKey = opts.editsKey || null;
   var parseFile = opts.parseFile || null;
+  var canReadBack = !!(filePath && editsKey && parseFile);
   var legacyEditsKeys = opts.legacyEditsKeys || null;
   var editsLang = opts.editsLang || null;
 
@@ -517,8 +518,8 @@ function createSyncEngine(opts) {
   }
   function setStatus(s, err) { status = s; lastError = err || null; onStatus(s, info()); }
   function saveMeta() {
-    // `orphaned` describes edits with no base; any base that is saved ends it.
-    if (meta.sha !== null) delete meta.orphaned;
+    // `orphaned` and `unfiled` describe edits with no base; any base that is saved ends them.
+    if (meta.sha !== null) { delete meta.orphaned; delete meta.unfiled; }
     storage.setItem(syncBaseKey(talkId, target), JSON.stringify(meta));
   }
 
@@ -601,6 +602,9 @@ function createSyncEngine(opts) {
 
   // Has this browser written a corrected file made from the very state file our base is?
   function isFileSent() { return !opts.buildFiles || meta.madeFrom === meta.sha; }
+  // The state file that this browser wrote and has made no file of: what it names went out in no file from here.
+  // Corrections held back keep it (`unfiled`): their base is gone by the time GitHub tells of the merge.
+  function unfiledState() { return meta.unfiled || (meta.client === clientId && !isFileSent() ? meta.sha : null); }
   // A push writes the state file and then the corrected file, opens the PR, and can stop between them.
   // Whoever wrote the state file last owes the rest.
   function isOwing() { return meta.client === clientId && meta.sha !== null && !isStateGone; }
@@ -787,13 +791,8 @@ function createSyncEngine(opts) {
     return Promise.all([branch, baseBranch].map(function (name) {
       return gh.getFileCommits(api, token, filePath, name, fetchImpl);
     })).then(function (commits) {
-      var onBranch = commits[0], ofMain = commits[1].map(function (c) { return c.sha; }), byHand = [];
-      onBranch.slice().reverse().forEach(function (c) {
-        if (c.message === FILE_MESSAGE || ofMain.indexOf(c.sha) !== -1) return;
-        var last = byHand[byHand.length - 1];
-        if (last && last.after === c.parent) last.after = c.sha;
-        else byHand.push({ before: c.parent, after: c.sha });
-      });
+      var onBranch = commits[0], ofMain = commits[1].map(function (c) { return c.sha; });
+      var byHand = changesOfOthers(onBranch.filter(function (c) { return ofMain.indexOf(c.sha) === -1; }));
       var sha = onBranch.length ? gh.getFileSha(api, token, filePath, onBranch[0].sha, fetchImpl) : null;
       return Promise.resolve(sha).then(function (newest) {
         meta.byHand = byHand;
@@ -801,6 +800,18 @@ function createSyncEngine(opts) {
         saveMeta();
       });
     });
+  }
+
+  // From the newest commit to the oldest, as git lists them; the changes the other way round.
+  function changesOfOthers(commits) {
+    var changes = [];
+    commits.slice().reverse().forEach(function (c) {
+      if (c.message === FILE_MESSAGE) return;
+      var last = changes[changes.length - 1];
+      if (last && last.after === c.parent) last.after = c.sha;
+      else changes.push({ before: c.parent, after: c.sha });
+    });
+    return changes;
   }
 
   // The corrected file as it stood after a commit, null where there was none.
@@ -829,8 +840,8 @@ function createSyncEngine(opts) {
     });
   }
 
-  function withByHand(content) {
-    return meta.byHand.reduce(function (made, change) {
+  function withChanges(content, changes) {
+    return changes.reduce(function (made, change) {
       return Promise.all([readFileAt(change.before), made, readFileAt(change.after)]).then(function (files) {
         return files[0] && files[2] ? mergeFile(files[0], files[1], files[2]) : files[1];
       });
@@ -843,7 +854,7 @@ function createSyncEngine(opts) {
     if (!meta.byHand.length) return Promise.resolve(false);
     var file = filesToSend()[0];
     if (!file) return Promise.resolve(true);
-    return Promise.all([withByHand(file.content), readFile(baseBranch)]).then(function (files) {
+    return Promise.all([withChanges(file.content, meta.byHand), readFile(baseBranch)]).then(function (files) {
       return files[0] !== file.content && files[0] !== files[1];
     });
   }
@@ -918,6 +929,7 @@ function createSyncEngine(opts) {
     var keepalive = fopts && fopts.keepalive;
     var seqSent = editSeq;
     loadMeta();
+    var synced = meta.doc || {};
     var isSynced = meta.prNumber || meta.sha !== null;
     // Another tab may have torn it down since this one found that it is to stay.
     if (!hasEdits() && !(isSynced && fopts && fopts.isToStay)) {
@@ -1038,7 +1050,7 @@ function createSyncEngine(opts) {
           function put() {
             var sha = meta.fileShas[file.path], byHand = meta.byHand;
             tries += 1;
-            return withByHand(file.content).then(function (content) {
+            return withChanges(file.content, byHand).then(function (content) {
               return gh.putFile(api, token, {
                 path: file.path, branch: branch,
                 message: FILE_MESSAGE,
@@ -1187,9 +1199,9 @@ function createSyncEngine(opts) {
           return branchOutlivedPr.then(function (outlived) {
             if (disposed) return;
             if (outlived) { forgetSyncPr(); return doFlush(fopts, true); }
-            return textsAtMergeOf(mergedPr).then(function (texts) {
+            return filesOfMerged(mergedPr).then(function (files) {
               if (disposed) return;
-              if (texts) dropLandedLocally(texts);
+              dropDecided(files, synced);
               resetBase();
               return doFlush(fopts, true);
             });
@@ -1222,10 +1234,10 @@ function createSyncEngine(opts) {
   //    PR, and opening a page must not reopen it. `orphaned` holds the push
   //    back, across reloads, until the user edits (notifyEdit) or asks for a
   //    sync (a forced flush).
-  //    A MERGED PR is the third case, and the merged file is what tells it
-  //    apart per edit: one the file holds has landed and is dropped here, on
-  //    the device, so that it is never proposed a second time — by then over
-  //    whatever the block has become. Every other edit stays held.
+  //    A MERGED PR is the third case, and its files are what tells it apart
+  //    per edit: one it has decided on is dropped here, on the device, so
+  //    that it is never proposed a second time — by then over whatever the
+  //    block has become. Every other edit stays held.
   function markOrphanedIfBranchGone() {
     var shaAtProbe = meta.sha;
     return gh.getBranchHeadSha(api, token, branch, fetchImpl).then(function () {
@@ -1236,18 +1248,22 @@ function createSyncEngine(opts) {
       if (status === 'pending' || (status === 'synced' && isSubmitted())) setStatus(restingStatus());
     }, function (e) {
       if (!e || e.status !== 404) throw e;
-      function holdBack(left) {
+      function holdBack(left, isJudged) {
         // One typed while we were asking, in this tab or another, opens the PR again, as any other does.
-        var isTypedSince = isTypedOverBase();
+        var isTypedSince = isTypedOverBase(), unfiled = unfiledState();
         resetBase();
         if (!Object.keys(left).length) { clearDirty(); setStatus('idle'); return; }
-        if (!isTypedSince) { clearDirty(); meta.orphaned = true; saveMeta(); }
+        if (!isTypedSince) {
+          clearDirty();
+          Object.assign(meta, { orphaned: true, judged: isJudged, unfiled: unfiled });
+          saveMeta();
+        }
         setStatus('pending');
       }
-      return mergedFileTexts().then(function (texts) {
+      return mergedSyncPr().then(filesOfMerged).then(function (files) {
         // A push re-created the branch while we were asking: its base stands.
         if (disposed || meta.sha !== shaAtProbe) return;
-        holdBack(texts ? dropLandedLocally(texts) : collect());
+        holdBack(dropDecided(files, meta.doc || {}), files.isOfMerged);
       }, function (lookupError) {
         if (lookupError && lookupError.status === 401) throw lookupError;
         if (disposed || meta.sha !== shaAtProbe) return;
@@ -1307,8 +1323,30 @@ function createSyncEngine(opts) {
     });
   }
 
-  function dropLandedLocally(texts) {
-    var left = dropEditsInFile(collect(), editsKey, texts, sanitize);
+  function editsOf(entries) {
+    var entry = entries[editsKey] || {};
+    return isCanonicalKey(editsKey) ? entry : entry.edits || {};
+  }
+
+  function withoutDecided(files) {
+    return files.reduce(function (left, texts) { return dropEditsInFile(left, editsKey, texts, sanitize); }, collect());
+  }
+
+  // `synced` are the edits as of the last sync. One typed since was in no file the page had sent, though its wording
+  // may have been, as an earlier one or as the original: only the merged file tells of it.
+  function dropDecided(files, synced) {
+    // The last state file of the PR, where it is newer than that. By now another tab may have the base of the next PR.
+    var last = files.lastState && files.prNumber === meta.prNumber && isNewer(files.lastState) ? files.lastState : null;
+    // A push of our own whose answer never came was the last sync all the same.
+    var before = editsOf(last && isOwnUnanswered(last) ? last.entries : synced);
+    var edits = editsOf(collect()), typedSince = {}, changedSince = {};
+    Object.keys(edits).forEach(function (i) {
+      if (edits[i] !== before[i]) typedSince[i] = null;
+      // Another device has reworded it or taken it back. That is the one to have it: from here it would go out as it was.
+      else if (last && edits[i] !== editsOf(last.entries)[i]) changedSince[i] = edits[i];
+    });
+    var sent = files.sent.map(function (texts) { return Object.assign({}, texts, typedSince); });
+    var left = withoutDecided([files.merged, changedSince].concat(sent));
     var changedKeys = apply(left);
     if (changedKeys.length) onRemoteApplied(changedKeys);
     return left;
@@ -1330,8 +1368,7 @@ function createSyncEngine(opts) {
   function mergedSyncPr() {
     var known = meta.prNumber;
     if (!gh.listPrsByHead || !known) return Promise.resolve(null);
-    return gh.listPrsByHead(api, token, owner, branch, fetchImpl).then(function (prs) {
-      var newest = (prs || []).reduce(function (a, pr) { return !a || pr.number > a.number ? pr : a; }, null);
+    return newestSyncPr().then(function (newest) {
       if (newest && newest.number > known) return null;
       var settled = newest && newest.number === known && (newest.merged || newest.state !== 'open');
       if (!settled) {
@@ -1343,25 +1380,111 @@ function createSyncEngine(opts) {
     });
   }
 
-  // What the target's file reads at the merge commit of this base's PR, by
-  // the index its edits are keyed with — or null when there is nothing to
-  // compare the edits with (no merge, no such file, an unreadable one).
-  // The merge commit and not the PR branch: sync-subtitles.yml may have
-  // committed to the branch after the last push, and what merged is what
-  // main has. And not this device's record of its pushes: a state file can
-  // be on the branch with no file behind it.
-  // A failed request rejects. It is not "nothing landed" — the caller must
-  // neither clear on it nor forget the PR that finds the merge.
-  function mergedFileTexts() {
-    return mergedSyncPr().then(textsAtMergeOf);
+  function newestSyncPr() {
+    return gh.listPrsByHead(api, token, owner, branch, fetchImpl).then(function (prs) {
+      return (prs || []).reduce(function (a, pr) { return !a || pr.number > a.number ? pr : a; }, null);
+    });
   }
 
-  function textsAtMergeOf(pr) {
-    if (!pr || !pr.mergeCommitSha || !filePath || !editsKey || !parseFile) return Promise.resolve(null);
-    return gh.getFileContent(api, token, filePath, pr.mergeCommitSha, fetchImpl).then(function (file) {
-      if (!file) return null;
-      try { return parseFile(file.content); } catch (e) { return null; }
+  // The files that tell which edits a merged PR has decided on: the `merged`
+  // one and the last that the page had `sent`, each as its texts by the index
+  // the edits are keyed with. Null for one there is nothing to compare with (no
+  // merge, no such file, an unreadable one).
+  // The merged file tells of most. One it reads otherwise was changed on the
+  // branch by somebody else, or stands there under another index; it is
+  // decided on as well, if the last file the page had sent held it. Kept, it
+  // would go out again with the next edit, over what it was changed to.
+  // Where the base does not know the PR, the last one of the branch may be of
+  // a later round than these edits: its merged file says nothing of them, but
+  // the last file sent to it does.
+  // Files, and not this device's record of its pushes: a state file can be on
+  // the branch with no file behind it.
+  // A failed request rejects. It is not "nothing landed" — the caller must
+  // neither clear on it nor forget the PR that finds the merge.
+  function filesOfMerged(pr) {
+    if (!canReadBack) return Promise.resolve({ merged: null, sent: [] });
+    // As it is now: a push that ends before GitHub has answered saves another base.
+    var unfiled = unfiledState();
+    if (!pr || !pr.mergeCommitSha) {
+      return newestSyncPr().then(function (newest) {
+        var isMerged = !!(newest && newest.merged);
+        return Promise.resolve(isMerged ? filesSentTo(newest, unfiled) : []).then(function (sent) {
+          return { merged: null, sent: sent, isOfMerged: isMerged };
+        });
+      });
+    }
+    return readFile(pr.mergeCommitSha).then(function (content) {
+      var merged = textsOf(content);
+      var isAll = !Object.keys(editsOf(withoutDecided([merged]))).length;
+      return Promise.all(isAll ? [[], null] : [filesSentTo(pr, unfiled), lastStateOf(pr)]).then(function (read) {
+        return { merged: merged, sent: read[0], lastState: read[1], prNumber: pr.number, isOfMerged: true };
+      });
     });
+  }
+
+  function lastStateOf(pr) {
+    return gh.getFileVersions(api, token, path, pr.headSha, 2, fetchImpl).then(function (versions) {
+      // Submitting the PR has taken it away.
+      var last = versions.filter(Boolean)[0];
+      return last ? parseRemote(last) : null;
+    });
+  }
+
+  function textsOf(content) {
+    try { return parseFile(content); } catch (e) { return null; }
+  }
+
+  // The last file the page has sent to this PR's branch, as it is and without what others had changed in it before:
+  // the page's rows do not have that, and it can have moved the texts under other indexes. An earlier one says
+  // nothing: what it held may have been reworded, and then typed again and never sent.
+  function filesSentTo(pr, unfiled) {
+    return gh.getFileCommits(api, token, filePath, pr.headSha, fetchImpl).then(function (commits) {
+      var isOwn = commits.map(function (c) { return c.message === FILE_MESSAGE; }), last = isOwn.indexOf(true);
+      if (last === -1) return [];
+      var sha = commits[last].sha, undone = changesOfOthers(commits.slice(last, isOwn.lastIndexOf(true))).reverse()
+        .map(function (change) { return { before: change.after, after: change.before }; });
+      return Promise.all([readFileAt(sha), gh.getFileContent(api, token, path, sha, fetchImpl)]).then(function (read) {
+        // A state file goes up before the file that is made of it, and another device's file can land between them.
+        var beside = read[1] && parseRemote(read[1]);
+        var isAnothers = beside && beside.sha === unfiled;
+        var edits = beside && !isAnothers ? editsOf(beside.entries) : {};
+        return withChanges(read[0], undone).then(function (made) {
+          return [read[0], made].map(function (content) { return withEmptied(textsOf(content), edits); });
+        });
+      });
+    });
+  }
+
+  // A text that was emptied is not in the file, and all that follow it stand there under a lower index.
+  function withEmptied(texts, edits) {
+    // The lowest first, as an object keeps its numbers.
+    if (texts) Object.keys(edits).forEach(function (i) { if (!edits[i]) texts.splice(i, 0, ''); });
+    return texts;
+  }
+
+  // The page used to go by the merged file alone, so a browser may hold edits back that were decided on. The files
+  // of a merged PR are asked about them once (`judged`): they tell no more the next time, and the base that told
+  // which state file this browser had made no file of is gone by then.
+  var isHoldChecked = false;
+  function letGoOfDecided() {
+    if (isHoldChecked || meta.judged) return Promise.resolve();
+    var held = collect();
+    return filesOfMerged(null).then(function (files) {
+      isHoldChecked = true;
+      if (disposed) return;
+      dropDecided(files, held);
+      if (files.isOfMerged) { meta.judged = true; saveMeta(); }
+      endHoldOfNothing();
+    });
+  }
+
+  // The edits an orphaned base held back can all go without a push — retired
+  // once the file caught up with them, or decided on. Nothing is un-synced then.
+  function endHoldOfNothing() {
+    if (!meta.orphaned || dirty || Object.keys(collect()).length) return;
+    delete meta.orphaned;
+    saveMeta();
+    setStatus('idle');
   }
 
   function pull(force) {
@@ -1396,7 +1519,7 @@ function createSyncEngine(opts) {
         if (isUnsent && meta.orphaned) {
           clearDirty();
           setStatus('pending');
-          return;
+          return letGoOfDecided();
         }
         if (isUnsent) {
           dirty = true;
@@ -1410,13 +1533,7 @@ function createSyncEngine(opts) {
         // not edits remain: a base left pointing at a dead PR keeps the chip
         // on it and sends the next edit to a branch that does not exist.
         if (meta.sha !== null || meta.prNumber) return markOrphanedIfBranchGone();
-        // The edits an orphaned base held back can all go without a push —
-        // retired once the file caught up with them. Nothing is un-synced then.
-        if (meta.orphaned && !dirty && !Object.keys(collect()).length) {
-          delete meta.orphaned;
-          saveMeta();
-          setStatus('idle');
-        }
+        endHoldOfNothing();
         return;
       }
       if (remote.sha === meta.sha) {
