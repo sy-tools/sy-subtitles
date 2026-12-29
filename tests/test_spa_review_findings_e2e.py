@@ -631,22 +631,25 @@ class Branch:
     def inputs(self):
         return {path: self.shas[path[len(FOLDER) :]] for path in INPUTS}
 
+    def answer(self, path):
+        if f"/git/trees/main:talks/{TALK}" in path:
+            if self.revoked:
+                return 401, {"message": "Bad credentials"}
+            return 200, {"tree": [{"path": p, "type": "blob", "sha": s} for p, s in self.shas.items()]}
+        if "/git/blobs/" in path:
+            return 200, {"content": base64.b64encode(self.meta.encode()).decode(), "encoding": "base64"}
+        if f"/contents/source-check/{TALK}.json" in path:
+            if self.report_refused:
+                return 403, {"message": "API rate limit exceeded"}
+            return 200, {"content": base64.b64encode(json.dumps(self.report).encode()).decode()}
+        if "/actions/workflows/" in path:
+            return 200, {"workflow_runs": []}
+        return 200, TREE
+
     def handle(self, route):
         path = route.request.url.split("api.github.com", 1)[1]
         self.asked.append(path)
-        if f"/git/trees/main:talks/{TALK}" in path:
-            if self.revoked:
-                return _json(route, 401, {"message": "Bad credentials"})
-            return _json(route, 200, {"tree": [{"path": p, "type": "blob", "sha": s} for p, s in self.shas.items()]})
-        if "/git/blobs/" in path:
-            return _json(route, 200, {"content": base64.b64encode(self.meta.encode()).decode(), "encoding": "base64"})
-        if f"/contents/source-check/{TALK}.json" in path:
-            if self.report_refused:
-                return _json(route, 403, {"message": "API rate limit exceeded"})
-            return _json(route, 200, {"content": base64.b64encode(json.dumps(self.report).encode()).decode()})
-        if "/actions/workflows/" in path:
-            return _json(route, 200, {"workflow_runs": []})
-        return _json(route, 200, TREE)
+        _json(route, *self.answer(path))
 
     def move(self):
         """A change of the EN transcript lands on main; answers the report the check will compute for it."""
@@ -720,8 +723,13 @@ def test_without_sign_in_the_pane_reads_the_cdn_copy_again_and_asks_the_api_no_m
     old = dict(REPORT, inputs=dict(INPUTS, **{f"{FOLDER}transcript_en.txt": "0" * 40}))
     cdn = {"report": old}
     api = []
+
+    def github(route):
+        api.append(route.request.url)
+        _json(route, 200, TREE)
+
     _wire(page)
-    page.route("**/api.github.com/**", lambda r: (api.append(r.request.url), _json(r, 200, TREE))[1])
+    page.route("**/api.github.com/**", github)
     page.route(
         f"**/raw.githubusercontent.com/**/state/source-check/{TALK}.json", lambda r: _json(r, 200, cdn["report"])
     )
@@ -861,8 +869,9 @@ class FollowedGitHub(FakeGitHub):
         path = route.request.url.split("api.github.com", 1)[1]
         asked_by_the_follow = (f"/git/trees/main:talks/{TALK}", "/git/blobs/", f"/contents/source-check/{TALK}.json")
         if any(part in path for part in asked_by_the_follow):
-            return self.branch.handle(route)
-        return super().handle(route)
+            self.branch.handle(route)
+        else:
+            super().handle(route)
 
 
 ACCEPTED_TEXT = "A passage no video carries"
